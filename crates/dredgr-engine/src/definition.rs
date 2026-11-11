@@ -5,11 +5,10 @@
 //! definition that is only half understood fails without anyone noticing.
 //!
 //! Values that hold templates, selectors, regular expressions or date formats are kept here as the
-//! text that was written. Templates and the patterns of `re_replace` and `regexp` are also
-//! compiled once here, so a definition that loads clean has none that fail; selectors and date
-//! formats are not checked yet.
+//! text that was written. Templates, filters (with their patterns and date formats) and the
+//! selectors of JSON definitions are also compiled once here, so a definition that loads clean has
+//! none that fail; HTML selectors are not checked yet.
 
-use crate::regex::Regex;
 use crate::template::Template;
 use crate::yaml::{self, Node, Scalar};
 
@@ -353,6 +352,16 @@ impl Loader {
         }
     }
 
+    /// A JSON selector must compile. A templated one can only be compiled once rendered, at search
+    /// time; its template was checked when it was read.
+    fn check_json_selector(&mut self, text: &str, path: &str, line: usize) {
+        if !text.contains("{{")
+            && let Err(e) = crate::json::Selector::new(text)
+        {
+            self.error(path, line, format!("JSON selector does not compile: {e}"));
+        }
+    }
+
     fn text(&mut self, node: &Node, path: &str) -> Option<String> {
         match node {
             Node::Scalar(s) if s.is_null() => None,
@@ -623,12 +632,18 @@ impl Loader {
             let name = self.required_text(&mut f, "name");
             let args_path = join(&path, "args");
             let args = f.take("args").map(|n| self.text_list(n, &args_path)).unwrap_or_default();
-            // The first argument of these two is a .NET regular expression; it must compile.
-            if matches!(name.as_str(), "re_replace" | "regexp")
-                && let Some(pattern) = args.first()
-                && let Err(e) = Regex::new(pattern)
-            {
-                self.error(&args_path, item.line(), e.message);
+            // Every filter must compile: name, arguments, patterns, templates and date formats.
+            // `andmatch` works on whole rows, so it belongs in `rows.filters` and only there.
+            match crate::filter::Filter::compile(&name, &args) {
+                Err(e) => self.error(&args_path, item.line(), e.to_string()),
+                Ok(compiled) => {
+                    let in_rows = r.path == "search.rows";
+                    if compiled.is_row_filter() && !in_rows {
+                        self.error(&path, item.line(), format!("`{name}` filters rows and is only allowed in search.rows.filters"));
+                    } else if in_rows && key == "filters" && !compiled.is_row_filter() && !matches!(compiled, crate::filter::Filter::Dump) {
+                        self.error(&path, item.line(), format!("`{name}` is not a row filter; search.rows.filters takes only `andmatch` and the dump filters"));
+                    }
+                }
             }
             self.finish(f);
             out.push(Filter { name, args });
@@ -770,6 +785,9 @@ impl Loader {
         if search.paths.is_empty() {
             self.error("search.paths", r.line, "at least one search path is required");
         }
+        // JSON definitions select with JSON paths; those must compile (D-029). Mixed response types
+        // do not occur in the corpus.
+        let json = search.paths.iter().all(|p| p.response == ResponseKind::Json) && !search.paths.is_empty();
         search.allow_empty_inputs = self.boolean(&mut r, "allowEmptyInputs", false);
         search.inputs = self.opt_pairs(&mut r, "inputs");
         search.headers = self.headers(&mut r, "headers");
@@ -794,6 +812,14 @@ impl Loader {
                     if search.rows.selector.is_none() {
                         self.error("search.rows.selector", rows.line, "required key is missing");
                     }
+                    if json {
+                        let count = search.rows.count.as_ref().and_then(|c| c.selector.clone());
+                        for (key, text) in [("selector", search.rows.selector.clone()), ("attribute", search.rows.attribute.clone()), ("count", count)] {
+                            if let Some(text) = text {
+                                self.check_json_selector(&text, &join("search.rows", key), rows.line_of(key));
+                            }
+                        }
+                    }
                     self.finish(rows);
                 }
             }
@@ -812,6 +838,9 @@ impl Loader {
                         let modifiers: Vec<String> = parts.map(str::to_string).collect();
                         self.check_field_name(&name, &modifiers, &path, key.line);
                         if let Some(selector) = self.selector(value, &path) {
+                            if json && let Some(text) = &selector.selector {
+                                self.check_json_selector(text, &join(&path, "selector"), value.line());
+                            }
                             search.fields.push(Field { name, modifiers, selector });
                         }
                     }
@@ -893,6 +922,11 @@ impl Loader {
 }
 
 impl<'a> Reader<'a> {
+    /// The line of `key`, or of the mapping if the key is absent.
+    fn line_of(&self, key: &str) -> usize {
+        self.entries.iter().find(|(k, _)| k.text == key).map_or(self.line, |(k, _)| k.line)
+    }
+
     /// The value of `key`, marking it as consumed. With duplicate keys the first one wins (the
     /// duplicate is reported when the mapping is opened).
     fn take(&mut self, key: &str) -> Option<&'a Node> {

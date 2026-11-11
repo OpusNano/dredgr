@@ -168,3 +168,43 @@ fn bench_definitions_load_clean() {
         assert_eq!(def.settings, Some(vec![]));
     }
 }
+
+#[test]
+fn filters_are_compiled_and_placed() {
+    let field_filter = |filter: &str| with("    title:\n      selector: a\n", &format!("    title:\n      selector: a\n      filters:\n{filter}"));
+    // Clean: known filters with valid arguments.
+    clean(&field_filter("        - name: dateparse\n          args: \"yyyy-MM-dd HH:mm zzz\"\n        - name: split\n          args: [\"/\", -1]\n"));
+    // Each of these is one error at the filter.
+    for bad in [
+        "        - name: nosuch\n",
+        "        - name: dateparse\n          args: \"yyyy g\"\n",
+        "        - name: split\n          args: [\"//\", 1]\n",
+        "        - name: replace\n          args: x\n",
+        "        - name: andmatch\n",
+    ] {
+        let errs = errors(&field_filter(bad));
+        assert_eq!(errs.len(), 1, "{bad}: {errs:#?}");
+        assert!(errs[0].path.starts_with("search.fields.title.filters[0]"), "{errs:#?}");
+    }
+    // `andmatch` and the dump filters are allowed on rows; value filters are not.
+    clean(&with("    selector: tr\n", "    selector: tr\n    filters:\n      - name: andmatch\n        args: 66\n      - name: strdump\n"));
+    let errs = errors(&with("    selector: tr\n", "    selector: tr\n    filters:\n      - name: tolower\n"));
+    assert_eq!(errs.len(), 1, "{errs:#?}");
+}
+
+#[test]
+fn json_selectors_are_compiled_in_json_definitions() {
+    let json = with("    - path: browse.php\n", "    - path: api\n      response:\n        type: json\n");
+    let def = clean(&json);
+    assert_eq!(def.search.paths[0].response, ResponseKind::Json);
+    let errs = errors(&json.replacen("    selector: tr\n", "    selector: data[*]\n", 1));
+    assert_eq!(errs.len(), 1, "{errs:#?}");
+    assert_eq!(errs[0].path, "search.rows.selector");
+    let errs = errors(&json.replacen("      selector: a\n", "      selector: a:first\n", 1));
+    assert_eq!(errs.len(), 1, "{errs:#?}");
+    assert_eq!(errs[0].path, "search.fields.title.selector");
+    // A templated selector is checked as a template only.
+    clean(&json.replacen("    selector: tr\n", "    selector: \"data{{ if .Config.x }}:not(y){{ else }}{{ end }}\"\n", 1));
+    // The same text in an HTML definition is not a JSON selector and is not checked as one (yet).
+    clean(&with("    selector: tr\n", "    selector: data[*]\n"));
+}

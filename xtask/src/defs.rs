@@ -5,7 +5,8 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::time::Instant;
 
-use dredgr_engine::definition::{Definition, DownloadSelector, ResponseKind, Selector, Severity, load};
+use dredgr_engine::date::{Clock, DateFormat, Timestamp, UTC};
+use dredgr_engine::definition::{Definition, DownloadSelector, Filter, ResponseKind, Selector, Severity, load};
 
 use crate::rig;
 
@@ -27,6 +28,7 @@ pub fn run(dirs: Vec<String>) -> bool {
     let mut groups: BTreeMap<(String, String), (usize, String)> = BTreeMap::new();
     let mut bytes = 0usize;
     let mut totals = Totals::default();
+    let mut date_formats: BTreeMap<String, usize> = BTreeMap::new();
     let started = Instant::now();
     for file in &files {
         let text = std::fs::read_to_string(file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
@@ -34,6 +36,13 @@ pub fn run(dirs: Vec<String>) -> bool {
         let loaded = load(&text);
         if let Some(def) = &loaded.definition {
             totals.add(def);
+            for f in all_filters(def) {
+                if matches!(f.name.as_str(), "dateparse" | "timeparse")
+                    && let Some(format) = f.args.first()
+                {
+                    *date_formats.entry(format.clone()).or_default() += 1;
+                }
+            }
         }
         let name = file.file_name().unwrap_or_default().to_string_lossy().into_owned();
         if loaded.diagnostics.is_empty() {
@@ -63,7 +72,58 @@ pub fn run(dirs: Vec<String>) -> bool {
         println!("  {severity:<7} x{count:<4} {what}   e.g. {example}");
     }
     println!("read: {totals:?}");
-    with_errors == 0
+    let dates_ok = check_date_formats(&date_formats);
+    with_errors == 0 && dates_ok
+}
+
+/// Every `dateparse` format in the corpus must read back what it writes, for instants that
+/// exercise one- and two-digit fields, both halves of the day and both ends of the year. The text
+/// is compared, so formats without a year or a time of day still check what they do contain.
+fn check_date_formats(formats: &BTreeMap<String, usize>) -> bool {
+    // 2017-09-08 07:05:00, 2024-12-31 23:59:59, 2001-02-28 12:00:00, 2049-07-04 00:30:09 (UTC).
+    let instants = [1_504_854_300, 1_735_689_599, 983_361_600, 2_509_057_809].map(Timestamp);
+    let mut failures = 0;
+    for format in formats.keys() {
+        let Ok(f) = DateFormat::new(format) else { continue };
+        for t in instants {
+            let clock = Clock { now: t, zone: &UTC };
+            let text = f.format_utc(t);
+            match f.parse(&text, &clock) {
+                Ok(back) if f.format_utc(back) == text => {}
+                other => {
+                    failures += 1;
+                    println!("  date    `{format}`: wrote `{text}`, read back {other:?}");
+                }
+            }
+        }
+    }
+    println!("dates: {} distinct dateparse formats ({} uses), {failures} round-trip failures", formats.len(), formats.values().sum::<usize>());
+    failures == 0
+}
+
+/// Every filter list in a definition.
+fn all_filters(def: &Definition) -> Vec<&Filter> {
+    let mut out: Vec<&Filter> = Vec::new();
+    let search = &def.search;
+    out.extend(search.keywords_filters.iter().chain(&search.preprocessing_filters).chain(&search.rows.filters));
+    let mut selectors: Vec<&Selector> = search.fields.iter().map(|f| &f.selector).collect();
+    selectors.extend(search.rows.date_headers.iter().chain(&search.rows.count));
+    selectors.extend(search.error.iter().filter_map(|e| e.message.as_ref()));
+    let mut downloads: Vec<&DownloadSelector> = Vec::new();
+    if let Some(login) = &def.login {
+        selectors.extend(login.selector_inputs.iter().chain(&login.get_selector_inputs).map(|(_, s)| s));
+        selectors.extend(login.error.iter().filter_map(|e| e.message.as_ref()));
+    }
+    if let Some(download) = &def.download {
+        downloads.extend(&download.selectors);
+        downloads.extend(download.before.as_ref().and_then(|b| b.path_selector.as_ref()));
+        if let Some(infohash) = &download.infohash {
+            downloads.extend(infohash.hash.iter().chain(&infohash.title));
+        }
+    }
+    out.extend(selectors.into_iter().flat_map(|s| &s.filters));
+    out.extend(downloads.into_iter().flat_map(|s| &s.filters));
+    out
 }
 
 /// Counts of what the loader actually read, to compare against an independent count of the same
