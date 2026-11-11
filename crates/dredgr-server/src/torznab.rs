@@ -55,9 +55,15 @@ fn push_escaped(out: &mut String, s: &str, attr: bool) {
     let mut run = 0;
     let mut i = 0;
     loop {
-        // The common case: a run of bytes that need nothing.
-        while i < b.len() && table[b[i] as usize] == 0 {
-            i += 1;
+        // The common case: a run of bytes that need nothing, skipped eight at a time; a byte
+        // that may need work and does not (LF in text) is stepped over.
+        loop {
+            i = next_candidate(b, i);
+            if i < b.len() && table[b[i] as usize] == 0 {
+                i += 1;
+                continue;
+            }
+            break;
         }
         if i == b.len() {
             break;
@@ -90,6 +96,32 @@ fn push_escaped(out: &mut String, s: &str, attr: bool) {
         run = i;
     }
     out.push_str(&s[run..]);
+}
+
+/// The first byte at or after `from` that may need escaping: below 0x20, `&`, `<`, `>`, `"` or
+/// EF (the class tables decide), eight bytes at a time; titles and links are tens to hundreds of
+/// bytes with nothing to escape.
+#[inline]
+fn next_candidate(b: &[u8], from: usize) -> usize {
+    const LO: u64 = 0x0101_0101_0101_0101;
+    const HI: u64 = 0x8080_8080_8080_8080;
+    let zero = |v: u64| v.wrapping_sub(LO) & !v & HI;
+    let mut i = from;
+    while i + 8 <= b.len() {
+        let v = u64::from_le_bytes(b[i..i + 8].try_into().expect("eight bytes"));
+        // Below 0x20 borrows in the subtraction; bytes from 0x80 up are cleared by `!v`. The
+        // lowest flagged byte is the first candidate exactly.
+        let below = v.wrapping_sub(LO * 0x20) & !v & HI;
+        let hit = below | zero(v ^ (LO * u64::from(b'&'))) | zero(v ^ (LO * u64::from(b'<'))) | zero(v ^ (LO * u64::from(b'>'))) | zero(v ^ (LO * u64::from(b'"'))) | zero(v ^ (LO * 0xEF));
+        if hit != 0 {
+            return i + (hit.trailing_zeros() / 8) as usize;
+        }
+        i += 8;
+    }
+    while i < b.len() && !(b[i] < 0x20 || matches!(b[i], b'&' | b'<' | b'>' | b'"' | 0xEF)) {
+        i += 1;
+    }
+    i
 }
 
 /// Bytes [`push_escaped`] must look at: 1 for element text, also `"`, LF, CR and tab (2) for
@@ -183,7 +215,9 @@ fn push_u64(out: &mut String, mut n: u64) {
             break;
         }
     }
-    out.push_str(std::str::from_utf8(&buf[i..]).expect("ASCII digits"));
+    // Digits are ASCII: pushed as characters, without a UTF-8 check of the slice.
+    out.reserve(buf.len() - i);
+    buf[i..].iter().for_each(|&d| out.push(d as char));
 }
 
 /// `MM/dd/yyyy HH:mm:ss` in the server's zone, the form of the time in Prowlarr's "disabled
@@ -508,6 +542,14 @@ mod tests {
             cases.extend(last.iter().cloned());
         }
         cases.push(alphabet.iter().cycle().take(200).collect());
+        // The two-character cases again at every offset in a word of eight and past it, inside
+        // plain text, so each lands in every byte of the word-at-a-time scan.
+        let pairs: Vec<String> = cases.iter().filter(|c| c.chars().count() == 2).cloned().collect();
+        for k in 0..10 {
+            for p in &pairs {
+                cases.push(format!("{}{p}{}", "x".repeat(k), "y".repeat(9)));
+            }
+        }
         for case in &cases {
             for attr in [false, true] {
                 let mut got = String::new();
