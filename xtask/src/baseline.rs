@@ -466,12 +466,17 @@ fn fan_out(ctx: &mut Ctx, run: &mut Run, id: &str, label: &str, indexers: Vec<In
     let mut walls = Vec::new();
     let mut hung_outcomes: HashMap<String, usize> = HashMap::new();
     let mut healthy_failures: HashMap<String, usize> = HashMap::new();
+    // CPU of the system under test, the mock and the bench client over the bursts (the D rows
+    // follow the CPU of the whole burst on shared cores, D-049).
+    let mut cpu = [0u64; 3];
     for _ in 0..bursts {
         for ix in &indexers {
             ctx.wait_turn(ix);
         }
         clear_log();
         let tokens: Vec<String> = indexers.iter().map(|_| ctx.token("d")).collect();
+        let pids = [ctx.sut.proc.pid(), rig::mock_pid(), std::process::id()];
+        let cpu_before = pids.map(rig::cpu_ms);
         let started = Instant::now();
         let replies: Vec<Result<Reply, String>> = std::thread::scope(|s| {
             let ctx = &*ctx;
@@ -485,6 +490,9 @@ fn fan_out(ctx: &mut Ctx, run: &mut Run, id: &str, label: &str, indexers: Vec<In
                 .collect();
             handles.into_iter().map(|h| h.join().expect("thread")).collect()
         });
+        for (c, (pid, before)) in cpu.iter_mut().zip(pids.iter().zip(cpu_before)) {
+            *c += rig::cpu_ms(*pid) - before;
+        }
         let wall_healthy = replies.iter().zip(&hung).filter(|(_, h)| !**h).filter_map(|(r, _)| r.as_ref().ok()).map(|r| r.done_us).max().unwrap_or(0);
         let first_sent = replies.iter().filter_map(|r| r.as_ref().ok()).map(|r| r.sent_us).min().unwrap_or(0);
         let _ = started;
@@ -523,7 +531,21 @@ fn fan_out(ctx: &mut Ctx, run: &mut Run, id: &str, label: &str, indexers: Vec<In
         let kind = if ix.site.starts_with("json") { "json" } else { "html" };
         set_site(&ix.site, json!({"kind": kind, "total": 100}));
     }
-    run.dist("D", id, label, "ms", &overheads, json!({"bursts": bursts, "hung_indexers": hung.iter().filter(|h| **h).count(), "hung_outcomes": hung_outcomes, "healthy_failures": healthy_failures}));
+    let per_burst = |ms: u64| (ms as f64 / bursts as f64 * 10.0).round() / 10.0;
+    run.dist(
+        "D",
+        id,
+        label,
+        "ms",
+        &overheads,
+        json!({
+            "bursts": bursts,
+            "hung_indexers": hung.iter().filter(|h| **h).count(),
+            "hung_outcomes": hung_outcomes,
+            "healthy_failures": healthy_failures,
+            "cpu_ms_per_burst": {"system": per_burst(cpu[0]), "mock": per_burst(cpu[1]), "client": per_burst(cpu[2])},
+        }),
+    );
     run.dist("D", &format!("{id}w"), &format!("{label}: time until the last healthy answer"), "ms", &walls, Value::Null);
 }
 

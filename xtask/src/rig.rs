@@ -131,7 +131,15 @@ pub fn start_mock() -> Proc {
         &run_dir().join("mock.log"),
     );
     wait_until("dredgr-mock", Duration::from_secs(10), || http::get(&mock_url("/__mock/health"), 1).is_ok_and(|r| r.status == 200));
+    MOCK_PID.store(proc.pid(), std::sync::atomic::Ordering::Relaxed);
     proc
+}
+
+/// The running mock's process id (0 before `start_mock`), for CPU accounting.
+pub static MOCK_PID: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+pub fn mock_pid() -> u32 {
+    MOCK_PID.load(std::sync::atomic::Ordering::Relaxed)
 }
 
 /// A system under test, as the bench harness drives it: Prowlarr or dredgr.
