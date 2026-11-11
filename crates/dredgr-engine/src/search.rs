@@ -1009,6 +1009,8 @@ impl<'a> SearchRun<'a> {
             }
         }
         let mut scratch = RowScratch::new(&self.compiled.definition.search.fields, false);
+        // Room for every row at once (a release is 656 bytes; growing by doubling copied 83 kB).
+        self.outcome.releases.reserve(rows.len());
         for (i, row) in rows.into_iter().enumerate() {
             let release = self.row(&mut scratch, &mut RowSrc::Json(row), None, page_url).map_err(|why| SearchError::Row(format!("row {i}: {why}")))?;
             self.keep(release);
@@ -1035,6 +1037,7 @@ impl<'a> SearchRun<'a> {
             rows = merge_rows(&mut doc, &rows, after as usize)?;
         }
         self.html_rows = Some(rows.len());
+        self.outcome.releases.reserve(rows.len());
         // Each row's date header, found before any field can change the page.
         let headers: Vec<Option<NodeId>> = match &rows_def.date_headers {
             Some(dh) => match &dh.selector {

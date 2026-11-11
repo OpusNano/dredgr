@@ -242,6 +242,14 @@ pub fn cpu_ms(pid: u32) -> u64 {
     user + sys
 }
 
+/// Minor page faults of a process so far (pages the kernel mapped on first touch).
+pub fn minor_faults(pid: u32) -> u64 {
+    let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).unwrap_or_default();
+    let after = stat.rsplit_once(')').map(|(_, r)| r).unwrap_or("");
+    // Fields after the command name: state, ppid, pgrp, session, tty, tpgid, flags, minflt.
+    after.split_whitespace().nth(7).and_then(|v| v.parse().ok()).unwrap_or(0)
+}
+
 /// Cumulative user and system (kernel) CPU time of a process in milliseconds.
 pub fn cpu_split_ms(pid: u32) -> (u64, u64) {
     let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).unwrap_or_default();

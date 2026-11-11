@@ -42,7 +42,9 @@ pub enum Json<'a> {
     String(Cow<'a, str>),
     /// A string Newtonsoft reads as a date, already in its text form `MM/dd/yyyy HH:mm:ss`; the
     /// original is kept for re-serialising.
-    Date { text: String, original: Cow<'a, str> },
+    /// A string Newtonsoft reads as a date: the local wall-clock instant (seconds since the
+    /// epoch) its text stands for, written as `MM/dd/yyyy HH:mm:ss` when read, and the string.
+    Date { wall: i64, original: Cow<'a, str> },
     Array(Vec<Json<'a>>),
     /// Members in document order; a repeated name keeps its first position and its last value.
     Object(Vec<(Cow<'a, str>, Json<'a>)>),
@@ -64,7 +66,7 @@ impl std::error::Error for JsonError {}
 
 /// Read a JSON document. The clock's zone converts date strings that carry an offset.
 pub fn parse<'a>(text: &'a str, clock: &Clock<'_>) -> Result<Json<'a>, JsonError> {
-    let mut p = Reader { text, b: text.as_bytes(), pos: 0, clock };
+    let mut p = Reader { text, b: text.as_bytes(), pos: 0, clock, members: Vec::new(), items: Vec::new() };
     if p.b.starts_with(b"\xEF\xBB\xBF") {
         p.pos = 3;
     }
@@ -82,6 +84,11 @@ struct Reader<'a, 'c> {
     b: &'a [u8],
     pos: usize,
     clock: &'c Clock<'c>,
+    /// The members and items of the objects and arrays being read, innermost last: each takes
+    /// its own off the end when it closes, in one allocation of the right size (instead of a
+    /// vector per object that grows four times on the way to a row's dozen members).
+    members: Vec<(Cow<'a, str>, Json<'a>)>,
+    items: Vec<Json<'a>>,
 }
 
 impl<'a> Reader<'a, '_> {
@@ -113,10 +120,10 @@ impl<'a> Reader<'a, '_> {
             None => self.err("unexpected end"),
             Some(b'{') => {
                 self.pos += 1;
-                let mut members: Vec<(Cow<'a, str>, Json<'a>)> = Vec::new();
+                let start = self.members.len();
                 self.ws();
                 if self.eat(b'}') {
-                    return Ok(Json::Object(members));
+                    return Ok(Json::Object(Vec::new()));
                 }
                 loop {
                     self.ws();
@@ -130,36 +137,38 @@ impl<'a> Reader<'a, '_> {
                     }
                     self.ws();
                     let v = self.value(depth + 1)?;
-                    match members.iter_mut().find(|(n, _)| *n == name) {
+                    // A repeated name keeps its place and takes the later value.
+                    match self.members[start..].iter_mut().find(|(n, _)| crate::html::tokenizer::eq_short(n.as_bytes(), name.as_bytes())) {
                         Some(slot) => slot.1 = v,
-                        None => members.push((name, v)),
+                        None => self.members.push((name, v)),
                     }
                     self.ws();
                     if self.eat(b',') {
                         continue;
                     }
                     if self.eat(b'}') {
-                        return Ok(Json::Object(members));
+                        return Ok(Json::Object(self.members.drain(start..).collect()));
                     }
                     return self.err("expected `,` or `}`");
                 }
             }
             Some(b'[') => {
                 self.pos += 1;
-                let mut items = Vec::new();
+                let start = self.items.len();
                 self.ws();
                 if self.eat(b']') {
-                    return Ok(Json::Array(items));
+                    return Ok(Json::Array(Vec::new()));
                 }
                 loop {
                     self.ws();
-                    items.push(self.value(depth + 1)?);
+                    let v = self.value(depth + 1)?;
+                    self.items.push(v);
                     self.ws();
                     if self.eat(b',') {
                         continue;
                     }
                     if self.eat(b']') {
-                        return Ok(Json::Array(items));
+                        return Ok(Json::Array(self.items.drain(start..).collect()));
                     }
                     return self.err("expected `,` or `]`");
                 }
@@ -167,7 +176,7 @@ impl<'a> Reader<'a, '_> {
             Some(b'"') => {
                 let s = self.string()?;
                 Ok(match newtonsoft_date(&s, self.clock) {
-                    Some(text) => Json::Date { text, original: s },
+                    Some(wall) => Json::Date { wall, original: s },
                     None => Json::String(s),
                 })
             }
@@ -222,10 +231,7 @@ impl<'a> Reader<'a, '_> {
         self.pos += 1; // opening quote
         // Without escapes the string is a slice of the input.
         let first = self.pos;
-        let mut end = first;
-        while end < self.b.len() && !matches!(self.b[end], b'"' | b'\\' | 0..=0x1F) {
-            end += 1;
-        }
+        let end = string_stop(self.b, first);
         if self.b.get(end) == Some(&b'"') {
             self.pos = end + 1;
             return Ok(Cow::Borrowed(&self.text[first..end]));
@@ -233,9 +239,7 @@ impl<'a> Reader<'a, '_> {
         let mut out = String::new();
         loop {
             let start = self.pos;
-            while self.pos < self.b.len() && !matches!(self.b[self.pos], b'"' | b'\\' | 0..=0x1F) {
-                self.pos += 1;
-            }
+            self.pos = string_stop(self.b, self.pos);
             // The input is a &str and we stopped on ASCII, so this slice is valid UTF-8.
             out.push_str(std::str::from_utf8(&self.b[start..self.pos]).expect("utf-8 boundary"));
             match self.b.get(self.pos) {
@@ -296,7 +300,7 @@ impl<'a> Reader<'a, '_> {
 }
 
 /// Newtonsoft's ISO date detection, as its text form `MM/dd/yyyy HH:mm:ss`.
-fn newtonsoft_date(s: &str, clock: &Clock<'_>) -> Option<String> {
+fn newtonsoft_date(s: &str, clock: &Clock<'_>) -> Option<i64> {
     let b = s.as_bytes();
     if !(19..=40).contains(&b.len()) || !b[0].is_ascii_digit() || b[10] != b'T' {
         return None;
@@ -344,8 +348,58 @@ fn newtonsoft_date(s: &str, clock: &Clock<'_>) -> Option<String> {
         let utc = wall - o;
         wall = utc + i64::from(clock.zone.offset_at(utc));
     }
+    Some(wall)
+}
+
+/// Where a string's plain run starting at `from` ends: the first `"`, `\` or control character
+/// (or the length), eight bytes at a time (titles and hashes are tens of bytes).
+#[inline]
+fn string_stop(b: &[u8], from: usize) -> usize {
+    const LO: u64 = 0x0101_0101_0101_0101;
+    const HI: u64 = 0x8080_8080_8080_8080;
+    let zero = |v: u64| v.wrapping_sub(LO) & !v & HI;
+    let mut i = from;
+    while i + 8 <= b.len() {
+        let v = u64::from_le_bytes(b[i..i + 8].try_into().expect("eight bytes"));
+        // A byte below 0x20 borrows in the subtraction (bytes from 0x80 up have their high bit
+        // already, which `!v` clears); the lowest flagged byte is the first stop exactly.
+        let below = v.wrapping_sub(LO * 0x20) & !v & HI;
+        let hit = zero(v ^ (LO * b'"' as u64)) | zero(v ^ (LO * b'\\' as u64)) | below;
+        if hit != 0 {
+            return i + (hit.trailing_zeros() / 8) as usize;
+        }
+        i += 8;
+    }
+    while i < b.len() && !matches!(b[i], b'"' | b'\\' | 0..=0x1F) {
+        i += 1;
+    }
+    i
+}
+
+/// A date's text as Newtonsoft's `ToString()` gives it, `MM/dd/yyyy HH:mm:ss`, written digit by
+/// digit.
+fn push_newtonsoft_date(wall: i64, out: &mut String) {
     let c = Civil::from_secs(wall);
-    Some(format!("{:02}/{:02}/{:04} {:02}:{:02}:{:02}", c.month, c.day, c.year, c.hour, c.minute, c.second))
+    let two = |out: &mut String, v: u32| {
+        out.push((b'0' + (v / 10 % 10) as u8) as char);
+        out.push((b'0' + (v % 10) as u8) as char);
+    };
+    two(out, c.month);
+    out.push('/');
+    two(out, c.day);
+    out.push('/');
+    if (0..10_000).contains(&c.year) {
+        two(out, (c.year / 100) as u32);
+        two(out, (c.year % 100) as u32);
+    } else {
+        let _ = write!(out, "{:04}", c.year);
+    }
+    out.push(' ');
+    two(out, c.hour);
+    out.push(':');
+    two(out, c.minute);
+    out.push(':');
+    two(out, c.second);
 }
 
 impl<'a> Json<'a> {
@@ -364,7 +418,7 @@ impl<'a> Json<'a> {
             Json::Bool(false) => out.push_str("False"),
             Json::Number(n) => push_number_text(n, out),
             Json::String(s) => out.push_str(s),
-            Json::Date { text, .. } => out.push_str(text),
+            Json::Date { wall, .. } => push_newtonsoft_date(*wall, out),
             Json::Array(_) | Json::Object(_) => self.write_indented(out, 0),
         }
     }
@@ -706,6 +760,33 @@ impl SelParser<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn string_stop_finds_the_first_quote_backslash_or_control() {
+        let text: Vec<u8> = (0..400u32).map(|i| [b'a', 0xC3, 0xA9, b'"', b'\\', 0x1F, 0x20, 0x7F, 0x80, 0xFF, b'x'][(i * 7 % 11) as usize]).collect();
+        for from in 0..40 {
+            for end in [text.len(), from + 1, from + 8, from + 9, from + 23] {
+                let t = &text[..end.min(text.len())];
+                let want = (from..t.len()).find(|&i| matches!(t[i], b'"' | b'\\' | 0..=0x1F)).unwrap_or(t.len().max(from));
+                assert_eq!(string_stop(t, from), want, "from {from} len {}", t.len());
+            }
+        }
+        let plain = b"abcdefghijklmnopqrstuvwxyz0123456789";
+        assert_eq!(string_stop(plain, 0), plain.len());
+    }
+
+    #[test]
+    fn dates_are_written_as_newtonsoft_writes_them() {
+        let mut t = -62_000_000_000i64;
+        while t < 254_000_000_000 {
+            let c = Civil::from_secs(t);
+            let want = format!("{:02}/{:02}/{:04} {:02}:{:02}:{:02}", c.month, c.day, c.year, c.hour, c.minute, c.second);
+            let mut got = String::new();
+            push_newtonsoft_date(t, &mut got);
+            assert_eq!(got, want, "{t}");
+            t += 3_333_333;
+        }
+    }
     use crate::date::{FixedZone, Timestamp, UTC};
 
     fn doc(text: &str) -> Json<'_> {

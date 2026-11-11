@@ -74,7 +74,7 @@ impl Clock<'_> {
 
     /// The instant at which local wall-clock time reads `local`. In a gap or overlap of the zone
     /// this settles on one of the candidates, as any wall-clock reading must.
-    fn local_to_utc(&self, local: i64) -> i64 {
+    pub(crate) fn local_to_utc(&self, local: i64) -> i64 {
         let first = local - i64::from(self.zone.offset_at(local));
         local - i64::from(self.zone.offset_at(first))
     }
@@ -847,7 +847,7 @@ pub fn fuzzytime(input: &str, clock: &Clock<'_>) -> Result<Timestamp, DateError>
 }
 
 /// `HH:mm`, `HH:mm:ss`, optionally with `am`/`pm`, as seconds into the day.
-fn time_of_day(text: &str) -> Option<i64> {
+pub(crate) fn time_of_day(text: &str) -> Option<i64> {
     let t = text.trim().to_ascii_lowercase();
     let (t, pm) = if let Some(s) = t.strip_suffix("pm") {
         (s.trim_end().to_string(), Some(true))

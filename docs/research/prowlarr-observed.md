@@ -124,6 +124,10 @@ is in `docs/VERIFICATION.md` 2.3. The behaviours most likely to surprise:
   requested categories are dropped.
 - **Dates in the `date` field:** `Z` and `GMT` are ignored (read as local time), `+02:00` is
   honoured; `yesterday` is local midnight; 13-digit (millisecond) timestamps fail.
+  `today`, `yesterday` and `tomorrow` count from the **UTC** date, read in local wall time:
+  at 2026-11-11 23:23 UTC (00:23 on Nov 12 at +0100) `today` was `Wed, 11 Nov 2026 00:00:00
+  +0100`; a time may follow (`yesterday 10:00`, `today at 23:30`, read on that day); `now` is
+  written in UTC (`+0000`) where other dates carry the local offset (session 12, D-073).
 - **Definition updates:** at start Prowlarr tries to download definition updates; inside the rig
   this fails ("Definition update failed", "fallback to reading from disk"), as it must.
 

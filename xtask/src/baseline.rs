@@ -481,7 +481,7 @@ fn fan_out(ctx: &mut Ctx, run: &mut Run, id: &str, label: &str, indexers: Vec<In
     let fleet = Fleet::new(indexers.len());
     // The system's CPU split into user and kernel time (session 12): the kernel's share is the
     // sockets, which no engine work changes.
-    let (mut sut_user, mut sut_sys) = (0u64, 0u64);
+    let (mut sut_user, mut sut_sys, mut sut_faults) = (0u64, 0u64, 0u64);
     for _ in 0..bursts {
         for ix in &indexers {
             ctx.wait_turn(ix);
@@ -491,6 +491,7 @@ fn fan_out(ctx: &mut Ctx, run: &mut Run, id: &str, label: &str, indexers: Vec<In
         let pids = [ctx.sut.proc.pid(), rig::mock_pid(), std::process::id()];
         let cpu_before = pids.map(rig::cpu_ms);
         let sut_before = rig::cpu_split_ms(pids[0]);
+        let faults_before = rig::minor_faults(pids[0]);
         let started = Instant::now();
         // Healthy indexers get the apps' own 100 s timeout, so a slow answer is measured, not lost.
         let jobs: Vec<(String, u64)> = indexers
@@ -506,6 +507,7 @@ fn fan_out(ctx: &mut Ctx, run: &mut Run, id: &str, label: &str, indexers: Vec<In
         let sut_after = rig::cpu_split_ms(pids[0]);
         sut_user += sut_after.0 - sut_before.0;
         sut_sys += sut_after.1 - sut_before.1;
+        sut_faults += rig::minor_faults(pids[0]).saturating_sub(faults_before);
         let wall_healthy = replies.iter().zip(&hung).filter(|(_, h)| !**h).filter_map(|(r, _)| r.as_ref().ok()).map(|r| r.done_us).max().unwrap_or(0);
         let first_sent = replies.iter().filter_map(|r| r.as_ref().ok()).map(|r| r.sent_us).min().unwrap_or(0);
         let _ = started;
@@ -552,6 +554,8 @@ fn fan_out(ctx: &mut Ctx, run: &mut Run, id: &str, label: &str, indexers: Vec<In
             "hung_outcomes": hung_outcomes,
             "healthy_failures": healthy_failures,
             "cpu_ms_per_burst": {"system": per_burst(cpu[0]), "system_user": per_burst(sut_user), "system_kernel": per_burst(sut_sys), "mock": per_burst(cpu[1]), "client": per_burst(cpu[2])},
+            // Pages the system had mapped fresh per search (D-072), healthy ones and hung alike.
+            "minor_faults_per_search": (sut_faults as f64 / (bursts * indexers.len()).max(1) as f64 * 10.0).round() / 10.0,
     });
     // What the searches' own stages add up to per burst, next to the process's CPU: the rest is
     // the server around them (sockets, runtime, HTTP) and waiting is not in it.

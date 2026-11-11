@@ -3,7 +3,7 @@
   "definition": "dredgrprobejson",
   "items": [
     {
-      "attr:downloadvolumefactor": "0",
+      "attr:downloadvolumefactor": "0.5",
       "attr:genre": "",
       "attr:grabs": "7",
       "attr:imdb": "0133093",
@@ -12,7 +12,7 @@
       "attr:minimumseedtime": "3600",
       "attr:peers": "8",
       "attr:seeders": "5",
-      "attr:tag": "freeleech",
+      "attr:tag": "halfleech",
       "attr:uploadvolumefactor": "1.5",
       "category": "2000,100001",
       "comments": "http://127.0.4.48:18100/site/value48/api/probe/details.php?id=1",
@@ -26,7 +26,7 @@
       "title": "Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK||D1|WEB-DL|star|zero|z!|FE|1"
     },
     {
-      "attr:downloadvolumefactor": "0",
+      "attr:downloadvolumefactor": "0.5",
       "attr:genre": "",
       "attr:grabs": "108",
       "attr:imdb": "0133093",
@@ -35,7 +35,7 @@
       "attr:minimumseedtime": "3600",
       "attr:peers": "21",
       "attr:seeders": "5",
-      "attr:tag": "freeleech",
+      "attr:tag": "halfleech",
       "attr:uploadvolumefactor": "1.5",
       "category": "5000,100002",
       "comments": "http://127.0.4.48:18100/site/value48/api/probe/details.php?id=2",
@@ -49,7 +49,7 @@
       "title": "Mock.Release.0002.S01E02.1080p.WEB-DL.DDP5.1.H.264-MOCK||D2|WEB-DL|star|zero|z!|FE|2"
     },
     {
-      "attr:downloadvolumefactor": "0",
+      "attr:downloadvolumefactor": "0.5",
       "attr:genre": "",
       "attr:grabs": "209",
       "attr:imdb": "0133093",
@@ -58,7 +58,7 @@
       "attr:minimumseedtime": "3600",
       "attr:peers": "34",
       "attr:seeders": "5",
-      "attr:tag": "freeleech",
+      "attr:tag": "halfleech",
       "attr:uploadvolumefactor": "1.5",
       "category": "5000,100002",
       "comments": "http://127.0.4.48:18100/site/value48/api/probe/details.php?id=3",
@@ -72,7 +72,7 @@
       "title": "Mock.Release.0003.S01E03.1080p.WEB-DL.DDP5.1.H.264-MOCK||D3|WEB-DL|star|zero|z!|FE|3"
     },
     {
-      "attr:downloadvolumefactor": "0",
+      "attr:downloadvolumefactor": "0.5",
       "attr:genre": "",
       "attr:grabs": "310",
       "attr:imdb": "0133093",
@@ -81,7 +81,7 @@
       "attr:minimumseedtime": "3600",
       "attr:peers": "47",
       "attr:seeders": "5",
-      "attr:tag": "freeleech",
+      "attr:tag": "halfleech",
       "attr:uploadvolumefactor": "1.5",
       "category": "2000,100001",
       "comments": "http://127.0.4.48:18100/site/value48/api/probe/details.php?id=4",
@@ -95,7 +95,7 @@
       "title": "Mock.Release.0004.S01E04.1080p.WEB-DL.DDP5.1.H.264-MOCK||D4|WEB-DL|star|zero|z!|FE|4"
     },
     {
-      "attr:downloadvolumefactor": "0",
+      "attr:downloadvolumefactor": "0.5",
       "attr:genre": "",
       "attr:grabs": "411",
       "attr:imdb": "0133093",
@@ -104,7 +104,7 @@
       "attr:minimumseedtime": "3600",
       "attr:peers": "60",
       "attr:seeders": "5",
-      "attr:tag": "freeleech",
+      "attr:tag": "halfleech",
       "attr:uploadvolumefactor": "1.5",
       "category": "5000,100002",
       "comments": "http://127.0.4.48:18100/site/value48/api/probe/details.php?id=5",
@@ -118,7 +118,7 @@
       "title": "Mock.Release.0005.S01E05.1080p.WEB-DL.DDP5.1.H.264-MOCK||D5|WEB-DL|star|one|o!|FE|5"
     },
     {
-      "attr:downloadvolumefactor": "0",
+      "attr:downloadvolumefactor": "0.5",
       "attr:genre": "",
       "attr:grabs": "512",
       "attr:imdb": "0133093",
@@ -127,7 +127,7 @@
       "attr:minimumseedtime": "3600",
       "attr:peers": "73",
       "attr:seeders": "5",
-      "attr:tag": "freeleech",
+      "attr:tag": "halfleech",
       "attr:uploadvolumefactor": "1.5",
       "category": "5000,100002",
       "comments": "http://127.0.4.48:18100/site/value48/api/probe/details.php?id=6",
@@ -141,7 +141,7 @@
       "title": "Mock.Release.0006.S01E06.1080p.WEB-DL.DDP5.1.H.264-MOCK||D6|WEB-DL|star|zero|z!|FE|6"
     },
     {
-      "attr:downloadvolumefactor": "0",
+      "attr:downloadvolumefactor": "0.5",
       "attr:genre": "",
       "attr:grabs": "613",
       "attr:imdb": "0133093",
@@ -150,7 +150,7 @@
       "attr:minimumseedtime": "3600",
       "attr:peers": "86",
       "attr:seeders": "5",
-      "attr:tag": "freeleech",
+      "attr:tag": "halfleech",
       "attr:uploadvolumefactor": "1.5",
       "category": "2000,100001",
       "comments": "http://127.0.4.48:18100/site/value48/api/probe/details.php?id=7",
@@ -164,7 +164,7 @@
       "title": "Mock.Release.0007.S01E07.1080p.WEB-DL.DDP5.1.H.264-MOCK||D7|WEB-DL|star|zero|z!|FE|7"
     },
     {
-      "attr:downloadvolumefactor": "0",
+      "attr:downloadvolumefactor": "0.5",
       "attr:genre": "",
       "attr:grabs": "714",
       "attr:imdb": "0133093",
@@ -173,7 +173,7 @@
       "attr:minimumseedtime": "3600",
       "attr:peers": "99",
       "attr:seeders": "5",
-      "attr:tag": "freeleech",
+      "attr:tag": "halfleech",
       "attr:uploadvolumefactor": "1.5",
       "category": "5000,100002",
       "comments": "http://127.0.4.48:18100/site/value48/api/probe/details.php?id=8",
@@ -187,7 +187,7 @@
       "title": "Mock.Release.0008.S01E08.1080p.WEB-DL.DDP5.1.H.264-MOCK||D8|WEB-DL|star|zero|z!|FE|8"
     },
     {
-      "attr:downloadvolumefactor": "0",
+      "attr:downloadvolumefactor": "0.5",
       "attr:genre": "",
       "attr:grabs": "815",
       "attr:imdb": "0133093",
@@ -196,7 +196,7 @@
       "attr:minimumseedtime": "3600",
       "attr:peers": "112",
       "attr:seeders": "5",
-      "attr:tag": "freeleech",
+      "attr:tag": "halfleech",
       "attr:uploadvolumefactor": "1.5",
       "category": "5000,100002",
       "comments": "http://127.0.4.48:18100/site/value48/api/probe/details.php?id=9",
@@ -210,7 +210,7 @@
       "title": "Mock.Release.0009.S01E09.1080p.WEB-DL.DDP5.1.H.264-MOCK||D9|WEB-DL|star|zero|z!|FE|9"
     },
     {
-      "attr:downloadvolumefactor": "0",
+      "attr:downloadvolumefactor": "0.5",
       "attr:genre": "",
       "attr:grabs": "916",
       "attr:imdb": "0133093",
@@ -219,7 +219,7 @@
       "attr:minimumseedtime": "3600",
       "attr:peers": "5",
       "attr:seeders": "5",
-      "attr:tag": "freeleech",
+      "attr:tag": "halfleech",
       "attr:uploadvolumefactor": "1.5",
       "category": "2000,100001",
       "comments": "http://127.0.4.48:18100/site/value48/api/probe/details.php?id=10",
@@ -233,7 +233,7 @@
       "title": "Mock.Release.0010.S01E10.1080p.WEB-DL.DDP5.1.H.264-MOCK||D10|WEB-DL|star|one|o!|FE|10"
     },
     {
-      "attr:downloadvolumefactor": "0",
+      "attr:downloadvolumefactor": "0.5",
       "attr:genre": "",
       "attr:grabs": "1017",
       "attr:imdb": "0133093",
@@ -242,7 +242,7 @@
       "attr:minimumseedtime": "3600",
       "attr:peers": "18",
       "attr:seeders": "5",
-      "attr:tag": "freeleech",
+      "attr:tag": "halfleech",
       "attr:uploadvolumefactor": "1.5",
       "category": "5000,100002",
       "comments": "http://127.0.4.48:18100/site/value48/api/probe/details.php?id=11",
@@ -256,7 +256,7 @@
       "title": "Mock.Release.0011.S01E11.1080p.WEB-DL.DDP5.1.H.264-MOCK||D11|WEB-DL|star|zero|z!|FE|11"
     },
     {
-      "attr:downloadvolumefactor": "0",
+      "attr:downloadvolumefactor": "0.5",
       "attr:genre": "",
       "attr:grabs": "1118",
       "attr:imdb": "0133093",
@@ -265,7 +265,7 @@
       "attr:minimumseedtime": "3600",
       "attr:peers": "31",
       "attr:seeders": "5",
-      "attr:tag": "freeleech",
+      "attr:tag": "halfleech",
       "attr:uploadvolumefactor": "1.5",
       "category": "5000,100002",
       "comments": "http://127.0.4.48:18100/site/value48/api/probe/details.php?id=12",
@@ -279,7 +279,7 @@
       "title": "Mock.Release.0012.S01E12.1080p.WEB-DL.DDP5.1.H.264-MOCK||D12|WEB-DL|star|zero|z!|FE|12"
     }
   ],
-  "now": 1794437413,
+  "now": 1794439656,
   "params": [
     [
       "t",
@@ -293,7 +293,7 @@
   "settings": [
     [
       "factorstr",
-      ""
+      "0,5"
     ]
   ],
   "status": 200,
