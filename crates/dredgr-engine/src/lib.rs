@@ -1,7 +1,8 @@
 //! dredgr-engine: loads and runs Cardigann YAML indexer definitions.
 //!
 //! The engine is a library with no network code of its own, so it can be embedded in any program.
-//! Today it contains the strict definition loader; compiling and executing definitions follow.
+//! It contains the strict definition loader, the template evaluator and the .NET regex layer;
+//! filters, selectors and the search flow follow.
 //!
 //! ```
 //! let loaded = dredgr_engine::definition::load("id: x\n");
@@ -9,4 +10,6 @@
 //! ```
 
 pub mod definition;
+pub mod regex;
+pub mod template;
 pub mod yaml;

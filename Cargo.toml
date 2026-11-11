@@ -6,6 +6,7 @@ members = ["crates/dredgr-engine", "crates/dredgr-mock", "xtask"]
 version = "0.0.0"
 edition = "2024"
 rust-version = "1.90"
+license = "MIT"
 publish = false
 
 [workspace.dependencies]

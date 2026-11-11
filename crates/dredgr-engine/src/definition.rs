@@ -5,8 +5,12 @@
 //! definition that is only half understood fails without anyone noticing.
 //!
 //! Values that hold templates, selectors, regular expressions or date formats are kept here as the
-//! text that was written. Compiling them is the next stage.
+//! text that was written. Templates and the patterns of `re_replace` and `regexp` are also
+//! compiled once here, so a definition that loads clean has none that fail; selectors and date
+//! formats are not checked yet.
 
+use crate::regex::Regex;
+use crate::template::Template;
 use crate::yaml::{self, Node, Scalar};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -338,10 +342,24 @@ impl Loader {
         }
     }
 
+    /// Values holding `{{` are templates; they must compile (D-003). Which keys Prowlarr renders
+    /// as templates is settled per key by the search flow; here every value that looks like one
+    /// has to be one.
+    fn check_template(&mut self, text: &str, path: &str, line: usize) {
+        if text.contains("{{")
+            && let Err(e) = Template::compile(text)
+        {
+            self.error(path, line, format!("template does not compile: {} (at byte {})", e.message, e.offset));
+        }
+    }
+
     fn text(&mut self, node: &Node, path: &str) -> Option<String> {
         match node {
             Node::Scalar(s) if s.is_null() => None,
-            Node::Scalar(s) => Some(s.text.clone()),
+            Node::Scalar(s) => {
+                self.check_template(&s.text, path, s.line);
+                Some(s.text.clone())
+            }
             other => {
                 self.error(path, other.line(), format!("expected a value, found {}", other.kind()));
                 None
@@ -406,7 +424,10 @@ impl Loader {
                 items.iter().enumerate().filter_map(|(i, item)| self.text(item, &format!("{path}[{i}]")).or_else(|| matches!(item, Node::Scalar(_)).then(String::new))).collect()
             }
             Node::Scalar(s) if s.is_null() => Vec::new(),
-            Node::Scalar(s) => vec![s.text.clone()],
+            Node::Scalar(s) => {
+                self.check_template(&s.text, path, s.line);
+                vec![s.text.clone()]
+            }
             other => {
                 self.error(path, other.line(), format!("expected a list, found {}", other.kind()));
                 Vec::new()
@@ -427,7 +448,10 @@ impl Loader {
             reader.used[i] = true;
             let (key, value) = &reader.entries[i];
             match value {
-                Node::Scalar(s) => out.push((key.text.clone(), if s.is_null() { String::new() } else { s.text.clone() })),
+                Node::Scalar(s) => {
+                    self.check_template(&s.text, &join(path, &key.text), s.line);
+                    out.push((key.text.clone(), if s.is_null() { String::new() } else { s.text.clone() }));
+                }
                 other => self.error(&join(path, &key.text), other.line(), format!("expected a value, found {}", other.kind())),
             }
         }
@@ -599,6 +623,13 @@ impl Loader {
             let name = self.required_text(&mut f, "name");
             let args_path = join(&path, "args");
             let args = f.take("args").map(|n| self.text_list(n, &args_path)).unwrap_or_default();
+            // The first argument of these two is a .NET regular expression; it must compile.
+            if matches!(name.as_str(), "re_replace" | "regexp")
+                && let Some(pattern) = args.first()
+                && let Err(e) = Regex::new(pattern)
+            {
+                self.error(&args_path, item.line(), e.message);
+            }
             self.finish(f);
             out.push(Filter { name, args });
         }
