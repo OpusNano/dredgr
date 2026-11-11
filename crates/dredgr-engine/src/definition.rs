@@ -7,9 +7,9 @@
 //! Everything that can be compiled is compiled once, here, and kept in the model next to the text
 //! that was written (D-029): values the flows render are [`Tpl`]s, filters carry their compiled
 //! [`crate::filter::Filter`], and the selectors of JSON definitions their compiled
-//! [`crate::json::Selector`]. A definition that loads clean therefore has no template, filter or
-//! JSON selector that fails to compile, and nothing is compiled a second time when it runs. HTML
-//! selectors are kept as text until the HTML engine exists.
+//! [`crate::json::Selector`] or CSS [`crate::css::Selector`]. A definition that loads clean
+//! therefore has no template, filter or selector that fails to compile, and nothing is compiled a
+//! second time when it runs. Not yet compiled: the selectors of the `download` block.
 
 use std::fmt;
 use std::ops::Deref;
@@ -84,12 +84,14 @@ impl fmt::Debug for Tpl {
     }
 }
 
-/// A selector as written. For JSON definitions it is also compiled, unless it is a template, in
-/// which case it can only be compiled once rendered, at search time.
+/// A selector as written, and compiled: as a JSON selector in the search of a JSON definition,
+/// as a CSS selector everywhere else. A templated selector can only be compiled once rendered,
+/// at run time, and has neither.
 #[derive(Clone, Default)]
 pub struct Sel {
     pub text: Tpl,
     pub json: Option<crate::json::Selector>,
+    pub css: Option<crate::css::Selector>,
 }
 
 impl Deref for Sel {
@@ -234,7 +236,7 @@ pub struct Selector {
     pub default: Option<Tpl>,
     /// For HTML the keys are selectors; for JSON they are values compared with the selected text.
     pub case: TplPairs,
-    pub remove: Option<String>,
+    pub remove: Option<Sel>,
     pub text: Option<Tpl>,
     pub filters: Vec<Filter>,
 }
@@ -242,7 +244,7 @@ pub struct Selector {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ErrorCheck {
     pub path: Option<Tpl>,
-    pub selector: String,
+    pub selector: Sel,
     pub message: Option<Selector>,
 }
 
@@ -252,7 +254,7 @@ pub struct Login {
     pub cookies: Vec<String>,
     pub path: Option<Tpl>,
     pub submit_path: Option<Tpl>,
-    pub form: Option<String>,
+    pub form: Option<Sel>,
     pub captcha: Option<Captcha>,
     pub inputs: TplPairs,
     /// When true the keys of `inputs` are CSS selectors for the form elements.
@@ -274,7 +276,7 @@ pub struct Captcha {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct PageTest {
     pub path: String,
-    pub selector: Option<String>,
+    pub selector: Option<Sel>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -531,7 +533,37 @@ impl Loader {
     }
 
     fn opt_sel(&mut self, r: &mut Reader<'_>, key: &str) -> Option<Sel> {
-        self.opt_tpl(r, key).map(|text| Sel { text, json: None })
+        self.opt_tpl(r, key).map(|text| Sel { text, json: None, css: None })
+    }
+
+    /// Read a CSS selector and compile it.
+    fn opt_css(&mut self, r: &mut Reader<'_>, key: &str) -> Option<Sel> {
+        let path = join(&r.path, key);
+        let line = r.line_of(key);
+        let mut sel = self.opt_sel(r, key)?;
+        self.compile_css_selector(&mut sel, &path, line);
+        Some(sel)
+    }
+
+    /// Compile a CSS selector in place; a templated one is compiled once rendered.
+    fn compile_css_selector(&mut self, sel: &mut Sel, path: &str, line: usize) {
+        if sel.text.contains("{{") {
+            return;
+        }
+        match crate::css::Selector::new(&sel.text) {
+            Ok(compiled) => sel.css = Some(compiled),
+            Err(e) => self.error(path, line, format!("CSS selector does not compile: {e}")),
+        }
+    }
+
+    /// Compile the selector keys of a [`Selector`] as CSS (`selector` and `remove`).
+    fn compile_css_keys(&mut self, selector: &mut Selector, path: &str, line: usize) {
+        if let Some(sel) = &mut selector.selector {
+            self.compile_css_selector(sel, &join(path, "selector"), line);
+        }
+        if let Some(sel) = &mut selector.remove {
+            self.compile_css_selector(sel, &join(path, "remove"), line);
+        }
     }
 
     fn text(&mut self, node: &Node, path: &str) -> Option<String> {
@@ -880,7 +912,7 @@ impl Loader {
             optional: self.boolean(r, "optional", false),
             default: self.opt_tpl(r, "default"),
             case: self.opt_tpl_pairs(r, "case"),
-            remove: self.opt_text(r, "remove"),
+            remove: self.opt_sel(r, "remove"),
             text: self.opt_tpl(r, "text"),
             filters: self.filters(r, "filters"),
         }
@@ -912,11 +944,18 @@ impl Loader {
         let mut out = Vec::new();
         for (item, path) in self.items(r, key) {
             let Some(mut e) = self.reader(item, &path) else { continue };
-            let check = ErrorCheck {
+            let line = e.line_of("selector");
+            let mut check = ErrorCheck {
                 path: self.opt_tpl(&mut e, "path"),
-                selector: self.required_text(&mut e, "selector"),
+                selector: self.opt_css(&mut e, "selector").unwrap_or_default(),
                 message: e.take("message").and_then(|n| self.selector(n, &join(&path, "message"))),
             };
+            if check.selector.text.is_empty() {
+                self.error(&join(&path, "selector"), line, "required key is missing");
+            }
+            if let Some(m) = &mut check.message {
+                self.compile_css_keys(m, &join(&path, "message"), line);
+            }
             self.finish(e);
             out.push(check);
         }
@@ -930,7 +969,7 @@ impl Loader {
             cookies: self.opt_list(&mut r, "cookies"),
             path: self.opt_tpl(&mut r, "path"),
             submit_path: self.opt_tpl(&mut r, "submitpath"),
-            form: self.opt_text(&mut r, "form"),
+            form: self.opt_css(&mut r, "form"),
             inputs: self.opt_tpl_pairs(&mut r, "inputs"),
             selectors: self.boolean(&mut r, "selectors", false),
             selector_inputs: self.selector_map(&mut r, "selectorinputs"),
@@ -944,6 +983,11 @@ impl Loader {
             Some(other) => self.error("login.method", r.line, format!("`{other}` is not one of post, get, form, cookie")),
             None => self.warn("login.method", r.line, "login block without a method"),
         }
+        let line = r.line;
+        for (name, sel) in login.selector_inputs.iter_mut().chain(login.get_selector_inputs.iter_mut()) {
+            let path = format!("login.selectorinputs.{name}");
+            self.compile_css_keys(sel, &path, line);
+        }
         if let Some(node) = r.take("captcha")
             && let Some(mut c) = self.reader(node, "login.captcha") {
                 login.captcha = Some(Captcha {
@@ -955,7 +999,7 @@ impl Loader {
             }
         if let Some(node) = r.take("test")
             && let Some(mut t) = self.reader(node, "login.test") {
-                login.test = Some(PageTest { path: self.required_text(&mut t, "path"), selector: self.opt_text(&mut t, "selector") });
+                login.test = Some(PageTest { path: self.required_text(&mut t, "path"), selector: self.opt_css(&mut t, "selector") });
                 self.finish(t);
             }
         self.finish(r);
@@ -1033,6 +1077,19 @@ impl Loader {
                     if search.rows.selector.is_none() {
                         self.error("search.rows.selector", rows.line, "required key is missing");
                     }
+                    if !json {
+                        let (line_s, line_c) = (rows.line_of("selector"), rows.line_of("count"));
+                        if let Some(sel) = &mut search.rows.selector {
+                            self.compile_css_selector(sel, "search.rows.selector", line_s);
+                        }
+                        if let Some(c) = &mut search.rows.count {
+                            self.compile_css_keys(c, "search.rows.count", line_c);
+                        }
+                        if let Some(d) = &mut search.rows.date_headers {
+                            let line = rows.line_of("dateheaders");
+                            self.compile_css_keys(d, "search.rows.dateheaders", line);
+                        }
+                    }
                     if json {
                         let (line_s, line_a, line_c) = (rows.line_of("selector"), rows.line_of("attribute"), rows.line_of("count"));
                         let mut rows_sel = search.rows.selector.take();
@@ -1069,6 +1126,8 @@ impl Loader {
                         if let Some(mut selector) = self.selector(value, &path) {
                             if json && let Some(sel) = &mut selector.selector {
                                 self.compile_json_selector(sel, &join(&path, "selector"), value.line());
+                            } else if !json {
+                                self.compile_css_keys(&mut selector, &path, value.line());
                             }
                             search.fields.push(Field { name, modifiers, selector });
                         }

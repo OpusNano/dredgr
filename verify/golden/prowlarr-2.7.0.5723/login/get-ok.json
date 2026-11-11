@@ -1,0 +1,258 @@
+{
+  "definition": "dredgrloginget",
+  "prowlarr": "2.7.0.5723",
+  "scenario": "get-ok",
+  "settings": [
+    [
+      "apikey",
+      "KEY123"
+    ]
+  ],
+  "site": {
+    "kind": "json",
+    "session": {
+      "cookie": "unused=0",
+      "header": [
+        "Authorization",
+        "Bearer KEY123"
+      ],
+      "logged_out": {
+        "body": "{\"message\":\"Unauthenticated.\"}",
+        "content_type": "application/json",
+        "status": 401
+      }
+    },
+    "total": 5
+  },
+  "steps": [
+    {
+      "answer": {
+        "body": "",
+        "status": 201
+      },
+      "step": "add",
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "authorization",
+              "Bearer KEY123"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "{\"data\":[{\"id\":1,\"name\":\"Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1500000000,\"seeders\":11,\"leechers\":3,\"completed\":7,\"created_unix\":1794000000,\"category_id\":1,\"info_hash\":\"f207e15bc733feb840355f4abe479bae682ef288\",\"freeleech\":0,\"uploader\":\"mockuser1\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":2,\"name\":\"Mock.Release.0002.S01E02.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1507919113,\"seeders\":48,\"leechers\":16,\"completed\":108,\"created_unix\":1793998200,\"category_id\":2,\"info_hash\":\"9217a0cc3351cf7cf027c912df6ee530a16fd3c1\",\"freeleech\":0,\"uploader\":\"mockuser2\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":3,\"name\":\"Mock.Release.0003.S01E03.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1515838226,\"seeders\":85,\"leechers\":29,\"completed\":209,\"created_unix\":1793996400,\"category_id\":2,\"info_hash\":\"2b57c2c2fcab183f8173c9633e8114ab0d0a3464\",\"freeleech\":0,\"uploader\":\"mockuser3\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":4,\"name\":\"Mock.Release.0004.S01E04.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1523757339,\"seeders\":122,\"leechers\":42,\"completed\":310,\"created_unix\":1793994600,\"category_id\":1,\"info_hash\":\"094154bafb5ac666a2d7b970dcc1676efc8f83e0\",\"freeleech\":0,\"uploader\":\"mockuser4\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":5,\"name\":\"Mock.Release.0005.S01E05.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1531676452,\"seeders\":159,\"leechers\":55,\"completed\":411,\"created_unix\":1793992800,\"category_id\":2,\"info_hash\":\"8df76e7f079baa4184283395aaa69ac40c3bdce0\",\"freeleech\":1,\"uploader\":\"mockuser5\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"}],\"total\":5}",
+          "resp_headers": [
+            [
+              "content-type",
+              "application/json"
+            ]
+          ],
+          "status": 200,
+          "uri": "/site/getok/api/torrents/filter"
+        }
+      ]
+    },
+    {
+      "answer": {
+        "error": "",
+        "items": 5,
+        "status": 200
+      },
+      "step": "search \"\"",
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "authorization",
+              "Bearer KEY123"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "{\"data\":[{\"id\":1,\"name\":\"Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1500000000,\"seeders\":11,\"leechers\":3,\"completed\":7,\"created_unix\":1794000000,\"category_id\":1,\"info_hash\":\"f207e15bc733feb840355f4abe479bae682ef288\",\"freeleech\":0,\"uploader\":\"mockuser1\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":2,\"name\":\"Mock.Release.0002.S01E02.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1507919113,\"seeders\":48,\"leechers\":16,\"completed\":108,\"created_unix\":1793998200,\"category_id\":2,\"info_hash\":\"9217a0cc3351cf7cf027c912df6ee530a16fd3c1\",\"freeleech\":0,\"uploader\":\"mockuser2\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":3,\"name\":\"Mock.Release.0003.S01E03.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1515838226,\"seeders\":85,\"leechers\":29,\"completed\":209,\"created_unix\":1793996400,\"category_id\":2,\"info_hash\":\"2b57c2c2fcab183f8173c9633e8114ab0d0a3464\",\"freeleech\":0,\"uploader\":\"mockuser3\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":4,\"name\":\"Mock.Release.0004.S01E04.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1523757339,\"seeders\":122,\"leechers\":42,\"completed\":310,\"created_unix\":1793994600,\"category_id\":1,\"info_hash\":\"094154bafb5ac666a2d7b970dcc1676efc8f83e0\",\"freeleech\":0,\"uploader\":\"mockuser4\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":5,\"name\":\"Mock.Release.0005.S01E05.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1531676452,\"seeders\":159,\"leechers\":55,\"completed\":411,\"created_unix\":1793992800,\"category_id\":2,\"info_hash\":\"8df76e7f079baa4184283395aaa69ac40c3bdce0\",\"freeleech\":1,\"uploader\":\"mockuser5\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"}],\"total\":5}",
+          "resp_headers": [
+            [
+              "content-type",
+              "application/json"
+            ]
+          ],
+          "status": 200,
+          "uri": "/site/getok/api/torrents/filter"
+        }
+      ]
+    },
+    {
+      "answer": {
+        "error": "",
+        "items": 5,
+        "status": 200
+      },
+      "step": "search \"hello world\"",
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "authorization",
+              "Bearer KEY123"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "{\"data\":[{\"id\":1,\"name\":\"Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1500000000,\"seeders\":11,\"leechers\":3,\"completed\":7,\"created_unix\":1794000000,\"category_id\":1,\"info_hash\":\"f207e15bc733feb840355f4abe479bae682ef288\",\"freeleech\":0,\"uploader\":\"mockuser1\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":2,\"name\":\"Mock.Release.0002.S01E02.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1507919113,\"seeders\":48,\"leechers\":16,\"completed\":108,\"created_unix\":1793998200,\"category_id\":2,\"info_hash\":\"9217a0cc3351cf7cf027c912df6ee530a16fd3c1\",\"freeleech\":0,\"uploader\":\"mockuser2\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":3,\"name\":\"Mock.Release.0003.S01E03.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1515838226,\"seeders\":85,\"leechers\":29,\"completed\":209,\"created_unix\":1793996400,\"category_id\":2,\"info_hash\":\"2b57c2c2fcab183f8173c9633e8114ab0d0a3464\",\"freeleech\":0,\"uploader\":\"mockuser3\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":4,\"name\":\"Mock.Release.0004.S01E04.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1523757339,\"seeders\":122,\"leechers\":42,\"completed\":310,\"created_unix\":1793994600,\"category_id\":1,\"info_hash\":\"094154bafb5ac666a2d7b970dcc1676efc8f83e0\",\"freeleech\":0,\"uploader\":\"mockuser4\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":5,\"name\":\"Mock.Release.0005.S01E05.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1531676452,\"seeders\":159,\"leechers\":55,\"completed\":411,\"created_unix\":1793992800,\"category_id\":2,\"info_hash\":\"8df76e7f079baa4184283395aaa69ac40c3bdce0\",\"freeleech\":1,\"uploader\":\"mockuser5\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"}],\"total\":5}",
+          "resp_headers": [
+            [
+              "content-type",
+              "application/json"
+            ]
+          ],
+          "status": 200,
+          "uri": "/site/getok/api/torrents/filter?name=hello+world"
+        }
+      ]
+    },
+    {
+      "answer": {
+        "body": "{}",
+        "status": 200
+      },
+      "step": "test",
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "authorization",
+              "Bearer KEY123"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "{\"data\":[{\"id\":1,\"name\":\"Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1500000000,\"seeders\":11,\"leechers\":3,\"completed\":7,\"created_unix\":1794000000,\"category_id\":1,\"info_hash\":\"f207e15bc733feb840355f4abe479bae682ef288\",\"freeleech\":0,\"uploader\":\"mockuser1\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":2,\"name\":\"Mock.Release.0002.S01E02.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1507919113,\"seeders\":48,\"leechers\":16,\"completed\":108,\"created_unix\":1793998200,\"category_id\":2,\"info_hash\":\"9217a0cc3351cf7cf027c912df6ee530a16fd3c1\",\"freeleech\":0,\"uploader\":\"mockuser2\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":3,\"name\":\"Mock.Release.0003.S01E03.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1515838226,\"seeders\":85,\"leechers\":29,\"completed\":209,\"created_unix\":1793996400,\"category_id\":2,\"info_hash\":\"2b57c2c2fcab183f8173c9633e8114ab0d0a3464\",\"freeleech\":0,\"uploader\":\"mockuser3\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":4,\"name\":\"Mock.Release.0004.S01E04.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1523757339,\"seeders\":122,\"leechers\":42,\"completed\":310,\"created_unix\":1793994600,\"category_id\":1,\"info_hash\":\"094154bafb5ac666a2d7b970dcc1676efc8f83e0\",\"freeleech\":0,\"uploader\":\"mockuser4\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":5,\"name\":\"Mock.Release.0005.S01E05.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1531676452,\"seeders\":159,\"leechers\":55,\"completed\":411,\"created_unix\":1793992800,\"category_id\":2,\"info_hash\":\"8df76e7f079baa4184283395aaa69ac40c3bdce0\",\"freeleech\":1,\"uploader\":\"mockuser5\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"}],\"total\":5}",
+          "resp_headers": [
+            [
+              "content-type",
+              "application/json"
+            ]
+          ],
+          "status": 200,
+          "uri": "/site/getok/api/torrents/filter"
+        }
+      ]
+    },
+    {
+      "answer": {},
+      "step": "site change",
+      "upstream": []
+    },
+    {
+      "answer": {
+        "error": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/11/2026 13:35:38 due to recent failures.\" />",
+        "items": 0,
+        "status": 429
+      },
+      "step": "search \"after revoke\"",
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "authorization",
+              "Bearer KEY123"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "{\"message\":\"Unauthenticated.\"}",
+          "resp_headers": [
+            [
+              "content-type",
+              "application/json"
+            ]
+          ],
+          "status": 401,
+          "uri": "/site/getok/api/torrents/filter?name=after+revoke"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "authorization",
+              "Bearer KEY123"
+            ],
+            [
+              "referer",
+              "http://127.0.5.22:18100/site/getok/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "{\"message\":\"Unauthenticated.\"}",
+          "resp_headers": [
+            [
+              "content-type",
+              "application/json"
+            ]
+          ],
+          "status": 401,
+          "uri": "/site/getok/api/torrents?per_page=1"
+        }
+      ]
+    },
+    {
+      "answer": {
+        "error": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/11/2026 13:35:38 due to recent failures.\" />",
+        "items": 0,
+        "status": 429
+      },
+      "step": "search \"again\"",
+      "upstream": []
+    }
+  ],
+  "url": "http://127.0.5.22:18100/site/getok/"
+}

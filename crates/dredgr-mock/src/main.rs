@@ -7,6 +7,10 @@
 //!   came in on. The log is the measuring instrument: it shows what a system under test sent
 //!   upstream, how many connections it opened, and how long it spent outside the upstream call.
 //! * A control API under `/__mock/` to configure sites and read or clear the log.
+//! * Optional login: fixed routes (login and test pages with any status, headers and body) and a
+//!   session (a cookie handed out by the login route, or an API-key header) without which the
+//!   site's pages give a configured logged-out answer. Changing the session cookie through the
+//!   control API logs every client out.
 //!
 //! It must only ever be run inside the rig's isolated namespace or on loopback.
 
@@ -79,6 +83,87 @@ struct SiteConfig {
     /// `Retry-After` header value in seconds, sent with `status`.
     retry_after_s: Option<u64>,
     fault: Fault,
+    /// Fixed answers, checked before the generated pages (login pages, test pages, error pages).
+    routes: Vec<Route>,
+    /// When set, the generated pages and routes marked `needs_session` require a session.
+    session: Option<Session>,
+    /// Keep the headers and body of every answer in the log, so a run can be replayed without
+    /// the mock. Off by default: benchmark logs hold hundreds of thousands of entries.
+    record: bool,
+}
+
+/// A fixed answer for one path of a site.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+struct Route {
+    /// Method to match (`GET`, `POST`); any method when absent.
+    method: Option<String>,
+    /// Path under the site, without the query (`login.php`, `` for the site root).
+    path: String,
+    status: u16,
+    content_type: String,
+    headers: Vec<(String, String)>,
+    body: String,
+    /// This route logs in: the answer carries `Set-Cookie` with the session cookie.
+    login: bool,
+    /// Without a session the site's logged-out answer is given instead.
+    needs_session: bool,
+}
+
+impl Default for Route {
+    fn default() -> Self {
+        Self {
+            method: None,
+            path: String::new(),
+            status: 200,
+            content_type: "text/html; charset=utf-8".into(),
+            headers: Vec::new(),
+            body: String::new(),
+            login: false,
+            needs_session: false,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Session {
+    /// `name=value` of the session cookie the login route hands out.
+    cookie: String,
+    /// A request header (`name`, `value`) that also counts as a session, as an API key does.
+    #[serde(default)]
+    header: Option<(String, String)>,
+    /// The answer to a request that needs a session and has none (`path` and `method` unused).
+    #[serde(default)]
+    logged_out: Route,
+}
+
+impl Session {
+    fn holds(&self, headers: &hyper::HeaderMap) -> bool {
+        let cookie_ok = headers.get_all(hyper::header::COOKIE).iter().filter_map(|v| v.to_str().ok()).any(|v| v.split(';').any(|c| c.trim() == self.cookie));
+        let header_ok = self.header.as_ref().is_some_and(|(n, want)| headers.get_all(n.as_str()).iter().any(|v| v.to_str().ok() == Some(want.as_str())));
+        cookie_ok || header_ok
+    }
+}
+
+fn route_response(route: &Route, session: Option<&Session>) -> MockResponse {
+    let mut resp = Response::new(MockBody::full(route.body.clone()));
+    *resp.status_mut() = StatusCode::from_u16(route.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
+    if let Ok(v) = HeaderValue::from_str(&route.content_type) {
+        resp.headers_mut().insert(CONTENT_TYPE, v);
+    }
+    for (k, v) in &route.headers {
+        if let (Ok(k), Ok(v)) = (hyper::header::HeaderName::from_bytes(k.as_bytes()), HeaderValue::from_str(v)) {
+            resp.headers_mut().append(k, v);
+        }
+    }
+    if route.login
+        && let Some(s) = session
+        && let Ok(v) = HeaderValue::from_str(&format!("{}; path=/", s.cookie))
+    {
+        resp.headers_mut().append(hyper::header::SET_COOKIE, v);
+    }
+    resp
 }
 
 impl Default for SiteConfig {
@@ -94,6 +179,9 @@ impl Default for SiteConfig {
             status: None,
             retry_after_s: None,
             fault: Fault::None,
+            routes: Vec::new(),
+            session: None,
+            record: false,
         }
     }
 }
@@ -116,6 +204,11 @@ struct LogEntry {
     resp_us: u64,
     /// Status sent; 0 if no response was sent (hang, reset).
     status: u16,
+    /// With `record`: the answer's headers (without `x-mock-seq`) and body.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    resp_headers: Option<Vec<(String, String)>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    resp_body: Option<String>,
 }
 
 #[derive(Default)]
@@ -374,6 +467,8 @@ async fn handle(state: Arc<State>, conn: u64, conn_req: u64, req: Request<Incomi
         recv_us,
         resp_us: 0,
         status: 0,
+        resp_headers: None,
+        resp_body: None,
     };
     let Some(cfg) = cfg else {
         entry.status = 404;
@@ -401,7 +496,16 @@ async fn handle(state: Arc<State>, conn: u64, conn_req: u64, req: Request<Incomi
     }
 
     let host = parts.headers.get(HOST).and_then(|h| h.to_str().ok()).unwrap_or("127.0.0.1");
-    let mut resp = if let Some(code) = cfg.status {
+    let route = cfg.routes.iter().find(|r| r.path == rest && r.method.as_deref().is_none_or(|m| m.eq_ignore_ascii_case(parts.method.as_str())));
+    let logged_out = cfg.session.as_ref().filter(|s| route.is_none_or(|r| r.needs_session) && !s.holds(&parts.headers));
+    let mut recorded_body: Option<Bytes> = None;
+    let mut resp = if let Some(session) = logged_out {
+        recorded_body = Some(Bytes::from(session.logged_out.body.clone()));
+        route_response(&session.logged_out, None)
+    } else if let Some(route) = route {
+        recorded_body = Some(Bytes::from(route.body.clone()));
+        route_response(route, cfg.session.as_ref())
+    } else if let Some(code) = cfg.status {
         let status = StatusCode::from_u16(code).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
         let mut resp = respond(status, "text/plain", format!("mock status {code}"));
         if let Some(secs) = cfg.retry_after_s {
@@ -419,6 +523,7 @@ async fn handle(state: Arc<State>, conn: u64, conn_req: u64, req: Request<Incomi
             Fault::Garbage => respond(StatusCode::OK, "application/octet-stream", &b"\x00\xff\xfe<<<not a document>>>\x00"[..]),
             fault => {
                 let (status, content_type, data) = site_page(&name, &cfg, host, rest, query);
+                recorded_body = Some(data.clone());
                 let body = if fault == Fault::Truncate {
                     MockBody::truncated(data)
                 } else if cfg.chunk_delay_ms > 0 {
@@ -433,6 +538,12 @@ async fn handle(state: Arc<State>, conn: u64, conn_req: u64, req: Request<Incomi
             }
         }
     };
+    if cfg.record {
+        entry.resp_headers = Some(
+            resp.headers().iter().map(|(k, v)| (k.as_str().to_string(), String::from_utf8_lossy(v.as_bytes()).into_owned())).collect(),
+        );
+        entry.resp_body = Some(recorded_body.map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default());
+    }
     resp.headers_mut().insert("x-mock-seq", HeaderValue::from(seq));
     entry.status = resp.status().as_u16();
     entry.resp_us = now_us();

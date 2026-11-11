@@ -1,0 +1,74 @@
+---
+# Login probe for the dredgr rig (get method): shows when and how Prowlarr logs in, which requests
+# it sends and what it makes of the answers. Served by dredgr-mock; never points at a real site.
+# `cargo xtask login` loads it into Prowlarr and into dredgr and compares the two.
+id: dredgrloginget
+name: dredgr login get
+description: "Login probe for the dredgr rig (get method), served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/loginget/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: apikey
+    type: text
+    label: APIKey
+
+login:
+  path: api/torrents
+  method: get
+  inputs:
+    per_page: 1
+  error:
+    - selector: :root:contains("login.php?returnto")
+      message:
+        text: "The API token was not accepted by {{ .Config.sitelink }}."
+    - selector: :root:contains("Unauthenticated")
+      message:
+        text: "The API token was not accepted by {{ .Config.sitelink }}."
+
+search:
+  paths:
+    - path: api/torrents/filter
+      response:
+        type: json
+
+  headers:
+    Authorization: ["Bearer {{ .Config.apikey }}"]
+
+  inputs:
+    name: "{{ .Keywords }}"
+
+  rows:
+    selector: data
+
+  fields:
+    category:
+      selector: category_id
+    title:
+      selector: name
+    _id:
+      selector: id
+    details:
+      text: "{{ .Config.sitelink }}details/{{ .Result._id }}"
+    download:
+      text: "{{ .Config.sitelink }}download/{{ .Result._id }}.torrent"
+    size:
+      selector: size
+    seeders:
+      selector: seeders
+    leechers:
+      selector: leechers
+    date:
+      selector: created_unix
+# JSON mock

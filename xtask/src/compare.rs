@@ -18,6 +18,7 @@ use std::time::{Duration, Instant};
 
 use dredgr_engine::date::{self, Clock, Timestamp, Zone};
 use dredgr_engine::json::dotnet_double;
+use dredgr_engine::login::Session;
 use dredgr_engine::release::Release;
 use dredgr_engine::search::{CompiledDefinition, Config, Method, Query, Request, Response, SearchType, run_blocking};
 use serde_json::{Value, json};
@@ -71,11 +72,11 @@ const VALUE_PROBES: &[(&str, &str, &[&str])] = &[
     ("factorstr", "attr:downloadvolumefactor", &["0,5", "0.25", "2", "free", ""]),
 ];
 
-fn mock(method: &str, path: &str, body: Option<&str>) -> Reply {
+pub(crate) fn mock(method: &str, path: &str, body: Option<&str>) -> Reply {
     http::request(method, &rig::mock_url(path), &[], body, 10).unwrap_or_else(|e| panic!("mock {method} {path}: {e}"))
 }
 
-fn api(key: &str, method: &str, path: &str, body: Option<&str>) -> Reply {
+pub(crate) fn api(key: &str, method: &str, path: &str, body: Option<&str>) -> Reply {
     http::request(method, &rig::prowlarr_url(path), &[("X-Api-Key", key), ("Content-Type", "application/json")], body, 60)
         .unwrap_or_else(|e| panic!("Prowlarr {method} {path}: {e}"))
 }
@@ -148,22 +149,29 @@ fn query_from(params: &[(&str, &str)]) -> Query {
     }
 }
 
-fn encode(params: &[(&str, &str)]) -> String {
+pub(crate) fn encode(params: &[(&str, &str)]) -> String {
     params.iter().map(|(k, v)| format!("{k}={}", dredgr_engine::filter::url_encode(v))).collect::<Vec<_>>().join("&")
 }
 
 /// Write the rig definitions into Prowlarr's custom definitions folder, each pointing at the first
 /// target that uses it (the base URL is set per indexer anyway).
 fn install(data: &Path, targets: &[Target]) {
+    let links: Vec<(&str, &str)> = targets.iter().map(|t| (t.def_name, t.url.as_str())).collect();
+    install_defs(data, &["dredgrbenchjson", "dredgrprobejson"], &links);
+}
+
+/// Write rig definitions into Prowlarr's custom definitions folder, with the `links` of each set
+/// to the given (definition, URL) pairs (the base URL is set per indexer anyway).
+pub(crate) fn install_defs(data: &Path, names: &[&str], targets: &[(&str, &str)]) {
     let dir = data.join("Definitions/Custom");
     std::fs::create_dir_all(&dir).expect("custom definitions dir");
-    for name in ["dredgrbenchjson", "dredgrprobejson"] {
+    for &name in names {
         let text = std::fs::read_to_string(rig::root().join(format!("rig/defs/{name}.yml"))).expect("definition");
-        let links: String = targets.iter().filter(|t| t.def_name == name).map(|t| format!("  - {}\n", t.url)).collect();
+        let links: String = targets.iter().filter(|(d, _)| *d == name).map(|(_, url)| format!("  - {url}\n")).collect();
         let mut out = String::new();
         let mut replaced = false;
         for line in text.lines() {
-            if line.starts_with("  - http://127.0.0.1:") {
+            if line.starts_with("  - http://127.0.0.1:") && !links.is_empty() {
                 out.push_str(&links);
                 replaced = true;
             } else {
@@ -171,7 +179,7 @@ fn install(data: &Path, targets: &[Target]) {
                 out.push('\n');
             }
         }
-        assert!(replaced, "{name}: no link line to replace");
+        assert!(replaced || links.is_empty(), "{name}: no link line to replace");
         std::fs::write(dir.join(format!("{name}.yml")), out).expect("write definition");
     }
 }
@@ -243,7 +251,7 @@ fn attr<'a>(element: &'a str, name: &str) -> Option<&'a str> {
 /// A feed item or a release, as comparable key/value text.
 type Item = BTreeMap<String, String>;
 
-fn feed_items(body: &str) -> Vec<Item> {
+pub(crate) fn feed_items(body: &str) -> Vec<Item> {
     let mut items = Vec::new();
     for chunk in body.split("<item>").skip(1) {
         let chunk = chunk.split("</item>").next().unwrap_or("");
@@ -460,7 +468,8 @@ pub fn run() -> bool {
             let clock = Clock { now: Timestamp(http::now_us() as i64 / 1_000_000), zone: &zone };
             let mut sent: Vec<Request> = Vec::new();
             let mut responses: Vec<String> = Vec::new();
-            let outcome = run_blocking(t.compiled.search(&config, &query, clock), |req| {
+            let mut session = Session::new();
+            let outcome = run_blocking(t.compiled.search(&config, &mut session, &query, clock), |req| {
                 sent.push(req.clone());
                 let method = if req.method == Method::Post { "POST" } else { "GET" };
                 let headers: Vec<(&str, &str)> = req.headers.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
@@ -468,7 +477,7 @@ pub fn run() -> bool {
                     Ok(r) => {
                         assert_eq!(r.status, 200, "{label}: the mock answered {}", r.status);
                         responses.push(r.body.clone());
-                        Response { status: r.status, body: r.body.into_bytes() }
+                        Response { status: r.status, headers: r.headers.clone(), body: r.body.into_bytes() }
                     }
                     Err(e) => panic!("{label}: dredgr request to the mock failed: {e}"),
                 }
@@ -657,10 +666,11 @@ mod replay {
             let clock = Clock { now: Timestamp(g["now"].as_i64().expect("now")), zone: &CentralEurope };
             let responses: Vec<String> = g["responses"].as_array().expect("responses").iter().map(|r| r.as_str().unwrap().to_string()).collect();
             let mut sent: Vec<Request> = Vec::new();
-            let outcome = run_blocking(compiled.search(&config, &query_from(&params), clock), |req| {
+            let mut session = Session::new();
+            let outcome = run_blocking(compiled.search(&config, &mut session, &query_from(&params), clock), |req| {
                 let body = responses.get(sent.len()).cloned().unwrap_or_default();
                 sent.push(req.clone());
-                Response { status: 200, body: body.into_bytes() }
+                Response { status: 200, headers: Vec::new(), body: body.into_bytes() }
             });
             cases += 1;
             let upstream = g["upstream"].as_array().expect("upstream");

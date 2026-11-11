@@ -206,6 +206,26 @@ fn json_selectors_are_compiled_in_json_definitions() {
     assert_eq!(errs[0].path, "search.fields.title.selector");
     // A templated selector is checked as a template only.
     clean(&json.replacen("    selector: tr\n", "    selector: \"data{{ if .Config.x }}:not(y){{ else }}{{ end }}\"\n", 1));
-    // The same text in an HTML definition is not a JSON selector and is not checked as one (yet).
-    clean(&with("    selector: tr\n", "    selector: data[*]\n"));
+    // In an HTML definition selectors are CSS: CSS that is no JSON selector loads clean, and
+    // text that is no CSS is an error.
+    clean(&with("    selector: tr\n", "    selector: \"tr + tr:has(> td:nth-child(2n+1)):contains('x')\"\n"));
+    let errs = errors(&with("    selector: tr\n", "    selector: data[*]\n"));
+    assert_eq!(errs.len(), 1, "{errs:#?}");
+    assert!(errs[0].message.starts_with("CSS selector does not compile"), "{errs:#?}");
+}
+
+#[test]
+fn login_selectors_are_compiled_as_css() {
+    let login = "login:\n  path: login.php\n  method: form\n  form: form#login\n  inputs:\n    user: x\n  error:\n    - selector: div.error\n      message:\n        selector: span.reason\n  test:\n    path: index.php\n    selector: a[href=\"logout.php\"]\n\nsearch:\n";
+    let def = clean(&with("search:\n", login));
+    let l = def.login.expect("login");
+    assert!(l.form.and_then(|f| f.css).is_some());
+    assert!(l.error[0].selector.css.is_some());
+    assert!(l.error[0].message.as_ref().and_then(|m| m.selector.as_ref()).and_then(|s| s.css.as_ref()).is_some());
+    for (bad, path) in [("form: form#login", "login.form"), ("    - selector: div.error", "login.error[0].selector"), ("    selector: a[href=\"logout.php\"]", "login.test.selector")] {
+        let broken = with("search:\n", login).replacen(bad, &format!("{bad}:hover"), 1);
+        let errs = errors(&broken);
+        assert_eq!(errs.len(), 1, "{bad}: {errs:#?}");
+        assert!(errs[0].path.starts_with(path), "{bad}: {errs:#?}");
+    }
 }

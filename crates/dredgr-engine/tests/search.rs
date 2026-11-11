@@ -2,6 +2,7 @@
 //! responses are fed by hand.
 
 use dredgr_engine::date::{Clock, Timestamp, UTC};
+use dredgr_engine::login::Session;
 use dredgr_engine::search::{CompiledDefinition, Config, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step, run_blocking};
 
 const NOW: Timestamp = Timestamp(1_731_000_000);
@@ -26,13 +27,13 @@ const BENCH_PAGE: &str = r#"{"data":[
 ],"total":2}"#;
 
 fn ok(body: &str) -> Response {
-    Response { status: 200, body: body.as_bytes().to_vec() }
+    Response { status: 200, headers: Vec::new(), body: body.as_bytes().to_vec() }
 }
 
 /// Run a search, answering every request with `body`; return the requests and the outcome.
 fn run(def: &CompiledDefinition, config: &Config, query: &Query, body: &str) -> (Vec<Request>, Result<Outcome, SearchError>) {
     let mut sent = Vec::new();
-    let outcome = run_blocking(def.search(config, query, clock()), |req| {
+    let outcome = run_blocking(def.search(config, &mut Session::new(), query, clock()), |req| {
         sent.push(req.clone());
         ok(body)
     });
@@ -82,11 +83,11 @@ fn bench_rows_become_releases() {
 fn failures_are_typed() {
     let def = bench();
     let config = Config::new(&def.definition, SITE);
-    let fail = |resp: Response| run_blocking(def.search(&config, &Query::default(), clock()), |_| resp.clone()).unwrap_err();
-    assert_eq!(fail(Response { status: 500, body: Vec::new() }), SearchError::Status(500));
+    let fail = |resp: Response| run_blocking(def.search(&config, &mut Session::new(), &Query::default(), clock()), |_| resp.clone()).unwrap_err();
+    assert_eq!(fail(Response { status: 500, headers: Vec::new(), body: Vec::new() }), SearchError::Status(500));
     assert!(matches!(fail(ok("<html>not json</html>")), SearchError::Response(m) if m.starts_with("not JSON")));
     assert!(matches!(fail(ok(r#"{"error":"x"}"#)), SearchError::Response(m) if m.contains("found nothing")));
-    let empty = run_blocking(def.search(&config, &Query::default(), clock()), |_| ok(r#"{"data":[]}"#)).unwrap();
+    let empty = run_blocking(def.search(&config, &mut Session::new(), &Query::default(), clock()), |_| ok(r#"{"data":[]}"#)).unwrap();
     assert!(empty.releases.is_empty());
 }
 
@@ -94,7 +95,8 @@ fn failures_are_typed() {
 fn steps_are_explicit() {
     let def = bench();
     let config = Config::new(&def.definition, SITE);
-    let mut run = def.search(&config, &Query::default(), clock());
+    let mut session = Session::new();
+    let mut run = def.search(&config, &mut session, &Query::default(), clock());
     let Step::Request(req) = run.step() else { panic!("first step is a request") };
     assert!(req.url.ends_with("api/torrents"));
     run.feed(ok(BENCH_PAGE));
@@ -224,7 +226,7 @@ fn rich_requests() {
 #[test]
 fn rich_rows() {
     let (def, config) = rich();
-    let outcome = run_blocking(def.search(&config, &Query::default(), clock()), |_| ok(RICH_PAGE)).unwrap();
+    let outcome = run_blocking(def.search(&config, &mut Session::new(), &Query::default(), clock()), |_| ok(RICH_PAGE)).unwrap();
     let r = &outcome.releases;
     assert_eq!(r.len(), 3);
     assert_eq!(r[0].title, "Movie A 1080p-X");
@@ -244,10 +246,10 @@ fn rich_rows() {
     // The templated rows selector: with freeleech set only rows that have `free` are kept.
     let mut free = config.clone();
     free.set("freeleech", "true");
-    let outcome = run_blocking(def.search(&free, &Query::default(), clock()), |_| ok(RICH_PAGE)).unwrap();
+    let outcome = run_blocking(def.search(&free, &mut Session::new(), &Query::default(), clock()), |_| ok(RICH_PAGE)).unwrap();
     assert_eq!(outcome.releases.len(), 2);
 
-    let zero = run_blocking(def.search(&config, &Query::default(), clock()), |_| ok(r#"{"total": 0}"#)).unwrap();
+    let zero = run_blocking(def.search(&config, &mut Session::new(), &Query::default(), clock()), |_| ok(r#"{"total": 0}"#)).unwrap();
     assert!(zero.releases.is_empty(), "a count of 0 means no results even without rows");
 }
 
@@ -256,7 +258,7 @@ fn a_bad_row_fails_the_search() {
     // Prowlarr fails the whole search when a field that is not optional finds nothing.
     let (def, config) = rich();
     let page = r#"{"total": 2, "results": [{"name": "X", "cat": 10, "torrents": [{"link": "/dl/8", "size": 1, "added": "2024-11-05T10:00:00Z"}, {"link": "/dl/9", "size": 1}]}]}"#;
-    let err = run_blocking(def.search(&config, &Query::default(), clock()), |_| ok(page)).unwrap_err();
+    let err = run_blocking(def.search(&config, &mut Session::new(), &Query::default(), clock()), |_| ok(page)).unwrap_err();
     assert!(matches!(&err, SearchError::Row(m) if m.contains("field date")), "{err:?}");
 }
 
@@ -265,19 +267,22 @@ fn andmatch_keeps_rows_with_every_word() {
     let text = RICH.replace("    count:\n      selector: total\n", "    count:\n      selector: total\n    filters:\n      - name: andmatch\n");
     let def = CompiledDefinition::compile(&text).unwrap_or_else(|d| panic!("{d:#?}"));
     let config = Config::new(&def.definition, "https://rich.invalid/");
-    let outcome = run_blocking(def.search(&config, &q("movie 1080P"), clock()), |_| ok(RICH_PAGE)).unwrap();
+    let outcome = run_blocking(def.search(&config, &mut Session::new(), &q("movie 1080P"), clock()), |_| ok(RICH_PAGE)).unwrap();
     let titles: Vec<&str> = outcome.releases.iter().map(|r| r.title.as_str()).collect();
     assert_eq!(titles, ["Movie A 1080p-X"]);
 }
 
 #[test]
 fn unsupported_definitions_make_no_request() {
-    let text = RICH.replace("search:\n  paths:", "login:\n  method: cookie\n  inputs:\n    cookie: x\nsearch:\n  paths:");
+    // A login with a captcha needs the user in the loop, which the engine cannot do yet.
+    let login = "login:\n  path: login.php\n  method: form\n  captcha:\n    type: image\n    selector: img.captcha\n    input: code\n  inputs:\n    user: x\n";
+    let text = RICH.replace("search:\n  paths:", &format!("{login}search:\n  paths:"));
     let def = CompiledDefinition::compile(&text).unwrap_or_else(|d| panic!("{d:#?}"));
     let config = Config::new(&def.definition, "https://rich.invalid/");
-    let mut run = def.search(&config, &Query::default(), clock());
+    let mut session = Session::new();
+    let mut run = def.search(&config, &mut session, &Query::default(), clock());
     match run.step() {
-        Step::Done(Err(SearchError::Unsupported(what))) => assert_eq!(what, "login"),
+        Step::Done(Err(SearchError::Unsupported(what))) => assert_eq!(what, "login.captcha"),
         other => panic!("expected an unsupported error first, got {other:?}"),
     }
 }

@@ -4,7 +4,7 @@
 //! can compare with what Prowlarr sends.
 //!
 //! ```text
-//! let mut run = compiled.search(&config, &query, clock);
+//! let mut run = compiled.search(&config, &mut session, &query, clock);
 //! let releases = loop {
 //!     match run.step() {
 //!         Step::Request(req) => run.feed(transport.send(req)),
@@ -13,9 +13,9 @@
 //! };
 //! ```
 //!
-//! What runs so far: JSON responses, without login and without `error` checks. Definitions that
-//! need more are refused with [`SearchError::Unsupported`] before any request is made, never run
-//! half-way.
+//! What runs so far: JSON responses, with the `get`, `post`, `form` and `cookie` logins
+//! ([`crate::login`]), without `search.error` checks. Definitions that need more are refused with
+//! [`SearchError::Unsupported`] before any request is made, never run half-way.
 //!
 //! The order of work follows the format reference: keywords through `keywordsfilters`, one request
 //! per selected path with the inputs rendered and encoded, then rows, then fields in the order
@@ -31,6 +31,7 @@ use crate::date::{self, Clock};
 use crate::definition::{self, Definition, Diagnostic, Field, ResponseKind, Sel, Severity, Tpl};
 use crate::filter::{self, Env};
 use crate::json::{self, Json, Scope};
+use crate::login::{LoginEnv, LoginError, LoginFlow, Session};
 use crate::release::{self, Release};
 use crate::template::{Context, Value, Var};
 
@@ -224,7 +225,7 @@ fn checkbox(text: &str) -> ConfigValue {
 /// percent-encoded, and percent-encoded unreserved characters (letters, digits, `-._~`) are
 /// decoded (observed: input names `sp ace` and `br[]` went out as `sp%20ace` and `br[]`, a `~`
 /// encoded as `%7E` went out as `~`). **Probe**: the rest of `Uri`'s rules.
-fn uri_normalize(url: &str) -> String {
+pub(crate) fn uri_normalize(url: &str) -> String {
     let b = url.as_bytes();
     let mut out = String::with_capacity(url.len());
     let mut i = 0;
@@ -281,8 +282,20 @@ impl CompiledDefinition {
     /// What this definition needs that the search flow cannot do yet, if anything.
     pub fn unsupported(&self) -> Option<String> {
         let def = &self.definition;
-        if def.login.is_some() {
-            return Some("login".into());
+        if let Some(login) = &def.login {
+            match login.method.as_deref() {
+                Some("get" | "post" | "form" | "cookie") => {}
+                _ => return Some("login without a method".into()),
+            }
+            if login.captcha.is_some() {
+                return Some("login.captcha".into());
+            }
+            if login.selectors {
+                return Some("login.selectors".into());
+            }
+            if !login.cookies.is_empty() {
+                return Some("login.cookies".into());
+            }
         }
         if !def.search.error.is_empty() {
             return Some("search.error checks (they need the HTML engine)".into());
@@ -308,9 +321,10 @@ impl CompiledDefinition {
         None
     }
 
-    /// Start a search. Nothing is sent until the caller asks for the first [`Step`].
-    pub fn search<'a>(&'a self, config: &'a Config, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
-        SearchRun::new(self, config, query, clock)
+    /// Start a search. Nothing is sent until the caller asks for the first [`Step`]. The session
+    /// holds the indexer's cookies; a login during the search updates it.
+    pub fn search<'a>(&'a self, config: &'a Config, session: &'a mut Session, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
+        SearchRun::new(self, config, session, query, clock)
     }
 }
 
@@ -326,18 +340,28 @@ pub enum Method {
 pub struct Request {
     pub method: Method,
     pub url: String,
-    /// Headers from the definition, in order. The transport adds its own (`Host`, `User-Agent`,
-    /// cookies, and `Content-Type` when there is a body).
+    /// Headers from the definition, in order, then `Referer` and `Cookie` when the engine sets
+    /// them. The transport adds its own (`Host`, `User-Agent`, and `Content-Type` when there is a
+    /// body) and never follows redirects: those are the engine's decision.
     pub headers: Vec<(String, String)>,
     /// Form-encoded body of a POST.
     pub body: Option<String>,
 }
 
-/// The answer to a [`Request`], after redirects.
+/// The answer to a [`Request`], as the site sent it (redirects not followed).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Response {
     pub status: u16,
+    /// All headers, repeated ones (`Set-Cookie`) included.
+    pub headers: Vec<(String, String)>,
     pub body: Vec<u8>,
+}
+
+impl Response {
+    /// The first header of that name.
+    pub fn header(&self, name: &str) -> Option<&str> {
+        self.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.as_str())
+    }
 }
 
 /// Why a search failed.
@@ -350,8 +374,13 @@ pub enum SearchError {
     /// The definition asks for something invalid at run time (an unknown method, a templated
     /// selector that does not compile once rendered).
     Definition(String),
-    /// The site answered with a status other than 2xx.
+    /// The site answered with a status other than 200.
     Status(u16),
+    /// The login failed.
+    Login(LoginError),
+    /// The site still turned the search away after a login (observed for a redirect:
+    /// "We are being redirected to the login page").
+    LoggedOut(u16),
     /// The response is not what the definition expects (not JSON, rows missing).
     Response(String),
     /// A row could not be read: a field that is not optional found nothing, a filter failed, or a
@@ -367,6 +396,8 @@ impl fmt::Display for SearchError {
             SearchError::Template(m) => write!(f, "template: {m}"),
             SearchError::Definition(m) => write!(f, "definition: {m}"),
             SearchError::Status(s) => write!(f, "site answered HTTP {s}"),
+            SearchError::Login(e) => write!(f, "{e}"),
+            SearchError::LoggedOut(s) => write!(f, "the site turned the search away after logging in (HTTP {s})"),
             SearchError::Response(m) => write!(f, "response: {m}"),
             SearchError::Row(m) => write!(f, "row: {m}"),
         }
@@ -479,6 +510,10 @@ enum State {
     Waiting(usize),
     /// Ready to send request `index`.
     Next(usize),
+    /// Logging in before sending request `index` again: the login's next request is pending.
+    LoginSend(usize),
+    /// Waiting for the answer to a login request; request `index` is sent again afterwards.
+    LoginWaiting(usize),
     Finished,
 }
 
@@ -486,6 +521,11 @@ enum State {
 pub struct SearchRun<'a> {
     compiled: &'a CompiledDefinition,
     config: &'a Config,
+    session: &'a mut Session,
+    login: Option<LoginFlow>,
+    login_request: Option<Request>,
+    /// A login ran in this search; the site gets one login per search (observed).
+    logged_in: bool,
     clock: Clock<'a>,
     vars: QueryVars,
     requests: Vec<Request>,
@@ -495,7 +535,7 @@ pub struct SearchRun<'a> {
 }
 
 impl<'a> SearchRun<'a> {
-    fn new(compiled: &'a CompiledDefinition, config: &'a Config, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
+    fn new(compiled: &'a CompiledDefinition, config: &'a Config, session: &'a mut Session, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
         let original_keywords = query.keywords();
         let imdb_short = query.imdb_digits().map(str::to_string);
         let local = clock.now.0 + i64::from(clock.zone.offset_at(clock.now.0));
@@ -513,7 +553,20 @@ impl<'a> SearchRun<'a> {
             today_year: year.to_string(),
             query: query.clone(),
         };
-        SearchRun { compiled, config, clock, vars, requests: Vec::new(), state: State::Start, outcome: Outcome::default(), error: None }
+        SearchRun {
+            compiled,
+            config,
+            session,
+            login: None,
+            login_request: None,
+            logged_in: false,
+            clock,
+            vars,
+            requests: Vec::new(),
+            state: State::Start,
+            outcome: Outcome::default(),
+            error: None,
+        }
     }
 
     /// The next thing this search needs. After a [`Step::Request`], call [`SearchRun::feed`]
@@ -538,10 +591,26 @@ impl<'a> SearchRun<'a> {
                         }
                         Err(e) => return self.finish(Err(e)),
                     }
+                    // Observed: the `cookie` method's cookie goes with the very first request.
+                    if self.compiled.definition.login.as_ref().is_some_and(|l| l.method.as_deref() == Some("cookie")) && self.session.is_empty() {
+                        let ctx = Ctx { config: self.config, vars: &self.vars, result: &[] };
+                        let env = LoginEnv { def: &self.compiled.definition, config: self.config, ctx: &ctx, clock: self.clock };
+                        if let Err(e) = LoginFlow::start(&env, self.session) {
+                            return self.finish(Err(SearchError::Login(e)));
+                        }
+                    }
                 }
                 State::Next(i) if i < self.requests.len() => {
                     self.state = State::Waiting(i);
-                    return Step::Request(self.requests[i].clone());
+                    let mut req = self.requests[i].clone();
+                    if let Some(c) = self.session.header() {
+                        req.headers.push(("Cookie".into(), c));
+                    }
+                    return Step::Request(req);
+                }
+                State::LoginSend(i) => {
+                    self.state = State::LoginWaiting(i);
+                    return Step::Request(self.login_request.take().expect("a pending login request"));
                 }
                 State::Next(_) => {
                     let result = match self.error.take() {
@@ -550,7 +619,7 @@ impl<'a> SearchRun<'a> {
                     };
                     return self.finish(result);
                 }
-                State::Waiting(_) => panic!("SearchRun::step called before the response to the last request was fed"),
+                State::Waiting(_) | State::LoginWaiting(_) => panic!("SearchRun::step called before the response to the last request was fed"),
                 State::Finished => panic!("SearchRun::step called after the search finished"),
             }
         }
@@ -566,14 +635,80 @@ impl<'a> SearchRun<'a> {
     /// # Panics
     /// When no request is waiting for an answer.
     pub fn feed(&mut self, response: Response) {
-        let State::Waiting(i) = self.state else { panic!("SearchRun::feed called without a request waiting") };
-        match self.parse(&response) {
-            Ok(()) => self.state = State::Next(i + 1),
+        // **Probe**: cookies set by search answers are kept, as a browser would.
+        self.session.absorb(&response.headers);
+        let result = match self.state {
+            State::Waiting(i) => {
+                if self.turned_away(i, &response) {
+                    if self.logged_in {
+                        Err(SearchError::LoggedOut(response.status))
+                    } else {
+                        self.logged_in = true;
+                        self.start_login(i)
+                    }
+                } else {
+                    self.parse(&response).map(|()| State::Next(i + 1))
+                }
+            }
+            State::LoginWaiting(i) => self.continue_login(i, &response),
+            _ => panic!("SearchRun::feed called without a request waiting"),
+        };
+        match result {
+            Ok(next) => self.state = next,
             Err(e) => {
                 // **Probe**: whether Prowlarr keeps the results of other paths when one fails.
                 // Assumed not: the search fails, and later paths are not requested.
                 self.error = Some(e);
                 self.state = State::Next(self.requests.len());
+            }
+        }
+    }
+
+    /// Whether the site turned search request `i` away so that a login is due (observed with
+    /// JSON paths): any status outside 2xx (3xx, 401, 403, 404, 429, and 5xx once the transport
+    /// has given up), or an HTML page where JSON was expected. Only for definitions with a login.
+    /// **Probe**: what counts for HTML and XML paths.
+    fn turned_away(&self, i: usize, resp: &Response) -> bool {
+        if self.compiled.definition.login.is_none() {
+            return false;
+        }
+        if !(200..300).contains(&resp.status) {
+            return true;
+        }
+        let json_path = self.selected_paths().get(i).is_some_and(|p| p.response == ResponseKind::Json);
+        json_path && resp.header("content-type").is_some_and(|ct| ct.trim_start().to_ascii_lowercase().starts_with("text/html"))
+    }
+
+    fn selected_paths(&self) -> Vec<&'a definition::SearchPath> {
+        let compiled: &'a CompiledDefinition = self.compiled;
+        compiled.definition.search.paths.iter().filter(|p| self.path_selected(&p.categories)).collect()
+    }
+
+    fn start_login(&mut self, i: usize) -> Result<State, SearchError> {
+        let ctx = Ctx { config: self.config, vars: &self.vars, result: &[] };
+        let env = LoginEnv { def: &self.compiled.definition, config: self.config, ctx: &ctx, clock: self.clock };
+        match LoginFlow::start(&env, self.session).map_err(SearchError::Login)? {
+            None => Ok(State::Next(i)),
+            Some((flow, req)) => {
+                self.login = Some(flow);
+                self.login_request = Some(req);
+                Ok(State::LoginSend(i))
+            }
+        }
+    }
+
+    fn continue_login(&mut self, i: usize, resp: &Response) -> Result<State, SearchError> {
+        let ctx = Ctx { config: self.config, vars: &self.vars, result: &[] };
+        let env = LoginEnv { def: &self.compiled.definition, config: self.config, ctx: &ctx, clock: self.clock };
+        let flow = self.login.as_mut().expect("a login in progress");
+        match flow.feed(&env, self.session, resp).map_err(SearchError::Login)? {
+            Some(req) => {
+                self.login_request = Some(req);
+                Ok(State::LoginSend(i))
+            }
+            None => {
+                self.login = None;
+                Ok(State::Next(i))
             }
         }
     }
@@ -693,7 +828,8 @@ impl<'a> SearchRun<'a> {
 
     /// Read one response into releases.
     fn parse(&mut self, response: &Response) -> Result<(), SearchError> {
-        if !(200..300).contains(&response.status) {
+        // Observed: 201 fails the search ("Unexpected response status Created").
+        if response.status != 200 {
             return Err(SearchError::Status(response.status));
         }
         let mut body = response.body.as_slice();
@@ -706,7 +842,7 @@ impl<'a> SearchRun<'a> {
             State::Waiting(i) => i,
             _ => unreachable!(),
         };
-        let selected: Vec<&definition::SearchPath> = def.search.paths.iter().filter(|p| self.path_selected(&p.categories)).collect();
+        let selected = self.selected_paths();
         if let Some(message) = selected.get(path_index).and_then(|p| p.no_results_message.as_deref())
             && ((message.is_empty() && text.trim().is_empty()) || (!message.is_empty() && text.contains(message)))
         {

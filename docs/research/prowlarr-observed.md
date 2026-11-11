@@ -120,3 +120,52 @@ is in `docs/VERIFICATION.md` 2.3. The behaviours most likely to surprise:
   honoured; `yesterday` is local midnight; 13-digit (millisecond) timestamps fail.
 - **Definition updates:** at start Prowlarr tries to download definition updates; inside the rig
   this fails ("Definition update failed", "fallback to reading from disk"), as it must.
+
+## Login (from `cargo xtask login`, 2026-11-11)
+
+Four probe definitions (`rig/defs/dredgrlogin{post,get,form,cookie}.yml`, JSON search paths) ran
+against mock sites that require a session: a cookie handed out by the login answer, or a bearer
+header. 29 scenarios; requests and answers are kept in `verify/golden/prowlarr-2.7.0.5723/login/`.
+What Prowlarr 2.7.0 does:
+
+- **The search goes first.** Prowlarr never logs in up front. It sends the search; only when the
+  site turns it away does it log in, once, and send the same search again. "Turned away" is any
+  status outside 2xx (302 to anywhere, 401, 403, 404, 429, and 500 after its three HTTP
+  attempts) or a `Content-Type: text/html` answer on a JSON path, whatever the body. A 200 JSON
+  answer never triggers a login, even with no rows or the wrong shape. A 201 fails the search
+  ("Unexpected response status Created") without a login.
+- **After adding an indexer, the first search logs in again.** The session from the add-time
+  test is not kept; the next search starts without cookies. Later searches reuse the session
+  until the site turns one away.
+- **The `Test` action** is a search like any other: with a valid session, no login.
+- **`post` and `get`:** inputs form-encoded (`pa ss&word` as `pa+ss%26word`), in the body or the
+  query. The login requests carry the search block's headers (an `Authorization: Bearer` on a
+  `get` login, an `X-...` header on a `post` one) and `Referer: <site link>`. The cookie jar is
+  emptied when the login starts.
+- **Redirects of the login answer are followed** (a 302 then a 303 in a chain), as GETs, with the
+  cookies collected so far and the same `Referer`. Search answers' redirects are not followed;
+  they trigger the login.
+- **`form`:** the login page is fetched (`Referer: <site link>`), the form found by `login.form`,
+  and submitted as a POST to its `action` (`Referer: <login page URL>`, on the redirects too).
+  Sent: the form's `input` fields in document order, checkboxes only when `checked`, hidden and
+  submit inputs included; `select` and `textarea` are not sent. A configured input replaces the
+  field of the same name in place; others are appended. Cookies the login page sets (`pre=1`) go
+  with the POST and stay in the jar before the session cookie (`pre=1; sid=good1`).
+- **`cookie`:** the configured text is sent as the `Cookie` header from the very first request,
+  verbatim (`sid=good1; theme=dark`). When the site turns a search away, Prowlarr "logs in"
+  without a request and repeats the search once; if that is turned away too, the search fails
+  with "We are being redirected to the login page...".
+- **Login failures.** A login answer outside 2xx is an HTTP failure ("HTTP request failed:
+  [401:Unauthorized]"), before any `error` check (the 401 body would have matched one). An
+  `error` selector that matches the final page fails the login with: the rendered `message.text`,
+  or the text the `message.selector` finds, or the matched element's text, trimmed (`<b>Login
+  failed:</b> <span>Wrong password</span>` gave `Login failed: Wrong password`). A login that is
+  redirected back to the login page with no error match counts as done; the repeated search is
+  then turned away and fails.
+- **`login.test` is never requested** in any of these flows: not after a login, not on add, not
+  on the `Test` action. A test selector that would not have matched, or a test path that
+  redirects, changed nothing.
+- **Error checks see HTML.** `:root:contains("Unauthenticated")` matched a JSON body: the answer
+  is parsed as an HTML document whatever its type.
+- Prowlarr's log names `CardigannRequestGenerator.DoLogin` and `CheckForError` in the stack traces
+  of failed logins (black-box output; no source was opened).
