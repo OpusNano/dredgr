@@ -1,0 +1,76 @@
+---
+# Probe definition for the dredgr rig: what `rows.after` does in Prowlarr. Served by dredgr-mock
+# (rig/pages/probeafter-*.html, each torrent two table rows); never points at a real site.
+# even: two pairs of rows. odd: a third torrent with no second row.
+id: dredgrprobeafter
+name: dredgr probe after
+description: "Probe definition for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probeafter/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: mode
+    type: select
+    label: Which page
+    default: even
+    options:
+      even: even
+      odd: odd
+
+search:
+  paths:
+    - path: "probe/{{ .Config.mode }}.php"
+
+  rows:
+    selector: "table#t > tbody > tr"
+    after: 1
+
+  fields:
+    _second:
+      selector: td.second
+      optional: true
+      default: "NONE"
+    _nth:
+      selector: "td:nth-child(5)"
+      optional: true
+      default: "NONE"
+    _child:
+      selector: ":scope > td.extra"
+      optional: true
+      default: "NONE"
+    _tr:
+      selector: tr
+      optional: true
+      default: "NONE"
+    _text:
+      filters:
+        - name: replace
+          args: ["\n", "{NL}"]
+        - name: replace
+          args: [" ", "_"]
+    title:
+      text: "{{ .Result._second }}|{{ .Result._nth }}|{{ .Result._child }}|{{ .Result._tr }}|{{ .Result._text }}"
+    category:
+      text: 1
+    details:
+      selector: a.t
+      attribute: href
+    download:
+      selector: td.dl a
+      attribute: href
+    size:
+      selector: td.size
+    seeders:
+      text: 1
+    date:
+      text: "2024-11-07 10:00:00"

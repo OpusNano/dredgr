@@ -1,0 +1,28 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Dated 1</title>\n      <description />\n      <guid>http://127.0.5.24:18100/dl/1.torrent</guid>\n      <prowlarrindexer id=\"67\" type=\"public\">probedhnonsib</prowlarrindexer>\n      <comments>http://127.0.5.24:18100/site/probedhnonsib/probe/details.php?id=1</comments>\n      <pubDate>Tue, 05 Nov 2024 13:00:00 +0100</pubDate>\n      <size>1073741824</size>\n      <link>http://127.0.0.1:9696/67/download?apikey={APIKEY}&amp;link=WGY0ZlhvU1QzNkNuT0VjRGo1VlFrbkF0V2VSQ0paVXpwQUVxOWk0NWU1ZGcwOU1FSDl5UWZ6Z0N5NEIrODl4Z1RJS3c2RWs0RWhvT3loVDhrTy9ucFE9PQ&amp;file=Dated+1</link>\n      <category>2000</category>\n      <category>100001</category>\n      <enclosure url=\"http://127.0.0.1:9696/67/download?apikey={APIKEY}&amp;link=WGY0ZlhvU1QzNkNuT0VjRGo1VlFrbkF0V2VSQ0paVXpwQUVxOWk0NWU1ZGcwOU1FSDl5UWZ6Z0N5NEIrODl4Z1RJS3c2RWs0RWhvT3loVDhrTy9ucFE9PQ&amp;file=Dated+1\" length=\"1073741824\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"category\" value=\"100001\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"1\" />\n    </item>\n    <item>\n      <title>Dated 2</title>\n      <description />\n      <guid>http://127.0.5.24:18100/dl/2.torrent</guid>\n      <prowlarrindexer id=\"67\" type=\"public\">probedhnonsib</prowlarrindexer>\n      <comments>http://127.0.5.24:18100/site/probedhnonsib/probe/details.php?id=2</comments>\n      <pubDate>Tue, 05 Nov 2024 13:00:00 +0100</pubDate>\n      <size>2147483648</size>\n      <link>http://127.0.0.1:9696/67/download?apikey={APIKEY}&amp;link=dzZHU2tRbWxWblZQWWRDdW9IWFB3anowaXBsaVBmSDh2TVBuS2gzUHZieDZSMFBYYjBZbUF1MWNUU1QvTW4xS21iN1JBTkQ1S1BZdnZQc1JhRlZmOUE9PQ&amp;file=Dated+2</link>\n      <category>2000</category>\n      <category>100001</category>\n      <enclosure url=\"http://127.0.0.1:9696/67/download?apikey={APIKEY}&amp;link=dzZHU2tRbWxWblZQWWRDdW9IWFB3anowaXBsaVBmSDh2TVBuS2gzUHZieDZSMFBYYjBZbUF1MWNUU1QvTW4xS21iN1JBTkQ1S1BZdnZQc1JhRlZmOUE9PQ&amp;file=Dated+2\" length=\"2147483648\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"category\" value=\"100001\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"1\" />\n    </item>\n  </channel>\n</rss>",
+  "case": "rss",
+  "definition": "dredgrprobedh",
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Mon, 26 Oct 2026 18:06:59 GMT"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "indexer_id": 67,
+  "prowlarr": "2.7.0.5723",
+  "query": "/67/api?t=search&extended=1&apikey={APIKEY}",
+  "site": "probedhnonsib",
+  "status": 200
+}

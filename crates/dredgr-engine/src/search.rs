@@ -27,9 +27,11 @@ use std::borrow::Cow;
 use std::fmt;
 
 use crate::categories::CategoryMap;
+use crate::css;
 use crate::date::{self, Clock};
 use crate::definition::{self, Definition, Diagnostic, Field, ResponseKind, Sel, Severity, Tpl};
 use crate::filter::{self, Env};
+use crate::html::{DOCUMENT, Document, NodeId};
 use crate::json::{self, Json, Scope};
 use crate::login::{LoginEnv, LoginError, LoginFlow, Session};
 use crate::release::{self, Release};
@@ -297,14 +299,11 @@ impl CompiledDefinition {
                 return Some("login.cookies".into());
             }
         }
-        if !def.search.error.is_empty() {
-            return Some("search.error checks (they need the HTML engine)".into());
-        }
         if !def.search.preprocessing_filters.is_empty() {
             return Some("search.preprocessingfilters".into());
         }
-        if def.search.paths.iter().any(|p| p.response != ResponseKind::Json) {
-            return Some("HTML and XML responses".into());
+        if def.search.paths.iter().any(|p| p.response == ResponseKind::Xml) {
+            return Some("XML responses".into());
         }
         if !def.encoding.eq_ignore_ascii_case("utf-8") {
             return Some(format!("encoding {}", def.encoding));
@@ -312,11 +311,30 @@ impl CompiledDefinition {
         if def.search.paths.iter().any(|p| p.query_separator.is_some()) {
             return Some("queryseparator".into());
         }
-        if let Some(f) = def.search.fields.iter().find(|f| f.selector.attribute.is_some() || f.selector.remove.is_some()) {
-            return Some(format!("`attribute` or `remove` on JSON field {}", f.name));
+        let json = def.search.paths.iter().any(|p| p.response == ResponseKind::Json);
+        let html = def.search.paths.iter().any(|p| p.response == ResponseKind::Html);
+        if json {
+            if let Some(f) = def.search.fields.iter().find(|f| f.selector.attribute.is_some() || f.selector.remove.is_some()) {
+                return Some(format!("`attribute` or `remove` on JSON field {}", f.name));
+            }
+            if let Some(f) = def.search.fields.iter().find(|f| f.selector.text.is_none() && f.selector.selector.is_none()) {
+                return Some(format!("JSON field {} without `selector` or `text`", f.name));
+            }
+            if def.search.rows.after.is_some_and(|n| n > 0) || def.search.rows.date_headers.is_some() {
+                return Some("rows.after or rows.dateheaders on a JSON path".into());
+            }
         }
-        if let Some(f) = def.search.fields.iter().find(|f| f.selector.text.is_none() && f.selector.selector.is_none()) {
-            return Some(format!("JSON field {} without `selector` or `text`", f.name));
+        if html {
+            let rows = &def.search.rows;
+            if rows.attribute.is_some() || rows.multiple || rows.missing_attribute_equals_no_results {
+                return Some("rows.attribute, rows.multiple or missingAttributeEqualsNoResults on an HTML path".into());
+            }
+            if rows.count.is_some() {
+                return Some("rows.count on an HTML path".into());
+            }
+            if let Some(f) = def.search.fields.iter().find(|f| !f.selector.case.is_empty() && f.selector.case_css.len() != f.selector.case.len()) {
+                return Some(format!("`case` keys of HTML field {} that are not CSS selectors", f.name));
+            }
         }
         None
     }
@@ -540,6 +558,8 @@ pub struct SearchRun<'a> {
     login_request: Option<Request>,
     /// A login ran in this search; the site gets one login per search (observed).
     logged_in: bool,
+    /// How many rows the last HTML page had, when it was read for rows.
+    html_rows: Option<usize>,
     clock: Clock<'a>,
     vars: QueryVars,
     requests: Vec<Request>,
@@ -574,6 +594,7 @@ impl<'a> SearchRun<'a> {
             login: None,
             login_request: None,
             logged_in: false,
+            html_rows: None,
             clock,
             vars,
             requests: Vec::new(),
@@ -661,7 +682,14 @@ impl<'a> SearchRun<'a> {
                         self.start_login(i)
                     }
                 } else {
-                    self.parse(&response).map(|()| State::Next(i + 1))
+                    self.html_rows = None;
+                    match self.parse(&response) {
+                        Ok(()) if self.empty_page_means_login(i, &response) => {
+                            self.logged_in = true;
+                            self.start_login(i)
+                        }
+                        result => result.map(|()| State::Next(i + 1)),
+                    }
                 }
             }
             State::LoginWaiting(i) => self.continue_login(i, &response),
@@ -679,9 +707,10 @@ impl<'a> SearchRun<'a> {
     }
 
     /// Whether the site turned search request `i` away so that a login is due (observed with
-    /// JSON paths): any status outside 2xx (3xx, 401, 403, 404, 429, and 5xx once the transport
-    /// has given up), or an HTML page where JSON was expected. Only for definitions with a login.
-    /// **Probe**: what counts for HTML and XML paths.
+    /// JSON and HTML paths): any status outside 2xx (3xx, 401, 403, 404, 429, and 5xx once the
+    /// transport has given up), or an HTML page where JSON was expected. Only for definitions with
+    /// a login. An HTML page without rows is checked after reading it
+    /// ([`SearchRun::empty_page_means_login`]). **Probe**: XML paths.
     fn turned_away(&self, i: usize, resp: &Response) -> bool {
         if self.compiled.definition.login.is_none() {
             return false;
@@ -691,6 +720,20 @@ impl<'a> SearchRun<'a> {
         }
         let json_path = self.selected_paths().get(i).is_some_and(|p| p.response == ResponseKind::Json);
         json_path && resp.header("content-type").is_some_and(|ct| ct.trim_start().to_ascii_lowercase().starts_with("text/html"))
+    }
+
+    /// Whether an HTML page that was read without trouble still means "log in first" (observed
+    /// 2026-11-11, `cargo xtask login`, `html-relogin-*`): for a definition with a login, a 200
+    /// `text/html` page without rows (a login form, a maintenance notice, or a genuinely empty
+    /// result alike) makes Prowlarr log in and ask again, once per search. The same page sent as
+    /// `application/json` does not. **Probe**: a page without a content type; a page answered by
+    /// `noResultsMessage`.
+    fn empty_page_means_login(&self, i: usize, resp: &Response) -> bool {
+        self.compiled.definition.login.is_some()
+            && !self.logged_in
+            && self.html_rows == Some(0)
+            && self.selected_paths().get(i).is_some_and(|p| p.response == ResponseKind::Html)
+            && resp.header("content-type").is_some_and(|ct| ct.trim_start().to_ascii_lowercase().starts_with("text/html"))
     }
 
     fn selected_paths(&self) -> Vec<&'a definition::SearchPath> {
@@ -850,18 +893,33 @@ impl<'a> SearchRun<'a> {
         if let Some(rest) = body.strip_prefix(b"\xEF\xBB\xBF") {
             body = rest;
         }
-        let text = std::str::from_utf8(body).map_err(|e| SearchError::Response(format!("not UTF-8: {e}")))?;
-        let def = &self.compiled.definition;
         let path_index = match self.state {
             State::Waiting(i) => i,
             _ => unreachable!(),
         };
         let selected = self.selected_paths();
-        if let Some(message) = selected.get(path_index).and_then(|p| p.no_results_message.as_deref())
+        let path = selected[path_index];
+        // **Probe**: bytes that are not UTF-8. A JSON answer fails; an HTML page is read with
+        // replacement characters, as .NET's UTF-8 decoder does by default.
+        let text: Cow<'_, str> = match path.response {
+            ResponseKind::Json => Cow::Borrowed(std::str::from_utf8(body).map_err(|e| SearchError::Response(format!("not UTF-8: {e}")))?),
+            _ => String::from_utf8_lossy(body),
+        };
+        if let Some(message) = path.no_results_message.as_deref()
             && ((message.is_empty() && text.trim().is_empty()) || (!message.is_empty() && text.contains(message)))
         {
             return Ok(());
         }
+        let page_url = self.requests[path_index].url.clone();
+        match path.response {
+            ResponseKind::Json => self.parse_json(&text, &page_url),
+            ResponseKind::Html => self.parse_html(&text, &page_url),
+            ResponseKind::Xml => Err(SearchError::Unsupported("XML responses".into())),
+        }
+    }
+
+    fn parse_json(&mut self, text: &str, page_url: &str) -> Result<(), SearchError> {
+        let def = &self.compiled.definition;
         // **Probe**: a body that is not JSON fails the search (P9: garbage fails on proof).
         let doc = json::parse(text, &self.clock).map_err(|e| SearchError::Response(format!("not JSON: {e}")))?;
         let root = Scope { node: &doc, parent: None };
@@ -904,16 +962,76 @@ impl<'a> SearchRun<'a> {
                 Some(node) => rows.push(Scope { node, parent: Some(outer) }),
             }
         }
-        let page_url = &self.requests[path_index].url;
         for (i, row) in rows.into_iter().enumerate() {
-            match self.row(row, page_url) {
-                Ok(Some(release)) if self.category_wanted(&release) => self.outcome.releases.push(release),
-                Ok(Some(_)) => {}
-                Ok(None) => {}
-                Err(why) => return Err(SearchError::Row(format!("row {i}: {why}"))),
-            }
+            let release = self.row(&mut RowSrc::Json(row), None, page_url).map_err(|why| SearchError::Row(format!("row {i}: {why}")))?;
+            self.keep(release);
         }
         Ok(())
+    }
+
+    /// An HTML page: rows (merged by `after`), each with the date of its date header when the
+    /// definition has `dateheaders`, then fields.
+    ///
+    /// `search.error` checks are not applied: observed 2026-11-11, Prowlarr 2.7.0 answers a 200
+    /// page whose error check matches with the page's rows, or with no results when it has none,
+    /// and logs nothing about it. Reporting such pages as failures would break less (P13).
+    /// **Probe**: whether the checks pick the message of a failed (non-200) answer.
+    fn parse_html(&mut self, text: &str, page_url: &str) -> Result<(), SearchError> {
+        let def = &self.compiled.definition;
+        let mut doc = Document::parse(text);
+        let rows_def = &def.search.rows;
+        let rows_sel = rows_def.selector.as_ref().ok_or_else(|| SearchError::Definition("search.rows.selector is missing".into()))?;
+        // **Probe**: a rows selector that finds nothing on an HTML page is no results (observed
+        // for a garbage page in the baseline: zero results, no failure).
+        let mut rows = self.css_selector(rows_sel)?.select_all(&doc, DOCUMENT);
+        if let Some(after) = rows_def.after.filter(|&n| n > 0) {
+            rows = merge_rows(&mut doc, &rows, after as usize)?;
+        }
+        self.html_rows = Some(rows.len());
+        // Each row's date header, found before any field can change the page.
+        let headers: Vec<Option<NodeId>> = match &rows_def.date_headers {
+            Some(dh) => match &dh.selector {
+                Some(sel) => header_elements(&doc, &rows, &*self.css_selector(sel)?),
+                None => vec![None; rows.len()],
+            },
+            None => Vec::new(),
+        };
+        for (i, row) in rows.into_iter().enumerate() {
+            let header = match (&rows_def.date_headers, headers.get(i)) {
+                // Observed: a row with no date header before it is left out of the answer.
+                (Some(_), Some(None)) => continue,
+                (Some(dh), Some(Some(h))) => Some(self.date_header(&doc, *h, dh).map_err(|why| SearchError::Row(format!("row {i}: {why}")))?),
+                _ => None,
+            };
+            let release = self.row(&mut RowSrc::Html { doc: &mut doc, row }, header, page_url).map_err(|why| SearchError::Row(format!("row {i}: {why}")))?;
+            self.keep(release);
+        }
+        Ok(())
+    }
+
+    /// The date a header element gives: its text, or the attribute, through the `dateheaders`
+    /// filters. Observed: a `date` field of the row wins over it. **Probe**: a header without
+    /// the attribute.
+    fn date_header(&self, doc: &Document, header: NodeId, dh: &definition::Selector) -> Result<String, String> {
+        let mut value = match &dh.attribute {
+            Some(a) => doc.attr(header, a).unwrap_or("").to_string(),
+            None => element_text(doc, header),
+        };
+        let env = Env { ctx: &self.ctx(&[]), clock: self.clock };
+        for f in &dh.filters {
+            let compiled = f.compiled.as_ref().ok_or_else(|| format!("dateheaders filter {} did not compile", f.name))?;
+            value = compiled.apply(value, &env).map_err(|e| format!("dateheaders: {e}"))?;
+        }
+        Ok(value)
+    }
+
+    /// Add a release to the answer when it passed the row filters and is in a wanted category.
+    fn keep(&mut self, release: Option<Release>) {
+        if let Some(release) = release
+            && self.category_wanted(&release)
+        {
+            self.outcome.releases.push(release);
+        }
     }
 
     /// Whether a release belongs in the answer to the categories the client asked for. Prowlarr
@@ -974,6 +1092,15 @@ impl<'a> SearchRun<'a> {
         sent.iter().any(|(name, v)| v.as_deref().is_some_and(|v| !v.trim().is_empty()) && !supported(name))
     }
 
+    /// The compiled CSS form of a selector: compiled by the loader, or rendered and compiled now.
+    fn css_selector<'s>(&self, sel: &'s Sel) -> Result<Cow<'s, css::Selector>, SearchError> {
+        if let Some(c) = &sel.css {
+            return Ok(Cow::Borrowed(c));
+        }
+        let text = self.render(&sel.text, &[])?;
+        css::Selector::new(&text).map(Cow::Owned).map_err(|e| SearchError::Definition(format!("selector `{text}` does not compile: {e}")))
+    }
+
     /// The compiled form of a selector: compiled by the loader, or rendered and compiled now.
     fn json_selector<'s>(&self, sel: &'s Sel) -> Result<Cow<'s, json::Selector>, SearchError> {
         if let Some(c) = &sel.json {
@@ -985,13 +1112,13 @@ impl<'a> SearchRun<'a> {
 
     /// Evaluate the fields of one row. `Ok(None)` is a row a row filter dropped; `Err` a row
     /// that could not be read, which fails the search ([`SearchError::Row`]).
-    fn row(&self, row: Scope<'_>, page_url: &str) -> Result<Option<Release>, String> {
+    fn row(&self, src: &mut RowSrc<'_, '_>, date_header: Option<String>, page_url: &str) -> Result<Option<Release>, String> {
         let def = &self.compiled.definition;
         let mut result: Vec<(String, Option<String>)> = Vec::with_capacity(def.search.fields.len());
         let mut categories: Vec<String> = Vec::new();
         let mut category_descs: Vec<String> = Vec::new();
         for field in &def.search.fields {
-            let value = self.field(field, row, &result)?;
+            let value = self.field(field, src, &result)?;
             let append = field.modifiers.iter().any(|m| m == "append");
             match field.name.as_str() {
                 "category" | "categorydesc" => {
@@ -1017,40 +1144,92 @@ impl<'a> SearchRun<'a> {
         if !self.row_filters_pass(&result) {
             return Ok(None);
         }
-        self.release(&result, &categories, &category_descs, page_url).map(Some)
+        self.release(&result, &categories, &category_descs, date_header, page_url).map(Some)
     }
 
     /// One field: `text` or the selected value, then `case`, then filters. A missing value takes
     /// the `default` (filters are not applied to it, as the reference's `category` example
     /// requires), or is null when `optional`, or makes the row fail.
     ///
+    /// On an HTML row, a field without `selector` starts from the row element itself; `remove`
+    /// takes elements out of the selected element for good (later fields no longer see them);
+    /// the value is the element's text, or the `attribute`; the `case` keys are selectors tried
+    /// on the selected element (itself included), in order, and the first that finds something
+    /// gives the value.
+    ///
     /// **Probe**: a `default` without `optional`; whether `case` values and filters apply to
     /// defaults; whether a selected value is itself rendered as a template (assumed not); `case`
-    /// with no matching key (the value is kept).
-    fn field(&self, field: &Field, row: Scope<'_>, result: &[(String, Option<String>)]) -> Result<Option<String>, String> {
+    /// with no matching key (the value is kept); on HTML rows: the text's whitespace, an
+    /// attribute the element lacks (assumed: missing), and whether a `case` key may match the
+    /// selected element itself (assumed: only what is below it).
+    fn field(&self, field: &Field, src: &mut RowSrc<'_, '_>, result: &[(String, Option<String>)]) -> Result<Option<String>, String> {
         let sel = &field.selector;
         let fail = |m: String| format!("field {}: {m}", field.name);
+        let mut element: Option<NodeId> = None;
         let value = if let Some(text) = &sel.text {
             Some(self.render(text, result).map_err(|e| fail(e.to_string()))?)
-        } else if let Some(s) = &sel.selector {
-            let compiled = self.json_selector(s).map_err(|e| fail(e.to_string()))?;
-            compiled.select(row).map(Json::text)
         } else {
-            None
+            match src {
+                RowSrc::Json(row) => match &sel.selector {
+                    Some(s) => {
+                        let compiled = self.json_selector(s).map_err(|e| fail(e.to_string()))?;
+                        compiled.select(*row).map(Json::text)
+                    }
+                    None => None,
+                },
+                RowSrc::Html { doc, row } => {
+                    let found = match &sel.selector {
+                        Some(s) => select_first_inclusive(&*self.css_selector(s).map_err(|e| fail(e.to_string()))?, doc, *row),
+                        None => Some(*row),
+                    };
+                    match found {
+                        None => None,
+                        Some(el) => {
+                            element = Some(el);
+                            if let Some(rm) = &sel.remove {
+                                let rm = self.css_selector(rm).map_err(|e| fail(e.to_string()))?;
+                                // **Probe**: whether the selected element itself can be removed.
+                                for gone in rm.select_all(doc, el) {
+                                    doc.detach(gone);
+                                }
+                            }
+                            // Observed: the attribute name is not a template (a templated one is
+                            // looked up as written, and the corpus has none).
+                            match &sel.attribute {
+                                Some(a) => doc.attr(el, a).map(str::to_string),
+                                None => Some(element_text(doc, el)),
+                            }
+                        }
+                    }
+                }
+            }
         };
         let Some(mut value) = value else {
             if let Some(default) = &sel.default {
                 return self.render(default, result).map(Some).map_err(|e| fail(e.to_string()));
             }
-            if sel.optional {
+            // Observed: an element without the attribute gives null, optional or not (a count
+            // field is then absent from the feed).
+            if sel.optional || element.is_some() {
                 return Ok(None);
             }
             return Err(fail(format!("selector `{}` found nothing", sel.selector.as_deref().unwrap_or(""))));
         };
         if !sel.case.is_empty() {
-            let hit = sel.case.iter().find(|(k, _)| *k == value).or_else(|| sel.case.iter().find(|(k, _)| k == "*"));
-            if let Some((_, v)) = hit {
-                value = self.render(v, result).map_err(|e| fail(e.to_string()))?;
+            match (&*src, element) {
+                // Observed: the keys are tried on the selected element and below it (`td.c` and
+                // `*` match the element itself); when none matches, the value is null (a factor
+                // field is then absent from the feed). **Probe**: `default` and filters then.
+                (RowSrc::Html { doc, .. }, Some(el)) => match sel.case_css.iter().position(|c| select_first_inclusive(c, doc, el).is_some()) {
+                    Some(i) => value = self.render(&sel.case[i].1, result).map_err(|e| fail(e.to_string()))?,
+                    None => return Ok(None),
+                },
+                (RowSrc::Html { .. }, None) => {}
+                (RowSrc::Json(_), _) => {
+                    if let Some((_, v)) = sel.case.iter().find(|(k, _)| *k == value).or_else(|| sel.case.iter().find(|(k, _)| k == "*")) {
+                        value = self.render(v, result).map_err(|e| fail(e.to_string()))?;
+                    }
+                }
             }
         }
         if !sel.filters.is_empty() {
@@ -1086,7 +1265,7 @@ impl<'a> SearchRun<'a> {
     /// Build the release from a row's fields. Relative links are resolved against the address of
     /// the page they came from (observed: `details.php?id=1` from `.../api/probe/main` became
     /// `.../api/probe/details.php?id=1`).
-    fn release(&self, result: &[(String, Option<String>)], categories: &[String], descs: &[String], page_url: &str) -> Result<Release, String> {
+    fn release(&self, result: &[(String, Option<String>)], categories: &[String], descs: &[String], date_header: Option<String>, page_url: &str) -> Result<Release, String> {
         // A field that is present: its value, possibly empty. A null value (an optional field that
         // found nothing) counts as absent.
         let present = |name: &str| -> Option<&str> { result.iter().rev().find(|(n, _)| n == name).and_then(|(_, v)| v.as_deref()).map(str::trim) };
@@ -1133,7 +1312,10 @@ impl<'a> SearchRun<'a> {
         // date field, or a null one, is dated now.
         r.published = match present("date") {
             Some(d) => release::parse_date(d, &self.clock).map_err(|e| format!("field date: {e}"))?,
-            None => self.clock.now,
+            None => match date_header.as_deref().map(str::trim) {
+                Some(d) => release::parse_date(d, &self.clock).map_err(|e| format!("date header: {e}"))?,
+                None => self.clock.now,
+            },
         };
         // Missing factors stay missing (observed: no attribute in Prowlarr's feed).
         r.download_volume_factor = present("downloadvolumefactor").map(release::parse_factor);
@@ -1160,6 +1342,77 @@ impl<'a> SearchRun<'a> {
         r.track = get("track").map(str::to_string);
         Ok(r)
     }
+}
+
+/// One row being read: a JSON node, or an element of the page's HTML document (which fields may
+/// change: `remove`).
+enum RowSrc<'r, 'd> {
+    Json(Scope<'d>),
+    Html { doc: &'r mut Document, row: NodeId },
+}
+
+/// An element's text as fields read it: the DOM's `textContent`, trimmed at both ends (no-break
+/// spaces too); whitespace inside is kept as it is, and script, style and `<br>` add nothing
+/// (observed).
+fn element_text(doc: &Document, el: NodeId) -> String {
+    doc.text(el).trim().to_string()
+}
+
+/// The first element a field's selector finds from `el`: `el` itself when it matches, else the
+/// first match below it in document order (observed: `tr.r` from a row finds the row, and a
+/// `case` key `td.c` matches the selected `td.c`). `:scope` is `el`.
+fn select_first_inclusive(sel: &css::Selector, doc: &Document, el: NodeId) -> Option<NodeId> {
+    if sel.matches(doc, el, el) { Some(el) } else { sel.select_first(doc, el) }
+}
+
+/// `after`: each row takes in the `after` rows that follow it (their children are moved to the
+/// end of it, so `td:nth-child()` counts on), and those rows are no longer rows of their own
+/// (observed). A last row without enough rows after it fails the search, as in Prowlarr
+/// ("Index was out of range").
+fn merge_rows(doc: &mut Document, rows: &[NodeId], after: usize) -> Result<Vec<NodeId>, SearchError> {
+    if !rows.len().is_multiple_of(after + 1) {
+        return Err(SearchError::Response(format!("rows.after is {after}, but the page has {} rows", rows.len())));
+    }
+    let mut out = Vec::with_capacity(rows.len() / (after + 1));
+    for group in rows.chunks(after + 1) {
+        let head = group[0];
+        for &next in &group[1..] {
+            let kids = doc.node(next).children.clone();
+            for k in kids {
+                doc.append_child(head, k);
+            }
+        }
+        out.push(head);
+    }
+    Ok(out)
+}
+
+/// For each row, the last element before it in document order that the `dateheaders` selector
+/// matches (observed: a header in an earlier `tbody` dates the rows of the next). One pass over
+/// the document. **Probe**: whether an ancestor of the row can be its header (here it cannot).
+fn header_elements(doc: &Document, rows: &[NodeId], sel: &css::Selector) -> Vec<Option<NodeId>> {
+    let mut out = vec![None; rows.len()];
+    let mut pos: std::collections::HashMap<NodeId, usize> = rows.iter().enumerate().map(|(i, &r)| (r, i)).collect();
+    let mut last: Option<NodeId> = None;
+    for el in doc.descendants(DOCUMENT) {
+        if let Some(i) = pos.remove(&el) {
+            out[i] = last.filter(|&h| !is_ancestor(doc, h, el));
+        }
+        if sel.matches(doc, el, el) {
+            last = Some(el);
+        }
+    }
+    out
+}
+
+fn is_ancestor(doc: &Document, a: NodeId, mut b: NodeId) -> bool {
+    while let Some(p) = doc.node(b).parent {
+        if p == a {
+            return true;
+        }
+        b = p;
+    }
+    false
 }
 
 /// Run a search to the end with a function that answers requests. Convenient for tests and for

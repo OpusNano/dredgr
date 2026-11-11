@@ -1,0 +1,69 @@
+---
+# Probe definition for the dredgr rig: what `rows.dateheaders` does in Prowlarr. Served by
+# dredgr-mock (rig/pages/probedh-*.html); never points at a real site.
+# plain: header rows before the rows they date. orphan: a row before any header. both: rows that
+# also have a date field. nonsib: the header in an earlier tbody, not a sibling of the rows.
+id: dredgrprobedh
+name: dredgr probe dateheaders
+description: "Probe definition for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probedh/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: mode
+    type: select
+    label: Which page
+    default: plain
+    options:
+      plain: plain
+      orphan: orphan
+      both: both
+      nonsib: nonsib
+
+search:
+  paths:
+    - path: "probe/{{ .Config.mode }}.php"
+
+  rows:
+    selector: "table#t tr.r"
+    dateheaders:
+      selector: tr.dh
+      filters:
+        - name: append
+          args: " 12:00:00 +00:00"
+        - name: dateparse
+          args: "yyyy-MM-dd HH:mm:ss zzz"
+
+  fields:
+    title:
+      selector: a.t
+    category:
+      text: 1
+    details:
+      selector: a.t
+      attribute: href
+    download:
+      selector: a.dl
+      attribute: href
+    size:
+      selector: td.size
+    seeders:
+      text: 1
+    date:
+      selector: td.d
+      optional: true
+      filters:
+        - name: append
+          args: " 08:00:00 +00:00"
+        - name: dateparse
+          args: "yyyy-MM-dd HH:mm:ss zzz"

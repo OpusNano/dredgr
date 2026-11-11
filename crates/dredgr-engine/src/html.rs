@@ -56,12 +56,7 @@ impl Document {
 
     fn index(&mut self) {
         for id in 0..self.nodes.len() {
-            let kids: Vec<NodeId> = self.nodes[id].children.iter().copied().filter(|&c| self.is_element(c)).collect();
-            let count = kids.len() as u32;
-            for (i, c) in kids.into_iter().enumerate() {
-                self.nodes[c].elem_index = i as u32;
-                self.nodes[c].elem_count = count;
-            }
+            self.index_children(id);
         }
     }
 
@@ -132,6 +127,35 @@ impl Document {
         let mut stack: Vec<NodeId> = self.nodes[id].children.iter().rev().copied().collect();
         stack.shrink_to_fit();
         Descendants { doc: self, stack }
+    }
+
+    /// Take a node out of the tree, with everything below it (the DOM's `remove()`). It stays in
+    /// the arena, unreachable from the document, so ids held elsewhere stay valid.
+    pub fn detach(&mut self, id: NodeId) {
+        let Some(parent) = self.nodes[id].parent.take() else { return };
+        self.nodes[parent].children.retain(|&c| c != id);
+        self.index_children(parent);
+    }
+
+    /// Move a node to the end of `parent`'s children (the DOM's `appendChild()`).
+    pub fn append_child(&mut self, parent: NodeId, child: NodeId) {
+        self.detach(child);
+        self.nodes[child].parent = Some(parent);
+        self.nodes[parent].children.push(child);
+        self.index_children(parent);
+    }
+
+    fn index_children(&mut self, id: NodeId) {
+        let count = self.nodes[id].children.iter().filter(|&&c| self.is_element(c)).count() as u32;
+        let mut i = 0;
+        for k in 0..self.nodes[id].children.len() {
+            let c = self.nodes[id].children[k];
+            if self.is_element(c) {
+                self.nodes[c].elem_index = i;
+                self.nodes[c].elem_count = count;
+                i += 1;
+            }
+        }
     }
 
     /// All text below a node, in document order (the DOM's `textContent`).

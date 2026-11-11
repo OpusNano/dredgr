@@ -42,6 +42,10 @@ struct Target {
     /// answer, with the requests of the test search.
     add_error: Option<(String, Vec<Value>)>,
     compiled: CompiledDefinition,
+    /// The mock site's configuration.
+    mock: Value,
+    /// The mock site's configuration while Prowlarr adds the indexer, when it differs.
+    add_mock: Option<Value>,
 }
 
 /// Value probes: (setting of the probe definition, release field it ends up in, values).
@@ -70,6 +74,28 @@ const VALUE_PROBES: &[(&str, &str, &[&str])] = &[
         ],
     ),
     ("factorstr", "attr:downloadvolumefactor", &["0,5", "0.25", "2", "free", ""]),
+];
+
+/// HTML probe definitions and their modes, each with the page it is served
+/// (`rig/pages/<probe>-<page>.html`). While Prowlarr adds the indexers, every mode is served the
+/// first page of its definition, because Prowlarr refuses an indexer whose add-time search fails
+/// or finds nothing; the pages under test are put in place afterwards.
+const HTML_PROBES: &[(&str, &[(&str, &str)])] = &[
+    (
+        "dredgrprobehtml",
+        &[
+            ("main", "main"),
+            ("emptyreq", "main"),
+            ("noattrreq", "main"),
+            ("error", "error"),
+            ("error2", "error2"),
+            ("errornorows", "errornorows"),
+            ("norows", "norows"),
+            ("garbage", "garbage"),
+        ],
+    ),
+    ("dredgrprobeafter", &[("even", "even"), ("odd", "odd")]),
+    ("dredgrprobedh", &[("plain", "plain"), ("orphan", "orphan"), ("both", "both"), ("nonsib", "nonsib")]),
 ];
 
 pub(crate) fn mock(method: &str, path: &str, body: Option<&str>) -> Reply {
@@ -172,7 +198,11 @@ pub(crate) fn encode(params: &[(&str, &str)]) -> String {
 /// target that uses it (the base URL is set per indexer anyway).
 fn install(data: &Path, targets: &[Target]) {
     let links: Vec<(&str, &str)> = targets.iter().map(|t| (t.def_name, t.url.as_str())).collect();
-    install_defs(data, &["dredgrbenchjson", "dredgrprobejson", "dredgrfeedfull", "dredgrfeedmagnet", "dredgrfeedbare", "dredgrprobefwd"], &links);
+    install_defs(
+        data,
+        &["dredgrbenchjson", "dredgrprobejson", "dredgrfeedfull", "dredgrfeedmagnet", "dredgrfeedbare", "dredgrprobefwd", "dredgrbenchhtml", "dredgrprobehtml", "dredgrprobeafter", "dredgrprobedh"],
+        &links,
+    );
 }
 
 /// Write rig definitions into Prowlarr's custom definitions folder, with the `links` of each set
@@ -321,25 +351,40 @@ fn unescape(s: &str) -> String {
     s.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'").replace("&amp;", "&")
 }
 
-fn tag<'a>(item: &'a str, name: &str) -> Vec<&'a str> {
-    let open = format!("<{name}>");
-    let close = format!("</{name}>");
-    let mut out = Vec::new();
-    let mut rest = item;
-    while let Some(i) = rest.find(&open) {
-        let after = &rest[i + open.len()..];
-        let Some(j) = after.find(&close) else { break };
-        out.push(&after[..j]);
-        rest = &after[j + close.len()..];
-    }
-    out
-}
-
 fn attr<'a>(element: &'a str, name: &str) -> Option<&'a str> {
-    let key = format!("{name}=\"");
+    let key = format!(" {name}=\"");
     let i = element.find(&key)? + key.len();
     let j = element[i..].find('"')?;
     Some(&element[i..i + j])
+}
+
+/// The child elements of a feed item in order, as (name, start tag, text content). Items are flat
+/// (no element inside an element's text), and text may span lines.
+fn item_elements(chunk: &str) -> Vec<(&str, &str, &str)> {
+    let mut out = Vec::new();
+    let mut rest = chunk;
+    while let Some(i) = rest.find('<') {
+        rest = &rest[i..];
+        let Some(close) = rest.find('>') else { break };
+        let start = &rest[..=close];
+        let name_len = start[1..].find(|c: char| !(c.is_ascii_alphanumeric() || c == ':')).unwrap_or(0);
+        let name = &start[1..1 + name_len];
+        if name.is_empty() {
+            rest = &rest[1..];
+            continue;
+        }
+        if start.ends_with("/>") {
+            out.push((name, start, ""));
+            rest = &rest[close + 1..];
+            continue;
+        }
+        let end_tag = format!("</{name}>");
+        let body = &rest[close + 1..];
+        let Some(j) = body.find(&end_tag) else { break };
+        out.push((name, start, &body[..j]));
+        rest = &body[j + end_tag.len()..];
+    }
+    out
 }
 
 /// A feed item as comparable key/value text: every element and attribute value, and `order`, the
@@ -355,29 +400,27 @@ pub(crate) fn feed_items(body: &str) -> Vec<Item> {
         let mut order: Vec<String> = Vec::new();
         let mut cats: Vec<String> = Vec::new();
         let mut repeated: BTreeMap<String, Vec<String>> = BTreeMap::new();
-        for line in chunk.lines().map(str::trim).filter(|l| l.starts_with('<')) {
-            let name: String = line[1..].chars().take_while(|c| c.is_ascii_alphanumeric() || *c == ':').collect();
+        for (name, start, text) in item_elements(chunk) {
             if name == "torznab:attr" {
-                let (Some(n), Some(v)) = (attr(line, "name"), attr(line, "value")) else { continue };
+                let (Some(n), Some(v)) = (attr(start, "name"), attr(start, "value")) else { continue };
                 order.push(format!("attr:{n}"));
                 if n != "category" {
                     repeated.entry(format!("attr:{n}")).or_default().push(unescape(v));
                 }
                 continue;
             }
-            order.push(name.clone());
-            match name.as_str() {
-                "category" => cats.extend(tag(line, "category").iter().map(|c| unescape(c))),
+            order.push(name.to_string());
+            match name {
+                "category" => cats.push(unescape(text)),
                 "link" => {}
                 "enclosure" => {
-                    item.insert("enclosure".into(), format!("length={} type={}", attr(line, "length").unwrap_or("-"), attr(line, "type").unwrap_or("-")));
+                    item.insert("enclosure".into(), format!("length={} type={}", attr(start, "length").unwrap_or("-"), attr(start, "type").unwrap_or("-")));
                 }
                 "prowlarrindexer" => {
-                    item.insert("prowlarrindexer".into(), format!("type={} {}", attr(line, "type").unwrap_or("-"), unescape(line.split('>').nth(1).and_then(|t| t.split('<').next()).unwrap_or(""))));
+                    item.insert("prowlarrindexer".into(), format!("type={} {}", attr(start, "type").unwrap_or("-"), unescape(text)));
                 }
                 _ => {
-                    let value = if line.ends_with("/>") { String::new() } else { tag(line, &name).first().map(|v| unescape(v)).unwrap_or_default() };
-                    item.insert(name, value);
+                    item.insert(name.to_string(), unescape(text));
                 }
             }
         }
@@ -442,6 +485,8 @@ pub fn run() -> bool {
         prowlarr_id: 0,
         add_error: None,
         compiled: load("dredgrbenchjson"),
+        mock: json!({"kind": "json", "total": 30}),
+        add_mock: None,
     }];
     // Used only by the contract probes after the matrix: it is made to fail.
     targets.push(Target {
@@ -453,6 +498,8 @@ pub fn run() -> bool {
         prowlarr_id: 0,
         add_error: None,
         compiled: load("dredgrbenchjson"),
+        mock: json!({"kind": "json", "total": 30}),
+        add_mock: None,
     });
     for (i, mode) in ["main", "failfield"].into_iter().enumerate() {
         let site = format!("probe{mode}");
@@ -465,6 +512,8 @@ pub fn run() -> bool {
             prowlarr_id: 0,
             add_error: None,
             compiled: load("dredgrprobejson"),
+            mock: json!({"kind": "json", "total": 12}),
+            add_mock: None,
         });
     }
     // Feed probes (every release field, magnet-only rows, only what is required) and the
@@ -482,6 +531,8 @@ pub fn run() -> bool {
             prowlarr_id: 0,
             add_error: None,
             compiled: load(def_name),
+            mock: json!({"kind": "json", "total": 12}),
+            add_mock: None,
         });
     }
     let mut n = 0;
@@ -496,15 +547,53 @@ pub fn run() -> bool {
                 settings: vec![(setting, value.to_string())],
                 probe: Some((setting, field)),
                 prowlarr_id: 0,
-            add_error: None,
+                add_error: None,
                 compiled: load("dredgrprobejson"),
+                mock: json!({"kind": "json", "total": 12}),
+                add_mock: None,
+            });
+        }
+    }
+    // HTML: the bench definition on the mock's generated pages, and the probe definitions on
+    // fixed pages (`rig/pages/<probe>-<mode>.html`, one indexer per mode).
+    targets.push(Target {
+        def_name: "dredgrbenchhtml",
+        site: "cmpbenchhtml".into(),
+        url: format!("http://127.0.5.1:{}/site/cmpbenchhtml/", rig::MOCK_PORT),
+        settings: Vec::new(),
+        probe: None,
+        prowlarr_id: 0,
+        add_error: None,
+        compiled: load("dredgrbenchhtml"),
+        mock: json!({"kind": "html", "total": 30}),
+        add_mock: None,
+    });
+    let mut n = 10;
+    for (def_name, modes) in HTML_PROBES {
+        let short = def_name.trim_start_matches("dredgr");
+        let page = |name: &str| std::fs::read_to_string(rig::root().join(format!("rig/pages/{short}-{name}.html"))).expect("probe page");
+        let routes: Vec<Value> = modes.iter().map(|&(mode, name)| json!({"path": format!("probe/{mode}.php"), "body": page(name)})).collect();
+        let add_routes: Vec<Value> = modes.iter().map(|&(mode, _)| json!({"path": format!("probe/{mode}.php"), "body": page(modes[0].1)})).collect();
+        for &(mode, _) in *modes {
+            n += 1;
+            let site = format!("{short}{mode}");
+            targets.push(Target {
+                def_name,
+                url: format!("http://127.0.5.{n}:{}/site/{site}/", rig::MOCK_PORT),
+                site,
+                settings: vec![("mode", mode.to_string())],
+                probe: None,
+                prowlarr_id: 0,
+                add_error: None,
+                compiled: load(def_name),
+                mock: json!({"kind": "html", "total": 0, "routes": routes}),
+                add_mock: Some(json!({"kind": "html", "total": 0, "routes": add_routes})),
             });
         }
     }
     for t in &targets {
-        let total = if t.def_name == "dredgrbenchjson" { 30 } else { 12 };
-        let r = mock("PUT", &format!("/__mock/sites/{}", t.site), Some(&json!({"kind": "json", "total": total}).to_string()));
-        assert_eq!(r.status, 200, "mock rejected site {}", t.site);
+        let r = mock("PUT", &format!("/__mock/sites/{}", t.site), Some(&t.add_mock.as_ref().unwrap_or(&t.mock).to_string()));
+        assert_eq!(r.status, 200, "mock rejected site {}: {}", t.site, r.body);
     }
 
     let data = rig::run_dir().join("prowlarr-compare");
@@ -526,9 +615,13 @@ pub fn run() -> bool {
     }
     // Adding an indexer makes Prowlarr test it with a search of its own; let those finish.
     std::thread::sleep(HOST_SPACING);
+    for t in targets.iter().filter(|t| t.add_mock.is_some()) {
+        let r = mock("PUT", &format!("/__mock/sites/{}", t.site), Some(&t.mock.to_string()));
+        assert_eq!(r.status, 200, "mock rejected site {}: {}", t.site, r.body);
+    }
 
     let zone = SystemZone { cache: Mutex::new(HashMap::new()) };
-    let golden_dir = rig::root().join(format!("verify/golden/prowlarr-{version}/json"));
+    let golden_dir = rig::root().join(format!("verify/golden/prowlarr-{version}/search"));
     let _ = std::fs::remove_dir_all(&golden_dir);
     std::fs::create_dir_all(&golden_dir).expect("golden dir");
 
@@ -570,13 +663,18 @@ pub fn run() -> bool {
             if t.def_name == "dredgrprobejson" && !main && case != "rss" {
                 continue;
             }
-            if t.def_name == "dredgrbenchjson" && !matches!(case, "rss" | "keyword" | "tv-episode" | "cat-parent" | "cat-mixed" | "music-keyword" | "book-keyword" | "music-q" | "book-q" | "movie-genre" | "movie-year" | "tv-partial-ids") {
+            if t.def_name.starts_with("dredgrbench") && !matches!(case, "rss" | "keyword" | "tv-episode" | "cat-parent" | "cat-mixed" | "music-keyword" | "book-keyword" | "music-q" | "book-q" | "movie-genre" | "movie-year" | "tv-partial-ids") {
                 continue;
             }
             if t.site == "cmpfail" {
                 continue;
             }
             if t.def_name == "dredgrprobefwd" && case != "rss" {
+                continue;
+            }
+            // HTML probes: every mode answers RSS; the main page a keyword search too.
+            let html_probe = HTML_PROBES.iter().any(|(d, _)| *d == t.def_name);
+            if html_probe && !(case == "rss" || (main && case == "keyword")) {
                 continue;
             }
             if t.def_name.starts_with("dredgrfeed") && !matches!(case, "rss" | "keyword" | "punctuation") {
@@ -801,7 +899,7 @@ mod replay {
     #[test]
     fn golden_answers_replay_without_differences() {
         let version = rig::pin("PROWLARR_VERSION");
-        let dir = rig::root().join(format!("verify/golden/prowlarr-{version}/json"));
+        let dir = rig::root().join(format!("verify/golden/prowlarr-{version}/search"));
         let Ok(entries) = std::fs::read_dir(&dir) else {
             panic!("{} is missing: run `cargo xtask compare`", dir.display());
         };

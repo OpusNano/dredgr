@@ -106,7 +106,7 @@ during a back-off sees a caps failure.
 
 The rig's probe definition (`rig/defs/dredgrprobejson.yml`) echoes template variables into the
 upstream query and reads the mock's rows through field options and value settings; Prowlarr's
-answers are kept in `verify/golden/prowlarr-2.7.0.5723/json/`. The full list of what was settled
+answers are kept in `verify/golden/prowlarr-2.7.0.5723/search/`. The full list of what was settled
 is in `docs/VERIFICATION.md` 2.3. The behaviours most likely to surprise:
 
 - **One bad row fails the whole search.** A field that is not optional and finds nothing, or a
@@ -126,6 +126,28 @@ is in `docs/VERIFICATION.md` 2.3. The behaviours most likely to surprise:
   honoured; `yesterday` is local midnight; 13-digit (millisecond) timestamps fail.
 - **Definition updates:** at start Prowlarr tries to download definition updates; inside the rig
   this fails ("Definition update failed", "fallback to reading from disk"), as it must.
+
+## HTML definitions (from `cargo xtask compare`, session 7, 2026-11-11)
+
+Three probe definitions (`rig/defs/dredgrprobe{html,after,dh}.yml`, pages in `rig/pages/`); the
+full list is in `docs/VERIFICATION.md` 2.3 and D-048. The surprises:
+
+- **`search.error` does nothing on a search.** A 200 page whose error selector matches is read
+  for rows as usual; with no rows it is "no results". Nothing is logged. A tracker's "search
+  failed" or "too many requests" page is an empty answer to the apps, not a failure (P13).
+- **Selectors see the element they start from.** `tr.r` from a row finds the row itself; a `case`
+  key `td.c` matches the selected `td.c`, and `*` matches any selected element.
+- **`case` without a match is null**, not the selected text (JSON keeps the text).
+- **`attribute` is not a template**, and a missing attribute is null, not a failure.
+- **`after` with an odd number of rows fails the search** with "Index was out of range".
+- **`dateheaders` looks back through the whole document** (an earlier `tbody` counts) and rows
+  before the first header are silently dropped.
+- **An empty HTML page means "log in".** For a definition with a login, a 200 `text/html` page
+  without rows (login form, maintenance notice, or a real empty result) makes Prowlarr log in and
+  search again; every empty search on a private HTML tracker costs a login (P15).
+- **The add-time test refuses an indexer whose search finds nothing** ("Query successful, but no
+  results were returned"), so the harness serves a page with rows while adding and switches to
+  the page under test afterwards.
 
 ## Login (from `cargo xtask login`, 2026-11-11)
 

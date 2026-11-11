@@ -36,7 +36,7 @@
   "steps": [
     {
       "answer": {
-        "body": "[\n  {\n    \"isWarning\": false,\n    \"propertyName\": \"\",\n    \"errorMessage\": \"Unable to connect to indexer, check the log above the ValidationFailure for more details. Error: The API token was not accepted by http://127.0.5.25:18100/site/geterrorbody/.\",\n    \"severity\": \"error\"\n  }\n]",
+        "body": "[\n  {\n    \"isWarning\": false,\n    \"propertyName\": \"\",\n    \"errorMessage\": \"Unable to connect to indexer, check the log above the ValidationFailure for more details. Error: The API token was not accepted by http://127.0.5.33:18100/site/geterrorbody/.\",\n    \"severity\": \"error\"\n  }\n]",
         "status": 400
       },
       "step": "add",
@@ -85,7 +85,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.25:18100/site/geterrorbody/"
+              "http://127.0.5.33:18100/site/geterrorbody/"
             ],
             [
               "accept-encoding",
@@ -106,5 +106,5 @@
       ]
     }
   ],
-  "url": "http://127.0.5.25:18100/site/geterrorbody/"
+  "url": "http://127.0.5.33:18100/site/geterrorbody/"
 }

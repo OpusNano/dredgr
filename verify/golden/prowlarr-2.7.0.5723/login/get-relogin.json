@@ -85,7 +85,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.24:18100/site/getrelogin/"
+              "http://127.0.5.32:18100/site/getrelogin/"
             ],
             [
               "accept-encoding",
@@ -192,7 +192,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.24:18100/site/getrelogin/"
+              "http://127.0.5.32:18100/site/getrelogin/"
             ],
             [
               "accept-encoding",
@@ -248,5 +248,5 @@
       ]
     }
   ],
-  "url": "http://127.0.5.24:18100/site/getrelogin/"
+  "url": "http://127.0.5.32:18100/site/getrelogin/"
 }

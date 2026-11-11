@@ -367,9 +367,9 @@ fn select_value(env: &LoginEnv<'_>, doc: &Document, sel: &Selector) -> Result<St
         env.render(t)?
     } else if let Some(s) = &sel.selector {
         let found = compiled(s)?.select_first(doc, DOCUMENT);
-        let attr = sel.attribute.as_ref().map(|a| env.render(a)).transpose()?;
-        match (found, attr) {
-            (Some(el), Some(a)) => doc.attr(el, &a).unwrap_or("").to_string(),
+        // The attribute name is not a template (observed in the search flow; D-048).
+        match (found, &sel.attribute) {
+            (Some(el), Some(a)) => doc.attr(el, a).unwrap_or("").to_string(),
             (Some(el), None) => element_text(doc, el),
             (None, _) => String::new(),
         }

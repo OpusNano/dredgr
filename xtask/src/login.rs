@@ -140,6 +140,25 @@ fn relogin(name: &'static str, answer: Value) -> Scenario {
     }
 }
 
+/// As [`relogin`], for the HTML search path of `dredgrloginhtml`: on an HTML path a logged-out
+/// answer can be a 200 page like any other, so these show what Prowlarr takes for "logged out".
+fn relogin_html(name: &'static str, answer: Value) -> Scenario {
+    let site = |cookie: &str| {
+        let mut s = with_logged_out(cookie_site(cookie, takelogin_ok()), answer.clone());
+        s["kind"] = json!("html");
+        s
+    };
+    Scenario {
+        name,
+        def: "dredgrloginhtml",
+        settings: vec![("username", "alice"), ("password", "pa ss&word")],
+        site: site("sid=good1"),
+        steps: vec![Step::Add, Step::Search("x"), Step::Site(site("sid=good2")), Step::Search("after")],
+    }
+}
+
+const EMPTY_RESULTS: &str = "<html><body><table id=\"torrents\"><tbody></tbody></table><p>Nothing found</p></body></html>";
+
 pub(crate) fn scenarios() -> Vec<Scenario> {
     use Step::*;
     let post = |name, site, steps| Scenario { name, def: "dredgrloginpost", settings: vec![("username", "alice"), ("password", "pa ss&word")], site, steps };
@@ -189,6 +208,14 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
         relogin("relogin-200-text", json!({"status": 200, "content_type": "text/plain", "body": "Down for maintenance"})),
         relogin("relogin-200-json-as-html", json!({"status": 200, "content_type": "text/html", "body": "{\"data\":[]}"})),
         relogin("relogin-200-norows", json!({"status": 200, "content_type": "application/json", "body": "{\"data\":[]}"})),
+        relogin_html("html-relogin-302", json!({"status": 302, "headers": [["Location", "login.php?returnto=%2Fbrowse.php"]]})),
+        relogin_html("html-relogin-200-loginpage", json!({"status": 200, "body": LOGIN_FORM})),
+        relogin_html("html-relogin-200-loginpage-json", json!({"status": 200, "content_type": "application/json", "body": LOGIN_FORM})),
+        relogin_html("html-relogin-200-maintenance", json!({"status": 200, "body": "<html><body><p>Down for maintenance</p></body></html>"})),
+        relogin_html("html-relogin-200-norows", json!({"status": 200, "body": EMPTY_RESULTS})),
+        relogin_html("html-relogin-200-nologout", json!({"status": 200, "body": NO_LOGOUT_LINK})),
+        relogin_html("html-relogin-403", json!({"status": 403, "body": "no"})),
+        relogin_html("html-relogin-500", json!({"status": 500, "body": "oops"})),
         Scenario {
             name: "get-ok",
             def: "dredgrloginget",
@@ -242,7 +269,7 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
     ]
 }
 
-pub(crate) const DEFS: &[&str] = &["dredgrloginpost", "dredgrloginget", "dredgrloginform", "dredgrlogincookie"];
+pub(crate) const DEFS: &[&str] = &["dredgrloginpost", "dredgrloginget", "dredgrloginform", "dredgrlogincookie", "dredgrloginhtml"];
 
 fn site_name(s: &Scenario) -> String {
     s.name.replace('-', "")

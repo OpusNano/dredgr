@@ -231,11 +231,15 @@ impl Eq for Filter {}
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Selector {
     pub selector: Option<Sel>,
-    pub attribute: Option<Tpl>,
+    /// Taken as written, never rendered (observed in Prowlarr, D-048).
+    pub attribute: Option<String>,
     pub optional: bool,
     pub default: Option<Tpl>,
     /// For HTML the keys are selectors; for JSON they are values compared with the selected text.
     pub case: TplPairs,
+    /// The `case` keys compiled as CSS selectors, in the same order, where the keys are
+    /// selectors (HTML); empty otherwise.
+    pub case_css: Vec<crate::css::Selector>,
     pub remove: Option<Sel>,
     pub text: Option<Tpl>,
     pub filters: Vec<Filter>,
@@ -556,13 +560,25 @@ impl Loader {
         }
     }
 
-    /// Compile the selector keys of a [`Selector`] as CSS (`selector` and `remove`).
+    /// Compile the selector keys of a [`Selector`] as CSS (`selector`, `remove` and the `case`
+    /// keys).
     fn compile_css_keys(&mut self, selector: &mut Selector, path: &str, line: usize) {
         if let Some(sel) = &mut selector.selector {
             self.compile_css_selector(sel, &join(path, "selector"), line);
         }
         if let Some(sel) = &mut selector.remove {
             self.compile_css_selector(sel, &join(path, "remove"), line);
+        }
+        selector.case_css.clear();
+        for (key, _) in &selector.case {
+            match crate::css::Selector::new(key) {
+                Ok(c) => selector.case_css.push(c),
+                Err(e) => {
+                    self.error(&join(&join(path, "case"), key), line, format!("CSS selector does not compile: {e}"));
+                    selector.case_css.clear();
+                    return;
+                }
+            }
         }
     }
 
@@ -908,10 +924,11 @@ impl Loader {
     fn selector_keys(&mut self, r: &mut Reader<'_>) -> Selector {
         Selector {
             selector: self.opt_sel(r, "selector"),
-            attribute: self.opt_tpl(r, "attribute"),
+            attribute: self.opt_text(r, "attribute"),
             optional: self.boolean(r, "optional", false),
             default: self.opt_tpl(r, "default"),
             case: self.opt_tpl_pairs(r, "case"),
+            case_css: Vec::new(),
             remove: self.opt_sel(r, "remove"),
             text: self.opt_tpl(r, "text"),
             filters: self.filters(r, "filters"),

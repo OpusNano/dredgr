@@ -31,8 +31,8 @@ struct Profile {
 
 /// The baseline of 2026-11-10: 30 JSON, 30 HTML and 16 spare HTML indexers.
 const BASELINE: Profile = Profile { json: 30, html: 30, spare: 16, spare_kind: "html" };
-/// `cargo xtask bench`: what dredgr can serve today, JSON only.
-const BENCH: Profile = Profile { json: 30, html: 0, spare: 16, spare_kind: "json" };
+/// `cargo xtask bench`: the baseline's indexers, now that dredgr runs HTML definitions too.
+const BENCH: Profile = BASELINE;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum System {
@@ -638,8 +638,8 @@ pub fn bench() {
     rig::ensure_contained();
     let _mock = rig::start_mock();
     let note = "`cargo xtask bench`: the same scenarios against Prowlarr and dredgr, one after the other, against `dredgr-mock` \
-                on loopback inside the rig namespace. JSON definitions only (30 indexers plus 16 for the failure probes), \
-                because dredgr runs no HTML definition yet. 4-core machine, nothing pinned to cores.";
+                on loopback inside the rig namespace. 30 JSON and 30 HTML indexers plus 16 HTML ones for the failure probes, \
+                as in the baseline. 4-core machine, nothing pinned to cores.";
     for system in [System::Prowlarr, System::Dredgr] {
         let run = run_system(system, BENCH);
         run.append(&rig::root().join("bench"), note);
