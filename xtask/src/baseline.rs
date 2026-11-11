@@ -25,8 +25,14 @@ const HUNG_CLIENT_S: u64 = 3;
 
 /// The answer deadline in the dredgr bench configuration. The default (95 s, D-024) only shows
 /// in the "never answers" failure case, where it is the whole wait; that case checks that the
-/// deadline fires with the right signal, which a short deadline shows as well.
-const DREDGR_BENCH_DEADLINE_S: u64 = 10;
+/// deadline fires with the right signal, which a shorter deadline shows as well. It must stay
+/// above the hang limits the failure matrix checks (stall 30 s, connect 10 s; D-063), or the
+/// deadline would cut those cases first (it was 10 s until session 10).
+const DREDGR_BENCH_DEADLINE_S: u64 = 35;
+
+/// The spare indexer (counted from 0) of the failure matrix's "connection never accepted" case:
+/// in dredgr's configuration its base URL is the mock's port that never accepts connections.
+const BLACKHOLE_SPARE: usize = 14;
 
 /// Which indexers a run configures. Spare indexers serve the failure probes, one each, so that
 /// one probe's back-off cannot leak into the next.
@@ -175,7 +181,7 @@ impl Ctx {
                 (sut, indexers)
             }
             System::Dredgr => {
-                let config = write_dredgr_config(&all);
+                let config = write_dredgr_config(&all, profile);
                 let sut = rig::start_dredgr(&config);
                 eprintln!("dredgr {} answered /ping after {:.3} s", sut.version, sut.ready_after.as_secs_f64());
                 let indexers = all.iter().enumerate().map(|(n, &(kind, i))| Indexer { id: n as u64 + 1, site: format!("{kind}{i}") }).collect();
@@ -244,6 +250,38 @@ fn entry_for<'a>(log: &'a [Value], token: &str) -> &'a Value {
     first
 }
 
+/// B0: what one HTTP exchange costs in this rig when nothing is done behind it: the bench client
+/// fetches a body of B1's answer size (150 kB) from the mock's hyper server, paced like B1 (one
+/// request per host spacing over the JSON indexers, so the machine idles in between). The B
+/// rows cannot go below this; it moves with the machine, not with the system under test
+/// (D-062).
+fn rig_floor(ctx: &Ctx, run: &mut Run, samples: usize) {
+    let pause = HOST_SPACING / ctx.json.len().max(1) as u32;
+    let url = rig::mock_url("/__mock/blob/149530");
+    let mut ms = Vec::with_capacity(samples);
+    for i in 0..samples + 10 {
+        std::thread::sleep(pause);
+        let r = http::get(&url, 10).expect("blob");
+        assert_eq!(r.body.len(), 149_530);
+        if i >= 10 {
+            ms.push(r.total_ms());
+        }
+    }
+    let mut warm = Vec::with_capacity(samples);
+    for _ in 0..samples {
+        warm.push(http::get(&url, 10).expect("blob").total_ms());
+    }
+    let warm_p50 = (percentile(&warm, 50.0) * 1000.0).round() / 1000.0;
+    run.dist(
+        "B",
+        "B0",
+        &format!("rig floor: a 150 kB answer from a server doing no work, {} ms apart", pause.as_millis()),
+        "ms",
+        &ms,
+        json!({"back_to_back_p50": warm_p50}),
+    );
+}
+
 /// B: client-observed time minus upstream time, for searches that do not queue.
 fn overhead(ctx: &mut Ctx, run: &mut Run, id: &str, label: &str, indexers: &[Indexer], samples: usize) {
     clear_log();
@@ -263,20 +301,44 @@ fn overhead(ctx: &mut Ctx, run: &mut Run, id: &str, label: &str, indexers: &[Ind
     let splits: Vec<Split> = replies.iter().map(|(t, r)| split(r, entry_for(&log, t))).collect();
     let overheads: Vec<f64> = splits.iter().map(|s| s.total - s.upstream).collect();
     let med = |f: fn(&Split) -> f64| (percentile(&splits.iter().map(f).collect::<Vec<_>>(), 50.0) * 100.0).round() / 100.0;
-    run.dist(
-        "B",
-        id,
-        label,
-        "ms",
-        &overheads,
-        json!({
-            "before_upstream_p50": med(|s| s.before),
-            "upstream_p50": med(|s| s.upstream),
-            "after_upstream_p50": med(|s| s.after),
-            "response_bytes": replies[0].1.body.len(),
-            "cpu_ms_per_search": (cpu_ms as f64 / samples as f64 * 100.0).round() / 100.0,
-        }),
-    );
+    let mut extra = json!({
+        "before_upstream_p50": med(|s| s.before),
+        "upstream_p50": med(|s| s.upstream),
+        "after_upstream_p50": med(|s| s.after),
+        "response_bytes": replies[0].1.body.len(),
+        "cpu_ms_per_search": (cpu_ms as f64 / samples as f64 * 100.0).round() / 100.0,
+    });
+    // dredgr's own stage times (`Server-Timing`, D-062): medians per stage, in microseconds,
+    // and what lies outside the handler: the client, hyper writing the answer, the mock's side
+    // of the upstream exchange.
+    let stages: Vec<HashMap<String, f64>> = replies.iter().filter_map(|(_, r)| r.header("server-timing").map(server_timing)).collect();
+    if stages.len() == replies.len() {
+        let mut names: Vec<&String> = stages[0].keys().collect();
+        names.sort();
+        let mut us = serde_json::Map::new();
+        for name in names {
+            let v: Vec<f64> = stages.iter().map(|m| m.get(name).copied().unwrap_or(0.0)).collect();
+            us.insert(name.clone(), json!((percentile(&v, 50.0) * 1000.0).round()));
+        }
+        let outside: Vec<f64> = splits.iter().zip(&stages).map(|(s, m)| s.total - m.get("total").copied().unwrap_or(0.0)).collect();
+        us.insert("outside_handler".into(), json!((percentile(&outside, 50.0) * 1000.0).round()));
+        let head_minus_site: Vec<f64> = splits.iter().zip(&stages).map(|(s, m)| m.get("head").copied().unwrap_or(0.0) - s.upstream).collect();
+        us.insert("head_minus_site".into(), json!((percentile(&head_minus_site, 50.0) * 1000.0).round()));
+        extra["server_us_p50"] = Value::Object(us);
+    }
+    run.dist("B", id, label, "ms", &overheads, extra);
+}
+
+/// `pre;dur=0.012, hop;dur=0.004, ...` into stage name and milliseconds.
+fn server_timing(v: &str) -> HashMap<String, f64> {
+    v.split(',')
+        .filter_map(|part| {
+            let mut it = part.trim().split(';');
+            let name = it.next()?.to_string();
+            let dur = it.find_map(|p| p.strip_prefix("dur="))?.parse().ok()?;
+            Some((name, dur))
+        })
+        .collect()
 }
 
 fn caps(ctx: &mut Ctx, run: &mut Run) {
@@ -485,7 +547,11 @@ fn failure_matrix(ctx: &mut Ctx, run: &mut Run) {
         ("Cloudflare-style challenge", json!({"kind": kind, "fault": "challenge"}), 120),
         ("site returns zero results", json!({"kind": kind, "total": 0}), 120),
         ("upstream never answers", json!({"kind": kind, "fault": "hang"}), 420),
+        ("upstream stalls inside the body", json!({"kind": kind, "chunk_delay_ms": 40_000}), 420),
+        // dredgr only: its indexer's base URL is the mock's never-accepting port (D-063).
+        ("connection never accepted", json!({"kind": kind}), 420),
     ];
+    assert_eq!(cases.len(), BLACKHOLE_SPARE + 1, "the connect case is the last one and uses spare {BLACKHOLE_SPARE}");
     assert!(cases.len() <= ctx.spare.len(), "not enough spare indexers for the failure matrix");
     for ix in &ctx.spare.clone() {
         ctx.wait_turn(ix);
@@ -494,6 +560,7 @@ fn failure_matrix(ctx: &mut Ctx, run: &mut Run) {
     let spare = ctx.spare.clone();
     let key = ctx.sut.key.clone();
     let is_prowlarr = ctx.sut.name == "prowlarr";
+    let cases = if is_prowlarr { cases[..BLACKHOLE_SPARE].to_vec() } else { cases };
     // Every case has its own indexer and host, so they can run side by side.
     let outcomes: Vec<ProbeOutcome> = std::thread::scope(|s| {
         let ctx = &*ctx;
@@ -540,10 +607,12 @@ fn failure_matrix(ctx: &mut Ctx, run: &mut Run) {
         run.value(
             "X",
             "X",
-            &if *label == "upstream never answers" && !is_prowlarr {
-                format!("failure signal: {label} (bench deadline {DREDGR_BENCH_DEADLINE_S} s; default 95 s, D-024)")
-            } else {
-                format!("failure signal: {label}")
+            &match *label {
+                "upstream never answers" if !is_prowlarr => format!("failure signal: {label} (bench deadline {DREDGR_BENCH_DEADLINE_S} s; default 95 s, D-024)"),
+                "upstream stalls inside the body" if !is_prowlarr => format!("failure signal: {label} (40 s pauses; stall limit 30 s, P16)"),
+                "upstream stalls inside the body" => format!("failure signal: {label} (40 s pauses)"),
+                "connection never accepted" => format!("failure signal: {label} (connect limit 10 s, P16)"),
+                _ => format!("failure signal: {label}"),
             },
             "ms",
             if first_ms.is_nan() { -1.0 } else { first_ms },
@@ -639,7 +708,7 @@ pub fn startup_only() {
 pub fn run() {
     rig::ensure_contained();
     let _mock = rig::start_mock();
-    let run = run_system(System::Prowlarr, BASELINE);
+    let run = run_system(System::Prowlarr, BASELINE, false);
     run.append(
         &rig::root().join("bench"),
         "Baseline of the pinned Prowlarr, default configuration, against `dredgr-mock` on loopback inside the rig namespace. \
@@ -654,12 +723,17 @@ pub fn run() {
 /// only with its pin or the rig, so it is measured again only when asked; the summary compares
 /// dredgr with the latest Prowlarr rows in the log.
 pub fn bench(which: &str) -> bool {
+    let mut b_only = false;
     let systems: &[System] = match which {
         "" | "dredgr" => &[System::Dredgr],
+        "b" => {
+            b_only = true;
+            &[System::Dredgr]
+        }
         "prowlarr" => &[System::Prowlarr],
         "both" => &[System::Prowlarr, System::Dredgr],
         other => {
-            eprintln!("unknown bench target `{other}`: use dredgr (default), prowlarr or both");
+            eprintln!("unknown bench target `{other}`: use dredgr (default), b (dredgr's B rows only), prowlarr or both");
             return false;
         }
     };
@@ -668,11 +742,12 @@ pub fn bench(which: &str) -> bool {
     let note = "`cargo xtask bench`: the bench scenarios against `dredgr-mock` on loopback inside the rig namespace. \
                 30 JSON and 30 HTML indexers plus 16 HTML ones for the failure probes, as in the baseline. \
                 4-core machine, nothing pinned to cores.";
+    let b_note = format!("{note} B rows only (`cargo xtask bench b`), for working on the local overhead; G1 as usual.");
     for &system in systems {
         let started = Instant::now();
-        let run = run_system(system, BENCH);
+        let run = run_system(system, BENCH, b_only);
         let previous = crate::summary::load_log(&rig::root().join("bench/log.jsonl"));
-        run.append(&rig::root().join("bench"), note);
+        run.append(&rig::root().join("bench"), if b_only { &b_note } else { note });
         eprintln!("appended {} {} rows to bench/LOG.md and bench/log.jsonl ({:.0} s)", run.rows.len(), run.system, started.elapsed().as_secs_f64());
         if system == System::Dredgr {
             crate::summary::print(&run, &previous);
@@ -681,18 +756,22 @@ pub fn bench(which: &str) -> bool {
     true
 }
 
-fn write_dredgr_config(all: &[(&str, usize)]) -> std::path::PathBuf {
+fn write_dredgr_config(all: &[(&str, usize)], profile: Profile) -> std::path::PathBuf {
     let dir = rig::run_dir().join("dredgr-bench");
     std::fs::create_dir_all(&dir).expect("dredgr dir");
+    let blackhole = profile.json + profile.html + BLACKHOLE_SPARE;
     let indexers: Vec<Value> = all
         .iter()
         .enumerate()
         .map(|(n, &(kind, i))| {
+            let url = site_url(kind, i);
+            // The connect case of the failure matrix: the mock's port that never accepts.
+            let url = if n == blackhole { url.replace(&format!(":{}/", rig::MOCK_PORT), &format!(":{}/", rig::MOCK_PORT + 1)) } else { url };
             json!({
                 "id": n + 1,
                 "name": format!("{kind}{i}"),
                 "definition": rig::root().join(format!("rig/defs/dredgrbench{kind}.yml")),
-                "base_url": site_url(kind, i),
+                "base_url": url,
             })
         })
         .collect();
@@ -708,7 +787,8 @@ fn write_dredgr_config(all: &[(&str, usize)]) -> std::path::PathBuf {
     path
 }
 
-fn run_system(system: System, profile: Profile) -> Run {
+/// All scenarios, or with `b_only` G1 and the B rows only (a quick look at the local overhead).
+fn run_system(system: System, profile: Profile, b_only: bool) -> Run {
     let mut ctx = Ctx::setup(system, profile);
     let mut run = Run { date: chrono_free_date(), commit: rig::git_commit(), system: ctx.sut.name.to_string(), version: ctx.sut.version.clone(), rows: Vec::new() };
     let configured = ctx.json.len() + ctx.html.len() + ctx.spare.len();
@@ -737,10 +817,14 @@ fn run_system(system: System, profile: Profile) -> Run {
     );
 
     caps(&mut ctx, &mut run);
+    rig_floor(&ctx, &mut run, 300);
     let (json, html) = (ctx.json.clone(), ctx.html.clone());
     overhead(&mut ctx, &mut run, "B1", "local overhead per search, JSON definition, 100 rows (46 kB)", &json, 500);
     if !html.is_empty() {
         overhead(&mut ctx, &mut run, "B2", "local overhead per search, HTML definition, 100 rows (168 kB)", &html, 500);
+    }
+    if b_only {
+        return run;
     }
     connections(&mut ctx, &mut run);
     same_indexer_queue(&mut ctx, &mut run);
@@ -763,6 +847,10 @@ fn run_system(system: System, profile: Profile) -> Run {
     // even t=caps with HTTP 429, which would be measured as a slow start.
     let caps_path = format!("/{}/api?t=caps", ctx.json[profile.json - 1].id);
     drop(ctx);
+    // The startup scenario restarts the system and overwrites its log; keep the run's log, which
+    // holds the reason for every failure in the matrix.
+    let log = format!("{}.log", run.system);
+    let _ = std::fs::copy(rig::run_dir().join(&log), rig::run_dir().join(format!("{}-bench.log", run.system)));
     std::thread::sleep(Duration::from_secs(1));
     match system {
         System::Prowlarr => {
@@ -776,7 +864,7 @@ fn run_system(system: System, profile: Profile) -> Run {
             let stripped = rig::run_dir().join("dredgr.stripped");
             let ok = std::process::Command::new("strip").arg("-o").arg(&stripped).arg(rig::root().join("target/release/dredgr")).status().is_ok_and(|s| s.success());
             let size = if ok { std::fs::metadata(&stripped).map_or(0.0, |m| m.len() as f64 / 1_048_576.0) } else { -1.0 };
-            run.value("G", "G3", "install size on disk (the stripped release binary)", "MB", (size * 10.0).round() / 10.0, json!({"profile": "release, no LTO, debug line tables stripped"}));
+            run.value("G", "G3", "install size on disk (the stripped release binary)", "MB", (size * 10.0).round() / 10.0, json!({"profile": "release, fat LTO, one codegen unit, debug line tables stripped"}));
         }
     }
     run

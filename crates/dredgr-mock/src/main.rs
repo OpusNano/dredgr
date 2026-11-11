@@ -348,6 +348,16 @@ async fn control(state: &State, method: &Method, path: &str, query: &str, body: 
     let rest = path.strip_prefix("/__mock/").unwrap_or_default();
     match (method, rest) {
         (&Method::GET, "health") => respond(StatusCode::OK, "text/plain", "ok"),
+        // A body of the given size with no work behind it: the bench's reference for what an
+        // HTTP exchange through this stack costs the client (row B0, D-062).
+        (&Method::GET, r) if r.starts_with("blob/") => {
+            static BLOB: std::sync::OnceLock<Bytes> = std::sync::OnceLock::new();
+            let blob = BLOB.get_or_init(|| Bytes::from((0..1usize << 20).map(|i| b"<item>abc</item>\n"[i % 17]).collect::<Vec<u8>>()));
+            match r["blob/".len()..].parse::<usize>() {
+                Ok(n) if n <= blob.len() => respond(StatusCode::OK, "application/rss+xml", blob.slice(..n)),
+                _ => respond(StatusCode::BAD_REQUEST, "text/plain", "blob size: a number up to 1 MiB"),
+            }
+        }
         (&Method::GET, "stats") => json_response(
             StatusCode::OK,
             &serde_json::json!({
@@ -587,9 +597,40 @@ async fn handle(state: Arc<State>, conn: u64, conn_req: u64, req: Request<Incomi
     Ok(resp)
 }
 
+/// A listener on the port after the mock's that never accepts, with its accept queue filled by
+/// the mock itself: further connections to it neither succeed nor fail, as with a site whose
+/// address drops them. The bench points one failure-matrix indexer at it (P16's connect limit,
+/// D-063).
+async fn blackhole(mut addr: SocketAddr) {
+    addr.set_port(addr.port() + 1);
+    let socket = if addr.is_ipv4() { tokio::net::TcpSocket::new_v4() } else { tokio::net::TcpSocket::new_v6() };
+    let listener = match socket.and_then(|s| s.bind(addr).map(|()| s)).and_then(|s| s.listen(1)) {
+        Ok(l) => l,
+        Err(e) => {
+            eprintln!("dredgr-mock: no never-accepting listener on {addr}: {e}");
+            return;
+        }
+    };
+    let mut target = addr;
+    if target.ip().is_unspecified() {
+        target.set_ip(std::net::Ipv4Addr::LOCALHOST.into());
+    }
+    let mut held = Vec::new();
+    for _ in 0..16 {
+        match tokio::time::timeout(Duration::from_millis(200), tokio::net::TcpStream::connect(target)).await {
+            Ok(Ok(c)) => held.push(c),
+            _ => break,
+        }
+    }
+    eprintln!("dredgr-mock: connections to {addr} are never accepted ({} queued)", held.len());
+    let _keep = (listener, held);
+    std::future::pending::<()>().await;
+}
+
 async fn serve(listen: SocketAddr, state: Arc<State>) -> std::io::Result<()> {
     let listener = tokio::net::TcpListener::bind(listen).await?;
     eprintln!("dredgr-mock listening on {}", listener.local_addr()?);
+    tokio::spawn(blackhole(listen));
     loop {
         let (stream, _) = listener.accept().await?;
         let _ = stream.set_nodelay(true);

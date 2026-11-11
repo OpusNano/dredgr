@@ -38,4 +38,10 @@ pub fn print(run: &Run, previous: &[Value]) {
         let p99 = if r.n > 1 { fmt(Some(r.p99)) } else { String::new() };
         eprintln!("{:<5} {:<60} {:>10} {:>14} {:>14} {:>9}  {}", r.id, scenario, fmt(prowlarr), fmt(before), fmt(Some(r.p50)), p99, r.unit);
     }
+    for r in &run.rows {
+        if let Some(stages) = r.extra.get("server_us_p50").and_then(|v| v.as_object()) {
+            let list: Vec<String> = stages.iter().map(|(k, v)| format!("{k} {v}")).collect();
+            eprintln!("{} server stages, p50 us: {}", r.id, list.join(", "));
+        }
+    }
 }

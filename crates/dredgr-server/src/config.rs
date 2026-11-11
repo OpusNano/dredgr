@@ -43,6 +43,10 @@ pub struct IndexerConfig {
     /// Settings by name, as text (`true`/`false` for checkboxes, commas for multi-selects).
     #[serde(default)]
     pub settings: Vec<(String, String)>,
+    /// A fixed limit in seconds on each request to the site, instead of the one learned from
+    /// its answers (P16); the service deadline still applies.
+    #[serde(default)]
+    pub request_timeout_s: Option<u64>,
 }
 
 fn default_listen() -> SocketAddr {

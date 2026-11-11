@@ -139,6 +139,7 @@ fn main() {
                 definition: root.join(format!("rig/defs/dredgrbench{kind}.yml")),
                 base_url: format!("http://127.0.3.{}:{MOCK_PORT}/site/{kind}{i}/", i + 1),
                 settings: Vec::new(),
+                request_timeout_s: None,
             };
             (id, Arc::new(Indexer::new(cfg)))
         })

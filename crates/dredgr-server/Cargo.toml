@@ -26,4 +26,4 @@ tower-service = "0.3"
 [dev-dependencies]
 libc = "0.2"
 html5ever = "0.40"
-tokio = { workspace = true, features = ["rt", "macros", "time", "test-util"] }
+tokio = { workspace = true, features = ["rt", "macros", "time", "test-util", "io-util"] }

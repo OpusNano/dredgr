@@ -23,7 +23,7 @@ use tokio::sync::OnceCell;
 use tokio::time::Instant;
 
 use crate::config::IndexerConfig;
-use crate::transport::{HOST_SPACING, Transport, TransportError, host_of};
+use crate::transport::{HOST_SPACING, Limits, SendTimes, Transport, TransportError, host_of};
 use crate::tz::LocalZone;
 
 /// The back-off ladder in seconds. The first step (60 s) and the 5 min and 1 h steps for an
@@ -50,6 +50,25 @@ impl Failure {
 
 pub type SearchResult = Result<Vec<Release>, Failure>;
 
+/// Where a search's time went inside dredgr (D-062), for the `Server-Timing` answer header.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct SearchTimes {
+    /// From asking for the search to its task running.
+    pub hop: Duration,
+    /// The transport's share: waiting for turns, heads, bodies, attempts.
+    pub send: SendTimes,
+    /// The engine's steps: rendering requests, reading answers, building releases.
+    pub engine: Duration,
+}
+
+/// A finished search as the flight shares it.
+pub struct Searched {
+    pub result: SearchResult,
+    pub times: SearchTimes,
+    /// When the search task finished, to time the hop back to each waiting handler.
+    pub done: std::time::Instant,
+}
+
 /// What is compiled once per indexer.
 pub struct Ready {
     pub def: CompiledDefinition,
@@ -69,7 +88,7 @@ struct Backoff {
 }
 
 struct Flight {
-    result: OnceCell<Arc<SearchResult>>,
+    result: OnceCell<Arc<Searched>>,
     finished: Mutex<Option<Instant>>,
 }
 
@@ -90,6 +109,12 @@ pub fn unix_now() -> i64 {
 
 impl Indexer {
     pub fn new(cfg: IndexerConfig) -> Indexer {
+        let limits = Limits { fixed: cfg.request_timeout_s.map(Duration::from_secs), ..Limits::default() };
+        Indexer::with_limits(cfg, limits)
+    }
+
+    /// An indexer whose transport cuts attempts at these limits (tests use short ones).
+    pub fn with_limits(cfg: IndexerConfig, limits: Limits) -> Indexer {
         Indexer {
             id: cfg.id,
             name: cfg.name.clone(),
@@ -98,7 +123,7 @@ impl Indexer {
             session: Mutex::new(Session::new()),
             backoff: Mutex::new(Backoff::default()),
             flights: Mutex::new(HashMap::new()),
-            transport: Transport::new(),
+            transport: Transport::new(limits),
         }
     }
 
@@ -151,8 +176,9 @@ impl Indexer {
         }
     }
 
-    /// Run a search, sharing it with identical searches in flight or just finished.
-    pub async fn search(self: &Arc<Self>, ctx: &Arc<crate::api::State>, query: Query, key: String, deadline: Instant) -> Arc<SearchResult> {
+    /// Run a search, sharing it with identical searches in flight or just finished. The flag
+    /// says whether this call ran it (rather than sharing another call's run).
+    pub async fn search(self: &Arc<Self>, ctx: &Arc<crate::api::State>, query: Query, key: String, deadline: Instant) -> (Arc<Searched>, bool) {
         let flight = {
             let mut flights = self.flights.lock().expect("flights lock");
             flights.retain(|_, f| f.finished.lock().expect("flight lock").is_none_or(|t| t.elapsed() < HOST_SPACING));
@@ -161,24 +187,33 @@ impl Indexer {
         let me = Arc::clone(self);
         let ctx = Arc::clone(ctx);
         let f = Arc::clone(&flight);
-        flight
+        let mut led = false;
+        let led_ref = &mut led;
+        let searched = flight
             .result
             .get_or_init(|| async move {
+                *led_ref = true;
+                let asked = std::time::Instant::now();
                 // Run on its own task, so a client that hangs up does not cancel a search that
                 // other clients share or that will be reused.
                 let task = tokio::spawn(async move {
-                    let result = me.run(&ctx, &query, deadline).await;
+                    let mut times = SearchTimes { hop: asked.elapsed(), ..SearchTimes::default() };
+                    let result = me.run(&ctx, &query, deadline, &mut times).await;
                     me.record(&result, unix_now());
                     *f.finished.lock().expect("flight lock") = Some(Instant::now());
-                    Arc::new(result)
+                    Arc::new(Searched { result, times, done: std::time::Instant::now() })
                 });
-                task.await.unwrap_or_else(|e| Arc::new(Err(Failure::new(format!("search task failed: {e}")))))
+                task.await.unwrap_or_else(|e| {
+                    let result = Err(Failure::new(format!("search task failed: {e}")));
+                    Arc::new(Searched { result, times: SearchTimes::default(), done: std::time::Instant::now() })
+                })
             })
             .await
-            .clone()
+            .clone();
+        (searched, led)
     }
 
-    async fn run(&self, ctx: &crate::api::State, query: &Query, deadline: Instant) -> SearchResult {
+    async fn run(&self, ctx: &crate::api::State, query: &Query, deadline: Instant, times: &mut SearchTimes) -> SearchResult {
         let ready = self.ready().await.map_err(|e| Failure { unsupported: true, ..Failure::new(e) })?;
         if let Some(why) = &ready.unsupported {
             return Err(Failure { unsupported: true, ..Failure::new(format!("dredgr cannot run this definition yet: {why}")) });
@@ -191,15 +226,21 @@ impl Indexer {
         let clock = Clock { now: Timestamp(unix_now()), zone };
         let mut last_429: Option<Option<u64>> = None;
         let outcome = {
+            let t = std::time::Instant::now();
             let mut run = ready.def.search(&ready.config, &mut session, query, clock);
+            times.engine += t.elapsed();
             loop {
-                match run.step() {
-                    Step::Request(req) => match self.transport.send(&ctx.hosts, ready.gap, &req, deadline).await {
+                let t = std::time::Instant::now();
+                let step = run.step();
+                times.engine += t.elapsed();
+                match step {
+                    Step::Request(req) => match self.transport.send(&ctx.hosts, ready.gap, &req, deadline, &mut times.send).await {
                         Ok(resp) => {
                             last_429 = (resp.status == 429).then(|| resp.header("retry-after").and_then(|v| v.trim().parse().ok()));
+                            let t = std::time::Instant::now();
                             run.feed(resp);
+                            times.engine += t.elapsed();
                         }
-                        Err(TransportError::Timeout) => break Err(Failure::new("the site did not answer in time")),
                         Err(e) => break Err(Failure::new(e.to_string())),
                     },
                     Step::Done(Ok(o)) => break Ok(o.releases),
@@ -224,6 +265,11 @@ impl Indexer {
 }
 
 impl Indexer {
+    /// How long the site's recent answers took, for log lines.
+    pub fn history(&self) -> String {
+        self.transport.history()
+    }
+
     /// The session's cookies as a request header, for a grab.
     pub fn cookie_headers(&self) -> Vec<(String, String)> {
         self.session.lock().expect("session lock").header().map(|c| vec![("Cookie".to_string(), c)]).unwrap_or_default()
@@ -231,7 +277,7 @@ impl Indexer {
 
     /// One request through this indexer's transport, with the usual spacing and retries.
     pub async fn fetch(&self, ctx: &crate::api::State, req: &dredgr_engine::search::Request, deadline: Instant, gap: Duration) -> Result<dredgr_engine::search::Response, TransportError> {
-        self.transport.send(&ctx.hosts, gap, req, deadline).await
+        self.transport.send(&ctx.hosts, gap, req, deadline, &mut SendTimes::default()).await
     }
 }
 

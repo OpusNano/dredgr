@@ -144,7 +144,39 @@ fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
     a.len() == b.len() && a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
 }
 
+/// The `Server-Timing` header of a search answer (D-062): milliseconds per stage, so a client
+/// (the bench) can tell dredgr's time from the site's and from its own. `pre` is routing, the API
+/// key, the query and the definition; `hop` and `back` the trips to and from the search task;
+/// `queue`, `head` and `body` the transport (waiting for the host's turn, sending until the
+/// answer's head, reading the body); `engine` the definition's steps; `feed` writing the
+/// answer; `total` the handler from start to answer, before hyper writes it. A search shared
+/// with another request (D-022) says `shared` and reports the times of the run it shared.
+fn server_timing(pre: Duration, s: &crate::indexer::SearchTimes, back: Duration, feed: Duration, total: Duration, led: bool) -> HeaderValue {
+    use std::fmt::Write as _;
+    let ms = |d: Duration| d.as_secs_f64() * 1000.0;
+    let mut v = String::with_capacity(160);
+    let _ = write!(
+        v,
+        "pre;dur={:.3}, hop;dur={:.3}, queue;dur={:.3}, head;dur={:.3}, body;dur={:.3}, engine;dur={:.3}, back;dur={:.3}, feed;dur={:.3}, total;dur={:.3}, attempts;desc={}",
+        ms(pre),
+        ms(s.hop),
+        ms(s.send.queue),
+        ms(s.send.head),
+        ms(s.send.body),
+        ms(s.engine),
+        ms(back),
+        ms(feed),
+        ms(total),
+        s.send.attempts
+    );
+    if !led {
+        v.push_str(", shared");
+    }
+    HeaderValue::from_str(&v).expect("ASCII header")
+}
+
 pub async fn handle(state: Arc<State>, req: Request<Incoming>) -> Answer {
+    let t0 = std::time::Instant::now();
     let path = req.uri().path().to_string();
     let Some(path) = path.strip_prefix(state.url_base.as_str()) else {
         return answer(StatusCode::NOT_FOUND, None, "");
@@ -202,8 +234,11 @@ pub async fn handle(state: Arc<State>, req: Request<Incoming>) -> Answer {
     }
     let deadline = Instant::now() + state.deadline;
     let key = flight_key(&query);
-    let result = ix.search(&state, query, key, deadline).await;
-    match &*result {
+    let t_pre = std::time::Instant::now();
+    let (searched, led) = ix.search(&state, query, key, deadline).await;
+    let t_back = std::time::Instant::now();
+    let back = t_back.saturating_duration_since(searched.done);
+    let mut r = match &searched.result {
         Ok(releases) => {
             let mut sealer = state.links.sealer();
             let mut link = |r: &dredgr_engine::release::Release| match r.download.as_deref().or(r.magnet.as_deref()) {
@@ -223,13 +258,16 @@ pub async fn handle(state: Arc<State>, req: Request<Incoming>) -> Answer {
         }
         Err(f) if f.unsupported => error_doc(StatusCode::OK, 900, &f.message),
         Err(f) => {
-            eprintln!("dredgr: indexer {} ({}): search failed: {}", ix.id, ix.name, f.message);
+            eprintln!("dredgr: indexer {} ({}): search failed: {} ({})", ix.id, ix.name, f.message, ix.history());
             match ix.disabled(unix_now()) {
                 Some((left, until)) => disabled(&state, left, until),
                 None => error_doc(StatusCode::OK, 900, &f.message),
             }
         }
-    }
+    };
+    let end = std::time::Instant::now();
+    r.headers_mut().insert("server-timing", server_timing(t_pre - t0, &searched.times, back, end - t_back, end - t0, led));
+    r
 }
 
 /// A grab: the site's torrent file through dredgr, or a redirect to the magnet link. The token

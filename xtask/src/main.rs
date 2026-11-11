@@ -48,8 +48,8 @@ fn main() -> std::process::ExitCode {
                 "usage: cargo xtask <task>\n\n\
                  tasks:\n  \
                  baseline   measure the pinned Prowlarr against the mock and append to bench/LOG.md\n  \
-                 bench      the bench scenarios against dredgr (about 2.5 min), appended to bench/LOG.md;\n  \
-                            `bench prowlarr` or `bench both` measures Prowlarr again (after a pin or rig change)\n  \
+                 bench      the bench scenarios against dredgr (about 3.5 min), appended to bench/LOG.md;\n  \
+                            `bench b` only the B rows (about 1 min); `bench prowlarr` or `bench both` measures Prowlarr\n                            again (after a pin or rig change)\n  \
                  compare    compare dredgr's engine with the pinned Prowlarr on the rig's JSON definitions\n  \
                  login      observe and compare how Prowlarr and dredgr log in, on the rig's login probes\n  \
                  defs       run the strict loader over the upstream definitions and list diagnostics\n  \
