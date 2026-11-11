@@ -1,0 +1,9 @@
+/target/
+# Upstream material is fetched, never committed (see docs/FEATURES.md P4)
+/vendor/
+# Rig state: baseline Prowlarr/*arr data dirs, raw unscrubbed recordings must never land here
+/.rig/
+*.db
+*.db-wal
+*.db-shm
+.env

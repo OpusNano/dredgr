@@ -1,0 +1,518 @@
+//! dredgr-mock: a mock indexer server for the measuring rig.
+//!
+//! * Synthetic sites under `/site/<name>/...` (JSON API, HTML table, Torznab XML), deterministic.
+//! * Per-site fault injection: latency, jitter, connection-setup cost, slow bodies, status
+//!   overrides, `Retry-After`, hangs, resets, truncation, challenge pages, garbage.
+//! * A log of every site request with arrival and completion timestamps and the connection it
+//!   came in on. The log is the measuring instrument: it shows what a system under test sent
+//!   upstream, how many connections it opened, and how long it spent outside the upstream call.
+//! * A control API under `/__mock/` to configure sites and read or clear the log.
+//!
+//! It must only ever be run inside the rig's isolated namespace or on loopback.
+
+mod sites;
+
+use std::collections::{BTreeMap, VecDeque};
+use std::future::Future as _;
+use std::net::SocketAddr;
+use std::pin::Pin;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
+use std::task::{Context, Poll};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use bytes::Bytes;
+use http_body_util::BodyExt;
+use hyper::body::{Body, Frame, Incoming, SizeHint};
+use hyper::header::{HeaderValue, CONTENT_TYPE, HOST, RETRY_AFTER, SERVER};
+use hyper::{Method, Request, Response, StatusCode};
+use serde::{Deserialize, Serialize};
+
+const MAX_REQUEST_BODY: usize = 1 << 20;
+const MAX_LOG_ENTRIES: usize = 200_000;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum Kind {
+    #[default]
+    Json,
+    Html,
+    Xml,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum Fault {
+    #[default]
+    None,
+    /// Accept the request and never answer.
+    Hang,
+    /// Close the connection without answering.
+    Reset,
+    /// Send half the body, then abort the connection.
+    Truncate,
+    /// A Cloudflare-style challenge page with status 403.
+    Challenge,
+    /// Status 200 with a body that is not a document of any kind.
+    Garbage,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+struct SiteConfig {
+    kind: Kind,
+    /// Releases the site holds for any query.
+    total: usize,
+    /// Releases per site page (`page=N`); 0 puts everything on one page.
+    page_size: usize,
+    /// Delay before the first response byte.
+    latency_ms: u64,
+    /// Extra delay in `[0, jitter_ms]`, pseudo-random but reproducible.
+    jitter_ms: u64,
+    /// Extra delay on the first request of every new connection. Stands in for the network
+    /// round trips of TCP and TLS setup, so that connection reuse shows up in measurements.
+    conn_setup_ms: u64,
+    /// When non-zero the body is sent in four parts with this pause between them.
+    chunk_delay_ms: u64,
+    /// Answer with this status instead of a page.
+    status: Option<u16>,
+    /// `Retry-After` header value in seconds, sent with `status`.
+    retry_after_s: Option<u64>,
+    fault: Fault,
+}
+
+impl Default for SiteConfig {
+    fn default() -> Self {
+        Self {
+            kind: Kind::Json,
+            total: 100,
+            page_size: 0,
+            latency_ms: 0,
+            jitter_ms: 0,
+            conn_setup_ms: 0,
+            chunk_delay_ms: 0,
+            status: None,
+            retry_after_s: None,
+            fault: Fault::None,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct LogEntry {
+    seq: u64,
+    /// Connection number, counted from mock start.
+    conn: u64,
+    /// Index of this request on its connection; 0 means the connection was new.
+    conn_req: u64,
+    site: String,
+    method: String,
+    uri: String,
+    headers: Vec<(String, String)>,
+    body: String,
+    /// Unix microseconds when the request head had been read.
+    recv_us: u64,
+    /// Unix microseconds when the response was handed back; 0 if none was sent.
+    resp_us: u64,
+    /// Status sent; 0 if no response was sent (hang, reset).
+    status: u16,
+}
+
+#[derive(Default)]
+struct State {
+    sites: Mutex<BTreeMap<String, SiteConfig>>,
+    log: Mutex<VecDeque<LogEntry>>,
+    seq: AtomicU64,
+    connections: AtomicU64,
+}
+
+impl State {
+    fn push_log(&self, entry: LogEntry) {
+        let mut log = self.log.lock().unwrap();
+        if log.len() == MAX_LOG_ENTRIES {
+            log.pop_front();
+        }
+        log.push_back(entry);
+    }
+}
+
+fn now_us() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_micros() as u64).unwrap_or(0)
+}
+
+/// A response body that can be paced and can fail part-way, which `Full` cannot.
+struct MockBody {
+    chunks: VecDeque<Bytes>,
+    /// Bytes still promised to the client. With `fail_after` this is more than will be sent.
+    remaining: u64,
+    delay: Duration,
+    sleep: Option<Pin<Box<tokio::time::Sleep>>>,
+    fail_after: bool,
+}
+
+impl MockBody {
+    fn full(data: impl Into<Bytes>) -> Self {
+        let data: Bytes = data.into();
+        Self { remaining: data.len() as u64, chunks: VecDeque::from([data]), delay: Duration::ZERO, sleep: None, fail_after: false }
+    }
+
+    fn paced(data: Bytes, parts: usize, delay: Duration) -> Self {
+        let step = data.len().div_ceil(parts.max(1)).max(1);
+        let mut chunks = VecDeque::new();
+        let mut at = 0;
+        while at < data.len() {
+            let end = (at + step).min(data.len());
+            chunks.push_back(data.slice(at..end));
+            at = end;
+        }
+        Self { remaining: data.len() as u64, chunks, delay, sleep: None, fail_after: false }
+    }
+
+    fn truncated(data: Bytes) -> Self {
+        let half = data.slice(..data.len() / 2);
+        Self { remaining: data.len() as u64, chunks: VecDeque::from([half]), delay: Duration::ZERO, sleep: None, fail_after: true }
+    }
+}
+
+impl Body for MockBody {
+    type Data = Bytes;
+    type Error = std::io::Error;
+
+    fn poll_frame(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Result<Frame<Bytes>, Self::Error>>> {
+        let this = &mut *self;
+        if let Some(sleep) = this.sleep.as_mut() {
+            std::task::ready!(sleep.as_mut().poll(cx));
+            this.sleep = None;
+        }
+        match this.chunks.pop_front() {
+            Some(chunk) => {
+                this.remaining -= chunk.len() as u64;
+                if !this.delay.is_zero() && !this.chunks.is_empty() {
+                    this.sleep = Some(Box::pin(tokio::time::sleep(this.delay)));
+                }
+                Poll::Ready(Some(Ok(Frame::data(chunk))))
+            }
+            None if this.fail_after => {
+                this.fail_after = false;
+                Poll::Ready(Some(Err(std::io::Error::other("mock: body truncated on purpose"))))
+            }
+            None => Poll::Ready(None),
+        }
+    }
+
+    fn is_end_stream(&self) -> bool {
+        self.chunks.is_empty() && !self.fail_after && self.sleep.is_none()
+    }
+
+    fn size_hint(&self) -> SizeHint {
+        SizeHint::with_exact(self.remaining)
+    }
+}
+
+type MockResponse = Response<MockBody>;
+
+fn respond(status: StatusCode, content_type: &'static str, body: impl Into<Bytes>) -> MockResponse {
+    let mut resp = Response::new(MockBody::full(body));
+    *resp.status_mut() = status;
+    resp.headers_mut().insert(CONTENT_TYPE, HeaderValue::from_static(content_type));
+    resp
+}
+
+fn json_response<T: Serialize>(status: StatusCode, value: &T) -> MockResponse {
+    respond(status, "application/json", serde_json::to_vec(value).expect("serialisable"))
+}
+
+fn query_param<'a>(query: &'a str, key: &str) -> Option<&'a str> {
+    query.split('&').find_map(|pair| {
+        let (k, v) = pair.split_once('=').unwrap_or((pair, ""));
+        (k == key).then_some(v)
+    })
+}
+
+fn query_usize(query: &str, key: &str) -> Option<usize> {
+    query_param(query, key).and_then(|v| v.parse().ok())
+}
+
+/// Reproducible jitter in `[0, max_ms]` derived from the request sequence number.
+fn jitter(seq: u64, max_ms: u64) -> u64 {
+    if max_ms == 0 {
+        return 0;
+    }
+    let mut x = seq.wrapping_add(0x9E37_79B9_7F4A_7C15);
+    x = (x ^ (x >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    x = (x ^ (x >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    (x ^ (x >> 31)) % (max_ms + 1)
+}
+
+async fn control(state: &State, method: &Method, path: &str, query: &str, body: &[u8]) -> MockResponse {
+    let rest = path.strip_prefix("/__mock/").unwrap_or_default();
+    match (method, rest) {
+        (&Method::GET, "health") => respond(StatusCode::OK, "text/plain", "ok"),
+        (&Method::GET, "stats") => json_response(
+            StatusCode::OK,
+            &serde_json::json!({
+                "connections": state.connections.load(Ordering::Relaxed),
+                "requests": state.seq.load(Ordering::Relaxed),
+            }),
+        ),
+        (&Method::GET, "log") => {
+            let since = query_param(query, "since").and_then(|v| v.parse::<u64>().ok()).unwrap_or(0);
+            let log = state.log.lock().unwrap();
+            let entries: Vec<&LogEntry> = log.iter().filter(|e| e.seq >= since).collect();
+            json_response(StatusCode::OK, &entries)
+        }
+        (&Method::DELETE, "log") => {
+            let mut log = state.log.lock().unwrap();
+            let cleared = log.len();
+            log.clear();
+            json_response(StatusCode::OK, &serde_json::json!({ "cleared": cleared }))
+        }
+        (&Method::GET, "sites") => json_response(StatusCode::OK, &*state.sites.lock().unwrap()),
+        (m, r) if r.starts_with("sites/") => {
+            let name = &r["sites/".len()..];
+            if name.is_empty() || name.contains('/') {
+                return respond(StatusCode::BAD_REQUEST, "text/plain", "site name must be one path segment");
+            }
+            match *m {
+                Method::PUT => match serde_json::from_slice::<SiteConfig>(if body.is_empty() { b"{}" } else { body }) {
+                    Ok(cfg) => {
+                        state.sites.lock().unwrap().insert(name.to_string(), cfg.clone());
+                        json_response(StatusCode::OK, &cfg)
+                    }
+                    Err(e) => respond(StatusCode::BAD_REQUEST, "text/plain", format!("bad site config: {e}")),
+                },
+                Method::DELETE => {
+                    let existed = state.sites.lock().unwrap().remove(name).is_some();
+                    json_response(StatusCode::OK, &serde_json::json!({ "removed": existed }))
+                }
+                _ => respond(StatusCode::METHOD_NOT_ALLOWED, "text/plain", "use PUT or DELETE"),
+            }
+        }
+        _ => respond(StatusCode::NOT_FOUND, "text/plain", "unknown control endpoint"),
+    }
+}
+
+/// The page a healthy site serves for this request: status, content type and body.
+fn site_page(name: &str, cfg: &SiteConfig, host: &str, rest: &str, query: &str) -> (StatusCode, &'static str, Bytes) {
+    let torrent = |id: Option<u64>| match id {
+        Some(id) if id >= 1 && id as usize <= cfg.total => {
+            (StatusCode::OK, "application/x-bittorrent", Bytes::from(sites::torrent_file(name, id)))
+        }
+        _ => (StatusCode::NOT_FOUND, "text/plain", Bytes::from_static(b"no such torrent")),
+    };
+    let page = query_usize(query, "page").unwrap_or(0);
+    match cfg.kind {
+        Kind::Json => {
+            if let Some(file) = rest.strip_prefix("download/") {
+                return torrent(file.trim_end_matches(".torrent").parse().ok());
+            }
+            let range = sites::page_range(cfg.total, cfg.page_size, page);
+            (StatusCode::OK, "application/json", Bytes::from(sites::json_page(name, cfg.total, range)))
+        }
+        Kind::Html => {
+            if rest.starts_with("download.php") {
+                return torrent(query_param(query, "id").and_then(|v| v.parse().ok()));
+            }
+            let range = sites::page_range(cfg.total, cfg.page_size, page);
+            (StatusCode::OK, "text/html; charset=utf-8", Bytes::from(sites::html_page(name, cfg.total, range)))
+        }
+        Kind::Xml => {
+            if let Some(file) = rest.strip_prefix("download/") {
+                return torrent(file.trim_end_matches(".torrent").parse().ok());
+            }
+            if query_param(query, "t") == Some("caps") {
+                return (StatusCode::OK, "application/xml", Bytes::from(sites::torznab_caps()));
+            }
+            let offset = query_usize(query, "offset").unwrap_or(0).min(cfg.total);
+            let limit = query_usize(query, "limit").unwrap_or(100).min(100);
+            let range = offset..(offset + limit).min(cfg.total);
+            let base = format!("http://{host}/site/{name}/");
+            (StatusCode::OK, "application/rss+xml", Bytes::from(sites::torznab_feed(name, &base, cfg.total, offset, range)))
+        }
+    }
+}
+
+const CHALLENGE_PAGE: &str = "<!DOCTYPE html><html lang=\"en-US\"><head><title>Just a moment...</title>\
+<meta http-equiv=\"refresh\" content=\"390\"></head><body><div class=\"main-wrapper\" role=\"main\">\
+<div class=\"main-content\"><noscript><div class=\"h2\"><span id=\"challenge-error-text\">Enable JavaScript and cookies to continue</span></div></noscript>\
+</div></div><script>(function(){window._cf_chl_opt={cvId:'3',cZone:'mock.invalid',cType:'managed'};})();</script>\
+<script src=\"/cdn-cgi/challenge-platform/h/b/orchestrate/chl_page/v1\"></script></body></html>";
+
+async fn handle(state: Arc<State>, conn: u64, conn_req: u64, req: Request<Incoming>) -> Result<MockResponse, std::io::Error> {
+    let recv_us = now_us();
+    let (parts, incoming) = req.into_parts();
+    let body = match http_body_util::Limited::new(incoming, MAX_REQUEST_BODY).collect().await {
+        Ok(collected) => collected.to_bytes(),
+        Err(_) => return Ok(respond(StatusCode::PAYLOAD_TOO_LARGE, "text/plain", "request body too large")),
+    };
+    let path = parts.uri.path();
+    let query = parts.uri.query().unwrap_or("");
+
+    if path.starts_with("/__mock/") {
+        return Ok(control(&state, &parts.method, path, query, &body).await);
+    }
+
+    let (name, rest) = match path.strip_prefix("/site/").map(|p| p.split_once('/').unwrap_or((p, ""))) {
+        Some((name, rest)) if !name.is_empty() => (name.to_string(), rest),
+        _ => return Ok(respond(StatusCode::NOT_FOUND, "text/plain", "sites live under /site/<name>/")),
+    };
+    let cfg = state.sites.lock().unwrap().get(&name).cloned();
+    let seq = state.seq.fetch_add(1, Ordering::Relaxed);
+    let mut entry = LogEntry {
+        seq,
+        conn,
+        conn_req,
+        site: name.clone(),
+        method: parts.method.to_string(),
+        uri: parts.uri.to_string(),
+        headers: parts
+            .headers
+            .iter()
+            .map(|(k, v)| (k.as_str().to_string(), String::from_utf8_lossy(v.as_bytes()).into_owned()))
+            .collect(),
+        body: String::from_utf8_lossy(&body).into_owned(),
+        recv_us,
+        resp_us: 0,
+        status: 0,
+    };
+    let Some(cfg) = cfg else {
+        entry.status = 404;
+        entry.resp_us = now_us();
+        state.push_log(entry);
+        return Ok(respond(StatusCode::NOT_FOUND, "text/plain", "no such mock site; PUT /__mock/sites/<name> first"));
+    };
+
+    let delay = cfg.latency_ms + jitter(seq, cfg.jitter_ms) + if conn_req == 0 { cfg.conn_setup_ms } else { 0 };
+    if delay > 0 {
+        tokio::time::sleep(Duration::from_millis(delay)).await;
+    }
+
+    match cfg.fault {
+        Fault::Hang => {
+            state.push_log(entry);
+            std::future::pending::<()>().await;
+            unreachable!("pending never resolves");
+        }
+        Fault::Reset => {
+            state.push_log(entry);
+            return Err(std::io::Error::other("mock: connection reset on purpose"));
+        }
+        _ => {}
+    }
+
+    let host = parts.headers.get(HOST).and_then(|h| h.to_str().ok()).unwrap_or("127.0.0.1");
+    let mut resp = if let Some(code) = cfg.status {
+        let status = StatusCode::from_u16(code).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
+        let mut resp = respond(status, "text/plain", format!("mock status {code}"));
+        if let Some(secs) = cfg.retry_after_s {
+            resp.headers_mut().insert(RETRY_AFTER, HeaderValue::from(secs));
+        }
+        resp
+    } else {
+        match cfg.fault {
+            Fault::Challenge => {
+                let mut resp = respond(StatusCode::FORBIDDEN, "text/html; charset=UTF-8", CHALLENGE_PAGE);
+                resp.headers_mut().insert(SERVER, HeaderValue::from_static("cloudflare"));
+                resp.headers_mut().insert("cf-mitigated", HeaderValue::from_static("challenge"));
+                resp
+            }
+            Fault::Garbage => respond(StatusCode::OK, "application/octet-stream", &b"\x00\xff\xfe<<<not a document>>>\x00"[..]),
+            fault => {
+                let (status, content_type, data) = site_page(&name, &cfg, host, rest, query);
+                let body = if fault == Fault::Truncate {
+                    MockBody::truncated(data)
+                } else if cfg.chunk_delay_ms > 0 {
+                    MockBody::paced(data, 4, Duration::from_millis(cfg.chunk_delay_ms))
+                } else {
+                    MockBody::full(data)
+                };
+                let mut resp = Response::new(body);
+                *resp.status_mut() = status;
+                resp.headers_mut().insert(CONTENT_TYPE, HeaderValue::from_static(content_type));
+                resp
+            }
+        }
+    };
+    resp.headers_mut().insert("x-mock-seq", HeaderValue::from(seq));
+    entry.status = resp.status().as_u16();
+    entry.resp_us = now_us();
+    state.push_log(entry);
+    Ok(resp)
+}
+
+async fn serve(listen: SocketAddr, state: Arc<State>) -> std::io::Result<()> {
+    let listener = tokio::net::TcpListener::bind(listen).await?;
+    eprintln!("dredgr-mock listening on {}", listener.local_addr()?);
+    loop {
+        let (stream, _) = listener.accept().await?;
+        let _ = stream.set_nodelay(true);
+        let conn = state.connections.fetch_add(1, Ordering::Relaxed);
+        let state = state.clone();
+        tokio::spawn(async move {
+            let requests = Arc::new(AtomicU64::new(0));
+            let service = hyper::service::service_fn(move |req| {
+                let conn_req = requests.fetch_add(1, Ordering::Relaxed);
+                handle(state.clone(), conn, conn_req, req)
+            });
+            // Errors here are the injected resets and truncations, or the peer going away.
+            let _ = hyper::server::conn::http1::Builder::new()
+                .serve_connection(hyper_util::rt::TokioIo::new(stream), service)
+                .await;
+        });
+    }
+}
+
+fn main() -> std::process::ExitCode {
+    let mut listen: SocketAddr = "127.0.0.1:18100".parse().expect("valid default");
+    let mut sites_file: Option<String> = None;
+    let mut args = std::env::args().skip(1);
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--listen" => match args.next().and_then(|v| v.parse().ok()) {
+                Some(addr) => listen = addr,
+                None => return usage("--listen needs an address like 127.0.0.1:18100"),
+            },
+            "--sites" => match args.next() {
+                Some(path) => sites_file = Some(path),
+                None => return usage("--sites needs a file path"),
+            },
+            "-h" | "--help" => return usage(""),
+            other => return usage(&format!("unknown argument: {other}")),
+        }
+    }
+    // Inside the rig namespace only the loopback interface exists, so the wildcard address means
+    // "every 127.x.y.z address", which lets each mock site have its own host. Anywhere else the
+    // mock must stay on loopback.
+    let contained = std::env::var("DREDGR_CONTAINED").as_deref() == Ok("1");
+    if !(listen.ip().is_loopback() || (listen.ip().is_unspecified() && contained)) {
+        return usage("refusing to listen on a non-loopback address outside the rig namespace");
+    }
+
+    let state = Arc::new(State::default());
+    if let Some(path) = sites_file {
+        let parsed = std::fs::read(&path)
+            .map_err(|e| e.to_string())
+            .and_then(|raw| serde_json::from_slice::<BTreeMap<String, SiteConfig>>(&raw).map_err(|e| e.to_string()));
+        match parsed {
+            Ok(sites) => *state.sites.lock().unwrap() = sites,
+            Err(e) => return usage(&format!("cannot load sites file {path}: {e}")),
+        }
+    }
+
+    let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().expect("tokio runtime");
+    match runtime.block_on(serve(listen, state)) {
+        Ok(()) => std::process::ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("dredgr-mock: {e}");
+            std::process::ExitCode::FAILURE
+        }
+    }
+}
+
+fn usage(problem: &str) -> std::process::ExitCode {
+    if !problem.is_empty() {
+        eprintln!("dredgr-mock: {problem}");
+    }
+    eprintln!("usage: dredgr-mock [--listen 127.0.0.1:18100] [--sites sites.json]");
+    if problem.is_empty() { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::from(2) }
+}

@@ -1,0 +1,199 @@
+//! Process and path plumbing for the rig: the isolated namespace, the mock, the systems under test.
+
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::time::{Duration, Instant};
+
+use crate::http;
+
+pub const MOCK_PORT: u16 = 18100;
+pub const PROWLARR_PORT: u16 = 9696;
+
+pub fn root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).parent().expect("xtask lives in the workspace").to_path_buf()
+}
+
+pub fn run_dir() -> PathBuf {
+    root().join(".rig/run")
+}
+
+pub fn contained() -> bool {
+    std::env::var("DREDGR_CONTAINED").as_deref() == Ok("1")
+}
+
+/// Re-run this xtask inside the rig's isolated namespace unless already there. Everything that
+/// starts Prowlarr or another system under test must call this first: a Prowlarr with indexers
+/// configured sends requests on its own (tests on add, retries), and outside the namespace those
+/// could reach real sites.
+pub fn ensure_contained() {
+    if contained() {
+        return;
+    }
+    let root = root();
+    let up = Command::new(root.join("rig/ns.sh")).arg("up").status().expect("run rig/ns.sh");
+    if !up.success() {
+        eprintln!("xtask: could not bring the rig namespace up");
+        std::process::exit(3);
+    }
+    let exe = std::env::current_exe().expect("own path");
+    let status = Command::new(root.join("rig/in.sh"))
+        .arg(exe)
+        .args(std::env::args().skip(1))
+        .status()
+        .expect("run rig/in.sh");
+    std::process::exit(status.code().unwrap_or(1));
+}
+
+/// Read `KEY=value` from `rig/pins.env`.
+pub fn pin(key: &str) -> String {
+    let text = std::fs::read_to_string(root().join("rig/pins.env")).expect("rig/pins.env");
+    text.lines()
+        .find_map(|l| l.strip_prefix(key).and_then(|r| r.strip_prefix('=')))
+        .unwrap_or_else(|| panic!("{key} missing from rig/pins.env"))
+        .trim()
+        .to_string()
+}
+
+pub fn git_commit() -> String {
+    let out = Command::new("git").args(["rev-parse", "--short", "HEAD"]).current_dir(root()).output();
+    match out {
+        Ok(o) if o.status.success() => String::from_utf8_lossy(&o.stdout).trim().to_string(),
+        _ => "uncommitted".to_string(),
+    }
+}
+
+/// A child process that is killed when the guard is dropped, so a failed run leaves nothing behind.
+pub struct Proc {
+    child: Child,
+}
+
+impl Proc {
+    pub fn pid(&self) -> u32 {
+        self.child.id()
+    }
+
+    pub fn stop(&mut self) {
+        // SIGTERM first so the process can flush; then make sure.
+        let _ = Command::new("kill").arg(self.child.id().to_string()).status();
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while Instant::now() < deadline {
+            if matches!(self.child.try_wait(), Ok(Some(_))) {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+impl Drop for Proc {
+    fn drop(&mut self) {
+        self.stop();
+    }
+}
+
+fn spawn(name: &'static str, cmd: &mut Command, log: &Path) -> Proc {
+    assert!(contained(), "refusing to start {name} outside the rig namespace");
+    let out = std::fs::File::create(log).expect("create log file");
+    let err = out.try_clone().expect("clone log handle");
+    let child = cmd
+        .stdin(Stdio::null())
+        .stdout(out)
+        .stderr(err)
+        .spawn()
+        .unwrap_or_else(|e| panic!("cannot start {name}: {e}"));
+    Proc { child }
+}
+
+fn wait_until(what: &str, timeout: Duration, mut ready: impl FnMut() -> bool) -> Duration {
+    let start = Instant::now();
+    while start.elapsed() < timeout {
+        if ready() {
+            return start.elapsed();
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    panic!("{what} did not become ready within {timeout:?}");
+}
+
+pub fn mock_url(path: &str) -> String {
+    format!("http://127.0.0.1:{MOCK_PORT}{path}")
+}
+
+pub fn start_mock() -> Proc {
+    let bin = root().join("target/release/dredgr-mock");
+    assert!(bin.exists(), "build the mock first: cargo build --release -p dredgr-mock");
+    std::fs::create_dir_all(run_dir()).expect("run dir");
+    let proc = spawn(
+        "dredgr-mock",
+        Command::new(bin).args(["--listen", &format!("0.0.0.0:{MOCK_PORT}")]),
+        &run_dir().join("mock.log"),
+    );
+    wait_until("dredgr-mock", Duration::from_secs(10), || http::get(&mock_url("/__mock/health"), 1).is_ok_and(|r| r.status == 200));
+    proc
+}
+
+pub struct Prowlarr {
+    pub proc: Proc,
+    pub key: String,
+    pub version: String,
+    /// Time from process start to the first successful answer on `/ping`.
+    pub ready_after: Duration,
+}
+
+pub fn prowlarr_data_dir() -> PathBuf {
+    run_dir().join("prowlarr")
+}
+
+pub fn prowlarr_url(path: &str) -> String {
+    format!("http://127.0.0.1:{PROWLARR_PORT}{path}")
+}
+
+/// Start the pinned Prowlarr on its data directory and wait until it answers.
+pub fn start_prowlarr() -> Prowlarr {
+    let version = pin("PROWLARR_VERSION");
+    let bin = root().join(format!("vendor/prowlarr/{version}/Prowlarr/Prowlarr"));
+    assert!(bin.exists(), "Prowlarr {version} is not fetched: run rig/fetch.sh");
+    let data = prowlarr_data_dir();
+    std::fs::create_dir_all(&data).expect("prowlarr data dir");
+    let started = Instant::now();
+    let proc = spawn(
+        "prowlarr",
+        Command::new(bin).arg("-nobrowser").arg(format!("-data={}", data.display())),
+        &run_dir().join("prowlarr.log"),
+    );
+    wait_until("Prowlarr", Duration::from_secs(120), || http::get(&prowlarr_url("/ping"), 1).is_ok_and(|r| r.status == 200));
+    let ready_after = started.elapsed();
+    let config = std::fs::read_to_string(data.join("config.xml")).expect("Prowlarr config.xml");
+    let key = config
+        .split_once("<ApiKey>")
+        .and_then(|(_, rest)| rest.split_once("</ApiKey>"))
+        .map(|(k, _)| k.to_string())
+        .expect("ApiKey in config.xml");
+    Prowlarr { proc, key, version, ready_after }
+}
+
+/// Resident and peak resident memory of a process in kB, from `/proc`.
+pub fn memory_kb(pid: u32) -> (u64, u64) {
+    let status = std::fs::read_to_string(format!("/proc/{pid}/status")).unwrap_or_default();
+    let field = |name: &str| {
+        status
+            .lines()
+            .find_map(|l| l.strip_prefix(name))
+            .and_then(|r| r.split_whitespace().next())
+            .and_then(|v| v.parse::<u64>().ok())
+            .unwrap_or(0)
+    };
+    (field("VmRSS:"), field("VmHWM:"))
+}
+
+/// Cumulative CPU time (user + system) of a process in milliseconds.
+pub fn cpu_ms(pid: u32) -> u64 {
+    let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).unwrap_or_default();
+    // Fields after the parenthesised command name; utime and stime are the 12th and 13th of those.
+    let after = stat.rsplit_once(')').map(|(_, r)| r).unwrap_or("");
+    let f: Vec<&str> = after.split_whitespace().collect();
+    let ticks = f.get(11).and_then(|v| v.parse::<u64>().ok()).unwrap_or(0) + f.get(12).and_then(|v| v.parse::<u64>().ok()).unwrap_or(0);
+    ticks * 10 // USER_HZ is 100 on Linux
+}

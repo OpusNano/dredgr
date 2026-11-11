@@ -1,0 +1,21 @@
+[workspace]
+resolver = "3"
+members = ["crates/dredgr-engine", "crates/dredgr-mock", "xtask"]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.90"
+publish = false
+
+[workspace.dependencies]
+bytes = "1"
+http-body-util = "0.1"
+hyper = { version = "1", default-features = false }
+hyper-util = { version = "0.1", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", default-features = false }
+
+[profile.release]
+debug = "line-tables-only"

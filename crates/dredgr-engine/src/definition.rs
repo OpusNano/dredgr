@@ -1,0 +1,876 @@
+//! The typed model of a Cardigann definition and its strict loader.
+//!
+//! Strict means: every key the loader does not know, every value of the wrong shape and every
+//! missing required part becomes a [`Diagnostic`]. Nothing is skipped silently, because a
+//! definition that is only half understood fails without anyone noticing.
+//!
+//! Values that hold templates, selectors, regular expressions or date formats are kept here as the
+//! text that was written. Compiling them is the next stage.
+
+use crate::yaml::{self, Node, Scalar};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Severity {
+    /// The definition cannot be trusted to behave as its author intended.
+    Error,
+    /// Understood, but unusual enough to be worth a look.
+    Warning,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Diagnostic {
+    pub severity: Severity,
+    /// Where in the definition, as a key path such as `search.fields.title.filters[1].args`.
+    pub path: String,
+    /// 1-based line in the YAML source.
+    pub line: usize,
+    pub message: String,
+}
+
+/// Ordered key/value pairs. Order is kept everywhere because it is observable: inputs are sent,
+/// and fields evaluated, in the order written.
+pub type Pairs = Vec<(String, String)>;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Privacy {
+    Public,
+    SemiPrivate,
+    Private,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Definition {
+    pub id: String,
+    pub replaces: Vec<String>,
+    pub name: String,
+    pub description: String,
+    pub language: String,
+    pub privacy: Option<Privacy>,
+    pub encoding: String,
+    pub follow_redirect: bool,
+    /// Defaults to true when absent.
+    pub test_link_torrent: bool,
+    /// Seconds between requests to the site.
+    pub request_delay: Option<f64>,
+    pub links: Vec<String>,
+    pub legacy_links: Vec<String>,
+    pub certificates: Vec<String>,
+    pub caps: Caps,
+    /// `None` when the definition has no `settings` key at all, which means "username and
+    /// password". An empty list means "no settings".
+    pub settings: Option<Vec<Setting>>,
+    pub login: Option<Login>,
+    pub search: Search,
+    pub download: Option<Download>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Caps {
+    /// The short form: tracker category id to category name.
+    pub categories: Pairs,
+    pub category_mappings: Vec<CategoryMapping>,
+    pub modes: Modes,
+    pub allow_raw_search: bool,
+    pub allow_tv_search_imdb: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct CategoryMapping {
+    pub id: String,
+    pub cat: String,
+    pub desc: Option<String>,
+    pub default: bool,
+}
+
+/// Supported parameters per search mode; `None` means the mode is not offered.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Modes {
+    pub search: Option<Vec<String>>,
+    pub tv_search: Option<Vec<String>>,
+    pub movie_search: Option<Vec<String>>,
+    pub music_search: Option<Vec<String>>,
+    pub book_search: Option<Vec<String>>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Setting {
+    pub name: String,
+    pub kind: String,
+    pub label: Option<String>,
+    pub default: Option<String>,
+    pub options: Pairs,
+    pub defaults: Vec<String>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Filter {
+    pub name: String,
+    pub args: Vec<String>,
+}
+
+/// How to get one value out of a page or a row.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Selector {
+    pub selector: Option<String>,
+    pub attribute: Option<String>,
+    pub optional: bool,
+    pub default: Option<String>,
+    pub case: Pairs,
+    pub remove: Option<String>,
+    pub text: Option<String>,
+    pub filters: Vec<Filter>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ErrorCheck {
+    pub path: Option<String>,
+    pub selector: String,
+    pub message: Option<Selector>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Login {
+    pub method: Option<String>,
+    pub cookies: Vec<String>,
+    pub path: Option<String>,
+    pub submit_path: Option<String>,
+    pub form: Option<String>,
+    pub captcha: Option<Captcha>,
+    pub inputs: Pairs,
+    /// When true the keys of `inputs` are CSS selectors for the form elements.
+    pub selectors: bool,
+    pub selector_inputs: Vec<(String, Selector)>,
+    pub get_selector_inputs: Vec<(String, Selector)>,
+    pub error: Vec<ErrorCheck>,
+    pub test: Option<PageTest>,
+    pub headers: Vec<(String, Vec<String>)>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Captcha {
+    pub kind: String,
+    pub selector: String,
+    pub input: String,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct PageTest {
+    pub path: String,
+    pub selector: Option<String>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Search {
+    pub paths: Vec<SearchPath>,
+    pub allow_empty_inputs: bool,
+    pub inputs: Pairs,
+    pub headers: Vec<(String, Vec<String>)>,
+    pub keywords_filters: Vec<Filter>,
+    pub error: Vec<ErrorCheck>,
+    pub preprocessing_filters: Vec<Filter>,
+    pub rows: Rows,
+    pub fields: Vec<Field>,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ResponseKind {
+    #[default]
+    Html,
+    Json,
+    Xml,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SearchPath {
+    pub path: String,
+    pub method: Option<String>,
+    pub follow_redirect: bool,
+    /// Tracker category ids that select this path; a leading `!` entry negates the list.
+    pub categories: Vec<String>,
+    pub inputs: Pairs,
+    /// Defaults to true when absent.
+    pub inherit_inputs: bool,
+    pub query_separator: Option<String>,
+    pub response: ResponseKind,
+    pub no_results_message: Option<String>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Rows {
+    pub selector: Option<String>,
+    pub attribute: Option<String>,
+    pub filters: Vec<Filter>,
+    /// Number of following row elements merged into each row.
+    pub after: Option<u32>,
+    pub date_headers: Option<Selector>,
+    pub multiple: bool,
+    pub missing_attribute_equals_no_results: bool,
+    pub count: Option<Selector>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Field {
+    /// The name before any `|modifier`, e.g. `title` or `_id`.
+    pub name: String,
+    /// Modifiers after `|`, e.g. `append`.
+    pub modifiers: Vec<String>,
+    pub selector: Selector,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Download {
+    pub method: Option<String>,
+    pub before: Option<Before>,
+    pub selectors: Vec<DownloadSelector>,
+    pub infohash: Option<InfoHash>,
+    pub headers: Vec<(String, Vec<String>)>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Before {
+    pub path: Option<String>,
+    pub path_selector: Option<DownloadSelector>,
+    pub method: Option<String>,
+    pub inputs: Pairs,
+    pub query_separator: Option<String>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct DownloadSelector {
+    pub selector: Option<String>,
+    pub attribute: Option<String>,
+    pub use_before_response: bool,
+    pub filters: Vec<Filter>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct InfoHash {
+    pub hash: Option<DownloadSelector>,
+    pub title: Option<DownloadSelector>,
+    pub use_before_response: bool,
+}
+
+/// The result of loading one definition file.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Loaded {
+    /// Present whenever the file is a YAML mapping, even if diagnostics were raised. Check
+    /// [`Loaded::has_errors`] before using it.
+    pub definition: Option<Definition>,
+    pub diagnostics: Vec<Diagnostic>,
+}
+
+impl Loaded {
+    pub fn has_errors(&self) -> bool {
+        self.diagnostics.iter().any(|d| d.severity == Severity::Error)
+    }
+}
+
+/// Load a definition from YAML text.
+pub fn load(yaml_text: &str) -> Loaded {
+    let mut loader = Loader::default();
+    let definition = match yaml::parse(yaml_text) {
+        Err(e) => {
+            loader.error("", e.line, format!("not valid YAML: {}", e.message));
+            None
+        }
+        Ok(root) => loader.definition(&root),
+    };
+    Loaded { definition, diagnostics: loader.diagnostics }
+}
+
+const FIELD_NAMES: &[&str] = &[
+    "download", "magnet", "infohash", "details", "comments", "title", "description", "category", "categorydesc", "size", "leechers", "seeders", "date",
+    "files", "grabs", "downloadvolumefactor", "uploadvolumefactor", "minimumratio", "minimumseedtime", "imdb", "imdbid", "tmdbid", "rageid", "tvdbid",
+    "tvmazeid", "traktid", "doubanid", "poster", "genre", "year", "author", "booktitle", "publisher", "album", "artist", "label", "track",
+];
+
+#[derive(Default)]
+struct Loader {
+    diagnostics: Vec<Diagnostic>,
+}
+
+/// A mapping being read: remembers which keys were consumed so the rest can be reported.
+struct Reader<'a> {
+    entries: &'a [(Scalar, Node)],
+    used: Vec<bool>,
+    path: String,
+    line: usize,
+}
+
+fn join(path: &str, key: &str) -> String {
+    if path.is_empty() { key.to_string() } else { format!("{path}.{key}") }
+}
+
+impl Loader {
+    fn error(&mut self, path: &str, line: usize, message: impl Into<String>) {
+        self.diagnostics.push(Diagnostic { severity: Severity::Error, path: path.to_string(), line, message: message.into() });
+    }
+
+    fn warn(&mut self, path: &str, line: usize, message: impl Into<String>) {
+        self.diagnostics.push(Diagnostic { severity: Severity::Warning, path: path.to_string(), line, message: message.into() });
+    }
+
+    fn reader<'a>(&mut self, node: &'a Node, path: &str) -> Option<Reader<'a>> {
+        match node {
+            Node::Map(entries, line) => {
+                for (i, (key, _)) in entries.iter().enumerate() {
+                    if entries[..i].iter().any(|(k, _)| k.text == key.text) {
+                        self.error(&join(path, &key.text), key.line, "key appears more than once in this mapping");
+                    }
+                }
+                Some(Reader { entries, used: vec![false; entries.len()], path: path.to_string(), line: *line })
+            }
+            // `key:` with nothing after it is an empty mapping for our purposes.
+            Node::Scalar(s) if s.is_null() => Some(Reader { entries: &[], used: Vec::new(), path: path.to_string(), line: s.line }),
+            other => {
+                self.error(path, other.line(), format!("expected a mapping, found {}", other.kind()));
+                None
+            }
+        }
+    }
+
+    /// Report every key of the mapping that the loader did not consume.
+    fn finish(&mut self, reader: Reader<'_>) {
+        for (i, (key, _)) in reader.entries.iter().enumerate() {
+            if !reader.used[i] {
+                self.error(&join(&reader.path, &key.text), key.line, "unknown key");
+            }
+        }
+    }
+
+    fn text(&mut self, node: &Node, path: &str) -> Option<String> {
+        match node {
+            Node::Scalar(s) if s.is_null() => None,
+            Node::Scalar(s) => Some(s.text.clone()),
+            other => {
+                self.error(path, other.line(), format!("expected a value, found {}", other.kind()));
+                None
+            }
+        }
+    }
+
+    fn opt_text(&mut self, r: &mut Reader<'_>, key: &str) -> Option<String> {
+        let path = join(&r.path, key);
+        r.take(key).and_then(|n| self.text(n, &path))
+    }
+
+    fn required_text(&mut self, r: &mut Reader<'_>, key: &str) -> String {
+        let path = join(&r.path, key);
+        match r.take(key) {
+            None => {
+                self.error(&path, r.line, "required key is missing");
+                String::new()
+            }
+            Some(node) => match self.text(node, &path) {
+                Some(text) => text,
+                None => {
+                    if matches!(node, Node::Scalar(_)) {
+                        self.error(&path, node.line(), "required value is empty");
+                    }
+                    String::new()
+                }
+            },
+        }
+    }
+
+    fn boolean(&mut self, r: &mut Reader<'_>, key: &str, default: bool) -> bool {
+        let path = join(&r.path, key);
+        let Some(node) = r.take(key) else { return default };
+        match node {
+            Node::Scalar(s) if s.text.eq_ignore_ascii_case("true") => true,
+            Node::Scalar(s) if s.text.eq_ignore_ascii_case("false") => false,
+            other => {
+                self.error(&path, other.line(), "expected true or false");
+                default
+            }
+        }
+    }
+
+    fn number<T: std::str::FromStr>(&mut self, r: &mut Reader<'_>, key: &str, what: &str) -> Option<T> {
+        let path = join(&r.path, key);
+        let node = r.take(key)?;
+        let parsed = match node {
+            Node::Scalar(s) => s.text.parse::<T>().ok(),
+            _ => None,
+        };
+        if parsed.is_none() {
+            self.error(&path, node.line(), format!("expected {what}"));
+        }
+        parsed
+    }
+
+    /// A list of values. A single value where a list is expected is accepted as a list of one.
+    fn text_list(&mut self, node: &Node, path: &str) -> Vec<String> {
+        match node {
+            Node::Seq(items, _) => {
+                items.iter().enumerate().filter_map(|(i, item)| self.text(item, &format!("{path}[{i}]")).or_else(|| matches!(item, Node::Scalar(_)).then(String::new))).collect()
+            }
+            Node::Scalar(s) if s.is_null() => Vec::new(),
+            Node::Scalar(s) => vec![s.text.clone()],
+            other => {
+                self.error(path, other.line(), format!("expected a list, found {}", other.kind()));
+                Vec::new()
+            }
+        }
+    }
+
+    fn opt_list(&mut self, r: &mut Reader<'_>, key: &str) -> Vec<String> {
+        let path = join(&r.path, key);
+        r.take(key).map(|n| self.text_list(n, &path)).unwrap_or_default()
+    }
+
+    /// A mapping of plain values, in source order. An empty value is kept as an empty string.
+    fn pairs(&mut self, node: &Node, path: &str) -> Pairs {
+        let Some(mut reader) = self.reader(node, path) else { return Vec::new() };
+        let mut out = Vec::with_capacity(reader.entries.len());
+        for i in 0..reader.entries.len() {
+            reader.used[i] = true;
+            let (key, value) = &reader.entries[i];
+            match value {
+                Node::Scalar(s) => out.push((key.text.clone(), if s.is_null() { String::new() } else { s.text.clone() })),
+                other => self.error(&join(path, &key.text), other.line(), format!("expected a value, found {}", other.kind())),
+            }
+        }
+        out
+    }
+
+    fn opt_pairs(&mut self, r: &mut Reader<'_>, key: &str) -> Pairs {
+        let path = join(&r.path, key);
+        r.take(key).map(|n| self.pairs(n, &path)).unwrap_or_default()
+    }
+
+    /// Header maps: each header name maps to a list of values (a single value is accepted).
+    fn headers(&mut self, r: &mut Reader<'_>, key: &str) -> Vec<(String, Vec<String>)> {
+        let path = join(&r.path, key);
+        let Some(node) = r.take(key) else { return Vec::new() };
+        let Some(mut reader) = self.reader(node, &path) else { return Vec::new() };
+        let mut out = Vec::new();
+        for i in 0..reader.entries.len() {
+            reader.used[i] = true;
+            let (name, value) = &reader.entries[i];
+            let values = self.text_list(value, &join(&path, &name.text));
+            out.push((name.text.clone(), values));
+        }
+        out
+    }
+
+    fn items<'a>(&mut self, r: &mut Reader<'a>, key: &str) -> Vec<(&'a Node, String)> {
+        let path = join(&r.path, key);
+        match r.take(key) {
+            None => Vec::new(),
+            Some(Node::Seq(items, _)) => items.iter().enumerate().map(|(i, n)| (n, format!("{path}[{i}]"))).collect(),
+            Some(Node::Scalar(s)) if s.is_null() => Vec::new(),
+            Some(other) => {
+                self.error(&path, other.line(), format!("expected a list, found {}", other.kind()));
+                Vec::new()
+            }
+        }
+    }
+
+    fn definition(&mut self, root: &Node) -> Option<Definition> {
+        let mut r = self.reader(root, "")?;
+        let mut def = Definition {
+            id: self.required_text(&mut r, "id"),
+            replaces: self.opt_list(&mut r, "replaces"),
+            name: self.required_text(&mut r, "name"),
+            description: self.required_text(&mut r, "description"),
+            language: self.required_text(&mut r, "language"),
+            ..Definition::default()
+        };
+        let privacy = self.required_text(&mut r, "type");
+        def.privacy = match privacy.as_str() {
+            "public" => Some(Privacy::Public),
+            "semi-private" => Some(Privacy::SemiPrivate),
+            "private" => Some(Privacy::Private),
+            "" => None,
+            other => {
+                self.error("type", r.line, format!("`{other}` is not one of public, semi-private, private"));
+                None
+            }
+        };
+        def.encoding = self.required_text(&mut r, "encoding");
+        def.follow_redirect = self.boolean(&mut r, "followredirect", false);
+        def.test_link_torrent = self.boolean(&mut r, "testlinktorrent", true);
+        def.request_delay = self.number::<f64>(&mut r, "requestDelay", "a number of seconds");
+        if def.request_delay.is_some_and(|d| !d.is_finite() || d < 0.0) {
+            self.error("requestDelay", r.line, "must be zero or more seconds");
+        }
+        match r.take("links") {
+            None => self.error("links", r.line, "required key is missing"),
+            Some(node) => {
+                def.links = self.text_list(node, "links");
+                if def.links.is_empty() {
+                    self.error("links", node.line(), "at least one link is required");
+                }
+            }
+        }
+        def.legacy_links = self.opt_list(&mut r, "legacylinks");
+        def.certificates = self.opt_list(&mut r, "certificates");
+        match r.take("caps") {
+            None => self.error("caps", r.line, "required key is missing"),
+            Some(node) => def.caps = self.caps(node),
+        }
+        def.settings = r.take("settings").map(|node| self.settings(node));
+        def.login = r.take("login").and_then(|node| self.login(node));
+        match r.take("search") {
+            None => self.error("search", r.line, "required key is missing"),
+            Some(node) => def.search = self.search(node),
+        }
+        def.download = r.take("download").and_then(|node| self.download(node));
+        self.finish(r);
+        Some(def)
+    }
+
+    fn caps(&mut self, node: &Node) -> Caps {
+        let Some(mut r) = self.reader(node, "caps") else { return Caps::default() };
+        let mut caps = Caps { categories: self.opt_pairs(&mut r, "categories"), ..Caps::default() };
+        for (item, path) in self.items(&mut r, "categorymappings") {
+            let Some(mut m) = self.reader(item, &path) else { continue };
+            let mapping = CategoryMapping {
+                id: self.required_text(&mut m, "id"),
+                cat: self.required_text(&mut m, "cat"),
+                desc: self.opt_text(&mut m, "desc"),
+                default: self.boolean(&mut m, "default", false),
+            };
+            self.finish(m);
+            caps.category_mappings.push(mapping);
+        }
+        match r.take("modes") {
+            None => self.error("caps.modes", r.line, "required key is missing"),
+            Some(node) => {
+                if let Some(mut m) = self.reader(node, "caps.modes") {
+                    let mut mode = |loader: &mut Loader, key: &str| {
+                        let path = join("caps.modes", key);
+                        m.take(key).map(|n| loader.text_list(n, &path))
+                    };
+                    caps.modes = Modes {
+                        search: mode(self, "search"),
+                        tv_search: mode(self, "tv-search"),
+                        movie_search: mode(self, "movie-search"),
+                        music_search: mode(self, "music-search"),
+                        book_search: mode(self, "book-search"),
+                    };
+                    if caps.modes.search.is_none() {
+                        self.error("caps.modes.search", m.line, "required key is missing");
+                    }
+                    self.finish(m);
+                }
+            }
+        }
+        caps.allow_raw_search = self.boolean(&mut r, "allowrawsearch", false);
+        caps.allow_tv_search_imdb = self.boolean(&mut r, "allowtvsearchimdb", false);
+        if caps.categories.is_empty() && caps.category_mappings.is_empty() {
+            self.error("caps", r.line, "neither `categories` nor `categorymappings` maps any category");
+        }
+        self.finish(r);
+        caps
+    }
+
+    fn settings(&mut self, node: &Node) -> Vec<Setting> {
+        let items: Vec<(&Node, String)> = match node {
+            Node::Seq(items, _) => items.iter().enumerate().map(|(i, n)| (n, format!("settings[{i}]"))).collect(),
+            Node::Scalar(s) if s.is_null() => Vec::new(),
+            other => {
+                self.error("settings", other.line(), format!("expected a list, found {}", other.kind()));
+                Vec::new()
+            }
+        };
+        let mut out = Vec::new();
+        for (item, path) in items {
+            let Some(mut r) = self.reader(item, &path) else { continue };
+            let setting = Setting {
+                name: self.required_text(&mut r, "name"),
+                kind: self.required_text(&mut r, "type"),
+                label: self.opt_text(&mut r, "label"),
+                default: self.opt_text(&mut r, "default"),
+                options: self.opt_pairs(&mut r, "options"),
+                defaults: self.opt_list(&mut r, "defaults"),
+            };
+            self.finish(r);
+            out.push(setting);
+        }
+        out
+    }
+
+    fn filters(&mut self, r: &mut Reader<'_>, key: &str) -> Vec<Filter> {
+        let mut out = Vec::new();
+        for (item, path) in self.items(r, key) {
+            let Some(mut f) = self.reader(item, &path) else { continue };
+            let name = self.required_text(&mut f, "name");
+            let args_path = join(&path, "args");
+            let args = f.take("args").map(|n| self.text_list(n, &args_path)).unwrap_or_default();
+            self.finish(f);
+            out.push(Filter { name, args });
+        }
+        out
+    }
+
+    /// Read the selector keys out of `r`, leaving any other keys for the caller.
+    fn selector_keys(&mut self, r: &mut Reader<'_>) -> Selector {
+        Selector {
+            selector: self.opt_text(r, "selector"),
+            attribute: self.opt_text(r, "attribute"),
+            optional: self.boolean(r, "optional", false),
+            default: self.opt_text(r, "default"),
+            case: self.opt_pairs(r, "case"),
+            remove: self.opt_text(r, "remove"),
+            text: self.opt_text(r, "text"),
+            filters: self.filters(r, "filters"),
+        }
+    }
+
+    fn selector(&mut self, node: &Node, path: &str) -> Option<Selector> {
+        let mut r = self.reader(node, path)?;
+        let selector = self.selector_keys(&mut r);
+        self.finish(r);
+        Some(selector)
+    }
+
+    fn selector_map(&mut self, r: &mut Reader<'_>, key: &str) -> Vec<(String, Selector)> {
+        let path = join(&r.path, key);
+        let Some(node) = r.take(key) else { return Vec::new() };
+        let Some(mut m) = self.reader(node, &path) else { return Vec::new() };
+        let mut out = Vec::new();
+        for i in 0..m.entries.len() {
+            m.used[i] = true;
+            let (name, value) = &m.entries[i];
+            if let Some(selector) = self.selector(value, &join(&path, &name.text)) {
+                out.push((name.text.clone(), selector));
+            }
+        }
+        out
+    }
+
+    fn error_checks(&mut self, r: &mut Reader<'_>, key: &str) -> Vec<ErrorCheck> {
+        let mut out = Vec::new();
+        for (item, path) in self.items(r, key) {
+            let Some(mut e) = self.reader(item, &path) else { continue };
+            let check = ErrorCheck {
+                path: self.opt_text(&mut e, "path"),
+                selector: self.required_text(&mut e, "selector"),
+                message: e.take("message").and_then(|n| self.selector(n, &join(&path, "message"))),
+            };
+            self.finish(e);
+            out.push(check);
+        }
+        out
+    }
+
+    fn login(&mut self, node: &Node) -> Option<Login> {
+        let mut r = self.reader(node, "login")?;
+        let mut login = Login {
+            method: self.opt_text(&mut r, "method"),
+            cookies: self.opt_list(&mut r, "cookies"),
+            path: self.opt_text(&mut r, "path"),
+            submit_path: self.opt_text(&mut r, "submitpath"),
+            form: self.opt_text(&mut r, "form"),
+            inputs: self.opt_pairs(&mut r, "inputs"),
+            selectors: self.boolean(&mut r, "selectors", false),
+            selector_inputs: self.selector_map(&mut r, "selectorinputs"),
+            get_selector_inputs: self.selector_map(&mut r, "getselectorinputs"),
+            error: self.error_checks(&mut r, "error"),
+            headers: self.headers(&mut r, "headers"),
+            ..Login::default()
+        };
+        match login.method.as_deref() {
+            Some("post" | "get" | "form" | "cookie") => {}
+            Some(other) => self.error("login.method", r.line, format!("`{other}` is not one of post, get, form, cookie")),
+            None => self.warn("login.method", r.line, "login block without a method"),
+        }
+        if let Some(node) = r.take("captcha")
+            && let Some(mut c) = self.reader(node, "login.captcha") {
+                login.captcha = Some(Captcha {
+                    kind: self.required_text(&mut c, "type"),
+                    selector: self.required_text(&mut c, "selector"),
+                    input: self.required_text(&mut c, "input"),
+                });
+                self.finish(c);
+            }
+        if let Some(node) = r.take("test")
+            && let Some(mut t) = self.reader(node, "login.test") {
+                login.test = Some(PageTest { path: self.required_text(&mut t, "path"), selector: self.opt_text(&mut t, "selector") });
+                self.finish(t);
+            }
+        self.finish(r);
+        Some(login)
+    }
+
+    fn search(&mut self, node: &Node) -> Search {
+        let Some(mut r) = self.reader(node, "search") else { return Search::default() };
+        let mut search = Search::default();
+        // The old single-path form: `path:` directly under `search`.
+        if let Some(path) = self.opt_text(&mut r, "path") {
+            search.paths.push(SearchPath { path, inherit_inputs: true, ..SearchPath::default() });
+        }
+        for (item, path) in self.items(&mut r, "paths") {
+            let Some(mut p) = self.reader(item, &path) else { continue };
+            let mut sp = SearchPath {
+                path: self.required_text(&mut p, "path"),
+                method: self.opt_text(&mut p, "method"),
+                follow_redirect: self.boolean(&mut p, "followredirect", false),
+                categories: self.opt_list(&mut p, "categories"),
+                inputs: self.opt_pairs(&mut p, "inputs"),
+                inherit_inputs: self.boolean(&mut p, "inheritinputs", true),
+                query_separator: self.opt_text(&mut p, "queryseparator"),
+                ..SearchPath::default()
+            };
+            if let Some(node) = p.take("response") {
+                let response_path = join(&path, "response");
+                if let Some(mut resp) = self.reader(node, &response_path) {
+                    let kind = self.required_text(&mut resp, "type");
+                    sp.response = match kind.as_str() {
+                        "json" => ResponseKind::Json,
+                        "xml" => ResponseKind::Xml,
+                        "html" => ResponseKind::Html,
+                        other => {
+                            if !other.is_empty() {
+                                self.error(&join(&response_path, "type"), resp.line, format!("`{other}` is not one of json, xml, html"));
+                            }
+                            ResponseKind::Html
+                        }
+                    };
+                    sp.no_results_message = self.opt_text(&mut resp, "noResultsMessage");
+                    self.finish(resp);
+                }
+            }
+            self.finish(p);
+            search.paths.push(sp);
+        }
+        if search.paths.is_empty() {
+            self.error("search.paths", r.line, "at least one search path is required");
+        }
+        search.allow_empty_inputs = self.boolean(&mut r, "allowEmptyInputs", false);
+        search.inputs = self.opt_pairs(&mut r, "inputs");
+        search.headers = self.headers(&mut r, "headers");
+        search.keywords_filters = self.filters(&mut r, "keywordsfilters");
+        search.error = self.error_checks(&mut r, "error");
+        search.preprocessing_filters = self.filters(&mut r, "preprocessingfilters");
+
+        match r.take("rows") {
+            None => self.error("search.rows", r.line, "required key is missing"),
+            Some(node) => {
+                if let Some(mut rows) = self.reader(node, "search.rows") {
+                    search.rows = Rows {
+                        selector: self.opt_text(&mut rows, "selector"),
+                        attribute: self.opt_text(&mut rows, "attribute"),
+                        filters: self.filters(&mut rows, "filters"),
+                        after: self.number::<u32>(&mut rows, "after", "a whole number of rows"),
+                        date_headers: rows.take("dateheaders").and_then(|n| self.selector(n, "search.rows.dateheaders")),
+                        multiple: self.boolean(&mut rows, "multiple", false),
+                        missing_attribute_equals_no_results: self.boolean(&mut rows, "missingAttributeEqualsNoResults", false),
+                        count: rows.take("count").and_then(|n| self.selector(n, "search.rows.count")),
+                    };
+                    if search.rows.selector.is_none() {
+                        self.error("search.rows.selector", rows.line, "required key is missing");
+                    }
+                    self.finish(rows);
+                }
+            }
+        }
+
+        match r.take("fields") {
+            None => self.error("search.fields", r.line, "required key is missing"),
+            Some(node) => {
+                if let Some(mut fields) = self.reader(node, "search.fields") {
+                    for i in 0..fields.entries.len() {
+                        fields.used[i] = true;
+                        let (key, value) = &fields.entries[i];
+                        let path = join("search.fields", &key.text);
+                        let mut parts = key.text.split('|');
+                        let name = parts.next().unwrap_or_default().to_string();
+                        let modifiers: Vec<String> = parts.map(str::to_string).collect();
+                        self.check_field_name(&name, &modifiers, &path, key.line);
+                        if let Some(selector) = self.selector(value, &path) {
+                            search.fields.push(Field { name, modifiers, selector });
+                        }
+                    }
+                    for required in ["title", "size", "seeders"] {
+                        if !search.fields.iter().any(|f| f.name == required) {
+                            self.error(&join("search.fields", required), fields.line, "required field is missing");
+                        }
+                    }
+                }
+            }
+        }
+        self.finish(r);
+        search
+    }
+
+    /// Field names are either a known result field, a known field with a `_suffix` (a working
+    /// variable), or anything starting with an underscore.
+    fn check_field_name(&mut self, name: &str, modifiers: &[String], path: &str, line: usize) {
+        let ident = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-');
+        let known = FIELD_NAMES.iter().any(|known| name == *known || name.strip_prefix(known).is_some_and(|rest| rest.starts_with('_') && ident(rest)));
+        if !(known || (name.starts_with('_') && (name.len() == 1 || ident(name)))) {
+            self.error(path, line, "not a known result field and not a working variable (those start with `_` or extend a known name with `_suffix`)");
+        }
+        for modifier in modifiers {
+            let allowed = match modifier.as_str() {
+                "append" => matches!(name, "category" | "categorydesc" | "title" | "description"),
+                "noappend" => matches!(name, "category" | "categorydesc"),
+                _ => false,
+            };
+            if !allowed {
+                self.error(path, line, format!("modifier `{modifier}` is not allowed on this field"));
+            }
+        }
+    }
+
+    fn download_selector(&mut self, node: &Node, path: &str) -> Option<DownloadSelector> {
+        let mut r = self.reader(node, path)?;
+        let selector = DownloadSelector {
+            selector: self.opt_text(&mut r, "selector"),
+            attribute: self.opt_text(&mut r, "attribute"),
+            use_before_response: self.boolean(&mut r, "usebeforeresponse", false),
+            filters: self.filters(&mut r, "filters"),
+        };
+        self.finish(r);
+        Some(selector)
+    }
+
+    fn download(&mut self, node: &Node) -> Option<Download> {
+        let mut r = self.reader(node, "download")?;
+        let mut download = Download { method: self.opt_text(&mut r, "method"), headers: self.headers(&mut r, "headers"), ..Download::default() };
+        if let Some(node) = r.take("before")
+            && let Some(mut b) = self.reader(node, "download.before") {
+                download.before = Some(Before {
+                    path: self.opt_text(&mut b, "path"),
+                    path_selector: b.take("pathselector").and_then(|n| self.download_selector(n, "download.before.pathselector")),
+                    method: self.opt_text(&mut b, "method"),
+                    inputs: self.opt_pairs(&mut b, "inputs"),
+                    query_separator: self.opt_text(&mut b, "queryseparator"),
+                });
+                self.finish(b);
+            }
+        for (item, path) in self.items(&mut r, "selectors") {
+            if let Some(selector) = self.download_selector(item, &path) {
+                download.selectors.push(selector);
+            }
+        }
+        if let Some(node) = r.take("infohash")
+            && let Some(mut h) = self.reader(node, "download.infohash") {
+                download.infohash = Some(InfoHash {
+                    hash: h.take("hash").and_then(|n| self.download_selector(n, "download.infohash.hash")),
+                    title: h.take("title").and_then(|n| self.download_selector(n, "download.infohash.title")),
+                    use_before_response: self.boolean(&mut h, "usebeforeresponse", false),
+                });
+                self.finish(h);
+            }
+        self.finish(r);
+        Some(download)
+    }
+}
+
+impl<'a> Reader<'a> {
+    /// The value of `key`, marking it as consumed. With duplicate keys the first one wins (the
+    /// duplicate is reported when the mapping is opened).
+    fn take(&mut self, key: &str) -> Option<&'a Node> {
+        let index = self.entries.iter().position(|(k, _)| k.text == key)?;
+        for (i, (k, _)) in self.entries.iter().enumerate() {
+            if k.text == key {
+                self.used[i] = true;
+            }
+        }
+        Some(&self.entries[index].1)
+    }
+}

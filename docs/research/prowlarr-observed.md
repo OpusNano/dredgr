@@ -1,0 +1,97 @@
+# Research: Prowlarr's behaviour as observed from outside
+
+Black-box observations of Prowlarr **2.7.0.5723** (master branch, default configuration) running
+in the rig namespace against `dredgr-mock`. No Prowlarr source was read for any of this. Each item
+says how it was observed; items with numbers are reproducible with `cargo xtask baseline` and the
+numbers are in `bench/LOG.md`. Re-check after every change of the Prowlarr pin.
+
+## Upstream behaviour (what a tracker sees)
+
+| Observation | How observed |
+|---|---|
+| Every upstream request carries `Connection: close` and arrives on a new connection. Nothing is reused, even 1 s apart | Mock request log: connection number increments, request index on the connection is always 0 (bench row C1) |
+| Request headers sent: `Host`, `User-Agent: Prowlarr/<version> (<os>)`, `Connection: close`, `Accept-Encoding: gzip, br`, `traceparent` | Mock request log |
+| Requests to one **host** start at least 2.000 s apart, even with no `requestDelay` in the definition. Two indexers on the same host share that queue; indexers on different hosts do not | Back-to-back and concurrent searches: upstream arrivals at 0.03, 2.03, 4.03 s; alternating two indexers on one host also queued |
+| Concurrent client requests for one indexer are served one after another, 2 s apart | Three simultaneous searches returned after 0.05, 2.05 and 4.05 s (bench row F1) |
+| Adding an indexer sends one search request to the site immediately (the test) | Mock log during `POST /api/v1/indexer` |
+| An empty search term is omitted from the upstream query string entirely | `GET /site/.../api/torrents` with no `q` on RSS and on the add-time test |
+| Spaces in keywords go upstream as `+` | `q=hello+world` |
+| A failing upstream (HTTP 500) is retried: three requests, 2 s apart, before giving up | Mock log for one client request: statuses 500, 500, 500 |
+
+## What the client sees
+
+- Caps: `<server title="Prowlarr"/>`, `<limits default="100" max="100"/>`, all five search
+  elements plus a `music-search` twin of `audio-search`, standard categories followed by custom
+  ones, and an empty `<tags/>`. Custom category id = 100000 + the tracker's numeric category id.
+- Feed: `<rss version="1.0">` with the `atom` and `torznab` namespaces, `<atom:link rel="self">`,
+  channel title `Prowlarr`. No response-count element.
+- Item: `title`, empty `description`, `guid` (the site's download URL), a non-standard
+  `<prowlarrindexer id type>` element, `comments` (details URL), `pubDate` in the **server's
+  local time zone** (`+0100` here), `size`, `link` and `enclosure` (both the proxied download
+  URL), `category` elements and matching `torznab:attr category`, then attrs `genre` (empty),
+  `seeders`, `grabs`, `peers`, `infohash`, `downloadvolumefactor`, `uploadvolumefactor`.
+- Download link shape: `http://host:9696/{id}/download?apikey={KEY}&link={base64}&file={title}`.
+  The API key is embedded in every link handed to the apps.
+- Response headers on a feed: `Content-Type: application/rss+xml`,
+  `Cache-Control: max-age=31536000, public`.
+- `limit` is ignored for definition-based indexers: a site page with 150 results came back as 150
+  items for `limit=100`.
+- `offset` greater than 0 returns an empty feed in about 6 ms **without contacting the site**.
+  So an app that pages (it does when a page is full) costs one extra cheap round trip, not an
+  extra tracker hit.
+- An indexer in back-off answers in about 3 ms with HTTP 429, `Retry-After: <seconds left>` and
+  `<error code="429" description="Indexer is disabled till ... due to recent failures."/>`,
+  without contacting the site. The first failure disables the indexer for 60 s.
+
+## Failure signals
+
+One fresh indexer per case, one search, then a second search straight after. From the `X` rows of
+the baseline run of 2026-11-10 (the cases ran side by side, so the millisecond figures include
+some contention; the statuses, headers and request counts are the point).
+
+| Upstream behaviour | Answer to the client | Client waited | Upstream requests | Back-off after |
+|---|---|---|---|---|
+| HTTP 500 | HTTP 429, `Retry-After: 60`, `<error code="429">` | 4.1 s | 3, two seconds apart | 60 s |
+| HTTP 503 | same | 4.3 s | 3, two seconds apart | 60 s |
+| HTTP 429 with `Retry-After: 120` | HTTP 429, `Retry-After: 300` | 0.16 s | 1 | 5 min (120 s rounded up to the next ladder step) |
+| HTTP 429 without `Retry-After` | HTTP 429, `Retry-After: 3600` | 0.15 s | 1 | 1 h |
+| HTTP 404, 403, 401 | HTTP 429, `Retry-After: 60` | 0.19 s | 1 | 60 s |
+| Connection reset | HTTP 429, `Retry-After: 60` | 0.21 s | 4, within 80 ms (no spacing) | 60 s |
+| Body truncated | HTTP 429, `Retry-After: 60` | 0.21 s | 4, within 80 ms (no spacing) | 60 s |
+| Cloudflare-style challenge (403) | HTTP 429, `Retry-After: 60` | 0.16 s | 1 | 60 s |
+| Never answers | HTTP 429, `Retry-After: 60` | **100.1 s** | 1 | 60 s |
+| Garbage body with status 200 | **HTTP 200, empty feed, no failure recorded** | 0.16 s | 1 | none |
+| Zero results | HTTP 200, empty feed | 0.16 s | 1 | none |
+
+Readings:
+
+- Every failure reaches the app as HTTP 429 with `Retry-After` and the error text "Indexer is
+  disabled till ... due to recent failures." The apps honour `Retry-After` on 429, so the app's
+  own back-off follows Prowlarr's.
+- The upstream timeout is 100 s, the same as the apps' own client timeout. An app waiting on a
+  hung tracker therefore times out at about the moment Prowlarr would have answered.
+- A page that is not a results page at all is indistinguishable from "no results". This is the
+  silent-failure mode: the indexer looks healthy and returns nothing.
+- Connection-level failures are retried at once, outside the 2 s spacing.
+- An indexer in back-off answers in about 1 ms without touching the site (bench row D4).
+
+## Timing
+
+Distributions from two full baseline runs on 2026-11-10 (`bench/LOG.md`); they agree within a few
+percent.
+
+| What | Measured |
+|---|---|
+| Process start to first `/ping` answer, 76 indexers configured | p50 1.85 s |
+| Process start to first successful `t=caps` | p50 1.97 s, p99 2.01 s |
+| `t=caps` | p50 1.1 ms, p99 2.8 ms |
+| Local time per search, JSON definition, 100 rows | p50 35 ms, p99 66 to 75 ms; about 11 ms before the upstream request, 23 ms after; 33 ms CPU |
+| Local time per search, HTML definition, 100 rows (168 kB) | p50 40 ms, p99 75 ms; about 11 ms before, 28 ms after; 36 ms CPU |
+| The same, when 50 indexers are queried at once | p50 650 to 676 ms, p99 1.08 to 1.27 s per answer |
+| Answer from an indexer in back-off | p50 1.0 ms |
+| Resident memory | 229 to 233 MB idle, 313 to 317 MB peak |
+| Install size | 216 MB |
+
+One more behaviour found through a harness mistake: while an indexer is in back-off, **`t=caps`
+is refused with HTTP 429 too**, not only searches. An app that restarts (and so refetches caps)
+during a back-off sees a caps failure.

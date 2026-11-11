@@ -1,0 +1,114 @@
+# dredgr feature inventory and proposed first-version cut
+
+Status: **cut confirmed by the user on 2026-11-10** with the instruction to keep scope tight:
+dredgr is an indexer manager and nothing else, and speed and correctness come first. The outcome
+of each product decision is recorded at the bottom. The inventory of what Prowlarr does comes from
+`docs/research/prowlarr-surface.md`.
+
+Tiers: **V1** = in the first version. **V1.x** = soon after, design leaves room. **Later** = not
+planned yet. **Out** = not planned, with the reason.
+
+The test for V1: a Prowlarr user with Sonarr and Radarr can switch to dredgr, keep their existing
+indexers working in the apps, and lose nothing they rely on daily.
+
+## A. Indexer engines
+
+| Feature | Proposed | Notes |
+|---|---|---|
+| Cardigann YAML definitions, schema v11 and v12, all 582 loadable | V1 | The core. HTML, JSON and XML responses; all four login methods; download blocks |
+| Custom definitions folder | V1 | Also how the verification rig injects probe and bench definitions |
+| Definition refresh from upstream on a schedule, cached locally | V1 | Product decision P4 (source, and embedded snapshot or not) |
+| Loud handling of unknown schema versions and unknown keys | V1 | A definition dredgr cannot fully honour is reported as such, never run half-understood |
+| Per-definition verification level exposed through the API | V1 | Lets a user see whether their tracker's definition is proven or only loads |
+| Image-captcha login (43 definitions) | V1.x | Needs an interactive step in the API; cookie login covers most of these sites meanwhile |
+| Generic Newznab, including the Usenet presets | V1 | All Usenet support in Prowlarr is this |
+| Generic Torznab | V1 | |
+| Torrent RSS feed | V1.x | |
+| Native (non-YAML) trackers, about 55 in Prowlarr | V1: a first batch; rest V1.x | Product decision P2 (which ones first) |
+
+## B. Serving the *arr apps
+
+| Feature | Proposed | Notes |
+|---|---|---|
+| `/{id}/api` and `/api/v1/indexer/{id}/newznab`: caps, search, tvsearch, movie, music, book | V1 | Byte-for-byte path compatibility, same default port, API key by query or header |
+| `/{id}/download` proxy, and redirect mode | V1 | Link format learned from Prowlarr so the apps see the same thing |
+| Indexer id 0 test endpoint | V1 | |
+| URL base support | V1 | |
+| Newznab error documents and HTTP statuses that drive the apps' back-off correctly | V1 | Includes fixing the documented "grab limit reached causes an exception in the app" behaviour where the contract allows |
+| Per-indexer query limit, grab limit, unit | V1 | |
+| Seed ratio, seed time, pack seed time, minimum seeders, prefer magnet, priority | V1 | |
+| Tags | V1 | Same semantics as Prowlarr for sync and proxies |
+| VIP expiry warnings | V1.x | |
+
+## C. Application sync
+
+| Feature | Proposed | Notes |
+|---|---|---|
+| Sonarr (v3, v4), Radarr | V1 | |
+| Lidarr, Readarr, Whisparr | V1 | Same API family; marginal cost is small |
+| Mylar, LazyLibrarian | Later | Different APIs, docs disagree on current support |
+| Sync levels: disabled, add and remove only, full sync | V1 | |
+| Sync profiles (RSS / automatic / interactive, minimum seeders) | V1 | |
+| Sync on change and on schedule, test all apps | V1 | |
+| Adopt indexer entries that Prowlarr created in the apps | V1 | Existing entries keep their names; new ones are named `{Name} (dredgr)` (P1) |
+
+## D. Reliability
+
+| Feature | Proposed | Notes |
+|---|---|---|
+| Indexer health, escalating back-off, manual retest | V1 | |
+| Per-indexer request scheduling and rate limiting (`requestDelay`, limits, `Retry-After`) | V1 | Never more aggressive than Prowlarr toward a tracker |
+| Health checks endpoint | V1 | |
+| HTTP, SOCKS4, SOCKS5 indexer proxies and a global proxy | V1 | |
+| FlareSolverr proxy | V1 | 57 definitions flag it; it is an optional external service, not a requirement |
+| Session and cookie persistence across restarts | V1 | |
+
+## E. API, search, observability
+
+| Feature | Proposed | Notes |
+|---|---|---|
+| dredgr's own HTTP API with OpenAPI generated from code | V1 | Everything dredgr can do |
+| Aggregate search across indexers through the API, with streaming partial results | V1 | Needed later by the GUI; also the multi-indexer benchmark |
+| Prowlarr REST API compatibility, tier 2 (status, health, indexer list, indexer status, stats, search, ping) | V1.x | Moved out of V1 to keep scope tight (P3) |
+| Prowlarr REST API compatibility, tier 3 (full provider CRUD, schema, config) | Later | Only if a configuration-as-code tool needs it (P3) |
+| History of queries and grabs, per-indexer stats, retention | V1 | Written off the request path |
+| Per-request timing breakdown (`Server-Timing`) and a metrics endpoint | V1 | Not in Prowlarr; costs little and the project is judged on measurements |
+| Logs to stdout/file with levels | V1 | |
+| Aggregate Torznab endpoint (one feed for all indexers) | Later | Prowlarr refuses to offer this (P6) |
+
+## F. Operations
+
+| Feature | Proposed | Notes |
+|---|---|---|
+| Single static binary, embedded SQLite, no external services | V1 | |
+| Configuration by file and environment variables | V1 | |
+| API key authentication | V1 | |
+| Import from an existing Prowlarr (indexers with ids, credentials, apps, profiles, tags, proxies, API key) | V1 | Confirmed (P1) |
+| Backup and restore through the API | V1 | |
+| Scheduled backups | V1.x | |
+| Built-in TLS | V1.x | Most installs sit behind a reverse proxy |
+| Login forms, "disabled for local addresses", external auth modes | With the GUI | Only meaningful for a browser client |
+| Notifications: webhook for health events | V1.x | |
+| Other notification providers (20 in Prowlarr), custom scripts | Later | Apprise or a webhook bridges most of them |
+| Postgres | Out | See P5. Contradicts "nothing external required" |
+| Built-in self-update, update branches | Out | Package managers and container images do this better |
+| Analytics / telemetry | Out | |
+| Download clients and grabbing from inside the manager | Out | See P5. Downloading is out of scope |
+| UI-only items: custom filters, localisation, UI settings, file browser | With the GUI | Designed then, on the public API |
+| IRC announces | Out | autobrr does this |
+
+## Product decisions and their outcome
+
+| # | Decision | Outcome | Source |
+|---|---|---|---|
+| P1 | Migration and drop-in behaviour | **Confirmed.** V1 has an importer that reads a Prowlarr backup and keeps indexer ids and the API key; dredgr listens on 9696 by default; app sync adopts existing entries instead of duplicating them. Naming detail chosen by me: adopted entries keep their name, entries dredgr creates are `{Name} (dredgr)` | User, 2026-11-10 ("whatever you recommend") |
+| P2 | Which native (non-YAML) trackers first | **Deferred.** No tracker accounts are needed for M1 to M3. The order is set when native trackers are scheduled; the user offered access when it is needed | User, 2026-11-10 |
+| P3 | How much of Prowlarr's own REST API to imitate | **Decided by me under the "keep scope tight" instruction:** none in V1 beyond the feed and download paths the apps use. The read-mostly subset (tier 2) is V1.x; full provider CRUD (tier 3) only on request | Delegated |
+| P4 | Where definitions come from | **Confirmed.** Downloaded from the public `Prowlarr/Indexers` repository on first start, cached, refreshed on a schedule, used from cache when offline; source URL configurable. Nothing from that repository is embedded or committed, because it has no licence file. dredgr's own licence is still open | User, 2026-11-10 ("do what you must") |
+| P5 | Dropped features | **Confirmed.** No download clients or in-manager grabbing, no Postgres, no self-update, no notification-provider zoo | User, 2026-11-10 |
+| P6 | Coalescing, caching, aggregate feed | **Decided by me:** identical upstream queries share one upstream request while it is in flight, and for the length of the indexer's own request-spacing window afterwards (a fresher answer could not have been fetched sooner anyway). No longer-lived cache. No aggregate feed in V1 | Delegated; see `docs/DECISIONS.md` D-022 |
+| P7 | Concurrency and request rate toward one tracker | **Decided by me:** parity with Prowlarr by default (measured: at most one new request every 2 s per host). Never more requests or more parallelism than Prowlarr unless the user changes it per indexer | Delegated; D-012 |
+| P8 | Failure signalling to the apps | **Decided by me:** reproduce Prowlarr's signals in V1 (measured, see `docs/research/prowlarr-observed.md`); any deviation is brought to the user with evidence first | Delegated |
+
+"Delegated" means the user said to do what is best without ruling on the item. Those rows are my
+calls and are the first things to revisit if the user disagrees.

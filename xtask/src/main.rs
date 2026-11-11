@@ -1,0 +1,38 @@
+//! Developer tasks for dredgr. Run as `cargo xtask <task>`.
+
+mod baseline;
+mod defs;
+mod http;
+mod rig;
+mod stats;
+
+fn main() -> std::process::ExitCode {
+    let task = std::env::args().nth(1).unwrap_or_default();
+    match task.as_str() {
+        "baseline" => {
+            match std::env::args().nth(2).as_deref() {
+                Some("startup") => baseline::startup_only(),
+                Some(other) => {
+                    eprintln!("unknown baseline mode: {other}");
+                    return std::process::ExitCode::from(2);
+                }
+                None => baseline::run(),
+            }
+            std::process::ExitCode::SUCCESS
+        }
+        "defs" => {
+            if defs::run(std::env::args().skip(2).collect()) { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
+        }
+        _ => {
+            eprintln!(
+                "usage: cargo xtask <task>\n\n\
+                 tasks:\n  \
+                 baseline   measure the pinned Prowlarr against the mock and append to bench/LOG.md\n  \
+                 defs       run the strict loader over the upstream definitions and list diagnostics\n\n\
+                 Tasks that start a system under test re-run themselves inside the rig's isolated\n\
+                 network namespace (rig/ns.sh, rig/in.sh). Build first: cargo build --release"
+            );
+            if task.is_empty() || task == "help" || task == "--help" { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::from(2) }
+        }
+    }
+}

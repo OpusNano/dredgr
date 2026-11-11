@@ -1,0 +1,170 @@
+//! Loader behaviour on small hand-written definitions and on the rig's bench definitions.
+
+use dredgr_engine::definition::{Definition, Diagnostic, Privacy, ResponseKind, Severity, load};
+
+const MINIMAL: &str = r#"---
+id: example
+name: Example
+description: "An example"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - https://example.invalid/
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies", default: true}
+  modes:
+    search: [q]
+    tv-search: [q, season, ep]
+search:
+  paths:
+    - path: browse.php
+  inputs:
+    search: "{{ .Keywords }}"
+    empty:
+  rows:
+    selector: tr
+  fields:
+    title:
+      selector: a
+    _helper:
+      text: 1.0
+    size:
+      selector: td.size
+    seeders:
+      text: no
+"#;
+
+fn clean(yaml: &str) -> Definition {
+    let loaded = load(yaml);
+    assert!(loaded.diagnostics.is_empty(), "unexpected diagnostics: {:#?}", loaded.diagnostics);
+    loaded.definition.expect("definition")
+}
+
+fn errors(yaml: &str) -> Vec<Diagnostic> {
+    let loaded = load(yaml);
+    loaded.diagnostics.into_iter().filter(|d| d.severity == Severity::Error).collect()
+}
+
+/// `MINIMAL` with one line replaced.
+fn with(from: &str, to: &str) -> String {
+    assert!(MINIMAL.contains(from), "test bug: `{from}` not in MINIMAL");
+    MINIMAL.replacen(from, to, 1)
+}
+
+#[test]
+fn minimal_definition_loads_clean_with_defaults() {
+    let def = clean(MINIMAL);
+    assert_eq!(def.id, "example");
+    assert_eq!(def.privacy, Some(Privacy::Private));
+    assert_eq!(def.links, ["https://example.invalid/"]);
+    assert!(def.test_link_torrent, "testlinktorrent defaults to true");
+    assert!(!def.follow_redirect);
+    assert_eq!(def.settings, None, "no settings key is different from an empty settings list");
+    assert_eq!(def.caps.modes.search.as_deref(), Some(&["q".to_string()][..]));
+    assert_eq!(def.caps.modes.movie_search, None);
+    assert!(def.caps.category_mappings[0].default);
+    let path = &def.search.paths[0];
+    assert_eq!((path.path.as_str(), path.response, path.inherit_inputs), ("browse.php", ResponseKind::Html, true));
+}
+
+#[test]
+fn values_are_kept_as_written() {
+    let def = clean(MINIMAL);
+    let field = |name: &str| def.search.fields.iter().find(|f| f.name == name).unwrap().selector.text.clone();
+    assert_eq!(field("_helper").as_deref(), Some("1.0"));
+    assert_eq!(field("seeders").as_deref(), Some("no"), "`no` is text, not a boolean");
+    assert_eq!(def.search.inputs, [("search".to_string(), "{{ .Keywords }}".to_string()), ("empty".to_string(), String::new())]);
+}
+
+#[test]
+fn field_order_is_source_order() {
+    let def = clean(MINIMAL);
+    let names: Vec<&str> = def.search.fields.iter().map(|f| f.name.as_str()).collect();
+    assert_eq!(names, ["title", "_helper", "size", "seeders"]);
+}
+
+#[test]
+fn empty_settings_list_is_not_absent() {
+    let def = clean(&with("search:\n", "settings: []\nsearch:\n"));
+    assert_eq!(def.settings, Some(vec![]));
+}
+
+#[test]
+fn unknown_keys_are_errors_with_path_and_line() {
+    let yaml = with("  rows:\n    selector: tr\n", "  rows:\n    selector: tr\n    selectr: td\n");
+    let errs = errors(&yaml);
+    assert_eq!(errs.len(), 1, "{errs:#?}");
+    assert_eq!((errs[0].path.as_str(), errs[0].message.as_str()), ("search.rows.selectr", "unknown key"));
+    let line_of_typo = 1 + yaml.lines().position(|l| l.contains("selectr")).unwrap();
+    assert_eq!(errs[0].line, line_of_typo);
+
+    let errs = errors(&with("encoding: UTF-8\n", "encoding: UTF-8\nfolowredirect: true\n"));
+    assert_eq!(errs[0].path, "folowredirect");
+}
+
+#[test]
+fn wrong_shapes_are_errors() {
+    assert_eq!(errors(&with("encoding: UTF-8\n", "encoding: UTF-8\nfollowredirect: yes\n"))[0].message, "expected true or false");
+    assert_eq!(errors(&with("type: private", "type: secret"))[0].path, "type");
+    assert_eq!(errors(&with("encoding: UTF-8\n", "encoding: UTF-8\nrequestDelay: fast\n"))[0].path, "requestDelay");
+    assert_eq!(errors(&with("    - path: browse.php\n", "    - path: browse.php\n      response:\n        type: yaml\n"))[0].path, "search.paths[0].response.type");
+    assert_eq!(errors(&with("    selector: tr\n", "    selector: [a, b]\n"))[0].path, "search.rows.selector");
+}
+
+#[test]
+fn missing_required_parts_are_errors() {
+    let paths = |yaml: &str| errors(yaml).into_iter().map(|d| d.path).collect::<Vec<_>>();
+    assert_eq!(paths(&with("id: example\n", "")), ["id"]);
+    assert_eq!(paths(&with("links:\n  - https://example.invalid/\n", "")), ["links"]);
+    assert_eq!(paths(&with("    search: [q]\n", "")), ["caps.modes.search"]);
+    assert_eq!(paths(&with("    size:\n      selector: td.size\n", "")), ["search.fields.size"]);
+    assert_eq!(paths(&with("  paths:\n    - path: browse.php\n", "")), ["search.paths"]);
+    assert!(paths("id: x\n").len() >= 8);
+}
+
+#[test]
+fn duplicate_keys_are_errors() {
+    let errs = errors(&with("name: Example\n", "name: Example\nname: Again\n"));
+    assert_eq!((errs.len(), errs[0].path.as_str()), (1, "name"));
+}
+
+#[test]
+fn field_names_and_modifiers_are_checked() {
+    let field = |name: &str| with("    _helper:\n", &format!("    {name}:\n"));
+    for ok in ["title_default", "category|noappend", "title|append", "_", "_my-var", "imdbid", "description_long_1"] {
+        assert!(errors(&field(ok)).is_empty(), "{ok} should be accepted: {:?}", errors(&field(ok)));
+    }
+    for bad in ["tittle", "seeders|append", "title|prepend", "helper"] {
+        assert_eq!(errors(&field(bad)).len(), 1, "{bad} should be rejected");
+    }
+}
+
+#[test]
+fn filter_args_accept_one_value_or_a_list() {
+    let yaml = with("    title:\n      selector: a\n", "    title:\n      selector: a\n      filters:\n        - name: querystring\n          args: id\n        - name: replace\n          args: [\"a\", \"\"]\n        - name: trim\n");
+    let def = clean(&yaml);
+    let filters = &def.search.fields[0].selector.filters;
+    assert_eq!(filters[0].args, ["id"]);
+    assert_eq!(filters[1].args, ["a", ""], "an empty quoted argument is kept");
+    assert!(filters[2].args.is_empty());
+}
+
+#[test]
+fn invalid_yaml_is_one_error_and_no_definition() {
+    let loaded = load("id: [unclosed\n");
+    assert!(loaded.definition.is_none());
+    assert_eq!(loaded.diagnostics.len(), 1);
+    assert!(loaded.diagnostics[0].message.starts_with("not valid YAML"));
+}
+
+#[test]
+fn bench_definitions_load_clean() {
+    for file in ["dredgrbenchjson.yml", "dredgrbenchhtml.yml"] {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/").to_string() + file;
+        let def = clean(&std::fs::read_to_string(&path).expect(&path));
+        assert_eq!(def.privacy, Some(Privacy::Public));
+        assert_eq!(def.settings, Some(vec![]));
+    }
+}
