@@ -476,6 +476,9 @@ fn fan_out(ctx: &mut Ctx, run: &mut Run, id: &str, label: &str, indexers: Vec<In
     // CPU of the system under test, the mock and the bench client over the bursts (the D rows
     // follow the CPU of the whole burst on shared cores, D-049).
     let mut cpu = [0u64; 3];
+    // One client thread per indexer for all bursts: spawning 50 threads per burst cost the bench
+    // CPU on the cores the system under test uses (session 11).
+    let fleet = Fleet::new(indexers.len());
     for _ in 0..bursts {
         for ix in &indexers {
             ctx.wait_turn(ix);
@@ -485,18 +488,14 @@ fn fan_out(ctx: &mut Ctx, run: &mut Run, id: &str, label: &str, indexers: Vec<In
         let pids = [ctx.sut.proc.pid(), rig::mock_pid(), std::process::id()];
         let cpu_before = pids.map(rig::cpu_ms);
         let started = Instant::now();
-        let replies: Vec<Result<Reply, String>> = std::thread::scope(|s| {
-            let ctx = &*ctx;
-            let handles: Vec<_> = indexers
-                .iter()
-                .zip(&tokens)
-                .zip(&hung)
-                // Healthy indexers get the apps' own 100 s timeout, so a slow answer is measured, not
-                // lost.
-                .map(|((ix, token), &is_hung)| s.spawn(move || ctx.search(ix, token, if is_hung { HUNG_CLIENT_S } else { 100 })))
-                .collect();
-            handles.into_iter().map(|h| h.join().expect("thread")).collect()
-        });
+        // Healthy indexers get the apps' own 100 s timeout, so a slow answer is measured, not lost.
+        let jobs: Vec<(String, u64)> = indexers
+            .iter()
+            .zip(&tokens)
+            .zip(&hung)
+            .map(|((ix, token), &is_hung)| (ctx.feed_url(ix, &format!("t=search&q={token}")), if is_hung { HUNG_CLIENT_S } else { 100 }))
+            .collect();
+        let replies = fleet.run(jobs);
         for (c, (pid, before)) in cpu.iter_mut().zip(pids.iter().zip(cpu_before)) {
             *c += rig::cpu_ms(*pid) - before;
         }
@@ -551,6 +550,57 @@ fn fan_out(ctx: &mut Ctx, run: &mut Run, id: &str, label: &str, indexers: Vec<In
     stage_times(&mut extra, &timings, &splits, true);
     run.dist("D", id, label, "ms", &overheads, extra);
     run.dist("D", &format!("{id}w"), &format!("{label}: time until the last healthy answer"), "ms", &walls, Value::Null);
+}
+
+/// Client threads that live across bursts: each takes one URL per burst and answers it.
+struct Fleet {
+    jobs: Vec<std::sync::mpsc::Sender<(String, u64)>>,
+    done: std::sync::mpsc::Receiver<(usize, Result<Reply, String>)>,
+    threads: Vec<std::thread::JoinHandle<()>>,
+}
+
+impl Fleet {
+    fn new(n: usize) -> Fleet {
+        let (done_tx, done) = std::sync::mpsc::channel();
+        let mut jobs = Vec::with_capacity(n);
+        let mut threads = Vec::with_capacity(n);
+        for i in 0..n {
+            let (tx, rx) = std::sync::mpsc::channel::<(String, u64)>();
+            let done_tx = done_tx.clone();
+            jobs.push(tx);
+            threads.push(std::thread::spawn(move || {
+                for (url, timeout_s) in rx {
+                    if done_tx.send((i, http::get(&url, timeout_s))).is_err() {
+                        return;
+                    }
+                }
+            }));
+        }
+        Fleet { jobs, done, threads }
+    }
+
+    /// One request per thread, all at once; the answers in the order of `urls`.
+    fn run(&self, urls: Vec<(String, u64)>) -> Vec<Result<Reply, String>> {
+        assert_eq!(urls.len(), self.jobs.len());
+        for (tx, job) in self.jobs.iter().zip(urls) {
+            tx.send(job).expect("client thread");
+        }
+        let mut out: Vec<Option<Result<Reply, String>>> = (0..self.jobs.len()).map(|_| None).collect();
+        for _ in 0..self.jobs.len() {
+            let (i, r) = self.done.recv().expect("client thread");
+            out[i] = Some(r);
+        }
+        out.into_iter().map(|r| r.expect("every answer")).collect()
+    }
+}
+
+impl Drop for Fleet {
+    fn drop(&mut self) {
+        self.jobs.clear();
+        for t in self.threads.drain(..) {
+            let _ = t.join();
+        }
+    }
 }
 
 /// First answer, second answer, and the indexer status in between, for one failure probe.
