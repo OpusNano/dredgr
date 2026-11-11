@@ -22,6 +22,10 @@ fn main() -> std::process::ExitCode {
             }
             std::process::ExitCode::SUCCESS
         }
+        "bench" => {
+            baseline::bench();
+            std::process::ExitCode::SUCCESS
+        }
         "compare" => {
             if compare::run() { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
         }
@@ -36,6 +40,7 @@ fn main() -> std::process::ExitCode {
                 "usage: cargo xtask <task>\n\n\
                  tasks:\n  \
                  baseline   measure the pinned Prowlarr against the mock and append to bench/LOG.md\n  \
+                 bench      the same scenarios against Prowlarr and dredgr (JSON definitions), appended to bench/LOG.md\n  \
                  compare    compare dredgr's engine with the pinned Prowlarr on the rig's JSON definitions\n  \
                  login      observe and compare how Prowlarr and dredgr log in, on the rig's login probes\n  \
                  defs       run the strict loader over the upstream definitions and list diagnostics\n\n\

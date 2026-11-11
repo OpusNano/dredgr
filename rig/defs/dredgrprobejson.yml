@@ -14,7 +14,9 @@
 #
 # Things this definition must avoid, learned from Prowlarr 2.7.0 (each fails its search):
 # `join` or `range` over `.Query.Categories` when the search has no categories, even inside an
-# `if` that is not taken; `eq` with an empty string; an `if` inside another `if` (not evaluated).
+# `if` that is not taken; `eq` with an empty string; an `if` inside another `if` (not evaluated);
+# reading `.Result.<name>` of a field written later, even inside an `if` that is not taken
+# (`dredgrprobefwd.yml` keeps that one under test).
 id: dredgrprobejson
 name: dredgr probe JSON
 description: "Probe definition for the dredgr rig, served by dredgr-mock"

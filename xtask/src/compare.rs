@@ -17,10 +17,10 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use dredgr_engine::date::{self, Clock, Timestamp, Zone};
-use dredgr_engine::json::dotnet_double;
 use dredgr_engine::login::Session;
 use dredgr_engine::release::Release;
 use dredgr_engine::search::{CompiledDefinition, Config, Method, Query, Request, Response, SearchType, run_blocking};
+use dredgr_server::torznab;
 use serde_json::{Value, json};
 
 use crate::http::{self, Reply};
@@ -122,6 +122,15 @@ fn matrix() -> Vec<(&'static str, Vec<(&'static str, &'static str)>)> {
         ("cat-custom", vec![("t", "search"), ("q", "x"), ("cat", "100003")]),
         ("cat-unmapped", vec![("t", "search"), ("q", "x"), ("cat", "7000")]),
         ("limit", vec![("t", "search"), ("q", "x"), ("limit", "50"), ("offset", "0")]),
+        // Modes the definitions do not declare: Prowlarr still searches (observed with t=music).
+        ("music-keyword", vec![("t", "music"), ("q", "x"), ("artist", "An Artist"), ("album", "An Album")]),
+        ("book-keyword", vec![("t", "book"), ("q", "x"), ("author", "An Author"), ("title", "A Title")]),
+        ("music-q", vec![("t", "music"), ("q", "x")]),
+        ("book-q", vec![("t", "book"), ("q", "x")]),
+        // Parameters the mode does not take, alone or next to ones it does.
+        ("movie-genre", vec![("t", "movie"), ("q", "x"), ("genre", "Action")]),
+        ("movie-year", vec![("t", "movie"), ("q", "x"), ("year", "1999")]),
+        ("tv-partial-ids", vec![("t", "tvsearch"), ("q", "x"), ("imdbid", "tt0944947"), ("tvmazeid", "82")]),
     ]
 }
 
@@ -136,6 +145,10 @@ fn query_from(params: &[(&str, &str)]) -> Query {
             _ => SearchType::Search,
         },
         q: get("q"),
+        artist: get("artist"),
+        album: get("album"),
+        author: get("author"),
+        title: get("title"),
         categories: get("cat").map(|c| c.split(',').filter_map(|x| x.parse().ok()).collect()).unwrap_or_default(),
         season: get("season"),
         ep: get("ep"),
@@ -143,6 +156,8 @@ fn query_from(params: &[(&str, &str)]) -> Query {
         tvdbid: get("tvdbid"),
         tmdbid: get("tmdbid"),
         year: get("year"),
+        genre: get("genre"),
+        tvmazeid: get("tvmazeid"),
         limit: get("limit").and_then(|v| v.parse().ok()),
         offset: get("offset").and_then(|v| v.parse().ok()),
         ..Query::default()
@@ -157,7 +172,7 @@ pub(crate) fn encode(params: &[(&str, &str)]) -> String {
 /// target that uses it (the base URL is set per indexer anyway).
 fn install(data: &Path, targets: &[Target]) {
     let links: Vec<(&str, &str)> = targets.iter().map(|t| (t.def_name, t.url.as_str())).collect();
-    install_defs(data, &["dredgrbenchjson", "dredgrprobejson"], &links);
+    install_defs(data, &["dredgrbenchjson", "dredgrprobejson", "dredgrfeedfull", "dredgrfeedmagnet", "dredgrfeedbare", "dredgrprobefwd"], &links);
 }
 
 /// Write rig definitions into Prowlarr's custom definitions folder, with the `links` of each set
@@ -223,6 +238,85 @@ fn add_indexer(key: &str, schema: &[Value], t: &Target) -> Result<u64, String> {
     Ok(r.json()["id"].as_u64().expect("indexer id"))
 }
 
+/// How Prowlarr answers requests outside the happy path, which the apps react to: wrong or
+/// missing API key, unknown indexer, unknown or unsupported function, paging, the alternative
+/// feed path, and an upstream failure with the back-off that follows. Each answer is written to
+/// `feed/contract-<name>.json`.
+fn contract_probes(prowlarr: &rig::Prowlarr, targets: &[Target], feed_dir: &Path, version: &str) {
+    let bench = targets.iter().find(|t| t.site == "cmpbench").expect("cmpbench");
+    let fail = targets.iter().find(|t| t.site == "cmpfail").expect("cmpfail");
+    let key = prowlarr.key.as_str();
+    let (b, f) = (bench.prowlarr_id, fail.prowlarr_id);
+    let save = |name: &str, path: &str, extra: Value| {
+        let url = rig::prowlarr_url(&path.replace("{KEY}", key));
+        let started = Instant::now();
+        let reply = http::get(&url, 120).unwrap_or_else(|e| panic!("contract probe {name}: {e}"));
+        let doc = json!({
+            "prowlarr": version,
+            "probe": name,
+            "request": path.replace("{KEY}", "{APIKEY}"),
+            "status": reply.status,
+            "headers": kept_headers(&reply),
+            "body": scrub_key(&reply.body, key),
+            "elapsed_ms": started.elapsed().as_millis() as u64,
+            "note": extra,
+        });
+        std::fs::write(feed_dir.join(format!("contract-{name}.json")), serde_json::to_string_pretty(&doc).expect("json") + "\n").expect("write contract");
+        reply
+    };
+    std::thread::sleep(HOST_SPACING);
+    save("caps-wrong-key", &format!("/{b}/api?t=caps&apikey=wrongkey"), Value::Null);
+    save("caps-no-key", &format!("/{b}/api?t=caps"), Value::Null);
+    save("caps-unknown-indexer", "/999/api?t=caps&apikey={KEY}", Value::Null);
+    save("search-unknown-indexer", "/999/api?t=search&q=x&apikey={KEY}", Value::Null);
+    save("unknown-function", &format!("/{b}/api?t=nonsense&apikey={{KEY}}"), Value::Null);
+    save("no-function", &format!("/{b}/api?apikey={{KEY}}"), Value::Null);
+    save("caps-newznab-path", &format!("/api/v1/indexer/{b}/newznab?t=caps&apikey={{KEY}}"), Value::Null);
+    let r = http::request("GET", &rig::prowlarr_url(&format!("/{b}/api?t=caps")), &[("X-Api-Key", key)], None, 30).expect("caps with key header");
+    std::fs::write(
+        feed_dir.join("contract-caps-key-header.json"),
+        serde_json::to_string_pretty(&json!({"prowlarr": version, "probe": "caps-key-header", "request": format!("/{b}/api?t=caps with X-Api-Key"), "status": r.status, "headers": kept_headers(&r), "body": scrub_key(&r.body, key)})).expect("json") + "\n",
+    )
+    .expect("write contract");
+    mock("DELETE", "/__mock/log", None);
+    save("music-unsupported-mode", &format!("/{b}/api?t=music&q=x&apikey={{KEY}}"), Value::Null);
+    std::thread::sleep(HOST_SPACING);
+    save("book-unsupported-mode", &format!("/{b}/api?t=book&q=x&apikey={{KEY}}"), Value::Null);
+    std::thread::sleep(HOST_SPACING);
+    save("offset-past-first-page", &format!("/{b}/api?t=search&q=x&offset=100&limit=100&apikey={{KEY}}"), Value::Null);
+    let upstream_unsupported = mock("GET", "/__mock/log", None).json().as_array().map_or(0, |l| l.iter().filter(|e| e["site"] == "cmpbench").count());
+    let doc_path = feed_dir.join("contract-upstream-for-unsupported-and-offset.json");
+    std::fs::write(&doc_path, serde_json::to_string_pretty(&json!({"prowlarr": version, "upstream_requests": upstream_unsupported, "note": "requests the mock saw for music, book and offset=100 together"})).expect("json") + "\n")
+        .expect("write");
+    std::thread::sleep(HOST_SPACING);
+    save("rss-newznab-path", &format!("/api/v1/indexer/{b}/newznab?t=search&apikey={{KEY}}"), json!("RSS through the alternative path"));
+
+    // Upstream failure, then the back-off answers for a search and for caps.
+    let r = mock("PUT", &format!("/__mock/sites/{}", fail.site), Some(&json!({"kind": "json", "total": 30, "status": 500}).to_string()));
+    assert_eq!(r.status, 200);
+    std::thread::sleep(HOST_SPACING);
+    save("upstream-500", &format!("/{f}/api?t=search&q=x&apikey={{KEY}}"), json!("the site answers 500; the first failure"));
+    save("backoff-search", &format!("/{f}/api?t=search&q=y&apikey={{KEY}}"), json!("straight after the failure"));
+    save("backoff-caps", &format!("/{f}/api?t=caps&apikey={{KEY}}"), json!("caps straight after the failure"));
+}
+
+/// The rig instance's API key is random per run; documents keep a placeholder instead.
+fn scrub_key(body: &str, key: &str) -> String {
+    body.replace(key, "{APIKEY}")
+}
+
+/// Response headers that belong to the contract (not `Date`, not the connection's).
+fn kept_headers(reply: &Reply) -> Vec<Value> {
+    let mut h: Vec<Value> = reply
+        .headers
+        .iter()
+        .filter(|(k, _)| !matches!(k.to_ascii_lowercase().as_str(), "date" | "connection" | "keep-alive" | "transfer-encoding" | "content-length"))
+        .map(|(k, v)| json!([k.to_ascii_lowercase(), v]))
+        .collect();
+    h.sort_by(|a, b| a[0].as_str().cmp(&b[0].as_str()));
+    h
+}
+
 fn unescape(s: &str) -> String {
     s.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'").replace("&amp;", "&")
 }
@@ -248,7 +342,9 @@ fn attr<'a>(element: &'a str, name: &str) -> Option<&'a str> {
     Some(&element[i..i + j])
 }
 
-/// A feed item or a release, as comparable key/value text.
+/// A feed item as comparable key/value text: every element and attribute value, and `order`, the
+/// sequence of element and attribute names as written. Repeated attributes (`tag`) are joined
+/// with `,`; the download link and enclosure URL are left out (each system mints its own).
 type Item = BTreeMap<String, String>;
 
 pub(crate) fn feed_items(body: &str) -> Vec<Item> {
@@ -256,89 +352,75 @@ pub(crate) fn feed_items(body: &str) -> Vec<Item> {
     for chunk in body.split("<item>").skip(1) {
         let chunk = chunk.split("</item>").next().unwrap_or("");
         let mut item = Item::new();
-        for name in ["title", "guid", "comments", "size", "pubDate"] {
-            if let Some(v) = tag(chunk, name).first() {
-                item.insert(name.to_string(), unescape(v));
-            }
-        }
-        let cats: Vec<String> = tag(chunk, "category").iter().map(|c| unescape(c)).collect();
-        item.insert("category".into(), cats.join(","));
-        for el in chunk.split("<torznab:attr ").skip(1) {
-            let el = el.split("/>").next().unwrap_or("");
-            if let (Some(n), Some(v)) = (attr(el, "name"), attr(el, "value")) {
-                if n == "category" {
-                    continue;
+        let mut order: Vec<String> = Vec::new();
+        let mut cats: Vec<String> = Vec::new();
+        let mut repeated: BTreeMap<String, Vec<String>> = BTreeMap::new();
+        for line in chunk.lines().map(str::trim).filter(|l| l.starts_with('<')) {
+            let name: String = line[1..].chars().take_while(|c| c.is_ascii_alphanumeric() || *c == ':').collect();
+            if name == "torznab:attr" {
+                let (Some(n), Some(v)) = (attr(line, "name"), attr(line, "value")) else { continue };
+                order.push(format!("attr:{n}"));
+                if n != "category" {
+                    repeated.entry(format!("attr:{n}")).or_default().push(unescape(v));
                 }
-                item.insert(format!("attr:{n}"), unescape(v));
+                continue;
+            }
+            order.push(name.clone());
+            match name.as_str() {
+                "category" => cats.extend(tag(line, "category").iter().map(|c| unescape(c))),
+                "link" => {}
+                "enclosure" => {
+                    item.insert("enclosure".into(), format!("length={} type={}", attr(line, "length").unwrap_or("-"), attr(line, "type").unwrap_or("-")));
+                }
+                "prowlarrindexer" => {
+                    item.insert("prowlarrindexer".into(), format!("type={} {}", attr(line, "type").unwrap_or("-"), unescape(line.split('>').nth(1).and_then(|t| t.split('<').next()).unwrap_or(""))));
+                }
+                _ => {
+                    let value = if line.ends_with("/>") { String::new() } else { tag(line, &name).first().map(|v| unescape(v)).unwrap_or_default() };
+                    item.insert(name, value);
+                }
             }
         }
+        item.insert("category".into(), cats.join(","));
+        for (k, v) in repeated {
+            item.insert(k, v.join(","));
+        }
+        item.insert("order".into(), order.join(" "));
         items.push(item);
     }
     items
 }
 
-fn release_item(r: &Release) -> Item {
-    let mut item = Item::new();
-    let mut put = |k: &str, v: Option<String>| {
-        if let Some(v) = v {
-            item.insert(k.to_string(), v);
-        }
-    };
-    put("title", Some(r.title.clone()));
-    put("guid", r.download.clone().or_else(|| r.magnet.clone()).or_else(|| r.details.clone()));
-    put("comments", r.details.clone());
-    put("size", r.size.map(|v| v.to_string()));
-    put("category", Some(r.categories.iter().map(u32::to_string).collect::<Vec<_>>().join(",")));
-    put("attr:seeders", r.seeders.map(|v| v.to_string()));
-    put("attr:peers", r.peers().map(|v| v.to_string()));
-    put("attr:grabs", r.grabs.map(|v| v.to_string()));
-    put("attr:files", r.files.map(|v| v.to_string()));
-    put("attr:infohash", r.infohash.clone());
-    put("attr:downloadvolumefactor", Some(dotnet_double(r.download_volume_factor)));
-    put("attr:uploadvolumefactor", Some(dotnet_double(r.upload_volume_factor)));
-    put("attr:minimumratio", r.minimum_ratio.map(dotnet_double));
-    put("attr:minimumseedtime", r.minimum_seed_time.map(|v| v.to_string()));
-    put("attr:imdb", r.imdb.map(|v| format!("{v:07}")));
-    // Prowlarr's feed tags releases by their download factor (observed: 0 and 0.5 only).
-    put(
-        "attr:tag",
-        match r.download_volume_factor {
-            0.0 => Some("freeleech".to_string()),
-            0.5 => Some("halfleech".to_string()),
-            _ => None,
-        },
-    );
-    put("attr:tmdbid", r.tmdb.map(|v| v.to_string()));
-    put("attr:tvdbid", r.tvdb.map(|v| v.to_string()));
-    put("attr:genre", r.genre.clone());
-    item.insert("published".into(), r.published.0.to_string());
-    item
+/// dredgr's feed for the releases, written by the server's Torznab writer, as items.
+fn dredgr_items(releases: &[Release], site: &str, indexer_id: u64, privacy: Option<dredgr_engine::definition::Privacy>, zone: &dyn Zone) -> Vec<Item> {
+    let indexer = torznab::FeedIndexer { id: indexer_id as u32, name: site, privacy };
+    let mut out = String::new();
+    torznab::write_feed(&mut out, &indexer, releases, &mut |_| "http://dredgr.invalid/download".to_string(), zone);
+    feed_items(&out)
 }
 
-/// Differences between Prowlarr's item and dredgr's, as `key: prowlarr | dredgr` lines. Keys
-/// only one side has are listed too, except attributes Prowlarr always writes empty.
+/// Differences between Prowlarr's item and dredgr's, as `key: prowlarr | dredgr` lines. Dates are
+/// compared as instants (Prowlarr writes `now` in UTC and parsed dates in local time).
 fn diff_items(p: &Item, d: &Item, clock: &Clock<'_>) -> Vec<(String, String)> {
     let mut out = Vec::new();
     let mut keys: Vec<&String> = p.keys().chain(d.keys()).collect();
     keys.sort();
     keys.dedup();
     for k in keys {
-        match k.as_str() {
-            "pubDate" | "published" => continue,
-            _ => {}
-        }
-        let (pv, dv) = (p.get(k).map(String::as_str), d.get(k).map(String::as_str));
-        if pv == dv || (pv == Some("") && dv.is_none()) {
+        if k == "pubDate" {
             continue;
         }
-        out.push((k.clone(), format!("prowlarr {pv:?} | dredgr {dv:?}")));
+        let (pv, dv) = (p.get(k).map(String::as_str), d.get(k).map(String::as_str));
+        if pv != dv {
+            out.push((k.clone(), format!("prowlarr {pv:?} | dredgr {dv:?}")));
+        }
     }
     // Relative dates (`2 hours ago`, `now`) depend on each side's clock: a few seconds apart.
-    let pd = p.get("pubDate").and_then(|t| date::parse_loose(t, clock).ok());
-    let dd = d.get("published").and_then(|t| t.parse::<i64>().ok()).map(Timestamp);
+    let instant = |i: &Item| i.get("pubDate").and_then(|t| date::parse_loose(t, clock).ok());
+    let (pd, dd) = (instant(p), instant(d));
     let close = matches!((pd, dd), (Some(a), Some(b)) if (a.0 - b.0).abs() <= 5);
     if !close {
-        out.push(("published".into(), format!("prowlarr {:?} ({:?}) | dredgr {:?}", p.get("pubDate"), pd.map(|t| t.0), dd.map(|t| t.0))));
+        out.push(("pubDate".into(), format!("prowlarr {:?} ({:?}) | dredgr {:?} ({:?})", p.get("pubDate"), pd.map(|t| t.0), d.get("pubDate"), dd.map(|t| t.0))));
     }
     out
 }
@@ -361,6 +443,17 @@ pub fn run() -> bool {
         add_error: None,
         compiled: load("dredgrbenchjson"),
     }];
+    // Used only by the contract probes after the matrix: it is made to fail.
+    targets.push(Target {
+        def_name: "dredgrbenchjson",
+        site: "cmpfail".into(),
+        url: format!("http://127.0.3.2:{}/site/cmpfail/", rig::MOCK_PORT),
+        settings: Vec::new(),
+        probe: None,
+        prowlarr_id: 0,
+        add_error: None,
+        compiled: load("dredgrbenchjson"),
+    });
     for (i, mode) in ["main", "failfield"].into_iter().enumerate() {
         let site = format!("probe{mode}");
         targets.push(Target {
@@ -370,8 +463,25 @@ pub fn run() -> bool {
             settings: vec![("mode", mode.to_string())],
             probe: None,
             prowlarr_id: 0,
-        add_error: None,
+            add_error: None,
             compiled: load("dredgrprobejson"),
+        });
+    }
+    // Feed probes (every release field, magnet-only rows, only what is required) and the
+    // forward-reference probe.
+    for (i, (def_name, site)) in
+        [("dredgrfeedfull", "feedfull"), ("dredgrfeedmagnet", "feedmagnet"), ("dredgrfeedbare", "feedbare"), ("dredgrprobefwd", "probefwd")].into_iter().enumerate()
+    {
+        let site = site.to_string();
+        targets.push(Target {
+            def_name,
+            url: format!("http://127.0.3.{}:{}/site/{site}/", 20 + i, rig::MOCK_PORT),
+            site,
+            settings: Vec::new(),
+            probe: None,
+            prowlarr_id: 0,
+            add_error: None,
+            compiled: load(def_name),
         });
     }
     let mut n = 0;
@@ -386,13 +496,13 @@ pub fn run() -> bool {
                 settings: vec![(setting, value.to_string())],
                 probe: Some((setting, field)),
                 prowlarr_id: 0,
-        add_error: None,
+            add_error: None,
                 compiled: load("dredgrprobejson"),
             });
         }
     }
     for t in &targets {
-        let total = if t.def_name == "dredgrprobejson" { 12 } else { 30 };
+        let total = if t.def_name == "dredgrbenchjson" { 30 } else { 12 };
         let r = mock("PUT", &format!("/__mock/sites/{}", t.site), Some(&json!({"kind": "json", "total": total}).to_string()));
         assert_eq!(r.status, 200, "mock rejected site {}", t.site);
     }
@@ -421,6 +531,30 @@ pub fn run() -> bool {
     let golden_dir = rig::root().join(format!("verify/golden/prowlarr-{version}/json"));
     let _ = std::fs::remove_dir_all(&golden_dir);
     std::fs::create_dir_all(&golden_dir).expect("golden dir");
+
+    // Prowlarr's documents as the apps receive them: caps per definition, and below, the raw feed
+    // of every case. The feed writer of the server is checked against these.
+    let feed_dir = rig::root().join(format!("verify/golden/prowlarr-{version}/feed"));
+    let _ = std::fs::remove_dir_all(&feed_dir);
+    std::fs::create_dir_all(&feed_dir).expect("feed dir");
+    let mut caps_done: Vec<&str> = Vec::new();
+    for t in &targets {
+        if t.add_error.is_some() || caps_done.contains(&t.def_name) {
+            continue;
+        }
+        caps_done.push(t.def_name);
+        let url = rig::prowlarr_url(&format!("/{}/api?t=caps&apikey={}", t.prowlarr_id, prowlarr.key));
+        let reply = http::get(&url, 30).unwrap_or_else(|e| panic!("caps of {}: {e}", t.site));
+        let doc = json!({
+            "prowlarr": version,
+            "definition": t.def_name,
+            "indexer_id": t.prowlarr_id,
+            "status": reply.status,
+            "headers": kept_headers(&reply),
+            "body": scrub_key(&reply.body, &prowlarr.key),
+        });
+        std::fs::write(feed_dir.join(format!("caps-{}.json", t.def_name)), serde_json::to_string_pretty(&doc).expect("json") + "\n").expect("write caps");
+    }
     let mut last_hit: HashMap<u64, Instant> = HashMap::new();
     let mut request_diffs: Vec<String> = Vec::new();
     let mut field_diffs: BTreeMap<String, (usize, String)> = BTreeMap::new();
@@ -436,7 +570,16 @@ pub fn run() -> bool {
             if t.def_name == "dredgrprobejson" && !main && case != "rss" {
                 continue;
             }
-            if t.def_name == "dredgrbenchjson" && !matches!(case, "rss" | "keyword" | "tv-episode" | "cat-parent" | "cat-mixed") {
+            if t.def_name == "dredgrbenchjson" && !matches!(case, "rss" | "keyword" | "tv-episode" | "cat-parent" | "cat-mixed" | "music-keyword" | "book-keyword" | "music-q" | "book-q" | "movie-genre" | "movie-year" | "tv-partial-ids") {
+                continue;
+            }
+            if t.site == "cmpfail" {
+                continue;
+            }
+            if t.def_name == "dredgrprobefwd" && case != "rss" {
+                continue;
+            }
+            if t.def_name.starts_with("dredgrfeed") && !matches!(case, "rss" | "keyword" | "punctuation") {
                 continue;
             }
             if let Some(last) = last_hit.get(&t.prowlarr_id)
@@ -531,7 +674,8 @@ pub fn run() -> bool {
                     Err(e) => format!("error: {e}"),
                     Ok(o) => match o.releases.first() {
                         None => "no items".into(),
-                        Some(r) => release_item(r).get(field).cloned().unwrap_or_else(|| "absent".into()),
+                        Some(r) if field == "published" => r.published.0.to_string(),
+                        Some(_) => dredgr_items(&o.releases[..1], &t.site, t.prowlarr_id, t.compiled.definition.privacy, &zone)[0].get(field).cloned().unwrap_or_else(|| "absent".into()),
                     },
                 };
                 value_table.push(format!("{setting:<9} {value:>32?}  prowlarr {p_repr:<40} dredgr {d_repr}"));
@@ -552,7 +696,7 @@ pub fn run() -> bool {
                             o.releases.len()
                         ));
                     }
-                    let d_items: Vec<Item> = o.releases.iter().map(release_item).collect();
+                    let d_items = dredgr_items(&o.releases, &t.site, t.prowlarr_id, t.compiled.definition.privacy, &zone);
                     // Pair items by title prefix up to the first `|`, falling back to position.
                     for (i, p) in p_items.iter().enumerate() {
                         let key = |it: &Item| it.get("guid").cloned().unwrap_or_default();
@@ -588,8 +732,24 @@ pub fn run() -> bool {
             });
             let file = golden_dir.join(format!("{}-{case}.json", t.site));
             std::fs::write(&file, serde_json::to_string_pretty(&golden).expect("json") + "\n").expect("write golden");
+            if t.add_error.is_none() {
+                let doc = json!({
+                    "prowlarr": version,
+                    "definition": t.def_name,
+                    "site": t.site,
+                    "case": case,
+                    "indexer_id": t.prowlarr_id,
+                    "query": format!("/{}/api?{}&extended=1&apikey={{APIKEY}}", t.prowlarr_id, encode(&params)),
+                    "status": reply.status,
+                    "headers": kept_headers(&reply),
+                    "body": scrub_key(&reply.body, &prowlarr.key),
+                });
+                std::fs::write(feed_dir.join(format!("{}-{case}.json", t.site)), serde_json::to_string_pretty(&doc).expect("json") + "\n").expect("write feed");
+            }
         }
     }
+
+    contract_probes(&prowlarr, &targets, &feed_dir, &version);
 
     println!("compare: {cases} cases, {items_compared} items compared against Prowlarr {version}");
     println!("\nrequests: {} difference(s)", request_diffs.len());
@@ -686,13 +846,17 @@ mod replay {
             match (g["status"].as_u64(), &outcome) {
                 (Some(200), Err(e)) => failures.push(format!("{label}: Prowlarr succeeded, dredgr failed: {e}")),
                 (Some(200), Ok(o)) => {
-                    let items = g["items"].as_array().expect("items");
+                    // Prowlarr's feed as the apps received it, against the server's writer.
+                    let feed_path = dir.with_file_name("feed").join(&label);
+                    let feed: Value = serde_json::from_str(&std::fs::read_to_string(&feed_path).unwrap_or_else(|e| panic!("{}: {e}", feed_path.display()))).expect("feed json");
+                    let items = feed_items(feed["body"].as_str().expect("feed body"));
                     if items.len() != o.releases.len() {
                         failures.push(format!("{label}: Prowlarr {} items, dredgr {}", items.len(), o.releases.len()));
                     }
-                    for (p, r) in items.iter().zip(&o.releases) {
-                        let p: Item = serde_json::from_value(p.clone()).expect("item");
-                        for (k, what) in diff_items(&p, &release_item(r), &clock) {
+                    let site = feed["site"].as_str().expect("site");
+                    let ours = dredgr_items(&o.releases, site, feed["indexer_id"].as_u64().expect("indexer id"), compiled.definition.privacy, &CentralEurope);
+                    for (p, d) in items.iter().zip(&ours) {
+                        for (k, what) in diff_items(p, d, &clock) {
                             failures.push(format!("{label}: {k}: {what}"));
                         }
                     }
@@ -703,6 +867,32 @@ mod replay {
         }
         assert!(cases > 0, "no golden answers in {}", dir.display());
         assert!(failures.is_empty(), "{} difference(s) in {cases} recorded cases:\n{}", failures.len(), failures.join("\n"));
+    }
+
+    /// dredgr's caps documents equal Prowlarr's, character for character, apart from the
+    /// server title (declared in `verify/EXPLAINED.toml`).
+    #[test]
+    fn caps_equal_prowlarrs() {
+        let version = rig::pin("PROWLARR_VERSION");
+        let dir = rig::root().join(format!("verify/golden/prowlarr-{version}/feed"));
+        let mut n = 0;
+        for entry in std::fs::read_dir(&dir).expect("feed dir") {
+            let path = entry.expect("entry").path();
+            let name = path.file_name().unwrap().to_string_lossy().into_owned();
+            if !name.starts_with("caps-") {
+                continue;
+            }
+            let g: Value = serde_json::from_str(&std::fs::read_to_string(&path).expect("read")).expect("json");
+            let def_name = g["definition"].as_str().expect("definition");
+            let text = std::fs::read_to_string(rig::root().join(format!("rig/defs/{def_name}.yml"))).expect("definition");
+            let compiled = CompiledDefinition::compile(&text).expect("compiles");
+            let mut ours = String::new();
+            torznab::write_caps(&mut ours, &compiled.definition, &compiled.categories);
+            let ours = ours.replace(&format!("<server title=\"{}\" />", torznab::SERVER_TITLE), "<server title=\"Prowlarr\" />");
+            assert_eq!(ours, g["body"].as_str().expect("body"), "{name}");
+            n += 1;
+        }
+        assert!(n >= 4, "caps documents missing in {}", dir.display());
     }
 
     #[test]

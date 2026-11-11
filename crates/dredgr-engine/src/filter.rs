@@ -629,8 +629,8 @@ mod tests {
     struct Vars(Vec<(Var, String)>);
 
     impl Context for Vars {
-        fn var(&self, var: &Var) -> Value<'_> {
-            self.0.iter().find(|(v, _)| v == var).map_or(Value::Null, |(_, s)| Value::Str(s.as_str().into()))
+        fn var(&self, var: &Var) -> Result<Value<'_>, crate::template::RenderError> {
+            Ok(self.0.iter().find(|(v, _)| v == var).map_or(Value::Null, |(_, s)| Value::Str(s.as_str().into())))
         }
     }
 

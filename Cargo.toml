@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/dredgr-engine", "crates/dredgr-mock", "xtask"]
+members = ["crates/dredgr-engine", "crates/dredgr-mock", "crates/dredgr-server", "xtask"]
 
 [workspace.package]
 version = "0.0.0"

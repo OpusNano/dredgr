@@ -134,6 +134,41 @@ pub fn start_mock() -> Proc {
     proc
 }
 
+/// A system under test, as the bench harness drives it: Prowlarr or dredgr.
+pub struct Sut {
+    pub name: &'static str,
+    pub version: String,
+    pub proc: Proc,
+    pub key: String,
+    /// `http://host:port` of its feed routes.
+    pub base: String,
+    /// Time from process start to the first successful answer on `/ping`.
+    pub ready_after: Duration,
+}
+
+impl From<Prowlarr> for Sut {
+    fn from(p: Prowlarr) -> Sut {
+        Sut { name: "prowlarr", version: p.version, proc: p.proc, key: p.key, base: prowlarr_url(""), ready_after: p.ready_after }
+    }
+}
+
+pub const DREDGR_PORT: u16 = 9697;
+
+/// Start the release build of dredgr with the given configuration file and wait until it
+/// answers `/ping`.
+pub fn start_dredgr(config: &Path) -> Sut {
+    let bin = root().join("target/release/dredgr");
+    assert!(bin.exists(), "build dredgr first: cargo build --release -p dredgr-server");
+    let started = Instant::now();
+    let proc = spawn("dredgr", Command::new(bin).arg("--config").arg(config), &run_dir().join("dredgr.log"));
+    let base = format!("http://127.0.0.1:{DREDGR_PORT}");
+    wait_until("dredgr", Duration::from_secs(30), || http::get(&format!("{base}/ping"), 1).is_ok_and(|r| r.status == 200));
+    let ready_after = started.elapsed();
+    let text = std::fs::read_to_string(config).expect("dredgr config");
+    let key = serde_json::from_str::<serde_json::Value>(&text).expect("config json")["api_key"].as_str().expect("api_key").to_string();
+    Sut { name: "dredgr", version: format!("{} ({})", env!("CARGO_PKG_VERSION"), git_commit()), proc, key, base, ready_after }
+}
+
 pub struct Prowlarr {
     pub proc: Proc,
     pub key: String,

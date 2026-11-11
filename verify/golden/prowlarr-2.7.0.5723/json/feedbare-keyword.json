@@ -1,0 +1,210 @@
+{
+  "case": "keyword",
+  "definition": "dredgrfeedbare",
+  "items": [
+    {
+      "attr:genre": "",
+      "attr:peers": "11",
+      "attr:seeders": "11",
+      "category": "2000",
+      "description": "",
+      "enclosure": "length=1500000000 type=application/x-bittorrent",
+      "guid": "http://127.0.3.22:18100/site/feedbare/dl/1",
+      "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=public feedbare",
+      "pubDate": "Fri, 06 Nov 2026 22:20:00 +0100",
+      "size": "1500000000",
+      "title": "Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "48",
+      "attr:seeders": "48",
+      "category": "5000",
+      "description": "",
+      "enclosure": "length=1507919113 type=application/x-bittorrent",
+      "guid": "http://127.0.3.22:18100/site/feedbare/dl/2",
+      "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=public feedbare",
+      "pubDate": "Fri, 06 Nov 2026 21:50:00 +0100",
+      "size": "1507919113",
+      "title": "Mock.Release.0002.S01E02.1080p.WEB-DL.DDP5.1.H.264-MOCK"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "85",
+      "attr:seeders": "85",
+      "category": "5000",
+      "description": "",
+      "enclosure": "length=1515838226 type=application/x-bittorrent",
+      "guid": "http://127.0.3.22:18100/site/feedbare/dl/3",
+      "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=public feedbare",
+      "pubDate": "Fri, 06 Nov 2026 21:20:00 +0100",
+      "size": "1515838226",
+      "title": "Mock.Release.0003.S01E03.1080p.WEB-DL.DDP5.1.H.264-MOCK"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "122",
+      "attr:seeders": "122",
+      "category": "2000",
+      "description": "",
+      "enclosure": "length=1523757339 type=application/x-bittorrent",
+      "guid": "http://127.0.3.22:18100/site/feedbare/dl/4",
+      "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=public feedbare",
+      "pubDate": "Fri, 06 Nov 2026 20:50:00 +0100",
+      "size": "1523757339",
+      "title": "Mock.Release.0004.S01E04.1080p.WEB-DL.DDP5.1.H.264-MOCK"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "159",
+      "attr:seeders": "159",
+      "category": "5000",
+      "description": "",
+      "enclosure": "length=1531676452 type=application/x-bittorrent",
+      "guid": "http://127.0.3.22:18100/site/feedbare/dl/5",
+      "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=public feedbare",
+      "pubDate": "Fri, 06 Nov 2026 20:20:00 +0100",
+      "size": "1531676452",
+      "title": "Mock.Release.0005.S01E05.1080p.WEB-DL.DDP5.1.H.264-MOCK"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "196",
+      "attr:seeders": "196",
+      "category": "5000",
+      "description": "",
+      "enclosure": "length=1539595565 type=application/x-bittorrent",
+      "guid": "http://127.0.3.22:18100/site/feedbare/dl/6",
+      "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=public feedbare",
+      "pubDate": "Fri, 06 Nov 2026 19:50:00 +0100",
+      "size": "1539595565",
+      "title": "Mock.Release.0006.S01E06.1080p.WEB-DL.DDP5.1.H.264-MOCK"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "233",
+      "attr:seeders": "233",
+      "category": "2000",
+      "description": "",
+      "enclosure": "length=1547514678 type=application/x-bittorrent",
+      "guid": "http://127.0.3.22:18100/site/feedbare/dl/7",
+      "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=public feedbare",
+      "pubDate": "Fri, 06 Nov 2026 19:20:00 +0100",
+      "size": "1547514678",
+      "title": "Mock.Release.0007.S01E07.1080p.WEB-DL.DDP5.1.H.264-MOCK"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "270",
+      "attr:seeders": "270",
+      "category": "5000",
+      "description": "",
+      "enclosure": "length=1555433791 type=application/x-bittorrent",
+      "guid": "http://127.0.3.22:18100/site/feedbare/dl/8",
+      "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=public feedbare",
+      "pubDate": "Fri, 06 Nov 2026 18:50:00 +0100",
+      "size": "1555433791",
+      "title": "Mock.Release.0008.S01E08.1080p.WEB-DL.DDP5.1.H.264-MOCK"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "307",
+      "attr:seeders": "307",
+      "category": "5000",
+      "description": "",
+      "enclosure": "length=1563352904 type=application/x-bittorrent",
+      "guid": "http://127.0.3.22:18100/site/feedbare/dl/9",
+      "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=public feedbare",
+      "pubDate": "Fri, 06 Nov 2026 18:20:00 +0100",
+      "size": "1563352904",
+      "title": "Mock.Release.0009.S01E09.1080p.WEB-DL.DDP5.1.H.264-MOCK"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "344",
+      "attr:seeders": "344",
+      "category": "2000",
+      "description": "",
+      "enclosure": "length=1571272017 type=application/x-bittorrent",
+      "guid": "http://127.0.3.22:18100/site/feedbare/dl/10",
+      "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=public feedbare",
+      "pubDate": "Fri, 06 Nov 2026 17:50:00 +0100",
+      "size": "1571272017",
+      "title": "Mock.Release.0010.S01E10.1080p.WEB-DL.DDP5.1.H.264-MOCK"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "381",
+      "attr:seeders": "381",
+      "category": "5000",
+      "description": "",
+      "enclosure": "length=1579191130 type=application/x-bittorrent",
+      "guid": "http://127.0.3.22:18100/site/feedbare/dl/11",
+      "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=public feedbare",
+      "pubDate": "Fri, 06 Nov 2026 17:20:00 +0100",
+      "size": "1579191130",
+      "title": "Mock.Release.0011.S01E11.1080p.WEB-DL.DDP5.1.H.264-MOCK"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "418",
+      "attr:seeders": "418",
+      "category": "5000",
+      "description": "",
+      "enclosure": "length=1587110243 type=application/x-bittorrent",
+      "guid": "http://127.0.3.22:18100/site/feedbare/dl/12",
+      "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=public feedbare",
+      "pubDate": "Fri, 06 Nov 2026 16:50:00 +0100",
+      "size": "1587110243",
+      "title": "Mock.Release.0012.S01E12.1080p.WEB-DL.DDP5.1.H.264-MOCK"
+    }
+  ],
+  "now": 1794402474,
+  "params": [
+    [
+      "t",
+      "search"
+    ],
+    [
+      "q",
+      "hello world"
+    ]
+  ],
+  "prowlarr": "2.7.0.5723",
+  "responses": [
+    "{\"data\":[{\"id\":1,\"name\":\"Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1500000000,\"seeders\":11,\"leechers\":3,\"completed\":7,\"created_unix\":1794000000,\"category_id\":1,\"info_hash\":\"888e89e053a413d8f2d1194ca9123d67795bb12a\",\"freeleech\":0,\"uploader\":\"mockuser1\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":2,\"name\":\"Mock.Release.0002.S01E02.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1507919113,\"seeders\":48,\"leechers\":16,\"completed\":108,\"created_unix\":1793998200,\"category_id\":2,\"info_hash\":\"a32ca1c6ab63218c8613535641ec489149c8710b\",\"freeleech\":0,\"uploader\":\"mockuser2\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":3,\"name\":\"Mock.Release.0003.S01E03.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1515838226,\"seeders\":85,\"leechers\":29,\"completed\":209,\"created_unix\":1793996400,\"category_id\":2,\"info_hash\":\"dc061f1e5dcdc8795e8460ed6c6b23dac4a3650d\",\"freeleech\":0,\"uploader\":\"mockuser3\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":4,\"name\":\"Mock.Release.0004.S01E04.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1523757339,\"seeders\":122,\"leechers\":42,\"completed\":310,\"created_unix\":1793994600,\"category_id\":1,\"info_hash\":\"77d8b2d9d4ee5ebe950beff0f3c8099a02d38eb7\",\"freeleech\":0,\"uploader\":\"mockuser4\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":5,\"name\":\"Mock.Release.0005.S01E05.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1531676452,\"seeders\":159,\"leechers\":55,\"completed\":411,\"created_unix\":1793992800,\"category_id\":2,\"info_hash\":\"32924edf34face395b6fe918f6c6bb30f0c01aec\",\"freeleech\":1,\"uploader\":\"mockuser5\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":6,\"name\":\"Mock.Release.0006.S01E06.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1539595565,\"seeders\":196,\"leechers\":68,\"completed\":512,\"created_unix\":1793991000,\"category_id\":2,\"info_hash\":\"9946d1ed8f522f67cd7f05f1989aa48e092df736\",\"freeleech\":0,\"uploader\":\"mockuser6\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":7,\"name\":\"Mock.Release.0007.S01E07.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1547514678,\"seeders\":233,\"leechers\":81,\"completed\":613,\"created_unix\":1793989200,\"category_id\":1,\"info_hash\":\"cf06ee5fb0febbf0a8d20f8df982da0dafe943b7\",\"freeleech\":0,\"uploader\":\"mockuser7\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":8,\"name\":\"Mock.Release.0008.S01E08.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1555433791,\"seeders\":270,\"leechers\":94,\"completed\":714,\"created_unix\":1793987400,\"category_id\":2,\"info_hash\":\"9db608a5f72a6a692149a5c670f48d1301855066\",\"freeleech\":0,\"uploader\":\"mockuser8\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":9,\"name\":\"Mock.Release.0009.S01E09.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1563352904,\"seeders\":307,\"leechers\":107,\"completed\":815,\"created_unix\":1793985600,\"category_id\":2,\"info_hash\":\"089dc49d1d9107db3e39355f865be6e53f137e1a\",\"freeleech\":0,\"uploader\":\"mockuser9\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":10,\"name\":\"Mock.Release.0010.S01E10.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1571272017,\"seeders\":344,\"leechers\":0,\"completed\":916,\"created_unix\":1793983800,\"category_id\":1,\"info_hash\":\"544f2996657ea2e834593a16bbf4faa847bd9b3a\",\"freeleech\":1,\"uploader\":\"mockuser10\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":11,\"name\":\"Mock.Release.0011.S01E11.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1579191130,\"seeders\":381,\"leechers\":13,\"completed\":1017,\"created_unix\":1793982000,\"category_id\":2,\"info_hash\":\"9d5228cd55350cb86766ba1eaa2a46a736884b28\",\"freeleech\":0,\"uploader\":\"mockuser11\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":12,\"name\":\"Mock.Release.0012.S01E12.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1587110243,\"seeders\":418,\"leechers\":26,\"completed\":1118,\"created_unix\":1793980200,\"category_id\":2,\"info_hash\":\"d1a8ab569a734adc95a4a6c680a2df3da99d92b9\",\"freeleech\":0,\"uploader\":\"mockuser12\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"}],\"total\":12}"
+  ],
+  "settings": [],
+  "status": 200,
+  "upstream": [
+    {
+      "body": "",
+      "headers": [
+        [
+          "connection",
+          "close"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "uri": "/site/feedbare/api/torrents?q=hello+world"
+    }
+  ],
+  "url": "http://127.0.3.22:18100/site/feedbare/",
+  "zone": "the rig's local zone, Central European time"
+}

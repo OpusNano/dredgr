@@ -15,7 +15,11 @@
       "attr:uploadvolumefactor": "1.5",
       "category": "2000,100001",
       "comments": "http://127.0.3.10:18100/site/probemain/api/probe/details.php?id=1",
+      "description": "",
+      "enclosure": "length=1500000000 type=application/x-bittorrent",
       "guid": "http://127.0.3.10:18100/site/probemain/download/1.torrent",
+      "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+      "prowlarrindexer": "type=public probemain",
       "pubDate": "Thu, 07 Nov 2024 11:00:00 +0100",
       "size": "1500000000",
       "title": "Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK||D1|WEB-DL|star|zero|z!|FE|1"
@@ -33,7 +37,11 @@
       "attr:uploadvolumefactor": "1.5",
       "category": "2000,100001",
       "comments": "http://127.0.3.10:18100/site/probemain/api/probe/details.php?id=4",
+      "description": "",
+      "enclosure": "length=1500000000 type=application/x-bittorrent",
       "guid": "http://127.0.3.10:18100/site/probemain/download/4.torrent",
+      "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+      "prowlarrindexer": "type=public probemain",
       "pubDate": "Thu, 07 Nov 2024 11:00:00 +0100",
       "size": "1500000000",
       "title": "Mock.Release.0004.S01E04.1080p.WEB-DL.DDP5.1.H.264-MOCK||D4|WEB-DL|star|zero|z!|FE|4"
@@ -51,7 +59,11 @@
       "attr:uploadvolumefactor": "1.5",
       "category": "2000,100001",
       "comments": "http://127.0.3.10:18100/site/probemain/api/probe/details.php?id=7",
+      "description": "",
+      "enclosure": "length=1500000000 type=application/x-bittorrent",
       "guid": "http://127.0.3.10:18100/site/probemain/download/7.torrent",
+      "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+      "prowlarrindexer": "type=public probemain",
       "pubDate": "Thu, 07 Nov 2024 11:00:00 +0100",
       "size": "1500000000",
       "title": "Mock.Release.0007.S01E07.1080p.WEB-DL.DDP5.1.H.264-MOCK||D7|WEB-DL|star|zero|z!|FE|7"
@@ -69,13 +81,17 @@
       "attr:uploadvolumefactor": "1.5",
       "category": "2000,100001",
       "comments": "http://127.0.3.10:18100/site/probemain/api/probe/details.php?id=10",
+      "description": "",
+      "enclosure": "length=1500000000 type=application/x-bittorrent",
       "guid": "http://127.0.3.10:18100/site/probemain/download/10.torrent",
+      "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+      "prowlarrindexer": "type=public probemain",
       "pubDate": "Thu, 07 Nov 2024 11:00:00 +0100",
       "size": "1500000000",
       "title": "Mock.Release.0010.S01E10.1080p.WEB-DL.DDP5.1.H.264-MOCK||D10|WEB-DL|star|one|o!|FE|10"
     }
   ],
-  "now": 1794394806,
+  "now": 1794402497,
   "params": [
     [
       "t",

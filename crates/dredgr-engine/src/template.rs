@@ -85,8 +85,10 @@ impl Value<'_> {
 }
 
 /// Where variables come from. The engine implements this over its own state; tests use a map.
+/// A variable that cannot be read fails the render (Prowlarr fails the search when a field reads
+/// `.Result.<name>` of a field that has not been evaluated yet).
 pub trait Context {
-    fn var(&self, var: &Var) -> Value<'_>;
+    fn var(&self, var: &Var) -> Result<Value<'_>, RenderError>;
 }
 
 /// A compile error with the byte offset in the template text where it was found.
@@ -120,6 +122,10 @@ impl std::error::Error for RenderError {}
 #[derive(Clone, Debug)]
 pub struct Template {
     nodes: Vec<Node>,
+    /// The `.Result` variables anywhere in the template, in every branch. They are read before
+    /// rendering, because Prowlarr reads them all up front: one that cannot be read fails the
+    /// render even inside an `if` that is not taken (observed 2026-11-11, `dredgrprobefwd`).
+    eager: Vec<Var>,
 }
 
 #[derive(Clone, Debug)]
@@ -161,12 +167,14 @@ impl Template {
         if let Some((offset, kw)) = end {
             return Err(TemplateError { offset, message: format!("`{kw}` without a matching `if` or `range`") });
         }
-        Ok(Template { nodes })
+        let mut eager = Vec::new();
+        collect_results(&nodes, &mut eager);
+        Ok(Template { nodes, eager })
     }
 
     /// A template that renders `text` unchanged, whatever it contains.
     pub fn verbatim(text: &str) -> Template {
-        Template { nodes: if text.is_empty() { Vec::new() } else { vec![Node::Text(text.to_string())] } }
+        Template { nodes: if text.is_empty() { Vec::new() } else { vec![Node::Text(text.to_string())] }, eager: Vec::new() }
     }
 
     /// True when the template contains no actions, so its output is fixed.
@@ -185,13 +193,50 @@ impl Template {
 
     pub fn render(&self, ctx: &dyn Context) -> Result<String, RenderError> {
         let mut out = String::new();
-        render_nodes(&self.nodes, ctx, None, &mut out)?;
+        self.render_into(ctx, &mut out)?;
         Ok(out)
     }
 
     /// Render into an existing buffer.
     pub fn render_into(&self, ctx: &dyn Context, out: &mut String) -> Result<(), RenderError> {
+        for v in &self.eager {
+            ctx.var(v)?;
+        }
         render_nodes(&self.nodes, ctx, None, out)
+    }
+}
+
+fn collect_results(nodes: &[Node], out: &mut Vec<Var>) {
+    fn expr(e: &Expr, out: &mut Vec<Var>) {
+        match e {
+            Expr::Var(v @ Var::Result(_)) => {
+                if !out.contains(v) {
+                    out.push(v.clone());
+                }
+            }
+            Expr::Var(_) | Expr::Dot | Expr::Local(_) | Expr::Str(_) => {}
+            Expr::And(args) | Expr::Or(args) => args.iter().for_each(|a| expr(a, out)),
+            Expr::Eq(a, b) | Expr::Ne(a, b) => {
+                expr(a, out);
+                expr(b, out);
+            }
+            Expr::Join(a, _) | Expr::ReReplace(a, _) => expr(a, out),
+        }
+    }
+    for n in nodes {
+        match n {
+            Node::Text(_) => {}
+            Node::Print(e) => expr(e, out),
+            Node::If { cond, then, otherwise } => {
+                expr(cond, out);
+                collect_results(then, out);
+                collect_results(otherwise, out);
+            }
+            Node::Range { list, body } => {
+                expr(&Expr::Var(list.clone()), out);
+                collect_results(body, out);
+            }
+        }
     }
 }
 
@@ -216,7 +261,7 @@ fn render_nodes(nodes: &[Node], ctx: &dyn Context, frame: Option<Frame<'_>>, out
                 let branch = if eval(cond, ctx, frame)?.is_true() { then } else { otherwise };
                 render_nodes(branch, ctx, frame, out)?;
             }
-            Node::Range { list, body, .. } => match ctx.var(list) {
+            Node::Range { list, body, .. } => match ctx.var(list)? {
                 Value::List(items) => {
                     for (index, element) in items.iter().enumerate() {
                         render_nodes(body, ctx, Some(Frame { index, element }), out)?;
@@ -233,7 +278,7 @@ fn render_nodes(nodes: &[Node], ctx: &dyn Context, frame: Option<Frame<'_>>, out
 
 fn eval<'a>(e: &'a Expr, ctx: &'a dyn Context, frame: Option<Frame<'a>>) -> Result<Value<'a>, RenderError> {
     Ok(match e {
-        Expr::Var(v) => ctx.var(v),
+        Expr::Var(v) => ctx.var(v)?,
         Expr::Dot | Expr::Local(Local::Element) => Value::Str(Cow::Borrowed(frame.expect("`.` and locals only compile inside range").element)),
         Expr::Local(Local::Index) => Value::Str(Cow::Owned(frame.expect("locals only compile inside range").index.to_string())),
         Expr::Str(s) => Value::Str(Cow::Borrowed(s)),
@@ -675,11 +720,11 @@ mod tests {
     }
 
     impl Context for Map {
-        fn var(&self, var: &Var) -> Value<'_> {
+        fn var(&self, var: &Var) -> Result<Value<'_>, RenderError> {
             if *var == Var::True {
-                return Value::Str(Cow::Borrowed("True"));
+                return Ok(Value::Str(Cow::Borrowed("True")));
             }
-            self.vars.iter().find(|(v, _)| v == var).map(|(_, v)| v.clone()).unwrap_or(Value::Null)
+            Ok(self.vars.iter().find(|(v, _)| v == var).map(|(_, v)| v.clone()).unwrap_or(Value::Null))
         }
     }
 

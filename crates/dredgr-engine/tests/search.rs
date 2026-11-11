@@ -75,8 +75,8 @@ fn bench_rows_become_releases() {
     assert_eq!((r[0].size, r[0].seeders, r[0].leechers, r[0].grabs), (Some(1_500_000_000), Some(11), Some(3), Some(7)));
     assert_eq!(r[0].peers(), Some(14));
     assert_eq!(r[0].published, Timestamp(1_730_999_000));
-    assert_eq!((r[0].download_volume_factor, r[1].download_volume_factor), (1.0, 0.0), "case maps freeleech 0/1 to 1/0");
-    assert_eq!(r[0].upload_volume_factor, 1.0);
+    assert_eq!((r[0].download_volume_factor, r[1].download_volume_factor), (Some(1.0), Some(0.0)), "case maps freeleech 0/1 to 1/0");
+    assert_eq!(r[0].upload_volume_factor, Some(1.0));
 }
 
 #[test]

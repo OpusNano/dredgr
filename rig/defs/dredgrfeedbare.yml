@@ -1,0 +1,52 @@
+---
+# Feed probe for the dredgr rig: rows with a title, a download link, a category, a date, a size
+# and seeders only (the schema requires the last two), to show what Prowlarr writes for the
+# fields a definition leaves out. Served by dredgr-mock; never points at a real site.
+id: dredgrfeedbare
+name: dredgr feed bare
+description: "Feed probe for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/feedbare/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies}
+    - {id: 2, cat: TV}
+
+  modes:
+    search: [q]
+    tv-search: [q, season, ep]
+
+settings: []
+
+search:
+  paths:
+    - path: api/torrents
+      response:
+        type: json
+
+  inputs:
+    q: "{{ .Keywords }}"
+
+  rows:
+    selector: data
+
+  fields:
+    _id:
+      selector: id
+    category:
+      selector: category_id
+    title:
+      selector: name
+    download:
+      text: "{{ .Config.sitelink }}dl/{{ .Result._id }}"
+    date:
+      selector: created_unix
+    size:
+      selector: size
+    seeders:
+      selector: seeders
+# JSON mock

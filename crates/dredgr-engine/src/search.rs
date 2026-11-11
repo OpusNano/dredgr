@@ -33,7 +33,7 @@ use crate::filter::{self, Env};
 use crate::json::{self, Json, Scope};
 use crate::login::{LoginEnv, LoginError, LoginFlow, Session};
 use crate::release::{self, Release};
-use crate::template::{Context, Value, Var};
+use crate::template::{Context, RenderError, Value, Var};
 
 /// The Torznab search functions.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -445,7 +445,24 @@ struct Ctx<'a> {
 }
 
 impl Context for Ctx<'_> {
-    fn var(&self, var: &Var) -> Value<'_> {
+    fn var(&self, var: &Var) -> Result<Value<'_>, RenderError> {
+        // A field that has not been evaluated yet (a later one, or none of that name) fails the
+        // search (observed 2026-11-11: "The given key '.Result._hash' was not present" for a
+        // field that reads one written after it). An optional field that found nothing is
+        // present, as null. **Probe**: the same reference inside an `if` branch not taken.
+        if let Var::Result(name) = var {
+            return match self.result.iter().rev().find(|(n, _)| n == name) {
+                Some((_, Some(v))) => Ok(Value::Str(Cow::Borrowed(v))),
+                Some((_, None)) => Ok(Value::Null),
+                None => Err(RenderError(format!("the given key '.Result.{name}' was not present"))),
+            };
+        }
+        Ok(self.plain(var))
+    }
+}
+
+impl Ctx<'_> {
+    fn plain(&self, var: &Var) -> Value<'_> {
         fn s(v: &Option<String>) -> Value<'_> {
             match v {
                 Some(s) => Value::Str(Cow::Borrowed(s.as_str())),
@@ -455,10 +472,7 @@ impl Context for Ctx<'_> {
         let q = &self.vars.query;
         match var {
             Var::Config(name) => self.config.get(name),
-            Var::Result(name) => match self.result.iter().rev().find(|(n, _)| n == name) {
-                Some((_, Some(v))) => Value::Str(Cow::Borrowed(v)),
-                _ => Value::Null,
-            },
+            Var::Result(_) => unreachable!("read by `var`"),
             Var::Keywords => Value::Str(Cow::Borrowed(&self.vars.keywords)),
             Var::Categories => Value::List(Cow::Borrowed(&self.vars.tracker_categories)),
             Var::True => Value::Str(Cow::Borrowed("True")),
@@ -912,26 +926,34 @@ impl<'a> SearchRun<'a> {
             || release.categories.iter().any(|&c| requested.contains(&c) || (c < crate::categories::CUSTOM_BASE && requested.contains(&crate::categories::parent(c))))
     }
 
-    /// Searches Prowlarr answers with no results without asking the site (observed): the client
-    /// asked for categories none of which the definition maps, or searched by ids none of which
-    /// the definition's search mode takes. **Probe**: ids of which only some are supported (the
-    /// search is assumed to go ahead), and a search mode the definition does not offer (assumed
-    /// to answer nothing).
+    /// Searches Prowlarr answers with no results without asking the site (observed 2026-11-11):
+    /// the client asked for categories none of which the definition maps, or sent a parameter
+    /// the search mode does not take. Every non-empty parameter counts (ids, `season`, `ep`,
+    /// `year`, `genre`, music and book fields): `t=movie&q=x&year=1999` is answered empty by a
+    /// definition whose movie mode lacks `year`, and `imdbid` plus `tvmazeid` is answered empty
+    /// when only `imdbid` is supported. A mode the definition does not declare takes only `q`
+    /// (as its caps say), so `t=music&q=x` is searched and `t=music&artist=a` is not.
     fn answered_without_asking(&self) -> bool {
         let q = &self.vars.query;
         if !q.categories.is_empty() && self.vars.tracker_categories.is_empty() {
             return true;
         }
         let modes = &self.compiled.definition.caps.modes;
-        let params = match q.kind {
+        let declared = match q.kind {
             SearchType::Search => modes.search.as_ref(),
             SearchType::Tv => modes.tv_search.as_ref(),
             SearchType::Movie => modes.movie_search.as_ref(),
             SearchType::Music => modes.music_search.as_ref(),
             SearchType::Book => modes.book_search.as_ref(),
         };
-        let Some(params) = params else { return true };
-        let ids = [
+        let supported = |name: &str| match declared {
+            Some(params) => params.iter().any(|p| p == name),
+            None => name == "q",
+        };
+        let sent = [
+            ("q", &q.q),
+            ("season", &q.season),
+            ("ep", &q.ep),
             ("imdbid", &q.imdbid),
             ("tvdbid", &q.tvdbid),
             ("tmdbid", &q.tmdbid),
@@ -939,9 +961,17 @@ impl<'a> SearchRun<'a> {
             ("tvmazeid", &q.tvmazeid),
             ("traktid", &q.traktid),
             ("doubanid", &q.doubanid),
+            ("year", &q.year),
+            ("genre", &q.genre),
+            ("album", &q.album),
+            ("artist", &q.artist),
+            ("label", &q.label),
+            ("track", &q.track),
+            ("author", &q.author),
+            ("title", &q.title),
+            ("publisher", &q.publisher),
         ];
-        let asked: Vec<&str> = ids.iter().filter(|(_, v)| v.as_deref().is_some_and(|v| !v.trim().is_empty())).map(|(n, _)| *n).collect();
-        !asked.is_empty() && !asked.iter().any(|id| params.iter().any(|p| p == id))
+        sent.iter().any(|(name, v)| v.as_deref().is_some_and(|v| !v.trim().is_empty()) && !supported(name))
     }
 
     /// The compiled form of a selector: compiled by the loader, or rendered and compiled now.
@@ -1061,12 +1091,16 @@ impl<'a> SearchRun<'a> {
         // found nothing) counts as absent.
         let present = |name: &str| -> Option<&str> { result.iter().rev().find(|(n, _)| n == name).and_then(|(_, v)| v.as_deref()).map(str::trim) };
         let get = |name: &str| present(name).filter(|v| !v.is_empty());
-        let url = |name: &str| get(name).map(|v| release::resolve_url(page_url, v));
+        // Links pass through .NET `Uri` as in requests (observed: a download link holding
+        // `Full 1 é` came out as `Full%201%20%C3%A9`). **Probe**: magnet links are kept as written.
+        let url = |name: &str| get(name).map(|v| uri_normalize(&release::resolve_url(page_url, v)));
         let title = get("title").ok_or("no title")?.to_string();
         let mut r = Release { title, ..Release::default() };
         r.download = url("download");
         r.magnet = get("magnet").map(str::to_string);
-        r.infohash = get("infohash").map(str::to_string);
+        // Without an `infohash` field, the hash of a magnet link is the release's (observed:
+        // magnet-only rows got the `xt=urn:btih:` value). **Probe**: base32 hashes, upper case.
+        r.infohash = get("infohash").map(str::to_string).or_else(|| r.magnet.as_deref().and_then(release::magnet_infohash));
         r.details = url("details").or_else(|| url("comments"));
         // **Probe**: a row without any link; assumed to fail like a field error.
         if r.download.is_none() && r.magnet.is_none() && r.infohash.is_none() {
@@ -1101,9 +1135,9 @@ impl<'a> SearchRun<'a> {
             Some(d) => release::parse_date(d, &self.clock).map_err(|e| format!("field date: {e}"))?,
             None => self.clock.now,
         };
-        // **Probe**: missing factors are 1.
-        r.download_volume_factor = present("downloadvolumefactor").map_or(1.0, release::parse_factor);
-        r.upload_volume_factor = present("uploadvolumefactor").map_or(1.0, release::parse_factor);
+        // Missing factors stay missing (observed: no attribute in Prowlarr's feed).
+        r.download_volume_factor = present("downloadvolumefactor").map(release::parse_factor);
+        r.upload_volume_factor = present("uploadvolumefactor").map(release::parse_factor);
         r.minimum_ratio = get("minimumratio").map(release::parse_factor);
         r.minimum_seed_time = get("minimumseedtime").map(release::parse_count);
         r.imdb = get("imdbid").or_else(|| get("imdb")).and_then(|v| release::parse_id(v, true));

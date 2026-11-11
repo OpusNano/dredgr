@@ -1,0 +1,31 @@
+{
+  "case": "tv-partial-ids",
+  "definition": "dredgrbenchjson",
+  "items": [],
+  "now": 1794402516,
+  "params": [
+    [
+      "t",
+      "tvsearch"
+    ],
+    [
+      "q",
+      "x"
+    ],
+    [
+      "imdbid",
+      "tt0944947"
+    ],
+    [
+      "tvmazeid",
+      "82"
+    ]
+  ],
+  "prowlarr": "2.7.0.5723",
+  "responses": [],
+  "settings": [],
+  "status": 200,
+  "upstream": [],
+  "url": "http://127.0.3.1:18100/site/cmpbench/",
+  "zone": "the rig's local zone, Central European time"
+}

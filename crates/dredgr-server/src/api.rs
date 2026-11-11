@@ -1,0 +1,274 @@
+//! The HTTP routes the *arr apps use, at Prowlarr's paths: `/{id}/api` and
+//! `/api/v1/indexer/{id}/newznab` for caps and searches, `/{id}/download` for grabs, and `/ping`.
+//!
+//! Answers follow Prowlarr 2.7.0's, captured in `verify/golden/prowlarr-<version>/feed/`
+//! (`contract-*.json`): 401 with an empty body for a wrong or missing API key, 404 for an unknown
+//! indexer, 400 with Newznab error 200 or 202 for a missing or unknown function, 429 with
+//! `Retry-After` and a "disabled till" error document while an indexer is in back-off (caps
+//! included), an empty feed without asking the site for `offset` past the first page.
+
+use std::collections::HashMap;
+use std::sync::Arc;
+use std::time::Duration;
+
+use bytes::Bytes;
+use dredgr_engine::search::{Method, Query, Request as EngineRequest, SearchType};
+use http_body_util::Full;
+use hyper::body::Incoming;
+use hyper::header::{CONTENT_TYPE, HeaderValue, LOCATION, RETRY_AFTER};
+use hyper::{Request, Response, StatusCode};
+use tokio::time::Instant;
+
+use crate::indexer::{Indexer, unix_now};
+use crate::links::LinkKey;
+use crate::torznab::{self, CONTENT_TYPE as RSS};
+use crate::transport::HostQueue;
+use crate::tz::LocalZone;
+
+pub struct State {
+    pub api_key: String,
+    pub url_base: String,
+    pub deadline: Duration,
+    pub indexers: HashMap<u32, Arc<Indexer>>,
+    pub hosts: HostQueue,
+    pub zone: LocalZone,
+    pub links: LinkKey,
+}
+
+type Answer = Response<Full<Bytes>>;
+
+fn answer(status: StatusCode, content_type: Option<&'static str>, body: impl Into<Bytes>) -> Answer {
+    let mut r = Response::new(Full::new(body.into()));
+    *r.status_mut() = status;
+    if let Some(ct) = content_type {
+        r.headers_mut().insert(CONTENT_TYPE, HeaderValue::from_static(ct));
+    }
+    r
+}
+
+fn error_doc(status: StatusCode, code: u32, description: &str) -> Answer {
+    let mut body = String::new();
+    torznab::write_error(&mut body, code, description);
+    answer(status, Some(RSS), body)
+}
+
+/// Prowlarr's answer for an indexer in back-off.
+fn disabled(state: &State, left: u64, until: i64) -> Answer {
+    let text = format!("Indexer is disabled till {} due to recent failures.", torznab::short_local(dredgr_engine::date::Timestamp(until), &state.zone));
+    let mut r = error_doc(StatusCode::TOO_MANY_REQUESTS, 429, &text);
+    r.headers_mut().insert(RETRY_AFTER, HeaderValue::from(left.max(1)));
+    r
+}
+
+/// Decode `application/x-www-form-urlencoded` text (`+` is a space).
+pub fn form_decode(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        match b[i] {
+            b'+' => out.push(b' '),
+            b'%' if i + 2 < b.len() => {
+                let hex = |x: u8| (x as char).to_digit(16);
+                match (hex(b[i + 1]), hex(b[i + 2])) {
+                    (Some(h), Some(l)) => {
+                        out.push((h * 16 + l) as u8);
+                        i += 2;
+                    }
+                    _ => out.push(b'%'),
+                }
+            }
+            c => out.push(c),
+        }
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// Query parameters with lower-cased names (Newznab names are case-insensitive); the first
+/// value of a repeated name wins.
+pub fn params(query: Option<&str>) -> HashMap<String, String> {
+    let mut out = HashMap::new();
+    for pair in query.unwrap_or("").split('&').filter(|p| !p.is_empty()) {
+        let (k, v) = pair.split_once('=').unwrap_or((pair, ""));
+        out.entry(form_decode(k).to_ascii_lowercase()).or_insert_with(|| form_decode(v));
+    }
+    out
+}
+
+fn query_from(p: &HashMap<String, String>, kind: SearchType) -> Query {
+    let get = |k: &str| p.get(k).cloned();
+    Query {
+        kind,
+        q: get("q"),
+        categories: p.get("cat").map(|c| c.split(',').filter_map(|x| x.trim().parse().ok()).collect()).unwrap_or_default(),
+        season: get("season"),
+        ep: get("ep"),
+        imdbid: get("imdbid"),
+        tvdbid: get("tvdbid"),
+        tmdbid: get("tmdbid"),
+        rid: get("rid"),
+        tvmazeid: get("tvmazeid"),
+        traktid: get("traktid"),
+        doubanid: get("doubanid"),
+        year: get("year"),
+        genre: get("genre"),
+        album: get("album"),
+        artist: get("artist"),
+        label: get("label"),
+        track: get("track"),
+        author: get("author"),
+        title: get("title"),
+        publisher: get("publisher"),
+        limit: p.get("limit").and_then(|v| v.parse().ok()),
+        offset: p.get("offset").and_then(|v| v.parse().ok()),
+    }
+}
+
+/// The identity of a search for sharing (D-022): everything that changes what is asked upstream,
+/// not paging.
+fn flight_key(q: &Query) -> String {
+    let mut q = q.clone();
+    q.limit = None;
+    q.offset = None;
+    format!("{q:?}")
+}
+
+fn authorized(state: &State, p: &HashMap<String, String>, req: &Request<Incoming>) -> bool {
+    let header = req.headers().get("x-api-key").and_then(|v| v.to_str().ok());
+    let given = p.get("apikey").map(String::as_str).or(header).unwrap_or("");
+    constant_time_eq(given.as_bytes(), state.api_key.as_bytes())
+}
+
+fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+    a.len() == b.len() && a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
+}
+
+pub async fn handle(state: Arc<State>, req: Request<Incoming>) -> Answer {
+    let path = req.uri().path().to_string();
+    let Some(path) = path.strip_prefix(state.url_base.as_str()) else {
+        return answer(StatusCode::NOT_FOUND, None, "");
+    };
+    if path == "/ping" {
+        return answer(StatusCode::OK, Some("application/json"), "{\"status\":\"OK\"}");
+    }
+    let segments: Vec<&str> = path.trim_matches('/').split('/').collect();
+    let (id, route) = match segments.as_slice() {
+        [id, "api"] => (*id, "api"),
+        ["api", "v1", "indexer", id, "newznab"] => (*id, "api"),
+        [id, "download"] => (*id, "download"),
+        _ => return answer(StatusCode::NOT_FOUND, None, ""),
+    };
+    let p = params(req.uri().query());
+    let Ok(id) = id.parse::<u32>() else { return answer(StatusCode::NOT_FOUND, None, "") };
+    if route == "download" {
+        return download(&state, id, &p).await;
+    }
+    if !authorized(&state, &p, &req) {
+        return answer(StatusCode::UNAUTHORIZED, None, "");
+    }
+    let Some(ix) = state.indexers.get(&id).cloned() else {
+        return answer(StatusCode::NOT_FOUND, Some("application/json"), format!("{{\"message\":\"Indexer with ID {id} does not exist\"}}"));
+    };
+    let kind = match p.get("t").map(String::as_str) {
+        None | Some("") => return error_doc(StatusCode::BAD_REQUEST, 200, "Missing parameter (t)"),
+        Some("caps") => None,
+        Some("search") => Some(SearchType::Search),
+        Some("tvsearch") => Some(SearchType::Tv),
+        Some("movie") => Some(SearchType::Movie),
+        Some("music") => Some(SearchType::Music),
+        Some("book") => Some(SearchType::Book),
+        Some(other) => return error_doc(StatusCode::BAD_REQUEST, 202, &format!("No such function ({other})")),
+    };
+    if let Some((left, until)) = ix.disabled(unix_now()) {
+        return disabled(&state, left, until);
+    }
+    let ready = match ix.ready().await {
+        Ok(r) => r,
+        Err(e) => return error_doc(StatusCode::OK, 900, &format!("dredgr cannot load this indexer's definition: {e}")),
+    };
+    let Some(kind) = kind else {
+        return answer(StatusCode::OK, Some(RSS), ready.caps.clone());
+    };
+    let query = query_from(&p, kind);
+    let host = req.headers().get(hyper::header::HOST).and_then(|v| v.to_str().ok()).unwrap_or("localhost").to_string();
+    let link_base = format!("http://{host}{}/{id}/download", state.url_base);
+    let indexer = torznab::FeedIndexer { id, name: &ix.name, privacy: ready.def.definition.privacy };
+    let mut body = String::new();
+    // Prowlarr answers a page past the first one empty, without asking the site (measured).
+    if query.offset.is_some_and(|o| o > 0) {
+        torznab::write_feed(&mut body, &indexer, &[], &mut |_| String::new(), &state.zone);
+        return answer(StatusCode::OK, Some(RSS), body);
+    }
+    let deadline = Instant::now() + state.deadline;
+    let key = flight_key(&query);
+    let result = ix.search(&state, query, key, deadline).await;
+    match &*result {
+        Ok(releases) => {
+            let mut link = |r: &dredgr_engine::release::Release| match r.download.as_deref().or(r.magnet.as_deref()) {
+                Some(site_link) => {
+                    let mut l = format!("{link_base}?link={}&file=", state.links.seal(id, site_link));
+                    l.push_str(&dredgr_engine::filter::url_encode(&r.title));
+                    l
+                }
+                None => String::new(),
+            };
+            torznab::write_feed(&mut body, &indexer, releases, &mut link, &state.zone);
+            answer(StatusCode::OK, Some(RSS), body)
+        }
+        Err(f) if f.unsupported => error_doc(StatusCode::OK, 900, &f.message),
+        Err(f) => {
+            eprintln!("dredgr: indexer {} ({}): search failed: {}", ix.id, ix.name, f.message);
+            match ix.disabled(unix_now()) {
+                Some((left, until)) => disabled(&state, left, until),
+                None => error_doc(StatusCode::OK, 900, &f.message),
+            }
+        }
+    }
+}
+
+/// A grab: the site's torrent file through dredgr, or a redirect to the magnet link. The token
+/// is the authorisation (`crate::links`). Definitions with a `download` block are not run yet.
+async fn download(state: &Arc<State>, id: u32, p: &HashMap<String, String>) -> Answer {
+    let Some(ix) = state.indexers.get(&id).cloned() else { return answer(StatusCode::NOT_FOUND, None, "") };
+    let Some(link) = p.get("link").and_then(|t| state.links.open(id, t)) else {
+        return answer(StatusCode::NOT_FOUND, None, "");
+    };
+    if link.starts_with("magnet:") {
+        let mut r = answer(StatusCode::MOVED_PERMANENTLY, None, "");
+        if let Ok(v) = HeaderValue::from_str(&link) {
+            r.headers_mut().insert(LOCATION, v);
+        }
+        return r;
+    }
+    let ready = match ix.ready().await {
+        Ok(r) => r,
+        Err(e) => return error_doc(StatusCode::INTERNAL_SERVER_ERROR, 900, &e),
+    };
+    if ready.def.definition.download.is_some() {
+        return error_doc(StatusCode::NOT_IMPLEMENTED, 900, "dredgr cannot run this definition's download block yet");
+    }
+    let req = EngineRequest { method: Method::Get, url: link, headers: ix.cookie_headers(), body: None };
+    match ix.fetch(state, &req, Instant::now() + state.deadline, ready.gap).await {
+        Ok(resp) if resp.status == 200 => answer(StatusCode::OK, Some("application/x-bittorrent"), resp.body),
+        Ok(resp) => error_doc(StatusCode::BAD_GATEWAY, 900, &format!("the site answered HTTP {}", resp.status)),
+        Err(e) => error_doc(StatusCode::BAD_GATEWAY, 900, &e.to_string()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn form_decoding() {
+        assert_eq!(form_decode("a+b%26c%3d"), "a b&c=");
+        assert_eq!(form_decode("%C3%A9%"), "é%");
+        assert_eq!(form_decode("01/15"), "01/15");
+        let p = params(Some("T=tvsearch&q=The+Show&ep=01%2F15&q=second&flag"));
+        assert_eq!(p["t"], "tvsearch");
+        assert_eq!(p["q"], "The Show");
+        assert_eq!(p["ep"], "01/15");
+        assert_eq!(p["flag"], "");
+    }
+}

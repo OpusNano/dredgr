@@ -1,0 +1,13 @@
+//! dredgr-server: the indexer manager service around `dredgr-engine`.
+//!
+//! What exists so far is the part the *arr apps talk to: the Torznab feed and caps routes,
+//! answered by running definitions through the engine against the sites, with Prowlarr's
+//! request spacing, retries, back-off and failure signals ([`torznab`], [`links`], [`tz`]).
+
+pub mod api;
+pub mod config;
+pub mod indexer;
+pub mod links;
+pub mod torznab;
+pub mod transport;
+pub mod tz;

@@ -3,9 +3,9 @@
 //!
 //! The *arr apps store category ids, so these must come out exactly as Prowlarr's do. What is
 //! known so far (`docs/research/prowlarr-observed.md`): a tracker category with a description is
-//! also offered as a custom category whose id is 100000 plus the tracker's numeric id. The rest is
-//! this module's reading of the format reference and is marked **Probe**
-//! (`docs/VERIFICATION.md` 2.3).
+//! also offered as a custom category, whose id is 100000 plus the tracker's id when that is a
+//! number, and 100000 plus a 16-bit hash of the id otherwise ([`custom_id`]). The rest is this
+//! module's reading of the format reference and is marked **Probe** (`docs/VERIFICATION.md` 2.3).
 
 use crate::definition::Caps;
 
@@ -87,6 +87,21 @@ pub const STANDARD: &[(u32, &str)] = &[
 /// Custom category ids start here: tracker category `n` is offered as `100000 + n`.
 pub const CUSTOM_BASE: u32 = 100_000;
 
+/// The custom category offered for a tracker category id: `100000 + n` for a number `n`
+/// (`007` is 7), otherwise `100000` plus the first two bytes of the SHA-1 of the id's UTF-8
+/// text, read little-endian. Inferred from eleven ids in Prowlarr 2.7.0's caps (2026-11-11,
+/// `dredgrfeedfull`: `x` 162993, `Other` 127246, `other` 138096, `1a` 111419, ...), all matched
+/// by this rule; no Prowlarr source was read. **Probe**: negative and very large numbers.
+pub fn custom_id(tracker: &str) -> u32 {
+    match tracker.parse::<u32>() {
+        Ok(n) => CUSTOM_BASE.saturating_add(n),
+        Err(_) => {
+            let h = crate::sha1::sha1(tracker.as_bytes());
+            CUSTOM_BASE + u32::from(u16::from_le_bytes([h[0], h[1]]))
+        }
+    }
+}
+
 /// The standard id for a category name as definitions write it (`Movies/HD`).
 pub fn standard_id(name: &str) -> Option<u32> {
     STANDARD.iter().find(|(_, n)| *n == name).map(|(id, _)| *id)
@@ -128,10 +143,9 @@ impl CategoryMap {
         }
         for m in &caps.category_mappings {
             let Some(standard) = standard_id(&m.cat) else { continue };
-            // **Probe**: which mappings get a custom category. Observed: one with a numeric id
-            // and a description does, as 100000 + id. Assumed: one without a description, or
-            // with an id that is not a number, does not.
-            let custom = m.desc.as_ref().and_then(|_| m.id.parse::<u32>().ok()).and_then(|n| n.checked_add(CUSTOM_BASE));
+            // Observed: a mapping with a description gets a custom category, one without does
+            // not (`Movies/HD` without `desc` in `dredgrprobejson`).
+            let custom = m.desc.as_ref().map(|_| custom_id(&m.id));
             mappings.push(Mapping { tracker: m.id.clone(), standard, custom, desc: m.desc.clone(), default: m.default });
         }
         CategoryMap { mappings }
@@ -218,6 +232,27 @@ mod tests {
     }
 
     #[test]
+    fn custom_ids_as_prowlarr_gives_them() {
+        for (id, custom) in [
+            ("x", 162_993),
+            ("a", 163_366),
+            ("b", 155_273),
+            ("A", 152_589),
+            ("ab", 109_178),
+            ("abc", 139_337),
+            ("1a", 111_419),
+            ("Other", 127_246),
+            ("other", 138_096),
+            ("movies", 112_696),
+            ("Anime", 146_065),
+            ("007", 100_007),
+            ("1", 100_001),
+        ] {
+            assert_eq!(custom_id(id), custom, "{id}");
+        }
+    }
+
+    #[test]
     fn standard_table() {
         assert_eq!(standard_id("Movies/HD"), Some(2040));
         assert_eq!(standard_id("movies/hd"), None);
@@ -239,7 +274,7 @@ mod tests {
         let map = CategoryMap::new(&caps());
         assert_eq!(map.release_categories("1"), [2000, 100_001]);
         assert_eq!(map.release_categories("3"), [5030]);
-        assert_eq!(map.release_categories("x"), [3000]);
+        assert_eq!(map.release_categories("x"), [3000, 162_993], "a non-numeric id gets a hashed custom id");
         assert!(map.release_categories("9").is_empty());
         assert_eq!(map.tracker_for_desc("TV HD"), Some("2"));
     }

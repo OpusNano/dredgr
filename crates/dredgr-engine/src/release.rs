@@ -25,8 +25,10 @@ pub struct Release {
     pub seeders: Option<u64>,
     pub leechers: Option<u64>,
     pub published: Timestamp,
-    pub download_volume_factor: f64,
-    pub upload_volume_factor: f64,
+    /// `None` when the definition has no such field: Prowlarr then writes no attribute
+    /// (observed 2026-11-11), and the apps read the absence as 1.
+    pub download_volume_factor: Option<f64>,
+    pub upload_volume_factor: Option<f64>,
     pub minimum_ratio: Option<f64>,
     pub minimum_seed_time: Option<u64>,
     pub imdb: Option<u64>,
@@ -180,6 +182,16 @@ pub fn parse_id(text: &str, imdb: bool) -> Option<u64> {
     digits.parse().ok().filter(|&v| v > 0)
 }
 
+/// The BitTorrent info hash of a magnet link: the value of its `xt=urn:btih:` parameter.
+pub fn magnet_infohash(magnet: &str) -> Option<String> {
+    let query = magnet.strip_prefix("magnet:")?.trim_start_matches('?');
+    query.split('&').find_map(|p| {
+        let v = p.strip_prefix("xt=")?;
+        let h = v.get(..9).filter(|s| s.eq_ignore_ascii_case("urn:btih:")).map(|_| &v[9..])?;
+        (!h.is_empty()).then(|| h.to_string())
+    })
+}
+
 /// Resolve a link from a page against the address it came from (RFC 3986 reference resolution,
 /// without dot-segment removal in the base). **Probe**: Prowlarr resolves against the configured
 /// site link, not the response's final URL (assumed).
@@ -314,6 +326,14 @@ mod tests {
         assert_eq!(parse_id("https://www.themoviedb.org/movie/603-the-matrix", false), Some(603));
         assert_eq!(parse_id("0", false), None);
         assert_eq!(parse_id("", false), None);
+    }
+
+    #[test]
+    fn magnet_hashes() {
+        assert_eq!(magnet_infohash("magnet:?xt=urn:btih:0afdaedb&dn=x").as_deref(), Some("0afdaedb"));
+        assert_eq!(magnet_infohash("magnet:?dn=x&xt=URN:BTIH:ABC").as_deref(), Some("ABC"));
+        assert_eq!(magnet_infohash("magnet:?dn=x"), None);
+        assert_eq!(magnet_infohash("http://x/?xt=urn:btih:abc"), None);
     }
 
     #[test]

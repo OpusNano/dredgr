@@ -31,9 +31,15 @@ numbers are in `bench/LOG.md`. Re-check after every change of the Prowlarr pin.
   URL), `category` elements and matching `torznab:attr category`, then attrs `genre` (empty),
   `seeders`, `grabs`, `peers`, `infohash`, `downloadvolumefactor`, `uploadvolumefactor`.
 - Download link shape: `http://host:9696/{id}/download?apikey={KEY}&link={base64}&file={title}`.
-  The API key is embedded in every link handed to the apps.
-- Response headers on a feed: `Content-Type: application/rss+xml`,
-  `Cache-Control: max-age=31536000, public`.
+  The API key is embedded in every link handed to the apps. The `link` value is encrypted and
+  **different on every request** for the same release (seen 2026-11-11 in two feeds a minute
+  apart), so link equality cannot tell the apps where an RSS sync left off; they fall back to
+  dates. The host is the one the client used; `file` is the form-encoded title.
+- Response headers on a feed, caps and error documents at `/{id}/api`: `Content-Type:
+  application/rss+xml`, `Cache-Control: max-age=31536000, public`, a `Last-Modified` with the
+  build date. At `/api/v1/indexer/{id}/newznab` the same documents come with `no-cache, no-store`.
+- The full item and caps shape, and how each field is written, are in `docs/VERIFICATION.md` 2.3
+  ("Feed and caps"); the raw documents are in `verify/golden/prowlarr-2.7.0.5723/feed/`.
 - `limit` is ignored for definition-based indexers: a site page with 150 results came back as 150
   items for `limit=100`.
 - `offset` greater than 0 returns an empty feed in about 6 ms **without contacting the site**.

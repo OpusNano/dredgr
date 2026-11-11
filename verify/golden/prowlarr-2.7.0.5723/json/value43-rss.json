@@ -2,7 +2,7 @@
   "case": "rss",
   "definition": "dredgrprobejson",
   "items": "add-time test failed: Unable to connect to indexer, check the log above the ValidationFailure for more details. Error while parsing field=date, selector=, value=: DateTime parsing failed for \"\": NzbDrone.Core.Parser.InvalidDateException: FromFuzzyTime parsing failed for string \n   at NzbDrone.Core.Parser.DateTimeUtil.FromFuzzyTime(String str, String format) in ./NzbDrone.Core/Parser/DateTimeUtil.cs:line 117\n   at NzbDrone.Core.Parser.DateTimeUtil.FromUnknown(String str, String format) in ./NzbDrone.Core/Parser/DateTimeUtil.cs:line 247 [DateTime parsing failed for \"\": NzbDrone.Core.Parser.InvalidDateException: FromFuzzyTime parsing failed for string \n   at NzbDrone.Core.Parser.DateTimeUtil.FromFuzzyTime(String str, String format) in ./NzbDrone.Core/Parser/DateTimeUtil.cs:line 117\n   at NzbDrone.Core.Parser.DateTimeUtil.FromUnknown(String str, String format) in ./NzbDrone.Core/Parser/DateTimeUtil.cs:line 247]",
-  "now": 1794394782,
+  "now": 1794402474,
   "params": [
     [
       "t",

@@ -1,0 +1,75 @@
+# Differences between dredgr and Prowlarr that are deliberate, each with its reason.
+#
+# The comparison harness (`cargo xtask compare`, its replay in `cargo test`) leaves exactly these
+# out of what it compares; anything else that differs fails the run (`docs/VERIFICATION.md` 2.2).
+# Add an entry only with a reason and a decision behind it; never to get a run green.
+
+[[difference]]
+what = "server title in caps (`<server title>`) and the feed's channel `<title>`"
+prowlarr = "Prowlarr"
+dredgr = "dredgr"
+reason = "It names the server. The apps do not read it (docs/research/arr-clients.md section 1 and 3)."
+compared = "caps: equal after replacing the title (xtask compare.rs, caps_equal_prowlarrs); feed: channel title not compared"
+
+[[difference]]
+what = "download links handed to the apps (`<link>`, `<enclosure url>`)"
+prowlarr = "/{id}/download?apikey={KEY}&link={encrypted, different on every request}&file={title}"
+dredgr = "/{id}/download?link={AES-SIV token, the same for the same release}&file={title}"
+reason = "D-011 and D-043: deterministic so the apps' RSS gap detection works; no API key in every link; the token itself is the authorisation for that one link."
+compared = "not compared; the harness checks both are present and the enclosure's length and type"
+
+[[difference]]
+what = "pubDate of a release dated `now`"
+prowlarr = "written in UTC (+0000)"
+dredgr = "written in the server's zone like every other date"
+reason = "The same instant; the apps read the offset. Prowlarr's form depends on how the .NET value was made, not on anything the definition says."
+compared = "pubDate is compared as an instant (within 5 s for relative dates)"
+
+[[difference]]
+what = "Cache-Control and Last-Modified on feeds and caps at /{id}/api"
+prowlarr = "Cache-Control: max-age=31536000, public; Last-Modified: the build date"
+dredgr = "neither"
+reason = "A search answer must not be cached for a year by anything between the app and dredgr. The apps ignore both."
+compared = "response headers are not compared"
+
+[[difference]]
+what = "answer for an unknown indexer id"
+prowlarr = "404 with a JSON body holding the .NET exception and its stack trace"
+dredgr = "404 with {\"message\": \"Indexer with ID n does not exist\"}"
+reason = "Same status, which is all the apps act on; no stack trace."
+compared = "status only (verify/golden/.../feed/contract-*-unknown-indexer.json)"
+
+[[difference]]
+what = "a definition dredgr cannot run yet (HTML/XML responses, captcha logins, ...)"
+prowlarr = "runs it"
+dredgr = "HTTP 200 with Newznab error 900 naming what is missing; no back-off, nothing sent to the site"
+reason = "D-003: never run a definition half-understood. The apps show the error text."
+compared = "such definitions are not in the comparison"
+
+[[difference]]
+what = "a site that never answers"
+prowlarr = "the feed request fails after 100 s, when the apps have already given up"
+dredgr = "the feed request fails after 95 s with Prowlarr's failure signal"
+reason = "D-024: the app must receive the signal."
+compared = "bench row X 'upstream never answers'"
+
+[[difference]]
+what = "the session after adding an indexer"
+prowlarr = "dropped; the first search logs in again"
+dredgr = "kept (one login fewer)"
+reason = "D-040; fewer requests to the tracker are allowed by D-012."
+compared = "the login replay reproduces Prowlarr's way (xtask login.rs)"
+
+[[difference]]
+what = "upstream connections"
+prowlarr = "Connection: close on every request, a new connection each time"
+dredgr = "kept alive and reused"
+reason = "D-012: the request pattern is unchanged, the cost per request falls. Bench row C1."
+compared = "bench rows C1 and C3"
+
+[[difference]]
+what = "three apps asking one indexer for the same search at once"
+prowlarr = "three upstream requests, answered after 0, 2 and 4 s"
+dredgr = "one upstream request, all three answered together"
+reason = "D-022 (P6)."
+compared = "bench row F1"
