@@ -121,6 +121,22 @@ fn dump(doc: &Document, id: NodeId, depth: usize, out: &mut Vec<String>) {
     }
 }
 
+/// Every element's position among its element siblings, as the document reports it
+/// (`:nth-child` reads it), against a count of its siblings; the first that differs. Template
+/// contents are left out (selectors do not reach them).
+fn position_mismatch(doc: &Document) -> Option<String> {
+    for el in doc.descendants(DOCUMENT) {
+        let before = doc.preceding_elements(el).count() as u32;
+        let after = doc.following_elements(el).count() as u32;
+        let want = (before + 1, before + 1 + after);
+        let got = doc.element_position(el);
+        if got != want {
+            return Some(format!("<{}>: position {got:?}, siblings say {want:?}", doc.name(el)));
+        }
+    }
+    None
+}
+
 fn serialize(doc: &Document) -> String {
     let mut out = Vec::new();
     for c in doc.children(DOCUMENT) {
@@ -147,6 +163,9 @@ fn html5lib_tree_construction_tests() {
                 run += 1;
                 let doc = Document::parse_with_scripting(&case.data, scripting);
                 let got = serialize(&doc);
+                if let Some(wrong) = position_mismatch(&doc) {
+                    failures.push(format!("{} (scripting {scripting})\n#data\n{}\n#element positions\n{wrong}\n", case.file, case.data));
+                }
                 if got != case.expected {
                     failures.push(format!(
                         "{} (scripting {scripting})\n#data\n{}\n#expected\n{}\n#got\n{}\n",

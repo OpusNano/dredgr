@@ -126,6 +126,63 @@ impl Selector {
 /// For each selector, the first element in document order among `el` and what is below it that
 /// matches, with `el` as `:scope`: what a field selector finds from a row (`el` itself when it
 /// matches). One walk answers all of them.
+/// Several selectors answered by one walk of an element and its descendants, each finding its
+/// first match in document order (as [`select_first_each`]), built once for a page's rows: each
+/// candidate is tested only against the selectors whose subject can have its name.
+#[derive(Default)]
+pub struct FirstEach<'s> {
+    sels: Vec<&'s Selector>,
+    /// Per tag id, the selectors (bit k: selector k) that can match an element with it; one
+    /// without a subject name is in every entry. Empty when there are more than 64 selectors.
+    by_tag: Vec<u64>,
+}
+
+impl<'s> FirstEach<'s> {
+    pub fn new(sels: &[&'s Selector]) -> FirstEach<'s> {
+        let mut by_tag = Vec::new();
+        if sels.len() <= 64 {
+            by_tag = vec![0u64; crate::html::TAG_COUNT];
+            for (k, s) in sels.iter().enumerate() {
+                match &s.subject {
+                    Some(name) => by_tag[name.tag_index()] |= 1 << k,
+                    None => by_tag.iter_mut().for_each(|m| *m |= 1 << k),
+                }
+            }
+        }
+        FirstEach { sels: sels.to_vec(), by_tag }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.sels.is_empty()
+    }
+
+    /// Per selector, its first match among `el` and its descendants.
+    pub fn run(&self, doc: &Document, el: NodeId, out: &mut Vec<Option<NodeId>>) {
+        if self.by_tag.is_empty() {
+            return select_first_each(&self.sels, doc, el, out);
+        }
+        let n = self.sels.len();
+        out.clear();
+        out.resize(n, None);
+        let mut pending: u64 = if n == 64 { u64::MAX } else { (1u64 << n) - 1 };
+        for cand in std::iter::once(el).chain(doc.descendants(el)) {
+            let Some(tag) = doc.tag_index(cand) else { continue };
+            let mut m = self.by_tag[tag] & pending;
+            while m != 0 {
+                let k = m.trailing_zeros() as usize;
+                m &= m - 1;
+                if self.sels[k].matches(doc, cand, el) {
+                    out[k] = Some(cand);
+                    pending &= !(1u64 << k);
+                }
+            }
+            if pending == 0 {
+                return;
+            }
+        }
+    }
+}
+
 pub fn select_first_each(sels: &[&Selector], doc: &Document, el: NodeId, out: &mut Vec<Option<NodeId>>) {
     out.clear();
     out.resize(sels.len(), None);
@@ -647,6 +704,37 @@ mod tests {
                 None => format!("{}:{}", doc.name(n), doc.text(n).trim()),
             })
             .collect()
+    }
+
+    /// The tag-indexed walk finds what testing every selector on every element finds, for
+    /// selectors with and without a subject name, unknown element names and repeated selectors.
+    #[test]
+    fn first_each_equals_every_selector_on_every_element() {
+        let page = PAGE.replace("<p></p>", "<p></p><torrent class=\"x\">t</torrent><torrent>u</torrent>");
+        let doc = Document::parse(&page);
+        let texts = [
+            "a", "td.name > a", "a[href^=\"download\"]", "*", ".reason", "torrent", "torrent.x", "b", "tr#tor_2 td", "[lang|=en]", "td:nth-child(2)",
+            "p:has(span)", "table", "a", "nosuch", "div *",
+        ];
+        let compiled: Vec<Selector> = texts.iter().map(|t| Selector::new(t).unwrap_or_else(|e| panic!("{t}: {e}"))).collect();
+        let sels: Vec<&Selector> = compiled.iter().collect();
+        let walk = FirstEach::new(&sels);
+        let (mut want, mut got) = (Vec::new(), Vec::new());
+        for el in std::iter::once(DOCUMENT).chain(doc.descendants(DOCUMENT)) {
+            if !doc.is_element(el) {
+                continue;
+            }
+            select_first_each(&sels, &doc, el, &mut want);
+            walk.run(&doc, el, &mut got);
+            assert_eq!(got, want, "below {}", doc.name(el));
+        }
+        // More than 64 selectors fall back to testing them all.
+        let many: Vec<&Selector> = std::iter::repeat_n(&compiled[1], 70).collect();
+        let root = doc.root_element().expect("root");
+        select_first_each(&many, &doc, root, &mut want);
+        FirstEach::new(&many).run(&doc, root, &mut got);
+        assert_eq!(got, want);
+        assert!(got.iter().all(Option::is_some));
     }
 
     #[test]

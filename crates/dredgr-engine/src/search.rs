@@ -37,6 +37,18 @@ use crate::login::{LoginEnv, LoginError, LoginFlow, Session};
 use crate::release::{self, Release};
 use crate::template::{Context, RenderError, Value, Var};
 
+/// The slot of a literal release field name, at compile time.
+macro_rules! slot {
+    ($name:literal) => {
+        const {
+            match release_slot($name) {
+                Some(k) => k,
+                None => panic!("not a release field"),
+            }
+        }
+    };
+}
+
 /// The Torznab search functions.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum SearchType {
@@ -946,13 +958,13 @@ impl<'a> SearchRun<'a> {
         }
         let page_url = self.requests[path_index].url.clone();
         match path.response {
-            ResponseKind::Json => self.parse_json(&text, &page_url),
-            ResponseKind::Html => self.parse_html(&text, &page_url),
+            ResponseKind::Json => self.parse_json(&text, &release::UrlBase::new(&page_url)),
+            ResponseKind::Html => self.parse_html(&text, &release::UrlBase::new(&page_url)),
             ResponseKind::Xml => Err(SearchError::Unsupported("XML responses".into())),
         }
     }
 
-    fn parse_json(&mut self, text: &str, page_url: &str) -> Result<(), SearchError> {
+    fn parse_json(&mut self, text: &str, page_url: &release::UrlBase<'_>) -> Result<(), SearchError> {
         let def = &self.compiled.definition;
         // **Probe**: a body that is not JSON fails the search (P9: garbage fails on proof).
         let doc = json::parse(text, &self.clock).map_err(|e| SearchError::Response(format!("not JSON: {e}")))?;
@@ -996,7 +1008,7 @@ impl<'a> SearchRun<'a> {
                 Some(node) => rows.push(Scope { node, parent: Some(outer) }),
             }
         }
-        let mut scratch = RowScratch::default();
+        let mut scratch = RowScratch::new(&self.compiled.definition.search.fields, false);
         for (i, row) in rows.into_iter().enumerate() {
             let release = self.row(&mut scratch, &mut RowSrc::Json(row), None, page_url).map_err(|why| SearchError::Row(format!("row {i}: {why}")))?;
             self.keep(release);
@@ -1011,7 +1023,7 @@ impl<'a> SearchRun<'a> {
     /// page whose error check matches with the page's rows, or with no results when it has none,
     /// and logs nothing about it. Reporting such pages as failures would break less (P13).
     /// **Probe**: whether the checks pick the message of a failed (non-200) answer.
-    fn parse_html(&mut self, text: &str, page_url: &str) -> Result<(), SearchError> {
+    fn parse_html(&mut self, text: &str, page_url: &release::UrlBase<'_>) -> Result<(), SearchError> {
         let def = &self.compiled.definition;
         let mut doc = Document::parse(text);
         let rows_def = &def.search.rows;
@@ -1031,7 +1043,7 @@ impl<'a> SearchRun<'a> {
             },
             None => Vec::new(),
         };
-        let mut scratch = RowScratch { plan: RowPlan::for_fields(&self.compiled.definition.search.fields), ..RowScratch::default() };
+        let mut scratch = RowScratch::new(&self.compiled.definition.search.fields, true);
         for (i, row) in rows.into_iter().enumerate() {
             let header = match (&rows_def.date_headers, headers.get(i)) {
                 // Observed: a row with no date header before it is left out of the answer.
@@ -1148,13 +1160,13 @@ impl<'a> SearchRun<'a> {
 
     /// Evaluate the fields of one row. `Ok(None)` is a row a row filter dropped; `Err` a row
     /// that could not be read, which fails the search ([`SearchError::Row`]).
-    fn row(&self, s: &mut RowScratch<'a>, src: &mut RowSrc<'_, '_>, date_header: Option<String>, page_url: &str) -> Result<Option<Release>, String> {
+    fn row(&self, s: &mut RowScratch<'a>, src: &mut RowSrc<'_, '_>, date_header: Option<String>, page_url: &release::UrlBase<'_>) -> Result<Option<Release>, String> {
         let compiled: &'a CompiledDefinition = self.compiled;
         s.start_row();
         if let RowSrc::Html { doc, row } = src
-            && !s.plan.sels.is_empty()
+            && !s.plan.walk.is_empty()
         {
-            css::select_first_each(&s.plan.sels, doc, *row, &mut s.hits);
+            s.plan.walk.run(doc, *row, &mut s.hits);
         }
         for (i, field) in compiled.definition.search.fields.iter().enumerate() {
             let pre = s.plan.slot.get(i).copied().flatten().map(|k| s.hits[k]);
@@ -1185,11 +1197,12 @@ impl<'a> SearchRun<'a> {
                 continue;
             }
             s.fields.push((field.name.as_str(), value));
+            s.field_slots.push(s.slot_of[i]);
         }
         if !self.row_filters_pass(&s.fields) {
             return Ok(None);
         }
-        self.release(&s.fields, &s.categories, &s.descs, date_header, page_url).map(Some)
+        self.release(&s.fields, &s.field_slots, &s.categories, &s.descs, date_header, page_url).map(Some)
     }
 
     /// One field: `text` or the selected value, then `case`, then filters. A missing value takes
@@ -1331,30 +1344,30 @@ impl<'a> SearchRun<'a> {
     /// Build the release from a row's fields. Relative links are resolved against the address of
     /// the page they came from (observed: `details.php?id=1` from `.../api/probe/main` became
     /// `.../api/probe/details.php?id=1`).
-    fn release(&self, result: &[(&str, Option<String>)], categories: &TextList, descs: &TextList, date_header: Option<String>, page_url: &str) -> Result<Release, String> {
+    fn release(&self, result: &[(&str, Option<String>)], result_slots: &[Option<usize>], categories: &TextList, descs: &TextList, date_header: Option<String>, page_url: &release::UrlBase<'_>) -> Result<Release, String> {
         // A field that is present: its value, possibly empty. A null value (an optional field that
         // found nothing) counts as absent. The last field of a name wins. One pass files every
-        // field under its release field, instead of a scan of all fields per lookup.
+        // field under its release field (`result_slots`: each entry's slot, found once per
+        // search), instead of a scan of all fields per lookup.
         let mut slots: [Option<Option<&str>>; RELEASE_FIELDS] = [None; RELEASE_FIELDS];
-        for (n, v) in result {
-            if let Some(k) = release_slot(n) {
+        for ((_, v), k) in result.iter().zip(result_slots) {
+            if let Some(k) = *k {
                 slots[k] = Some(v.as_deref());
             }
         }
-        // `release_slot` of a literal name is folded at compile time.
-        let present = |name: &'static str| -> Option<&str> { slots[release_slot(name).expect("a release field")].flatten().map(str::trim) };
-        let get = |name: &'static str| present(name).filter(|v| !v.is_empty());
+        let present = |k: usize| -> Option<&str> { slots[k].flatten().map(str::trim) };
+        let get = |k: usize| present(k).filter(|v| !v.is_empty());
         // Links pass through .NET `Uri` as in requests (observed: a download link holding
         // `Full 1 é` came out as `Full%201%20%C3%A9`). **Probe**: magnet links are kept as written.
-        let url = |name: &'static str| get(name).map(|v| uri_normalize_owned(release::resolve_url(page_url, v)));
-        let title = get("title").ok_or("no title")?.to_string();
+        let url = |k: usize| get(k).map(|v| uri_normalize_owned(page_url.resolve(v)));
+        let title = get(slot!("title")).ok_or("no title")?.to_string();
         let mut r = Release { title, ..Release::default() };
-        r.download = url("download");
-        r.magnet = get("magnet").map(str::to_string);
+        r.download = url(slot!("download"));
+        r.magnet = get(slot!("magnet")).map(str::to_string);
         // Without an `infohash` field, the hash of a magnet link is the release's (observed:
         // magnet-only rows got the `xt=urn:btih:` value). **Probe**: base32 hashes, upper case.
-        r.infohash = get("infohash").map(str::to_string).or_else(|| r.magnet.as_deref().and_then(release::magnet_infohash));
-        r.details = url("details").or_else(|| url("comments"));
+        r.infohash = get(slot!("infohash")).map(str::to_string).or_else(|| r.magnet.as_deref().and_then(release::magnet_infohash));
+        r.details = url(slot!("details")).or_else(|| url(slot!("comments")));
         // **Probe**: a row without any link; assumed to fail like a field error.
         if r.download.is_none() && r.magnet.is_none() && r.infohash.is_none() {
             return Err("no download link, magnet or infohash".into());
@@ -1369,14 +1382,14 @@ impl<'a> SearchRun<'a> {
             }
         }
         // Text that is not a number reads as 0 for sizes, counts and factors (observed).
-        r.size = present("size").map(release::parse_size);
-        r.files = present("files").map(release::parse_count);
-        r.grabs = present("grabs").map(release::parse_count);
-        r.seeders = present("seeders").map(release::parse_count);
-        r.leechers = present("leechers").map(release::parse_count);
+        r.size = present(slot!("size")).map(release::parse_size);
+        r.files = present(slot!("files")).map(release::parse_count);
+        r.grabs = present(slot!("grabs")).map(release::parse_count);
+        r.seeders = present(slot!("seeders")).map(release::parse_count);
+        r.leechers = present(slot!("leechers")).map(release::parse_count);
         // A date that cannot be read fails the search (observed). **Probe**: a release with no
         // date field, or a null one, is dated now.
-        r.published = match present("date") {
+        r.published = match present(slot!("date")) {
             Some(d) => release::parse_date(d, &self.clock).map_err(|e| format!("field date: {e}"))?,
             None => match date_header.as_deref().map(str::trim) {
                 Some(d) => release::parse_date(d, &self.clock).map_err(|e| format!("date header: {e}"))?,
@@ -1384,28 +1397,28 @@ impl<'a> SearchRun<'a> {
             },
         };
         // Missing factors stay missing (observed: no attribute in Prowlarr's feed).
-        r.download_volume_factor = present("downloadvolumefactor").map(release::parse_factor);
-        r.upload_volume_factor = present("uploadvolumefactor").map(release::parse_factor);
-        r.minimum_ratio = get("minimumratio").map(release::parse_factor);
-        r.minimum_seed_time = get("minimumseedtime").map(release::parse_count);
-        r.imdb = get("imdbid").or_else(|| get("imdb")).and_then(|v| release::parse_id(v, true));
-        r.tmdb = get("tmdbid").and_then(|v| release::parse_id(v, false));
-        r.tvdb = get("tvdbid").and_then(|v| release::parse_id(v, false));
-        r.tvrage = get("rageid").and_then(|v| release::parse_id(v, false));
-        r.tvmaze = get("tvmazeid").and_then(|v| release::parse_id(v, false));
-        r.trakt = get("traktid").and_then(|v| release::parse_id(v, false));
-        r.douban = get("doubanid").and_then(|v| release::parse_id(v, false));
-        r.poster = url("poster");
-        r.description = get("description").map(str::to_string);
-        r.genre = get("genre").map(str::to_string);
-        r.year = get("year").and_then(|y| y.parse().ok());
-        r.author = get("author").map(str::to_string);
-        r.book_title = get("booktitle").map(str::to_string);
-        r.publisher = get("publisher").map(str::to_string);
-        r.album = get("album").map(str::to_string);
-        r.artist = get("artist").map(str::to_string);
-        r.label = get("label").map(str::to_string);
-        r.track = get("track").map(str::to_string);
+        r.download_volume_factor = present(slot!("downloadvolumefactor")).map(release::parse_factor);
+        r.upload_volume_factor = present(slot!("uploadvolumefactor")).map(release::parse_factor);
+        r.minimum_ratio = get(slot!("minimumratio")).map(release::parse_factor);
+        r.minimum_seed_time = get(slot!("minimumseedtime")).map(release::parse_count);
+        r.imdb = get(slot!("imdbid")).or_else(|| get(slot!("imdb"))).and_then(|v| release::parse_id(v, true));
+        r.tmdb = get(slot!("tmdbid")).and_then(|v| release::parse_id(v, false));
+        r.tvdb = get(slot!("tvdbid")).and_then(|v| release::parse_id(v, false));
+        r.tvrage = get(slot!("rageid")).and_then(|v| release::parse_id(v, false));
+        r.tvmaze = get(slot!("tvmazeid")).and_then(|v| release::parse_id(v, false));
+        r.trakt = get(slot!("traktid")).and_then(|v| release::parse_id(v, false));
+        r.douban = get(slot!("doubanid")).and_then(|v| release::parse_id(v, false));
+        r.poster = url(slot!("poster"));
+        r.description = get(slot!("description")).map(str::to_string);
+        r.genre = get(slot!("genre")).map(str::to_string);
+        r.year = get(slot!("year")).and_then(|y| y.parse().ok());
+        r.author = get(slot!("author")).map(str::to_string);
+        r.book_title = get(slot!("booktitle")).map(str::to_string);
+        r.publisher = get(slot!("publisher")).map(str::to_string);
+        r.album = get(slot!("album")).map(str::to_string);
+        r.artist = get(slot!("artist")).map(str::to_string);
+        r.label = get(slot!("label")).map(str::to_string);
+        r.track = get(slot!("track")).map(str::to_string);
         Ok(r)
     }
 }
@@ -1413,45 +1426,62 @@ impl<'a> SearchRun<'a> {
 /// The field names [`SearchRun::release`] reads, as slots of a row's lookup table.
 const RELEASE_FIELDS: usize = 35;
 
-fn release_slot(name: &str) -> Option<usize> {
-    Some(match name {
-        "title" => 0,
-        "download" => 1,
-        "magnet" => 2,
-        "infohash" => 3,
-        "details" => 4,
-        "comments" => 5,
-        "size" => 6,
-        "files" => 7,
-        "grabs" => 8,
-        "seeders" => 9,
-        "leechers" => 10,
-        "date" => 11,
-        "downloadvolumefactor" => 12,
-        "uploadvolumefactor" => 13,
-        "minimumratio" => 14,
-        "minimumseedtime" => 15,
-        "imdbid" => 16,
-        "imdb" => 17,
-        "tmdbid" => 18,
-        "tvdbid" => 19,
-        "rageid" => 20,
-        "tvmazeid" => 21,
-        "traktid" => 22,
-        "doubanid" => 23,
-        "poster" => 24,
-        "description" => 25,
-        "genre" => 26,
-        "year" => 27,
-        "author" => 28,
-        "booktitle" => 29,
-        "publisher" => 30,
-        "album" => 31,
-        "artist" => 32,
-        "label" => 33,
-        "track" => 34,
-        _ => return None,
-    })
+const RELEASE_NAMES: [&str; RELEASE_FIELDS] = [
+    "title",
+    "download",
+    "magnet",
+    "infohash",
+    "details",
+    "comments",
+    "size",
+    "files",
+    "grabs",
+    "seeders",
+    "leechers",
+    "date",
+    "downloadvolumefactor",
+    "uploadvolumefactor",
+    "minimumratio",
+    "minimumseedtime",
+    "imdbid",
+    "imdb",
+    "tmdbid",
+    "tvdbid",
+    "rageid",
+    "tvmazeid",
+    "traktid",
+    "doubanid",
+    "poster",
+    "description",
+    "genre",
+    "year",
+    "author",
+    "booktitle",
+    "publisher",
+    "album",
+    "artist",
+    "label",
+    "track",
+];
+
+/// The slot of a release field name (a `const fn`, so a literal name costs nothing at run time:
+/// [`slot!`]).
+const fn release_slot(name: &str) -> Option<usize> {
+    let mut i = 0;
+    while i < RELEASE_FIELDS {
+        let (a, b) = (RELEASE_NAMES[i].as_bytes(), name.as_bytes());
+        if a.len() == b.len() {
+            let mut k = 0;
+            while k < a.len() && a[k] == b[k] {
+                k += 1;
+            }
+            if k == a.len() {
+                return Some(i);
+            }
+        }
+        i += 1;
+    }
+    None
 }
 
 /// One row being read: a JSON node, or an element of the page's HTML document (which fields may
@@ -1488,6 +1518,8 @@ struct RowPlan<'d> {
     sels: Vec<&'d css::Selector>,
     /// Per field, the index in `sels` of its selector, when the walk answers it.
     slot: Vec<Option<usize>>,
+    /// The walk answering `sels`.
+    walk: css::FirstEach<'d>,
 }
 
 impl<'d> RowPlan<'d> {
@@ -1510,6 +1542,7 @@ impl<'d> RowPlan<'d> {
                 break;
             }
         }
+        plan.walk = css::FirstEach::new(&plan.sels);
         plan
     }
 }
@@ -1523,6 +1556,10 @@ type Fields<'d> = Vec<(&'d str, Option<String>)>;
 #[derive(Default)]
 struct RowScratch<'d> {
     fields: Fields<'d>,
+    /// Per entry of `fields`, its release slot ([`release_slot`]).
+    field_slots: Vec<Option<usize>>,
+    /// Per field of the definition, its release slot, found once per search.
+    slot_of: Vec<Option<usize>>,
     /// Value buffers no longer in use, for the next values (emptied when taken).
     spare: Vec<String>,
     categories: TextList,
@@ -1532,8 +1569,15 @@ struct RowScratch<'d> {
     hits: Vec<Option<NodeId>>,
 }
 
-impl RowScratch<'_> {
+impl<'d> RowScratch<'d> {
+    /// Scratch for the rows of a page; an HTML page's rows are read with the one-walk plan.
+    fn new(fields: &'d [Field], html: bool) -> RowScratch<'d> {
+        let plan = if html { RowPlan::for_fields(fields) } else { RowPlan::default() };
+        RowScratch { plan, slot_of: fields.iter().map(|f| release_slot(&f.name)).collect(), ..RowScratch::default() }
+    }
+
     fn start_row(&mut self) {
+        self.field_slots.clear();
         for (_, v) in self.fields.drain(..) {
             if let Some(v) = v {
                 self.spare.push(v);

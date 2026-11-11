@@ -12,6 +12,7 @@ pub mod tokenizer;
 mod tree;
 
 use tree::T;
+pub(crate) use tree::TAG_COUNT;
 
 
 /// Index of a node in its [`Document`].
@@ -65,6 +66,11 @@ impl ElementName {
     pub fn as_str(&self) -> &str {
         &self.text
     }
+
+    /// The tag id of the name (below [`TAG_COUNT`]; 0 for a name the parser does not know).
+    pub(crate) fn tag_index(&self) -> usize {
+        self.known as usize
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -108,10 +114,12 @@ struct Node {
     last_child: u32,
     prev: u32,
     next: u32,
-    /// Position among the parent's element children (0-based), and how many element children
-    /// the parent has; kept current by every change. Not meaningful for non-elements.
+    /// Position among the parent's element children (0-based; not meaningful for
+    /// non-elements), and how many element children this node has. Set as nodes are appended
+    /// during the parse, recomputed after it when it inserted or moved nodes elsewhere
+    /// (`positions_stale`), and kept current by `detach` and `append_child`.
     elem_index: u32,
-    elem_count: u32,
+    child_elems: u32,
 }
 
 #[inline]
@@ -138,6 +146,9 @@ pub struct Document {
     templates: Vec<(NodeId, NodeId)>,
     /// All text, attribute names and values, comments and unknown element names.
     strings: String,
+    /// Element positions need recomputing: a node was inserted other than at the end of its
+    /// parent, or moved (only the parse reads this; see `Node::elem_index`).
+    positions_stale: bool,
     /// Attribute name and value of every element, each element's in one run.
     attrs: Vec<[Span; 2]>,
 }
@@ -171,7 +182,7 @@ impl Document {
         strings.reserve(input_len / 4 * 3 + 64);
         attrs.reserve(input_len / 28 + 16);
         nodes.push(Node::new(NodeData::Document));
-        Document { nodes, templates: Vec::new(), strings, attrs }
+        Document { nodes, templates: Vec::new(), strings, attrs, positions_stale: false }
     }
 
     /// The fragment holding a template element's contents.
@@ -259,6 +270,16 @@ impl Document {
         }
     }
 
+    /// An element's tag id (as [`ElementName::tag_index`]); `None` for other nodes.
+    #[inline]
+    pub(crate) fn tag_index(&self, id: NodeId) -> Option<usize> {
+        match &self.nodes[id].data {
+            NodeData::Element { name: Name::Known(t), .. } => Some(*t as usize),
+            NodeData::Element { name: Name::Arena(_), .. } => Some(T::Other as usize),
+            _ => None,
+        }
+    }
+
     /// Whether the node is an element with this name.
     #[inline]
     pub fn has_name(&self, id: NodeId, name: &ElementName) -> bool {
@@ -331,9 +352,20 @@ impl Document {
         self.children(id).filter(|&c| self.is_element(c))
     }
 
+    /// An element's 1-based position among its parent's element children, and how many there
+    /// are (what `:nth-child` and `:nth-last-child` count).
+    pub fn element_position(&self, id: NodeId) -> (u32, u32) {
+        self.elem_position(id)
+    }
+
     /// 1-based position among element siblings, and the number of element siblings.
     pub(crate) fn elem_position(&self, id: NodeId) -> (u32, u32) {
-        (self.nodes[id].elem_index + 1, self.nodes[id].elem_count)
+        let n = &self.nodes[id];
+        let count = match link(n.parent) {
+            Some(p) => self.nodes[p].child_elems,
+            None => n.elem_index + 1,
+        };
+        (n.elem_index + 1, count)
     }
 
     /// Element siblings before this element, nearest first.
@@ -365,6 +397,7 @@ impl Document {
         if parent == NONE {
             return;
         }
+        self.positions_stale = true;
         match link(prev) {
             Some(p) => self.nodes[p].next = next,
             None => self.nodes[parent as usize].first_child = next,
@@ -403,6 +436,15 @@ impl Document {
         n.parent = parent as u32;
         n.prev = prev;
         n.next = before.map_or(NONE, |b| b as u32);
+        // Appending keeps the positions right as it goes (the parse's usual case); anything
+        // else leaves them to be recomputed.
+        if before.is_some() {
+            self.positions_stale = true;
+        } else if matches!(n.data, NodeData::Element { .. }) {
+            let k = self.nodes[parent].child_elems;
+            self.nodes[child].elem_index = k;
+            self.nodes[parent].child_elems = k + 1;
+        }
     }
 
     /// Move every child of `from` to the end of `to`, without updating element positions.
@@ -430,12 +472,19 @@ impl Document {
         self.index_children(parent);
     }
 
+    /// Recompute every element position, if the parse left them stale.
     fn index(&mut self) {
+        if !self.positions_stale {
+            return;
+        }
         for id in 0..self.nodes.len() {
-            if self.nodes[id].first_child != NONE {
+            if self.nodes[id].first_child == NONE {
+                self.nodes[id].child_elems = 0;
+            } else {
                 self.index_children(id);
             }
         }
+        self.positions_stale = false;
     }
 
     fn index_children(&mut self, id: NodeId) {
@@ -449,12 +498,7 @@ impl Document {
             }
             c = n.next;
         }
-        let mut c = self.nodes[id].first_child;
-        while c != NONE {
-            let n = &mut self.nodes[c as usize];
-            n.elem_count = count;
-            c = n.next;
-        }
+        self.nodes[id].child_elems = count;
     }
 
     /// All text below a node, in document order (the DOM's `textContent`).
@@ -571,7 +615,7 @@ impl Iterator for Descendants<'_> {
 
 impl Node {
     fn new(data: NodeData) -> Node {
-        Node { data, parent: NONE, first_child: NONE, last_child: NONE, prev: NONE, next: NONE, elem_index: 0, elem_count: 0 }
+        Node { data, parent: NONE, first_child: NONE, last_child: NONE, prev: NONE, next: NONE, elem_index: 0, child_elems: 0 }
     }
 }
 

@@ -15,6 +15,8 @@ macro_rules! tags {
         #[derive(Clone, Copy, Debug, PartialEq, Eq)]
         pub(crate) enum T { Other, $($v,)* }
         const TAG_NAMES: &[&str] = &[$($s,)*];
+        /// How many tag ids there are (`T::Other` is 0, the known names follow).
+        pub(crate) const TAG_COUNT: usize = TAG_NAMES.len() + 1;
         const TAG_VALUES: &[T] = &[$(T::$v,)*];
         impl T {
             /// The id of a lower-case tag name: one hash, one probe or two, one compare.
@@ -66,20 +68,17 @@ tags! {
     Var = "var", Wbr = "wbr", Xmp = "xmp",
 }
 
-/// Slots of the tag name table (a power of two, about four times the names).
-const TAG_SLOTS: usize = 512;
+/// Slots of the tag name table (a power of two, about eight times the names).
+const TAG_SLOTS: usize = 1024;
 /// The longest known tag name ("annotation-xml", "foreignobject").
 const TAG_MAX: usize = 14;
 
+/// The slot a tag name starts probing at: from its length and first and last bytes only (no
+/// loop over the name; the multiplier was picked so that the 124 names collide at most once).
 #[inline]
 const fn tag_hash(b: &[u8]) -> usize {
-    let mut h: u32 = b.len() as u32;
-    let mut i = 0;
-    while i < b.len() {
-        h = h.wrapping_mul(31) ^ b[i] as u32;
-        i += 1;
-    }
-    (h.wrapping_mul(0x9E37_79B1) >> 16) as usize & (TAG_SLOTS - 1)
+    let key = b[0] as u32 | (b[b.len() - 1] as u32) << 8 | (b.len() as u32) << 16;
+    (key.wrapping_mul(0x846C_A68B) >> 22) as usize & (TAG_SLOTS - 1)
 }
 
 /// Open addressing with linear probing: each slot holds a name's index plus one, 0 when empty.
@@ -280,7 +279,7 @@ impl Builder {
     }
 
     fn finish(mut self) -> Document {
-        let mut doc = std::mem::replace(&mut self.doc, Document { nodes: Vec::new(), templates: Vec::new(), strings: String::new(), attrs: Vec::new() });
+        let mut doc = std::mem::replace(&mut self.doc, Document { nodes: Vec::new(), templates: Vec::new(), strings: String::new(), attrs: Vec::new(), positions_stale: false });
         doc.templates = std::mem::take(&mut self.templates);
         doc.index();
         let mut info = std::mem::take(&mut self.info);

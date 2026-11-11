@@ -267,49 +267,74 @@ pub fn magnet_infohash(magnet: &str) -> Option<String> {
 /// without dot-segment removal in the base). **Probe**: Prowlarr resolves against the configured
 /// site link, not the response's final URL (assumed).
 pub fn resolve_url(base: &str, link: &str) -> String {
-    let link = link.trim();
-    if link.is_empty() {
-        return base.to_string();
+    UrlBase::new(base).resolve(link)
+}
+
+/// A base address taken apart once, for resolving every link of a page against it
+/// ([`resolve_url`] for each link would split the same address again).
+pub struct UrlBase<'a> {
+    base: &'a str,
+    /// Scheme, authority, everything after the authority, its path, and the path's directory
+    /// (up to its last `/`); `None` for a base without `://`.
+    parts: Option<(&'a str, &'a str, &'a str, &'a str, &'a str)>,
+}
+
+impl<'a> UrlBase<'a> {
+    pub fn new(base: &'a str) -> UrlBase<'a> {
+        let parts = base.split_once("://").map(|(scheme, rest)| {
+            let authority_end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+            let path_and_more = &rest[authority_end..];
+            let base_path = &path_and_more[..path_and_more.find(['?', '#']).unwrap_or(path_and_more.len())];
+            let dir = match base_path.rfind('/') {
+                Some(i) => &base_path[..=i],
+                None => "/",
+            };
+            (scheme, &rest[..authority_end], path_and_more, base_path, dir)
+        });
+        UrlBase { base, parts }
     }
-    if let Some(colon) = link.find(':') {
-        let scheme = &link[..colon];
-        if !scheme.is_empty() && scheme.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.')) && scheme.starts_with(|c: char| c.is_ascii_alphabetic()) {
-            return link.to_string();
+
+    /// [`resolve_url`] against this base.
+    pub fn resolve(&self, link: &str) -> String {
+        let link = link.trim();
+        if link.is_empty() {
+            return self.base.to_string();
         }
+        if let Some(colon) = link.find(':') {
+            let scheme = &link[..colon];
+            if !scheme.is_empty() && scheme.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.')) && scheme.starts_with(|c: char| c.is_ascii_alphabetic()) {
+                return link.to_string();
+            }
+        }
+        let Some((scheme, authority, path_and_more, base_path, dir)) = self.parts else { return link.to_string() };
+        // `scheme://authority`, then what the reference adds; one buffer, sized once.
+        let mut out = String::with_capacity(self.base.len() + link.len() + 4);
+        out.push_str(scheme);
+        out.push_str("://");
+        if let Some(net) = link.strip_prefix("//") {
+            out.push_str(net);
+            return out;
+        }
+        out.push_str(authority);
+        if link.starts_with('/') {
+            push_without_dots(&mut out, "", link);
+        } else if link.starts_with('?') {
+            out.push_str(base_path);
+            out.push_str(link);
+        } else if link.starts_with('#') {
+            out.push_str(&path_and_more[..path_and_more.find('#').unwrap_or(path_and_more.len())]);
+            out.push_str(link);
+        } else {
+            push_without_dots(&mut out, dir, link);
+        }
+        out
     }
-    let (scheme, rest) = match base.split_once("://") {
-        Some(p) => p,
-        None => return link.to_string(),
-    };
-    let authority_end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
-    let authority = &rest[..authority_end];
-    // `scheme://authority`, then what the reference adds; one buffer, sized once.
-    let mut out = String::with_capacity(base.len() + link.len() + 4);
-    out.push_str(scheme);
-    out.push_str("://");
-    if let Some(net) = link.strip_prefix("//") {
-        out.push_str(net);
-        return out;
-    }
-    out.push_str(authority);
-    let path_and_more = &rest[authority_end..];
-    let base_path = &path_and_more[..path_and_more.find(['?', '#']).unwrap_or(path_and_more.len())];
-    if link.starts_with('/') {
-        push_without_dots(&mut out, "", link);
-    } else if link.starts_with('?') {
-        out.push_str(base_path);
-        out.push_str(link);
-    } else if link.starts_with('#') {
-        out.push_str(&path_and_more[..path_and_more.find('#').unwrap_or(path_and_more.len())]);
-        out.push_str(link);
-    } else {
-        let dir = match base_path.rfind('/') {
-            Some(i) => &base_path[..=i],
-            None => "/",
-        };
-        push_without_dots(&mut out, dir, link);
-    }
-    out
+}
+
+/// Whether a path holds `/.` (a dot segment may start there), without a substring searcher.
+#[inline]
+fn has_slash_dot(s: &str) -> bool {
+    s.as_bytes().windows(2).any(|w| w == b"/.")
 }
 
 /// Append the path `dir` + `link` (`dir` empty or ending in `/`, without query) with `.` and
@@ -318,7 +343,7 @@ fn push_without_dots(out: &mut String, dir: &str, link: &str) {
     let link_path = &link[..link.find(['?', '#']).unwrap_or(link.len())];
     // The joined path has a dot segment only if one of the pieces has, or the link's first
     // segment starts with a dot right after `dir`'s slash.
-    if !dir.contains("/.") && !link_path.contains("/.") && !(dir.ends_with('/') && link_path.starts_with('.')) {
+    if !has_slash_dot(dir) && !has_slash_dot(link_path) && !(dir.ends_with('/') && link_path.starts_with('.')) {
         out.push_str(dir);
         out.push_str(link);
         return;

@@ -287,6 +287,30 @@ pub struct Tokenizer<'a> {
     doctype: Doctype,
 }
 
+/// The first position at or after `from` holding `a`, `b` or `c` (or the length), eight bytes
+/// at a time: the runs this looks through (attribute values, text between tags) are mostly 10
+/// to 30 bytes, too short for `memchr`'s vector code to pay off and long enough for a byte loop
+/// to cost.
+#[inline]
+fn find3(bytes: &[u8], from: usize, a: u8, b: u8, c: u8) -> usize {
+    const LO: u64 = 0x0101_0101_0101_0101;
+    const HI: u64 = 0x8080_8080_8080_8080;
+    // Bytes equal to the target become zero; a zero byte's high bit survives the subtraction
+    // trick, and the lowest one marks the first match exactly.
+    let zero = |v: u64| v.wrapping_sub(LO) & !v & HI;
+    let (ma, mb, mc) = (LO * a as u64, LO * b as u64, LO * c as u64);
+    let mut i = from;
+    while i + 8 <= bytes.len() {
+        let v = u64::from_le_bytes(bytes[i..i + 8].try_into().expect("eight bytes"));
+        let hit = zero(v ^ ma) | zero(v ^ mb) | zero(v ^ mc);
+        if hit != 0 {
+            return i + (hit.trailing_zeros() / 8) as usize;
+        }
+        i += 8;
+    }
+    scan(bytes, i, |x| x == a || x == b || x == c)
+}
+
 /// Which characters end a run of plain text in each text state.
 #[inline]
 fn scan(bytes: &[u8], from: usize, stops: impl Fn(u8) -> bool) -> usize {
@@ -533,7 +557,7 @@ impl<'a> Tokenizer<'a> {
                 Some(&q @ (b'"' | b'\'')) => {
                     p += 1;
                     loop {
-                        let i = scan(bytes, p, |b| b == q || b == b'&' || b == 0);
+                        let i = find3(bytes, p, q, b'&', 0);
                         self.tag.push_value(&input[p..i]);
                         match bytes.get(i) {
                             None | Some(0) => return self.fast_tag_bail(start),
@@ -603,7 +627,7 @@ impl<'a> Tokenizer<'a> {
         loop {
             match self.state {
                 S::Data => {
-                    let i = scan(bytes, self.pos, |b| matches!(b, b'<' | b'&' | 0));
+                    let i = find3(bytes, self.pos, b'<', b'&', 0);
                     if i > self.pos {
                         sink.text(&input[self.pos..i]);
                     }
@@ -1056,7 +1080,7 @@ impl<'a> Tokenizer<'a> {
                 }
                 S::AttrValueDouble | S::AttrValueSingle => {
                     let q = if self.state == S::AttrValueDouble { b'"' } else { b'\'' };
-                    let i = scan(bytes, self.pos, |b| b == q || b == b'&' || b == 0);
+                    let i = find3(bytes, self.pos, q, b'&', 0);
                     self.tag.push_value(&input[self.pos..i]);
                     self.pos = i;
                     match self.peek() {
@@ -1682,6 +1706,20 @@ fn numeric_value(n: u32) -> char {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn find3_finds_the_first_of_three_bytes() {
+        let text: Vec<u8> = (0..300u32).map(|i| (i * 37 % 251) as u8).collect();
+        for from in 0..40 {
+            for (a, b, c) in [(b'"', b'&', 0), (b'<', b'&', 0), (200, 7, 99), (1, 1, 1), (255, 254, 128)] {
+                for end in [text.len(), 9, 17, 64] {
+                    let t = &text[..end.max(from)];
+                    let want = (from..t.len()).find(|&i| t[i] == a || t[i] == b || t[i] == c).unwrap_or(t.len());
+                    assert_eq!(find3(t, from, a, b, c), want, "from {from} bytes {a} {b} {c} len {}", t.len());
+                }
+            }
+        }
+    }
 
     #[test]
     fn every_named_reference_is_found_with_its_value() {

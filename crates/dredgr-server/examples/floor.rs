@@ -289,11 +289,12 @@ fn main() {
                     let rows_sel = def.definition.search.rows.selector.as_ref().and_then(|s| s.css.as_ref()).expect("rows selector");
                     let rows = rows_sel.select_all(&doc, dredgr_engine::html::DOCUMENT);
                     let all = field_selectors(&def);
+                    let walk = dredgr_engine::css::FirstEach::new(&all);
                     let mut hits = Vec::new();
                     sampler::profile(&stage, || {
                         run_for(&mut || {
                             for &r in &rows {
-                                dredgr_engine::css::select_first_each(&all, &doc, r, &mut hits);
+                                walk.run(&doc, r, &mut hits);
                                 black_box(&hits);
                             }
                         })
@@ -326,10 +327,11 @@ fn main() {
             measure("  rows selector", iters, || drop(black_box(rows_sel.select_all(&doc, dredgr_engine::html::DOCUMENT))));
             // All field selectors in one walk per row, as the search reads rows.
             let all = field_selectors(&def);
+            let walk = dredgr_engine::css::FirstEach::new(&all);
             let mut hits = Vec::new();
             measure("  fields, one walk", iters, || {
                 for &r in &rows {
-                    dredgr_engine::css::select_first_each(&all, &doc, r, &mut hits);
+                    walk.run(&doc, r, &mut hits);
                     black_box(&hits);
                 }
             });
