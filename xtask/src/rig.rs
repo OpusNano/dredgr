@@ -152,10 +152,15 @@ pub fn prowlarr_url(path: &str) -> String {
 
 /// Start the pinned Prowlarr on its data directory and wait until it answers.
 pub fn start_prowlarr() -> Prowlarr {
+    start_prowlarr_at(&prowlarr_data_dir())
+}
+
+/// Start the pinned Prowlarr on the given data directory and wait until it answers.
+pub fn start_prowlarr_at(data: &Path) -> Prowlarr {
     let version = pin("PROWLARR_VERSION");
     let bin = root().join(format!("vendor/prowlarr/{version}/Prowlarr/Prowlarr"));
     assert!(bin.exists(), "Prowlarr {version} is not fetched: run rig/fetch.sh");
-    let data = prowlarr_data_dir();
+    let data = data.to_path_buf();
     std::fs::create_dir_all(&data).expect("prowlarr data dir");
     let started = Instant::now();
     let proc = spawn(

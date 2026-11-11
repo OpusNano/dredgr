@@ -95,3 +95,28 @@ percent.
 One more behaviour found through a harness mistake: while an indexer is in back-off, **`t=caps`
 is refused with HTTP 429 too**, not only searches. An app that restarts (and so refetches caps)
 during a back-off sees a caps failure.
+
+## Definition engine (from `cargo xtask compare`, 2026-11-11)
+
+The rig's probe definition (`rig/defs/dredgrprobejson.yml`) echoes template variables into the
+upstream query and reads the mock's rows through field options and value settings; Prowlarr's
+answers are kept in `verify/golden/prowlarr-2.7.0.5723/json/`. The full list of what was settled
+is in `docs/VERIFICATION.md` 2.3. The behaviours most likely to surprise:
+
+- **One bad row fails the whole search.** A field that is not optional and finds nothing, or a
+  date that cannot be read, makes the search fail ("Error while parsing field=..."). In a feed
+  that becomes an indexer failure, with back-off.
+- **The add-time test is a real search** and must succeed: `forceSave=true` does not get past a
+  failing test, and its error text comes back in the API's validation message, including the .NET
+  exception and the file and line it was thrown from (black-box output; no source was opened).
+- **Template engine quirks:** an `if` inside an `if` is left unevaluated in the output; `eq` with
+  `""` is "not implemented"; `join` or `range` over a null list (`.Query.Categories` when the
+  client sent no categories) throws, even inside an `if` that is not taken; a ticked checkbox
+  reads as the text `.True`.
+- **Searches answered without a request:** categories the definition does not map, or ids the
+  search mode does not take, give an empty feed and no upstream request. Results outside the
+  requested categories are dropped.
+- **Dates in the `date` field:** `Z` and `GMT` are ignored (read as local time), `+02:00` is
+  honoured; `yesterday` is local midnight; 13-digit (millisecond) timestamps fail.
+- **Definition updates:** at start Prowlarr tries to download definition updates; inside the rig
+  this fails ("Definition update failed", "fallback to reading from disk"), as it must.

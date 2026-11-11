@@ -1,0 +1,283 @@
+//! The JSON search flow end to end, without a network: requests are compared as values and
+//! responses are fed by hand.
+
+use dredgr_engine::date::{Clock, Timestamp, UTC};
+use dredgr_engine::search::{CompiledDefinition, Config, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step, run_blocking};
+
+const NOW: Timestamp = Timestamp(1_731_000_000);
+
+fn clock() -> Clock<'static> {
+    Clock { now: NOW, zone: &UTC }
+}
+
+fn bench() -> CompiledDefinition {
+    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchjson.yml")).expect("bench definition");
+    CompiledDefinition::compile(&text).expect("bench definition compiles")
+}
+
+const SITE: &str = "http://127.0.0.1:18100/site/benchjson/";
+
+/// Two rows in the shape `dredgr-mock` serves.
+const BENCH_PAGE: &str = r#"{"data":[
+ {"id":1,"name":"Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK","size":1500000000,"seeders":11,"leechers":3,"completed":7,
+  "created_unix":1730999000,"category_id":1,"info_hash":"aabbccddeeff00112233445566778899aabbccdd","freeleech":0,"uploader":"mockuser1","type":"WEB-DL","resolution":"1080p"},
+ {"id":5,"name":"Mock.Release.0005.S01E05.1080p.WEB-DL.DDP5.1.H.264-MOCK","size":2000000000,"seeders":159,"leechers":55,"completed":411,
+  "created_unix":1730000000,"category_id":2,"info_hash":"00112233445566778899aabbccddeeff00112233","freeleech":1,"uploader":"mockuser5","type":"WEB-DL","resolution":"1080p"}
+],"total":2}"#;
+
+fn ok(body: &str) -> Response {
+    Response { status: 200, body: body.as_bytes().to_vec() }
+}
+
+/// Run a search, answering every request with `body`; return the requests and the outcome.
+fn run(def: &CompiledDefinition, config: &Config, query: &Query, body: &str) -> (Vec<Request>, Result<Outcome, SearchError>) {
+    let mut sent = Vec::new();
+    let outcome = run_blocking(def.search(config, query, clock()), |req| {
+        sent.push(req.clone());
+        ok(body)
+    });
+    (sent, outcome)
+}
+
+fn q(text: &str) -> Query {
+    Query { q: Some(text.into()), ..Query::default() }
+}
+
+#[test]
+fn bench_rss_and_keyword_requests() {
+    let def = bench();
+    let config = Config::new(&def.definition, SITE);
+    let (sent, _) = run(&def, &config, &Query::default(), BENCH_PAGE);
+    assert_eq!(sent.len(), 1);
+    assert_eq!(sent[0].method, Method::Get);
+    assert_eq!(sent[0].url, format!("{SITE}api/torrents"), "an empty search term is left out (observed in Prowlarr)");
+    assert!(sent[0].headers.is_empty() && sent[0].body.is_none());
+
+    let (sent, _) = run(&def, &config, &q("hello world"), BENCH_PAGE);
+    assert_eq!(sent[0].url, format!("{SITE}api/torrents?q=hello+world"), "spaces go upstream as + (observed)");
+}
+
+#[test]
+fn bench_rows_become_releases() {
+    let def = bench();
+    let config = Config::new(&def.definition, SITE);
+    let (_, outcome) = run(&def, &config, &Query::default(), BENCH_PAGE);
+    let outcome = outcome.expect("search succeeds");
+    let r = &outcome.releases;
+    assert_eq!(r.len(), 2);
+    assert_eq!(r[0].title, "Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK");
+    assert_eq!(r[0].download.as_deref(), Some(&*format!("{SITE}download/1.torrent")));
+    assert_eq!(r[0].details.as_deref(), Some(&*format!("{SITE}details/1")));
+    assert_eq!(r[0].infohash.as_deref(), Some("aabbccddeeff00112233445566778899aabbccdd"));
+    assert_eq!(r[0].categories, [2000, 100_001]);
+    assert_eq!(r[1].categories, [5000, 100_002]);
+    assert_eq!((r[0].size, r[0].seeders, r[0].leechers, r[0].grabs), (Some(1_500_000_000), Some(11), Some(3), Some(7)));
+    assert_eq!(r[0].peers(), Some(14));
+    assert_eq!(r[0].published, Timestamp(1_730_999_000));
+    assert_eq!((r[0].download_volume_factor, r[1].download_volume_factor), (1.0, 0.0), "case maps freeleech 0/1 to 1/0");
+    assert_eq!(r[0].upload_volume_factor, 1.0);
+}
+
+#[test]
+fn failures_are_typed() {
+    let def = bench();
+    let config = Config::new(&def.definition, SITE);
+    let fail = |resp: Response| run_blocking(def.search(&config, &Query::default(), clock()), |_| resp.clone()).unwrap_err();
+    assert_eq!(fail(Response { status: 500, body: Vec::new() }), SearchError::Status(500));
+    assert!(matches!(fail(ok("<html>not json</html>")), SearchError::Response(m) if m.starts_with("not JSON")));
+    assert!(matches!(fail(ok(r#"{"error":"x"}"#)), SearchError::Response(m) if m.contains("found nothing")));
+    let empty = run_blocking(def.search(&config, &Query::default(), clock()), |_| ok(r#"{"data":[]}"#)).unwrap();
+    assert!(empty.releases.is_empty());
+}
+
+#[test]
+fn steps_are_explicit() {
+    let def = bench();
+    let config = Config::new(&def.definition, SITE);
+    let mut run = def.search(&config, &Query::default(), clock());
+    let Step::Request(req) = run.step() else { panic!("first step is a request") };
+    assert!(req.url.ends_with("api/torrents"));
+    run.feed(ok(BENCH_PAGE));
+    let Step::Done(Ok(outcome)) = run.step() else { panic!("then done") };
+    assert_eq!(outcome.releases.len(), 2);
+}
+
+/// Exercises the rest of the JSON flow: settings, keyword filters, `$raw`, path categories,
+/// headers, rows with an attribute and `multiple`, the `..` parent, count, optional and default,
+/// templated selectors, append, andmatch.
+const RICH: &str = r#"---
+id: rich
+name: Rich
+description: "Test definition"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - https://rich.invalid/
+caps:
+  categorymappings:
+    - {id: 10, cat: Movies/HD, desc: "HD", default: true}
+    - {id: 20, cat: TV/SD, desc: "SD TV"}
+    - {id: 30, cat: XXX, desc: "Adult"}
+  modes:
+    search: [q]
+    tv-search: [q, season, ep, imdbid]
+settings:
+  - name: apikey
+    type: text
+    label: Key
+  - name: freeleech
+    type: checkbox
+    label: Free only
+    default: false
+search:
+  paths:
+    - path: "api/{{ if .Keywords }}search{{ else }}latest{{ end }}"
+      categories: ["!", 30]
+      response:
+        type: json
+    - path: api/adult
+      categories: [30]
+      inputs:
+        adult: 1
+      response:
+        type: json
+  headers:
+    Authorization: ["Bearer {{ .Config.apikey }}"]
+  inputs:
+    $raw: "{{ range .Categories }}&cat[]={{.}}{{end}}"
+    q: "{{ .Keywords }}"
+    imdb: "{{ .Query.IMDBIDShort }}"
+    free: "{{ if .Config.freeleech }}1{{ else }}{{ end }}"
+  keywordsfilters:
+    - name: re_replace
+      args: ["\\.", " "]
+  rows:
+    selector: "results{{ if .Config.freeleech }}:has(free){{ else }}{{ end }}"
+    attribute: torrents
+    multiple: true
+    count:
+      selector: total
+  fields:
+    _name:
+      selector: ..name
+    _q:
+      selector: quality
+      optional: true
+      default: "SD"
+    title:
+      text: "{{ .Result._name }} {{ .Result._q }}"
+    title|append:
+      text: "-X"
+    category:
+      selector: ..cat
+    download:
+      selector: link
+    size:
+      selector: size
+    seeders:
+      selector: seeds
+      optional: true
+    date:
+      selector: added
+      filters:
+        - name: append
+          args: " +00:00"
+        - name: dateparse
+          args: "MM/dd/yyyy HH:mm:ss zzz"
+    imdbid:
+      selector: ..imdb
+      optional: true
+"#;
+
+const RICH_PAGE: &str = r#"{"total": 2, "results": [
+  {"name": "Movie A", "cat": 10, "imdb": "https://www.imdb.com/title/tt0133093/", "free": true,
+   "torrents": [{"quality": "1080p", "link": "/dl/1", "size": "1.5 GB", "seeds": "1,024", "added": "2024-11-07T10:00:00Z"},
+                {"link": "/dl/2", "size": "700 MB", "added": "2024-11-06T10:00:00Z"}]},
+  {"name": "Show B", "cat": 20,
+   "torrents": [{"quality": "720p", "link": "https://cdn.invalid/3", "size": 100, "added": "2024-11-05T10:00:00Z"}]}
+]}"#;
+
+fn rich() -> (CompiledDefinition, Config) {
+    let def = CompiledDefinition::compile(RICH).unwrap_or_else(|d| panic!("{d:#?}"));
+    let mut config = Config::new(&def.definition, "https://rich.invalid/");
+    config.set("apikey", "k3y");
+    (def, config)
+}
+
+#[test]
+fn rich_requests() {
+    let (def, mut config) = rich();
+    let (sent, _) = run(&def, &config, &Query::default(), RICH_PAGE);
+    assert_eq!(sent.len(), 1, "the adult path is not selected for the default categories");
+    assert_eq!(sent[0].url, "https://rich.invalid/api/latest?&cat[]=10");
+    assert_eq!(sent[0].headers, [("Authorization".to_string(), "Bearer k3y".to_string())]);
+
+    let query = Query { kind: SearchType::Tv, q: Some("The.Show".into()), season: Some("1".into()), ep: Some("2".into()), imdbid: Some("tt0944947".into()), categories: vec![5000, 6000], ..Query::default() };
+    config.set("freeleech", "true");
+    let (sent, _) = run(&def, &config, &query, RICH_PAGE);
+    assert_eq!(sent.len(), 2, "both paths: one category is adult, one is not");
+    assert_eq!(sent[0].url, "https://rich.invalid/api/search?&cat[]=20&cat[]=30&q=The+Show+S01E02&imdb=0944947&free=1");
+    assert_eq!(sent[1].url, "https://rich.invalid/api/adult?&cat[]=20&cat[]=30&q=The+Show+S01E02&imdb=0944947&free=1&adult=1");
+}
+
+#[test]
+fn rich_rows() {
+    let (def, config) = rich();
+    let outcome = run_blocking(def.search(&config, &Query::default(), clock()), |_| ok(RICH_PAGE)).unwrap();
+    let r = &outcome.releases;
+    assert_eq!(r.len(), 3);
+    assert_eq!(r[0].title, "Movie A 1080p-X");
+    assert_eq!(r[1].title, "Movie A SD-X", "a missing optional field takes its default");
+    assert_eq!(r[2].title, "Show B 720p-X");
+    assert_eq!(r[0].download.as_deref(), Some("https://rich.invalid/dl/1"));
+    assert_eq!(r[2].download.as_deref(), Some("https://cdn.invalid/3"));
+    assert_eq!(r[0].categories, [2040, 100_010]);
+    assert_eq!(r[2].categories, [5030, 100_020]);
+    assert_eq!((r[0].size, r[1].size, r[2].size), (Some(1_610_612_736), Some(734_003_200), Some(100)));
+    assert_eq!((r[0].seeders, r[1].seeders), (Some(1024), None));
+    assert_eq!(r[0].imdb, Some(133_093));
+    assert_eq!(r[2].imdb, None);
+    // Newtonsoft turns the ISO string into `11/07/2024 10:00:00`, which the format reads.
+    assert_eq!(r[0].published, Timestamp(1_730_973_600));
+
+    // The templated rows selector: with freeleech set only rows that have `free` are kept.
+    let mut free = config.clone();
+    free.set("freeleech", "true");
+    let outcome = run_blocking(def.search(&free, &Query::default(), clock()), |_| ok(RICH_PAGE)).unwrap();
+    assert_eq!(outcome.releases.len(), 2);
+
+    let zero = run_blocking(def.search(&config, &Query::default(), clock()), |_| ok(r#"{"total": 0}"#)).unwrap();
+    assert!(zero.releases.is_empty(), "a count of 0 means no results even without rows");
+}
+
+#[test]
+fn a_bad_row_fails_the_search() {
+    // Prowlarr fails the whole search when a field that is not optional finds nothing.
+    let (def, config) = rich();
+    let page = r#"{"total": 2, "results": [{"name": "X", "cat": 10, "torrents": [{"link": "/dl/8", "size": 1, "added": "2024-11-05T10:00:00Z"}, {"link": "/dl/9", "size": 1}]}]}"#;
+    let err = run_blocking(def.search(&config, &Query::default(), clock()), |_| ok(page)).unwrap_err();
+    assert!(matches!(&err, SearchError::Row(m) if m.contains("field date")), "{err:?}");
+}
+
+#[test]
+fn andmatch_keeps_rows_with_every_word() {
+    let text = RICH.replace("    count:\n      selector: total\n", "    count:\n      selector: total\n    filters:\n      - name: andmatch\n");
+    let def = CompiledDefinition::compile(&text).unwrap_or_else(|d| panic!("{d:#?}"));
+    let config = Config::new(&def.definition, "https://rich.invalid/");
+    let outcome = run_blocking(def.search(&config, &q("movie 1080P"), clock()), |_| ok(RICH_PAGE)).unwrap();
+    let titles: Vec<&str> = outcome.releases.iter().map(|r| r.title.as_str()).collect();
+    assert_eq!(titles, ["Movie A 1080p-X"]);
+}
+
+#[test]
+fn unsupported_definitions_make_no_request() {
+    let text = RICH.replace("search:\n  paths:", "login:\n  method: cookie\n  inputs:\n    cookie: x\nsearch:\n  paths:");
+    let def = CompiledDefinition::compile(&text).unwrap_or_else(|d| panic!("{d:#?}"));
+    let config = Config::new(&def.definition, "https://rich.invalid/");
+    let mut run = def.search(&config, &Query::default(), clock());
+    match run.step() {
+        Step::Done(Err(SearchError::Unsupported(what))) => assert_eq!(what, "login"),
+        other => panic!("expected an unsupported error first, got {other:?}"),
+    }
+}

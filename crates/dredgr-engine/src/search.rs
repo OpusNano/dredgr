@@ -1,0 +1,1007 @@
+//! The search flow as a step machine (D-002): the engine says which HTTP request it needs next,
+//! the caller sends it and feeds back the response, and at the end the engine returns releases or
+//! a typed error. No I/O happens here, so the requests a search makes are plain values that tests
+//! can compare with what Prowlarr sends.
+//!
+//! ```text
+//! let mut run = compiled.search(&config, &query, clock);
+//! let releases = loop {
+//!     match run.step() {
+//!         Step::Request(req) => run.feed(transport.send(req)),
+//!         Step::Done(outcome) => break outcome,
+//!     }
+//! };
+//! ```
+//!
+//! What runs so far: JSON responses, without login and without `error` checks. Definitions that
+//! need more are refused with [`SearchError::Unsupported`] before any request is made, never run
+//! half-way.
+//!
+//! The order of work follows the format reference: keywords through `keywordsfilters`, one request
+//! per selected path with the inputs rendered and encoded, then rows, then fields in the order
+//! written, then row filters, then the release. Details the reference leaves open are marked
+//! **Probe** and listed in `docs/VERIFICATION.md` 2.3; the request-building ones are settled by
+//! comparing requests with Prowlarr's in the rig.
+
+use std::borrow::Cow;
+use std::fmt;
+
+use crate::categories::CategoryMap;
+use crate::date::{self, Clock};
+use crate::definition::{self, Definition, Diagnostic, Field, ResponseKind, Sel, Severity, Tpl};
+use crate::filter::{self, Env};
+use crate::json::{self, Json, Scope};
+use crate::release::{self, Release};
+use crate::template::{Context, Value, Var};
+
+/// The Torznab search functions.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum SearchType {
+    #[default]
+    Search,
+    Tv,
+    Movie,
+    Music,
+    Book,
+}
+
+impl SearchType {
+    /// The value of `.Query.Type`.
+    pub fn query_type(self) -> &'static str {
+        match self {
+            SearchType::Search => "search",
+            SearchType::Tv => "tvsearch",
+            SearchType::Movie => "movie",
+            SearchType::Music => "music",
+            SearchType::Book => "book",
+        }
+    }
+}
+
+/// A search as a client asked for it. Values are kept as the client sent them.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Query {
+    pub kind: SearchType,
+    pub q: Option<String>,
+    /// Standard or custom category ids.
+    pub categories: Vec<u32>,
+    pub season: Option<String>,
+    pub ep: Option<String>,
+    pub imdbid: Option<String>,
+    pub tvdbid: Option<String>,
+    pub tmdbid: Option<String>,
+    pub rid: Option<String>,
+    pub tvmazeid: Option<String>,
+    pub traktid: Option<String>,
+    pub doubanid: Option<String>,
+    pub year: Option<String>,
+    pub genre: Option<String>,
+    pub album: Option<String>,
+    pub artist: Option<String>,
+    pub label: Option<String>,
+    pub track: Option<String>,
+    pub author: Option<String>,
+    pub title: Option<String>,
+    pub publisher: Option<String>,
+    pub limit: Option<u32>,
+    pub offset: Option<u32>,
+}
+
+impl Query {
+    /// The episode part of a TV search: `S01E02`, `S01`, or `2024.01.15` for a daily show (the
+    /// apps send `season=2024&ep=01/15`). **Probe**: the exact forms.
+    pub fn episode_string(&self) -> Option<String> {
+        if self.kind != SearchType::Tv {
+            return None;
+        }
+        let season = self.season.as_deref().map(str::trim).filter(|s| !s.is_empty())?;
+        let ep = self.ep.as_deref().map(str::trim).filter(|s| !s.is_empty());
+        let num = |s: &str| s.parse::<u32>().ok();
+        match (num(season), ep) {
+            (Some(s), Some(e)) if e.contains('/') => Some(format!("{s:04}.{}", e.replace('/', "."))),
+            (Some(s), Some(e)) => match num(e) {
+                Some(e) => Some(format!("S{s:02}E{e:02}")),
+                None => Some(format!("S{s:02}E{e}")),
+            },
+            (Some(s), None) => Some(format!("S{s:02}")),
+            (None, _) => None,
+        }
+    }
+
+    /// `.Query.Keywords`: the search term, then for a TV search the episode string and for a
+    /// movie search the year (observed: `q=The Show&season=1&ep=2` gives `The Show S01E02`,
+    /// `t=movie&year=1999` gives `1999`). **Probe**: the year in other search types, and how the
+    /// term is cleaned.
+    pub fn keywords(&self) -> String {
+        let q = self.q.as_deref().unwrap_or("").trim();
+        let extra = match self.kind {
+            SearchType::Tv => self.episode_string(),
+            SearchType::Movie => self.year.as_deref().map(str::trim).filter(|y| !y.is_empty()).map(str::to_string),
+            _ => None,
+        };
+        match extra {
+            Some(e) if q.is_empty() => e,
+            Some(e) => format!("{q} {e}"),
+            None => q.to_string(),
+        }
+    }
+
+    fn imdb_digits(&self) -> Option<&str> {
+        let id = self.imdbid.as_deref()?.trim();
+        let digits = id.strip_prefix("tt").unwrap_or(id);
+        (!digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit())).then_some(digits)
+    }
+}
+
+/// The indexer's settings as `.Config` sees them, plus `sitelink`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Config {
+    pub sitelink: String,
+    values: Vec<(String, SettingKind, ConfigValue)>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum SettingKind {
+    Text,
+    Checkbox,
+    MultiSelect,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum ConfigValue {
+    Null,
+    Str(String),
+    List(Vec<String>),
+}
+
+impl Config {
+    /// The definition's defaults, with `sitelink` set to the configured base address.
+    ///
+    /// **Probe**: a checkbox reads `True` when ticked and null when not (as `.True`/`.False`);
+    /// an empty text setting reads as the empty string.
+    pub fn new(def: &Definition, sitelink: &str) -> Config {
+        let mut config = Config { sitelink: sitelink.to_string(), values: Vec::new() };
+        match &def.settings {
+            None => {
+                for name in ["username", "password"] {
+                    config.values.push((name.to_string(), SettingKind::Text, ConfigValue::Str(String::new())));
+                }
+            }
+            Some(settings) => {
+                for s in settings {
+                    let kind = match s.kind.as_str() {
+                        "checkbox" => SettingKind::Checkbox,
+                        "multi-select" => SettingKind::MultiSelect,
+                        _ => SettingKind::Text,
+                    };
+                    let value = match kind {
+                        SettingKind::Checkbox => checkbox(s.default.as_deref().unwrap_or("false")),
+                        SettingKind::MultiSelect => ConfigValue::List(s.defaults.clone()),
+                        SettingKind::Text => ConfigValue::Str(s.default.clone().unwrap_or_default()),
+                    };
+                    config.values.push((s.name.clone(), kind, value));
+                }
+            }
+        }
+        config
+    }
+
+    /// Set a setting from text, as a user would. A checkbox takes `true` or `false`; a
+    /// multi-select takes its values separated by commas. An unknown name is added as text.
+    pub fn set(&mut self, name: &str, value: &str) {
+        let kind = self.values.iter().find(|(n, _, _)| n == name).map_or(SettingKind::Text, |(_, k, _)| *k);
+        let new = match kind {
+            SettingKind::Checkbox => checkbox(value),
+            SettingKind::MultiSelect => ConfigValue::List(value.split(',').map(str::to_string).filter(|s| !s.is_empty()).collect()),
+            SettingKind::Text => ConfigValue::Str(value.to_string()),
+        };
+        match self.values.iter_mut().find(|(n, _, _)| n == name) {
+            Some(slot) => slot.2 = new,
+            None => self.values.push((name.to_string(), kind, new)),
+        }
+    }
+
+    fn get(&self, name: &str) -> Value<'_> {
+        if name == "sitelink" {
+            return Value::Str(Cow::Borrowed(&self.sitelink));
+        }
+        match self.values.iter().find(|(n, _, _)| n == name).map(|(_, _, v)| v) {
+            None | Some(ConfigValue::Null) => Value::Null,
+            Some(ConfigValue::Str(s)) => Value::Str(Cow::Borrowed(s)),
+            Some(ConfigValue::List(l)) => Value::List(Cow::Borrowed(l)),
+        }
+    }
+}
+
+/// A ticked checkbox reads as the text `.True` (observed: `x{{ .Config.flag }}x` rendered as
+/// `x.Truex`), an unticked one as null.
+fn checkbox(text: &str) -> ConfigValue {
+    if text.eq_ignore_ascii_case("true") { ConfigValue::Str(".True".into()) } else { ConfigValue::Null }
+}
+
+/// The URL as .NET's `Uri` class leaves it, which is what Prowlarr sends: characters a URI
+/// cannot hold (space, `"`, `<`, `>`, `\`, `^`, `` ` ``, `{`, `|`, `}`, controls, non-ASCII) are
+/// percent-encoded, and percent-encoded unreserved characters (letters, digits, `-._~`) are
+/// decoded (observed: input names `sp ace` and `br[]` went out as `sp%20ace` and `br[]`, a `~`
+/// encoded as `%7E` went out as `~`). **Probe**: the rest of `Uri`'s rules.
+fn uri_normalize(url: &str) -> String {
+    let b = url.as_bytes();
+    let mut out = String::with_capacity(url.len());
+    let mut i = 0;
+    while i < b.len() {
+        let c = b[i];
+        if c == b'%' && i + 2 < b.len() {
+            let hex = |x: u8| (x as char).to_digit(16);
+            if let (Some(h), Some(l)) = (hex(b[i + 1]), hex(b[i + 2])) {
+                let v = (h * 16 + l) as u8;
+                if v.is_ascii_alphanumeric() || matches!(v, b'-' | b'.' | b'_' | b'~') {
+                    out.push(v as char);
+                } else {
+                    out.push('%');
+                    out.push((b[i + 1] as char).to_ascii_uppercase());
+                    out.push((b[i + 2] as char).to_ascii_uppercase());
+                }
+                i += 3;
+                continue;
+            }
+        }
+        match c {
+            b' ' | b'"' | b'<' | b'>' | b'\\' | b'^' | b'`' | b'{' | b'|' | b'}' | b'%' | 0..=0x1f | 0x7f..=0xff => {
+                out.push_str(&format!("%{c:02X}"));
+            }
+            _ => out.push(c as char),
+        }
+        i += 1;
+    }
+    out
+}
+
+/// A definition ready to run: the loaded model (with everything compiled, D-029) and its
+/// category tables.
+#[derive(Clone, Debug)]
+pub struct CompiledDefinition {
+    pub definition: Definition,
+    pub categories: CategoryMap,
+    /// Warnings from loading; errors make [`CompiledDefinition::compile`] fail.
+    pub warnings: Vec<Diagnostic>,
+}
+
+impl CompiledDefinition {
+    /// Load and compile a definition. Any error diagnostic makes this fail.
+    pub fn compile(yaml_text: &str) -> Result<CompiledDefinition, Vec<Diagnostic>> {
+        let loaded = definition::load(yaml_text);
+        if loaded.has_errors() {
+            return Err(loaded.diagnostics);
+        }
+        let definition = loaded.definition.ok_or_else(|| loaded.diagnostics.clone())?;
+        let warnings = loaded.diagnostics.into_iter().filter(|d| d.severity == Severity::Warning).collect();
+        Ok(CompiledDefinition { categories: CategoryMap::new(&definition.caps), definition, warnings })
+    }
+
+    /// What this definition needs that the search flow cannot do yet, if anything.
+    pub fn unsupported(&self) -> Option<String> {
+        let def = &self.definition;
+        if def.login.is_some() {
+            return Some("login".into());
+        }
+        if !def.search.error.is_empty() {
+            return Some("search.error checks (they need the HTML engine)".into());
+        }
+        if !def.search.preprocessing_filters.is_empty() {
+            return Some("search.preprocessingfilters".into());
+        }
+        if def.search.paths.iter().any(|p| p.response != ResponseKind::Json) {
+            return Some("HTML and XML responses".into());
+        }
+        if !def.encoding.eq_ignore_ascii_case("utf-8") {
+            return Some(format!("encoding {}", def.encoding));
+        }
+        if def.search.paths.iter().any(|p| p.query_separator.is_some()) {
+            return Some("queryseparator".into());
+        }
+        if let Some(f) = def.search.fields.iter().find(|f| f.selector.attribute.is_some() || f.selector.remove.is_some()) {
+            return Some(format!("`attribute` or `remove` on JSON field {}", f.name));
+        }
+        if let Some(f) = def.search.fields.iter().find(|f| f.selector.text.is_none() && f.selector.selector.is_none()) {
+            return Some(format!("JSON field {} without `selector` or `text`", f.name));
+        }
+        None
+    }
+
+    /// Start a search. Nothing is sent until the caller asks for the first [`Step`].
+    pub fn search<'a>(&'a self, config: &'a Config, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
+        SearchRun::new(self, config, query, clock)
+    }
+}
+
+/// An HTTP method.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Method {
+    Get,
+    Post,
+}
+
+/// A request the engine needs sent.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Request {
+    pub method: Method,
+    pub url: String,
+    /// Headers from the definition, in order. The transport adds its own (`Host`, `User-Agent`,
+    /// cookies, and `Content-Type` when there is a body).
+    pub headers: Vec<(String, String)>,
+    /// Form-encoded body of a POST.
+    pub body: Option<String>,
+}
+
+/// The answer to a [`Request`], after redirects.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Response {
+    pub status: u16,
+    pub body: Vec<u8>,
+}
+
+/// Why a search failed.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum SearchError {
+    /// The definition needs something the engine cannot do yet. Reported before any request.
+    Unsupported(String),
+    /// A template could not be rendered (a regex inside it gave up).
+    Template(String),
+    /// The definition asks for something invalid at run time (an unknown method, a templated
+    /// selector that does not compile once rendered).
+    Definition(String),
+    /// The site answered with a status other than 2xx.
+    Status(u16),
+    /// The response is not what the definition expects (not JSON, rows missing).
+    Response(String),
+    /// A row could not be read: a field that is not optional found nothing, a filter failed, or a
+    /// value could not be read. Prowlarr fails the whole search then, and so does dredgr
+    /// (observed 2026-11-11: "Error while parsing field=..." on a selector that matched nothing).
+    Row(String),
+}
+
+impl fmt::Display for SearchError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            SearchError::Unsupported(what) => write!(f, "not supported yet: {what}"),
+            SearchError::Template(m) => write!(f, "template: {m}"),
+            SearchError::Definition(m) => write!(f, "definition: {m}"),
+            SearchError::Status(s) => write!(f, "site answered HTTP {s}"),
+            SearchError::Response(m) => write!(f, "response: {m}"),
+            SearchError::Row(m) => write!(f, "row: {m}"),
+        }
+    }
+}
+
+impl std::error::Error for SearchError {}
+
+/// What a finished search found.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Outcome {
+    pub releases: Vec<Release>,
+}
+
+/// The next thing a search needs.
+#[derive(Debug)]
+pub enum Step {
+    Request(Request),
+    Done(Result<Outcome, SearchError>),
+}
+
+/// The `.Query.*`, `.Keywords` and `.Categories` values of one search, fixed at its start.
+#[derive(Debug)]
+struct QueryVars {
+    query: Query,
+    original_keywords: String,
+    keywords: String,
+    episode: Option<String>,
+    imdb: Option<String>,
+    imdb_short: Option<String>,
+    tracker_categories: Vec<String>,
+    /// `.Query.Categories`: null when the client sent none (observed: Prowlarr's `join` of it
+    /// then fails).
+    requested_categories: Option<Vec<String>>,
+    limit: Option<String>,
+    offset: Option<String>,
+    today_year: String,
+}
+
+/// Variables for templates during a search; `result` is the current row's fields so far.
+struct Ctx<'a> {
+    config: &'a Config,
+    vars: &'a QueryVars,
+    result: &'a [(String, Option<String>)],
+}
+
+impl Context for Ctx<'_> {
+    fn var(&self, var: &Var) -> Value<'_> {
+        fn s(v: &Option<String>) -> Value<'_> {
+            match v {
+                Some(s) => Value::Str(Cow::Borrowed(s.as_str())),
+                None => Value::Null,
+            }
+        }
+        let q = &self.vars.query;
+        match var {
+            Var::Config(name) => self.config.get(name),
+            Var::Result(name) => match self.result.iter().rev().find(|(n, _)| n == name) {
+                Some((_, Some(v))) => Value::Str(Cow::Borrowed(v)),
+                _ => Value::Null,
+            },
+            Var::Keywords => Value::Str(Cow::Borrowed(&self.vars.keywords)),
+            Var::Categories => Value::List(Cow::Borrowed(&self.vars.tracker_categories)),
+            Var::True => Value::Str(Cow::Borrowed("True")),
+            Var::False => Value::Null,
+            Var::TodayYear => Value::Str(Cow::Borrowed(&self.vars.today_year)),
+            Var::DownloadUri(_) | Var::DownloadUriQuery(_) => Value::Null,
+            Var::Query(name) => match *name {
+                "Type" => Value::Str(Cow::Borrowed(q.kind.query_type())),
+                "Q" => s(&q.q),
+                "Keywords" => Value::Str(Cow::Borrowed(&self.vars.original_keywords)),
+                "Ep" => s(&q.ep),
+                "Season" => s(&q.season),
+                "Episode" => s(&self.vars.episode),
+                "Year" => s(&q.year),
+                "Genre" => s(&q.genre),
+                "Limit" => s(&self.vars.limit),
+                "Offset" => s(&self.vars.offset),
+                "Categories" => match &self.vars.requested_categories {
+                    Some(list) => Value::List(Cow::Borrowed(list)),
+                    None => Value::Null,
+                },
+                "IMDBID" => s(&self.vars.imdb),
+                "IMDBIDShort" => s(&self.vars.imdb_short),
+                "TVDBID" => s(&q.tvdbid),
+                "TVRageID" => s(&q.rid),
+                "TMDBID" => s(&q.tmdbid),
+                "TVMazeID" => s(&q.tvmazeid),
+                "TraktID" => s(&q.traktid),
+                "DoubanID" => s(&q.doubanid),
+                "Album" => s(&q.album),
+                "Artist" => s(&q.artist),
+                "Label" => s(&q.label),
+                "Track" => s(&q.track),
+                "Author" => s(&q.author),
+                "Title" => s(&q.title),
+                "Publisher" => s(&q.publisher),
+                // Documented as unsupported in Prowlarr: Series, Movie, Extended, APIKey and the
+                // Is* family are always null.
+                _ => Value::Null,
+            },
+        }
+    }
+}
+
+enum State {
+    /// Not started: the requests are built on the first step.
+    Start,
+    /// Waiting for the answer to request `index`.
+    Waiting(usize),
+    /// Ready to send request `index`.
+    Next(usize),
+    Finished,
+}
+
+/// One search in progress. Drive it with [`SearchRun::step`] and [`SearchRun::feed`].
+pub struct SearchRun<'a> {
+    compiled: &'a CompiledDefinition,
+    config: &'a Config,
+    clock: Clock<'a>,
+    vars: QueryVars,
+    requests: Vec<Request>,
+    state: State,
+    outcome: Outcome,
+    error: Option<SearchError>,
+}
+
+impl<'a> SearchRun<'a> {
+    fn new(compiled: &'a CompiledDefinition, config: &'a Config, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
+        let original_keywords = query.keywords();
+        let imdb_short = query.imdb_digits().map(str::to_string);
+        let local = clock.now.0 + i64::from(clock.zone.offset_at(clock.now.0));
+        let (year, _, _) = date::civil_from_days(local.div_euclid(86_400));
+        let vars = QueryVars {
+            keywords: original_keywords.clone(),
+            original_keywords,
+            episode: query.episode_string(),
+            imdb: imdb_short.as_ref().map(|d| format!("tt{d}")),
+            imdb_short,
+            tracker_categories: compiled.categories.tracker_categories(&query.categories),
+            requested_categories: (!query.categories.is_empty()).then(|| query.categories.iter().map(u32::to_string).collect()),
+            limit: query.limit.map(|v| v.to_string()),
+            offset: query.offset.map(|v| v.to_string()),
+            today_year: year.to_string(),
+            query: query.clone(),
+        };
+        SearchRun { compiled, config, clock, vars, requests: Vec::new(), state: State::Start, outcome: Outcome::default(), error: None }
+    }
+
+    /// The next thing this search needs. After a [`Step::Request`], call [`SearchRun::feed`]
+    /// with the response before stepping again.
+    ///
+    /// # Panics
+    /// When called while a response is still owed.
+    pub fn step(&mut self) -> Step {
+        loop {
+            match self.state {
+                State::Start => {
+                    if let Some(what) = self.compiled.unsupported() {
+                        return self.finish(Err(SearchError::Unsupported(what)));
+                    }
+                    if self.answered_without_asking() {
+                        return self.finish(Ok(Outcome::default()));
+                    }
+                    match self.prepare() {
+                        Ok(requests) => {
+                            self.requests = requests;
+                            self.state = State::Next(0);
+                        }
+                        Err(e) => return self.finish(Err(e)),
+                    }
+                }
+                State::Next(i) if i < self.requests.len() => {
+                    self.state = State::Waiting(i);
+                    return Step::Request(self.requests[i].clone());
+                }
+                State::Next(_) => {
+                    let result = match self.error.take() {
+                        Some(e) => Err(e),
+                        None => Ok(std::mem::take(&mut self.outcome)),
+                    };
+                    return self.finish(result);
+                }
+                State::Waiting(_) => panic!("SearchRun::step called before the response to the last request was fed"),
+                State::Finished => panic!("SearchRun::step called after the search finished"),
+            }
+        }
+    }
+
+    fn finish(&mut self, result: Result<Outcome, SearchError>) -> Step {
+        self.state = State::Finished;
+        Step::Done(result)
+    }
+
+    /// Hand over the response to the request from the last [`Step::Request`].
+    ///
+    /// # Panics
+    /// When no request is waiting for an answer.
+    pub fn feed(&mut self, response: Response) {
+        let State::Waiting(i) = self.state else { panic!("SearchRun::feed called without a request waiting") };
+        match self.parse(&response) {
+            Ok(()) => self.state = State::Next(i + 1),
+            Err(e) => {
+                // **Probe**: whether Prowlarr keeps the results of other paths when one fails.
+                // Assumed not: the search fails, and later paths are not requested.
+                self.error = Some(e);
+                self.state = State::Next(self.requests.len());
+            }
+        }
+    }
+
+    fn ctx<'c>(&'c self, result: &'c [(String, Option<String>)]) -> Ctx<'c> {
+        Ctx { config: self.config, vars: &self.vars, result }
+    }
+
+    fn render(&self, t: &Tpl, result: &[(String, Option<String>)]) -> Result<String, SearchError> {
+        t.template().render(&self.ctx(result)).map_err(|e| SearchError::Template(e.0))
+    }
+
+    /// Apply `keywordsfilters`, then build one request per selected path.
+    fn prepare(&mut self) -> Result<Vec<Request>, SearchError> {
+        let search = &self.compiled.definition.search;
+        if !search.keywords_filters.is_empty() {
+            let mut kw = self.vars.original_keywords.clone();
+            for f in &search.keywords_filters {
+                let compiled = f.compiled.as_ref().ok_or_else(|| SearchError::Definition(format!("filter {} did not compile", f.name)))?;
+                let env = Env { ctx: &self.ctx(&[]), clock: self.clock };
+                kw = compiled.apply(kw, &env).map_err(|e| SearchError::Template(e.to_string()))?;
+            }
+            self.vars.keywords = kw;
+        }
+        let mut out = Vec::new();
+        for path in &search.paths {
+            if !self.path_selected(&path.categories) {
+                continue;
+            }
+            out.push(self.request_for(path)?);
+        }
+        Ok(out)
+    }
+
+    /// Whether a path's category list selects it for this search. **Probe**: with no tracker
+    /// categories in the search, every path is used (assumed).
+    fn path_selected(&self, list: &[String]) -> bool {
+        if list.is_empty() || self.vars.tracker_categories.is_empty() {
+            return true;
+        }
+        let (negate, ids) = match list.split_first() {
+            Some((first, rest)) if first == "!" => (true, rest),
+            _ => (false, list),
+        };
+        let cats = &self.vars.tracker_categories;
+        if negate { cats.iter().any(|c| !ids.contains(c)) } else { cats.iter().any(|c| ids.contains(c)) }
+    }
+
+    fn request_for(&self, path: &definition::SearchPath) -> Result<Request, SearchError> {
+        let search = &self.compiled.definition.search;
+        // Inputs: the search's, unless the path opts out, then the path's; a path input
+        // replaces a search input of the same name in its place. **Probe**: that replacement.
+        let mut inputs: Vec<(&str, &Tpl)> = Vec::new();
+        if path.inherit_inputs {
+            inputs.extend(search.inputs.iter().map(|(k, v)| (k.as_str(), v)));
+        }
+        for (k, v) in &path.inputs {
+            match inputs.iter_mut().find(|(name, _)| name == k) {
+                Some(slot) => slot.1 = v,
+                None => inputs.push((k.as_str(), v)),
+            }
+        }
+        // The query string as Prowlarr builds it (observed 2026-11-11, `verify/golden/`): `$raw`
+        // first and as written, then each other input as `name=value` with the value form-encoded
+        // and the name as written, each preceded by `&` unless the text so far is empty or ends
+        // with `&`. Inputs whose value renders empty are left out unless `allowEmptyInputs`.
+        // **Probe**: `$raw` written after other inputs (assumed: still first).
+        let mut raw = String::new();
+        let mut rest: Vec<String> = Vec::new();
+        for (name, value) in inputs {
+            let rendered = self.render(value, &[])?;
+            if name == "$raw" {
+                raw.push_str(&rendered);
+                continue;
+            }
+            if rendered.is_empty() && !search.allow_empty_inputs {
+                continue;
+            }
+            rest.push(format!("{name}={}", filter::url_encode(&rendered)));
+        }
+        let mut query = raw;
+        for piece in rest {
+            if !query.is_empty() && !query.ends_with('&') {
+                query.push('&');
+            }
+            query.push_str(&piece);
+        }
+
+        let method = match &path.method {
+            None => Method::Get,
+            Some(m) => match self.render(m, &[])?.trim().to_ascii_lowercase().as_str() {
+                "get" | "" => Method::Get,
+                "post" => Method::Post,
+                other => return Err(SearchError::Definition(format!("unknown method `{other}`"))),
+            },
+        };
+        let rendered_path = self.render(&path.path, &[])?;
+        let mut url = release::resolve_url(&self.config.sitelink, &rendered_path);
+        let mut body = None;
+        match method {
+            Method::Get if !query.is_empty() => {
+                url.push(if url.contains('?') { '&' } else { '?' });
+                url.push_str(&query);
+            }
+            Method::Get => {}
+            Method::Post => body = Some(query),
+        }
+        let url = uri_normalize(&url);
+        let mut headers = Vec::new();
+        for (name, values) in &search.headers {
+            for v in values {
+                headers.push((name.clone(), self.render(v, &[])?));
+            }
+        }
+        Ok(Request { method, url, headers, body })
+    }
+
+    /// Read one response into releases.
+    fn parse(&mut self, response: &Response) -> Result<(), SearchError> {
+        if !(200..300).contains(&response.status) {
+            return Err(SearchError::Status(response.status));
+        }
+        let mut body = response.body.as_slice();
+        if let Some(rest) = body.strip_prefix(b"\xEF\xBB\xBF") {
+            body = rest;
+        }
+        let text = std::str::from_utf8(body).map_err(|e| SearchError::Response(format!("not UTF-8: {e}")))?;
+        let def = &self.compiled.definition;
+        let path_index = match self.state {
+            State::Waiting(i) => i,
+            _ => unreachable!(),
+        };
+        let selected: Vec<&definition::SearchPath> = def.search.paths.iter().filter(|p| self.path_selected(&p.categories)).collect();
+        if let Some(message) = selected.get(path_index).and_then(|p| p.no_results_message.as_deref())
+            && ((message.is_empty() && text.trim().is_empty()) || (!message.is_empty() && text.contains(message)))
+        {
+            return Ok(());
+        }
+        // **Probe**: a body that is not JSON fails the search (P9: garbage fails on proof).
+        let doc = json::parse(text, &self.clock).map_err(|e| SearchError::Response(format!("not JSON: {e}")))?;
+        let root = Scope { node: &doc, parent: None };
+        let rows_def = &def.search.rows;
+        if let Some(count) = &rows_def.count
+            && let Some(sel) = &count.selector
+        {
+            let sel = self.json_selector(sel)?;
+            // **Probe**: a count that is missing or not a number is ignored (assumed).
+            if sel.select(root).is_some_and(|n| n.text().trim() == "0") {
+                return Ok(());
+            }
+        }
+        let rows_sel = rows_def.selector.as_ref().ok_or_else(|| SearchError::Definition("search.rows.selector is missing".into()))?;
+        let rows_sel = self.json_selector(rows_sel)?;
+        // The reference: a rows selector that finds nothing is an error in Prowlarr, unless a count
+        // of 0 or a `noResultsMessage` said "no results" first. An empty array is no results.
+        let Some(outer_rows) = rows_sel.find_rows(root) else {
+            return Err(SearchError::Response(format!("rows selector `{}` found nothing", rows_def.selector.as_deref().unwrap_or(""))));
+        };
+        let attribute = match &rows_def.attribute {
+            Some(a) => Some(self.json_selector(a)?),
+            None => None,
+        };
+        let mut rows: Vec<Scope<'_>> = Vec::new();
+        for outer in outer_rows {
+            let Some(attr) = &attribute else {
+                rows.push(Scope { node: outer, parent: None });
+                continue;
+            };
+            match attr.select(Scope { node: outer, parent: None }) {
+                None => {
+                    // **Probe**: per row (assumed) or for the whole response.
+                    if rows_def.missing_attribute_equals_no_results {
+                        continue;
+                    }
+                    return Err(SearchError::Response(format!("row has no `{}`", rows_def.attribute.as_deref().unwrap_or(""))));
+                }
+                Some(Json::Array(items)) if rows_def.multiple => rows.extend(items.iter().map(|node| Scope { node, parent: Some(outer) })),
+                Some(node) => rows.push(Scope { node, parent: Some(outer) }),
+            }
+        }
+        let page_url = &self.requests[path_index].url;
+        for (i, row) in rows.into_iter().enumerate() {
+            match self.row(row, page_url) {
+                Ok(Some(release)) if self.category_wanted(&release) => self.outcome.releases.push(release),
+                Ok(Some(_)) => {}
+                Ok(None) => {}
+                Err(why) => return Err(SearchError::Row(format!("row {i}: {why}"))),
+            }
+        }
+        Ok(())
+    }
+
+    /// Whether a release belongs in the answer to the categories the client asked for. Prowlarr
+    /// drops the others (observed: `cat=5000` kept the 66 TV rows of 100 and dropped the movies).
+    /// A release in a child category matches a request for its parent. **Probe**: that parent
+    /// rule (the rig's rows only have top-level categories).
+    fn category_wanted(&self, release: &Release) -> bool {
+        let requested = &self.vars.query.categories;
+        requested.is_empty()
+            || release.categories.iter().any(|&c| requested.contains(&c) || (c < crate::categories::CUSTOM_BASE && requested.contains(&crate::categories::parent(c))))
+    }
+
+    /// Searches Prowlarr answers with no results without asking the site (observed): the client
+    /// asked for categories none of which the definition maps, or searched by ids none of which
+    /// the definition's search mode takes. **Probe**: ids of which only some are supported (the
+    /// search is assumed to go ahead), and a search mode the definition does not offer (assumed
+    /// to answer nothing).
+    fn answered_without_asking(&self) -> bool {
+        let q = &self.vars.query;
+        if !q.categories.is_empty() && self.vars.tracker_categories.is_empty() {
+            return true;
+        }
+        let modes = &self.compiled.definition.caps.modes;
+        let params = match q.kind {
+            SearchType::Search => modes.search.as_ref(),
+            SearchType::Tv => modes.tv_search.as_ref(),
+            SearchType::Movie => modes.movie_search.as_ref(),
+            SearchType::Music => modes.music_search.as_ref(),
+            SearchType::Book => modes.book_search.as_ref(),
+        };
+        let Some(params) = params else { return true };
+        let ids = [
+            ("imdbid", &q.imdbid),
+            ("tvdbid", &q.tvdbid),
+            ("tmdbid", &q.tmdbid),
+            ("rid", &q.rid),
+            ("tvmazeid", &q.tvmazeid),
+            ("traktid", &q.traktid),
+            ("doubanid", &q.doubanid),
+        ];
+        let asked: Vec<&str> = ids.iter().filter(|(_, v)| v.as_deref().is_some_and(|v| !v.trim().is_empty())).map(|(n, _)| *n).collect();
+        !asked.is_empty() && !asked.iter().any(|id| params.iter().any(|p| p == id))
+    }
+
+    /// The compiled form of a selector: compiled by the loader, or rendered and compiled now.
+    fn json_selector<'s>(&self, sel: &'s Sel) -> Result<Cow<'s, json::Selector>, SearchError> {
+        if let Some(c) = &sel.json {
+            return Ok(Cow::Borrowed(c));
+        }
+        let text = self.render(&sel.text, &[])?;
+        json::Selector::new(&text).map(Cow::Owned).map_err(|e| SearchError::Definition(format!("selector `{text}` does not compile: {e}")))
+    }
+
+    /// Evaluate the fields of one row. `Ok(None)` is a row a row filter dropped; `Err` a row
+    /// that could not be read, which fails the search ([`SearchError::Row`]).
+    fn row(&self, row: Scope<'_>, page_url: &str) -> Result<Option<Release>, String> {
+        let def = &self.compiled.definition;
+        let mut result: Vec<(String, Option<String>)> = Vec::with_capacity(def.search.fields.len());
+        let mut categories: Vec<String> = Vec::new();
+        let mut category_descs: Vec<String> = Vec::new();
+        for field in &def.search.fields {
+            let value = self.field(field, row, &result)?;
+            let append = field.modifiers.iter().any(|m| m == "append");
+            match field.name.as_str() {
+                "category" | "categorydesc" => {
+                    let list = if field.name == "category" { &mut categories } else { &mut category_descs };
+                    if !append {
+                        list.clear();
+                    }
+                    if let Some(v) = &value {
+                        // **Probe**: a category value holding several ids separated by commas.
+                        list.extend(v.split(',').map(|c| c.trim().to_string()).filter(|c| !c.is_empty()));
+                    }
+                }
+                _ => {}
+            }
+            if append && let Some(slot) = result.iter_mut().rev().find(|(n, _)| *n == field.name) {
+                if let Some(v) = value {
+                    slot.1.get_or_insert_with(String::new).push_str(&v);
+                }
+                continue;
+            }
+            result.push((field.name.clone(), value));
+        }
+        if !self.row_filters_pass(&result) {
+            return Ok(None);
+        }
+        self.release(&result, &categories, &category_descs, page_url).map(Some)
+    }
+
+    /// One field: `text` or the selected value, then `case`, then filters. A missing value takes
+    /// the `default` (filters are not applied to it, as the reference's `category` example
+    /// requires), or is null when `optional`, or makes the row fail.
+    ///
+    /// **Probe**: a `default` without `optional`; whether `case` values and filters apply to
+    /// defaults; whether a selected value is itself rendered as a template (assumed not); `case`
+    /// with no matching key (the value is kept).
+    fn field(&self, field: &Field, row: Scope<'_>, result: &[(String, Option<String>)]) -> Result<Option<String>, String> {
+        let sel = &field.selector;
+        let fail = |m: String| format!("field {}: {m}", field.name);
+        let value = if let Some(text) = &sel.text {
+            Some(self.render(text, result).map_err(|e| fail(e.to_string()))?)
+        } else if let Some(s) = &sel.selector {
+            let compiled = self.json_selector(s).map_err(|e| fail(e.to_string()))?;
+            compiled.select(row).map(Json::text)
+        } else {
+            None
+        };
+        let Some(mut value) = value else {
+            if let Some(default) = &sel.default {
+                return self.render(default, result).map(Some).map_err(|e| fail(e.to_string()));
+            }
+            if sel.optional {
+                return Ok(None);
+            }
+            return Err(fail(format!("selector `{}` found nothing", sel.selector.as_deref().unwrap_or(""))));
+        };
+        if !sel.case.is_empty() {
+            let hit = sel.case.iter().find(|(k, _)| *k == value).or_else(|| sel.case.iter().find(|(k, _)| k == "*"));
+            if let Some((_, v)) = hit {
+                value = self.render(v, result).map_err(|e| fail(e.to_string()))?;
+            }
+        }
+        if !sel.filters.is_empty() {
+            let env = Env { ctx: &self.ctx(result), clock: self.clock };
+            for f in &sel.filters {
+                let compiled = f.compiled.as_ref().ok_or_else(|| fail(format!("filter {} did not compile", f.name)))?;
+                value = compiled.apply(value, &env).map_err(|e| fail(e.to_string()))?;
+            }
+        }
+        Ok(Some(value))
+    }
+
+    /// `andmatch`: keep a row only if its title holds every word of the keywords, ignoring case.
+    /// The argument limits how many characters of the keywords are compared. **Probe**: the word
+    /// split, which keywords (after filters here), and what happens with no keywords (pass).
+    fn row_filters_pass(&self, result: &[(String, Option<String>)]) -> bool {
+        for f in &self.compiled.definition.search.rows.filters {
+            if let Some(filter::Filter::AndMatch(limit)) = &f.compiled {
+                let mut kw: String = self.vars.keywords.clone();
+                if let Some(n) = limit {
+                    kw = kw.chars().take(*n).collect();
+                }
+                let title = result.iter().rev().find(|(n, _)| n == "title").and_then(|(_, v)| v.as_deref()).unwrap_or("").to_lowercase();
+                let words = kw.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty());
+                if !words.map(str::to_lowercase).all(|w| title.contains(&w)) {
+                    return false;
+                }
+            }
+        }
+        true
+    }
+
+    /// Build the release from a row's fields. Relative links are resolved against the address of
+    /// the page they came from (observed: `details.php?id=1` from `.../api/probe/main` became
+    /// `.../api/probe/details.php?id=1`).
+    fn release(&self, result: &[(String, Option<String>)], categories: &[String], descs: &[String], page_url: &str) -> Result<Release, String> {
+        // A field that is present: its value, possibly empty. A null value (an optional field that
+        // found nothing) counts as absent.
+        let present = |name: &str| -> Option<&str> { result.iter().rev().find(|(n, _)| n == name).and_then(|(_, v)| v.as_deref()).map(str::trim) };
+        let get = |name: &str| present(name).filter(|v| !v.is_empty());
+        let url = |name: &str| get(name).map(|v| release::resolve_url(page_url, v));
+        let title = get("title").ok_or("no title")?.to_string();
+        let mut r = Release { title, ..Release::default() };
+        r.download = url("download");
+        r.magnet = get("magnet").map(str::to_string);
+        r.infohash = get("infohash").map(str::to_string);
+        r.details = url("details").or_else(|| url("comments"));
+        // **Probe**: a row without any link; assumed to fail like a field error.
+        if r.download.is_none() && r.magnet.is_none() && r.infohash.is_none() {
+            return Err("no download link, magnet or infohash".into());
+        }
+        let map = &self.compiled.categories;
+        for c in categories {
+            for id in map.release_categories(c) {
+                if !r.categories.contains(&id) {
+                    r.categories.push(id);
+                }
+            }
+        }
+        for d in descs {
+            if let Some(tracker) = map.tracker_for_desc(d) {
+                for id in map.release_categories(tracker) {
+                    if !r.categories.contains(&id) {
+                        r.categories.push(id);
+                    }
+                }
+            }
+        }
+        // Text that is not a number reads as 0 for sizes, counts and factors (observed).
+        r.size = present("size").map(release::parse_size);
+        r.files = present("files").map(release::parse_count);
+        r.grabs = present("grabs").map(release::parse_count);
+        r.seeders = present("seeders").map(release::parse_count);
+        r.leechers = present("leechers").map(release::parse_count);
+        // A date that cannot be read fails the search (observed). **Probe**: a release with no
+        // date field, or a null one, is dated now.
+        r.published = match present("date") {
+            Some(d) => release::parse_date(d, &self.clock).map_err(|e| format!("field date: {e}"))?,
+            None => self.clock.now,
+        };
+        // **Probe**: missing factors are 1.
+        r.download_volume_factor = present("downloadvolumefactor").map_or(1.0, release::parse_factor);
+        r.upload_volume_factor = present("uploadvolumefactor").map_or(1.0, release::parse_factor);
+        r.minimum_ratio = get("minimumratio").map(release::parse_factor);
+        r.minimum_seed_time = get("minimumseedtime").map(release::parse_count);
+        r.imdb = get("imdbid").or_else(|| get("imdb")).and_then(|v| release::parse_id(v, true));
+        r.tmdb = get("tmdbid").and_then(|v| release::parse_id(v, false));
+        r.tvdb = get("tvdbid").and_then(|v| release::parse_id(v, false));
+        r.tvrage = get("rageid").and_then(|v| release::parse_id(v, false));
+        r.tvmaze = get("tvmazeid").and_then(|v| release::parse_id(v, false));
+        r.trakt = get("traktid").and_then(|v| release::parse_id(v, false));
+        r.douban = get("doubanid").and_then(|v| release::parse_id(v, false));
+        r.poster = url("poster");
+        r.description = get("description").map(str::to_string);
+        r.genre = get("genre").map(str::to_string);
+        r.year = get("year").and_then(|y| y.parse().ok());
+        r.author = get("author").map(str::to_string);
+        r.book_title = get("booktitle").map(str::to_string);
+        r.publisher = get("publisher").map(str::to_string);
+        r.album = get("album").map(str::to_string);
+        r.artist = get("artist").map(str::to_string);
+        r.label = get("label").map(str::to_string);
+        r.track = get("track").map(str::to_string);
+        Ok(r)
+    }
+}
+
+/// Run a search to the end with a function that answers requests. Convenient for tests and for
+/// callers without an async runtime.
+pub fn run_blocking(mut run: SearchRun<'_>, mut send: impl FnMut(&Request) -> Response) -> Result<Outcome, SearchError> {
+    loop {
+        match run.step() {
+            Step::Request(req) => {
+                let resp = send(&req);
+                run.feed(resp);
+            }
+            Step::Done(outcome) => return outcome,
+        }
+    }
+}

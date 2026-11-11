@@ -4,13 +4,117 @@
 //! missing required part becomes a [`Diagnostic`]. Nothing is skipped silently, because a
 //! definition that is only half understood fails without anyone noticing.
 //!
-//! Values that hold templates, selectors, regular expressions or date formats are kept here as the
-//! text that was written. Templates, filters (with their patterns and date formats) and the
-//! selectors of JSON definitions are also compiled once here, so a definition that loads clean has
-//! none that fail; HTML selectors are not checked yet.
+//! Everything that can be compiled is compiled once, here, and kept in the model next to the text
+//! that was written (D-029): values the flows render are [`Tpl`]s, filters carry their compiled
+//! [`crate::filter::Filter`], and the selectors of JSON definitions their compiled
+//! [`crate::json::Selector`]. A definition that loads clean therefore has no template, filter or
+//! JSON selector that fails to compile, and nothing is compiled a second time when it runs. HTML
+//! selectors are kept as text until the HTML engine exists.
+
+use std::fmt;
+use std::ops::Deref;
 
 use crate::template::Template;
 use crate::yaml::{self, Node, Scalar};
+
+/// A value as the definition wrote it, compiled as a template. Text without `{{` compiles to a
+/// literal that renders without work. Equality compares the text.
+#[derive(Clone)]
+pub struct Tpl {
+    text: String,
+    template: Template,
+}
+
+impl Tpl {
+    /// Compile `text`; on failure the error is returned and nothing is kept.
+    pub fn compile(text: &str) -> Result<Tpl, crate::template::TemplateError> {
+        Ok(Tpl { text: text.to_string(), template: Template::compile(text)? })
+    }
+
+    /// A value that renders as written, for text that must never be read as a template.
+    pub fn verbatim(text: &str) -> Tpl {
+        Tpl { text: text.to_string(), template: Template::verbatim(text) }
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.text
+    }
+
+    pub fn template(&self) -> &Template {
+        &self.template
+    }
+}
+
+impl Default for Tpl {
+    fn default() -> Tpl {
+        Tpl::verbatim("")
+    }
+}
+
+impl Deref for Tpl {
+    type Target = str;
+    fn deref(&self) -> &str {
+        &self.text
+    }
+}
+
+impl PartialEq for Tpl {
+    fn eq(&self, other: &Tpl) -> bool {
+        self.text == other.text
+    }
+}
+
+impl Eq for Tpl {}
+
+impl PartialEq<str> for Tpl {
+    fn eq(&self, other: &str) -> bool {
+        self.text == other
+    }
+}
+
+impl PartialEq<&str> for Tpl {
+    fn eq(&self, other: &&str) -> bool {
+        self.text == *other
+    }
+}
+
+impl fmt::Debug for Tpl {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Debug::fmt(&self.text, f)
+    }
+}
+
+/// A selector as written. For JSON definitions it is also compiled, unless it is a template, in
+/// which case it can only be compiled once rendered, at search time.
+#[derive(Clone, Default)]
+pub struct Sel {
+    pub text: Tpl,
+    pub json: Option<crate::json::Selector>,
+}
+
+impl Deref for Sel {
+    type Target = str;
+    fn deref(&self) -> &str {
+        &self.text
+    }
+}
+
+impl PartialEq for Sel {
+    fn eq(&self, other: &Sel) -> bool {
+        self.text == other.text
+    }
+}
+
+impl Eq for Sel {}
+
+impl fmt::Debug for Sel {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Debug::fmt(self.text.as_str(), f)
+    }
+}
+
+/// Ordered name/value pairs whose values are rendered (inputs, `case`).
+pub type TplPairs = Vec<(String, Tpl)>;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Severity {
@@ -105,28 +209,39 @@ pub struct Setting {
     pub defaults: Vec<String>,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default)]
 pub struct Filter {
     pub name: String,
     pub args: Vec<String>,
+    /// `None` only when the loader reported that it does not compile.
+    pub compiled: Option<crate::filter::Filter>,
 }
+
+impl PartialEq for Filter {
+    fn eq(&self, other: &Filter) -> bool {
+        self.name == other.name && self.args == other.args
+    }
+}
+
+impl Eq for Filter {}
 
 /// How to get one value out of a page or a row.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Selector {
-    pub selector: Option<String>,
-    pub attribute: Option<String>,
+    pub selector: Option<Sel>,
+    pub attribute: Option<Tpl>,
     pub optional: bool,
-    pub default: Option<String>,
-    pub case: Pairs,
+    pub default: Option<Tpl>,
+    /// For HTML the keys are selectors; for JSON they are values compared with the selected text.
+    pub case: TplPairs,
     pub remove: Option<String>,
-    pub text: Option<String>,
+    pub text: Option<Tpl>,
     pub filters: Vec<Filter>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ErrorCheck {
-    pub path: Option<String>,
+    pub path: Option<Tpl>,
     pub selector: String,
     pub message: Option<Selector>,
 }
@@ -135,18 +250,18 @@ pub struct ErrorCheck {
 pub struct Login {
     pub method: Option<String>,
     pub cookies: Vec<String>,
-    pub path: Option<String>,
-    pub submit_path: Option<String>,
+    pub path: Option<Tpl>,
+    pub submit_path: Option<Tpl>,
     pub form: Option<String>,
     pub captcha: Option<Captcha>,
-    pub inputs: Pairs,
+    pub inputs: TplPairs,
     /// When true the keys of `inputs` are CSS selectors for the form elements.
     pub selectors: bool,
     pub selector_inputs: Vec<(String, Selector)>,
     pub get_selector_inputs: Vec<(String, Selector)>,
     pub error: Vec<ErrorCheck>,
     pub test: Option<PageTest>,
-    pub headers: Vec<(String, Vec<String>)>,
+    pub headers: Vec<(String, Vec<Tpl>)>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -166,8 +281,8 @@ pub struct PageTest {
 pub struct Search {
     pub paths: Vec<SearchPath>,
     pub allow_empty_inputs: bool,
-    pub inputs: Pairs,
-    pub headers: Vec<(String, Vec<String>)>,
+    pub inputs: TplPairs,
+    pub headers: Vec<(String, Vec<Tpl>)>,
     pub keywords_filters: Vec<Filter>,
     pub error: Vec<ErrorCheck>,
     pub preprocessing_filters: Vec<Filter>,
@@ -185,12 +300,12 @@ pub enum ResponseKind {
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SearchPath {
-    pub path: String,
-    pub method: Option<String>,
+    pub path: Tpl,
+    pub method: Option<Tpl>,
     pub follow_redirect: bool,
     /// Tracker category ids that select this path; a leading `!` entry negates the list.
     pub categories: Vec<String>,
-    pub inputs: Pairs,
+    pub inputs: TplPairs,
     /// Defaults to true when absent.
     pub inherit_inputs: bool,
     pub query_separator: Option<String>,
@@ -200,8 +315,8 @@ pub struct SearchPath {
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Rows {
-    pub selector: Option<String>,
-    pub attribute: Option<String>,
+    pub selector: Option<Sel>,
+    pub attribute: Option<Sel>,
     pub filters: Vec<Filter>,
     /// Number of following row elements merged into each row.
     pub after: Option<u32>,
@@ -226,15 +341,15 @@ pub struct Download {
     pub before: Option<Before>,
     pub selectors: Vec<DownloadSelector>,
     pub infohash: Option<InfoHash>,
-    pub headers: Vec<(String, Vec<String>)>,
+    pub headers: Vec<(String, Vec<Tpl>)>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Before {
-    pub path: Option<String>,
+    pub path: Option<Tpl>,
     pub path_selector: Option<DownloadSelector>,
     pub method: Option<String>,
-    pub inputs: Pairs,
+    pub inputs: TplPairs,
     pub query_separator: Option<String>,
 }
 
@@ -343,7 +458,8 @@ impl Loader {
 
     /// Values holding `{{` are templates; they must compile (D-003). Which keys Prowlarr renders
     /// as templates is settled per key by the search flow; here every value that looks like one
-    /// has to be one.
+    /// has to be one. Values the flows render are kept compiled ([`Loader::tpl`]); this check is
+    /// for the rest, which are never rendered.
     fn check_template(&mut self, text: &str, path: &str, line: usize) {
         if text.contains("{{")
             && let Err(e) = Template::compile(text)
@@ -352,14 +468,70 @@ impl Loader {
         }
     }
 
-    /// A JSON selector must compile. A templated one can only be compiled once rendered, at search
-    /// time; its template was checked when it was read.
-    fn check_json_selector(&mut self, text: &str, path: &str, line: usize) {
-        if !text.contains("{{")
-            && let Err(e) = crate::json::Selector::new(text)
-        {
-            self.error(path, line, format!("JSON selector does not compile: {e}"));
+    /// Compile a value that the flows render. One that does not compile is reported and kept
+    /// verbatim; the definition then has errors and is not run.
+    fn make_tpl(&mut self, text: &str, path: &str, line: usize) -> Tpl {
+        if !text.contains("{{") {
+            return Tpl::verbatim(text);
         }
+        match Tpl::compile(text) {
+            Ok(t) => t,
+            Err(e) => {
+                self.error(path, line, format!("template does not compile: {} (at byte {})", e.message, e.offset));
+                Tpl::verbatim(text)
+            }
+        }
+    }
+
+    /// Compile a JSON selector in place. A templated one can only be compiled once rendered, at
+    /// search time; its template was compiled when it was read.
+    fn compile_json_selector(&mut self, sel: &mut Sel, path: &str, line: usize) {
+        if sel.text.contains("{{") {
+            return;
+        }
+        match crate::json::Selector::new(&sel.text) {
+            Ok(compiled) => sel.json = Some(compiled),
+            Err(e) => self.error(path, line, format!("JSON selector does not compile: {e}")),
+        }
+    }
+
+    fn tpl(&mut self, node: &Node, path: &str) -> Option<Tpl> {
+        match node {
+            Node::Scalar(s) if s.is_null() => None,
+            Node::Scalar(s) => Some(self.make_tpl(&s.text, path, s.line)),
+            other => {
+                self.error(path, other.line(), format!("expected a value, found {}", other.kind()));
+                None
+            }
+        }
+    }
+
+    fn opt_tpl(&mut self, r: &mut Reader<'_>, key: &str) -> Option<Tpl> {
+        let path = join(&r.path, key);
+        r.take(key).and_then(|n| self.tpl(n, &path))
+    }
+
+    fn required_tpl(&mut self, r: &mut Reader<'_>, key: &str) -> Tpl {
+        let path = join(&r.path, key);
+        match r.take(key) {
+            None => {
+                self.error(&path, r.line, "required key is missing");
+                Tpl::default()
+            }
+            Some(node) => match self.tpl(node, &path) {
+                Some(t) => t,
+                None => {
+                    if matches!(node, Node::Scalar(_)) {
+                        self.error(&path, node.line(), "required value is empty");
+                    }
+                    Tpl::default()
+                }
+            },
+        }
+    }
+
+    fn opt_sel(&mut self, r: &mut Reader<'_>, key: &str) -> Option<Sel> {
+        self.opt_tpl(r, key).map(|text| Sel { text, json: None })
     }
 
     fn text(&mut self, node: &Node, path: &str) -> Option<String> {
@@ -472,8 +644,32 @@ impl Loader {
         r.take(key).map(|n| self.pairs(n, &path)).unwrap_or_default()
     }
 
+    /// A mapping of rendered values, in source order. An empty value is kept as an empty string.
+    fn tpl_pairs(&mut self, node: &Node, path: &str) -> TplPairs {
+        let Some(mut reader) = self.reader(node, path) else { return Vec::new() };
+        let mut out = Vec::with_capacity(reader.entries.len());
+        for i in 0..reader.entries.len() {
+            reader.used[i] = true;
+            let (key, value) = &reader.entries[i];
+            match value {
+                Node::Scalar(s) if s.is_null() => out.push((key.text.clone(), Tpl::default())),
+                Node::Scalar(s) => {
+                    let t = self.make_tpl(&s.text, &join(path, &key.text), s.line);
+                    out.push((key.text.clone(), t));
+                }
+                other => self.error(&join(path, &key.text), other.line(), format!("expected a value, found {}", other.kind())),
+            }
+        }
+        out
+    }
+
+    fn opt_tpl_pairs(&mut self, r: &mut Reader<'_>, key: &str) -> TplPairs {
+        let path = join(&r.path, key);
+        r.take(key).map(|n| self.tpl_pairs(n, &path)).unwrap_or_default()
+    }
+
     /// Header maps: each header name maps to a list of values (a single value is accepted).
-    fn headers(&mut self, r: &mut Reader<'_>, key: &str) -> Vec<(String, Vec<String>)> {
+    fn headers(&mut self, r: &mut Reader<'_>, key: &str) -> Vec<(String, Vec<Tpl>)> {
         let path = join(&r.path, key);
         let Some(node) = r.take(key) else { return Vec::new() };
         let Some(mut reader) = self.reader(node, &path) else { return Vec::new() };
@@ -481,7 +677,20 @@ impl Loader {
         for i in 0..reader.entries.len() {
             reader.used[i] = true;
             let (name, value) = &reader.entries[i];
-            let values = self.text_list(value, &join(&path, &name.text));
+            let vpath = join(&path, &name.text);
+            let values = match value {
+                Node::Seq(items, _) => items
+                    .iter()
+                    .enumerate()
+                    .map(|(i, item)| self.tpl(item, &format!("{vpath}[{i}]")).unwrap_or_default())
+                    .collect(),
+                Node::Scalar(s) if s.is_null() => Vec::new(),
+                Node::Scalar(s) => vec![self.make_tpl(&s.text, &vpath, s.line)],
+                other => {
+                    self.error(&vpath, other.line(), format!("expected a list, found {}", other.kind()));
+                    Vec::new()
+                }
+            };
             out.push((name.text.clone(), values));
         }
         out
@@ -557,6 +766,11 @@ impl Loader {
     fn caps(&mut self, node: &Node) -> Caps {
         let Some(mut r) = self.reader(node, "caps") else { return Caps::default() };
         let mut caps = Caps { categories: self.opt_pairs(&mut r, "categories"), ..Caps::default() };
+        for (id, name) in &caps.categories {
+            if crate::categories::standard_id(name).is_none() {
+                self.error(&join("caps.categories", id), r.line_of("categories"), format!("`{name}` is not a standard category"));
+            }
+        }
         for (item, path) in self.items(&mut r, "categorymappings") {
             let Some(mut m) = self.reader(item, &path) else { continue };
             let mapping = CategoryMapping {
@@ -565,6 +779,9 @@ impl Loader {
                 desc: self.opt_text(&mut m, "desc"),
                 default: self.boolean(&mut m, "default", false),
             };
+            if !mapping.cat.is_empty() && crate::categories::standard_id(&mapping.cat).is_none() {
+                self.error(&join(&path, "cat"), m.line_of("cat"), format!("`{}` is not a standard category", mapping.cat));
+            }
             self.finish(m);
             caps.category_mappings.push(mapping);
         }
@@ -634,8 +851,11 @@ impl Loader {
             let args = f.take("args").map(|n| self.text_list(n, &args_path)).unwrap_or_default();
             // Every filter must compile: name, arguments, patterns, templates and date formats.
             // `andmatch` works on whole rows, so it belongs in `rows.filters` and only there.
-            match crate::filter::Filter::compile(&name, &args) {
-                Err(e) => self.error(&args_path, item.line(), e.to_string()),
+            let compiled = match crate::filter::Filter::compile(&name, &args) {
+                Err(e) => {
+                    self.error(&args_path, item.line(), e.to_string());
+                    None
+                }
                 Ok(compiled) => {
                     let in_rows = r.path == "search.rows";
                     if compiled.is_row_filter() && !in_rows {
@@ -643,10 +863,11 @@ impl Loader {
                     } else if in_rows && key == "filters" && !compiled.is_row_filter() && !matches!(compiled, crate::filter::Filter::Dump) {
                         self.error(&path, item.line(), format!("`{name}` is not a row filter; search.rows.filters takes only `andmatch` and the dump filters"));
                     }
+                    Some(compiled)
                 }
-            }
+            };
             self.finish(f);
-            out.push(Filter { name, args });
+            out.push(Filter { name, args, compiled });
         }
         out
     }
@@ -654,13 +875,13 @@ impl Loader {
     /// Read the selector keys out of `r`, leaving any other keys for the caller.
     fn selector_keys(&mut self, r: &mut Reader<'_>) -> Selector {
         Selector {
-            selector: self.opt_text(r, "selector"),
-            attribute: self.opt_text(r, "attribute"),
+            selector: self.opt_sel(r, "selector"),
+            attribute: self.opt_tpl(r, "attribute"),
             optional: self.boolean(r, "optional", false),
-            default: self.opt_text(r, "default"),
-            case: self.opt_pairs(r, "case"),
+            default: self.opt_tpl(r, "default"),
+            case: self.opt_tpl_pairs(r, "case"),
             remove: self.opt_text(r, "remove"),
-            text: self.opt_text(r, "text"),
+            text: self.opt_tpl(r, "text"),
             filters: self.filters(r, "filters"),
         }
     }
@@ -692,7 +913,7 @@ impl Loader {
         for (item, path) in self.items(r, key) {
             let Some(mut e) = self.reader(item, &path) else { continue };
             let check = ErrorCheck {
-                path: self.opt_text(&mut e, "path"),
+                path: self.opt_tpl(&mut e, "path"),
                 selector: self.required_text(&mut e, "selector"),
                 message: e.take("message").and_then(|n| self.selector(n, &join(&path, "message"))),
             };
@@ -707,10 +928,10 @@ impl Loader {
         let mut login = Login {
             method: self.opt_text(&mut r, "method"),
             cookies: self.opt_list(&mut r, "cookies"),
-            path: self.opt_text(&mut r, "path"),
-            submit_path: self.opt_text(&mut r, "submitpath"),
+            path: self.opt_tpl(&mut r, "path"),
+            submit_path: self.opt_tpl(&mut r, "submitpath"),
             form: self.opt_text(&mut r, "form"),
-            inputs: self.opt_pairs(&mut r, "inputs"),
+            inputs: self.opt_tpl_pairs(&mut r, "inputs"),
             selectors: self.boolean(&mut r, "selectors", false),
             selector_inputs: self.selector_map(&mut r, "selectorinputs"),
             get_selector_inputs: self.selector_map(&mut r, "getselectorinputs"),
@@ -745,17 +966,17 @@ impl Loader {
         let Some(mut r) = self.reader(node, "search") else { return Search::default() };
         let mut search = Search::default();
         // The old single-path form: `path:` directly under `search`.
-        if let Some(path) = self.opt_text(&mut r, "path") {
+        if let Some(path) = self.opt_tpl(&mut r, "path") {
             search.paths.push(SearchPath { path, inherit_inputs: true, ..SearchPath::default() });
         }
         for (item, path) in self.items(&mut r, "paths") {
             let Some(mut p) = self.reader(item, &path) else { continue };
             let mut sp = SearchPath {
-                path: self.required_text(&mut p, "path"),
-                method: self.opt_text(&mut p, "method"),
+                path: self.required_tpl(&mut p, "path"),
+                method: self.opt_tpl(&mut p, "method"),
                 follow_redirect: self.boolean(&mut p, "followredirect", false),
                 categories: self.opt_list(&mut p, "categories"),
-                inputs: self.opt_pairs(&mut p, "inputs"),
+                inputs: self.opt_tpl_pairs(&mut p, "inputs"),
                 inherit_inputs: self.boolean(&mut p, "inheritinputs", true),
                 query_separator: self.opt_text(&mut p, "queryseparator"),
                 ..SearchPath::default()
@@ -789,7 +1010,7 @@ impl Loader {
         // do not occur in the corpus.
         let json = search.paths.iter().all(|p| p.response == ResponseKind::Json) && !search.paths.is_empty();
         search.allow_empty_inputs = self.boolean(&mut r, "allowEmptyInputs", false);
-        search.inputs = self.opt_pairs(&mut r, "inputs");
+        search.inputs = self.opt_tpl_pairs(&mut r, "inputs");
         search.headers = self.headers(&mut r, "headers");
         search.keywords_filters = self.filters(&mut r, "keywordsfilters");
         search.error = self.error_checks(&mut r, "error");
@@ -800,8 +1021,8 @@ impl Loader {
             Some(node) => {
                 if let Some(mut rows) = self.reader(node, "search.rows") {
                     search.rows = Rows {
-                        selector: self.opt_text(&mut rows, "selector"),
-                        attribute: self.opt_text(&mut rows, "attribute"),
+                        selector: self.opt_sel(&mut rows, "selector"),
+                        attribute: self.opt_sel(&mut rows, "attribute"),
                         filters: self.filters(&mut rows, "filters"),
                         after: self.number::<u32>(&mut rows, "after", "a whole number of rows"),
                         date_headers: rows.take("dateheaders").and_then(|n| self.selector(n, "search.rows.dateheaders")),
@@ -813,11 +1034,19 @@ impl Loader {
                         self.error("search.rows.selector", rows.line, "required key is missing");
                     }
                     if json {
-                        let count = search.rows.count.as_ref().and_then(|c| c.selector.clone());
-                        for (key, text) in [("selector", search.rows.selector.clone()), ("attribute", search.rows.attribute.clone()), ("count", count)] {
-                            if let Some(text) = text {
-                                self.check_json_selector(&text, &join("search.rows", key), rows.line_of(key));
+                        let (line_s, line_a, line_c) = (rows.line_of("selector"), rows.line_of("attribute"), rows.line_of("count"));
+                        let mut rows_sel = search.rows.selector.take();
+                        let mut attr = search.rows.attribute.take();
+                        let mut count = search.rows.count.as_mut().and_then(|c| c.selector.take());
+                        for (key, sel, line) in [("selector", &mut rows_sel, line_s), ("attribute", &mut attr, line_a), ("count", &mut count, line_c)] {
+                            if let Some(sel) = sel {
+                                self.compile_json_selector(sel, &join("search.rows", key), line);
                             }
+                        }
+                        search.rows.selector = rows_sel;
+                        search.rows.attribute = attr;
+                        if let Some(c) = search.rows.count.as_mut() {
+                            c.selector = count;
                         }
                     }
                     self.finish(rows);
@@ -837,9 +1066,9 @@ impl Loader {
                         let name = parts.next().unwrap_or_default().to_string();
                         let modifiers: Vec<String> = parts.map(str::to_string).collect();
                         self.check_field_name(&name, &modifiers, &path, key.line);
-                        if let Some(selector) = self.selector(value, &path) {
-                            if json && let Some(text) = &selector.selector {
-                                self.check_json_selector(text, &join(&path, "selector"), value.line());
+                        if let Some(mut selector) = self.selector(value, &path) {
+                            if json && let Some(sel) = &mut selector.selector {
+                                self.compile_json_selector(sel, &join(&path, "selector"), value.line());
                             }
                             search.fields.push(Field { name, modifiers, selector });
                         }
@@ -894,10 +1123,10 @@ impl Loader {
         if let Some(node) = r.take("before")
             && let Some(mut b) = self.reader(node, "download.before") {
                 download.before = Some(Before {
-                    path: self.opt_text(&mut b, "path"),
+                    path: self.opt_tpl(&mut b, "path"),
                     path_selector: b.take("pathselector").and_then(|n| self.download_selector(n, "download.before.pathselector")),
                     method: self.opt_text(&mut b, "method"),
-                    inputs: self.opt_pairs(&mut b, "inputs"),
+                    inputs: self.opt_tpl_pairs(&mut b, "inputs"),
                     query_separator: self.opt_text(&mut b, "queryseparator"),
                 });
                 self.finish(b);

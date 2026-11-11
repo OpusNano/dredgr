@@ -156,12 +156,17 @@ impl Template {
     /// Compile `text`. Text without `{{` compiles to a single literal and renders without work.
     pub fn compile(text: &str) -> Result<Template, TemplateError> {
         let tokens = lex(text)?;
-        let mut parser = Parser { tokens, pos: 0, range: None };
+        let mut parser = Parser { tokens, pos: 0, range: None, in_if: false };
         let (nodes, end) = parser.block()?;
         if let Some((offset, kw)) = end {
             return Err(TemplateError { offset, message: format!("`{kw}` without a matching `if` or `range`") });
         }
         Ok(Template { nodes })
+    }
+
+    /// A template that renders `text` unchanged, whatever it contains.
+    pub fn verbatim(text: &str) -> Template {
+        Template { nodes: if text.is_empty() { Vec::new() } else { vec![Node::Text(text.to_string())] } }
     }
 
     /// True when the template contains no actions, so its output is fixed.
@@ -254,8 +259,12 @@ fn eval<'a>(e: &'a Expr, ctx: &'a dyn Context, frame: Option<Frame<'a>>) -> Resu
         }
         Expr::Eq(a, b) => truth(equal(&eval(a, ctx, frame)?, &eval(b, ctx, frame)?)),
         Expr::Ne(a, b) => truth(!equal(&eval(a, ctx, frame)?, &eval(b, ctx, frame)?)),
+        // Prowlarr fails the render on `join` of null (observed 2026-11-11: an add-time test
+        // search with `join .Query.Categories` and no categories logs .NET's
+        // `ArgumentNullException` from `String.Join`). **Probe**: `join` of a string.
         Expr::Join(a, sep) => match eval(a, ctx, frame)? {
             Value::List(items) => Value::Str(Cow::Owned(items.join(sep))),
+            Value::Null => return Err(RenderError("`join` of a null value".into())),
             other => other,
         },
         Expr::ReReplace(a, re) => {
@@ -415,6 +424,8 @@ struct Parser {
     pos: usize,
     /// Names declared by the enclosing `range`, if inside one.
     range: Option<(Option<String>, Option<String>)>,
+    /// Inside an `if`.
+    in_if: bool,
 }
 
 impl Parser {
@@ -456,7 +467,22 @@ impl Parser {
         if words.is_empty() {
             return err(at, "`if` needs a condition");
         }
+        // Prowlarr does not evaluate an `if` inside another `if` (observed 2026-11-11: the inner
+        // one reached a date field as literal `{{ if .False }}...{{ end }}`), and the corpus never
+        // does it, so it is refused rather than given a meaning Prowlarr does not have. An `if`
+        // inside `range` is refused too: unused, and its meaning in Prowlarr is unknown.
+        if self.in_if || self.range.is_some() {
+            return err(at, "`if` inside `if` or `range` is not evaluated by Prowlarr and is outside the supported subset");
+        }
         let cond = self.pipeline(words, at)?;
+        self.in_if = true;
+        let result = self.if_branches(at);
+        self.in_if = false;
+        let (then, otherwise) = result?;
+        Ok(Node::If { cond, then, otherwise })
+    }
+
+    fn if_branches(&mut self, at: usize) -> Result<(Vec<Node>, Vec<Node>), TemplateError> {
         let (then, end) = self.block()?;
         let otherwise = match end {
             Some((_, "end")) => Vec::new(),
@@ -470,7 +496,7 @@ impl Parser {
             }
             None => return err(at, "`if` without `end`"),
         };
-        Ok(Node::If { cond, then, otherwise })
+        Ok((then, otherwise))
     }
 
     fn range_node(&mut self, words: &[(Word, usize)], at: usize) -> Result<Node, TemplateError> {
@@ -571,6 +597,12 @@ impl Parser {
                 }
             }
             "eq" | "ne" if n == 2 => {
+                // Prowlarr refuses an empty string here: `eq .Query.Ep ""` fails its search with
+                // "Condition operation ... not implemented" (observed 2026-11-11). The corpus
+                // compares with `.False` instead.
+                if args.iter().any(|a| matches!(a, Expr::Str(s) if s.is_empty())) {
+                    return err(at, format!("`{name}` with an empty string is not supported by Prowlarr; compare with .False"));
+                }
                 let b = Box::new(args.pop().expect("two"));
                 let a = Box::new(args.pop().expect("two"));
                 if name == "eq" { Expr::Eq(a, b) } else { Expr::Ne(a, b) }
@@ -681,7 +713,7 @@ mod tests {
         assert_eq!(render("{{ if .Result.missing }}a{{ end }}", &ctx), "");
         assert_eq!(render("{{ if .Result.f }}a{{ end }}", &ctx), "a");
         assert_eq!(render("{{ if .True }}a{{ end }}{{ if .False }}b{{ end }}", &ctx), "a");
-        assert_eq!(render("{{ if .Keywords }}{{ if .Result.empty }}x{{ else }}y{{ end }}{{ end }}", &ctx), "y");
+        assert!(Template::compile("{{ if .Keywords }}{{ if .Result.empty }}x{{ else }}y{{ end }}{{ end }}").is_err(), "nested if is refused (Prowlarr does not evaluate it)");
     }
 
     #[test]
@@ -714,6 +746,9 @@ mod tests {
         assert_eq!(render(r#"{{ join .Categories "," }}"#, &ctx), "101,201,301");
         assert_eq!(render("{{ if .Categories }}y{{ else }}n{{ end }}", &ctx), "y");
         assert_eq!(render("{{ if .Categories }}y{{ else }}n{{ end }}", &Map::default().list(Var::Categories, &[])), "n");
+        assert!(Template::compile(r#"{{ if eq .Query.Ep "" }}x{{ end }}"#).is_err(), "Prowlarr refuses eq with an empty string");
+        let t = Template::compile(r#"{{ join .Categories "," }}"#).unwrap();
+        assert!(t.render(&Map::default()).is_err(), "join of null fails, as in Prowlarr");
     }
 
     #[test]

@@ -33,7 +33,7 @@
 use std::fmt;
 
 /// Seconds since 1970-01-01T00:00:00Z.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Default, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Timestamp(pub i64);
 
 /// A time zone: the offset from UTC, in seconds east, at a given instant.
@@ -808,6 +808,18 @@ fn time_of_day(text: &str) -> Option<i64> {
 /// year is the current one. This is also how the search flow reads the text the date filters
 /// produce. **Probe**: Prowlarr's general date reading.
 pub fn parse_loose(input: &str, clock: &Clock<'_>) -> Result<Timestamp, DateError> {
+    loose(input, clock, false)
+}
+
+/// [`parse_loose`], except that the zone names `Z`, `GMT`, `UTC` and `UT` are ignored and the time
+/// is read as local time; numeric offsets are still honoured. This is how Prowlarr reads the `date`
+/// field (observed 2026-11-11: `2024-11-07T10:00:00Z` and `... 10:00:00 GMT` came out as 10:00
+/// local, `+02:00` as 08:00 UTC).
+pub fn parse_loose_named_zones_local(input: &str, clock: &Clock<'_>) -> Result<Timestamp, DateError> {
+    loose(input, clock, true)
+}
+
+fn loose(input: &str, clock: &Clock<'_>, named_zones_local: bool) -> Result<Timestamp, DateError> {
     let bad = || DateError(format!("`{input}` is not a date"));
     let lower = input.trim().to_lowercase();
     let chars: Vec<char> = lower.chars().collect();
@@ -897,7 +909,9 @@ pub fn parse_loose(input: &str, clock: &Clock<'_>) -> Result<Timestamp, DateErro
             } else if word == "am" || word == "pm" {
                 pm = Some(word == "pm");
             } else if ["z", "gmt", "utc", "ut"].contains(&word.as_str()) {
-                offset = Some(offset.unwrap_or(0));
+                if !named_zones_local {
+                    offset = Some(offset.unwrap_or(0));
+                }
             } else {
                 return Err(bad());
             }

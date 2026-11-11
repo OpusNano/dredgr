@@ -21,21 +21,21 @@ fn main() {
     let defs: Vec<_> = texts.iter().filter_map(|t| load(t).definition).collect();
     let load_ms = t.elapsed().as_secs_f64() * 1e3;
 
-    let mut templates = Vec::new();
+    let mut templates: Vec<String> = Vec::new();
     let mut patterns = Vec::new();
     for def in &defs {
         let mut filters: Vec<&Filter> = Vec::new();
         for f in &def.search.fields {
             filters.extend(&f.selector.filters);
             if let Some(t) = &f.selector.text {
-                templates.push(t.clone());
+                templates.push(t.to_string());
             }
         }
         filters.extend(&def.search.keywords_filters);
         for p in &def.search.paths {
-            templates.push(p.path.clone());
+            templates.push(p.path.to_string());
         }
-        templates.extend(def.search.inputs.iter().map(|(_, v)| v.clone()));
+        templates.extend(def.search.inputs.iter().map(|(_, v)| v.to_string()));
         for f in filters {
             if matches!(f.name.as_str(), "re_replace" | "regexp") {
                 patterns.extend(f.args.first().cloned());

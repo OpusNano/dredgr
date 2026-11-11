@@ -1,0 +1,246 @@
+//! Categories: the standard Newznab table, and the mapping between a definition's tracker
+//! categories and standard ones in both directions.
+//!
+//! The *arr apps store category ids, so these must come out exactly as Prowlarr's do. What is
+//! known so far (`docs/research/prowlarr-observed.md`): a tracker category with a description is
+//! also offered as a custom category whose id is 100000 plus the tracker's numeric id. The rest is
+//! this module's reading of the format reference and is marked **Probe**
+//! (`docs/VERIFICATION.md` 2.3).
+
+use crate::definition::Caps;
+
+/// The standard categories every definition maps onto (the format reference's table).
+pub const STANDARD: &[(u32, &str)] = &[
+    (1000, "Console"),
+    (1010, "Console/NDS"),
+    (1020, "Console/PSP"),
+    (1030, "Console/Wii"),
+    (1040, "Console/XBox"),
+    (1050, "Console/XBox 360"),
+    (1060, "Console/Wiiware"),
+    (1070, "Console/XBox 360 DLC"),
+    (1080, "Console/PS3"),
+    (1090, "Console/Other"),
+    (1110, "Console/3DS"),
+    (1120, "Console/PS Vita"),
+    (1130, "Console/WiiU"),
+    (1140, "Console/XBox One"),
+    (1180, "Console/PS4"),
+    (2000, "Movies"),
+    (2010, "Movies/Foreign"),
+    (2020, "Movies/Other"),
+    (2030, "Movies/SD"),
+    (2040, "Movies/HD"),
+    (2045, "Movies/UHD"),
+    (2050, "Movies/BluRay"),
+    (2060, "Movies/3D"),
+    (2070, "Movies/DVD"),
+    (2080, "Movies/WEB-DL"),
+    (3000, "Audio"),
+    (3010, "Audio/MP3"),
+    (3020, "Audio/Video"),
+    (3030, "Audio/Audiobook"),
+    (3040, "Audio/Lossless"),
+    (3050, "Audio/Other"),
+    (3060, "Audio/Foreign"),
+    (4000, "PC"),
+    (4010, "PC/0day"),
+    (4020, "PC/ISO"),
+    (4030, "PC/Mac"),
+    (4040, "PC/Mobile-Other"),
+    (4050, "PC/Games"),
+    (4060, "PC/Mobile-iOS"),
+    (4070, "PC/Mobile-Android"),
+    (5000, "TV"),
+    (5010, "TV/WEB-DL"),
+    (5020, "TV/Foreign"),
+    (5030, "TV/SD"),
+    (5040, "TV/HD"),
+    (5045, "TV/UHD"),
+    (5050, "TV/Other"),
+    (5060, "TV/Sport"),
+    (5070, "TV/Anime"),
+    (5080, "TV/Documentary"),
+    (6000, "XXX"),
+    (6010, "XXX/DVD"),
+    (6020, "XXX/WMV"),
+    (6030, "XXX/XviD"),
+    (6040, "XXX/x264"),
+    (6045, "XXX/UHD"),
+    (6050, "XXX/Pack"),
+    (6060, "XXX/ImageSet"),
+    (6070, "XXX/Other"),
+    (6080, "XXX/SD"),
+    (6090, "XXX/WEB-DL"),
+    (7000, "Books"),
+    (7010, "Books/Mags"),
+    (7020, "Books/EBook"),
+    (7030, "Books/Comics"),
+    (7040, "Books/Technical"),
+    (7050, "Books/Other"),
+    (7060, "Books/Foreign"),
+    (8000, "Other"),
+    (8010, "Other/Misc"),
+    (8020, "Other/Hashed"),
+];
+
+/// Custom category ids start here: tracker category `n` is offered as `100000 + n`.
+pub const CUSTOM_BASE: u32 = 100_000;
+
+/// The standard id for a category name as definitions write it (`Movies/HD`).
+pub fn standard_id(name: &str) -> Option<u32> {
+    STANDARD.iter().find(|(_, n)| *n == name).map(|(id, _)| *id)
+}
+
+/// The parent of a standard category (`2040` to `2000`); a top-level id is its own parent.
+pub fn parent(id: u32) -> u32 {
+    id - id % 1000
+}
+
+/// One tracker category and what it maps to.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Mapping {
+    /// The tracker's id, as written.
+    pub tracker: String,
+    /// The standard category.
+    pub standard: u32,
+    /// The custom category offered for it, if any.
+    pub custom: Option<u32>,
+    pub desc: Option<String>,
+    pub default: bool,
+}
+
+/// A definition's category mappings, in the order written.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct CategoryMap {
+    pub mappings: Vec<Mapping>,
+}
+
+impl CategoryMap {
+    /// Build the map from a definition's caps. Names that are not standard categories are skipped
+    /// here; the loader reports them.
+    pub fn new(caps: &Caps) -> CategoryMap {
+        let mut mappings = Vec::new();
+        for (tracker, name) in &caps.categories {
+            if let Some(standard) = standard_id(name) {
+                mappings.push(Mapping { tracker: tracker.clone(), standard, custom: None, desc: None, default: false });
+            }
+        }
+        for m in &caps.category_mappings {
+            let Some(standard) = standard_id(&m.cat) else { continue };
+            // **Probe**: which mappings get a custom category. Observed: one with a numeric id
+            // and a description does, as 100000 + id. Assumed: one without a description, or
+            // with an id that is not a number, does not.
+            let custom = m.desc.as_ref().and_then(|_| m.id.parse::<u32>().ok()).and_then(|n| n.checked_add(CUSTOM_BASE));
+            mappings.push(Mapping { tracker: m.id.clone(), standard, custom, desc: m.desc.clone(), default: m.default });
+        }
+        CategoryMap { mappings }
+    }
+
+    /// The tracker categories for the categories a client asked for (`.Categories`). With none
+    /// asked for, the mappings marked `default`.
+    ///
+    /// **Probe**: whether asking for a parent (2000) selects mappings to its children (2040)
+    /// (assumed yes), whether asking for a child selects a mapping to its parent (assumed no),
+    /// and the order (assumed: the order of the mappings, each tracker id once).
+    pub fn tracker_categories(&self, requested: &[u32]) -> Vec<String> {
+        let mut out: Vec<String> = Vec::new();
+        let mut push = |id: &str| {
+            if !out.iter().any(|o| o == id) {
+                out.push(id.to_string());
+            }
+        };
+        if requested.is_empty() {
+            for m in self.mappings.iter().filter(|m| m.default) {
+                push(&m.tracker);
+            }
+            return out;
+        }
+        for m in &self.mappings {
+            let wanted = requested.iter().any(|&r| {
+                Some(r) == m.custom || r == m.standard || (r % 1000 == 0 && r < CUSTOM_BASE && parent(m.standard) == r)
+            });
+            if wanted {
+                push(&m.tracker);
+            }
+        }
+        out
+    }
+
+    /// The categories a release in tracker category `tracker` is reported with: the standard
+    /// categories of every mapping for it, then their custom categories. **Probe**: the order and
+    /// whether parents are added (assumed not).
+    pub fn release_categories(&self, tracker: &str) -> Vec<u32> {
+        let mut out: Vec<u32> = Vec::new();
+        for m in self.mappings.iter().filter(|m| m.tracker == tracker) {
+            if !out.contains(&m.standard) {
+                out.push(m.standard);
+            }
+        }
+        for m in self.mappings.iter().filter(|m| m.tracker == tracker) {
+            if let Some(c) = m.custom
+                && !out.contains(&c)
+            {
+                out.push(c);
+            }
+        }
+        out
+    }
+
+    /// The tracker category whose description is `desc` (for `categorydesc` fields).
+    /// **Probe**: case sensitivity (assumed: exact).
+    pub fn tracker_for_desc(&self, desc: &str) -> Option<&str> {
+        self.mappings.iter().find(|m| m.desc.as_deref() == Some(desc)).map(|m| m.tracker.as_str())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::definition::CategoryMapping;
+
+    fn caps() -> Caps {
+        let m = |id: &str, cat: &str, desc: Option<&str>, default: bool| CategoryMapping {
+            id: id.into(),
+            cat: cat.into(),
+            desc: desc.map(Into::into),
+            default,
+        };
+        Caps {
+            category_mappings: vec![
+                m("1", "Movies", Some("Movies"), false),
+                m("2", "TV/HD", Some("TV HD"), true),
+                m("3", "TV/SD", None, true),
+                m("x", "Audio", Some("Music"), false),
+            ],
+            ..Caps::default()
+        }
+    }
+
+    #[test]
+    fn standard_table() {
+        assert_eq!(standard_id("Movies/HD"), Some(2040));
+        assert_eq!(standard_id("movies/hd"), None);
+        assert_eq!(parent(5045), 5000);
+    }
+
+    #[test]
+    fn query_to_tracker() {
+        let map = CategoryMap::new(&caps());
+        assert_eq!(map.tracker_categories(&[]), ["2", "3"], "defaults when nothing is asked for");
+        assert_eq!(map.tracker_categories(&[5000]), ["2", "3"], "a parent selects its children");
+        assert_eq!(map.tracker_categories(&[5040]), ["2"]);
+        assert_eq!(map.tracker_categories(&[100_001, 3000]), ["1", "x"]);
+        assert!(map.tracker_categories(&[7000]).is_empty());
+    }
+
+    #[test]
+    fn tracker_to_release() {
+        let map = CategoryMap::new(&caps());
+        assert_eq!(map.release_categories("1"), [2000, 100_001]);
+        assert_eq!(map.release_categories("3"), [5030]);
+        assert_eq!(map.release_categories("x"), [3000]);
+        assert!(map.release_categories("9").is_empty());
+        assert_eq!(map.tracker_for_desc("TV HD"), Some("2"));
+    }
+}

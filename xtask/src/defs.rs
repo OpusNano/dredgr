@@ -6,6 +6,8 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 use dredgr_engine::date::{Clock, DateFormat, Timestamp, UTC};
+use dredgr_engine::categories::CategoryMap;
+use dredgr_engine::search::CompiledDefinition;
 use dredgr_engine::definition::{Definition, DownloadSelector, Filter, ResponseKind, Selector, Severity, load};
 
 use crate::rig;
@@ -29,6 +31,9 @@ pub fn run(dirs: Vec<String>) -> bool {
     let mut bytes = 0usize;
     let mut totals = Totals::default();
     let mut date_formats: BTreeMap<String, usize> = BTreeMap::new();
+    // Why the search flow cannot run a definition yet -> count (the first reason only).
+    let mut not_runnable: BTreeMap<String, usize> = BTreeMap::new();
+    let mut runnable = 0usize;
     let started = Instant::now();
     for file in &files {
         let text = std::fs::read_to_string(file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
@@ -42,6 +47,15 @@ pub fn run(dirs: Vec<String>) -> bool {
                 {
                     *date_formats.entry(format.clone()).or_default() += 1;
                 }
+            }
+        }
+        if !loaded.has_errors()
+            && let Some(def) = loaded.definition.clone()
+        {
+            let compiled = CompiledDefinition { categories: CategoryMap::new(&def.caps), definition: def, warnings: Vec::new() };
+            match compiled.unsupported() {
+                None => runnable += 1,
+                Some(why) => *not_runnable.entry(why).or_default() += 1,
             }
         }
         let name = file.file_name().unwrap_or_default().to_string_lossy().into_owned();
@@ -72,6 +86,12 @@ pub fn run(dirs: Vec<String>) -> bool {
         println!("  {severity:<7} x{count:<4} {what}   e.g. {example}");
     }
     println!("read: {totals:?}");
+    println!("search flow: {runnable} definitions runnable now; the others need:");
+    let mut reasons: Vec<(&String, &usize)> = not_runnable.iter().collect();
+    reasons.sort_by(|a, b| b.1.cmp(a.1).then(a.0.cmp(b.0)));
+    for (why, count) in reasons {
+        println!("  x{count:<4} {why}");
+    }
     let dates_ok = check_date_formats(&date_formats);
     with_errors == 0 && dates_ok
 }

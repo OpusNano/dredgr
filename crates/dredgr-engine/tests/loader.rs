@@ -75,7 +75,8 @@ fn values_are_kept_as_written() {
     let field = |name: &str| def.search.fields.iter().find(|f| f.name == name).unwrap().selector.text.clone();
     assert_eq!(field("_helper").as_deref(), Some("1.0"));
     assert_eq!(field("seeders").as_deref(), Some("no"), "`no` is text, not a boolean");
-    assert_eq!(def.search.inputs, [("search".to_string(), "{{ .Keywords }}".to_string()), ("empty".to_string(), String::new())]);
+    let inputs: Vec<(&str, &str)> = def.search.inputs.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+    assert_eq!(inputs, [("search", "{{ .Keywords }}"), ("empty", "")]);
 }
 
 #[test]

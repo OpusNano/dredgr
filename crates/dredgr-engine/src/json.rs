@@ -533,11 +533,16 @@ impl Selector {
     /// The rows this selector picks: the elements of the array at the path that pass every
     /// pseudo-class, or the node itself if it is not an array and passes.
     pub fn select_rows<'a>(&self, scope: Scope<'a>) -> Vec<&'a Json> {
-        match self.follow(scope) {
-            None => Vec::new(),
-            Some(Json::Array(items)) => items.iter().filter(|i| self.passes(i)).collect(),
-            Some(node) => if self.passes(node) { vec![node] } else { Vec::new() },
-        }
+        self.find_rows(scope).unwrap_or_default()
+    }
+
+    /// As [`Selector::select_rows`], but `None` when the path leads nowhere, so that a missing
+    /// rows container can be told apart from an empty one.
+    pub fn find_rows<'a>(&self, scope: Scope<'a>) -> Option<Vec<&'a Json>> {
+        Some(match self.follow(scope)? {
+            Json::Array(items) => items.iter().filter(|i| self.passes(i)).collect(),
+            node => if self.passes(node) { vec![node] } else { Vec::new() },
+        })
     }
 
     fn follow<'a>(&self, scope: Scope<'a>) -> Option<&'a Json> {
