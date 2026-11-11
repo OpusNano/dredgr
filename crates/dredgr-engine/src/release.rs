@@ -67,6 +67,55 @@ impl Release {
 /// 1.024 and `1.234.567` is 1234.567. The number is the first run of digits and separators; text
 /// around it is ignored. `None` when there is no digit.
 pub fn parse_decimal(text: &str) -> Option<f64> {
+    // The run is collected on the stack; a longer one (never seen in a field) takes the
+    // allocating path, which reads the same way.
+    const MAX: usize = 96;
+    let is_space = |c: char| matches!(c, ' ' | '\u{a0}' | '\u{202f}');
+    let mut chars = text.chars().filter(|&c| !is_space(c));
+    let mut before = None;
+    let first = loop {
+        let c = chars.next()?;
+        if c.is_ascii_digit() {
+            break c;
+        }
+        before = Some(c);
+    };
+    let negative = before == Some('-');
+    let mut run = [0u8; MAX];
+    run[0] = first as u8;
+    let mut len = 1;
+    for c in chars {
+        if !(c.is_ascii_digit() || c == '.' || c == ',') {
+            break;
+        }
+        if len == MAX {
+            return parse_decimal_long(text);
+        }
+        run[len] = c as u8;
+        len += 1;
+    }
+    while matches!(run[len - 1], b'.' | b',') {
+        len -= 1;
+    }
+    let run = &run[..len];
+    let last_sep = run.iter().rposition(|&b| b == b'.' || b == b',');
+    let mut normal = [0u8; MAX];
+    let mut n = 0;
+    for (i, &b) in run.iter().enumerate() {
+        if b.is_ascii_digit() {
+            normal[n] = b;
+            n += 1;
+        } else if Some(i) == last_sep {
+            normal[n] = b'.';
+            n += 1;
+        }
+    }
+    let v: f64 = std::str::from_utf8(&normal[..n]).ok()?.parse().ok()?;
+    Some(if negative { -v } else { v })
+}
+
+/// [`parse_decimal`] for a number run too long for its stack buffer.
+fn parse_decimal_long(text: &str) -> Option<f64> {
     let t: String = text.chars().filter(|c| !matches!(c, ' ' | '\u{a0}' | '\u{202f}')).collect();
     let start = t.find(|c: char| c.is_ascii_digit())?;
     let negative = t[..start].ends_with('-');
@@ -95,14 +144,24 @@ pub fn parse_decimal(text: &str) -> Option<f64> {
 pub fn parse_size(text: &str) -> u64 {
     let Some(value) = parse_decimal(text) else { return 0 };
     let unit_start = text.rfind(|c: char| c.is_ascii_digit()).map_or(text.len(), |i| i + 1);
-    let unit: String = text[unit_start..].trim().chars().take_while(|c| c.is_ascii_alphabetic()).collect::<String>().to_ascii_lowercase();
-    let power = match unit.as_str() {
-        "k" | "kb" | "kib" => 1,
-        "m" | "mb" | "mib" => 2,
-        "g" | "gb" | "gib" => 3,
-        "t" | "tb" | "tib" => 4,
-        "p" | "pb" | "pib" => 5,
-        _ => 0,
+    let rest = text[unit_start..].trim();
+    let unit = &rest[..rest.find(|c: char| !c.is_ascii_alphabetic()).unwrap_or(rest.len())];
+    // The letters, lower-cased on the stack (a unit longer than three letters is no unit).
+    let mut lower = [0u8; 3];
+    let power = if unit.len() > 3 {
+        0
+    } else {
+        for (l, b) in lower.iter_mut().zip(unit.bytes()) {
+            *l = b.to_ascii_lowercase();
+        }
+        match &lower[..unit.len()] {
+            b"k" | b"kb" | b"kib" => 1,
+            b"m" | b"mb" | b"mib" => 2,
+            b"g" | b"gb" | b"gib" => 3,
+            b"t" | b"tb" | b"tib" => 4,
+            b"p" | b"pb" | b"pib" => 5,
+            _ => 0,
+        }
     };
     if value <= 0.0 {
         return 0;
@@ -115,11 +174,16 @@ pub fn parse_size(text: &str) -> u64 {
 /// `1,234` and `1.234` are 1234, `3.0` is 30, `-5` is 5, and text without digits is 0 (all
 /// observed in Prowlarr 2.7.0).
 pub fn parse_count(text: &str) -> u64 {
-    let digits: String = text.chars().filter(char::is_ascii_digit).collect();
-    if digits.is_empty() {
-        return 0;
+    // Bytes, not chars: no byte of a multi-byte character is an ASCII digit. Too many digits
+    // for a u64 read as the largest one.
+    let mut v: u64 = 0;
+    for b in text.bytes().filter(u8::is_ascii_digit) {
+        match v.checked_mul(10).and_then(|x| x.checked_add(u64::from(b - b'0'))) {
+            Some(x) => v = x,
+            None => return u64::MAX,
+        }
     }
-    digits.parse().unwrap_or(u64::MAX)
+    v
 }
 
 /// A factor such as `0.5`, `0,5` or `1`; text that is not a number is 0 (observed: `free` and the
@@ -148,22 +212,29 @@ pub fn parse_date(text: &str, clock: &Clock<'_>) -> Result<Timestamp, date::Date
         const YEAR_10000: i64 = 253_402_300_800;
         return t.parse::<i64>().ok().filter(|&s| s < YEAR_10000).map(Timestamp).ok_or_else(fail);
     }
-    let lower = t.to_lowercase();
     let local_now = clock.now.0 + i64::from(clock.zone.offset_at(clock.now.0));
     let midnight = |shift: i64| {
         let local = (local_now.div_euclid(86_400) + shift) * 86_400;
         let first = local - i64::from(clock.zone.offset_at(local));
         Timestamp(local - i64::from(clock.zone.offset_at(first)))
     };
-    match lower.as_str() {
-        "now" => return Ok(clock.now),
-        "today" => return Ok(midnight(0)),
-        "yesterday" => return Ok(midnight(-1)),
-        "tomorrow" => return Ok(midnight(1)),
-        _ => {}
+    // ASCII case folding gives what full lower-casing gave: the only non-ASCII characters whose
+    // lower case holds an ASCII letter are the Kelvin sign (`k`) and `İ` (`i`), and none of
+    // these words holds a `k` or an `i`.
+    for (word, shift) in [("today", 0), ("yesterday", -1), ("tomorrow", 1)] {
+        if t.eq_ignore_ascii_case(word) {
+            return Ok(midnight(shift));
+        }
     }
-    if lower.contains("ago") {
+    if t.eq_ignore_ascii_case("now") {
+        return Ok(clock.now);
+    }
+    if t.as_bytes().windows(3).any(|w| w.eq_ignore_ascii_case(b"ago")) {
         return date::timeago(t, clock).map_err(|_| fail());
+    }
+    // What the date filters leave, read directly; the general reader agrees on it.
+    if let Some(ts) = date::parse_rfc1123_utc(t) {
+        return Ok(ts);
     }
     date::parse_loose_named_zones_local(t, clock).map_err(|_| fail())
 }
@@ -178,7 +249,7 @@ pub fn parse_id(text: &str, imdb: bool) -> Option<u64> {
         Some(i) => &t[i..],
         None => &t[t.find(|c: char| c.is_ascii_digit())?..],
     };
-    let digits: String = from.chars().take_while(char::is_ascii_digit).collect();
+    let digits = &from[..from.bytes().position(|b| !b.is_ascii_digit()).unwrap_or(from.len())];
     digits.parse().ok().filter(|&v| v > 0)
 }
 
@@ -212,37 +283,54 @@ pub fn resolve_url(base: &str, link: &str) -> String {
     };
     let authority_end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
     let authority = &rest[..authority_end];
+    // `scheme://authority`, then what the reference adds; one buffer, sized once.
+    let mut out = String::with_capacity(base.len() + link.len() + 4);
+    out.push_str(scheme);
+    out.push_str("://");
     if let Some(net) = link.strip_prefix("//") {
-        return format!("{scheme}://{net}");
+        out.push_str(net);
+        return out;
     }
+    out.push_str(authority);
     let path_and_more = &rest[authority_end..];
     let base_path = &path_and_more[..path_and_more.find(['?', '#']).unwrap_or(path_and_more.len())];
     if link.starts_with('/') {
-        return format!("{scheme}://{authority}{}", remove_dots(link));
+        push_without_dots(&mut out, "", link);
+    } else if link.starts_with('?') {
+        out.push_str(base_path);
+        out.push_str(link);
+    } else if link.starts_with('#') {
+        out.push_str(&path_and_more[..path_and_more.find('#').unwrap_or(path_and_more.len())]);
+        out.push_str(link);
+    } else {
+        let dir = match base_path.rfind('/') {
+            Some(i) => &base_path[..=i],
+            None => "/",
+        };
+        push_without_dots(&mut out, dir, link);
     }
-    if link.starts_with('?') {
-        return format!("{scheme}://{authority}{base_path}{link}");
-    }
-    if link.starts_with('#') {
-        let without = &path_and_more[..path_and_more.find('#').unwrap_or(path_and_more.len())];
-        return format!("{scheme}://{authority}{without}{link}");
-    }
-    let dir = match base_path.rfind('/') {
-        Some(i) => &base_path[..=i],
-        None => "/",
-    };
-    format!("{scheme}://{authority}{}", remove_dots(&format!("{dir}{link}")))
+    out
 }
 
-/// Remove `.` and `..` segments from a path (RFC 3986 5.2.4); query and fragment are kept as they
-/// are.
-fn remove_dots(path_and_query: &str) -> String {
-    let split = path_and_query.find(['?', '#']).unwrap_or(path_and_query.len());
-    let (path, tail) = path_and_query.split_at(split);
-    if !path.contains("/.") {
-        return path_and_query.to_string();
+/// Append the path `dir` + `link` (`dir` empty or ending in `/`, without query) with `.` and
+/// `..` segments removed (RFC 3986 5.2.4); query and fragment are kept as they are.
+fn push_without_dots(out: &mut String, dir: &str, link: &str) {
+    let link_path = &link[..link.find(['?', '#']).unwrap_or(link.len())];
+    // The joined path has a dot segment only if one of the pieces has, or the link's first
+    // segment starts with a dot right after `dir`'s slash.
+    if !dir.contains("/.") && !link_path.contains("/.") && !(dir.ends_with('/') && link_path.starts_with('.')) {
+        out.push_str(dir);
+        out.push_str(link);
+        return;
     }
-    let mut out: Vec<&str> = Vec::new();
+    let joined = format!("{dir}{link}");
+    let split = joined.find(['?', '#']).unwrap_or(joined.len());
+    let (path, tail) = joined.split_at(split);
+    if !path.contains("/.") {
+        out.push_str(&joined);
+        return;
+    }
+    let mut kept: Vec<&str> = Vec::new();
     let segments: Vec<&str> = path.split('/').collect();
     let n = segments.len();
     for (i, seg) in segments.iter().enumerate() {
@@ -250,21 +338,27 @@ fn remove_dots(path_and_query: &str) -> String {
         match *seg {
             "." => {
                 if last {
-                    out.push("");
+                    kept.push("");
                 }
             }
             ".." => {
-                if out.len() > 1 {
-                    out.pop();
+                if kept.len() > 1 {
+                    kept.pop();
                 }
                 if last {
-                    out.push("");
+                    kept.push("");
                 }
             }
-            s => out.push(s),
+            s => kept.push(s),
         }
     }
-    format!("{}{tail}", out.join("/"))
+    for (i, seg) in kept.iter().enumerate() {
+        if i > 0 {
+            out.push('/');
+        }
+        out.push_str(seg);
+    }
+    out.push_str(tail);
 }
 
 #[cfg(test)]
@@ -347,6 +441,43 @@ mod tests {
         assert_eq!(resolve_url("https://h.invalid/a/b.php?q=1", "c.php"), "https://h.invalid/a/c.php");
         assert_eq!(resolve_url("https://h.invalid/a/b.php?q=1", "?p=2"), "https://h.invalid/a/b.php?p=2");
         assert_eq!(resolve_url(base, "magnet:?xt=urn:btih:abc"), "magnet:?xt=urn:btih:abc");
+    }
+
+    /// The direct reading of the date filters' output gives what the general reader gives, for
+    /// every year, month, day of the month, weekday (right and wrong) and the edges of the day,
+    /// in zones on both sides of UTC.
+    #[test]
+    fn filter_output_is_read_as_the_general_reader_reads_it() {
+        let now = Timestamp(1_794_394_368);
+        let zones = [crate::date::FixedZone(0), crate::date::FixedZone(3600), crate::date::FixedZone(-36_000)];
+        let mut checked = 0;
+        let mut direct = 0;
+        for zone in &zones {
+            let clock = Clock { now, zone };
+            for year in (1..=9999).step_by(7).chain([1, 1600, 1900, 2000, 2024, 2026, 9999]) {
+                for month in 1..=12u32 {
+                    for day in [1, 13, 28, 29, 30, 31] {
+                        for (h, m, sec) in [(0, 0, 0), (23, 59, 59), (12, 30, 7)] {
+                            if day > crate::date::days_in_month(year, month) {
+                                continue;
+                            }
+                            let ts = crate::date::days_from_civil(year, month, day) * 86_400 + i64::from(h * 3600 + m * 60 + sec);
+                            let right = crate::date::format_rfc1123(Timestamp(ts));
+                            for text in [right.clone(), format!("Xyz{}", &right[3..]), format!("{}{}", if right.starts_with("Mon") { "Tue" } else { "Mon" }, &right[3..])] {
+                                let general = crate::date::parse_loose_named_zones_local(&text, &clock).ok();
+                                if let Some(fast) = crate::date::parse_rfc1123_utc(&text) {
+                                    assert_eq!(Some(fast), general, "{text}");
+                                    direct += 1;
+                                }
+                                assert_eq!(parse_date(&text, &clock).ok(), general, "{text}");
+                                checked += 1;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assert!(direct > 50_000 && checked > direct, "{direct} of {checked}");
     }
 
     #[test]

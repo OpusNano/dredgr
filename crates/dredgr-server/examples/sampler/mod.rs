@@ -224,7 +224,9 @@ fn report(label: &str, samples: &[[usize; DEPTH]]) {
     println!("-- self time by function (innermost frame, inlined frames resolved):\n{}", top(&self_fn, 30));
     println!("-- self time by line:\n{}", top(&self_time, 25));
     println!("-- library time (malloc, memcpy, ...) by the dredgr code that led there:\n{}", top(&lib_callers, 30));
-    println!("-- inclusive time (needs frame pointers):\n{}", top(&total, 40));
+    // `FLOOR_TOP=n`: how many inclusive rows to print (40).
+    let rows = std::env::var("FLOOR_TOP").ok().and_then(|v| v.parse().ok()).unwrap_or(40);
+    println!("-- inclusive time (needs frame pointers):\n{}", top(&total, rows));
 }
 
 /// A function name without generic arguments and leading module paths beyond two segments.

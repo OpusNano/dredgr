@@ -301,7 +301,7 @@ impl Filter {
         let name = self.name();
         let render = |t: &Template| t.render(env.ctx).or_else(|e| err(name, e.0));
         Ok(match self {
-            Filter::QueryString(key) => query_value(&input, key),
+            Filter::QueryString(key) => query_value(input, key),
             Filter::Prepend(t) => {
                 let mut out = render(t)?;
                 out.push_str(&input);
@@ -352,7 +352,7 @@ impl Filter {
             Filter::FuzzyTime => date::format_rfc1123(date::fuzzytime(&input, &env.clock).or_else(|e| err(name, e.0))?),
             Filter::HtmlDecode => html_decode(&input),
             Filter::HtmlEncode => html_encode(&input),
-            Filter::UrlDecode => url_decode(&input),
+            Filter::UrlDecode => url_decode(&input).into_owned(),
             Filter::UrlEncode => url_encode(&input),
             Filter::ValidFilename => input.chars().filter(|c| !INVALID_FILENAME.contains(c) && !c.is_ascii_control()).collect(),
             Filter::Diacritics => remove_diacritics(&input),
@@ -413,24 +413,52 @@ fn simple_case(input: &str, upper: bool) -> String {
 /// The value of `key` in the query part of a URL or relative link. Keys compare without regard to
 /// case; a key given more than once yields its values joined by commas; a missing key yields the
 /// empty string. **Probe**: all three, which follow .NET's `ParseQueryString` collection.
-fn query_value(url: &str, key: &str) -> String {
-    let Some((_, query)) = url.split_once('?') else { return String::new() };
+fn query_value(mut url: String, key: &str) -> String {
+    let Some((_, query)) = url.split_once('?') else {
+        url.clear();
+        return url;
+    };
     let query = query.split('#').next().unwrap_or("");
-    let mut values = Vec::new();
+    let base = query.as_ptr() as usize - url.as_ptr() as usize;
+    let mut out = String::new();
+    let mut matches = 0;
+    // The one value that needs no decoding, as a range of `url` (the usual case: `cat=1`).
+    let mut plain: Option<std::ops::Range<usize>> = None;
     for pair in query.split('&') {
         let (k, v) = pair.split_once('=').unwrap_or((pair, ""));
         if url_decode(k).eq_ignore_ascii_case(key) {
-            values.push(url_decode(v));
+            let v_at = base + (v.as_ptr() as usize - query.as_ptr() as usize);
+            matches += 1;
+            let decoded = url_decode(v);
+            if matches == 1 && matches!(decoded, std::borrow::Cow::Borrowed(_)) {
+                plain = Some(v_at..v_at + v.len());
+            } else {
+                if let Some(r) = plain.take() {
+                    out.push_str(&url[r]);
+                }
+                if matches > 1 {
+                    out.push(',');
+                }
+                out.push_str(&decoded);
+            }
         }
     }
-    values.join(",")
+    match plain {
+        // Reuse the input's buffer for the value.
+        Some(r) => {
+            url.truncate(r.end);
+            url.drain(..r.start);
+            url
+        }
+        None => out,
+    }
 }
 
 /// `+` is a space and `%XX` a byte; the bytes are UTF-8 (invalid sequences become U+FFFD). A `%`
 /// not followed by two hex digits stays as it is.
-pub fn url_decode(text: &str) -> String {
+pub fn url_decode(text: &str) -> std::borrow::Cow<'_, str> {
     if !text.contains(['%', '+']) {
-        return text.to_string();
+        return text.into();
     }
     let b = text.as_bytes();
     let mut out = Vec::with_capacity(b.len());
@@ -447,7 +475,7 @@ pub fn url_decode(text: &str) -> String {
         }
         i += 1;
     }
-    String::from_utf8_lossy(&out).into_owned()
+    String::from_utf8_lossy(&out).into_owned().into()
 }
 
 fn hex(b: u8) -> Option<u8> {
@@ -458,15 +486,26 @@ fn hex(b: u8) -> Option<u8> {
 /// other byte of the UTF-8 form is `%XX` with upper-case hex. **Probe**: upper or lower case hex
 /// (`HttpUtility` writes lower case).
 pub fn url_encode(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
+    let mut out = String::new();
+    push_url_encoded(text, &mut out);
+    out
+}
+
+/// [`url_encode`] appended to `out`.
+pub fn push_url_encoded(text: &str, out: &mut String) {
+    const HEX: &[u8; 16] = b"0123456789ABCDEF";
+    out.reserve(text.len());
     for &b in text.as_bytes() {
         match b {
             b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'!' | b'*' | b'(' | b')' => out.push(b as char),
             b' ' => out.push('+'),
-            _ => out.push_str(&format!("%{b:02X}")),
+            _ => {
+                out.push('%');
+                out.push(HEX[usize::from(b >> 4)] as char);
+                out.push(HEX[usize::from(b & 15)] as char);
+            }
         }
     }
-    out
 }
 
 /// Characters removed by `validfilename`: those Windows forbids in file names, plus control

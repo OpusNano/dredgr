@@ -194,6 +194,33 @@ pub fn format_rfc1123(t: Timestamp) -> String {
     )
 }
 
+/// The instant of a text exactly as [`format_rfc1123`] writes it (names as it capitalises
+/// them, a weekday that fits the date, `+0000`), without the general reader: the search flow
+/// reads every date filter's output back, and this is that output's shape. `None` for any
+/// other text, which then goes through the general reader. The general reader gives the same
+/// instant for every text this accepts (checked over generated dates in the tests).
+pub fn parse_rfc1123_utc(text: &str) -> Option<Timestamp> {
+    let b = text.as_bytes();
+    if b.len() != 31 || &b[3..5] != b", " || b[7] != b' ' || b[11] != b' ' || b[16] != b' ' || b[19] != b':' || b[22] != b':' || &b[25..] != b" +0000" {
+        return None;
+    }
+    let num = |r: std::ops::Range<usize>| -> Option<u32> {
+        let t = &b[r];
+        t.iter().all(u8::is_ascii_digit).then(|| t.iter().fold(0, |n, d| n * 10 + u32::from(d - b'0')))
+    };
+    let (day, year) = (num(5..7)?, num(12..16)?);
+    let (hour, minute, second) = (num(17..19)?, num(20..22)?, num(23..25)?);
+    let month = MONTHS.iter().position(|m| m.as_bytes()[..3] == b[8..11])? as u32 + 1;
+    if year == 0 || day == 0 || day > days_in_month(i64::from(year), month) || hour > 23 || minute > 59 || second > 59 {
+        return None;
+    }
+    let days = days_from_civil(i64::from(year), month, day);
+    if DAYS[weekday(days) as usize].as_bytes()[..3] != b[..3] {
+        return None;
+    }
+    Some(Timestamp(days * 86_400 + i64::from(hour * 3600 + minute * 60 + second)))
+}
+
 // ----- .NET custom date formats -----
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -330,8 +357,12 @@ impl DateFormat {
 
     /// Parse `input` exactly, like .NET `DateTime.ParseExact`.
     pub fn parse(&self, input: &str, clock: &Clock<'_>) -> Result<Timestamp, DateError> {
+        with_chars(input.chars(), |chars| self.parse_chars(chars, input, clock))
+    }
+
+    fn parse_chars(&self, chars: &[char], input: &str, clock: &Clock<'_>) -> Result<Timestamp, DateError> {
         let bad = || DateError(format!("`{input}` does not match the date format `{}`", self.source));
-        let mut cur = Cursor { chars: input.chars().collect(), pos: 0 };
+        let mut cur = Cursor { chars, pos: 0 };
         let mut f = Fields::default();
         for item in &self.items {
             let ok = match *item {
@@ -421,12 +452,31 @@ fn two_digit_year(v: i64) -> i64 {
     }
 }
 
-struct Cursor {
-    chars: Vec<char>,
+/// Run `f` on the characters `chars` yields, held on the stack when there are few (dates are
+/// short), on the heap otherwise.
+fn with_chars<R>(mut chars: impl Iterator<Item = char>, f: impl FnOnce(&[char]) -> R) -> R {
+    const N: usize = 64;
+    let mut buf = ['\0'; N];
+    let mut n = 0;
+    while let Some(c) = chars.next() {
+        if n == N {
+            let mut all = buf.to_vec();
+            all.push(c);
+            all.extend(chars);
+            return f(&all);
+        }
+        buf[n] = c;
+        n += 1;
+    }
+    f(&buf[..n])
+}
+
+struct Cursor<'a> {
+    chars: &'a [char],
     pos: usize,
 }
 
-impl Cursor {
+impl Cursor<'_> {
     fn peek(&self) -> Option<char> {
         self.chars.get(self.pos).copied()
     }
@@ -834,9 +884,13 @@ fn digits_value(chars: &[char]) -> Option<i64> {
 }
 
 fn loose(input: &str, clock: &Clock<'_>, named_zones_local: bool) -> Result<Timestamp, DateError> {
+    // The lower-cased characters, on the stack for a date of usual length; no other memory is
+    // needed on the way to a result.
+    with_chars(input.trim().chars().flat_map(char::to_lowercase), |chars| loose_chars(chars, input, clock, named_zones_local))
+}
+
+fn loose_chars(chars: &[char], input: &str, clock: &Clock<'_>, named_zones_local: bool) -> Result<Timestamp, DateError> {
     let bad = || DateError(format!("`{input}` is not a date"));
-    // One allocation: the lower-cased characters (no other heap use on the way to a result).
-    let chars: Vec<char> = input.trim().chars().flat_map(char::to_lowercase).collect();
     let mut i = 0;
     // Value and digit count of up to three numbers; a fourth makes the text no date.
     let mut numbers: [(i64, usize); 3] = [(0, 0); 3];

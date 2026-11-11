@@ -23,6 +23,7 @@
 //! an outer object), and the extensions `:has(sel)`, `:not(sel)` and `:contains(text)`. A selector
 //! picks one node. Applied to rows, the pseudo-classes filter the elements of the selected array.
 
+use std::borrow::Cow;
 use std::fmt::{self, Write as _};
 
 use crate::date::{Civil, Clock, days_from_civil};
@@ -30,20 +31,21 @@ use crate::date::{Civil, Clock, days_from_civil};
 /// Newtonsoft's default nesting limit.
 const MAX_DEPTH: usize = 64;
 
-/// A JSON value.
+/// A JSON value. Strings and numbers borrow from the text that was read where they can (a
+/// string without escapes), so reading a response allocates little beyond the containers.
 #[derive(Clone, Debug, PartialEq)]
-pub enum Json {
+pub enum Json<'a> {
     Null,
     Bool(bool),
     /// The number as written; its text form is computed by [`Json::text`].
-    Number(String),
-    String(String),
+    Number(&'a str),
+    String(Cow<'a, str>),
     /// A string Newtonsoft reads as a date, already in its text form `MM/dd/yyyy HH:mm:ss`; the
     /// original is kept for re-serialising.
-    Date { text: String, original: String },
-    Array(Vec<Json>),
+    Date { text: String, original: Cow<'a, str> },
+    Array(Vec<Json<'a>>),
     /// Members in document order; a repeated name keeps its first position and its last value.
-    Object(Vec<(String, Json)>),
+    Object(Vec<(Cow<'a, str>, Json<'a>)>),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -61,8 +63,8 @@ impl fmt::Display for JsonError {
 impl std::error::Error for JsonError {}
 
 /// Read a JSON document. The clock's zone converts date strings that carry an offset.
-pub fn parse(text: &str, clock: &Clock<'_>) -> Result<Json, JsonError> {
-    let mut p = Reader { b: text.as_bytes(), pos: 0, clock };
+pub fn parse<'a>(text: &'a str, clock: &Clock<'_>) -> Result<Json<'a>, JsonError> {
+    let mut p = Reader { text, b: text.as_bytes(), pos: 0, clock };
     if p.b.starts_with(b"\xEF\xBB\xBF") {
         p.pos = 3;
     }
@@ -75,13 +77,14 @@ pub fn parse(text: &str, clock: &Clock<'_>) -> Result<Json, JsonError> {
     Ok(v)
 }
 
-struct Reader<'a> {
+struct Reader<'a, 'c> {
+    text: &'a str,
     b: &'a [u8],
     pos: usize,
-    clock: &'a Clock<'a>,
+    clock: &'c Clock<'c>,
 }
 
-impl Reader<'_> {
+impl<'a> Reader<'a, '_> {
     fn err<T>(&self, message: &str) -> Result<T, JsonError> {
         Err(JsonError { offset: self.pos, message: message.to_string() })
     }
@@ -101,7 +104,7 @@ impl Reader<'_> {
         }
     }
 
-    fn value(&mut self, depth: usize) -> Result<Json, JsonError> {
+    fn value(&mut self, depth: usize) -> Result<Json<'a>, JsonError> {
         // At most 64 arrays and objects inside one another.
         if depth >= MAX_DEPTH && matches!(self.b.get(self.pos), Some(b'{' | b'[')) {
             return self.err("nested too deeply");
@@ -110,7 +113,7 @@ impl Reader<'_> {
             None => self.err("unexpected end"),
             Some(b'{') => {
                 self.pos += 1;
-                let mut members: Vec<(String, Json)> = Vec::new();
+                let mut members: Vec<(Cow<'a, str>, Json<'a>)> = Vec::new();
                 self.ws();
                 if self.eat(b'}') {
                     return Ok(Json::Object(members));
@@ -185,7 +188,7 @@ impl Reader<'_> {
         }
     }
 
-    fn number(&mut self) -> Result<Json, JsonError> {
+    fn number(&mut self) -> Result<Json<'a>, JsonError> {
         let start = self.pos;
         let digits = |r: &mut Self| {
             let s = r.pos;
@@ -211,11 +214,22 @@ impl Reader<'_> {
                 return self.err("malformed number");
             }
         }
-        Ok(Json::Number(String::from_utf8_lossy(&self.b[start..self.pos]).into_owned()))
+        // Only ASCII was consumed, so both ends are character boundaries.
+        Ok(Json::Number(&self.text[start..self.pos]))
     }
 
-    fn string(&mut self) -> Result<String, JsonError> {
+    fn string(&mut self) -> Result<Cow<'a, str>, JsonError> {
         self.pos += 1; // opening quote
+        // Without escapes the string is a slice of the input.
+        let first = self.pos;
+        let mut end = first;
+        while end < self.b.len() && !matches!(self.b[end], b'"' | b'\\' | 0..=0x1F) {
+            end += 1;
+        }
+        if self.b.get(end) == Some(&b'"') {
+            self.pos = end + 1;
+            return Ok(Cow::Borrowed(&self.text[first..end]));
+        }
         let mut out = String::new();
         loop {
             let start = self.pos;
@@ -228,7 +242,7 @@ impl Reader<'_> {
                 None => return self.err("unterminated string"),
                 Some(b'"') => {
                     self.pos += 1;
-                    return Ok(out);
+                    return Ok(Cow::Owned(out));
                 }
                 Some(b'\\') => {
                     self.pos += 1;
@@ -334,21 +348,24 @@ fn newtonsoft_date(s: &str, clock: &Clock<'_>) -> Option<String> {
     Some(format!("{:02}/{:02}/{:04} {:02}:{:02}:{:02}", c.month, c.day, c.year, c.hour, c.minute, c.second))
 }
 
-impl Json {
+impl<'a> Json<'a> {
     /// The text Newtonsoft's `ToString()` gives this value (see the module documentation).
     pub fn text(&self) -> String {
+        let mut out = String::new();
+        self.push_text(&mut out);
+        out
+    }
+
+    /// Append [`Json::text`] to `out`.
+    pub fn push_text(&self, out: &mut String) {
         match self {
-            Json::Null => String::new(),
-            Json::Bool(true) => "True".into(),
-            Json::Bool(false) => "False".into(),
-            Json::Number(n) => number_text(n),
-            Json::String(s) => s.clone(),
-            Json::Date { text, .. } => text.clone(),
-            Json::Array(_) | Json::Object(_) => {
-                let mut out = String::new();
-                self.write_indented(&mut out, 0);
-                out
-            }
+            Json::Null => {}
+            Json::Bool(true) => out.push_str("True"),
+            Json::Bool(false) => out.push_str("False"),
+            Json::Number(n) => push_number_text(n, out),
+            Json::String(s) => out.push_str(s),
+            Json::Date { text, .. } => out.push_str(text),
+            Json::Array(_) | Json::Object(_) => self.write_indented(out, 0),
         }
     }
 
@@ -389,9 +406,9 @@ impl Json {
     }
 
     /// The member `name` of an object.
-    pub fn get(&self, name: &str) -> Option<&Json> {
+    pub fn get(&self, name: &str) -> Option<&Json<'a>> {
         match self {
-            Json::Object(members) => members.iter().find(|(n, _)| n == name).map(|(_, v)| v),
+            Json::Object(members) => members.iter().find(|(n, _)| *n == name).map(|(_, v)| v),
             _ => None,
         }
     }
@@ -420,16 +437,27 @@ fn write_json_string(out: &mut String, s: &str) {
 /// The text of a JSON number as Newtonsoft holds it: integers as integers, anything with a
 /// fraction or exponent as a double printed the .NET way (shortest round-trip digits, scientific
 /// from 1E+15 up and below 1E-05).
-fn number_text(n: &str) -> String {
+fn push_number_text(n: &str, out: &mut String) {
     if !n.contains(['.', 'e', 'E']) {
         let digits = n.trim_start_matches('-');
-        return if digits.bytes().all(|b| b == b'0') { "0".into() } else { n.to_string() };
+        out.push_str(if digits.bytes().all(|b| b == b'0') { "0" } else { n });
+        return;
     }
-    let v: f64 = match n.parse() {
-        Ok(v) => v,
-        Err(_) => return n.to_string(),
-    };
-    dotnet_double(v)
+    match n.parse::<f64>() {
+        Ok(v) => out.push_str(&dotnet_double(v)),
+        Err(_) => out.push_str(n),
+    }
+}
+
+/// [`dotnet_double`] appended to `out`; whole numbers below 10^15 (factors, mostly) without a
+/// temporary string.
+pub fn push_dotnet_double(v: f64, out: &mut String) {
+    // Below 10^15 .NET writes a whole number as its digits, as `i64` does (`0` keeps its sign).
+    if v != 0.0 && v.fract() == 0.0 && v.abs() < 1e15 {
+        let _ = write!(out, "{}", v as i64);
+    } else {
+        out.push_str(&dotnet_double(v));
+    }
 }
 
 /// .NET Core 3.0+ `double.ToString()`.
@@ -506,8 +534,8 @@ pub struct Selector {
 /// `rows.attribute` is in use.
 #[derive(Clone, Copy, Debug)]
 pub struct Scope<'a> {
-    pub node: &'a Json,
-    pub parent: Option<&'a Json>,
+    pub node: &'a Json<'a>,
+    pub parent: Option<&'a Json<'a>>,
 }
 
 impl Selector {
@@ -525,27 +553,27 @@ impl Selector {
 
     /// The node this selector picks in `scope`, if any: the path is followed, then the node must
     /// pass every pseudo-class.
-    pub fn select<'a>(&self, scope: Scope<'a>) -> Option<&'a Json> {
+    pub fn select<'a>(&self, scope: Scope<'a>) -> Option<&'a Json<'a>> {
         let node = self.follow(scope)?;
         self.passes(node).then_some(node)
     }
 
     /// The rows this selector picks: the elements of the array at the path that pass every
     /// pseudo-class, or the node itself if it is not an array and passes.
-    pub fn select_rows<'a>(&self, scope: Scope<'a>) -> Vec<&'a Json> {
+    pub fn select_rows<'a>(&self, scope: Scope<'a>) -> Vec<&'a Json<'a>> {
         self.find_rows(scope).unwrap_or_default()
     }
 
     /// As [`Selector::select_rows`], but `None` when the path leads nowhere, so that a missing
     /// rows container can be told apart from an empty one.
-    pub fn find_rows<'a>(&self, scope: Scope<'a>) -> Option<Vec<&'a Json>> {
+    pub fn find_rows<'a>(&self, scope: Scope<'a>) -> Option<Vec<&'a Json<'a>>> {
         Some(match self.follow(scope)? {
             Json::Array(items) => items.iter().filter(|i| self.passes(i)).collect(),
             node => if self.passes(node) { vec![node] } else { Vec::new() },
         })
     }
 
-    fn follow<'a>(&self, scope: Scope<'a>) -> Option<&'a Json> {
+    fn follow<'a>(&self, scope: Scope<'a>) -> Option<&'a Json<'a>> {
         let mut node = if self.parent { scope.parent? } else { scope.node };
         for step in &self.steps {
             node = match (step, node) {
@@ -677,7 +705,7 @@ mod tests {
     use super::*;
     use crate::date::{FixedZone, Timestamp, UTC};
 
-    fn doc(text: &str) -> Json {
+    fn doc(text: &str) -> Json<'_> {
         parse(text, &Clock { now: Timestamp(0), zone: &UTC }).unwrap()
     }
 
@@ -711,6 +739,11 @@ mod tests {
         assert_eq!(pick(&j, "n").as_deref(), Some(""));
         assert_eq!(pick(&j, "big").as_deref(), Some("123456789012345678901234567890"));
         assert_eq!(dotnet_double(123456789012345.0), "123456789012345");
+        for v in [1.0, -1.0, 2.0, 0.5, -0.0, 0.0, 999_999_999_999_999.0, -999_999_999_999_999.0, 1e15, 1e16, 3.0e-7, 1.5, 42.0, f64::INFINITY, f64::NAN] {
+            let mut pushed = String::new();
+            push_dotnet_double(v, &mut pushed);
+            assert_eq!(pushed, dotnet_double(v), "{v}");
+        }
         assert_eq!(dotnet_double(1e15), "1E+15");
         assert_eq!(dotnet_double(0.0001), "0.0001");
         assert_eq!(dotnet_double(1.2345678901234568e17), "1.2345678901234568E+17");

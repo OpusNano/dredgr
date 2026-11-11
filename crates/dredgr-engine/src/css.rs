@@ -16,12 +16,15 @@
 
 use std::fmt;
 
-use crate::html::{DOCUMENT, Document, NodeId};
+use crate::html::{DOCUMENT, Document, ElementName, NodeId};
 
 /// A compiled selector list.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Selector {
     list: Vec<Complex>,
+    /// The element name every match has, when all complex selectors of the list name the same
+    /// one for their subject: a cheap test before the full match.
+    subject: Option<ElementName>,
 }
 
 /// One complex selector, stored right to left: `steps[0]` is the subject, and each later step
@@ -47,7 +50,7 @@ enum Combinator {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 struct Compound {
     /// Lower-case element name; `None` is `*`.
-    tag: Option<String>,
+    tag: Option<ElementName>,
     simple: Vec<Simple>,
 }
 
@@ -119,6 +122,40 @@ impl Selector {
     }
 }
 
+/// For each selector, the first element in document order among `el` and what is below it that
+/// matches, with `el` as `:scope`: what a field selector finds from a row (`el` itself when it
+/// matches). One walk answers all of them.
+pub fn select_first_each(sels: &[&Selector], doc: &Document, el: NodeId, out: &mut Vec<Option<NodeId>>) {
+    out.clear();
+    out.resize(sels.len(), None);
+    let mut pending = sels.len();
+    for cand in std::iter::once(el).chain(doc.descendants(el)) {
+        for (hit, sel) in out.iter_mut().zip(sels) {
+            if hit.is_none() && sel.matches_fast(doc, cand, el) {
+                *hit = Some(cand);
+                pending -= 1;
+            }
+        }
+        if pending == 0 {
+            return;
+        }
+    }
+}
+
+impl Selector {
+    fn from_list(list: Vec<Complex>) -> Selector {
+        let first = list.first().and_then(|c| c.subject.tag.clone());
+        let subject = first.filter(|t| list.iter().all(|c| c.subject.tag.as_ref() == Some(t)));
+        Selector { list, subject }
+    }
+
+    /// [`Selector::matches`], with the subject's name tested first.
+    #[inline]
+    fn matches_fast(&self, doc: &Document, el: NodeId, scope: NodeId) -> bool {
+        self.subject.as_ref().is_none_or(|t| doc.has_name(el, t)) && self.matches(doc, el, scope)
+    }
+}
+
 fn scope_of(doc: &Document, context: NodeId) -> NodeId {
     if context == DOCUMENT { doc.root_element().unwrap_or(DOCUMENT) } else { context }
 }
@@ -157,7 +194,7 @@ impl Compound {
             return false;
         }
         if let Some(tag) = &self.tag
-            && doc.name(el) != tag
+            && !doc.has_name(el, tag)
         {
             return false;
         }
@@ -168,10 +205,10 @@ impl Compound {
 impl Simple {
     fn matches(&self, doc: &Document, el: NodeId, scope: NodeId) -> bool {
         match self {
-            Simple::Id(id) => doc.attr(el, "id") == Some(id.as_str()),
-            Simple::Class(c) => doc.attr(el, "class").is_some_and(|v| v.split_ascii_whitespace().any(|w| w == c)),
+            Simple::Id(id) => doc.attr_lower(el, "id") == Some(id.as_str()),
+            Simple::Class(c) => doc.attr_lower(el, "class").is_some_and(|v| v.split_ascii_whitespace().any(|w| w == c)),
             Simple::Attr { name, op, value, ignore_case } => {
-                let Some(have) = doc.attr(el, name) else { return *op == AttrOp::NotEqual };
+                let Some(have) = doc.attr_lower(el, name) else { return *op == AttrOp::NotEqual };
                 let (have, value): (std::borrow::Cow<str>, std::borrow::Cow<str>) =
                     if *ignore_case { (have.to_lowercase().into(), value.to_lowercase().into()) } else { (have.into(), value.as_str().into()) };
                 match op {
@@ -188,11 +225,10 @@ impl Simple {
             }
             Simple::Nth { a, b, last, of_type } => {
                 let pos = if *of_type {
-                    let name = doc.name(el);
                     let count = if *last {
-                        doc.following_elements(el).filter(|&s| doc.name(s) == name).count()
+                        doc.following_elements(el).filter(|&s| doc.same_name(s, el)).count()
                     } else {
-                        doc.preceding_elements(el).filter(|&s| doc.name(s) == name).count()
+                        doc.preceding_elements(el).filter(|&s| doc.same_name(s, el)).count()
                     };
                     count as i64 + 1
                 } else {
@@ -275,7 +311,7 @@ impl Parser<'_> {
                 break;
             }
         }
-        Ok(Selector { list })
+        Ok(Selector::from_list(list))
     }
 
     fn combinator(&mut self) -> Option<Combinator> {
@@ -339,7 +375,7 @@ impl Parser<'_> {
         let start = self.i;
         if self.eat(b'*') {
         } else if self.peek().is_some_and(is_ident_start) {
-            out.tag = Some(self.ident()?.to_ascii_lowercase());
+            out.tag = Some(ElementName::new(&self.ident()?.to_ascii_lowercase()));
         }
         loop {
             match self.peek() {
@@ -418,12 +454,10 @@ impl Parser<'_> {
             "last-of-type" => nth(0, 1, true, true),
             // First and last child at once: not (second or later) and not (second-last or earlier).
             "only-child" => {
-                Simple::Not(Selector {
-                    list: vec![
-                        Complex { subject: Compound { tag: None, simple: vec![nth(1, 2, false, false)] }, steps: vec![] },
-                        Complex { subject: Compound { tag: None, simple: vec![nth(1, 2, true, false)] }, steps: vec![] },
-                    ],
-                })
+                Simple::Not(Selector::from_list(vec![
+                    Complex { subject: Compound { tag: None, simple: vec![nth(1, 2, false, false)] }, steps: vec![] },
+                    Complex { subject: Compound { tag: None, simple: vec![nth(1, 2, true, false)] }, steps: vec![] },
+                ]))
             }
             "nth-child" | "nth-last-child" | "nth-of-type" | "nth-last-of-type" => {
                 self.open()?;

@@ -50,9 +50,15 @@ impl LinkKey {
 
     /// The token for a site link of an indexer.
     pub fn seal(&self, indexer: u32, link: &str) -> String {
-        let mut siv = Aes128Siv::new((&self.0).into());
-        let sealed = siv.encrypt([indexer.to_be_bytes()], link.as_bytes()).expect("AES-SIV encryption does not fail");
-        base64url(&sealed)
+        let mut out = String::new();
+        self.sealer().seal_into(indexer, link, &mut out);
+        out
+    }
+
+    /// A sealer for many links (a feed's): the cipher's MAC key is set up once, not per link
+    /// (measured: setting it up was about a third of sealing a link).
+    pub fn sealer(&self) -> Sealer {
+        Sealer { siv: Aes128Siv::new((&self.0).into()), buf: Vec::new() }
     }
 
     /// The site link inside a token, if the token is one this key minted for this indexer.
@@ -61,6 +67,22 @@ impl LinkKey {
         let mut siv = Aes128Siv::new((&self.0).into());
         let plain = siv.decrypt([indexer.to_be_bytes()], &sealed).ok()?;
         String::from_utf8(plain).ok()
+    }
+}
+
+/// Seals links with one cipher instance; see [`LinkKey::sealer`].
+pub struct Sealer {
+    siv: Aes128Siv,
+    buf: Vec<u8>,
+}
+
+impl Sealer {
+    /// Append the token for a site link of an indexer ([`LinkKey::seal`]) to `out`.
+    pub fn seal_into(&mut self, indexer: u32, link: &str, out: &mut String) {
+        self.buf.clear();
+        self.buf.extend_from_slice(link.as_bytes());
+        self.siv.encrypt_in_place([indexer.to_be_bytes()], &mut self.buf).expect("AES-SIV encryption does not fail");
+        push_base64url(&self.buf, out);
     }
 }
 
@@ -88,14 +110,20 @@ const B64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz012
 
 /// Base64 with the URL alphabet and no padding, so a token needs no escaping in a query.
 pub fn base64url(data: &[u8]) -> String {
-    let mut out = String::with_capacity(data.len().div_ceil(3) * 4);
+    let mut out = String::new();
+    push_base64url(data, &mut out);
+    out
+}
+
+/// [`base64url`] appended to `out`.
+pub fn push_base64url(data: &[u8], out: &mut String) {
+    out.reserve(data.len().div_ceil(3) * 4);
     for chunk in data.chunks(3) {
         let n = (u32::from(chunk[0]) << 16) | (u32::from(*chunk.get(1).unwrap_or(&0)) << 8) | u32::from(*chunk.get(2).unwrap_or(&0));
         for i in 0..=chunk.len() {
             out.push(B64[(n >> (18 - 6 * i)) as usize & 63] as char);
         }
     }
-    out
 }
 
 pub fn base64url_decode(text: &str) -> Option<Vec<u8>> {

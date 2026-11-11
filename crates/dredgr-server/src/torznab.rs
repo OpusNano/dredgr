@@ -14,7 +14,7 @@ use std::fmt::Write as _;
 use dredgr_engine::categories::{self, CategoryMap};
 use dredgr_engine::date::{self, Timestamp, Zone};
 use dredgr_engine::definition::{Definition, Modes, Privacy};
-use dredgr_engine::json::dotnet_double;
+use dredgr_engine::json::push_dotnet_double;
 use dredgr_engine::release::Release;
 
 /// What the server calls itself in feeds and caps (Prowlarr writes `Prowlarr`; the apps do not
@@ -362,7 +362,12 @@ fn write_item(out: &mut String, indexer: &FeedIndexer<'_>, r: &Release, link: &s
                 let _ = write!(out, "{n:07}");
                 out.push_str("\" />\n");
             }
-            Some(Double(v)) => attr(out, name, &dotnet_double(v)),
+            Some(Double(v)) => {
+                // Number text never needs escaping.
+                open_attr(out, name);
+                push_dotnet_double(v, out);
+                out.push_str("\" />\n");
+            }
         }
     }
     out.push_str("    </item>\n");

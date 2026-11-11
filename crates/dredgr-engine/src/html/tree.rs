@@ -245,9 +245,9 @@ impl Builder {
     }
 
     fn create_element(&mut self, t: &StartTag<'_>, ns: Ns) -> NodeId {
-        let name = match t.tag.name() {
-            Some(s) => Name::Static(s),
-            None => Name::Arena(self.doc.push_str(t.name)),
+        let name = match t.tag {
+            T::Other => Name::Arena(self.doc.push_str(t.name)),
+            known => Name::Known(known),
         };
         let html_annotation =
             ns == Ns::MathMl && t.tag == T::AnnotationXml && (t.attr_is("encoding", "text/html") || t.attr_is("encoding", "application/xhtml+xml"));

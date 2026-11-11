@@ -208,6 +208,19 @@ fn measure(label: &str, iters: usize, mut f: impl FnMut()) {
     println!("{label:<24} p50 {p50:>9.1} us   p99 {p99:>9.1} us   mean {mean:>9.1} us   allocs {a:>6}");
 }
 
+/// The distinct compiled field selectors of a definition, in field order.
+fn field_selectors(def: &CompiledDefinition) -> Vec<&dredgr_engine::css::Selector> {
+    let mut all: Vec<&dredgr_engine::css::Selector> = Vec::new();
+    for f in &def.definition.search.fields {
+        if let Some(css) = f.selector.selector.as_ref().and_then(|s| s.css.as_ref())
+            && !all.contains(&css)
+        {
+            all.push(css);
+        }
+    }
+    all
+}
+
 fn main() {
     let iters: usize = std::env::args().skip(1).find_map(|a| a.parse().ok()).unwrap_or(2000);
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/");
@@ -238,10 +251,17 @@ fn main() {
         };
         let feed = |releases: &[dredgr_engine::release::Release]| {
             let mut body = String::new();
+            // As `api::handle` builds them.
+            let mut sealer = key.sealer();
             let mut link = |r: &dredgr_engine::release::Release| match r.download.as_deref().or(r.magnet.as_deref()) {
                 Some(l) => {
-                    let mut s = format!("http://127.0.0.1:9696/1/download?link={}&file=", key.seal(1, l));
-                    s.push_str(&dredgr_engine::filter::url_encode(&r.title));
+                    let base = "http://127.0.0.1:9696/1/download";
+                    let mut s = String::with_capacity(base.len() + l.len() * 2 + r.title.len() + 64);
+                    s.push_str(base);
+                    s.push_str("?link=");
+                    sealer.seal_into(1, l, &mut s);
+                    s.push_str("&file=");
+                    dredgr_engine::filter::push_url_encoded(&r.title, &mut s);
                     s
                 }
                 None => String::new(),
@@ -265,6 +285,22 @@ fn main() {
                 Some("search") => sampler::profile(&stage, || run_for(&mut || drop(black_box(search())))),
                 Some("parse") => sampler::profile(&stage, || run_for(&mut || drop(black_box(Document::parse(black_box(&page)))))),
                 Some("feed") => sampler::profile(&stage, || run_for(&mut || drop(black_box(feed(&releases))))),
+                Some("walk") if html => {
+                    // The field selectors of every row in one walk per row (`fields, one walk`).
+                    let doc = Document::parse(&page);
+                    let rows_sel = def.definition.search.rows.selector.as_ref().and_then(|s| s.css.as_ref()).expect("rows selector");
+                    let rows = rows_sel.select_all(&doc, dredgr_engine::html::DOCUMENT);
+                    let all = field_selectors(&def);
+                    let mut hits = Vec::new();
+                    sampler::profile(&stage, || {
+                        run_for(&mut || {
+                            for &r in &rows {
+                                dredgr_engine::css::select_first_each(&all, &doc, r, &mut hits);
+                                black_box(&hits);
+                            }
+                        })
+                    });
+                }
                 _ => {}
             }
             continue;
@@ -290,6 +326,15 @@ fn main() {
             let rows_sel = def.definition.search.rows.selector.as_ref().and_then(|s| s.css.as_ref()).expect("rows selector");
             let rows = rows_sel.select_all(&doc, dredgr_engine::html::DOCUMENT);
             measure("  rows selector", iters, || drop(black_box(rows_sel.select_all(&doc, dredgr_engine::html::DOCUMENT))));
+            // All field selectors in one walk per row, as the search reads rows.
+            let all = field_selectors(&def);
+            let mut hits = Vec::new();
+            measure("  fields, one walk", iters, || {
+                for &r in &rows {
+                    dredgr_engine::css::select_first_each(&all, &doc, r, &mut hits);
+                    black_box(&hits);
+                }
+            });
             for f in &def.definition.search.fields {
                 if let Some(css) = f.selector.selector.as_ref().and_then(|s| s.css.as_ref()) {
                     let label = format!("  field {}", f.name);
@@ -362,6 +407,15 @@ fn main() {
         measure("search", iters, || drop(black_box(search())));
         measure("feed", iters, || drop(black_box(feed(black_box(&releases)))));
         measure("seal 100 links", iters, || {
+            let mut sealer = key.sealer();
+            let mut out = String::new();
+            for r in &releases {
+                out.clear();
+                sealer.seal_into(1, r.download.as_deref().unwrap_or(""), &mut out);
+                black_box(&out);
+            }
+        });
+        measure("seal 100, new cipher", iters, || {
             for r in &releases {
                 black_box(key.seal(1, r.download.as_deref().unwrap_or("")));
             }

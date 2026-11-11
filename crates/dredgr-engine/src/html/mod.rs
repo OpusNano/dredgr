@@ -11,6 +11,8 @@ mod entities;
 pub mod tokenizer;
 mod tree;
 
+use tree::T;
+
 
 /// Index of a node in its [`Document`].
 pub type NodeId = usize;
@@ -38,11 +40,31 @@ impl Span {
     }
 }
 
-/// An element's local name: one the tree builder knows, or text in the arena.
+/// An element's local name: one the tree builder knows (by its id, never [`T::Other`]), or text
+/// in the arena (a name the tree builder does not know).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Name {
-    Static(&'static str),
+    Known(T),
     Arena(Span),
+}
+
+/// An element name prepared for comparing with elements, as a selector holds it: the tree
+/// builder's id for the names it knows, so the compare is one integer compare.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ElementName {
+    known: T,
+    text: String,
+}
+
+impl ElementName {
+    /// A lower-case local name.
+    pub fn new(lower: &str) -> ElementName {
+        ElementName { known: T::of(lower), text: lower.to_string() }
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.text
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -231,15 +253,60 @@ impl Document {
     /// The element's lower-case local name; empty for other nodes.
     pub fn name(&self, id: NodeId) -> &str {
         match &self.nodes[id].data {
-            NodeData::Element { name: Name::Static(s), .. } => s,
+            NodeData::Element { name: Name::Known(t), .. } => t.name().unwrap_or_default(),
             NodeData::Element { name: Name::Arena(s), .. } => self.str(*s),
             _ => "",
         }
     }
 
+    /// Whether the node is an element with this name.
+    #[inline]
+    pub fn has_name(&self, id: NodeId, name: &ElementName) -> bool {
+        match &self.nodes[id].data {
+            // A known name is never `T::Other`, so a name the tree builder does not know never
+            // equals it.
+            NodeData::Element { name: Name::Known(t), .. } => *t == name.known,
+            NodeData::Element { name: Name::Arena(s), .. } => name.known == T::Other && self.str(*s) == name.text,
+            _ => false,
+        }
+    }
+
+    /// Whether two nodes are elements with the same name.
+    #[inline]
+    pub fn same_name(&self, a: NodeId, b: NodeId) -> bool {
+        match (&self.nodes[a].data, &self.nodes[b].data) {
+            (NodeData::Element { name: Name::Known(x), .. }, NodeData::Element { name: Name::Known(y), .. }) => x == y,
+            (NodeData::Element { name: Name::Arena(x), .. }, NodeData::Element { name: Name::Arena(y), .. }) => self.str(*x) == self.str(*y),
+            _ => false,
+        }
+    }
+
     /// An attribute's value; names compare ASCII case-insensitively.
     pub fn attr(&self, id: NodeId, name: &str) -> Option<&str> {
-        self.attrs(id).find(|(n, _)| n.eq_ignore_ascii_case(name)).map(|(_, v)| v)
+        if name.bytes().any(|b| b.is_ascii_uppercase()) {
+            return self.attr_by(id, name, false);
+        }
+        self.attr_lower(id, name)
+    }
+
+    /// [`Document::attr`] for a name known to be lower case (a compiled selector's).
+    #[inline]
+    pub(crate) fn attr_lower(&self, id: NodeId, lower: &str) -> Option<&str> {
+        // The tokenizer lower-cases attribute names; only the SVG and MathML adjustments put
+        // upper case back, so on HTML elements equal bytes are the same as equal ignoring case.
+        let exact = matches!(self.nodes[id].data, NodeData::Element { ns: Ns::Html, .. });
+        self.attr_by(id, lower, exact)
+    }
+
+    #[inline]
+    fn attr_by(&self, id: NodeId, name: &str, exact: bool) -> Option<&str> {
+        let NodeData::Element { attrs: (first, count), .. } = &self.nodes[id].data else { return None };
+        // Names compare as bytes, length first; only the value found is sliced as text.
+        let (bytes, want) = (self.strings.as_bytes(), name.as_bytes());
+        self.attrs[*first as usize..(*first + *count) as usize]
+            .iter()
+            .find(|[n, _]| n.len as usize == want.len() && if exact { &bytes[n.range()] == want } else { bytes[n.range()].eq_ignore_ascii_case(want) })
+            .map(|&[_, v]| self.str(v))
     }
 
     /// An element's attributes (name, value) in source order; none for other nodes.

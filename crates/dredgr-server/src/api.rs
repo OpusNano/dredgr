@@ -205,10 +205,15 @@ pub async fn handle(state: Arc<State>, req: Request<Incoming>) -> Answer {
     let result = ix.search(&state, query, key, deadline).await;
     match &*result {
         Ok(releases) => {
+            let mut sealer = state.links.sealer();
             let mut link = |r: &dredgr_engine::release::Release| match r.download.as_deref().or(r.magnet.as_deref()) {
                 Some(site_link) => {
-                    let mut l = format!("{link_base}?link={}&file=", state.links.seal(id, site_link));
-                    l.push_str(&dredgr_engine::filter::url_encode(&r.title));
+                    let mut l = String::with_capacity(link_base.len() + site_link.len() * 2 + r.title.len() + 64);
+                    l.push_str(&link_base);
+                    l.push_str("?link=");
+                    sealer.seal_into(id, site_link, &mut l);
+                    l.push_str("&file=");
+                    dredgr_engine::filter::push_url_encoded(&r.title, &mut l);
                     l
                 }
                 None => String::new(),

@@ -228,6 +228,27 @@ fn checkbox(text: &str) -> ConfigValue {
 /// decoded (observed: input names `sp ace` and `br[]` went out as `sp%20ace` and `br[]`, a `~`
 /// encoded as `%7E` went out as `~`). **Probe**: the rest of `Uri`'s rules.
 pub(crate) fn uri_normalize(url: &str) -> String {
+    if !uri_needs_change(url) {
+        return url.to_string();
+    }
+    uri_rewrite(url)
+}
+
+/// [`uri_normalize`] of an owned URL, which is returned as it is when nothing changes.
+pub(crate) fn uri_normalize_owned(url: String) -> String {
+    if !uri_needs_change(&url) {
+        return url;
+    }
+    uri_rewrite(&url)
+}
+
+/// Whether [`uri_normalize`] changes anything: a byte it encodes, or a `%` (a valid escape may
+/// be decoded or have its hex digits upper-cased; an invalid one is encoded).
+fn uri_needs_change(url: &str) -> bool {
+    url.bytes().any(|c| matches!(c, b' ' | b'"' | b'<' | b'>' | b'\\' | b'^' | b'`' | b'{' | b'|' | b'}' | b'%' | 0..=0x1f | 0x7f..=0xff))
+}
+
+fn uri_rewrite(url: &str) -> String {
     let b = url.as_bytes();
     let mut out = String::with_capacity(url.len());
     let mut i = 0;
@@ -250,7 +271,10 @@ pub(crate) fn uri_normalize(url: &str) -> String {
         }
         match c {
             b' ' | b'"' | b'<' | b'>' | b'\\' | b'^' | b'`' | b'{' | b'|' | b'}' | b'%' | 0..=0x1f | 0x7f..=0xff => {
-                out.push_str(&format!("%{c:02X}"));
+                const HEX: &[u8; 16] = b"0123456789ABCDEF";
+                out.push('%');
+                out.push(HEX[usize::from(c >> 4)] as char);
+                out.push(HEX[usize::from(c & 15)] as char);
             }
             _ => out.push(c as char),
         }
@@ -459,7 +483,7 @@ struct QueryVars {
 struct Ctx<'a> {
     config: &'a Config,
     vars: &'a QueryVars,
-    result: &'a [(String, Option<String>)],
+    result: &'a [(&'a str, Option<String>)],
 }
 
 impl Context for Ctx<'_> {
@@ -770,12 +794,17 @@ impl<'a> SearchRun<'a> {
         }
     }
 
-    fn ctx<'c>(&'c self, result: &'c [(String, Option<String>)]) -> Ctx<'c> {
+    fn ctx<'c>(&'c self, result: &'c [(&'c str, Option<String>)]) -> Ctx<'c> {
         Ctx { config: self.config, vars: &self.vars, result }
     }
 
-    fn render(&self, t: &Tpl, result: &[(String, Option<String>)]) -> Result<String, SearchError> {
+    fn render(&self, t: &Tpl, result: &[(&str, Option<String>)]) -> Result<String, SearchError> {
         t.template().render(&self.ctx(result)).map_err(|e| SearchError::Template(e.0))
+    }
+
+    /// Render into a buffer, appending.
+    fn render_into(&self, t: &Tpl, result: &[(&str, Option<String>)], out: &mut String) -> Result<(), SearchError> {
+        t.template().render_into(&self.ctx(result), out).map_err(|e| SearchError::Template(e.0))
     }
 
     /// Apply `keywordsfilters`, then build one request per selected path.
@@ -967,8 +996,9 @@ impl<'a> SearchRun<'a> {
                 Some(node) => rows.push(Scope { node, parent: Some(outer) }),
             }
         }
+        let mut scratch = RowScratch::default();
         for (i, row) in rows.into_iter().enumerate() {
-            let release = self.row(&mut RowSrc::Json(row), None, page_url).map_err(|why| SearchError::Row(format!("row {i}: {why}")))?;
+            let release = self.row(&mut scratch, &mut RowSrc::Json(row), None, page_url).map_err(|why| SearchError::Row(format!("row {i}: {why}")))?;
             self.keep(release);
         }
         Ok(())
@@ -1001,6 +1031,7 @@ impl<'a> SearchRun<'a> {
             },
             None => Vec::new(),
         };
+        let mut scratch = RowScratch { plan: RowPlan::for_fields(&self.compiled.definition.search.fields), ..RowScratch::default() };
         for (i, row) in rows.into_iter().enumerate() {
             let header = match (&rows_def.date_headers, headers.get(i)) {
                 // Observed: a row with no date header before it is left out of the answer.
@@ -1008,7 +1039,7 @@ impl<'a> SearchRun<'a> {
                 (Some(dh), Some(Some(h))) => Some(self.date_header(&doc, *h, dh).map_err(|why| SearchError::Row(format!("row {i}: {why}")))?),
                 _ => None,
             };
-            let release = self.row(&mut RowSrc::Html { doc: &mut doc, row }, header, page_url).map_err(|why| SearchError::Row(format!("row {i}: {why}")))?;
+            let release = self.row(&mut scratch, &mut RowSrc::Html { doc: &mut doc, row }, header, page_url).map_err(|why| SearchError::Row(format!("row {i}: {why}")))?;
             self.keep(release);
         }
         Ok(())
@@ -1117,39 +1148,48 @@ impl<'a> SearchRun<'a> {
 
     /// Evaluate the fields of one row. `Ok(None)` is a row a row filter dropped; `Err` a row
     /// that could not be read, which fails the search ([`SearchError::Row`]).
-    fn row(&self, src: &mut RowSrc<'_, '_>, date_header: Option<String>, page_url: &str) -> Result<Option<Release>, String> {
-        let def = &self.compiled.definition;
-        let mut result: Vec<(String, Option<String>)> = Vec::with_capacity(def.search.fields.len());
-        let mut categories: Vec<String> = Vec::new();
-        let mut category_descs: Vec<String> = Vec::new();
-        for field in &def.search.fields {
-            let value = self.field(field, src, &result)?;
+    fn row(&self, s: &mut RowScratch<'a>, src: &mut RowSrc<'_, '_>, date_header: Option<String>, page_url: &str) -> Result<Option<Release>, String> {
+        let compiled: &'a CompiledDefinition = self.compiled;
+        s.start_row();
+        if let RowSrc::Html { doc, row } = src
+            && !s.plan.sels.is_empty()
+        {
+            css::select_first_each(&s.plan.sels, doc, *row, &mut s.hits);
+        }
+        for (i, field) in compiled.definition.search.fields.iter().enumerate() {
+            let pre = s.plan.slot.get(i).copied().flatten().map(|k| s.hits[k]);
+            let value = self.field(field, src, &s.fields, &mut s.spare, pre)?;
             let append = field.modifiers.iter().any(|m| m == "append");
-            match field.name.as_str() {
-                "category" | "categorydesc" => {
-                    let list = if field.name == "category" { &mut categories } else { &mut category_descs };
-                    if !append {
-                        list.clear();
-                    }
-                    if let Some(v) = &value {
-                        // **Probe**: a category value holding several ids separated by commas.
-                        list.extend(v.split(',').map(|c| c.trim().to_string()).filter(|c| !c.is_empty()));
+            if matches!(field.name.as_str(), "category" | "categorydesc") {
+                let list = if field.name == "category" { &mut s.categories } else { &mut s.descs };
+                if !append {
+                    list.clear();
+                }
+                if let Some(v) = &value {
+                    // **Probe**: a category value holding several ids separated by commas.
+                    for c in v.split(',').map(str::trim).filter(|c| !c.is_empty()) {
+                        list.push(c);
                     }
                 }
-                _ => {}
             }
-            if append && let Some(slot) = result.iter_mut().rev().find(|(n, _)| *n == field.name) {
+            if append && let Some(slot) = s.fields.iter_mut().rev().find(|(n, _)| *n == field.name) {
                 if let Some(v) = value {
-                    slot.1.get_or_insert_with(String::new).push_str(&v);
+                    match &mut slot.1 {
+                        Some(have) => {
+                            have.push_str(&v);
+                            s.spare.push(v);
+                        }
+                        None => slot.1 = Some(v),
+                    }
                 }
                 continue;
             }
-            result.push((field.name.clone(), value));
+            s.fields.push((field.name.as_str(), value));
         }
-        if !self.row_filters_pass(&result) {
+        if !self.row_filters_pass(&s.fields) {
             return Ok(None);
         }
-        self.release(&result, &categories, &category_descs, date_header, page_url).map(Some)
+        self.release(&s.fields, &s.categories, &s.descs, date_header, page_url).map(Some)
     }
 
     /// One field: `text` or the selected value, then `case`, then filters. A missing value takes
@@ -1167,28 +1207,37 @@ impl<'a> SearchRun<'a> {
     /// with no matching key (the value is kept); on HTML rows: the text's whitespace, an
     /// attribute the element lacks (assumed: missing), and whether a `case` key may match the
     /// selected element itself (assumed: only what is below it).
-    fn field(&self, field: &Field, src: &mut RowSrc<'_, '_>, result: &[(String, Option<String>)]) -> Result<Option<String>, String> {
+    ///
+    /// `pre` is what the field's selector finds on this row, when the row's one walk
+    /// ([`RowPlan`]) already found it.
+    fn field(&self, field: &Field, src: &mut RowSrc<'_, '_>, result: &[(&str, Option<String>)], spare: &mut Vec<String>, pre: Option<Option<NodeId>>) -> Result<Option<String>, String> {
         let sel = &field.selector;
         let fail = |m: String| format!("field {}: {m}", field.name);
         let mut element: Option<NodeId> = None;
-        let value = if let Some(text) = &sel.text {
-            Some(self.render(text, result).map_err(|e| fail(e.to_string()))?)
+        // The value is built in a buffer of an earlier value, so reading it allocates nothing
+        // once the first rows are read.
+        let mut value = spare.pop().unwrap_or_default();
+        value.clear();
+        let found = if let Some(text) = &sel.text {
+            self.render_into(text, result, &mut value).map_err(|e| fail(e.to_string()))?;
+            true
         } else {
             match src {
                 RowSrc::Json(row) => match &sel.selector {
                     Some(s) => {
                         let compiled = self.json_selector(s).map_err(|e| fail(e.to_string()))?;
-                        compiled.select(*row).map(Json::text)
+                        compiled.select(*row).map(|n| n.push_text(&mut value)).is_some()
                     }
-                    None => None,
+                    None => false,
                 },
                 RowSrc::Html { doc, row } => {
-                    let found = match &sel.selector {
-                        Some(s) => select_first_inclusive(&*self.css_selector(s).map_err(|e| fail(e.to_string()))?, doc, *row),
-                        None => Some(*row),
+                    let found = match (&sel.selector, pre) {
+                        (Some(_), Some(found)) => found,
+                        (Some(s), None) => select_first_inclusive(&*self.css_selector(s).map_err(|e| fail(e.to_string()))?, doc, *row),
+                        (None, _) => Some(*row),
                     };
                     match found {
-                        None => None,
+                        None => false,
                         Some(el) => {
                             element = Some(el);
                             if let Some(rm) = &sel.remove {
@@ -1201,38 +1250,50 @@ impl<'a> SearchRun<'a> {
                             // Observed: the attribute name is not a template (a templated one is
                             // looked up as written, and the corpus has none).
                             match &sel.attribute {
-                                Some(a) => doc.attr(el, a).map(str::to_string),
-                                None => Some(element_text(doc, el)),
+                                Some(a) => doc.attr(el, a).map(|v| value.push_str(v)).is_some(),
+                                None => {
+                                    push_element_text(doc, el, &mut value);
+                                    true
+                                }
                             }
                         }
                     }
                 }
             }
         };
-        let Some(mut value) = value else {
+        if !found {
             if let Some(default) = &sel.default {
-                return self.render(default, result).map(Some).map_err(|e| fail(e.to_string()));
+                self.render_into(default, result, &mut value).map_err(|e| fail(e.to_string()))?;
+                return Ok(Some(value));
             }
+            spare.push(value);
             // Observed: an element without the attribute gives null, optional or not (a count
             // field is then absent from the feed).
             if sel.optional || element.is_some() {
                 return Ok(None);
             }
             return Err(fail(format!("selector `{}` found nothing", sel.selector.as_deref().unwrap_or(""))));
-        };
+        }
         if !sel.case.is_empty() {
             match (&*src, element) {
                 // Observed: the keys are tried on the selected element and below it (`td.c` and
                 // `*` match the element itself); when none matches, the value is null (a factor
                 // field is then absent from the feed). **Probe**: `default` and filters then.
                 (RowSrc::Html { doc, .. }, Some(el)) => match sel.case_css.iter().position(|c| select_first_inclusive(c, doc, el).is_some()) {
-                    Some(i) => value = self.render(&sel.case[i].1, result).map_err(|e| fail(e.to_string()))?,
-                    None => return Ok(None),
+                    Some(i) => {
+                        value.clear();
+                        self.render_into(&sel.case[i].1, result, &mut value).map_err(|e| fail(e.to_string()))?;
+                    }
+                    None => {
+                        spare.push(value);
+                        return Ok(None);
+                    }
                 },
                 (RowSrc::Html { .. }, None) => {}
                 (RowSrc::Json(_), _) => {
                     if let Some((_, v)) = sel.case.iter().find(|(k, _)| *k == value).or_else(|| sel.case.iter().find(|(k, _)| k == "*")) {
-                        value = self.render(v, result).map_err(|e| fail(e.to_string()))?;
+                        value.clear();
+                        self.render_into(v, result, &mut value).map_err(|e| fail(e.to_string()))?;
                     }
                 }
             }
@@ -1250,14 +1311,14 @@ impl<'a> SearchRun<'a> {
     /// `andmatch`: keep a row only if its title holds every word of the keywords, ignoring case.
     /// The argument limits how many characters of the keywords are compared. **Probe**: the word
     /// split, which keywords (after filters here), and what happens with no keywords (pass).
-    fn row_filters_pass(&self, result: &[(String, Option<String>)]) -> bool {
+    fn row_filters_pass(&self, result: &[(&str, Option<String>)]) -> bool {
         for f in &self.compiled.definition.search.rows.filters {
             if let Some(filter::Filter::AndMatch(limit)) = &f.compiled {
                 let mut kw: String = self.vars.keywords.clone();
                 if let Some(n) = limit {
                     kw = kw.chars().take(*n).collect();
                 }
-                let title = result.iter().rev().find(|(n, _)| n == "title").and_then(|(_, v)| v.as_deref()).unwrap_or("").to_lowercase();
+                let title = result.iter().rev().find(|(n, _)| *n == "title").and_then(|(_, v)| v.as_deref()).unwrap_or("").to_lowercase();
                 let words = kw.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty());
                 if !words.map(str::to_lowercase).all(|w| title.contains(&w)) {
                     return false;
@@ -1270,7 +1331,7 @@ impl<'a> SearchRun<'a> {
     /// Build the release from a row's fields. Relative links are resolved against the address of
     /// the page they came from (observed: `details.php?id=1` from `.../api/probe/main` became
     /// `.../api/probe/details.php?id=1`).
-    fn release(&self, result: &[(String, Option<String>)], categories: &[String], descs: &[String], date_header: Option<String>, page_url: &str) -> Result<Release, String> {
+    fn release(&self, result: &[(&str, Option<String>)], categories: &TextList, descs: &TextList, date_header: Option<String>, page_url: &str) -> Result<Release, String> {
         // A field that is present: its value, possibly empty. A null value (an optional field that
         // found nothing) counts as absent. The last field of a name wins. One pass files every
         // field under its release field, instead of a scan of all fields per lookup.
@@ -1285,7 +1346,7 @@ impl<'a> SearchRun<'a> {
         let get = |name: &'static str| present(name).filter(|v| !v.is_empty());
         // Links pass through .NET `Uri` as in requests (observed: a download link holding
         // `Full 1 é` came out as `Full%201%20%C3%A9`). **Probe**: magnet links are kept as written.
-        let url = |name: &'static str| get(name).map(|v| uri_normalize(&release::resolve_url(page_url, v)));
+        let url = |name: &'static str| get(name).map(|v| uri_normalize_owned(release::resolve_url(page_url, v)));
         let title = get("title").ok_or("no title")?.to_string();
         let mut r = Release { title, ..Release::default() };
         r.download = url("download");
@@ -1299,14 +1360,14 @@ impl<'a> SearchRun<'a> {
             return Err("no download link, magnet or infohash".into());
         }
         let map = &self.compiled.categories;
-        for c in categories {
+        for c in categories.iter() {
             for id in map.release_categories(c) {
                 if !r.categories.contains(&id) {
                     r.categories.push(id);
                 }
             }
         }
-        for d in descs {
+        for d in descs.iter() {
             if let Some(tracker) = map.tracker_for_desc(d) {
                 for id in map.release_categories(tracker) {
                     if !r.categories.contains(&id) {
@@ -1412,7 +1473,111 @@ enum RowSrc<'r, 'd> {
 /// spaces too); whitespace inside is kept as it is, and script, style and `<br>` add nothing
 /// (observed).
 fn element_text(doc: &Document, el: NodeId) -> String {
-    doc.text(el).trim().to_string()
+    let mut out = String::new();
+    push_element_text(doc, el, &mut out);
+    out
+}
+
+/// [`element_text`] into an empty buffer.
+fn push_element_text(doc: &Document, el: NodeId, out: &mut String) {
+    debug_assert!(out.is_empty());
+    doc.push_text(el, out);
+    out.truncate(out.trim_end().len());
+    let start = out.len() - out.trim_start().len();
+    out.drain(..start);
+}
+
+/// Which field selectors of an HTML definition are answered by one walk over each row, before
+/// any field is read: the compiled ones of the fields up to the first that has `remove` (it
+/// changes the row, so what later fields find is only known after it ran). A selector used by
+/// several fields is walked for once.
+#[derive(Default)]
+struct RowPlan<'d> {
+    sels: Vec<&'d css::Selector>,
+    /// Per field, the index in `sels` of its selector, when the walk answers it.
+    slot: Vec<Option<usize>>,
+}
+
+impl<'d> RowPlan<'d> {
+    fn for_fields(fields: &'d [Field]) -> RowPlan<'d> {
+        let mut plan = RowPlan::default();
+        for f in fields {
+            let sel = &f.selector;
+            let compiled = match (&sel.text, &sel.selector) {
+                (None, Some(s)) => s.css.as_ref(),
+                _ => None,
+            };
+            plan.slot.push(compiled.map(|c| match plan.sels.iter().position(|&have| have == c) {
+                Some(k) => k,
+                None => {
+                    plan.sels.push(c);
+                    plan.sels.len() - 1
+                }
+            }));
+            if sel.remove.is_some() {
+                break;
+            }
+        }
+        plan
+    }
+}
+
+/// A row's fields so far, by name (borrowed from the definition), with their values.
+type Fields<'d> = Vec<(&'d str, Option<String>)>;
+
+/// What reading a row needs, kept from one row to the next so that a row's values reuse the
+/// memory of the row before (measured before: about 80 allocations per row of the HTML bench
+/// page, most of them field names, values and category lists).
+#[derive(Default)]
+struct RowScratch<'d> {
+    fields: Fields<'d>,
+    /// Value buffers no longer in use, for the next values (emptied when taken).
+    spare: Vec<String>,
+    categories: TextList,
+    descs: TextList,
+    /// The row walk's plan and, per planned selector, what it found on the current row.
+    plan: RowPlan<'d>,
+    hits: Vec<Option<NodeId>>,
+}
+
+impl RowScratch<'_> {
+    fn start_row(&mut self) {
+        for (_, v) in self.fields.drain(..) {
+            if let Some(v) = v {
+                self.spare.push(v);
+            }
+        }
+        self.categories.clear();
+        self.descs.clear();
+    }
+}
+
+/// Short texts in one buffer.
+#[derive(Default)]
+struct TextList {
+    text: String,
+    ends: Vec<usize>,
+}
+
+impl TextList {
+    fn clear(&mut self) {
+        self.text.clear();
+        self.ends.clear();
+    }
+
+    fn push(&mut self, s: &str) {
+        self.text.push_str(s);
+        self.ends.push(self.text.len());
+    }
+
+    fn iter(&self) -> impl Iterator<Item = &str> {
+        let mut start = 0;
+        self.ends.iter().map(move |&end| {
+            let s = &self.text[start..end];
+            start = end;
+            s
+        })
+    }
 }
 
 /// The first element a field's selector finds from `el`: `el` itself when it matches, else the

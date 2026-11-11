@@ -28,6 +28,81 @@ use hyper::server::conn::http1;
 use hyper::service::service_fn;
 use hyper_util::rt::TokioIo;
 
+/// Counts allocations of the whole process; with `SERVE_SITES=1`, one in `SAMPLE_EVERY` (drawn
+/// at random) records where it came from (the innermost frames outside the allocator and std).
+struct Counting;
+
+static ALLOCS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+static SAMPLING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static ALLOC_SITES: std::sync::Mutex<Option<HashMap<String, usize>>> = std::sync::Mutex::new(None);
+const SAMPLE_EVERY: u64 = 13;
+thread_local! {
+    static IN_SAMPLER: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static RNG: std::cell::Cell<u64> = const { std::cell::Cell::new(0x9E37_79B9_7F4A_7C15) };
+}
+
+fn sample_site() {
+    let _ = IN_SAMPLER.try_with(|busy| {
+        if busy.get() {
+            return;
+        }
+        busy.set(true);
+        let bt = std::backtrace::Backtrace::force_capture().to_string();
+        let lines: Vec<&str> = bt.lines().map(str::trim).collect();
+        let mut frames = Vec::new();
+        for (i, l) in lines.iter().enumerate() {
+            let Some(at) = l.strip_prefix("at ") else { continue };
+            if at.contains("/rustc/") || at.contains("serve_profile.rs") {
+                continue;
+            }
+            let file = at.rsplit_once("/src/").map_or(at, |(_, f)| f);
+            let func = lines[..i].iter().rev().find(|x| !x.starts_with("at ")).map_or("", |x| x.split_once(": ").map_or(*x, |(_, f)| f));
+            let func = func.rsplit("::").take(2).collect::<Vec<_>>().into_iter().rev().collect::<Vec<_>>().join("::");
+            frames.push(format!("{func}@{file}"));
+            if frames.len() == 3 {
+                break;
+            }
+        }
+        if let Ok(mut m) = ALLOC_SITES.lock() {
+            *m.get_or_insert_with(HashMap::new).entry(frames.join(" < ")).or_default() += 1;
+        }
+        busy.set(false);
+    });
+}
+
+unsafe impl std::alloc::GlobalAlloc for Counting {
+    unsafe fn alloc(&self, layout: std::alloc::Layout) -> *mut u8 {
+        // The sampler's own allocations are not counted; which allocation is sampled is drawn
+        // at random per thread, so a regular pattern of allocations cannot alias with it.
+        if !IN_SAMPLER.try_with(std::cell::Cell::get).unwrap_or(true) {
+            ALLOCS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            if SAMPLING.load(std::sync::atomic::Ordering::Relaxed) && RNG.with(|r| {
+                let mut x = r.get();
+                x ^= x << 13;
+                x ^= x >> 7;
+                x ^= x << 17;
+                r.set(x);
+                x.is_multiple_of(SAMPLE_EVERY)
+            }) {
+                sample_site();
+            }
+        }
+        unsafe { std::alloc::System.alloc(layout) }
+    }
+    unsafe fn dealloc(&self, ptr: *mut u8, layout: std::alloc::Layout) {
+        unsafe { std::alloc::System.dealloc(ptr, layout) }
+    }
+    unsafe fn realloc(&self, ptr: *mut u8, layout: std::alloc::Layout, new_size: usize) -> *mut u8 {
+        if !IN_SAMPLER.try_with(std::cell::Cell::get).unwrap_or(true) {
+            ALLOCS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        }
+        unsafe { std::alloc::System.realloc(ptr, layout, new_size) }
+    }
+}
+
+#[global_allocator]
+static GLOBAL: Counting = Counting;
+
 const SITES: usize = 250;
 const MOCK_PORT: u16 = 18100;
 const PORT: u16 = 18299;
@@ -109,6 +184,28 @@ fn main() {
     std::thread::sleep(Duration::from_millis(2100));
     let mut n = 0usize;
     let t = Instant::now();
+    let allocs_before = ALLOCS.load(std::sync::atomic::Ordering::Relaxed);
+    if std::env::var("SERVE_SITES").is_ok() {
+        // Where allocations come from instead of a CPU profile (the backtraces are slow).
+        SAMPLING.store(true, std::sync::atomic::Ordering::Relaxed);
+        let mut i = 0;
+        while t.elapsed().as_secs() < secs {
+            i = i % SITES + 1;
+            search(i, &format!("q{n}"));
+            n += 1;
+            if i == SITES {
+                std::thread::sleep(Duration::from_millis(2100));
+            }
+        }
+        SAMPLING.store(false, std::sync::atomic::Ordering::Relaxed);
+        let sites = ALLOC_SITES.lock().expect("sites").take().unwrap_or_default();
+        let mut list: Vec<_> = sites.into_iter().collect();
+        list.sort_by_key(|e| std::cmp::Reverse(e.1));
+        println!("\nallocation sites per search (1 in {SAMPLE_EVERY} sampled at random; the client's own included):");
+        for (site, c) in list.iter().take(40) {
+            println!("{:>8.1}  {site}", (*c as u64 * SAMPLE_EVERY) as f64 / n as f64);
+        }
+    } else {
     sampler::profile(&format!("server, {kind} searches"), || {
         let mut i = 0;
         while t.elapsed().as_secs() < secs {
@@ -121,7 +218,9 @@ fn main() {
             }
         }
     });
-    eprintln!("{n} searches in {:.1} s", t.elapsed().as_secs_f64());
+    }
+    let allocs = ALLOCS.load(std::sync::atomic::Ordering::Relaxed) - allocs_before;
+    eprintln!("{n} searches in {:.1} s, {:.0} allocations per search (the client's included)", t.elapsed().as_secs_f64(), allocs as f64 / n as f64);
     let _ = mock.kill();
     let _ = mock.wait();
     let _ = std::fs::remove_dir_all(&dir);
