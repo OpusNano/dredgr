@@ -56,3 +56,78 @@ pub fn run(iterations: Option<usize>) -> bool {
     eprintln!("appended {} L rows to bench/LOG.md and bench/log.jsonl", run.rows.len());
     true
 }
+
+/// `cargo xtask floor-ab <a> <b> [rounds] [iterations]`: two saved builds of the `floor` example
+/// run in turn (`a b`, then `b a`, ...), and per stage the median over rounds of each run's p50,
+/// with the change from `a` to `b` (D-070). A single run moves by 5 to 7% with the machine's load,
+/// and code layout moved untouched stages by up to 15% before loops were aligned, so a change of
+/// a few percent needs this; both builds must come from the configured profile (loop alignment).
+/// Save a build with `cp target/release/examples/floor <path>` after
+/// `cargo build --release -p dredgr-server --example floor`. Appends nothing.
+pub fn ab(args: &[String]) -> bool {
+    let (Some(a), Some(b)) = (args.first(), args.get(1)) else {
+        eprintln!("usage: cargo xtask floor-ab <build a> <build b> [rounds, default 4] [iterations, default 1500]");
+        return false;
+    };
+    let rounds: usize = args.get(2).and_then(|r| r.parse().ok()).unwrap_or(4);
+    let iters = args.get(3).cloned().unwrap_or_else(|| "1500".into());
+    let root = rig::root();
+    // (page, stage) in first-seen order, then the per-run p50s of each build.
+    let mut order: Vec<(String, String)> = Vec::new();
+    let mut p50s: std::collections::HashMap<(String, String), [Vec<f64>; 2]> = std::collections::HashMap::new();
+    for r in 0..rounds {
+        let turn: [usize; 2] = if r % 2 == 0 { [0, 1] } else { [1, 0] };
+        for k in turn {
+            let bin = if k == 0 { a } else { b };
+            let out = match std::process::Command::new(bin).args([iters.as_str(), "--json"]).current_dir(&root).output() {
+                Ok(o) if o.status.success() => o,
+                Ok(o) => {
+                    eprintln!("{bin} failed:\n{}", String::from_utf8_lossy(&o.stderr));
+                    return false;
+                }
+                Err(e) => {
+                    eprintln!("{bin}: {e}");
+                    return false;
+                }
+            };
+            for line in String::from_utf8_lossy(&out.stdout).lines() {
+                let Ok(v) = serde_json::from_str::<Value>(line) else { continue };
+                let key = (v["page"].as_str().unwrap_or("").to_string(), v["stage"].as_str().unwrap_or("").to_string());
+                let mut samples: Vec<f64> = v["samples_us"].as_array().map(|s| s.iter().filter_map(Value::as_f64).collect()).unwrap_or_default();
+                if samples.is_empty() {
+                    continue;
+                }
+                samples.sort_by(f64::total_cmp);
+                if !p50s.contains_key(&key) {
+                    order.push(key.clone());
+                }
+                p50s.entry(key).or_default()[k].push(samples[samples.len() / 2]);
+            }
+        }
+    }
+    let median = |v: &[f64]| {
+        let mut v = v.to_vec();
+        v.sort_by(f64::total_cmp);
+        v[v.len() / 2]
+    };
+    println!("a = {a}\nb = {b}\n{rounds} rounds of {iters} iterations; median of each run's p50 (us), lowest in brackets");
+    for key in &order {
+        let [va, vb] = &p50s[key];
+        if va.is_empty() || vb.is_empty() {
+            continue;
+        }
+        let (ma, mb) = (median(va), median(vb));
+        let low = |v: &[f64]| v.iter().copied().fold(f64::INFINITY, f64::min);
+        println!(
+            "{:<16} {:<28} a {:>9.1} ({:>8.1})   b {:>9.1} ({:>8.1})   {:+6.1}%",
+            key.0,
+            key.1,
+            ma,
+            low(va),
+            mb,
+            low(vb),
+            100.0 * (mb - ma) / ma
+        );
+    }
+    true
+}

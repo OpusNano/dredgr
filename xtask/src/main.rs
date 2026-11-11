@@ -40,6 +40,9 @@ fn main() -> std::process::ExitCode {
         "floor" => {
             if floor::run(std::env::args().nth(2).and_then(|n| n.parse().ok())) { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
         }
+        "floor-ab" => {
+            if floor::ab(&std::env::args().skip(2).collect::<Vec<_>>()) { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
+        }
         "entities" => {
             if entities::run() { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
         }
@@ -54,7 +57,8 @@ fn main() -> std::process::ExitCode {
                  login      observe and compare how Prowlarr and dredgr log in, on the rig's login probes\n  \
                  defs       run the strict loader over the upstream definitions and list diagnostics\n  \
                  entities   regenerate the HTML character reference table from vendor/html5lib-tests\n  \
-                 floor      time each stage of one search without server or network; appends L rows to bench/LOG.md\n\n\
+                 floor      time each stage of one search without server or network; appends L rows to bench/LOG.md\n  \
+                 floor-ab   run two saved builds of the floor example in turn and compare their stages\n\n\
                  Tasks that start a system under test re-run themselves inside the rig's isolated\n\
                  network namespace (rig/ns.sh, rig/in.sh). Build first: cargo build --release"
             );
