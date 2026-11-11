@@ -19,6 +19,15 @@ use crate::stats::{Run, percentile};
 /// about that queue leave this much room between two requests to the same indexer.
 const HOST_SPACING: Duration = Duration::from_millis(2100);
 
+/// How long the client of a hung indexer waits in the D2 scenarios: only the healthy indexers are
+/// measured, so this only bounds the burst (it was 8 s until session 9).
+const HUNG_CLIENT_S: u64 = 3;
+
+/// The answer deadline in the dredgr bench configuration. The default (95 s, D-024) only shows
+/// in the "never answers" failure case, where it is the whole wait; that case checks that the
+/// deadline fires with the right signal, which a short deadline shows as well.
+const DREDGR_BENCH_DEADLINE_S: u64 = 10;
+
 /// Which indexers a run configures. Spare indexers serve the failure probes, one each, so that
 /// one probe's back-off cannot leak into the next.
 #[derive(Clone, Copy)]
@@ -285,16 +294,29 @@ fn caps(ctx: &mut Ctx, run: &mut Run) {
 }
 
 /// C: does the system reuse upstream connections, and what does it cost when it does not.
+/// C1 (connection reuse, on one indexer) and C3 (cost when a connection costs 150 ms, on another)
+/// take turns, so their waits for the host spacing overlap; the searches stay sequential.
 fn connections(ctx: &mut Ctx, run: &mut Run) {
     let ix = ctx.json[0].clone();
+    let ix3 = ctx.json[2].clone();
     clear_log();
-    let n = 20;
+    set_site(&ix3.site, json!({"kind": "json", "total": 100, "conn_setup_ms": 150}));
+    let n = 10;
+    let mut c1_tokens = Vec::new();
+    let mut totals = Vec::new();
     for _ in 0..n {
         ctx.wait_turn(&ix);
         let token = ctx.token("c");
         assert_eq!(ctx.search(&ix, &token, 30).expect("search").status, 200);
+        c1_tokens.push(token);
+        ctx.wait_turn(&ix3);
+        let token = ctx.token("c");
+        let r = ctx.search(&ix3, &token, 30).expect("search");
+        assert_eq!(r.status, 200);
+        totals.push(r.total_ms());
     }
-    let log = mock_log();
+    set_site(&ix3.site, json!({"kind": "json", "total": 100}));
+    let log: Vec<Value> = mock_log().into_iter().filter(|e| e["site"] == ix.site.as_str()).collect();
     let new_conns = log.iter().filter(|e| e["conn_req"] == 0).count();
     let sends_close = log.iter().all(|e| e["headers"].as_array().is_some_and(|h| h.iter().any(|kv| kv[0] == "connection" && kv[1] == "close")));
     run.value(
@@ -305,18 +327,8 @@ fn connections(ctx: &mut Ctx, run: &mut Run) {
         new_conns as f64 / n as f64 * 100.0,
         json!({"searches": n, "new_connections": new_conns, "sends_connection_close": sends_close}),
     );
-
-    set_site(&ix.site, json!({"kind": "json", "total": 100, "conn_setup_ms": 150}));
-    let mut totals = Vec::new();
-    for _ in 0..n {
-        ctx.wait_turn(&ix);
-        let token = ctx.token("c");
-        let r = ctx.search(&ix, &token, 30).expect("search");
-        assert_eq!(r.status, 200);
-        totals.push(r.total_ms());
-    }
-    set_site(&ix.site, json!({"kind": "json", "total": 100}));
-    run.dist("C", "C3", "search latency when a new connection costs 150 ms (searches 1 to 20)", "ms", &totals, json!({"first_search_ms": totals[0]}));
+    let _ = c1_tokens;
+    run.dist("C", "C3", &format!("search latency when a new connection costs 150 ms (searches 1 to {n})"), "ms", &totals, json!({"first_search_ms": totals[0]}));
 }
 
 /// F1: several apps asking one indexer for the same RSS feed at the same moment.
@@ -407,7 +419,7 @@ fn fan_out(ctx: &mut Ctx, run: &mut Run, id: &str, label: &str, indexers: Vec<In
                 .zip(&hung)
                 // Healthy indexers get the apps' own 100 s timeout, so a slow answer is measured, not
                 // lost.
-                .map(|((ix, token), &is_hung)| s.spawn(move || ctx.search(ix, token, if is_hung { 8 } else { 100 })))
+                .map(|((ix, token), &is_hung)| s.spawn(move || ctx.search(ix, token, if is_hung { HUNG_CLIENT_S } else { 100 })))
                 .collect();
             handles.into_iter().map(|h| h.join().expect("thread")).collect()
         });
@@ -423,7 +435,7 @@ fn fan_out(ctx: &mut Ctx, run: &mut Run, id: &str, label: &str, indexers: Vec<In
             if is_hung {
                 let outcome = match reply {
                     Ok(r) => format!("http {}", r.status),
-                    Err(_) => "client gave up after 8 s".to_string(),
+                    Err(_) => format!("client gave up after {HUNG_CLIENT_S} s"),
                 };
                 *hung_outcomes.entry(outcome).or_default() += 1;
                 continue;
@@ -528,7 +540,11 @@ fn failure_matrix(ctx: &mut Ctx, run: &mut Run) {
         run.value(
             "X",
             "X",
-            &format!("failure signal: {label}"),
+            &if *label == "upstream never answers" && !is_prowlarr {
+                format!("failure signal: {label} (bench deadline {DREDGR_BENCH_DEADLINE_S} s; default 95 s, D-024)")
+            } else {
+                format!("failure signal: {label}")
+            },
             "ms",
             if first_ms.is_nan() { -1.0 } else { first_ms },
             json!({
@@ -634,17 +650,35 @@ pub fn run() {
 
 /// `cargo xtask bench`: Prowlarr, then dredgr, on the JSON-only profile, appended as two
 /// sections of one run.
-pub fn bench() {
+/// `cargo xtask bench [dredgr|prowlarr|both]`: dredgr alone by default. Prowlarr's rows change
+/// only with its pin or the rig, so it is measured again only when asked; the summary compares
+/// dredgr with the latest Prowlarr rows in the log.
+pub fn bench(which: &str) -> bool {
+    let systems: &[System] = match which {
+        "" | "dredgr" => &[System::Dredgr],
+        "prowlarr" => &[System::Prowlarr],
+        "both" => &[System::Prowlarr, System::Dredgr],
+        other => {
+            eprintln!("unknown bench target `{other}`: use dredgr (default), prowlarr or both");
+            return false;
+        }
+    };
     rig::ensure_contained();
     let _mock = rig::start_mock();
-    let note = "`cargo xtask bench`: the same scenarios against Prowlarr and dredgr, one after the other, against `dredgr-mock` \
-                on loopback inside the rig namespace. 30 JSON and 30 HTML indexers plus 16 HTML ones for the failure probes, \
-                as in the baseline. 4-core machine, nothing pinned to cores.";
-    for system in [System::Prowlarr, System::Dredgr] {
+    let note = "`cargo xtask bench`: the bench scenarios against `dredgr-mock` on loopback inside the rig namespace. \
+                30 JSON and 30 HTML indexers plus 16 HTML ones for the failure probes, as in the baseline. \
+                4-core machine, nothing pinned to cores.";
+    for &system in systems {
+        let started = Instant::now();
         let run = run_system(system, BENCH);
+        let previous = crate::summary::load_log(&rig::root().join("bench/log.jsonl"));
         run.append(&rig::root().join("bench"), note);
-        eprintln!("appended {} {} rows to bench/LOG.md and bench/log.jsonl", run.rows.len(), run.system);
+        eprintln!("appended {} {} rows to bench/LOG.md and bench/log.jsonl ({:.0} s)", run.rows.len(), run.system, started.elapsed().as_secs_f64());
+        if system == System::Dredgr {
+            crate::summary::print(&run, &previous);
+        }
     }
+    true
 }
 
 fn write_dredgr_config(all: &[(&str, usize)]) -> std::path::PathBuf {
@@ -665,6 +699,7 @@ fn write_dredgr_config(all: &[(&str, usize)]) -> std::path::PathBuf {
     let config = json!({
         "listen": format!("127.0.0.1:{}", rig::DREDGR_PORT),
         "api_key": "benchkey0123456789abcdef",
+        "deadline_s": DREDGR_BENCH_DEADLINE_S,
         "data_dir": dir.join("data"),
         "indexers": indexers,
     });
@@ -679,10 +714,27 @@ fn run_system(system: System, profile: Profile) -> Run {
     let configured = ctx.json.len() + ctx.html.len() + ctx.spare.len();
     let pid = ctx.sut.proc.pid();
 
-    eprintln!("[{}] idle for 30 s before the memory reading...", run.system);
-    std::thread::sleep(Duration::from_secs(30));
-    let (rss, _) = rig::memory_kb(pid);
-    run.value("G", "G1", &format!("resident memory, idle 30 s after setup, {configured} indexers"), "MB", rss as f64 / 1024.0, Value::Null);
+    // Read once resident memory has settled (two readings 1 s apart within 1%), at most 30 s
+    // after setup: dredgr settles in a second or two, Prowlarr takes longer.
+    eprintln!("[{}] waiting for resident memory to settle (at most 30 s)...", run.system);
+    let settle_start = Instant::now();
+    let mut last = rig::memory_kb(pid).0;
+    let rss = loop {
+        std::thread::sleep(Duration::from_secs(1));
+        let now = rig::memory_kb(pid).0;
+        if settle_start.elapsed() >= Duration::from_secs(30) || (settle_start.elapsed() >= Duration::from_secs(2) && now.abs_diff(last) * 100 <= last) {
+            break now;
+        }
+        last = now;
+    };
+    run.value(
+        "G",
+        "G1",
+        &format!("resident memory, idle after setup once settled (at most 30 s), {configured} indexers"),
+        "MB",
+        rss as f64 / 1024.0,
+        json!({"settled_after_s": settle_start.elapsed().as_secs()}),
+    );
 
     caps(&mut ctx, &mut run);
     let (json, html) = (ctx.json.clone(), ctx.html.clone());

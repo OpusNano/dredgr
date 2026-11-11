@@ -1,0 +1,568 @@
+//! HTML documents: tree construction as the WHATWG HTML standard specifies it, by dredgr's own
+//! tokenizer and tree builder (D-050; html5ever until session 8, D-005), into a compact arena.
+//!
+//! Nodes are indexes into one vector and are linked to their parent, first and last child and
+//! siblings, so inserting, moving and detaching a node is constant time and walking the tree
+//! needs no allocation. Elements keep their lower-case local name, namespace and attributes;
+//! text, comments and the doctype are kept too. Template contents live in a fragment outside the
+//! tree, as in the DOM.
+
+mod entities;
+pub mod tokenizer;
+mod tree;
+
+
+/// Index of a node in its [`Document`].
+pub type NodeId = usize;
+
+/// The document node is always node 0.
+pub const DOCUMENT: NodeId = 0;
+
+/// "No node" in the links.
+const NONE: u32 = u32::MAX;
+
+/// A run of the document's string arena.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct Span {
+    start: u32,
+    len: u32,
+}
+
+impl Span {
+    fn end(self) -> usize {
+        (self.start + self.len) as usize
+    }
+
+    fn range(self) -> std::ops::Range<usize> {
+        self.start as usize..self.end()
+    }
+}
+
+/// An element's local name: one the tree builder knows, or text in the arena.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Name {
+    Static(&'static str),
+    Arena(Span),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum NodeData {
+    Document,
+    /// `attrs`: first entry and count in the attribute table.
+    Element { name: Name, ns: Ns, attrs: (u32, u32) },
+    Text(Span),
+    Comment(Span),
+    Doctype(Box<[String; 3]>),
+    /// A template's contents (a fragment outside the tree).
+    Other,
+}
+
+/// What a node is, with its data.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind<'a> {
+    Document,
+    Element,
+    Text(&'a str),
+    Comment(&'a str),
+    Doctype { name: &'a str, public_id: &'a str, system_id: &'a str },
+    /// A template's contents.
+    Fragment,
+}
+
+/// The namespace of an element.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Ns {
+    #[default]
+    Html,
+    Svg,
+    MathMl,
+}
+
+#[derive(Clone, Debug)]
+struct Node {
+    data: NodeData,
+    parent: u32,
+    first_child: u32,
+    last_child: u32,
+    prev: u32,
+    next: u32,
+    /// Position among the parent's element children (0-based), and how many element children
+    /// the parent has; kept current by every change. Not meaningful for non-elements.
+    elem_index: u32,
+    elem_count: u32,
+}
+
+#[inline]
+fn link(x: u32) -> Option<NodeId> {
+    (x != NONE).then_some(x as NodeId)
+}
+
+/// Buffers of a dropped document, kept for the next parse on the same thread.
+type Spare = (Vec<Node>, String, Vec<[Span; 2]>);
+
+/// Spare buffers are kept only up to this many bytes in total, so one huge page does not pin
+/// its memory for the life of the thread.
+const SPARE_LIMIT: usize = 8 << 20;
+
+thread_local! {
+    static SPARE: std::cell::Cell<Option<Spare>> = const { std::cell::Cell::new(None) };
+}
+
+/// A parsed HTML document.
+#[derive(Clone, Debug)]
+pub struct Document {
+    nodes: Vec<Node>,
+    /// Each template element and the fragment holding its contents.
+    templates: Vec<(NodeId, NodeId)>,
+    /// All text, attribute names and values, comments and unknown element names.
+    strings: String,
+    /// Attribute name and value of every element, each element's in one run.
+    attrs: Vec<[Span; 2]>,
+}
+
+impl Document {
+    /// Parse a whole document, as a browser would.
+    ///
+    /// The scripting flag is on, as in html5ever's default that dredgr used before D-050:
+    /// `<noscript>` content is text. **Probe**: what Prowlarr (AngleSharp) does.
+    pub fn parse(text: &str) -> Document {
+        tree::parse(text, true)
+    }
+
+    /// Parse with the scripting flag set as given (it only changes how `<noscript>` is read).
+    pub fn parse_with_scripting(text: &str, scripting: bool) -> Document {
+        tree::parse(text, scripting)
+    }
+
+    /// An empty document (just the document node), with room for a page of `input_len` bytes so
+    /// that parsing does not grow the arena step by step (each step copies it). The ratios are
+    /// generous for tracker pages (the bench page: 168 kB, 5,817 nodes, 5,212 attributes, 117 kB
+    /// of strings). Reserved but untouched memory costs nothing until it is written.
+    ///
+    /// The buffers come from this thread's spare set when a document was dropped on it before
+    /// (see [`Drop`]): a search then parses into memory that is already mapped, instead of
+    /// having the allocator hand fresh pages over and take them back on every page (measured:
+    /// about a sixth of an HTML search went to that before).
+    fn with_capacity(input_len: usize) -> Document {
+        let (mut nodes, mut strings, mut attrs) = SPARE.with(|s| s.take()).unwrap_or_default();
+        nodes.reserve(input_len / 24 + 16);
+        strings.reserve(input_len / 4 * 3 + 64);
+        attrs.reserve(input_len / 28 + 16);
+        nodes.push(Node::new(NodeData::Document));
+        Document { nodes, templates: Vec::new(), strings, attrs }
+    }
+
+    /// The fragment holding a template element's contents.
+    pub fn template_contents(&self, id: NodeId) -> Option<NodeId> {
+        self.templates.iter().find(|&&(t, _)| t == id).map(|&(_, c)| c)
+    }
+
+    /// Number of nodes in the arena (detached ones included).
+    pub fn node_count(&self) -> usize {
+        self.nodes.len()
+    }
+
+    /// Sizes of the arena: nodes, attributes and bytes of strings (for tuning the capacities).
+    pub fn arena_sizes(&self) -> (usize, usize, usize) {
+        (self.nodes.len(), self.attrs.len(), self.strings.len())
+    }
+
+    #[inline]
+    fn str(&self, s: Span) -> &str {
+        &self.strings[s.range()]
+    }
+
+    /// Add text to the arena.
+    fn push_str(&mut self, s: &str) -> Span {
+        let start = self.strings.len() as u32;
+        self.strings.push_str(s);
+        Span { start, len: s.len() as u32 }
+    }
+
+    /// What a node is.
+    pub fn kind(&self, id: NodeId) -> Kind<'_> {
+        match &self.nodes[id].data {
+            NodeData::Document => Kind::Document,
+            NodeData::Element { .. } => Kind::Element,
+            NodeData::Text(s) => Kind::Text(self.str(*s)),
+            NodeData::Comment(s) => Kind::Comment(self.str(*s)),
+            NodeData::Doctype(d) => Kind::Doctype { name: &d[0], public_id: &d[1], system_id: &d[2] },
+            NodeData::Other => Kind::Fragment,
+        }
+    }
+
+    /// An element's namespace (HTML for other nodes).
+    pub fn ns(&self, id: NodeId) -> Ns {
+        match &self.nodes[id].data {
+            NodeData::Element { ns, .. } => *ns,
+            _ => Ns::Html,
+        }
+    }
+
+    pub fn parent(&self, id: NodeId) -> Option<NodeId> {
+        link(self.nodes[id].parent)
+    }
+
+    pub fn first_child(&self, id: NodeId) -> Option<NodeId> {
+        link(self.nodes[id].first_child)
+    }
+
+    pub fn last_child(&self, id: NodeId) -> Option<NodeId> {
+        link(self.nodes[id].last_child)
+    }
+
+    pub fn next_sibling(&self, id: NodeId) -> Option<NodeId> {
+        link(self.nodes[id].next)
+    }
+
+    pub fn prev_sibling(&self, id: NodeId) -> Option<NodeId> {
+        link(self.nodes[id].prev)
+    }
+
+    /// All children (elements, text and the rest), in order.
+    pub fn children(&self, id: NodeId) -> Children<'_> {
+        Children { doc: self, next: self.nodes[id].first_child }
+    }
+
+    pub fn is_element(&self, id: NodeId) -> bool {
+        matches!(self.nodes[id].data, NodeData::Element { .. })
+    }
+
+    /// The element's lower-case local name; empty for other nodes.
+    pub fn name(&self, id: NodeId) -> &str {
+        match &self.nodes[id].data {
+            NodeData::Element { name: Name::Static(s), .. } => s,
+            NodeData::Element { name: Name::Arena(s), .. } => self.str(*s),
+            _ => "",
+        }
+    }
+
+    /// An attribute's value; names compare ASCII case-insensitively.
+    pub fn attr(&self, id: NodeId, name: &str) -> Option<&str> {
+        self.attrs(id).find(|(n, _)| n.eq_ignore_ascii_case(name)).map(|(_, v)| v)
+    }
+
+    /// An element's attributes (name, value) in source order; none for other nodes.
+    pub fn attrs(&self, id: NodeId) -> impl Iterator<Item = (&str, &str)> + '_ {
+        let run = match &self.nodes[id].data {
+            NodeData::Element { attrs: (first, count), .. } => &self.attrs[*first as usize..(*first + *count) as usize],
+            _ => &[],
+        };
+        run.iter().map(|&[n, v]| (self.str(n), self.str(v)))
+    }
+
+    pub fn parent_element(&self, id: NodeId) -> Option<NodeId> {
+        self.parent(id).filter(|&p| self.is_element(p))
+    }
+
+    /// The root element (`html`).
+    pub fn root_element(&self) -> Option<NodeId> {
+        self.children(DOCUMENT).find(|&c| self.is_element(c))
+    }
+
+    pub fn element_children(&self, id: NodeId) -> impl Iterator<Item = NodeId> + '_ {
+        self.children(id).filter(|&c| self.is_element(c))
+    }
+
+    /// 1-based position among element siblings, and the number of element siblings.
+    pub(crate) fn elem_position(&self, id: NodeId) -> (u32, u32) {
+        (self.nodes[id].elem_index + 1, self.nodes[id].elem_count)
+    }
+
+    /// Element siblings before this element, nearest first.
+    pub fn preceding_elements(&self, id: NodeId) -> impl Iterator<Item = NodeId> + '_ {
+        std::iter::successors(self.prev_sibling(id), |&s| self.prev_sibling(s)).filter(|&s| self.is_element(s))
+    }
+
+    /// Element siblings after this element, nearest first.
+    pub fn following_elements(&self, id: NodeId) -> impl Iterator<Item = NodeId> + '_ {
+        std::iter::successors(self.next_sibling(id), |&s| self.next_sibling(s)).filter(|&s| self.is_element(s))
+    }
+
+    /// Element descendants in document order, not including `id` itself.
+    pub fn descendants(&self, id: NodeId) -> Descendants<'_> {
+        Descendants { doc: self, root: id as u32, cur: id as u32 }
+    }
+
+    // ----- changing the tree --------------------------------------------------------------
+
+    fn push_node(&mut self, data: NodeData) -> NodeId {
+        self.nodes.push(Node::new(data));
+        self.nodes.len() - 1
+    }
+
+    /// Unlink a node from its parent and siblings, without updating element positions.
+    fn unlink(&mut self, id: NodeId) {
+        let n = &self.nodes[id];
+        let (parent, prev, next) = (n.parent, n.prev, n.next);
+        if parent == NONE {
+            return;
+        }
+        match link(prev) {
+            Some(p) => self.nodes[p].next = next,
+            None => self.nodes[parent as usize].first_child = next,
+        }
+        match link(next) {
+            Some(x) => self.nodes[x].prev = prev,
+            None => self.nodes[parent as usize].last_child = prev,
+        }
+        let n = &mut self.nodes[id];
+        n.parent = NONE;
+        n.prev = NONE;
+        n.next = NONE;
+    }
+
+    /// Link a detached node into `parent`, before `before` (at the end without one), without
+    /// updating element positions.
+    fn link_before(&mut self, parent: NodeId, child: NodeId, before: Option<NodeId>) {
+        self.unlink(child);
+        let prev = match before {
+            Some(b) => {
+                let prev = self.nodes[b].prev;
+                self.nodes[b].prev = child as u32;
+                prev
+            }
+            None => {
+                let prev = self.nodes[parent].last_child;
+                self.nodes[parent].last_child = child as u32;
+                prev
+            }
+        };
+        match link(prev) {
+            Some(p) => self.nodes[p].next = child as u32,
+            None => self.nodes[parent].first_child = child as u32,
+        }
+        let n = &mut self.nodes[child];
+        n.parent = parent as u32;
+        n.prev = prev;
+        n.next = before.map_or(NONE, |b| b as u32);
+    }
+
+    /// Move every child of `from` to the end of `to`, without updating element positions.
+    fn move_children(&mut self, from: NodeId, to: NodeId) {
+        while let Some(c) = self.first_child(from) {
+            self.link_before(to, c, None);
+        }
+    }
+
+    /// Take a node out of the tree, with everything below it (the DOM's `remove()`). It stays in
+    /// the arena, unreachable from the document, so ids held elsewhere stay valid.
+    pub fn detach(&mut self, id: NodeId) {
+        let Some(parent) = self.parent(id) else { return };
+        self.unlink(id);
+        self.index_children(parent);
+    }
+
+    /// Move a node to the end of `parent`'s children (the DOM's `appendChild()`).
+    pub fn append_child(&mut self, parent: NodeId, child: NodeId) {
+        let old = self.parent(child);
+        self.link_before(parent, child, None);
+        if let Some(o) = old.filter(|&o| o != parent) {
+            self.index_children(o);
+        }
+        self.index_children(parent);
+    }
+
+    fn index(&mut self) {
+        for id in 0..self.nodes.len() {
+            if self.nodes[id].first_child != NONE {
+                self.index_children(id);
+            }
+        }
+    }
+
+    fn index_children(&mut self, id: NodeId) {
+        let mut count = 0;
+        let mut c = self.nodes[id].first_child;
+        while c != NONE {
+            let n = &mut self.nodes[c as usize];
+            if matches!(n.data, NodeData::Element { .. }) {
+                n.elem_index = count;
+                count += 1;
+            }
+            c = n.next;
+        }
+        let mut c = self.nodes[id].first_child;
+        while c != NONE {
+            let n = &mut self.nodes[c as usize];
+            n.elem_count = count;
+            c = n.next;
+        }
+    }
+
+    /// All text below a node, in document order (the DOM's `textContent`).
+    pub fn text(&self, id: NodeId) -> String {
+        let mut out = String::new();
+        self.push_text(id, &mut out);
+        out
+    }
+
+    /// Append all text below a node to `out`.
+    pub fn push_text(&self, id: NodeId, out: &mut String) {
+        if let NodeData::Text(t) = &self.nodes[id].data {
+            out.push_str(self.str(*t));
+            return;
+        }
+        // Pre-order walk below `id`.
+        let root = id as u32;
+        let mut cur = self.nodes[id].first_child;
+        while cur != NONE {
+            let n = &self.nodes[cur as usize];
+            if let NodeData::Text(t) = &n.data {
+                out.push_str(self.str(*t));
+            }
+            cur = if n.first_child != NONE { n.first_child } else { self.next_after(cur, root) };
+        }
+    }
+
+    /// The next node in document order after `cur`'s subtree, staying below `root`.
+    #[inline]
+    fn next_after(&self, mut cur: u32, root: u32) -> u32 {
+        loop {
+            if cur == root {
+                return NONE;
+            }
+            let n = &self.nodes[cur as usize];
+            if n.next != NONE {
+                return n.next;
+            }
+            cur = n.parent;
+            if cur == NONE {
+                return NONE;
+            }
+        }
+    }
+
+    /// Whether a node has no element children and no text (the `:empty` rule).
+    pub fn is_empty(&self, id: NodeId) -> bool {
+        self.children(id).all(|c| match &self.nodes[c].data {
+            NodeData::Element { .. } => false,
+            NodeData::Text(t) => t.len == 0,
+            _ => true,
+        })
+    }
+}
+
+impl Drop for Document {
+    fn drop(&mut self) {
+        let bytes = self.nodes.capacity() * std::mem::size_of::<Node>() + self.strings.capacity() + self.attrs.capacity() * std::mem::size_of::<[Span; 2]>();
+        if bytes == 0 || bytes > SPARE_LIMIT {
+            return;
+        }
+        let (mut nodes, mut strings, mut attrs) = (std::mem::take(&mut self.nodes), std::mem::take(&mut self.strings), std::mem::take(&mut self.attrs));
+        nodes.clear();
+        strings.clear();
+        attrs.clear();
+        // `try_with`: on a thread that is shutting down the slot may be gone; then just free.
+        let _ = SPARE.try_with(|s| s.set(Some((nodes, strings, attrs))));
+    }
+}
+
+pub struct Children<'a> {
+    doc: &'a Document,
+    next: u32,
+}
+
+impl Iterator for Children<'_> {
+    type Item = NodeId;
+
+    #[inline]
+    fn next(&mut self) -> Option<NodeId> {
+        let id = link(self.next)?;
+        self.next = self.doc.nodes[id].next;
+        Some(id)
+    }
+}
+
+/// Element descendants in document order (pre-order), without allocating.
+pub struct Descendants<'a> {
+    doc: &'a Document,
+    root: u32,
+    cur: u32,
+}
+
+impl Iterator for Descendants<'_> {
+    type Item = NodeId;
+
+    #[inline]
+    fn next(&mut self) -> Option<NodeId> {
+        loop {
+            if self.cur == NONE {
+                return None;
+            }
+            let n = &self.doc.nodes[self.cur as usize];
+            self.cur = if n.first_child != NONE { n.first_child } else { self.doc.next_after(self.cur, self.root) };
+            if self.cur == NONE {
+                return None;
+            }
+            if matches!(self.doc.nodes[self.cur as usize].data, NodeData::Element { .. }) {
+                return Some(self.cur as NodeId);
+            }
+        }
+    }
+}
+
+impl Node {
+    fn new(data: NodeData) -> Node {
+        Node { data, parent: NONE, first_child: NONE, last_child: NONE, prev: NONE, next: NONE, elem_index: 0, elem_count: 0 }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn names(doc: &Document) -> Vec<String> {
+        doc.descendants(DOCUMENT).map(|id| doc.name(id).to_string()).collect()
+    }
+
+    #[test]
+    fn builds_the_implied_structure() {
+        let doc = Document::parse("<p>one<p>two");
+        assert_eq!(names(&doc), ["html", "head", "body", "p", "p"]);
+        assert_eq!(doc.text(DOCUMENT), "onetwo");
+    }
+
+    #[test]
+    fn tables_get_tbody_and_misplaced_content_is_moved_out() {
+        // A row directly in a table gets a tbody; text inside a table but outside a cell is
+        // foster-parented before the table.
+        let doc = Document::parse("<table><tr><td>a</td></tr>stray</table>");
+        assert_eq!(names(&doc), ["html", "head", "body", "table", "tbody", "tr", "td"]);
+        let body = doc.descendants(DOCUMENT).find(|&n| doc.name(n) == "body").unwrap();
+        assert_eq!(doc.text(body), "straya");
+    }
+
+    #[test]
+    fn json_text_lands_in_the_body() {
+        let doc = Document::parse("{\"message\":\"Unauthenticated.\"}");
+        let root = doc.root_element().unwrap();
+        assert_eq!(doc.name(root), "html");
+        assert_eq!(doc.text(root), "{\"message\":\"Unauthenticated.\"}");
+    }
+
+    #[test]
+    fn element_positions_ignore_text_and_comments() {
+        let doc = Document::parse("<ul> <li>a</li> <!-- c --> <li>b</li> text <li>c</li></ul>");
+        let lis: Vec<NodeId> = doc.descendants(DOCUMENT).filter(|&n| doc.name(n) == "li").collect();
+        assert_eq!(lis.iter().map(|&l| doc.elem_position(l)).collect::<Vec<_>>(), [(1, 3), (2, 3), (3, 3)]);
+        assert_eq!(doc.following_elements(lis[0]).collect::<Vec<_>>(), [lis[1], lis[2]]);
+        assert_eq!(doc.preceding_elements(lis[2]).collect::<Vec<_>>(), [lis[1], lis[0]]);
+    }
+
+    #[test]
+    fn attributes_and_names_are_lower_case() {
+        let doc = Document::parse("<DIV CLASS=\"A\" Data-X=1></DIV>");
+        let div = doc.descendants(DOCUMENT).find(|&n| doc.name(n) == "div").unwrap();
+        assert_eq!(doc.attr(div, "class"), Some("A"));
+        assert_eq!(doc.attr(div, "data-x"), Some("1"));
+    }
+
+    #[test]
+    fn entities_are_decoded() {
+        let doc = Document::parse("<a title=\"a&amp;b\">x &lt; y&nbsp;z</a>");
+        let a = doc.descendants(DOCUMENT).find(|&n| doc.name(n) == "a").unwrap();
+        assert_eq!(doc.attr(a, "title"), Some("a&b"));
+        assert_eq!(doc.text(a), "x < y\u{a0}z");
+    }
+}

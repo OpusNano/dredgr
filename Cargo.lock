@@ -215,7 +215,7 @@ name = "dredgr-engine"
 version = "0.0.0"
 dependencies = [
  "fancy-regex",
- "html5ever",
+ "serde_json",
  "unicode-normalization",
  "yaml-rust2",
 ]
@@ -240,9 +240,11 @@ dependencies = [
  "aes-siv",
  "bytes",
  "dredgr-engine",
+ "html5ever",
  "http-body-util",
  "hyper",
  "hyper-util",
+ "libc",
  "serde",
  "serde_json",
  "tokio",

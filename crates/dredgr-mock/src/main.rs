@@ -217,7 +217,14 @@ struct State {
     log: Mutex<VecDeque<LogEntry>>,
     seq: AtomicU64,
     connections: AtomicU64,
+    /// Pages already built, by everything they depend on (site, shape, query, host for feeds).
+    /// A page is a pure function of those, so it is built once and then served from here: the
+    /// mock should not spend the measured systems' CPU on building 168 kB pages during a burst.
+    pages: Mutex<std::collections::HashMap<String, (StatusCode, &'static str, Bytes)>>,
 }
+
+/// Pages kept at most; the cache starts over when full.
+const MAX_CACHED_PAGES: usize = 4096;
 
 impl State {
     fn push_log(&self, entry: LogEntry) {
@@ -385,6 +392,18 @@ async fn control(state: &State, method: &Method, path: &str, query: &str, body: 
     }
 }
 
+/// The cache key of a listing page: JSON and HTML listings depend only on the site, its shape and
+/// the `page` parameter (not on the search terms, which the bench makes unique per request).
+/// Downloads and Torznab feeds are built every time (small, or rare in the bench).
+fn page_key(name: &str, cfg: &SiteConfig, rest: &str, query: &str) -> Option<String> {
+    let listing = match cfg.kind {
+        Kind::Json => !rest.starts_with("download/"),
+        Kind::Html => !rest.starts_with("download.php"),
+        Kind::Xml => false,
+    };
+    listing.then(|| format!("{name}\u{0}{:?}\u{0}{}\u{0}{}\u{0}{}", cfg.kind, cfg.total, cfg.page_size, query_usize(query, "page").unwrap_or(0)))
+}
+
 /// The page a healthy site serves for this request: status, content type and body.
 fn site_page(name: &str, cfg: &SiteConfig, host: &str, rest: &str, query: &str) -> (StatusCode, &'static str, Bytes) {
     let torrent = |id: Option<u64>| match id {
@@ -522,7 +541,24 @@ async fn handle(state: Arc<State>, conn: u64, conn_req: u64, req: Request<Incomi
             }
             Fault::Garbage => respond(StatusCode::OK, "application/octet-stream", &b"\x00\xff\xfe<<<not a document>>>\x00"[..]),
             fault => {
-                let (status, content_type, data) = site_page(&name, &cfg, host, rest, query);
+                let (status, content_type, data) = match page_key(&name, &cfg, rest, query) {
+                    Some(key) => {
+                        let cached = state.pages.lock().unwrap().get(&key).cloned();
+                        match cached {
+                            Some(page) => page,
+                            None => {
+                                let page = site_page(&name, &cfg, host, rest, query);
+                                let mut pages = state.pages.lock().unwrap();
+                                if pages.len() >= MAX_CACHED_PAGES {
+                                    pages.clear();
+                                }
+                                pages.insert(key, page.clone());
+                                page
+                            }
+                        }
+                    }
+                    None => site_page(&name, &cfg, host, rest, query),
+                };
                 recorded_body = Some(data.clone());
                 let body = if fault == Fault::Truncate {
                     MockBody::truncated(data)

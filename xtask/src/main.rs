@@ -3,10 +3,13 @@
 mod baseline;
 mod compare;
 mod defs;
+mod entities;
+mod floor;
 mod http;
 mod login;
 mod rig;
 mod stats;
+mod summary;
 
 fn main() -> std::process::ExitCode {
     let task = std::env::args().nth(1).unwrap_or_default();
@@ -23,8 +26,7 @@ fn main() -> std::process::ExitCode {
             std::process::ExitCode::SUCCESS
         }
         "bench" => {
-            baseline::bench();
-            std::process::ExitCode::SUCCESS
+            if baseline::bench(std::env::args().nth(2).as_deref().unwrap_or("")) { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::from(2) }
         }
         "compare" => {
             if compare::run() { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
@@ -35,15 +37,24 @@ fn main() -> std::process::ExitCode {
         "defs" => {
             if defs::run(std::env::args().skip(2).collect()) { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
         }
+        "floor" => {
+            if floor::run(std::env::args().nth(2).and_then(|n| n.parse().ok())) { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
+        }
+        "entities" => {
+            if entities::run() { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
+        }
         _ => {
             eprintln!(
                 "usage: cargo xtask <task>\n\n\
                  tasks:\n  \
                  baseline   measure the pinned Prowlarr against the mock and append to bench/LOG.md\n  \
-                 bench      the same scenarios against Prowlarr and dredgr (JSON definitions), appended to bench/LOG.md\n  \
+                 bench      the bench scenarios against dredgr (about 2.5 min), appended to bench/LOG.md;\n  \
+                            `bench prowlarr` or `bench both` measures Prowlarr again (after a pin or rig change)\n  \
                  compare    compare dredgr's engine with the pinned Prowlarr on the rig's JSON definitions\n  \
                  login      observe and compare how Prowlarr and dredgr log in, on the rig's login probes\n  \
-                 defs       run the strict loader over the upstream definitions and list diagnostics\n\n\
+                 defs       run the strict loader over the upstream definitions and list diagnostics\n  \
+                 entities   regenerate the HTML character reference table from vendor/html5lib-tests\n  \
+                 floor      time each stage of one search without server or network; appends L rows to bench/LOG.md\n\n\
                  Tasks that start a system under test re-run themselves inside the rig's isolated\n\
                  network namespace (rig/ns.sh, rig/in.sh). Build first: cargo build --release"
             );

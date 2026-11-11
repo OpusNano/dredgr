@@ -37,43 +37,101 @@ pub struct FeedIndexer<'a> {
 /// feeds). Characters XML 1.0 cannot hold at all are dropped, so the document stays well formed.
 /// **Probe**: what Prowlarr does with such characters (its XML writer refuses them).
 pub fn push_text(out: &mut String, s: &str) {
-    for c in s.chars() {
-        match c {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            c if xml_char(c) => out.push(c),
-            _ => {}
-        }
-    }
+    push_escaped(out, s, false);
 }
 
 /// Text as an attribute value in double quotes: also `"` escaped, and line breaks and tabs as
 /// character references so they survive attribute-value normalisation.
 pub fn push_attr(out: &mut String, s: &str) {
-    for c in s.chars() {
-        match c {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            '"' => out.push_str("&quot;"),
-            '\n' => out.push_str("&#xA;"),
-            '\r' => out.push_str("&#xD;"),
-            '\t' => out.push_str("&#x9;"),
-            c if xml_char(c) => out.push(c),
-            _ => {}
-        }
-    }
+    push_escaped(out, s, true);
 }
 
-fn xml_char(c: char) -> bool {
-    matches!(c, '\t' | '\n' | '\r' | '\u{20}'..='\u{D7FF}' | '\u{E000}'..='\u{FFFD}' | '\u{10000}'..='\u{10FFFF}')
+/// The escaping of [`push_text`] and [`push_attr`]. Runs of characters that need nothing are
+/// copied whole: only ASCII can need escaping, and the only characters a Rust string can hold
+/// that XML 1.0 cannot, apart from ASCII controls, are U+FFFE and U+FFFF (bytes EF BF BE/BF).
+fn push_escaped(out: &mut String, s: &str, attr: bool) {
+    let table = if attr { &ATTR_CLASS } else { &TEXT_CLASS };
+    let b = s.as_bytes();
+    let mut run = 0;
+    let mut i = 0;
+    loop {
+        // The common case: a run of bytes that need nothing.
+        while i < b.len() && table[b[i] as usize] == 0 {
+            i += 1;
+        }
+        if i == b.len() {
+            break;
+        }
+        let c = b[i];
+        let replacement = match c {
+            b'&' => "&amp;",
+            b'<' => "&lt;",
+            b'>' => "&gt;",
+            b'"' => "&quot;",
+            b'\n' => "&#xA;",
+            b'\r' => "&#xD;",
+            b'\t' => "&#x9;",
+            0xEF => {
+                // U+FFFE and U+FFFF are dropped; other characters starting with EF are kept.
+                if b.get(i + 1) == Some(&0xBF) && matches!(b.get(i + 2), Some(0xBE | 0xBF)) {
+                    out.push_str(&s[run..i]);
+                    i += 3;
+                    run = i;
+                } else {
+                    i += 1;
+                }
+                continue;
+            }
+            _ => "",
+        };
+        out.push_str(&s[run..i]);
+        out.push_str(replacement);
+        i += 1;
+        run = i;
+    }
+    out.push_str(&s[run..]);
 }
+
+/// Bytes [`push_escaped`] must look at: 1 for element text, also `"`, LF, CR and tab (2) for
+/// attribute values. ASCII controls other than tab, LF and CR are dropped; EF may start U+FFFE
+/// or U+FFFF.
+const fn class(attr: bool) -> [u8; 256] {
+    let mut t = [0u8; 256];
+    let mut c = 0;
+    while c < 0x20 {
+        t[c] = 1;
+        c += 1;
+    }
+    t[b'\t' as usize] = 0;
+    t[b'\n' as usize] = 0;
+    t[b'\r' as usize] = 0;
+    t[b'&' as usize] = 1;
+    t[b'<' as usize] = 1;
+    t[b'>' as usize] = 1;
+    t[0xEF] = 1;
+    if attr {
+        t[b'"' as usize] = 2;
+        t[b'\n' as usize] = 2;
+        t[b'\r' as usize] = 2;
+        t[b'\t' as usize] = 2;
+    }
+    t
+}
+
+static TEXT_CLASS: [u8; 256] = class(false);
+static ATTR_CLASS: [u8; 256] = class(true);
 
 /// `ddd, dd MMM yyyy HH:mm:ss zzz` in the server's zone, e.g. `Fri, 06 Nov 2026 22:20:00 +0100`
 /// (Prowlarr's `pubDate`). Prowlarr writes `+0000` for a date that came from `now`; the instant
 /// is the same, and the apps read the offset.
 pub fn pub_date(t: Timestamp, zone: &dyn Zone) -> String {
+    let mut out = String::with_capacity(31);
+    push_pub_date(&mut out, t, zone);
+    out
+}
+
+/// [`pub_date`], written straight into a feed.
+fn push_pub_date(out: &mut String, t: Timestamp, zone: &dyn Zone) {
     const DAYS: [&str; 7] = ["Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed"];
     const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     let offset = zone.offset_at(t.0);
@@ -81,18 +139,51 @@ pub fn pub_date(t: Timestamp, zone: &dyn Zone) -> String {
     let days = local.div_euclid(86_400);
     let (y, m, d) = date::civil_from_days(days);
     let s = local.rem_euclid(86_400);
-    let sign = if offset < 0 { '-' } else { '+' };
     let o = offset.unsigned_abs();
-    format!(
-        "{}, {d:02} {} {y:04} {:02}:{:02}:{:02} {sign}{:02}{:02}",
-        DAYS[days.rem_euclid(7) as usize],
-        MONTHS[m as usize - 1],
-        s / 3600,
-        s % 3600 / 60,
-        s % 60,
-        o / 3600,
-        o % 3600 / 60
-    )
+    out.push_str(DAYS[days.rem_euclid(7) as usize]);
+    out.push_str(", ");
+    push_2(out, u64::from(d));
+    out.push(' ');
+    out.push_str(MONTHS[m as usize - 1]);
+    out.push(' ');
+    if (0..10_000).contains(&y) {
+        let y = y as u64;
+        push_2(out, y / 100);
+        push_2(out, y % 100);
+    } else {
+        let _ = write!(out, "{y:04}");
+    }
+    out.push(' ');
+    push_2(out, (s / 3600) as u64);
+    out.push(':');
+    push_2(out, (s % 3600 / 60) as u64);
+    out.push(':');
+    push_2(out, (s % 60) as u64);
+    out.push(' ');
+    out.push(if offset < 0 { '-' } else { '+' });
+    push_2(out, u64::from(o / 3600));
+    push_2(out, u64::from(o % 3600 / 60));
+}
+
+/// Two decimal digits (`n` < 100).
+fn push_2(out: &mut String, n: u64) {
+    out.push((b'0' + (n / 10) as u8) as char);
+    out.push((b'0' + (n % 10) as u8) as char);
+}
+
+/// An unsigned integer in decimal, without a temporary string.
+fn push_u64(out: &mut String, mut n: u64) {
+    let mut buf = [0u8; 20];
+    let mut i = buf.len();
+    loop {
+        i -= 1;
+        buf[i] = b'0' + (n % 10) as u8;
+        n /= 10;
+        if n == 0 {
+            break;
+        }
+    }
+    out.push_str(std::str::from_utf8(&buf[i..]).expect("ASCII digits"));
 }
 
 /// `MM/dd/yyyy HH:mm:ss` in the server's zone, the form of the time in Prowlarr's "disabled
@@ -127,16 +218,54 @@ pub fn write_feed(out: &mut String, indexer: &FeedIndexer<'_>, releases: &[Relea
     out.push_str("  </channel>\n</rss>");
 }
 
+fn open_element(out: &mut String, name: &str) {
+    out.push_str("      <");
+    out.push_str(name);
+    out.push('>');
+}
+
+fn close_element(out: &mut String, name: &str) {
+    out.push_str("</");
+    out.push_str(name);
+    out.push_str(">\n");
+}
+
 fn element(out: &mut String, name: &str, value: &str) {
-    let _ = write!(out, "      <{name}>");
+    open_element(out, name);
     push_text(out, value);
-    let _ = writeln!(out, "</{name}>");
+    close_element(out, name);
+}
+
+fn element_u64(out: &mut String, name: &str, value: u64) {
+    open_element(out, name);
+    push_u64(out, value);
+    close_element(out, name);
+}
+
+fn open_attr(out: &mut String, name: &str) {
+    out.push_str("      <torznab:attr name=\"");
+    out.push_str(name);
+    out.push_str("\" value=\"");
 }
 
 fn attr(out: &mut String, name: &str, value: &str) {
-    let _ = write!(out, "      <torznab:attr name=\"{name}\" value=\"");
+    open_attr(out, name);
     push_attr(out, value);
     out.push_str("\" />\n");
+}
+
+fn attr_u64(out: &mut String, name: &str, value: u64) {
+    open_attr(out, name);
+    push_u64(out, value);
+    out.push_str("\" />\n");
+}
+
+/// A `torznab:attr` value: text, or a number written without a temporary string.
+enum AttrValue<'a> {
+    Text(&'a str),
+    Num(u64),
+    Double(f64),
+    Imdb(u64),
 }
 
 fn write_item(out: &mut String, indexer: &FeedIndexer<'_>, r: &Release, link: &str, zone: &dyn Zone) {
@@ -151,25 +280,33 @@ fn write_item(out: &mut String, indexer: &FeedIndexer<'_>, r: &Release, link: &s
     if let Some(guid) = r.download.as_deref().or(r.magnet.as_deref()).or(r.details.as_deref()) {
         element(out, "guid", guid);
     }
-    let _ = write!(out, "      <prowlarrindexer id=\"{}\" type=\"{}\">", indexer.id, privacy_text(indexer.privacy));
+    out.push_str("      <prowlarrindexer id=\"");
+    push_u64(out, u64::from(indexer.id));
+    out.push_str("\" type=\"");
+    out.push_str(privacy_text(indexer.privacy));
+    out.push_str("\">");
     push_text(out, indexer.name);
     out.push_str("</prowlarrindexer>\n");
     if let Some(d) = &r.details {
         element(out, "comments", d);
     }
-    element(out, "pubDate", &pub_date(r.published, zone));
+    open_element(out, "pubDate");
+    push_pub_date(out, r.published, zone);
+    close_element(out, "pubDate");
     if let Some(size) = r.size {
-        element(out, "size", &size.to_string());
+        element_u64(out, "size", size);
     }
     element(out, "link", link);
-    for c in &r.categories {
-        element(out, "category", &c.to_string());
+    for &c in &r.categories {
+        element_u64(out, "category", u64::from(c));
     }
     out.push_str("      <enclosure url=\"");
     push_attr(out, link);
-    let _ = writeln!(out, "\" length=\"{}\" type=\"application/x-bittorrent\" />", r.size.unwrap_or(0));
-    for c in &r.categories {
-        attr(out, "category", &c.to_string());
+    out.push_str("\" length=\"");
+    push_u64(out, r.size.unwrap_or(0));
+    out.push_str("\" type=\"application/x-bittorrent\" />\n");
+    for &c in &r.categories {
+        attr_u64(out, "category", u64::from(c));
     }
     // Tags from the volume factors (observed: 0 freeleech, 0.5 halfleech, 2 doubleupload).
     // **Probe**: other values (0.25, 0.75, upload factors above 2).
@@ -183,11 +320,15 @@ fn write_item(out: &mut String, indexer: &FeedIndexer<'_>, r: &Release, link: &s
     }
     // Always written, empty when the release has none (observed).
     attr(out, "genre", r.genre.as_deref().unwrap_or(""));
-    let num = |v: Option<u64>| v.map(|n| n.to_string());
+    use AttrValue::{Double, Imdb, Num, Text};
+    let num = |v: Option<u64>| v.map(Num);
+    fn text(v: &Option<String>) -> Option<AttrValue<'_>> {
+        v.as_deref().map(AttrValue::Text)
+    }
     for (name, value) in [
         ("rageid", num(r.tvrage)),
         ("tvdbid", num(r.tvdb)),
-        ("imdb", r.imdb.map(|n| format!("{n:07}"))),
+        ("imdb", r.imdb.map(Imdb)),
         ("tmdbid", num(r.tmdb)),
         ("traktid", num(r.trakt)),
         ("tvmazeid", num(r.tvmaze)),
@@ -196,24 +337,32 @@ fn write_item(out: &mut String, indexer: &FeedIndexer<'_>, r: &Release, link: &s
         ("files", num(r.files)),
         ("grabs", num(r.grabs)),
         ("peers", num(r.peers())),
-        ("year", r.year.map(|y| y.to_string())),
-        ("author", r.author.clone()),
-        ("booktitle", r.book_title.clone()),
-        ("artist", r.artist.clone()),
-        ("album", r.album.clone()),
-        ("label", r.label.clone()),
-        ("track", r.track.clone()),
-        ("infohash", r.infohash.clone()),
-        ("minimumratio", r.minimum_ratio.map(dotnet_double)),
+        ("year", r.year.map(|y| Num(u64::from(y)))),
+        ("author", text(&r.author)),
+        ("booktitle", text(&r.book_title)),
+        ("artist", text(&r.artist)),
+        ("album", text(&r.album)),
+        ("label", text(&r.label)),
+        ("track", text(&r.track)),
+        ("infohash", text(&r.infohash)),
+        ("minimumratio", r.minimum_ratio.map(Double)),
         ("minimumseedtime", num(r.minimum_seed_time)),
-        ("downloadvolumefactor", r.download_volume_factor.map(dotnet_double)),
-        ("uploadvolumefactor", r.upload_volume_factor.map(dotnet_double)),
+        ("downloadvolumefactor", r.download_volume_factor.map(Double)),
+        ("uploadvolumefactor", r.upload_volume_factor.map(Double)),
         // Prowlarr writes the poster as `coverurl`; `publisher` and `magneturl` are not written
         // at all (observed with every field set).
-        ("coverurl", r.poster.clone()),
+        ("coverurl", text(&r.poster)),
     ] {
-        if let Some(v) = value {
-            attr(out, name, &v);
+        match value {
+            None => {}
+            Some(Text(v)) => attr(out, name, v),
+            Some(Num(n)) => attr_u64(out, name, n),
+            Some(Imdb(n)) => {
+                open_attr(out, name);
+                let _ = write!(out, "{n:07}");
+                out.push_str("\" />\n");
+            }
+            Some(Double(v)) => attr(out, name, &dotnet_double(v)),
         }
     }
     out.push_str("    </item>\n");
@@ -319,6 +468,47 @@ pub fn write_error(out: &mut String, code: u32, description: &str) {
 
 #[cfg(test)]
 mod tests {
+    /// The escaping before it scanned bytes, kept as the reference.
+    fn reference(s: &str, attr: bool) -> String {
+        let xml_char = |c: char| matches!(c, '\t' | '\n' | '\r' | '\u{20}'..='\u{D7FF}' | '\u{E000}'..='\u{FFFD}' | '\u{10000}'..='\u{10FFFF}');
+        let mut out = String::new();
+        for c in s.chars() {
+            match c {
+                '&' => out.push_str("&amp;"),
+                '<' => out.push_str("&lt;"),
+                '>' => out.push_str("&gt;"),
+                '"' if attr => out.push_str("&quot;"),
+                '\n' if attr => out.push_str("&#xA;"),
+                '\r' if attr => out.push_str("&#xD;"),
+                '\t' if attr => out.push_str("&#x9;"),
+                c if xml_char(c) => out.push(c),
+                _ => {}
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn escaping_equals_the_reference() {
+        let alphabet = ['a', '&', '<', '>', '"', '\'', '\n', '\r', '\t', '\0', '\u{1}', '\u{1F}', ' ', '\u{7F}', 'é', '\u{D7FF}', '\u{E000}', '\u{FFFD}', '\u{FFFE}', '\u{FFFF}', '\u{10000}', '😀'];
+        // Every string of up to three characters from the alphabet, then some longer ones.
+        let mut cases: Vec<String> = vec![String::new()];
+        let mut last: Vec<String> = vec![String::new()];
+        for _ in 0..3 {
+            last = last.iter().flat_map(|p| alphabet.iter().map(move |c| format!("{p}{c}"))).collect();
+            cases.extend(last.iter().cloned());
+        }
+        cases.push(alphabet.iter().cycle().take(200).collect());
+        for case in &cases {
+            for attr in [false, true] {
+                let mut got = String::new();
+                if attr { push_attr(&mut got, case) } else { push_text(&mut got, case) }
+                assert_eq!(got, reference(case, attr), "{case:?} attr={attr}");
+            }
+        }
+        assert!(cases.len() > 10_000);
+    }
+
     use super::*;
     use dredgr_engine::date::FixedZone;
 

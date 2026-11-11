@@ -819,12 +819,28 @@ pub fn parse_loose_named_zones_local(input: &str, clock: &Clock<'_>) -> Result<T
     loose(input, clock, true)
 }
 
+/// Lower-case month and day names for [`loose`], full and three letters.
+const MONTHS_LOWER: [&str; 12] = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+const DAYS_LOWER: [&str; 7] = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+
+/// Whether a run of characters spells `w`.
+fn is_word(chars: &[char], w: &str) -> bool {
+    chars.len() == w.len() && chars.iter().zip(w.bytes()).all(|(&c, b)| c == b as char)
+}
+
+/// The value of a run of ASCII digits; `None` when it does not fit an `i64` (as `str::parse`).
+fn digits_value(chars: &[char]) -> Option<i64> {
+    chars.iter().try_fold(0i64, |acc, c| acc.checked_mul(10)?.checked_add(i64::from(c.to_digit(10)?)))
+}
+
 fn loose(input: &str, clock: &Clock<'_>, named_zones_local: bool) -> Result<Timestamp, DateError> {
     let bad = || DateError(format!("`{input}` is not a date"));
-    let lower = input.trim().to_lowercase();
-    let chars: Vec<char> = lower.chars().collect();
+    // One allocation: the lower-cased characters (no other heap use on the way to a result).
+    let chars: Vec<char> = input.trim().chars().flat_map(char::to_lowercase).collect();
     let mut i = 0;
-    let mut numbers: Vec<(i64, usize)> = Vec::new(); // value, digit count
+    // Value and digit count of up to three numbers; a fourth makes the text no date.
+    let mut numbers: [(i64, usize); 3] = [(0, 0); 3];
+    let mut n_numbers = 0;
     let mut month_name: Option<u32> = None;
     let mut tod: Option<i64> = None;
     let mut offset: Option<i64> = None;
@@ -836,11 +852,12 @@ fn loose(input: &str, clock: &Clock<'_>, named_zones_local: bool) -> Result<Time
             while i < chars.len() && chars[i].is_ascii_digit() {
                 i += 1;
             }
-            let digits: String = chars[start..i].iter().collect();
+            let digits = &chars[start..i];
             if i < chars.len() && chars[i] == ':' && tod.is_none() {
                 // A time.
-                let mut parts = vec![digits.parse::<i64>().map_err(|_| bad())?];
-                while i < chars.len() && chars[i] == ':' && parts.len() < 3 {
+                let mut parts = [digits_value(digits).ok_or_else(bad)?, 0, 0];
+                let mut n_parts = 1;
+                while i < chars.len() && chars[i] == ':' && n_parts < 3 {
                     i += 1;
                     let s = i;
                     while i < chars.len() && chars[i].is_ascii_digit() {
@@ -849,15 +866,16 @@ fn loose(input: &str, clock: &Clock<'_>, named_zones_local: bool) -> Result<Time
                     if i - s != 2 {
                         return Err(bad());
                     }
-                    parts.push(chars[s..i].iter().collect::<String>().parse().map_err(|_| bad())?);
+                    parts[n_parts] = digits_value(&chars[s..i]).ok_or_else(bad)?;
+                    n_parts += 1;
                 }
-                if i < chars.len() && (chars[i] == '.' || chars[i] == ',') && parts.len() == 3 {
+                if i < chars.len() && (chars[i] == '.' || chars[i] == ',') && n_parts == 3 {
                     i += 1;
                     while i < chars.len() && chars[i].is_ascii_digit() {
                         i += 1;
                     }
                 }
-                let (h, m, s) = (parts[0], parts[1], parts.get(2).copied().unwrap_or(0));
+                let (h, m, s) = (parts[0], parts[1], parts[2]);
                 if h > 23 || m > 59 || s > 59 {
                     return Err(bad());
                 }
@@ -865,14 +883,17 @@ fn loose(input: &str, clock: &Clock<'_>, named_zones_local: bool) -> Result<Time
                 continue;
             }
             // Ordinal suffixes: 1st, 2nd, 3rd, 4th.
-            for suffix in ["st", "nd", "rd", "th"] {
-                let sfx: Vec<char> = suffix.chars().collect();
-                if chars[i..].starts_with(&sfx) && !chars.get(i + 2).is_some_and(|c| c.is_alphabetic()) {
+            for suffix in [['s', 't'], ['n', 'd'], ['r', 'd'], ['t', 'h']] {
+                if chars[i..].starts_with(&suffix) && !chars.get(i + 2).is_some_and(|c| c.is_alphabetic()) {
                     i += 2;
                     break;
                 }
             }
-            numbers.push((digits.parse().map_err(|_| bad())?, digits.len()));
+            if n_numbers == numbers.len() {
+                return Err(bad());
+            }
+            numbers[n_numbers] = (digits_value(digits).ok_or_else(bad)?, digits.len());
+            n_numbers += 1;
             continue;
         }
         if (c == '+' || c == '-') && tod.is_some() && offset.is_none() && chars.get(i + 1).is_some_and(char::is_ascii_digit) {
@@ -883,10 +904,19 @@ fn loose(input: &str, clock: &Clock<'_>, named_zones_local: bool) -> Result<Time
             while i < chars.len() && (chars[i].is_ascii_digit() || chars[i] == ':') {
                 i += 1;
             }
-            let digits: String = chars[s..i].iter().filter(|c| **c != ':').collect();
-            let (h, m) = match digits.len() {
-                1 | 2 => (digits.parse::<i64>().map_err(|_| bad())?, 0),
-                4 => (digits[..2].parse::<i64>().map_err(|_| bad())?, digits[2..].parse::<i64>().map_err(|_| bad())?),
+            let mut digits = [0i64; 4];
+            let mut n = 0;
+            for d in chars[s..i].iter().filter_map(|c| c.to_digit(10)) {
+                if n == digits.len() {
+                    return Err(bad());
+                }
+                digits[n] = i64::from(d);
+                n += 1;
+            }
+            let (h, m) = match n {
+                1 => (digits[0], 0),
+                2 => (digits[0] * 10 + digits[1], 0),
+                4 => (digits[0] * 10 + digits[1], digits[2] * 10 + digits[3]),
                 _ => return Err(bad()),
             };
             if h > 14 || m > 59 {
@@ -900,15 +930,15 @@ fn loose(input: &str, clock: &Clock<'_>, named_zones_local: bool) -> Result<Time
             while i < chars.len() && chars[i].is_alphabetic() {
                 i += 1;
             }
-            let word: String = chars[start..i].iter().collect();
-            if let Some(m) = MONTHS.iter().position(|m| m.to_lowercase() == word || m[..3].to_lowercase() == word) {
+            let word = &chars[start..i];
+            if let Some(m) = MONTHS_LOWER.iter().position(|m| is_word(word, m) || is_word(word, &m[..3])) {
                 month_name = Some(m as u32 + 1);
-            } else if word == "sept" {
+            } else if is_word(word, "sept") {
                 month_name = Some(9);
-            } else if DAYS.iter().any(|d| d.to_lowercase() == word || d[..3].to_lowercase() == word) || ["t", "at", "of", "the"].contains(&word.as_str()) {
-            } else if word == "am" || word == "pm" {
-                pm = Some(word == "pm");
-            } else if ["z", "gmt", "utc", "ut"].contains(&word.as_str()) {
+            } else if DAYS_LOWER.iter().any(|d| is_word(word, d) || is_word(word, &d[..3])) || ["t", "at", "of", "the"].iter().any(|w| is_word(word, w)) {
+            } else if is_word(word, "am") || is_word(word, "pm") {
+                pm = Some(is_word(word, "pm"));
+            } else if ["z", "gmt", "utc", "ut"].iter().any(|w| is_word(word, w)) {
                 if !named_zones_local {
                     offset = Some(offset.unwrap_or(0));
                 }
@@ -924,6 +954,7 @@ fn loose(input: &str, clock: &Clock<'_>, named_zones_local: bool) -> Result<Time
         }
         return Err(bad());
     }
+    let numbers = &numbers[..n_numbers];
     if let (Some(pm), Some(t)) = (pm, tod) {
         let h = t / 3600;
         if !(1..=12).contains(&h) {
@@ -936,7 +967,7 @@ fn loose(input: &str, clock: &Clock<'_>, named_zones_local: bool) -> Result<Time
         None => clock.local_now(),
     });
     let year_of = |(v, n): (i64, usize)| if n <= 2 { two_digit_year(v) } else { v };
-    let (year, month, day) = match (month_name, numbers.as_slice()) {
+    let (year, month, day) = match (month_name, numbers) {
         (Some(m), [d]) => (today.year, i64::from(m), d.0),
         (Some(m), [a, b]) if a.1 >= 3 => (year_of(*a), i64::from(m), b.0),
         (Some(m), [a, b]) => (year_of(*b), i64::from(m), a.0),

@@ -86,9 +86,14 @@ impl HostQueue {
                 return false;
             }
             *slot = start + gap;
-            start
+            (start > now).then_some(start)
         };
-        tokio::time::sleep_until(start).await;
+        // Only sleep when the turn is in the future: tokio's timer has 1 ms ticks, so sleeping
+        // until an instant that has already come still waits for the next tick (measured: p50
+        // 1.11 ms, `examples/sleep_now.rs`), which was most of B1's overhead.
+        if let Some(start) = start {
+            tokio::time::sleep_until(start).await;
+        }
         true
     }
 }
@@ -213,7 +218,8 @@ impl Transport {
         let body = Limited::new(resp.into_body(), MAX_BODY).collect().await.map_err(|e| {
             if e.downcast_ref::<http_body_util::LengthLimitError>().is_some() { TransportError::TooLarge } else { TransportError::Connection(e.to_string()) }
         })?;
-        Ok(Response { status, headers, body: body.to_bytes().to_vec() })
+        // `Vec::from(Bytes)` takes the buffer over without copying when it is the only owner.
+        Ok(Response { status, headers, body: Vec::from(body.to_bytes()) })
     }
 }
 

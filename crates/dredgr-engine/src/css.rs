@@ -201,7 +201,7 @@ impl Simple {
                 };
                 nth_matches(i64::from(*a), i64::from(*b), pos)
             }
-            Simple::Root => doc.node(el).parent == Some(DOCUMENT),
+            Simple::Root => doc.parent(el) == Some(DOCUMENT),
             Simple::Scope => el == scope,
             Simple::Empty => doc.is_empty(el),
             Simple::Not(sel) => !sel.matches(doc, el, scope),

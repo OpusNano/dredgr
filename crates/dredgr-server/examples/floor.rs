@@ -1,0 +1,375 @@
+//! Where the local CPU time of one search goes, without a server or a network: the cost floor of
+//! VERIFICATION 3.3 (D-049). The bench pages are the mock's own (`dredgr-mock/src/sites.rs`,
+//! included as source so the bytes are the ones the bench serves).
+//!
+//! `cargo run --release -p dredgr-server --example floor [-- iterations]`
+//!
+//! Stages, each timed alone over the same page:
+//! - `scan`: one pass over the page's bytes (a lower bound for anything that reads the page);
+//! - `tokenize`: html5ever's tokenizer with a sink that does nothing (the parse floor of the
+//!   parser in use);
+//! - `parse`: `html::Document::parse` (tokenizer, tree builder, dredgr's arena, child index);
+//! - `search`: a whole `SearchRun` over the page (request building, parse, rows, fields,
+//!   filters, releases);
+//! - `feed`: writing the Torznab feed for the releases, links sealed as the server does;
+//! - `search+feed`: both, which is the local work of one search apart from the HTTP layers.
+
+mod sampler;
+
+#[path = "../../dredgr-mock/src/sites.rs"]
+#[allow(dead_code)]
+mod sites;
+
+use std::hint::black_box;
+use std::time::Instant;
+
+use dredgr_engine::date::{Clock, Timestamp};
+use dredgr_engine::html::Document;
+use dredgr_engine::login::Session;
+use dredgr_engine::search::{CompiledDefinition, Config, Query, Response, SearchType, run_blocking};
+use dredgr_server::links::LinkKey;
+use dredgr_server::torznab::{self, FeedIndexer};
+use dredgr_server::tz::LocalZone;
+use html5ever::tendril::StrTendril;
+use html5ever::tokenizer::{BufferQueue, Token, TokenSink, TokenSinkResult, Tokenizer, TokenizerOpts};
+
+/// Counts allocations, so a stage's allocation count can be printed beside its time.
+struct Counting;
+
+static ALLOCS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Every `SAMPLE_EVERY`th allocation records its call stack while `SAMPLING` is on (`FLOOR_SITES=1`).
+static SAMPLING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+const SAMPLE_EVERY: u64 = 7;
+thread_local! {
+    static IN_SAMPLER: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static SITES: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+fn sample_site() {
+    IN_SAMPLER.with(|busy| {
+        if busy.get() {
+            return;
+        }
+        busy.set(true);
+        let bt = std::backtrace::Backtrace::force_capture().to_string();
+        // The innermost frames in dredgr's own source (allocator and std frames skipped):
+        // `function@file:line`.
+        let lines: Vec<&str> = bt.lines().map(str::trim).collect();
+        let mut frames = Vec::new();
+        for (i, l) in lines.iter().enumerate() {
+            if let Some(at) = l.strip_prefix("at ")
+                && at.contains("/crates/dredgr-")
+                && !at.contains("/examples/")
+            {
+                let file = at.rsplit_once("/src/").map_or(at, |(_, f)| f);
+                let func = lines[..i].iter().rev().find(|x| !x.starts_with("at ")).map_or("", |x| x.split_once(": ").map_or(*x, |(_, f)| f));
+                frames.push(format!("{func}@{file}"));
+                if frames.len() == 3 {
+                    break;
+                }
+            }
+        }
+        SITES.with(|s| s.borrow_mut().push(frames.join(" < ")));
+        busy.set(false);
+    });
+}
+
+fn print_sites(label: &str, f: impl FnOnce()) {
+    SITES.with(|s| s.borrow_mut().clear());
+    SAMPLING.store(true, std::sync::atomic::Ordering::Relaxed);
+    f();
+    SAMPLING.store(false, std::sync::atomic::Ordering::Relaxed);
+    let sites = SITES.with(|s| std::mem::take(&mut *s.borrow_mut()));
+    let mut counts: std::collections::HashMap<&str, usize> = std::collections::HashMap::new();
+    for site in &sites {
+        *counts.entry(site.as_str()).or_default() += 1;
+    }
+    let mut list: Vec<_> = counts.into_iter().collect();
+    list.sort_by_key(|e| std::cmp::Reverse(e.1));
+    println!("\nallocation sites, {label} (1 in {SAMPLE_EVERY} sampled, {} samples):", sites.len());
+    for (site, n) in list.iter().take(25) {
+        println!("{:>6}  {site}", n * SAMPLE_EVERY as usize);
+    }
+}
+
+unsafe impl std::alloc::GlobalAlloc for Counting {
+    unsafe fn alloc(&self, layout: std::alloc::Layout) -> *mut u8 {
+        let n = ALLOCS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        if SAMPLING.load(std::sync::atomic::Ordering::Relaxed) && n.is_multiple_of(SAMPLE_EVERY) {
+            sample_site();
+        }
+        unsafe { std::alloc::System.alloc(layout) }
+    }
+    unsafe fn dealloc(&self, ptr: *mut u8, layout: std::alloc::Layout) {
+        unsafe { std::alloc::System.dealloc(ptr, layout) }
+    }
+    unsafe fn realloc(&self, ptr: *mut u8, layout: std::alloc::Layout, new_size: usize) -> *mut u8 {
+        ALLOCS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        unsafe { std::alloc::System.realloc(ptr, layout, new_size) }
+    }
+}
+
+#[global_allocator]
+static GLOBAL: Counting = Counting;
+
+/// Allocations (and reallocations) one call of `f` makes.
+fn allocs(mut f: impl FnMut()) -> u64 {
+    let before = ALLOCS.load(std::sync::atomic::Ordering::Relaxed);
+    f();
+    ALLOCS.load(std::sync::atomic::Ordering::Relaxed) - before
+}
+
+struct Nothing;
+
+impl TokenSink for Nothing {
+    type Handle = ();
+    fn process_token(&self, token: Token, _line: u64) -> TokenSinkResult<()> {
+        black_box(&token);
+        TokenSinkResult::Continue
+    }
+}
+
+/// A sink that only looks at what it is given, for timing dredgr's own tokenizer.
+#[derive(Default)]
+struct Count(usize);
+
+impl dredgr_engine::html::tokenizer::Sink for Count {
+    fn start_tag(&mut self, tag: &mut dredgr_engine::html::tokenizer::Tag) -> Option<dredgr_engine::html::tokenizer::State> {
+        self.0 += tag.attr_count() + 1;
+        None
+    }
+    fn end_tag(&mut self, _: &mut dredgr_engine::html::tokenizer::Tag) {
+        self.0 += 1;
+    }
+    fn text(&mut self, t: &str) {
+        self.0 += t.len();
+    }
+    fn comment(&mut self, _: &str) {}
+    fn doctype(&mut self, _: dredgr_engine::html::tokenizer::Doctype) {}
+    fn eof(&mut self) {}
+    fn cdata_allowed(&self) -> bool {
+        false
+    }
+}
+
+fn tokenize_dredgr(text: &str) -> usize {
+    let mut sink = Count::default();
+    dredgr_engine::html::tokenizer::Tokenizer::new(text).run(&mut sink);
+    sink.0
+}
+
+fn tokenize(text: &str) {
+    let tok = Tokenizer::new(Nothing, TokenizerOpts::default());
+    let queue = BufferQueue::default();
+    queue.push_back(StrTendril::from(text));
+    let _ = tok.feed(&queue);
+    tok.end();
+}
+
+/// `iters` timed runs of `f`, in microseconds, after a warm-up.
+fn time(iters: usize, mut f: impl FnMut()) -> Vec<f64> {
+    for _ in 0..iters.div_ceil(10) {
+        f();
+    }
+    (0..iters)
+        .map(|_| {
+            let t = Instant::now();
+            f();
+            t.elapsed().as_secs_f64() * 1e6
+        })
+        .collect()
+}
+
+thread_local! {
+    /// The page being measured, for the `--json` output.
+    static PAGE: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) };
+}
+
+/// `--json`: one JSON object per stage on stdout (page, stage, samples in microseconds,
+/// allocations), for `cargo xtask floor`, instead of the table.
+fn json_mode() -> bool {
+    std::env::args().any(|a| a == "--json")
+}
+
+fn measure(label: &str, iters: usize, mut f: impl FnMut()) {
+    let a = allocs(&mut f);
+    let samples = time(iters, f);
+    if json_mode() {
+        let page = PAGE.with(|p| p.borrow().clone());
+        let list: Vec<String> = samples.iter().map(|v| format!("{v:.3}")).collect();
+        println!("{{\"page\":{page:?},\"stage\":{:?},\"allocs\":{a},\"samples_us\":[{}]}}", label.trim(), list.join(","));
+        return;
+    }
+    let mut v = samples;
+    v.sort_by(f64::total_cmp);
+    let mean = v.iter().sum::<f64>() / v.len() as f64;
+    let (p50, p99) = (v[v.len() / 2], v[v.len() * 99 / 100]);
+    println!("{label:<24} p50 {p50:>9.1} us   p99 {p99:>9.1} us   mean {mean:>9.1} us   allocs {a:>6}");
+}
+
+fn main() {
+    let iters: usize = std::env::args().skip(1).find_map(|a| a.parse().ok()).unwrap_or(2000);
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/");
+    let zone = LocalZone::utc();
+    let clock = Clock { now: Timestamp(1_794_100_000), zone: &zone };
+    let key = LinkKey::from_bytes([7; 32]);
+    let query = Query { kind: SearchType::Search, q: Some("mock".into()), ..Query::default() };
+
+    for (name, site, page) in [
+        ("dredgrbenchhtml", "benchhtml", sites::html_page("benchhtml", 1000, 0..100)),
+        ("dredgrbenchjson", "benchjson", sites::json_page("benchjson", 1000, 0..100)),
+    ] {
+        let text = std::fs::read_to_string(format!("{root}{name}.yml")).expect("definition");
+        let def = CompiledDefinition::compile(&text).expect("compiles");
+        let base = format!("http://127.0.0.1:18100/site/{site}/");
+        let config = Config::new(&def.definition, &base);
+        let indexer = FeedIndexer { id: 1, name, privacy: def.definition.privacy };
+        let html = name.ends_with("html");
+        let ct = if html { "text/html; charset=utf-8" } else { "application/json" };
+        let respond = |_: &dredgr_engine::search::Request| Response {
+            status: 200,
+            headers: vec![("Content-Type".into(), ct.into())],
+            body: page.as_bytes().to_vec(),
+        };
+        let search = || {
+            let mut session = Session::new();
+            run_blocking(def.search(&config, &mut session, &query, clock), respond).expect("search succeeds")
+        };
+        let feed = |releases: &[dredgr_engine::release::Release]| {
+            let mut body = String::new();
+            let mut link = |r: &dredgr_engine::release::Release| match r.download.as_deref().or(r.magnet.as_deref()) {
+                Some(l) => {
+                    let mut s = format!("http://127.0.0.1:9696/1/download?link={}&file=", key.seal(1, l));
+                    s.push_str(&dredgr_engine::filter::url_encode(&r.title));
+                    s
+                }
+                None => String::new(),
+            };
+            torznab::write_feed(&mut body, &indexer, releases, &mut link, &zone);
+            body
+        };
+
+        let releases = search().releases;
+        // `FLOOR_PROFILE=html-search` (or html-parse, json-search, html-feed, json-feed): sample
+        // that stage for about five seconds instead of timing everything.
+        if let Ok(stage) = std::env::var("FLOOR_PROFILE") {
+            let kind = if html { "html" } else { "json" };
+            let run_for = |f: &mut dyn FnMut()| {
+                let t = Instant::now();
+                while t.elapsed().as_secs_f64() < 5.0 {
+                    f();
+                }
+            };
+            match stage.strip_prefix(kind).and_then(|s| s.strip_prefix('-')) {
+                Some("search") => sampler::profile(&stage, || run_for(&mut || drop(black_box(search())))),
+                Some("parse") => sampler::profile(&stage, || run_for(&mut || drop(black_box(Document::parse(black_box(&page)))))),
+                Some("feed") => sampler::profile(&stage, || run_for(&mut || drop(black_box(feed(&releases))))),
+                _ => {}
+            }
+            continue;
+        }
+        let out = feed(&releases);
+        PAGE.with(|p| *p.borrow_mut() = name.to_string());
+        if !json_mode() {
+            println!("\n{name}: page {} bytes, {} releases, feed {} bytes, {iters} iterations", page.len(), releases.len(), out.len());
+        }
+        measure("scan", iters, || {
+            black_box(black_box(page.as_bytes()).iter().fold(0u8, |a, b| a ^ b));
+        });
+        if html {
+            measure("tokenize (html5ever)", iters, || tokenize(black_box(&page)));
+            measure("tokenize (dredgr)", iters, || { black_box(tokenize_dredgr(black_box(&page))); });
+            measure("parse (Document)", iters, || drop(black_box(Document::parse(black_box(&page)))));
+            // The selector work of the search, stage by stage, on one parsed page.
+            let doc = Document::parse(&page);
+            let (n, a, b) = doc.arena_sizes();
+            if !json_mode() {
+                println!("  (arena: {n} nodes, {a} attributes, {b} bytes of strings; reserved {}, {}, {})", page.len() / 24 + 16, page.len() / 28 + 16, page.len() / 4 * 3 + 64);
+            }
+            let rows_sel = def.definition.search.rows.selector.as_ref().and_then(|s| s.css.as_ref()).expect("rows selector");
+            let rows = rows_sel.select_all(&doc, dredgr_engine::html::DOCUMENT);
+            measure("  rows selector", iters, || drop(black_box(rows_sel.select_all(&doc, dredgr_engine::html::DOCUMENT))));
+            for f in &def.definition.search.fields {
+                if let Some(css) = f.selector.selector.as_ref().and_then(|s| s.css.as_ref()) {
+                    let label = format!("  field {}", f.name);
+                    measure(&label, iters, || {
+                        for &r in &rows {
+                            black_box(if css.matches(&doc, r, r) { Some(r) } else { css.select_first(&doc, r) });
+                        }
+                    });
+                }
+                for (k, css) in f.selector.case_css.iter().enumerate() {
+                    let label = format!("  case {} #{k}", f.name);
+                    measure(&label, iters, || {
+                        for &r in &rows {
+                            black_box(if css.matches(&doc, r, r) { Some(r) } else { css.select_first(&doc, r) });
+                        }
+                    });
+                }
+            }
+            // Each field's filters on its real value from the first row, 100 times (one page).
+            struct NoVars;
+            impl dredgr_engine::template::Context for NoVars {
+                fn var(&self, _: &dredgr_engine::template::Var) -> Result<dredgr_engine::template::Value<'_>, dredgr_engine::template::RenderError> {
+                    Err(dredgr_engine::template::RenderError("no variables here".into()))
+                }
+            }
+            let env = dredgr_engine::filter::Env { ctx: &NoVars, clock };
+            let mut date_out = String::new();
+            for f in &def.definition.search.fields {
+                let (Some(css), false) = (f.selector.selector.as_ref().and_then(|s| s.css.as_ref()), f.selector.filters.is_empty()) else { continue };
+                let el = if css.matches(&doc, rows[0], rows[0]) { rows[0] } else { css.select_first(&doc, rows[0]).expect("found") };
+                let raw = match &f.selector.attribute {
+                    Some(a) => doc.attr(el, a).unwrap_or("").to_string(),
+                    None => doc.text(el).trim().to_string(),
+                };
+                let filters: Vec<_> = f.selector.filters.iter().map(|x| x.compiled.clone().expect("compiled")).collect();
+                let out = dredgr_engine::filter::apply_all(&filters, raw.clone(), &env).expect("filters");
+                if f.name == "date" {
+                    date_out = out.clone();
+                }
+                if !json_mode() {
+                    println!("  ({} filters: {raw:?} -> {out:?})", f.name);
+                }
+                measure(&format!("  filters {} x100", f.name), iters, || {
+                    for _ in 0..100 {
+                        black_box(dredgr_engine::filter::apply_all(&filters, raw.clone(), &env).expect("filters"));
+                    }
+                });
+            }
+            measure("  release parse_date x100", iters, || {
+                for _ in 0..100 {
+                    black_box(dredgr_engine::release::parse_date(black_box(&date_out), &clock).expect("date"));
+                }
+            });
+            measure("  release parse_size x100", iters, || {
+                for _ in 0..100 {
+                    black_box(dredgr_engine::release::parse_size(black_box("2.87 GB")));
+                }
+            });
+            measure("  resolve_url x100", iters, || {
+                for _ in 0..100 {
+                    black_box(dredgr_engine::release::resolve_url(black_box("http://127.0.0.1:18100/site/benchhtml/browse.php?search=mock"), black_box("download.php?id=17")));
+                }
+            });
+            measure("  text of every row", iters, || {
+                for &r in &rows {
+                    black_box(doc.text(r));
+                }
+            });
+        }
+        measure("search", iters, || drop(black_box(search())));
+        measure("feed", iters, || drop(black_box(feed(black_box(&releases)))));
+        measure("seal 100 links", iters, || {
+            for r in &releases {
+                black_box(key.seal(1, r.download.as_deref().unwrap_or("")));
+            }
+        });
+        measure("search+feed", iters, || drop(black_box(feed(&search().releases))));
+        if std::env::var_os("FLOOR_SITES").is_some() {
+            print_sites(&format!("{name} search"), || drop(black_box(search())));
+            print_sites(&format!("{name} feed"), || drop(black_box(feed(&releases))));
+        }
+    }
+}

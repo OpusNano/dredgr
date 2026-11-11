@@ -3,7 +3,7 @@
 # Talks to GitHub only. Nothing here contacts a tracker or indexer.
 #
 #   rig/fetch.sh            # everything
-#   rig/fetch.sh prowlarr   # one item: prowlarr | definitions
+#   rig/fetch.sh prowlarr   # one item: prowlarr | definitions | html5lib-tests
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=rig/pins.env
@@ -31,9 +31,18 @@ fetch_definitions() {
   echo "definitions: at $(git -C "$dir" rev-parse --short HEAD)"
 }
 
+fetch_html5lib_tests() {
+  local dir="$root/vendor/html5lib-tests"
+  if [ ! -d "$dir/.git" ]; then git clone -q https://github.com/html5lib/html5lib-tests.git "$dir"; fi
+  git -C "$dir" fetch -q origin
+  git -C "$dir" checkout -q "$HTML5LIB_TESTS_COMMIT"
+  echo "html5lib-tests: at $(git -C "$dir" rev-parse --short HEAD)"
+}
+
 case "${1:-all}" in
   prowlarr) fetch_prowlarr ;;
   definitions) fetch_definitions ;;
-  all) fetch_prowlarr; fetch_definitions ;;
+  html5lib-tests) fetch_html5lib_tests ;;
+  all) fetch_prowlarr; fetch_definitions; fetch_html5lib_tests ;;
   *) echo "unknown item: $1" >&2; exit 2 ;;
 esac

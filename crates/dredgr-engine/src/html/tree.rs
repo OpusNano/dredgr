@@ -1,0 +1,2435 @@
+//! Tree construction of the WHATWG HTML standard ("13.2.6 Tree construction"), building
+//! dredgr's arena [`Document`] straight from the tokenizer (D-050). Whole documents only (no
+//! fragment parsing), no scripting other than the scripting flag's effect on `<noscript>`, no
+//! form association. Parse errors are not reported.
+//!
+//! The spec state followed is the one the pinned html5lib-tests describe (`rig/pins.env`): the
+//! `<select>` rules from before the 2025 "relaxed select" change, with `<hr>` in `<select>`.
+
+use super::tokenizer::{Doctype, Sink, State, Tag, Tokenizer};
+use super::{DOCUMENT, Document, Name, NodeData, NodeId, Ns, Span};
+
+macro_rules! tags {
+    ($($v:ident = $s:literal,)*) => {
+        /// Tag names the tree construction rules mention, so they compare as integers.
+        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+        pub(crate) enum T { Other, $($v,)* }
+        impl T {
+            pub(crate) fn of(name: &str) -> T {
+                match name { $($s => T::$v,)* _ => T::Other }
+            }
+            pub(crate) fn name(self) -> Option<&'static str> {
+                match self { T::Other => None, $(T::$v => Some($s),)* }
+            }
+        }
+    };
+}
+
+tags! {
+    A = "a", Abbr = "abbr", Address = "address", AnnotationXml = "annotation-xml", Applet = "applet", Area = "area",
+    Article = "article", Aside = "aside", B = "b", Base = "base", Basefont = "basefont", Bgsound = "bgsound", Big = "big",
+    Blockquote = "blockquote", Body = "body", Br = "br", Button = "button", Caption = "caption", Center = "center",
+    Code = "code", Col = "col", Colgroup = "colgroup", Dd = "dd", Desc = "desc", Details = "details", Dialog = "dialog",
+    Dir = "dir", Div = "div", Dl = "dl", Dt = "dt", Em = "em", Embed = "embed", Fieldset = "fieldset",
+    Figcaption = "figcaption", Figure = "figure", Font = "font", Footer = "footer", ForeignObject = "foreignobject",
+    Form = "form", Frame = "frame", Frameset = "frameset", H1 = "h1", H2 = "h2", H3 = "h3", H4 = "h4", H5 = "h5",
+    H6 = "h6", Head = "head", Header = "header", Hgroup = "hgroup", Hr = "hr", Html = "html", I = "i",
+    Iframe = "iframe", Image = "image", Img = "img", Input = "input", Keygen = "keygen", Label = "label", Li = "li",
+    Link = "link", Listing = "listing", Main = "main", Malignmark = "malignmark", Marquee = "marquee", Math = "math",
+    Menu = "menu", Meta = "meta", Mglyph = "mglyph", Mi = "mi", Mn = "mn", Mo = "mo", Ms = "ms", Mtext = "mtext",
+    Nav = "nav", Nobr = "nobr", Noembed = "noembed", Noframes = "noframes", Noscript = "noscript", Object = "object",
+    Ol = "ol", Optgroup = "optgroup", Option = "option", P = "p", Param = "param", Plaintext = "plaintext",
+    Pre = "pre", Rb = "rb", Rp = "rp", Rt = "rt", Rtc = "rtc", Ruby = "ruby", S = "s", Script = "script",
+    Search = "search", Section = "section", Select = "select", Small = "small", Source = "source", Span = "span",
+    Strike = "strike", Strong = "strong", Style = "style", Sub = "sub", Summary = "summary", Sup = "sup", Svg = "svg",
+    Table = "table", Tbody = "tbody", Td = "td", Template = "template", Textarea = "textarea", Tfoot = "tfoot",
+    Th = "th", Thead = "thead", Title = "title", Tr = "tr", Track = "track", Tt = "tt", U = "u", Ul = "ul",
+    Var = "var", Wbr = "wbr", Xmp = "xmp",
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Mode {
+    Initial,
+    BeforeHtml,
+    BeforeHead,
+    InHead,
+    InHeadNoscript,
+    AfterHead,
+    InBody,
+    Text,
+    InTable,
+    InTableText,
+    InCaption,
+    InColumnGroup,
+    InTableBody,
+    InRow,
+    InCell,
+    InSelect,
+    InSelectInTable,
+    InTemplate,
+    AfterBody,
+    InFrameset,
+    AfterFrameset,
+    AfterAfterBody,
+    AfterAfterFrameset,
+}
+
+/// A start tag as the tree builder sees it: borrowed from the tokenizer, or made up by the
+/// rules (`Bare`, for implied elements).
+#[derive(Clone, Copy)]
+struct StartTag<'a> {
+    name: &'a str,
+    tag: T,
+    token: Option<&'a Tag>,
+    self_closing: bool,
+}
+
+impl<'a> StartTag<'a> {
+    fn bare(tag: T) -> StartTag<'static> {
+        StartTag { name: tag.name().unwrap_or_default(), tag, token: None, self_closing: false }
+    }
+
+    fn attrs(&self) -> impl Iterator<Item = (&'a str, &'a str)> + 'a {
+        self.token.into_iter().flat_map(|t| t.attrs())
+    }
+
+    fn has_attr(&self, name: &str) -> bool {
+        self.attrs().any(|(n, _)| n == name)
+    }
+
+    /// Whether the attribute is present with this value, compared ASCII case-insensitively.
+    fn attr_is(&self, name: &str, value: &str) -> bool {
+        self.attrs().any(|(n, v)| n == name && v.eq_ignore_ascii_case(value))
+    }
+}
+
+enum Tok<'a> {
+    Start(StartTag<'a>),
+    End(T, &'a str),
+    Comment(&'a str),
+    Doctype(&'a Doctype),
+    Eof,
+}
+
+/// What a mode did with a token: done, or the token must go through the dispatcher again
+/// (usually in another mode).
+#[derive(PartialEq, Eq)]
+enum Flow {
+    Done,
+    Again,
+}
+use Flow::{Again, Done};
+
+/// An entry of the list of active formatting elements: the element, and the element whose
+/// token it stands for (itself, or the element it was first made for; attributes never change
+/// after creation, so that element's are the token's).
+#[derive(Clone, Copy, Debug)]
+enum Formatting {
+    Marker,
+    Element(NodeId, NodeId),
+}
+
+#[derive(Clone, Copy, Default)]
+struct Info {
+    ns: Ns,
+    tag: Option<T>,
+    /// MathML `annotation-xml` with an HTML `encoding`: an HTML integration point.
+    html_annotation: bool,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Quirks {
+    No,
+    Limited,
+    Full,
+}
+
+#[derive(Clone, Copy)]
+enum Scope {
+    Default,
+    ListItem,
+    Button,
+    Table,
+    Select,
+}
+
+pub(crate) struct Builder {
+    doc: Document,
+    info: Vec<Info>,
+    templates: Vec<(NodeId, NodeId)>,
+    open: Vec<NodeId>,
+    active: Vec<Formatting>,
+    head: Option<NodeId>,
+    form: Option<NodeId>,
+    mode: Mode,
+    original: Mode,
+    template_modes: Vec<Mode>,
+    frameset_ok: bool,
+    foster: bool,
+    scripting: bool,
+    quirks: Quirks,
+    ignore_lf: bool,
+    /// Characters collected in the "in table text" mode, and whether any is not whitespace.
+    table_text: String,
+    table_text_dirty: bool,
+    /// The tokenizer state the last start tag asks for.
+    switch_to: Option<State>,
+}
+
+fn is_ws_str(s: &str) -> bool {
+    s.bytes().all(|b| matches!(b, b'\t' | b'\n' | b'\x0C' | b' '))
+}
+
+/// Length of the leading run of whitespace.
+fn ws_prefix(s: &str) -> usize {
+    s.bytes().position(|b| !matches!(b, b'\t' | b'\n' | b'\x0C' | b' ')).unwrap_or(s.len())
+}
+
+thread_local! {
+    /// The tree builder's per-node table from the last parse on this thread, for reuse.
+    static INFO_SPARE: std::cell::Cell<Option<Vec<Info>>> = const { std::cell::Cell::new(None) };
+}
+
+/// Parse a whole document.
+pub(crate) fn parse(text: &str, scripting: bool) -> Document {
+    let text = super::tokenizer::preprocess(text);
+    let mut b = Builder::new(scripting, text.len());
+    let mut tok = Tokenizer::new(&text);
+    tok.run(&mut b);
+    b.finish()
+}
+
+impl Builder {
+    fn new(scripting: bool, input_len: usize) -> Builder {
+        let doc = Document::with_capacity(input_len);
+        let mut info = INFO_SPARE.with(|s| s.take()).unwrap_or_default();
+        info.reserve(doc.nodes.capacity());
+        info.push(Info::default());
+        Builder {
+            doc,
+            info,
+            templates: Vec::new(),
+            open: Vec::with_capacity(32),
+            active: Vec::new(),
+            head: None,
+            form: None,
+            mode: Mode::Initial,
+            original: Mode::Initial,
+            template_modes: Vec::new(),
+            frameset_ok: true,
+            foster: false,
+            scripting,
+            quirks: Quirks::No,
+            ignore_lf: false,
+            table_text: String::new(),
+            table_text_dirty: false,
+            switch_to: None,
+        }
+    }
+
+    fn finish(mut self) -> Document {
+        let mut doc = std::mem::replace(&mut self.doc, Document { nodes: Vec::new(), templates: Vec::new(), strings: String::new(), attrs: Vec::new() });
+        doc.templates = std::mem::take(&mut self.templates);
+        doc.index();
+        let mut info = std::mem::take(&mut self.info);
+        info.clear();
+        INFO_SPARE.with(|s| s.set(Some(info)));
+        doc
+    }
+
+    // ----- the tree -------------------------------------------------------------------------
+
+    fn create(&mut self, data: NodeData, info: Info) -> NodeId {
+        self.info.push(info);
+        self.doc.push_node(data)
+    }
+
+    fn create_element(&mut self, t: &StartTag<'_>, ns: Ns) -> NodeId {
+        let name = match t.tag.name() {
+            Some(s) => Name::Static(s),
+            None => Name::Arena(self.doc.push_str(t.name)),
+        };
+        let html_annotation =
+            ns == Ns::MathMl && t.tag == T::AnnotationXml && (t.attr_is("encoding", "text/html") || t.attr_is("encoding", "application/xhtml+xml"));
+        let first = self.doc.attrs.len() as u32;
+        for (n, v) in t.attrs() {
+            // SVG and MathML attribute names that are not all lower case; tag names stay lower
+            // case in the arena (the engine's selectors compare lower-case names).
+            let fixed = match ns {
+                Ns::MathMl => (n == "definitionurl").then_some("definitionURL"),
+                Ns::Svg => svg_attribute(n),
+                Ns::Html => None,
+            };
+            let name = self.doc.push_str(fixed.unwrap_or(n));
+            let value = self.doc.push_str(v);
+            self.doc.attrs.push([name, value]);
+        }
+        let count = self.doc.attrs.len() as u32 - first;
+        self.finish_element(NodeData::Element { name, ns, attrs: (first, count) }, Info { ns, tag: Some(t.tag), html_annotation })
+    }
+
+    fn finish_element(&mut self, data: NodeData, info: Info) -> NodeId {
+        let id = self.create(data, info);
+        if info.ns == Ns::Html && info.tag == Some(T::Template) {
+            let content = self.create(NodeData::Other, Info::default());
+            self.templates.push((id, content));
+        }
+        id
+    }
+
+    /// A new element for the token another element was made for (same name, namespace and
+    /// attributes; the attribute text is shared).
+    fn clone_element(&mut self, src: NodeId) -> NodeId {
+        let data = self.doc.nodes[src].data.clone();
+        let data = match data {
+            NodeData::Element { name, ns, attrs: (first, count) } => {
+                let at = self.doc.attrs.len() as u32;
+                self.doc.attrs.extend_from_within(first as usize..(first + count) as usize);
+                NodeData::Element { name, ns, attrs: (at, count) }
+            }
+            other => other,
+        };
+        let info = self.info[src];
+        self.finish_element(data, info)
+    }
+
+    fn template_contents(&self, id: NodeId) -> NodeId {
+        self.templates.iter().find(|&&(t, _)| t == id).map(|&(_, c)| c).expect("every template has contents")
+    }
+
+    fn detach(&mut self, id: NodeId) {
+        self.doc.unlink(id);
+    }
+
+    fn append(&mut self, parent: NodeId, child: NodeId) {
+        self.doc.link_before(parent, child, None);
+    }
+
+    /// Insert at a location: inside `parent`, before `before` (at the end without one).
+    fn insert_at(&mut self, (parent, before): (NodeId, Option<NodeId>), child: NodeId) {
+        self.doc.link_before(parent, child, before);
+    }
+
+    fn is(&self, id: NodeId, t: T) -> bool {
+        let i = self.info[id];
+        i.ns == Ns::Html && i.tag == Some(t)
+    }
+
+    fn tag(&self, id: NodeId) -> T {
+        self.info[id].tag.unwrap_or(T::Other)
+    }
+
+    fn local(&self, id: NodeId) -> &str {
+        self.doc.name(id)
+    }
+
+    /// Whether an element is an HTML element with the tag name of an end tag token.
+    fn matches_end(&self, id: NodeId, t: T, name: &str) -> bool {
+        self.info[id].ns == Ns::Html && if t == T::Other { self.tag(id) == T::Other && self.local(id) == name } else { self.tag(id) == t }
+    }
+
+    fn current(&self) -> NodeId {
+        *self.open.last().expect("the stack of open elements is not empty")
+    }
+
+    fn current_is(&self, t: T) -> bool {
+        self.open.last().is_some_and(|&c| self.is(c, t))
+    }
+
+    fn special(&self, id: NodeId) -> bool {
+        let i = self.info[id];
+        let t = i.tag.unwrap_or(T::Other);
+        match i.ns {
+            Ns::Html => matches!(
+                t,
+                T::Address | T::Applet | T::Area | T::Article | T::Aside | T::Base | T::Basefont | T::Bgsound | T::Blockquote | T::Body | T::Br
+                    | T::Button | T::Caption | T::Center | T::Col | T::Colgroup | T::Dd | T::Details | T::Dir | T::Div | T::Dl | T::Dt
+                    | T::Embed | T::Fieldset | T::Figcaption | T::Figure | T::Footer | T::Form | T::Frame | T::Frameset | T::H1 | T::H2
+                    | T::H3 | T::H4 | T::H5 | T::H6 | T::Head | T::Header | T::Hgroup | T::Hr | T::Html | T::Iframe | T::Img | T::Input
+                    | T::Keygen | T::Li | T::Link | T::Listing | T::Main | T::Marquee | T::Menu | T::Meta | T::Nav | T::Noembed
+                    | T::Noframes | T::Noscript | T::Object | T::Ol | T::P | T::Param | T::Plaintext | T::Pre | T::Script | T::Search
+                    | T::Section | T::Select | T::Source | T::Style | T::Summary | T::Table | T::Tbody | T::Td | T::Template
+                    | T::Textarea | T::Tfoot | T::Th | T::Thead | T::Title | T::Tr | T::Track | T::Ul | T::Wbr | T::Xmp
+            ),
+            Ns::MathMl => matches!(t, T::Mi | T::Mo | T::Mn | T::Ms | T::Mtext | T::AnnotationXml),
+            Ns::Svg => matches!(t, T::ForeignObject | T::Desc | T::Title),
+        }
+    }
+
+    fn mathml_text_ip(&self, id: NodeId) -> bool {
+        self.info[id].ns == Ns::MathMl && matches!(self.tag(id), T::Mi | T::Mo | T::Mn | T::Ms | T::Mtext)
+    }
+
+    fn html_ip(&self, id: NodeId) -> bool {
+        let i = self.info[id];
+        (i.ns == Ns::MathMl && i.html_annotation) || (i.ns == Ns::Svg && matches!(self.tag(id), T::ForeignObject | T::Desc | T::Title))
+    }
+
+    fn scope_boundary(&self, id: NodeId, scope: Scope) -> bool {
+        let i = self.info[id];
+        let t = i.tag.unwrap_or(T::Other);
+        let base = || match i.ns {
+            Ns::Html => matches!(t, T::Applet | T::Caption | T::Html | T::Table | T::Td | T::Th | T::Marquee | T::Object | T::Template),
+            Ns::MathMl => matches!(t, T::Mi | T::Mo | T::Mn | T::Ms | T::Mtext | T::AnnotationXml),
+            Ns::Svg => matches!(t, T::ForeignObject | T::Desc | T::Title),
+        };
+        match scope {
+            Scope::Default => base(),
+            Scope::ListItem => base() || (i.ns == Ns::Html && matches!(t, T::Ol | T::Ul)),
+            Scope::Button => base() || (i.ns == Ns::Html && t == T::Button),
+            Scope::Table => i.ns == Ns::Html && matches!(t, T::Html | T::Table | T::Template),
+            Scope::Select => !(i.ns == Ns::Html && matches!(t, T::Optgroup | T::Option)),
+        }
+    }
+
+    /// "Has an element in scope" for a set of HTML tag names.
+    fn in_scope_any(&self, targets: &[T], scope: Scope) -> bool {
+        for &id in self.open.iter().rev() {
+            if self.info[id].ns == Ns::Html && targets.contains(&self.tag(id)) {
+                return true;
+            }
+            if self.scope_boundary(id, scope) {
+                return false;
+            }
+        }
+        false
+    }
+
+    fn in_scope(&self, t: T, scope: Scope) -> bool {
+        self.in_scope_any(&[t], scope)
+    }
+
+    fn in_scope_node(&self, node: NodeId) -> bool {
+        for &id in self.open.iter().rev() {
+            if id == node {
+                return true;
+            }
+            if self.scope_boundary(id, Scope::Default) {
+                return false;
+            }
+        }
+        false
+    }
+
+    fn has_open(&self, t: T) -> bool {
+        self.open.iter().any(|&id| self.is(id, t))
+    }
+
+    fn pop(&mut self) -> NodeId {
+        self.open.pop().expect("stack not empty")
+    }
+
+    /// Pop until an HTML element with one of these names has been popped.
+    fn pop_until_any(&mut self, targets: &[T]) {
+        while let Some(id) = self.open.pop() {
+            if self.info[id].ns == Ns::Html && targets.contains(&self.tag(id)) {
+                break;
+            }
+        }
+    }
+
+    fn pop_until(&mut self, t: T) {
+        self.pop_until_any(&[t]);
+    }
+
+    fn pop_until_node(&mut self, node: NodeId) {
+        while let Some(id) = self.open.pop() {
+            if id == node {
+                break;
+            }
+        }
+    }
+
+    fn remove_open(&mut self, node: NodeId) {
+        if let Some(i) = self.open.iter().rposition(|&n| n == node) {
+            self.open.remove(i);
+        }
+    }
+
+    fn generate_implied_end_tags(&mut self, except: Option<T>) {
+        while let Some(&c) = self.open.last() {
+            let t = self.tag(c);
+            if self.info[c].ns == Ns::Html && matches!(t, T::Dd | T::Dt | T::Li | T::Optgroup | T::Option | T::P | T::Rb | T::Rp | T::Rt | T::Rtc) && Some(t) != except {
+                self.open.pop();
+            } else {
+                break;
+            }
+        }
+    }
+
+    fn generate_all_implied_end_tags(&mut self) {
+        while let Some(&c) = self.open.last() {
+            if self.info[c].ns == Ns::Html
+                && matches!(
+                    self.tag(c),
+                    T::Caption | T::Colgroup | T::Dd | T::Dt | T::Li | T::Optgroup | T::Option | T::P | T::Rb | T::Rp | T::Rt | T::Rtc
+                        | T::Tbody | T::Td | T::Tfoot | T::Th | T::Thead | T::Tr
+                )
+            {
+                self.open.pop();
+            } else {
+                break;
+            }
+        }
+    }
+
+    /// The appropriate place for inserting a node.
+    fn place(&self, override_target: Option<NodeId>) -> (NodeId, Option<NodeId>) {
+        let target = override_target.unwrap_or_else(|| self.current());
+        let (parent, before) = if self.foster && self.info[target].ns == Ns::Html && matches!(self.tag(target), T::Table | T::Tbody | T::Tfoot | T::Thead | T::Tr) {
+            let last_template = self.open.iter().rposition(|&n| self.is(n, T::Template));
+            let last_table = self.open.iter().rposition(|&n| self.is(n, T::Table));
+            match (last_template, last_table) {
+                (Some(tp), tb) if tb.is_none_or(|tb| tp > tb) => (self.open[tp], None),
+                (_, None) => (self.open[0], None),
+                (_, Some(tb)) => {
+                    let table = self.open[tb];
+                    match self.doc.parent(table) {
+                        Some(p) => (p, Some(table)),
+                        None => (self.open[tb - 1], None),
+                    }
+                }
+            }
+        } else {
+            (target, None)
+        };
+        if self.is(parent, T::Template) { (self.template_contents(parent), None) } else { (parent, before) }
+    }
+
+    fn insert_element(&mut self, t: &StartTag<'_>, ns: Ns) -> NodeId {
+        let at = self.place(None);
+        let id = self.create_element(t, ns);
+        self.insert_at(at, id);
+        self.open.push(id);
+        id
+    }
+
+    fn insert_html(&mut self, t: &StartTag<'_>) -> NodeId {
+        self.insert_element(t, Ns::Html)
+    }
+
+    fn insert_bare(&mut self, tag: T) -> NodeId {
+        self.insert_html(&StartTag::bare(tag))
+    }
+
+    fn insert_comment(&mut self, text: &str, at: Option<(NodeId, Option<NodeId>)>) {
+        let at = at.unwrap_or_else(|| self.place(None));
+        let span = self.doc.push_str(text);
+        let id = self.create(NodeData::Comment(span), Info::default());
+        self.insert_at(at, id);
+    }
+
+    fn insert_text(&mut self, text: &str) {
+        if text.is_empty() {
+            return;
+        }
+        let (parent, before) = self.place(None);
+        if parent == DOCUMENT {
+            return;
+        }
+        let prev = match before {
+            Some(b) => self.doc.prev_sibling(b),
+            None => self.doc.last_child(parent),
+        };
+        if let Some(p) = prev
+            && let NodeData::Text(span) = self.doc.nodes[p].data
+        {
+            // Text is appended in place when it ends the arena (the usual case), else moved to
+            // the end first.
+            let merged = if span.end() == self.doc.strings.len() {
+                self.doc.strings.push_str(text);
+                Span { start: span.start, len: span.len + text.len() as u32 }
+            } else {
+                let start = self.doc.strings.len() as u32;
+                self.doc.strings.extend_from_within(span.range());
+                self.doc.strings.push_str(text);
+                Span { start, len: span.len + text.len() as u32 }
+            };
+            self.doc.nodes[p].data = NodeData::Text(merged);
+            return;
+        }
+        let span = self.doc.push_str(text);
+        let id = self.create(NodeData::Text(span), Info::default());
+        self.insert_at((parent, before), id);
+    }
+
+    fn add_missing_attrs(&mut self, id: NodeId, t: &StartTag<'_>) {
+        let NodeData::Element { attrs: (mut first, mut count), .. } = self.doc.nodes[id].data else { return };
+        for (n, v) in t.attrs() {
+            if self.doc.attrs(id).any(|(have, _)| have == n) {
+                continue;
+            }
+            // The element's run must end the table to grow; move it there if it does not.
+            if (first + count) as usize != self.doc.attrs.len() {
+                let at = self.doc.attrs.len() as u32;
+                self.doc.attrs.extend_from_within(first as usize..(first + count) as usize);
+                first = at;
+            }
+            let name = self.doc.push_str(n);
+            let value = self.doc.push_str(v);
+            self.doc.attrs.push([name, value]);
+            count += 1;
+            if let NodeData::Element { attrs, .. } = &mut self.doc.nodes[id].data {
+                *attrs = (first, count);
+            }
+        }
+    }
+
+    /// Whether two elements have the same attributes (in any order).
+    fn same_attrs(&self, a: NodeId, b: NodeId) -> bool {
+        self.doc.attrs(a).count() == self.doc.attrs(b).count() && self.doc.attrs(a).all(|x| self.doc.attrs(b).any(|y| x == y))
+    }
+
+    // ----- active formatting elements ---------------------------------------------------------
+
+    fn push_formatting(&mut self, id: NodeId) {
+        // Noah's Ark: at most three equal entries after the last marker.
+        let (mut same, mut earliest) = (0, 0);
+        for (i, e) in self.active.iter().enumerate().rev() {
+            match *e {
+                Formatting::Marker => break,
+                Formatting::Element(_, src) => {
+                    if self.info[src].ns == self.info[id].ns && self.local(src) == self.local(id) && self.same_attrs(src, id) {
+                        same += 1;
+                        earliest = i;
+                    }
+                }
+            }
+        }
+        if same >= 3 {
+            self.active.remove(earliest);
+        }
+        self.active.push(Formatting::Element(id, id));
+    }
+
+    fn active_index(&self, node: NodeId) -> Option<usize> {
+        self.active.iter().rposition(|e| matches!(e, Formatting::Element(n, _) if *n == node))
+    }
+
+    fn reconstruct_formatting(&mut self) {
+        let Some(last) = self.active.last() else { return };
+        match last {
+            Formatting::Marker => return,
+            Formatting::Element(n, _) if self.open.contains(n) => return,
+            _ => {}
+        }
+        let mut i = self.active.len() - 1;
+        while i > 0 {
+            match &self.active[i - 1] {
+                Formatting::Marker => break,
+                Formatting::Element(n, _) if self.open.contains(n) => break,
+                _ => i -= 1,
+            }
+        }
+        for k in i..self.active.len() {
+            let Formatting::Element(_, src) = self.active[k] else { continue };
+            let at = self.place(None);
+            let id = self.clone_element(src);
+            self.insert_at(at, id);
+            self.open.push(id);
+            self.active[k] = Formatting::Element(id, src);
+        }
+    }
+
+    fn clear_formatting_to_marker(&mut self) {
+        while let Some(e) = self.active.pop() {
+            if matches!(e, Formatting::Marker) {
+                break;
+            }
+        }
+    }
+
+    /// The adoption agency algorithm. Returns `false` when the token must be handled as "any
+    /// other end tag".
+    fn adoption_agency(&mut self, subject: T, name: &str) -> bool {
+        let cur = self.current();
+        if self.matches_end(cur, subject, name) && self.active_index(cur).is_none() {
+            self.pop();
+            return true;
+        }
+        for _ in 0..8 {
+            // The formatting element: the last entry after the last marker with this name.
+            let mut fe_index = None;
+            for (i, e) in self.active.iter().enumerate().rev() {
+                match e {
+                    Formatting::Marker => break,
+                    Formatting::Element(_, src) if self.info[*src].ns == Ns::Html && self.local(*src) == name => {
+                        fe_index = Some(i);
+                        break;
+                    }
+                    _ => {}
+                }
+            }
+            let Some(fe_index) = fe_index else { return false };
+            let Formatting::Element(fe, fe_src) = self.active[fe_index] else { unreachable!() };
+            let Some(fe_stack) = self.open.iter().rposition(|&n| n == fe) else {
+                self.active.remove(fe_index);
+                return true;
+            };
+            if !self.in_scope_node(fe) {
+                return true;
+            }
+            let furthest = (fe_stack + 1..self.open.len()).find(|&i| self.special(self.open[i]));
+            let Some(fb_stack) = furthest else {
+                self.open.truncate(fe_stack);
+                self.active.remove(fe_index);
+                return true;
+            };
+            let furthest_block = self.open[fb_stack];
+            let common_ancestor = self.open[fe_stack - 1];
+            let mut bookmark = fe_index;
+            let mut node_stack = fb_stack;
+            let mut last_node = furthest_block;
+            let mut inner = 0;
+            loop {
+                inner += 1;
+                node_stack -= 1;
+                let node = self.open[node_stack];
+                if node == fe {
+                    break;
+                }
+                let mut node_active = self.active_index(node);
+                if inner > 3
+                    && let Some(i) = node_active
+                {
+                    self.active.remove(i);
+                    if i < bookmark {
+                        bookmark -= 1;
+                    }
+                    node_active = None;
+                }
+                let Some(ai) = node_active else {
+                    self.open.remove(node_stack);
+                    continue;
+                };
+                let Formatting::Element(_, src) = self.active[ai] else { unreachable!() };
+                let new = self.clone_element(src);
+                self.active[ai] = Formatting::Element(new, src);
+                self.open[node_stack] = new;
+                if last_node == furthest_block {
+                    bookmark = ai + 1;
+                }
+                self.append(new, last_node);
+                last_node = new;
+            }
+            let at = self.place(Some(common_ancestor));
+            self.insert_at(at, last_node);
+            let new = self.clone_element(fe_src);
+            self.doc.move_children(furthest_block, new);
+            self.append(furthest_block, new);
+            // Replace the formatting element's entry by the new element at the bookmark.
+            let fe_now = self.active_index(fe).expect("formatting element still listed");
+            self.active.remove(fe_now);
+            if fe_now < bookmark {
+                bookmark -= 1;
+            }
+            self.active.insert(bookmark.min(self.active.len()), Formatting::Element(new, fe_src));
+            self.remove_open(fe);
+            let fb_now = self.open.iter().rposition(|&n| n == furthest_block).expect("furthest block open");
+            self.open.insert(fb_now + 1, new);
+        }
+        true
+    }
+
+    fn close_p(&mut self) {
+        self.generate_implied_end_tags(Some(T::P));
+        self.pop_until(T::P);
+    }
+
+    fn close_p_in_button_scope(&mut self) {
+        if self.in_scope(T::P, Scope::Button) {
+            self.close_p();
+        }
+    }
+
+    fn reset_mode(&mut self) {
+        let mut i = self.open.len();
+        while i > 0 {
+            i -= 1;
+            let node = self.open[i];
+            let last = i == 0;
+            if self.info[node].ns != Ns::Html {
+                if last {
+                    self.mode = Mode::InBody;
+                    return;
+                }
+                continue;
+            }
+            match self.tag(node) {
+                T::Select if !last => {
+                    for k in (0..i).rev() {
+                        let a = self.open[k];
+                        if self.is(a, T::Template) {
+                            break;
+                        }
+                        if self.is(a, T::Table) {
+                            self.mode = Mode::InSelectInTable;
+                            return;
+                        }
+                    }
+                    self.mode = Mode::InSelect;
+                    return;
+                }
+                T::Td | T::Th if !last => {
+                    self.mode = Mode::InCell;
+                    return;
+                }
+                T::Tr => {
+                    self.mode = Mode::InRow;
+                    return;
+                }
+                T::Tbody | T::Thead | T::Tfoot => {
+                    self.mode = Mode::InTableBody;
+                    return;
+                }
+                T::Caption => {
+                    self.mode = Mode::InCaption;
+                    return;
+                }
+                T::Colgroup => {
+                    self.mode = Mode::InColumnGroup;
+                    return;
+                }
+                T::Table => {
+                    self.mode = Mode::InTable;
+                    return;
+                }
+                T::Template => {
+                    self.mode = *self.template_modes.last().unwrap_or(&Mode::InBody);
+                    return;
+                }
+                T::Head if !last => {
+                    self.mode = Mode::InHead;
+                    return;
+                }
+                T::Body => {
+                    self.mode = Mode::InBody;
+                    return;
+                }
+                T::Frameset => {
+                    self.mode = Mode::InFrameset;
+                    return;
+                }
+                T::Html => {
+                    self.mode = if self.head.is_none() { Mode::BeforeHead } else { Mode::AfterHead };
+                    return;
+                }
+                _ if last => {
+                    self.mode = Mode::InBody;
+                    return;
+                }
+                _ => {}
+            }
+        }
+        self.mode = Mode::InBody;
+    }
+
+    fn raw_text(&mut self, t: &StartTag<'_>, state: State) {
+        self.insert_html(t);
+        self.switch_to = Some(state);
+        self.original = self.mode;
+        self.mode = Mode::Text;
+    }
+
+    fn clear_to_table_context(&mut self, stops: &[T]) {
+        while let Some(&c) = self.open.last() {
+            if self.info[c].ns == Ns::Html && (stops.contains(&self.tag(c)) || matches!(self.tag(c), T::Template | T::Html)) {
+                break;
+            }
+            self.open.pop();
+        }
+    }
+
+    // ----- dispatch -------------------------------------------------------------------------
+
+    /// Whether a token goes to the insertion mode (not to the rules for foreign content).
+    fn html_content(&self, start: Option<&StartTag<'_>>, text: bool) -> bool {
+        let Some(&cur) = self.open.last() else { return true };
+        let i = self.info[cur];
+        if i.ns == Ns::Html {
+            return true;
+        }
+        if self.mathml_text_ip(cur) && (text || start.is_some_and(|s| !matches!(s.tag, T::Mglyph | T::Malignmark))) {
+            return true;
+        }
+        if i.ns == Ns::MathMl && self.tag(cur) == T::AnnotationXml && start.is_some_and(|s| s.tag == T::Svg) {
+            return true;
+        }
+        self.html_ip(cur) && (text || start.is_some())
+    }
+
+    fn dispatch(&mut self, tok: Tok<'_>) {
+        if self.ignore_lf {
+            self.ignore_lf = false;
+        }
+        loop {
+            let html = match &tok {
+                Tok::Start(s) => self.html_content(Some(s), false),
+                Tok::Eof => true,
+                _ => self.html_content(None, false),
+            };
+            let flow = if html { self.step(self.mode, &tok) } else { self.foreign(&tok) };
+            if flow == Done {
+                return;
+            }
+        }
+    }
+
+    fn dispatch_text(&mut self, mut s: &str) {
+        if self.ignore_lf {
+            self.ignore_lf = false;
+            if let Some(rest) = s.strip_prefix('\n') {
+                s = rest;
+            }
+        }
+        while !s.is_empty() {
+            let n = if self.html_content(None, true) { self.text(self.mode, s) } else { self.foreign_text(s) };
+            s = &s[n..];
+        }
+    }
+
+    // ----- text in each mode ----------------------------------------------------------------
+
+    /// Handle a run of characters in a mode; returns how many bytes were consumed (fewer than
+    /// all when the mode changed and the rest must be reprocessed).
+    fn text(&mut self, mode: Mode, s: &str) -> usize {
+        match mode {
+            Mode::Initial | Mode::BeforeHtml | Mode::BeforeHead => {
+                let n = ws_prefix(s);
+                if n > 0 {
+                    return n;
+                }
+                self.anything_else(mode);
+                0
+            }
+            Mode::InHead | Mode::InHeadNoscript | Mode::AfterHead => {
+                let n = ws_prefix(s);
+                if n > 0 {
+                    self.insert_text(&s[..n]);
+                    return n;
+                }
+                if mode == Mode::InHeadNoscript {
+                    self.pop();
+                    self.mode = Mode::InHead;
+                } else {
+                    self.anything_else(mode);
+                }
+                0
+            }
+            Mode::InBody | Mode::InCaption | Mode::InCell | Mode::InTemplate => self.body_text(s),
+            Mode::Text => {
+                self.insert_text(s);
+                s.len()
+            }
+            Mode::InTable | Mode::InTableBody | Mode::InRow => {
+                let cur = self.current();
+                if self.info[cur].ns == Ns::Html && matches!(self.tag(cur), T::Table | T::Tbody | T::Template | T::Tfoot | T::Thead | T::Tr) {
+                    self.table_text.clear();
+                    self.table_text_dirty = false;
+                    self.original = self.mode;
+                    self.mode = Mode::InTableText;
+                    0
+                } else {
+                    self.foster = true;
+                    let n = self.body_text(s);
+                    self.foster = false;
+                    n
+                }
+            }
+            Mode::InTableText => {
+                for part in s.split('\0') {
+                    if !is_ws_str(part) {
+                        self.table_text_dirty = true;
+                    }
+                    self.table_text.push_str(part);
+                }
+                s.len()
+            }
+            Mode::InColumnGroup => {
+                let n = ws_prefix(s);
+                if n > 0 {
+                    self.insert_text(&s[..n]);
+                    return n;
+                }
+                if !self.current_is(T::Colgroup) {
+                    // Ignore one character.
+                    return s.chars().next().map_or(1, char::len_utf8);
+                }
+                self.pop();
+                self.mode = Mode::InTable;
+                0
+            }
+            Mode::InSelect | Mode::InSelectInTable => {
+                for part in s.split('\0') {
+                    self.insert_text(part);
+                }
+                s.len()
+            }
+            Mode::AfterBody | Mode::AfterAfterBody => {
+                let n = ws_prefix(s);
+                if n > 0 {
+                    self.body_text(&s[..n]);
+                    return n;
+                }
+                self.mode = Mode::InBody;
+                0
+            }
+            Mode::InFrameset | Mode::AfterFrameset => {
+                // Whitespace is inserted, everything else ignored.
+                let ws: String = s.chars().filter(|c| matches!(c, '\t' | '\n' | '\x0C' | ' ')).collect();
+                self.insert_text(&ws);
+                s.len()
+            }
+            Mode::AfterAfterFrameset => {
+                let ws: String = s.chars().filter(|c| matches!(c, '\t' | '\n' | '\x0C' | ' ')).collect();
+                self.body_text(&ws);
+                s.len()
+            }
+        }
+    }
+
+    fn body_text(&mut self, s: &str) -> usize {
+        if s.contains('\0') {
+            for part in s.split('\0') {
+                self.body_text_plain(part);
+            }
+        } else {
+            self.body_text_plain(s);
+        }
+        s.len()
+    }
+
+    fn body_text_plain(&mut self, s: &str) {
+        if s.is_empty() {
+            return;
+        }
+        self.reconstruct_formatting();
+        self.insert_text(s);
+        if self.frameset_ok && !is_ws_str(s) {
+            self.frameset_ok = false;
+        }
+    }
+
+    fn foreign_text(&mut self, s: &str) -> usize {
+        let text = s.replace('\0', "\u{FFFD}");
+        self.insert_text(&text);
+        if self.frameset_ok && s.bytes().any(|b| !matches!(b, b'\t' | b'\n' | b'\x0C' | b' ' | 0)) {
+            self.frameset_ok = false;
+        }
+        s.len()
+    }
+
+    /// The "anything else" branch of the first modes, shared by text and tags.
+    fn anything_else(&mut self, mode: Mode) {
+        match mode {
+            Mode::Initial => {
+                self.quirks = Quirks::Full;
+                self.mode = Mode::BeforeHtml;
+            }
+            Mode::BeforeHtml => {
+                let id = self.create_element(&StartTag::bare(T::Html), Ns::Html);
+                self.append(DOCUMENT, id);
+                self.open.push(id);
+                self.mode = Mode::BeforeHead;
+            }
+            Mode::BeforeHead => {
+                let id = self.insert_bare(T::Head);
+                self.head = Some(id);
+                self.mode = Mode::InHead;
+            }
+            Mode::InHead => {
+                self.pop();
+                self.mode = Mode::AfterHead;
+            }
+            Mode::AfterHead => {
+                self.insert_bare(T::Body);
+                self.mode = Mode::InBody;
+            }
+            _ => unreachable!("no shared anything-else for {mode:?}"),
+        }
+    }
+
+    // ----- tokens other than text in each mode ----------------------------------------------
+
+    fn step(&mut self, mode: Mode, tok: &Tok<'_>) -> Flow {
+        match mode {
+            Mode::Initial => self.initial(tok),
+            Mode::BeforeHtml => self.before_html(tok),
+            Mode::BeforeHead => self.before_head(tok),
+            Mode::InHead => self.in_head(tok),
+            Mode::InHeadNoscript => self.in_head_noscript(tok),
+            Mode::AfterHead => self.after_head(tok),
+            Mode::InBody => self.in_body(tok),
+            Mode::Text => self.in_text(tok),
+            Mode::InTable => self.in_table(tok),
+            Mode::InTableText => self.in_table_text(tok),
+            Mode::InCaption => self.in_caption(tok),
+            Mode::InColumnGroup => self.in_column_group(tok),
+            Mode::InTableBody => self.in_table_body(tok),
+            Mode::InRow => self.in_row(tok),
+            Mode::InCell => self.in_cell(tok),
+            Mode::InSelect => self.in_select(tok),
+            Mode::InSelectInTable => self.in_select_in_table(tok),
+            Mode::InTemplate => self.in_template(tok),
+            Mode::AfterBody => self.after_body(tok),
+            Mode::InFrameset => self.in_frameset(tok),
+            Mode::AfterFrameset => self.after_frameset(tok),
+            Mode::AfterAfterBody => self.after_after_body(tok),
+            Mode::AfterAfterFrameset => self.after_after_frameset(tok),
+        }
+    }
+
+    fn initial(&mut self, tok: &Tok<'_>) -> Flow {
+        match tok {
+            Tok::Comment(c) => {
+                self.insert_comment(c, Some((DOCUMENT, None)));
+                Done
+            }
+            Tok::Doctype(d) => {
+                let id = self.create(
+                    NodeData::Doctype(Box::new([
+                        d.name.clone().unwrap_or_default(),
+                        d.public_id.clone().unwrap_or_default(),
+                        d.system_id.clone().unwrap_or_default(),
+                    ])),
+                    Info::default(),
+                );
+                self.append(DOCUMENT, id);
+                self.quirks = quirks_of(d);
+                self.mode = Mode::BeforeHtml;
+                Done
+            }
+            _ => {
+                self.anything_else(Mode::Initial);
+                Again
+            }
+        }
+    }
+
+    fn before_html(&mut self, tok: &Tok<'_>) -> Flow {
+        match tok {
+            Tok::Doctype(_) => Done,
+            Tok::Comment(c) => {
+                self.insert_comment(c, Some((DOCUMENT, None)));
+                Done
+            }
+            Tok::Start(t) if t.tag == T::Html => {
+                let id = self.create_element(t, Ns::Html);
+                self.append(DOCUMENT, id);
+                self.open.push(id);
+                self.mode = Mode::BeforeHead;
+                Done
+            }
+            Tok::End(t, _) if !matches!(t, T::Head | T::Body | T::Html | T::Br) => Done,
+            _ => {
+                self.anything_else(Mode::BeforeHtml);
+                Again
+            }
+        }
+    }
+
+    fn before_head(&mut self, tok: &Tok<'_>) -> Flow {
+        match tok {
+            Tok::Comment(c) => {
+                self.insert_comment(c, None);
+                Done
+            }
+            Tok::Doctype(_) => Done,
+            Tok::Start(t) if t.tag == T::Html => self.in_body(tok),
+            Tok::Start(t) if t.tag == T::Head => {
+                let id = self.insert_html(t);
+                self.head = Some(id);
+                self.mode = Mode::InHead;
+                Done
+            }
+            Tok::End(t, _) if !matches!(t, T::Head | T::Body | T::Html | T::Br) => Done,
+            _ => {
+                self.anything_else(Mode::BeforeHead);
+                Again
+            }
+        }
+    }
+
+    fn in_head(&mut self, tok: &Tok<'_>) -> Flow {
+        match tok {
+            Tok::Comment(c) => {
+                self.insert_comment(c, None);
+                Done
+            }
+            Tok::Doctype(_) => Done,
+            Tok::Start(t) => match t.tag {
+                T::Html => self.in_body(tok),
+                T::Base | T::Basefont | T::Bgsound | T::Link | T::Meta => {
+                    self.insert_html(t);
+                    self.pop();
+                    Done
+                }
+                T::Title => {
+                    self.raw_text(t, State::Rcdata);
+                    Done
+                }
+                T::Noscript if self.scripting => {
+                    self.raw_text(t, State::Rawtext);
+                    Done
+                }
+                T::Noframes | T::Style => {
+                    self.raw_text(t, State::Rawtext);
+                    Done
+                }
+                T::Noscript => {
+                    self.insert_html(t);
+                    self.mode = Mode::InHeadNoscript;
+                    Done
+                }
+                T::Script => {
+                    self.raw_text(t, State::ScriptData);
+                    Done
+                }
+                T::Template => {
+                    self.insert_html(t);
+                    self.active.push(Formatting::Marker);
+                    self.frameset_ok = false;
+                    self.mode = Mode::InTemplate;
+                    self.template_modes.push(Mode::InTemplate);
+                    Done
+                }
+                T::Head => Done,
+                _ => {
+                    self.anything_else(Mode::InHead);
+                    Again
+                }
+            },
+            Tok::End(t, _) => match t {
+                T::Head => {
+                    self.pop();
+                    self.mode = Mode::AfterHead;
+                    Done
+                }
+                T::Body | T::Html | T::Br => {
+                    self.anything_else(Mode::InHead);
+                    Again
+                }
+                T::Template => {
+                    if self.has_open(T::Template) {
+                        self.generate_all_implied_end_tags();
+                        self.pop_until(T::Template);
+                        self.clear_formatting_to_marker();
+                        self.template_modes.pop();
+                        self.reset_mode();
+                    }
+                    Done
+                }
+                _ => Done,
+            },
+            Tok::Eof => {
+                self.anything_else(Mode::InHead);
+                Again
+            }
+        }
+    }
+
+    fn in_head_noscript(&mut self, tok: &Tok<'_>) -> Flow {
+        match tok {
+            Tok::Doctype(_) => Done,
+            Tok::Start(t) if t.tag == T::Html => self.in_body(tok),
+            Tok::End(T::Noscript, _) => {
+                self.pop();
+                self.mode = Mode::InHead;
+                Done
+            }
+            Tok::Comment(_) => self.in_head(tok),
+            Tok::Start(t) if matches!(t.tag, T::Basefont | T::Bgsound | T::Link | T::Meta | T::Noframes | T::Style) => self.in_head(tok),
+            Tok::Start(t) if matches!(t.tag, T::Head | T::Noscript) => Done,
+            Tok::End(t, _) if *t != T::Br => Done,
+            _ => {
+                self.pop();
+                self.mode = Mode::InHead;
+                Again
+            }
+        }
+    }
+
+    fn after_head(&mut self, tok: &Tok<'_>) -> Flow {
+        match tok {
+            Tok::Comment(c) => {
+                self.insert_comment(c, None);
+                Done
+            }
+            Tok::Doctype(_) => Done,
+            Tok::Start(t) => match t.tag {
+                T::Html => self.in_body(tok),
+                T::Body => {
+                    self.insert_html(t);
+                    self.frameset_ok = false;
+                    self.mode = Mode::InBody;
+                    Done
+                }
+                T::Frameset => {
+                    self.insert_html(t);
+                    self.mode = Mode::InFrameset;
+                    Done
+                }
+                T::Base | T::Basefont | T::Bgsound | T::Link | T::Meta | T::Noframes | T::Script | T::Style | T::Template | T::Title => {
+                    let head = self.head.expect("head exists after head");
+                    self.open.push(head);
+                    let flow = self.in_head(tok);
+                    self.remove_open(head);
+                    flow
+                }
+                T::Head => Done,
+                _ => {
+                    self.anything_else(Mode::AfterHead);
+                    Again
+                }
+            },
+            Tok::End(T::Template, _) => self.in_head(tok),
+            Tok::End(t, _) if !matches!(t, T::Body | T::Html | T::Br) => Done,
+            _ => {
+                self.anything_else(Mode::AfterHead);
+                Again
+            }
+        }
+    }
+
+    fn in_body(&mut self, tok: &Tok<'_>) -> Flow {
+        match tok {
+            Tok::Comment(c) => {
+                self.insert_comment(c, None);
+                Done
+            }
+            Tok::Doctype(_) => Done,
+            Tok::Start(t) => self.body_start(t),
+            Tok::End(t, name) => self.body_end(*t, name),
+            Tok::Eof => {
+                if !self.template_modes.is_empty() {
+                    return self.in_template(tok);
+                }
+                Done
+            }
+        }
+    }
+
+    fn body_start(&mut self, t: &StartTag<'_>) -> Flow {
+        match t.tag {
+            T::Html => {
+                if !self.has_open(T::Template) {
+                    let html = self.open[0];
+                    self.add_missing_attrs(html, t);
+                }
+            }
+            T::Base | T::Basefont | T::Bgsound | T::Link | T::Meta | T::Noframes | T::Script | T::Style | T::Template | T::Title => {
+                return self.in_head(&Tok::Start(*t));
+            }
+            T::Body => {
+                if self.open.len() > 1 && self.is(self.open[1], T::Body) && !self.has_open(T::Template) {
+                    self.frameset_ok = false;
+                    let body = self.open[1];
+                    self.add_missing_attrs(body, t);
+                }
+            }
+            T::Frameset => {
+                if self.open.len() > 1 && self.is(self.open[1], T::Body) && self.frameset_ok {
+                    let body = self.open[1];
+                    self.detach(body);
+                    self.open.truncate(1);
+                    self.insert_html(t);
+                    self.mode = Mode::InFrameset;
+                }
+            }
+            T::Address | T::Article | T::Aside | T::Blockquote | T::Center | T::Details | T::Dialog | T::Dir | T::Div | T::Dl
+            | T::Fieldset | T::Figcaption | T::Figure | T::Footer | T::Header | T::Hgroup | T::Main | T::Menu | T::Nav | T::Ol
+            | T::P | T::Search | T::Section | T::Summary | T::Ul => {
+                self.close_p_in_button_scope();
+                self.insert_html(t);
+            }
+            T::H1 | T::H2 | T::H3 | T::H4 | T::H5 | T::H6 => {
+                self.close_p_in_button_scope();
+                if self.open.last().is_some_and(|&c| self.info[c].ns == Ns::Html && matches!(self.tag(c), T::H1 | T::H2 | T::H3 | T::H4 | T::H5 | T::H6)) {
+                    self.pop();
+                }
+                self.insert_html(t);
+            }
+            T::Pre | T::Listing => {
+                self.close_p_in_button_scope();
+                self.insert_html(t);
+                self.ignore_lf = true;
+                self.frameset_ok = false;
+            }
+            T::Form => {
+                let template = self.has_open(T::Template);
+                if self.form.is_none() || template {
+                    self.close_p_in_button_scope();
+                    let id = self.insert_html(t);
+                    if !template {
+                        self.form = Some(id);
+                    }
+                }
+            }
+            T::Li | T::Dd | T::Dt => {
+                self.frameset_ok = false;
+                let targets: &[T] = if t.tag == T::Li { &[T::Li] } else { &[T::Dd, T::Dt] };
+                for i in (0..self.open.len()).rev() {
+                    let node = self.open[i];
+                    if self.info[node].ns == Ns::Html && targets.contains(&self.tag(node)) {
+                        let nt = self.tag(node);
+                        self.generate_implied_end_tags(Some(nt));
+                        self.pop_until(nt);
+                        break;
+                    }
+                    if self.special(node) && !(self.info[node].ns == Ns::Html && matches!(self.tag(node), T::Address | T::Div | T::P)) {
+                        break;
+                    }
+                }
+                self.close_p_in_button_scope();
+                self.insert_html(t);
+            }
+            T::Plaintext => {
+                self.close_p_in_button_scope();
+                self.insert_html(t);
+                self.switch_to = Some(State::Plaintext);
+            }
+            T::Button => {
+                if self.in_scope(T::Button, Scope::Default) {
+                    self.generate_implied_end_tags(None);
+                    self.pop_until(T::Button);
+                }
+                self.reconstruct_formatting();
+                self.insert_html(t);
+                self.frameset_ok = false;
+            }
+            T::A => {
+                let mut existing = None;
+                for e in self.active.iter().rev() {
+                    match e {
+                        Formatting::Marker => break,
+                        Formatting::Element(n, src) if self.is(*src, T::A) => {
+                            existing = Some(*n);
+                            break;
+                        }
+                        _ => {}
+                    }
+                }
+                if let Some(a) = existing {
+                    if !self.adoption_agency(T::A, "a") {
+                        self.any_other_end(T::A, "a");
+                    }
+                    if let Some(i) = self.active_index(a) {
+                        self.active.remove(i);
+                    }
+                    self.remove_open(a);
+                }
+                self.reconstruct_formatting();
+                let id = self.insert_html(t);
+                self.push_formatting(id);
+            }
+            T::B | T::Big | T::Code | T::Em | T::Font | T::I | T::S | T::Small | T::Strike | T::Strong | T::Tt | T::U => {
+                self.reconstruct_formatting();
+                let id = self.insert_html(t);
+                self.push_formatting(id);
+            }
+            T::Nobr => {
+                self.reconstruct_formatting();
+                if self.in_scope(T::Nobr, Scope::Default) {
+                    if !self.adoption_agency(T::Nobr, "nobr") {
+                        self.any_other_end(T::Nobr, "nobr");
+                    }
+                    self.reconstruct_formatting();
+                }
+                let id = self.insert_html(t);
+                self.push_formatting(id);
+            }
+            T::Applet | T::Marquee | T::Object => {
+                self.reconstruct_formatting();
+                self.insert_html(t);
+                self.active.push(Formatting::Marker);
+                self.frameset_ok = false;
+            }
+            T::Table => {
+                if self.quirks != Quirks::Full {
+                    self.close_p_in_button_scope();
+                }
+                self.insert_html(t);
+                self.frameset_ok = false;
+                self.mode = Mode::InTable;
+            }
+            T::Area | T::Br | T::Embed | T::Img | T::Keygen | T::Wbr => {
+                self.reconstruct_formatting();
+                self.insert_html(t);
+                self.pop();
+                self.frameset_ok = false;
+            }
+            T::Input => {
+                let hidden = t.attr_is("type", "hidden");
+                self.reconstruct_formatting();
+                self.insert_html(t);
+                self.pop();
+                if !hidden {
+                    self.frameset_ok = false;
+                }
+            }
+            T::Param | T::Source | T::Track => {
+                self.insert_html(t);
+                self.pop();
+            }
+            T::Hr => {
+                self.close_p_in_button_scope();
+                self.insert_html(t);
+                self.pop();
+                self.frameset_ok = false;
+            }
+            T::Image => {
+                let mut img = *t;
+                img.tag = T::Img;
+                img.name = "img";
+                return self.body_start(&img);
+            }
+            T::Textarea => {
+                self.insert_html(t);
+                self.ignore_lf = true;
+                self.switch_to = Some(State::Rcdata);
+                self.original = self.mode;
+                self.frameset_ok = false;
+                self.mode = Mode::Text;
+            }
+            T::Xmp => {
+                self.close_p_in_button_scope();
+                self.reconstruct_formatting();
+                self.frameset_ok = false;
+                self.raw_text(t, State::Rawtext);
+            }
+            T::Iframe => {
+                self.frameset_ok = false;
+                self.raw_text(t, State::Rawtext);
+            }
+            T::Noembed => self.raw_text(t, State::Rawtext),
+            T::Noscript if self.scripting => self.raw_text(t, State::Rawtext),
+            T::Select => {
+                self.reconstruct_formatting();
+                self.insert_html(t);
+                self.frameset_ok = false;
+                self.mode = if matches!(self.mode, Mode::InTable | Mode::InCaption | Mode::InTableBody | Mode::InRow | Mode::InCell) {
+                    Mode::InSelectInTable
+                } else {
+                    Mode::InSelect
+                };
+            }
+            T::Optgroup | T::Option => {
+                if self.current_is(T::Option) {
+                    self.pop();
+                }
+                self.reconstruct_formatting();
+                self.insert_html(t);
+            }
+            T::Rb | T::Rtc => {
+                if self.in_scope(T::Ruby, Scope::Default) {
+                    self.generate_implied_end_tags(None);
+                }
+                self.insert_html(t);
+            }
+            T::Rp | T::Rt => {
+                if self.in_scope(T::Ruby, Scope::Default) {
+                    self.generate_implied_end_tags(Some(T::Rtc));
+                }
+                self.insert_html(t);
+            }
+            T::Math | T::Svg => {
+                self.reconstruct_formatting();
+                let ns = if t.tag == T::Math { Ns::MathMl } else { Ns::Svg };
+                self.insert_element(t, ns);
+                if t.self_closing {
+                    self.pop();
+                }
+            }
+            T::Caption | T::Col | T::Colgroup | T::Frame | T::Head | T::Tbody | T::Td | T::Tfoot | T::Th | T::Thead | T::Tr => {}
+            _ => {
+                self.reconstruct_formatting();
+                self.insert_html(t);
+            }
+        }
+        Done
+    }
+
+    fn body_end(&mut self, t: T, name: &str) -> Flow {
+        match t {
+            T::Template => return self.in_head(&Tok::End(t, name)),
+            T::Body => {
+                if self.in_scope(T::Body, Scope::Default) {
+                    self.mode = Mode::AfterBody;
+                }
+            }
+            T::Html => {
+                if self.in_scope(T::Body, Scope::Default) {
+                    self.mode = Mode::AfterBody;
+                    return Again;
+                }
+            }
+            T::Address | T::Article | T::Aside | T::Blockquote | T::Button | T::Center | T::Details | T::Dialog | T::Dir | T::Div
+            | T::Dl | T::Fieldset | T::Figcaption | T::Figure | T::Footer | T::Header | T::Hgroup | T::Listing | T::Main | T::Menu
+            | T::Nav | T::Ol | T::Pre | T::Search | T::Section | T::Summary | T::Ul => {
+                if self.in_scope(t, Scope::Default) {
+                    self.generate_implied_end_tags(None);
+                    self.pop_until(t);
+                }
+            }
+            T::Form => {
+                if !self.has_open(T::Template) {
+                    let node = self.form.take();
+                    if let Some(node) = node
+                        && self.in_scope_node(node)
+                    {
+                        self.generate_implied_end_tags(None);
+                        self.remove_open(node);
+                    }
+                } else if self.in_scope(T::Form, Scope::Default) {
+                    self.generate_implied_end_tags(None);
+                    self.pop_until(T::Form);
+                }
+            }
+            T::P => {
+                if !self.in_scope(T::P, Scope::Button) {
+                    self.insert_bare(T::P);
+                }
+                self.close_p();
+            }
+            T::Li => {
+                if self.in_scope(T::Li, Scope::ListItem) {
+                    self.generate_implied_end_tags(Some(T::Li));
+                    self.pop_until(T::Li);
+                }
+            }
+            T::Dd | T::Dt => {
+                if self.in_scope(t, Scope::Default) {
+                    self.generate_implied_end_tags(Some(t));
+                    self.pop_until(t);
+                }
+            }
+            T::H1 | T::H2 | T::H3 | T::H4 | T::H5 | T::H6 => {
+                const H: [T; 6] = [T::H1, T::H2, T::H3, T::H4, T::H5, T::H6];
+                if self.in_scope_any(&H, Scope::Default) {
+                    self.generate_implied_end_tags(None);
+                    self.pop_until_any(&H);
+                }
+            }
+            T::A | T::B | T::Big | T::Code | T::Em | T::Font | T::I | T::Nobr | T::S | T::Small | T::Strike | T::Strong | T::Tt | T::U => {
+                if !self.adoption_agency(t, name) {
+                    self.any_other_end(t, name);
+                }
+            }
+            T::Applet | T::Marquee | T::Object => {
+                if self.in_scope(t, Scope::Default) {
+                    self.generate_implied_end_tags(None);
+                    self.pop_until(t);
+                    self.clear_formatting_to_marker();
+                }
+            }
+            T::Br => {
+                self.body_start(&StartTag::bare(T::Br));
+            }
+            _ => self.any_other_end(t, name),
+        }
+        Done
+    }
+
+    fn any_other_end(&mut self, t: T, name: &str) {
+        for i in (0..self.open.len()).rev() {
+            let node = self.open[i];
+            if self.matches_end(node, t, name) {
+                // Unknown names are never among the implied end tags, so `None` is the same rule.
+                self.generate_implied_end_tags(Some(t).filter(|&t| t != T::Other));
+                self.pop_until_node(node);
+                return;
+            }
+            if self.special(node) {
+                return;
+            }
+        }
+    }
+
+    fn in_text(&mut self, tok: &Tok<'_>) -> Flow {
+        match tok {
+            Tok::Eof => {
+                self.pop();
+                self.mode = self.original;
+                Again
+            }
+            Tok::End(..) => {
+                self.pop();
+                self.mode = self.original;
+                Done
+            }
+            _ => Done,
+        }
+    }
+
+    fn in_table(&mut self, tok: &Tok<'_>) -> Flow {
+        match tok {
+            Tok::Comment(c) => {
+                self.insert_comment(c, None);
+                Done
+            }
+            Tok::Doctype(_) => Done,
+            Tok::Start(t) => match t.tag {
+                T::Caption => {
+                    self.clear_to_table_context(&[T::Table]);
+                    self.active.push(Formatting::Marker);
+                    self.insert_html(t);
+                    self.mode = Mode::InCaption;
+                    Done
+                }
+                T::Colgroup => {
+                    self.clear_to_table_context(&[T::Table]);
+                    self.insert_html(t);
+                    self.mode = Mode::InColumnGroup;
+                    Done
+                }
+                T::Col => {
+                    self.clear_to_table_context(&[T::Table]);
+                    self.insert_bare(T::Colgroup);
+                    self.mode = Mode::InColumnGroup;
+                    Again
+                }
+                T::Tbody | T::Tfoot | T::Thead => {
+                    self.clear_to_table_context(&[T::Table]);
+                    self.insert_html(t);
+                    self.mode = Mode::InTableBody;
+                    Done
+                }
+                T::Td | T::Th | T::Tr => {
+                    self.clear_to_table_context(&[T::Table]);
+                    self.insert_bare(T::Tbody);
+                    self.mode = Mode::InTableBody;
+                    Again
+                }
+                T::Table => {
+                    if !self.in_scope(T::Table, Scope::Table) {
+                        return Done;
+                    }
+                    self.pop_until(T::Table);
+                    self.reset_mode();
+                    Again
+                }
+                T::Style | T::Script | T::Template => self.in_head(tok),
+                T::Input if t.attr_is("type", "hidden") => {
+                    self.insert_html(t);
+                    self.pop();
+                    Done
+                }
+                T::Form => {
+                    if !self.has_open(T::Template) && self.form.is_none() {
+                        let id = self.insert_html(t);
+                        self.form = Some(id);
+                        self.pop();
+                    }
+                    Done
+                }
+                _ => self.table_anything_else(tok),
+            },
+            Tok::End(t, name) => match t {
+                T::Table => {
+                    if self.in_scope(T::Table, Scope::Table) {
+                        self.pop_until(T::Table);
+                        self.reset_mode();
+                    }
+                    Done
+                }
+                T::Body | T::Caption | T::Col | T::Colgroup | T::Html | T::Tbody | T::Td | T::Tfoot | T::Th | T::Thead | T::Tr => Done,
+                T::Template => self.in_head(tok),
+                _ => {
+                    let _ = name;
+                    self.table_anything_else(tok)
+                }
+            },
+            Tok::Eof => self.in_body(tok),
+        }
+    }
+
+    fn table_anything_else(&mut self, tok: &Tok<'_>) -> Flow {
+        self.foster = true;
+        let flow = self.in_body(tok);
+        self.foster = false;
+        flow
+    }
+
+    fn in_table_text(&mut self, _tok: &Tok<'_>) -> Flow {
+        let text = std::mem::take(&mut self.table_text);
+        if self.table_text_dirty {
+            self.foster = true;
+            self.body_text(&text);
+            self.foster = false;
+        } else {
+            self.insert_text(&text);
+        }
+        self.table_text = text;
+        self.table_text.clear();
+        self.table_text_dirty = false;
+        self.mode = self.original;
+        Again
+    }
+
+    fn in_caption(&mut self, tok: &Tok<'_>) -> Flow {
+        let close = |b: &mut Builder| -> bool {
+            if !b.in_scope(T::Caption, Scope::Table) {
+                return false;
+            }
+            b.generate_implied_end_tags(None);
+            b.pop_until(T::Caption);
+            b.clear_formatting_to_marker();
+            b.mode = Mode::InTable;
+            true
+        };
+        match tok {
+            Tok::End(T::Caption, _) => {
+                close(self);
+                Done
+            }
+            Tok::Start(t) if matches!(t.tag, T::Caption | T::Col | T::Colgroup | T::Tbody | T::Td | T::Tfoot | T::Th | T::Thead | T::Tr) => {
+                if close(self) { Again } else { Done }
+            }
+            Tok::End(T::Table, _) => {
+                if close(self) {
+                    Again
+                } else {
+                    Done
+                }
+            }
+            Tok::End(T::Body | T::Col | T::Colgroup | T::Html | T::Tbody | T::Td | T::Tfoot | T::Th | T::Thead | T::Tr, _) => Done,
+            _ => self.in_body(tok),
+        }
+    }
+
+    fn in_column_group(&mut self, tok: &Tok<'_>) -> Flow {
+        match tok {
+            Tok::Comment(c) => {
+                self.insert_comment(c, None);
+                Done
+            }
+            Tok::Doctype(_) => Done,
+            Tok::Start(t) if t.tag == T::Html => self.in_body(tok),
+            Tok::Start(t) if t.tag == T::Col => {
+                self.insert_html(t);
+                self.pop();
+                Done
+            }
+            Tok::End(T::Colgroup, _) => {
+                if self.current_is(T::Colgroup) {
+                    self.pop();
+                    self.mode = Mode::InTable;
+                }
+                Done
+            }
+            Tok::End(T::Col, _) => Done,
+            Tok::Start(t) if t.tag == T::Template => self.in_head(tok),
+            Tok::End(T::Template, _) => self.in_head(tok),
+            Tok::Eof => self.in_body(tok),
+            _ => {
+                if !self.current_is(T::Colgroup) {
+                    return Done;
+                }
+                self.pop();
+                self.mode = Mode::InTable;
+                Again
+            }
+        }
+    }
+
+    fn in_table_body(&mut self, tok: &Tok<'_>) -> Flow {
+        const SECTIONS: [T; 3] = [T::Tbody, T::Thead, T::Tfoot];
+        match tok {
+            Tok::Start(t) if t.tag == T::Tr => {
+                self.clear_to_table_context(&SECTIONS);
+                self.insert_html(t);
+                self.mode = Mode::InRow;
+                Done
+            }
+            Tok::Start(t) if matches!(t.tag, T::Th | T::Td) => {
+                self.clear_to_table_context(&SECTIONS);
+                self.insert_bare(T::Tr);
+                self.mode = Mode::InRow;
+                Again
+            }
+            Tok::End(t, _) if SECTIONS.contains(t) => {
+                if self.in_scope(*t, Scope::Table) {
+                    self.clear_to_table_context(&SECTIONS);
+                    self.pop();
+                    self.mode = Mode::InTable;
+                }
+                Done
+            }
+            Tok::Start(t) if matches!(t.tag, T::Caption | T::Col | T::Colgroup | T::Tbody | T::Tfoot | T::Thead) => self.table_body_leave(),
+            Tok::End(T::Table, _) => self.table_body_leave(),
+            Tok::End(T::Body | T::Caption | T::Col | T::Colgroup | T::Html | T::Td | T::Th | T::Tr, _) => Done,
+            _ => self.in_table(tok),
+        }
+    }
+
+    fn table_body_leave(&mut self) -> Flow {
+        if !self.in_scope_any(&[T::Tbody, T::Thead, T::Tfoot], Scope::Table) {
+            return Done;
+        }
+        self.clear_to_table_context(&[T::Tbody, T::Thead, T::Tfoot]);
+        self.pop();
+        self.mode = Mode::InTable;
+        Again
+    }
+
+    fn in_row(&mut self, tok: &Tok<'_>) -> Flow {
+        match tok {
+            Tok::Start(t) if matches!(t.tag, T::Th | T::Td) => {
+                self.clear_to_table_context(&[T::Tr]);
+                self.insert_html(t);
+                self.mode = Mode::InCell;
+                self.active.push(Formatting::Marker);
+                Done
+            }
+            Tok::End(T::Tr, _) => {
+                if self.in_scope(T::Tr, Scope::Table) {
+                    self.clear_to_table_context(&[T::Tr]);
+                    self.pop();
+                    self.mode = Mode::InTableBody;
+                }
+                Done
+            }
+            Tok::Start(t) if matches!(t.tag, T::Caption | T::Col | T::Colgroup | T::Tbody | T::Tfoot | T::Thead | T::Tr) => self.row_leave(),
+            Tok::End(T::Table, _) => self.row_leave(),
+            Tok::End(t, _) if matches!(t, T::Tbody | T::Tfoot | T::Thead) => {
+                if !self.in_scope(*t, Scope::Table) {
+                    return Done;
+                }
+                self.row_leave()
+            }
+            Tok::End(T::Body | T::Caption | T::Col | T::Colgroup | T::Html | T::Td | T::Th, _) => Done,
+            _ => self.in_table(tok),
+        }
+    }
+
+    fn row_leave(&mut self) -> Flow {
+        if !self.in_scope(T::Tr, Scope::Table) {
+            return Done;
+        }
+        self.clear_to_table_context(&[T::Tr]);
+        self.pop();
+        self.mode = Mode::InTableBody;
+        Again
+    }
+
+    fn close_cell(&mut self) {
+        self.generate_implied_end_tags(None);
+        self.pop_until_any(&[T::Td, T::Th]);
+        self.clear_formatting_to_marker();
+        self.mode = Mode::InRow;
+    }
+
+    fn in_cell(&mut self, tok: &Tok<'_>) -> Flow {
+        match tok {
+            Tok::End(t, _) if matches!(t, T::Td | T::Th) => {
+                if self.in_scope(*t, Scope::Table) {
+                    self.generate_implied_end_tags(None);
+                    self.pop_until(*t);
+                    self.clear_formatting_to_marker();
+                    self.mode = Mode::InRow;
+                }
+                Done
+            }
+            Tok::Start(t) if matches!(t.tag, T::Caption | T::Col | T::Colgroup | T::Tbody | T::Td | T::Tfoot | T::Th | T::Thead | T::Tr) => {
+                if !self.in_scope_any(&[T::Td, T::Th], Scope::Table) {
+                    return Done;
+                }
+                self.close_cell();
+                Again
+            }
+            Tok::End(T::Body | T::Caption | T::Col | T::Colgroup | T::Html, _) => Done,
+            Tok::End(t, _) if matches!(t, T::Table | T::Tbody | T::Tfoot | T::Thead | T::Tr) => {
+                if !self.in_scope(*t, Scope::Table) {
+                    return Done;
+                }
+                self.close_cell();
+                Again
+            }
+            _ => self.in_body(tok),
+        }
+    }
+
+    fn in_select(&mut self, tok: &Tok<'_>) -> Flow {
+        match tok {
+            Tok::Comment(c) => {
+                self.insert_comment(c, None);
+                Done
+            }
+            Tok::Doctype(_) => Done,
+            Tok::Start(t) => match t.tag {
+                T::Html => self.in_body(tok),
+                T::Option => {
+                    if self.current_is(T::Option) {
+                        self.pop();
+                    }
+                    self.insert_html(t);
+                    Done
+                }
+                T::Optgroup | T::Hr => {
+                    if self.current_is(T::Option) {
+                        self.pop();
+                    }
+                    if self.current_is(T::Optgroup) {
+                        self.pop();
+                    }
+                    self.insert_html(t);
+                    if t.tag == T::Hr {
+                        self.pop();
+                    }
+                    Done
+                }
+                T::Select => {
+                    if self.in_scope(T::Select, Scope::Select) {
+                        self.pop_until(T::Select);
+                        self.reset_mode();
+                    }
+                    Done
+                }
+                T::Input | T::Keygen | T::Textarea => {
+                    if !self.in_scope(T::Select, Scope::Select) {
+                        return Done;
+                    }
+                    self.pop_until(T::Select);
+                    self.reset_mode();
+                    Again
+                }
+                T::Script | T::Template => self.in_head(tok),
+                _ => Done,
+            },
+            Tok::End(t, _) => match t {
+                T::Optgroup => {
+                    let n = self.open.len();
+                    if self.current_is(T::Option) && n >= 2 && self.is(self.open[n - 2], T::Optgroup) {
+                        self.pop();
+                    }
+                    if self.current_is(T::Optgroup) {
+                        self.pop();
+                    }
+                    Done
+                }
+                T::Option => {
+                    if self.current_is(T::Option) {
+                        self.pop();
+                    }
+                    Done
+                }
+                T::Select => {
+                    if self.in_scope(T::Select, Scope::Select) {
+                        self.pop_until(T::Select);
+                        self.reset_mode();
+                    }
+                    Done
+                }
+                T::Template => self.in_head(tok),
+                _ => Done,
+            },
+            Tok::Eof => self.in_body(tok),
+        }
+    }
+
+    fn in_select_in_table(&mut self, tok: &Tok<'_>) -> Flow {
+        const TABLE: [T; 8] = [T::Caption, T::Table, T::Tbody, T::Tfoot, T::Thead, T::Tr, T::Td, T::Th];
+        match tok {
+            Tok::Start(t) if TABLE.contains(&t.tag) => {
+                self.pop_until(T::Select);
+                self.reset_mode();
+                Again
+            }
+            Tok::End(t, _) if TABLE.contains(t) => {
+                if !self.in_scope(*t, Scope::Table) {
+                    return Done;
+                }
+                self.pop_until(T::Select);
+                self.reset_mode();
+                Again
+            }
+            _ => self.in_select(tok),
+        }
+    }
+
+    fn in_template(&mut self, tok: &Tok<'_>) -> Flow {
+        match tok {
+            Tok::Comment(_) | Tok::Doctype(_) => self.in_body(tok),
+            Tok::Start(t) => {
+                let next = match t.tag {
+                    T::Base | T::Basefont | T::Bgsound | T::Link | T::Meta | T::Noframes | T::Script | T::Style | T::Template | T::Title => {
+                        return self.in_head(tok);
+                    }
+                    T::Caption | T::Colgroup | T::Tbody | T::Tfoot | T::Thead => Mode::InTable,
+                    T::Col => Mode::InColumnGroup,
+                    T::Tr => Mode::InTableBody,
+                    T::Td | T::Th => Mode::InRow,
+                    _ => Mode::InBody,
+                };
+                self.template_modes.pop();
+                self.template_modes.push(next);
+                self.mode = next;
+                Again
+            }
+            Tok::End(T::Template, _) => self.in_head(tok),
+            Tok::End(..) => Done,
+            Tok::Eof => {
+                if !self.has_open(T::Template) {
+                    return Done;
+                }
+                self.pop_until(T::Template);
+                self.clear_formatting_to_marker();
+                self.template_modes.pop();
+                self.reset_mode();
+                Again
+            }
+        }
+    }
+
+    fn after_body(&mut self, tok: &Tok<'_>) -> Flow {
+        match tok {
+            Tok::Comment(c) => {
+                let html = self.open[0];
+                self.insert_comment(c, Some((html, None)));
+                Done
+            }
+            Tok::Doctype(_) => Done,
+            Tok::Start(t) if t.tag == T::Html => self.in_body(tok),
+            Tok::End(T::Html, _) => {
+                self.mode = Mode::AfterAfterBody;
+                Done
+            }
+            Tok::Eof => Done,
+            _ => {
+                self.mode = Mode::InBody;
+                Again
+            }
+        }
+    }
+
+    fn in_frameset(&mut self, tok: &Tok<'_>) -> Flow {
+        match tok {
+            Tok::Comment(c) => {
+                self.insert_comment(c, None);
+                Done
+            }
+            Tok::Doctype(_) => Done,
+            Tok::Start(t) => match t.tag {
+                T::Html => self.in_body(tok),
+                T::Frameset => {
+                    self.insert_html(t);
+                    Done
+                }
+                T::Frame => {
+                    self.insert_html(t);
+                    self.pop();
+                    Done
+                }
+                T::Noframes => self.in_head(tok),
+                _ => Done,
+            },
+            Tok::End(T::Frameset, _) => {
+                if !self.current_is(T::Html) {
+                    self.pop();
+                    if !self.current_is(T::Frameset) {
+                        self.mode = Mode::AfterFrameset;
+                    }
+                }
+                Done
+            }
+            _ => Done,
+        }
+    }
+
+    fn after_frameset(&mut self, tok: &Tok<'_>) -> Flow {
+        match tok {
+            Tok::Comment(c) => {
+                self.insert_comment(c, None);
+                Done
+            }
+            Tok::Start(t) if t.tag == T::Html => self.in_body(tok),
+            Tok::End(T::Html, _) => {
+                self.mode = Mode::AfterAfterFrameset;
+                Done
+            }
+            Tok::Start(t) if t.tag == T::Noframes => self.in_head(tok),
+            _ => Done,
+        }
+    }
+
+    fn after_after_body(&mut self, tok: &Tok<'_>) -> Flow {
+        match tok {
+            Tok::Comment(c) => {
+                self.insert_comment(c, Some((DOCUMENT, None)));
+                Done
+            }
+            Tok::Doctype(_) => self.in_body(tok),
+            Tok::Start(t) if t.tag == T::Html => self.in_body(tok),
+            Tok::Eof => Done,
+            _ => {
+                self.mode = Mode::InBody;
+                Again
+            }
+        }
+    }
+
+    fn after_after_frameset(&mut self, tok: &Tok<'_>) -> Flow {
+        match tok {
+            Tok::Comment(c) => {
+                self.insert_comment(c, Some((DOCUMENT, None)));
+                Done
+            }
+            Tok::Doctype(_) => self.in_body(tok),
+            Tok::Start(t) if t.tag == T::Html => self.in_body(tok),
+            Tok::Start(t) if t.tag == T::Noframes => self.in_head(tok),
+            _ => Done,
+        }
+    }
+
+    // ----- foreign content ------------------------------------------------------------------
+
+    fn foreign(&mut self, tok: &Tok<'_>) -> Flow {
+        match tok {
+            Tok::Comment(c) => {
+                self.insert_comment(c, None);
+                Done
+            }
+            Tok::Doctype(_) => Done,
+            Tok::Start(t) => {
+                let breakout = matches!(
+                    t.tag,
+                    T::B | T::Big | T::Blockquote | T::Body | T::Br | T::Center | T::Code | T::Dd | T::Div | T::Dl | T::Dt | T::Em
+                        | T::Embed | T::H1 | T::H2 | T::H3 | T::H4 | T::H5 | T::H6 | T::Head | T::Hr | T::I | T::Img | T::Li
+                        | T::Listing | T::Menu | T::Meta | T::Nobr | T::Ol | T::P | T::Pre | T::Ruby | T::S | T::Small | T::Span
+                        | T::Strong | T::Strike | T::Sub | T::Sup | T::Table | T::Tt | T::U | T::Ul | T::Var
+                ) || (t.tag == T::Font && ["color", "face", "size"].iter().any(|a| t.has_attr(a)));
+                if breakout {
+                    self.pop_to_html_content();
+                    return self.step(self.mode, tok);
+                }
+                let ns = self.info[self.current()].ns;
+                self.insert_element(t, ns);
+                if t.self_closing {
+                    self.pop();
+                }
+                Done
+            }
+            Tok::End(t, name) => {
+                if matches!(t, T::Br | T::P) {
+                    self.pop_to_html_content();
+                    return self.step(self.mode, tok);
+                }
+                let cur = self.current();
+                if *t == T::Script && self.info[cur].ns == Ns::Svg && self.tag(cur) == T::Script {
+                    self.pop();
+                    return Done;
+                }
+                let mut i = self.open.len() - 1;
+                loop {
+                    let node = self.open[i];
+                    if i == 0 {
+                        return Done;
+                    }
+                    if self.local(node).eq_ignore_ascii_case(name) {
+                        self.open.truncate(i);
+                        return Done;
+                    }
+                    i -= 1;
+                    if self.info[self.open[i]].ns == Ns::Html {
+                        return self.step(self.mode, tok);
+                    }
+                }
+            }
+            Tok::Eof => self.step(self.mode, tok),
+        }
+    }
+
+    fn pop_to_html_content(&mut self) {
+        while let Some(&c) = self.open.last() {
+            if self.info[c].ns == Ns::Html || self.mathml_text_ip(c) || self.html_ip(c) {
+                break;
+            }
+            self.open.pop();
+        }
+    }
+}
+
+fn svg_attribute(name: &str) -> Option<&'static str> {
+    Some(match name {
+        "attributename" => "attributeName",
+        "attributetype" => "attributeType",
+        "basefrequency" => "baseFrequency",
+        "baseprofile" => "baseProfile",
+        "calcmode" => "calcMode",
+        "clippathunits" => "clipPathUnits",
+        "diffuseconstant" => "diffuseConstant",
+        "edgemode" => "edgeMode",
+        "filterunits" => "filterUnits",
+        "glyphref" => "glyphRef",
+        "gradienttransform" => "gradientTransform",
+        "gradientunits" => "gradientUnits",
+        "kernelmatrix" => "kernelMatrix",
+        "kernelunitlength" => "kernelUnitLength",
+        "keypoints" => "keyPoints",
+        "keysplines" => "keySplines",
+        "keytimes" => "keyTimes",
+        "lengthadjust" => "lengthAdjust",
+        "limitingconeangle" => "limitingConeAngle",
+        "markerheight" => "markerHeight",
+        "markerunits" => "markerUnits",
+        "markerwidth" => "markerWidth",
+        "maskcontentunits" => "maskContentUnits",
+        "maskunits" => "maskUnits",
+        "numoctaves" => "numOctaves",
+        "pathlength" => "pathLength",
+        "patterncontentunits" => "patternContentUnits",
+        "patterntransform" => "patternTransform",
+        "patternunits" => "patternUnits",
+        "pointsatx" => "pointsAtX",
+        "pointsaty" => "pointsAtY",
+        "pointsatz" => "pointsAtZ",
+        "preservealpha" => "preserveAlpha",
+        "preserveaspectratio" => "preserveAspectRatio",
+        "primitiveunits" => "primitiveUnits",
+        "refx" => "refX",
+        "refy" => "refY",
+        "repeatcount" => "repeatCount",
+        "repeatdur" => "repeatDur",
+        "requiredextensions" => "requiredExtensions",
+        "requiredfeatures" => "requiredFeatures",
+        "specularconstant" => "specularConstant",
+        "specularexponent" => "specularExponent",
+        "spreadmethod" => "spreadMethod",
+        "startoffset" => "startOffset",
+        "stddeviation" => "stdDeviation",
+        "stitchtiles" => "stitchTiles",
+        "surfacescale" => "surfaceScale",
+        "systemlanguage" => "systemLanguage",
+        "tablevalues" => "tableValues",
+        "targetx" => "targetX",
+        "targety" => "targetY",
+        "textlength" => "textLength",
+        "viewbox" => "viewBox",
+        "viewtarget" => "viewTarget",
+        "xchannelselector" => "xChannelSelector",
+        "ychannelselector" => "yChannelSelector",
+        "zoomandpan" => "zoomAndPan",
+        _ => return None,
+    })
+}
+
+/// The document's mode from its DOCTYPE ("13.2.6.4.1 The initial insertion mode").
+fn quirks_of(d: &Doctype) -> Quirks {
+    const QUIRKY_PREFIXES: [&str; 55] = [
+        "+//silmaril//dtd html pro v0r11 19970101//",
+        "-//as//dtd html 3.0 aswedit + extensions//",
+        "-//advasoft ltd//dtd html 3.0 aswedit + extensions//",
+        "-//ietf//dtd html 2.0 level 1//",
+        "-//ietf//dtd html 2.0 level 2//",
+        "-//ietf//dtd html 2.0 strict level 1//",
+        "-//ietf//dtd html 2.0 strict level 2//",
+        "-//ietf//dtd html 2.0 strict//",
+        "-//ietf//dtd html 2.0//",
+        "-//ietf//dtd html 2.1e//",
+        "-//ietf//dtd html 3.0//",
+        "-//ietf//dtd html 3.2 final//",
+        "-//ietf//dtd html 3.2//",
+        "-//ietf//dtd html 3//",
+        "-//ietf//dtd html level 0//",
+        "-//ietf//dtd html level 1//",
+        "-//ietf//dtd html level 2//",
+        "-//ietf//dtd html level 3//",
+        "-//ietf//dtd html strict level 0//",
+        "-//ietf//dtd html strict level 1//",
+        "-//ietf//dtd html strict level 2//",
+        "-//ietf//dtd html strict level 3//",
+        "-//ietf//dtd html strict//",
+        "-//ietf//dtd html//",
+        "-//metrius//dtd metrius presentational//",
+        "-//microsoft//dtd internet explorer 2.0 html strict//",
+        "-//microsoft//dtd internet explorer 2.0 html//",
+        "-//microsoft//dtd internet explorer 2.0 tables//",
+        "-//microsoft//dtd internet explorer 3.0 html strict//",
+        "-//microsoft//dtd internet explorer 3.0 html//",
+        "-//microsoft//dtd internet explorer 3.0 tables//",
+        "-//netscape comm. corp.//dtd html//",
+        "-//netscape comm. corp.//dtd strict html//",
+        "-//o'reilly and associates//dtd html 2.0//",
+        "-//o'reilly and associates//dtd html extended 1.0//",
+        "-//o'reilly and associates//dtd html extended relaxed 1.0//",
+        "-//sq//dtd html 2.0 hotmetal + extensions//",
+        "-//softquad software//dtd hotmetal pro 6.0::19990601::extensions to html 4.0//",
+        "-//softquad//dtd hotmetal pro 4.0::19971010::extensions to html 4.0//",
+        "-//spyglass//dtd html 2.0 extended//",
+        "-//sun microsystems corp.//dtd hotjava html//",
+        "-//sun microsystems corp.//dtd hotjava strict html//",
+        "-//w3c//dtd html 3 1995-03-24//",
+        "-//w3c//dtd html 3.2 draft//",
+        "-//w3c//dtd html 3.2 final//",
+        "-//w3c//dtd html 3.2//",
+        "-//w3c//dtd html 3.2s draft//",
+        "-//w3c//dtd html 4.0 frameset//",
+        "-//w3c//dtd html 4.0 transitional//",
+        "-//w3c//dtd html experimental 19960712//",
+        "-//w3c//dtd html experimental 970421//",
+        "-//w3c//dtd w3 html//",
+        "-//w3o//dtd w3 html 3.0//",
+        "-//webtechs//dtd mozilla html 2.0//",
+        "-//webtechs//dtd mozilla html//",
+    ];
+    if d.force_quirks || d.name.as_deref() != Some("html") {
+        return Quirks::Full;
+    }
+    let public = d.public_id.as_deref().map(str::to_ascii_lowercase);
+    let system = d.system_id.as_deref().map(str::to_ascii_lowercase);
+    let p = public.as_deref().unwrap_or("");
+    let starts = |prefix: &str| public.is_some() && p.starts_with(prefix);
+    if public.is_some() && (p == "-//w3o//dtd w3 html strict 3.0//en//" || p == "-/w3c/dtd html 4.0 transitional/en" || p == "html") {
+        return Quirks::Full;
+    }
+    if system.as_deref() == Some("http://www.ibm.com/data/dtd/v11/ibmxhtml1-transitional.dtd") {
+        return Quirks::Full;
+    }
+    if QUIRKY_PREFIXES.iter().any(|q| starts(q)) {
+        return Quirks::Full;
+    }
+    let html401 = starts("-//w3c//dtd html 4.01 frameset//") || starts("-//w3c//dtd html 4.01 transitional//");
+    if system.is_none() && html401 {
+        return Quirks::Full;
+    }
+    if starts("-//w3c//dtd xhtml 1.0 frameset//") || starts("-//w3c//dtd xhtml 1.0 transitional//") || (system.is_some() && html401) {
+        return Quirks::Limited;
+    }
+    Quirks::No
+}
+
+impl Sink for Builder {
+    fn start_tag(&mut self, tag: &mut Tag) -> Option<State> {
+        let tag: &Tag = tag;
+        let t = StartTag { tag: T::of(&tag.name), name: &tag.name, token: Some(tag), self_closing: tag.self_closing };
+        self.switch_to = None;
+        self.dispatch(Tok::Start(t));
+        self.switch_to.take()
+    }
+
+    fn end_tag(&mut self, tag: &mut Tag) {
+        let t = T::of(&tag.name);
+        self.dispatch(Tok::End(t, &tag.name));
+    }
+
+    fn text(&mut self, text: &str) {
+        self.dispatch_text(text);
+    }
+
+    fn comment(&mut self, text: &str) {
+        self.dispatch(Tok::Comment(text));
+    }
+
+    fn doctype(&mut self, doctype: Doctype) {
+        self.dispatch(Tok::Doctype(&doctype));
+    }
+
+    fn eof(&mut self) {
+        self.dispatch(Tok::Eof);
+        self.open.clear();
+    }
+
+    fn cdata_allowed(&self) -> bool {
+        self.open.last().is_some_and(|&c| self.info[c].ns != Ns::Html)
+    }
+}

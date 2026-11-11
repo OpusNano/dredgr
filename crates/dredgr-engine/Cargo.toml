@@ -8,6 +8,8 @@ publish.workspace = true
 
 [dependencies]
 fancy-regex = "0.20.1"
-html5ever = "0.40"
 unicode-normalization = "0.1.26"
 yaml-rust2 = { version = "0.13", default-features = false }
+
+[dev-dependencies]
+serde_json = { workspace = true }

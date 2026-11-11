@@ -903,7 +903,12 @@ impl<'a> SearchRun<'a> {
         // replacement characters, as .NET's UTF-8 decoder does by default.
         let text: Cow<'_, str> = match path.response {
             ResponseKind::Json => Cow::Borrowed(std::str::from_utf8(body).map_err(|e| SearchError::Response(format!("not UTF-8: {e}")))?),
-            _ => String::from_utf8_lossy(body),
+            // `from_utf8` first: it validates much faster than the lossy decoder's chunk walk,
+            // which is only needed for pages that are not valid UTF-8.
+            _ => match std::str::from_utf8(body) {
+                Ok(t) => Cow::Borrowed(t),
+                Err(_) => String::from_utf8_lossy(body),
+            },
         };
         if let Some(message) = path.no_results_message.as_deref()
             && ((message.is_empty() && text.trim().is_empty()) || (!message.is_empty() && text.contains(message)))
@@ -1267,12 +1272,20 @@ impl<'a> SearchRun<'a> {
     /// `.../api/probe/details.php?id=1`).
     fn release(&self, result: &[(String, Option<String>)], categories: &[String], descs: &[String], date_header: Option<String>, page_url: &str) -> Result<Release, String> {
         // A field that is present: its value, possibly empty. A null value (an optional field that
-        // found nothing) counts as absent.
-        let present = |name: &str| -> Option<&str> { result.iter().rev().find(|(n, _)| n == name).and_then(|(_, v)| v.as_deref()).map(str::trim) };
-        let get = |name: &str| present(name).filter(|v| !v.is_empty());
+        // found nothing) counts as absent. The last field of a name wins. One pass files every
+        // field under its release field, instead of a scan of all fields per lookup.
+        let mut slots: [Option<Option<&str>>; RELEASE_FIELDS] = [None; RELEASE_FIELDS];
+        for (n, v) in result {
+            if let Some(k) = release_slot(n) {
+                slots[k] = Some(v.as_deref());
+            }
+        }
+        // `release_slot` of a literal name is folded at compile time.
+        let present = |name: &'static str| -> Option<&str> { slots[release_slot(name).expect("a release field")].flatten().map(str::trim) };
+        let get = |name: &'static str| present(name).filter(|v| !v.is_empty());
         // Links pass through .NET `Uri` as in requests (observed: a download link holding
         // `Full 1 é` came out as `Full%201%20%C3%A9`). **Probe**: magnet links are kept as written.
-        let url = |name: &str| get(name).map(|v| uri_normalize(&release::resolve_url(page_url, v)));
+        let url = |name: &'static str| get(name).map(|v| uri_normalize(&release::resolve_url(page_url, v)));
         let title = get("title").ok_or("no title")?.to_string();
         let mut r = Release { title, ..Release::default() };
         r.download = url("download");
@@ -1344,6 +1357,50 @@ impl<'a> SearchRun<'a> {
     }
 }
 
+/// The field names [`SearchRun::release`] reads, as slots of a row's lookup table.
+const RELEASE_FIELDS: usize = 35;
+
+fn release_slot(name: &str) -> Option<usize> {
+    Some(match name {
+        "title" => 0,
+        "download" => 1,
+        "magnet" => 2,
+        "infohash" => 3,
+        "details" => 4,
+        "comments" => 5,
+        "size" => 6,
+        "files" => 7,
+        "grabs" => 8,
+        "seeders" => 9,
+        "leechers" => 10,
+        "date" => 11,
+        "downloadvolumefactor" => 12,
+        "uploadvolumefactor" => 13,
+        "minimumratio" => 14,
+        "minimumseedtime" => 15,
+        "imdbid" => 16,
+        "imdb" => 17,
+        "tmdbid" => 18,
+        "tvdbid" => 19,
+        "rageid" => 20,
+        "tvmazeid" => 21,
+        "traktid" => 22,
+        "doubanid" => 23,
+        "poster" => 24,
+        "description" => 25,
+        "genre" => 26,
+        "year" => 27,
+        "author" => 28,
+        "booktitle" => 29,
+        "publisher" => 30,
+        "album" => 31,
+        "artist" => 32,
+        "label" => 33,
+        "track" => 34,
+        _ => return None,
+    })
+}
+
 /// One row being read: a JSON node, or an element of the page's HTML document (which fields may
 /// change: `remove`).
 enum RowSrc<'r, 'd> {
@@ -1377,7 +1434,7 @@ fn merge_rows(doc: &mut Document, rows: &[NodeId], after: usize) -> Result<Vec<N
     for group in rows.chunks(after + 1) {
         let head = group[0];
         for &next in &group[1..] {
-            let kids = doc.node(next).children.clone();
+            let kids: Vec<NodeId> = doc.children(next).collect();
             for k in kids {
                 doc.append_child(head, k);
             }
@@ -1406,7 +1463,7 @@ fn header_elements(doc: &Document, rows: &[NodeId], sel: &css::Selector) -> Vec<
 }
 
 fn is_ancestor(doc: &Document, a: NodeId, mut b: NodeId) -> bool {
-    while let Some(p) = doc.node(b).parent {
+    while let Some(p) = doc.parent(b) {
         if p == a {
             return true;
         }
