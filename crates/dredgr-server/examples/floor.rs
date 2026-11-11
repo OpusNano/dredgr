@@ -253,18 +253,14 @@ fn main() {
             let mut body = String::new();
             // As `api::handle` builds them.
             let mut sealer = key.sealer();
-            let mut link = |r: &dredgr_engine::release::Release| match r.download.as_deref().or(r.magnet.as_deref()) {
-                Some(l) => {
-                    let base = "http://127.0.0.1:9696/1/download";
-                    let mut s = String::with_capacity(base.len() + l.len() * 2 + r.title.len() + 64);
-                    s.push_str(base);
+            let mut link = |r: &dredgr_engine::release::Release, s: &mut String| {
+                if let Some(l) = r.download.as_deref().or(r.magnet.as_deref()) {
+                    s.push_str("http://127.0.0.1:9696/1/download");
                     s.push_str("?link=");
-                    sealer.seal_into(1, l, &mut s);
+                    sealer.seal_into(1, l, s);
                     s.push_str("&file=");
-                    dredgr_engine::filter::push_url_encoded(&r.title, &mut s);
-                    s
+                    dredgr_engine::filter::push_url_encoded(&r.title, s);
                 }
-                None => String::new(),
             };
             torznab::write_feed(&mut body, &indexer, releases, &mut link, &zone);
             body
@@ -275,9 +271,11 @@ fn main() {
         // that stage for about five seconds instead of timing everything.
         if let Ok(stage) = std::env::var("FLOOR_PROFILE") {
             let kind = if html { "html" } else { "json" };
+            // `FLOOR_SECONDS`: how long to sample (default 5; longer gives finer self times).
+            let seconds: f64 = std::env::var("FLOOR_SECONDS").ok().and_then(|s| s.parse().ok()).unwrap_or(5.0);
             let run_for = |f: &mut dyn FnMut()| {
                 let t = Instant::now();
-                while t.elapsed().as_secs_f64() < 5.0 {
+                while t.elapsed().as_secs_f64() < seconds {
                     f();
                 }
             };
@@ -405,6 +403,22 @@ fn main() {
             });
         }
         measure("search", iters, || drop(black_box(search())));
+        // The same with the caches emptied first (8 MB written before every run, not timed), as
+        // a server meets a page after other searches ran on its core.
+        if std::env::var_os("FLOOR_COLD").is_some() {
+            let mut junk = vec![0u8; 8 << 20];
+            let mut samples: Vec<f64> = (0..iters / 4)
+                .map(|i| {
+                    junk.iter_mut().step_by(64).for_each(|b| *b = b.wrapping_add(i as u8));
+                    black_box(&junk);
+                    let t = Instant::now();
+                    drop(black_box(search()));
+                    t.elapsed().as_secs_f64() * 1e6
+                })
+                .collect();
+            samples.sort_by(f64::total_cmp);
+            println!("search, caches emptied   p50 {:>9.1} us", samples[samples.len() / 2]);
+        }
         measure("feed", iters, || drop(black_box(feed(black_box(&releases)))));
         measure("seal 100 links", iters, || {
             let mut sealer = key.sealer();

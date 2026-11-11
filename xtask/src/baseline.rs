@@ -479,6 +479,9 @@ fn fan_out(ctx: &mut Ctx, run: &mut Run, id: &str, label: &str, indexers: Vec<In
     // One client thread per indexer for all bursts: spawning 50 threads per burst cost the bench
     // CPU on the cores the system under test uses (session 11).
     let fleet = Fleet::new(indexers.len());
+    // The system's CPU split into user and kernel time (session 12): the kernel's share is the
+    // sockets, which no engine work changes.
+    let (mut sut_user, mut sut_sys) = (0u64, 0u64);
     for _ in 0..bursts {
         for ix in &indexers {
             ctx.wait_turn(ix);
@@ -487,6 +490,7 @@ fn fan_out(ctx: &mut Ctx, run: &mut Run, id: &str, label: &str, indexers: Vec<In
         let tokens: Vec<String> = indexers.iter().map(|_| ctx.token("d")).collect();
         let pids = [ctx.sut.proc.pid(), rig::mock_pid(), std::process::id()];
         let cpu_before = pids.map(rig::cpu_ms);
+        let sut_before = rig::cpu_split_ms(pids[0]);
         let started = Instant::now();
         // Healthy indexers get the apps' own 100 s timeout, so a slow answer is measured, not lost.
         let jobs: Vec<(String, u64)> = indexers
@@ -499,6 +503,9 @@ fn fan_out(ctx: &mut Ctx, run: &mut Run, id: &str, label: &str, indexers: Vec<In
         for (c, (pid, before)) in cpu.iter_mut().zip(pids.iter().zip(cpu_before)) {
             *c += rig::cpu_ms(*pid) - before;
         }
+        let sut_after = rig::cpu_split_ms(pids[0]);
+        sut_user += sut_after.0 - sut_before.0;
+        sut_sys += sut_after.1 - sut_before.1;
         let wall_healthy = replies.iter().zip(&hung).filter(|(_, h)| !**h).filter_map(|(r, _)| r.as_ref().ok()).map(|r| r.done_us).max().unwrap_or(0);
         let first_sent = replies.iter().filter_map(|r| r.as_ref().ok()).map(|r| r.sent_us).min().unwrap_or(0);
         let _ = started;
@@ -544,8 +551,16 @@ fn fan_out(ctx: &mut Ctx, run: &mut Run, id: &str, label: &str, indexers: Vec<In
             "hung_indexers": hung.iter().filter(|h| **h).count(),
             "hung_outcomes": hung_outcomes,
             "healthy_failures": healthy_failures,
-            "cpu_ms_per_burst": {"system": per_burst(cpu[0]), "mock": per_burst(cpu[1]), "client": per_burst(cpu[2])},
+            "cpu_ms_per_burst": {"system": per_burst(cpu[0]), "system_user": per_burst(sut_user), "system_kernel": per_burst(sut_sys), "mock": per_burst(cpu[1]), "client": per_burst(cpu[2])},
     });
+    // What the searches' own stages add up to per burst, next to the process's CPU: the rest is
+    // the server around them (sockets, runtime, HTTP) and waiting is not in it.
+    let stage_sum = |name: &str| -> f64 {
+        healthy.iter().filter_map(|(t, _)| t.as_deref().map(server_timing)).map(|m| m.get(name).copied().unwrap_or(0.0)).sum::<f64>() / bursts as f64
+    };
+    if healthy.iter().all(|(t, _)| t.is_some()) && !healthy.is_empty() {
+        extra["stage_ms_per_burst"] = json!({"engine": (stage_sum("engine") * 10.0).round() / 10.0, "feed": (stage_sum("feed") * 10.0).round() / 10.0});
+    }
     let (timings, splits): (Vec<Option<&str>>, Vec<Split>) = healthy.iter().map(|(t, s)| (t.as_deref(), *s)).unzip();
     stage_times(&mut extra, &timings, &splits, true);
     run.dist("D", id, label, "ms", &overheads, extra);

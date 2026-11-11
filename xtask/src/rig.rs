@@ -238,12 +238,18 @@ pub fn memory_kb(pid: u32) -> (u64, u64) {
 
 /// Cumulative CPU time (user + system) of a process in milliseconds.
 pub fn cpu_ms(pid: u32) -> u64 {
+    let (user, sys) = cpu_split_ms(pid);
+    user + sys
+}
+
+/// Cumulative user and system (kernel) CPU time of a process in milliseconds.
+pub fn cpu_split_ms(pid: u32) -> (u64, u64) {
     let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).unwrap_or_default();
     // Fields after the parenthesised command name; utime and stime are the 12th and 13th of those.
     let after = stat.rsplit_once(')').map(|(_, r)| r).unwrap_or("");
     let f: Vec<&str> = after.split_whitespace().collect();
-    let ticks = f.get(11).and_then(|v| v.parse::<u64>().ok()).unwrap_or(0) + f.get(12).and_then(|v| v.parse::<u64>().ok()).unwrap_or(0);
-    ticks * 10 // USER_HZ is 100 on Linux
+    let ticks = |i: usize| f.get(i).and_then(|v| v.parse::<u64>().ok()).unwrap_or(0);
+    (ticks(11) * 10, ticks(12) * 10) // USER_HZ is 100 on Linux
 }
 
 /// CPU time of the whole machine and of the rig's own processes, to tell how much of a

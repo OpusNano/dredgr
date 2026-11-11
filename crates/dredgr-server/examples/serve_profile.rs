@@ -116,8 +116,20 @@ fn main() {
     let dir = std::env::temp_dir().join(format!("dredgr-serve-profile-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("temp dir");
 
+    // `SERVE_BURST=n`: n client threads search n indexers at once, as the bench's D rows do
+    // (sites answer after 200 ms), instead of one search after another. Kind `mix` alternates
+    // HTML and JSON indexers.
+    let burst: usize = std::env::var("SERVE_BURST").ok().and_then(|v| v.parse().ok()).unwrap_or(0);
+    let kind_of = |i: usize| -> &str {
+        match kind.as_str() {
+            "mix" => if i.is_multiple_of(2) { "html" } else { "json" },
+            k => k,
+        }
+    };
+    let latency = if burst > 0 { 200 } else { 0 };
     // The mock, with one site per indexer.
-    let sites: serde_json::Map<String, serde_json::Value> = (0..SITES).map(|i| (format!("{kind}{i}"), serde_json::json!({"kind": kind, "total": 100}))).collect();
+    let sites: serde_json::Map<String, serde_json::Value> =
+        (0..SITES).map(|i| (format!("{}{i}", kind_of(i)), serde_json::json!({"kind": kind_of(i), "total": 100, "latency_ms": latency}))).collect();
     let sites_file = dir.join("sites.json");
     std::fs::write(&sites_file, serde_json::Value::Object(sites).to_string()).expect("sites file");
     let mock_bin = root.join("target/prof/release/dredgr-mock");
@@ -135,9 +147,9 @@ fn main() {
             let id = i as u32 + 1;
             let cfg = IndexerConfig {
                 id,
-                name: format!("{kind}{i}"),
-                definition: root.join(format!("rig/defs/dredgrbench{kind}.yml")),
-                base_url: format!("http://127.0.3.{}:{MOCK_PORT}/site/{kind}{i}/", i + 1),
+                name: format!("{}{i}", kind_of(i)),
+                definition: root.join(format!("rig/defs/dredgrbench{}.yml", kind_of(i))),
+                base_url: format!("http://127.0.3.{}:{MOCK_PORT}/site/{}{i}/", i + 1, kind_of(i)),
                 settings: Vec::new(),
                 request_timeout_s: None,
             };
@@ -186,7 +198,59 @@ fn main() {
     let mut n = 0usize;
     let t = Instant::now();
     let allocs_before = ALLOCS.load(std::sync::atomic::Ordering::Relaxed);
-    if std::env::var("SERVE_SITES").is_ok() {
+    let faults_before = minor_faults();
+    if let Some(groups) = SITES.checked_div(burst) {
+        // One client thread and connection per indexer slot; each round, every thread searches
+        // its indexer of the current group at once. Groups take turns, so an indexer is asked
+        // at most every 2.1 s.
+        let barrier = Arc::new(std::sync::Barrier::new(burst + 1));
+        let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let round = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let threads: Vec<_> = (0..burst)
+            .map(|k| {
+                let (barrier, stop, round) = (Arc::clone(&barrier), Arc::clone(&stop), Arc::clone(&round));
+                std::thread::spawn(move || {
+                    let mut conn = std::net::TcpStream::connect(("127.0.0.1", PORT)).expect("connect");
+                    conn.set_nodelay(true).expect("nodelay");
+                    loop {
+                        barrier.wait();
+                        if stop.load(std::sync::atomic::Ordering::Relaxed) {
+                            return;
+                        }
+                        let r = round.load(std::sync::atomic::Ordering::Relaxed);
+                        let id = (r % groups) * burst + k + 1;
+                        let req = format!("GET /{id}/api?t=search&q=b{r}x{k}&apikey={KEY} HTTP/1.1\r\nHost: 127.0.0.1:{PORT}\r\n\r\n");
+                        conn.write_all(req.as_bytes()).expect("write");
+                        read_response(&mut conn);
+                        barrier.wait();
+                    }
+                })
+            })
+            .collect();
+        let mut rounds = 0;
+        let mut walls = Vec::new();
+        sampler::profile(&format!("server, {kind} bursts of {burst}"), || {
+            while t.elapsed().as_secs() < secs {
+                round.store(rounds, std::sync::atomic::Ordering::Relaxed);
+                let w = Instant::now();
+                barrier.wait();
+                barrier.wait();
+                walls.push(w.elapsed().as_secs_f64() * 1000.0);
+                rounds += 1;
+                n += burst;
+                if rounds % groups == 0 {
+                    std::thread::sleep(Duration::from_millis(2100));
+                }
+            }
+        });
+        stop.store(true, std::sync::atomic::Ordering::Relaxed);
+        barrier.wait();
+        for th in threads {
+            let _ = th.join();
+        }
+        walls.sort_by(f64::total_cmp);
+        eprintln!("{rounds} bursts, wall p50 {:.1} ms", walls[walls.len() / 2]);
+    } else if std::env::var("SERVE_SITES").is_ok() {
         // Where allocations come from instead of a CPU profile (the backtraces are slow).
         SAMPLING.store(true, std::sync::atomic::Ordering::Relaxed);
         let mut i = 0;
@@ -220,6 +284,8 @@ fn main() {
         }
     });
     }
+    let faults = minor_faults() - faults_before;
+    eprintln!("{:.1} minor page faults per search", faults as f64 / n.max(1) as f64);
     let allocs = ALLOCS.load(std::sync::atomic::Ordering::Relaxed) - allocs_before;
     eprintln!("{n} searches in {:.1} s, {:.0} allocations per search (the client's included)", t.elapsed().as_secs_f64(), allocs as f64 / n as f64);
     let _ = mock.kill();
@@ -234,8 +300,9 @@ fn read_response(conn: &mut std::net::TcpStream) -> usize {
     loop {
         let n = conn.read(&mut chunk).expect("read");
         assert!(n > 0, "connection closed");
+        let from = buf.len().saturating_sub(3);
         buf.extend_from_slice(&chunk[..n]);
-        if let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
+        if let Some(end) = buf[from..].windows(4).position(|w| w == b"\r\n\r\n").map(|e| e + from) {
             let head = String::from_utf8_lossy(&buf[..end]).to_ascii_lowercase();
             let len: usize = head.lines().find_map(|l| l.strip_prefix("content-length:")).and_then(|v| v.trim().parse().ok()).expect("content-length");
             while buf.len() < end + 4 + len {
@@ -246,4 +313,12 @@ fn read_response(conn: &mut std::net::TcpStream) -> usize {
             return len;
         }
     }
+}
+
+/// Minor page faults of this process so far (memory the kernel had to map on first touch).
+fn minor_faults() -> i64 {
+    // SAFETY: `getrusage` fills the struct it is given.
+    let mut u: libc::rusage = unsafe { std::mem::zeroed() };
+    unsafe { libc::getrusage(libc::RUSAGE_SELF, &mut u) };
+    u.ru_minflt
 }

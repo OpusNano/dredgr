@@ -14,9 +14,28 @@ macro_rules! tags {
         /// Tag names the tree construction rules mention, so they compare as integers.
         #[derive(Clone, Copy, Debug, PartialEq, Eq)]
         pub(crate) enum T { Other, $($v,)* }
+        const TAG_NAMES: &[&str] = &[$($s,)*];
+        const TAG_VALUES: &[T] = &[$(T::$v,)*];
         impl T {
+            /// The id of a lower-case tag name: one hash, one probe or two, one compare.
+            #[inline]
             pub(crate) fn of(name: &str) -> T {
-                match name { $($s => T::$v,)* _ => T::Other }
+                let b = name.as_bytes();
+                if b.is_empty() || b.len() > TAG_MAX {
+                    return T::Other;
+                }
+                let mut slot = tag_hash(b);
+                loop {
+                    let e = TAG_TABLE[slot];
+                    if e == 0 {
+                        return T::Other;
+                    }
+                    let i = (e - 1) as usize;
+                    if super::tokenizer::eq_short(TAG_NAMES[i].as_bytes(), b) {
+                        return TAG_VALUES[i];
+                    }
+                    slot = (slot + 1) & (TAG_SLOTS - 1);
+                }
             }
             pub(crate) fn name(self) -> Option<&'static str> {
                 match self { T::Other => None, $(T::$v => Some($s),)* }
@@ -46,6 +65,39 @@ tags! {
     Th = "th", Thead = "thead", Title = "title", Tr = "tr", Track = "track", Tt = "tt", U = "u", Ul = "ul",
     Var = "var", Wbr = "wbr", Xmp = "xmp",
 }
+
+/// Slots of the tag name table (a power of two, about four times the names).
+const TAG_SLOTS: usize = 512;
+/// The longest known tag name ("annotation-xml", "foreignobject").
+const TAG_MAX: usize = 14;
+
+#[inline]
+const fn tag_hash(b: &[u8]) -> usize {
+    let mut h: u32 = b.len() as u32;
+    let mut i = 0;
+    while i < b.len() {
+        h = h.wrapping_mul(31) ^ b[i] as u32;
+        i += 1;
+    }
+    (h.wrapping_mul(0x9E37_79B1) >> 16) as usize & (TAG_SLOTS - 1)
+}
+
+/// Open addressing with linear probing: each slot holds a name's index plus one, 0 when empty.
+/// Built at compile time.
+const TAG_TABLE: [u8; TAG_SLOTS] = {
+    let mut t = [0u8; TAG_SLOTS];
+    let mut i = 0;
+    while i < TAG_NAMES.len() {
+        assert!(TAG_NAMES[i].len() <= TAG_MAX);
+        let mut slot = tag_hash(TAG_NAMES[i].as_bytes());
+        while t[slot] != 0 {
+            slot = (slot + 1) & (TAG_SLOTS - 1);
+        }
+        t[slot] = (i + 1) as u8;
+        i += 1;
+    }
+    t
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Mode {
@@ -252,6 +304,18 @@ impl Builder {
         let html_annotation =
             ns == Ns::MathMl && t.tag == T::AnnotationXml && (t.attr_is("encoding", "text/html") || t.attr_is("encoding", "application/xhtml+xml"));
         let first = self.doc.attrs.len() as u32;
+        if ns == Ns::Html
+            && let Some(token) = t.token
+        {
+            // HTML attribute names are kept as the tokenizer wrote them: the token's buffer is
+            // copied once and its spans moved.
+            let (buf, spans) = token.raw();
+            let base = self.doc.strings.len() as u32;
+            self.doc.strings.push_str(buf);
+            self.doc.attrs.extend(spans.iter().map(|&[ns, nl, vs, vl]| [Span { start: base + ns, len: nl }, Span { start: base + vs, len: vl }]));
+            let count = self.doc.attrs.len() as u32 - first;
+            return self.finish_element(NodeData::Element { name, ns, attrs: (first, count) }, Info { ns, tag: Some(t.tag), html_annotation: false });
+        }
         for (n, v) in t.attrs() {
             // SVG and MathML attribute names that are not all lower case; tag names stay lower
             // case in the arena (the engine's selectors compare lower-case names).
@@ -589,7 +653,7 @@ impl Builder {
             match *e {
                 Formatting::Marker => break,
                 Formatting::Element(_, src) => {
-                    if self.info[src].ns == self.info[id].ns && self.local(src) == self.local(id) && self.same_attrs(src, id) {
+                    if self.info[src].ns == self.info[id].ns && self.doc.same_name(src, id) && self.same_attrs(src, id) {
                         same += 1;
                         earliest = i;
                     }
@@ -606,18 +670,24 @@ impl Builder {
         self.active.iter().rposition(|e| matches!(e, Formatting::Element(n, _) if *n == node))
     }
 
+    /// Whether a node is on the stack of open elements, searched from the top (where the
+    /// formatting elements this is asked about usually are).
+    fn is_open(&self, node: NodeId) -> bool {
+        self.open.iter().rev().any(|&n| n == node)
+    }
+
     fn reconstruct_formatting(&mut self) {
         let Some(last) = self.active.last() else { return };
         match last {
             Formatting::Marker => return,
-            Formatting::Element(n, _) if self.open.contains(n) => return,
+            Formatting::Element(n, _) if self.is_open(*n) => return,
             _ => {}
         }
         let mut i = self.active.len() - 1;
         while i > 0 {
             match &self.active[i - 1] {
                 Formatting::Marker => break,
-                Formatting::Element(n, _) if self.open.contains(n) => break,
+                Formatting::Element(n, _) if self.is_open(*n) => break,
                 _ => i -= 1,
             }
         }
@@ -653,7 +723,7 @@ impl Builder {
             for (i, e) in self.active.iter().enumerate().rev() {
                 match e {
                     Formatting::Marker => break,
-                    Formatting::Element(_, src) if self.info[*src].ns == Ns::Html && self.local(*src) == name => {
+                    Formatting::Element(_, src) if self.matches_end(*src, subject, name) => {
                         fe_index = Some(i);
                         break;
                     }
@@ -989,7 +1059,8 @@ impl Builder {
     }
 
     fn body_text(&mut self, s: &str) -> usize {
-        if s.contains('\0') {
+        // The data state hands U+0000 over alone, so most text has none; `memchr` says so fastest.
+        if memchr::memchr(0, s.as_bytes()).is_some() {
             for part in s.split('\0') {
                 self.body_text_plain(part);
             }
@@ -2431,5 +2502,21 @@ impl Sink for Builder {
 
     fn cdata_allowed(&self) -> bool {
         self.open.last().is_some_and(|&c| self.info[c].ns != Ns::Html)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_tag_name_finds_its_id_and_nothing_else_does() {
+        for (name, &t) in TAG_NAMES.iter().zip(TAG_VALUES) {
+            assert_eq!(T::of(name), t, "{name}");
+            assert_eq!(t.name(), Some(*name));
+        }
+        for other in ["", "x", "ab", "tablex", "tabl", "Table", "TD", "annotation-xmlx", "foreignObject", "divdivdivdivdivdiv", "td\0"] {
+            assert_eq!(T::of(other), T::Other, "{other:?}");
+        }
     }
 }

@@ -215,6 +215,7 @@ name = "dredgr-engine"
 version = "0.0.0"
 dependencies = [
  "fancy-regex",
+ "memchr",
  "serde_json",
  "unicode-normalization",
  "yaml-rust2",

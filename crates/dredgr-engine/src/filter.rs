@@ -347,9 +347,19 @@ impl Filter {
                     validate_words(&input).map(str::to_lowercase).filter(|w| allowed.contains(w)).map(|w| w.replace('_', " ")).collect();
                 kept.join(", ")
             }
-            Filter::DateParse(format) => date::format_rfc1123(format.parse(&input, &env.clock).or_else(|e| err(name, e.0))?),
-            Filter::TimeAgo => date::format_rfc1123(date::timeago(&input, &env.clock).or_else(|e| err(name, e.0))?),
-            Filter::FuzzyTime => date::format_rfc1123(date::fuzzytime(&input, &env.clock).or_else(|e| err(name, e.0))?),
+            // The date is written into the input's own buffer: one allocation fewer per row.
+            Filter::DateParse(format) => {
+                let t = format.parse(&input, &env.clock).or_else(|e| err(name, e.0))?;
+                reuse_for_date(input, t)
+            }
+            Filter::TimeAgo => {
+                let t = date::timeago(&input, &env.clock).or_else(|e| err(name, e.0))?;
+                reuse_for_date(input, t)
+            }
+            Filter::FuzzyTime => {
+                let t = date::fuzzytime(&input, &env.clock).or_else(|e| err(name, e.0))?;
+                reuse_for_date(input, t)
+            }
             Filter::HtmlDecode => html_decode(&input),
             Filter::HtmlEncode => html_encode(&input),
             Filter::UrlDecode => url_decode(&input).into_owned(),
@@ -658,6 +668,13 @@ const HTML4_ENTITIES: &[(&str, u32)] = &[
     ("sdot", 8901), ("lceil", 8968), ("rceil", 8969), ("lfloor", 8970), ("rfloor", 8971), ("lang", 9001), ("rang", 9002), ("loz", 9674),
     ("spades", 9824), ("clubs", 9827), ("hearts", 9829), ("diams", 9830),
 ];
+
+/// A date filter's output in the buffer its input came in.
+fn reuse_for_date(mut buf: String, t: date::Timestamp) -> String {
+    buf.clear();
+    date::push_rfc1123(t, &mut buf);
+    buf
+}
 
 #[cfg(test)]
 mod tests {

@@ -16,6 +16,7 @@
 
 use std::fmt;
 
+use crate::html::tokenizer::eq_short;
 use crate::html::{DOCUMENT, Document, ElementName, NodeId};
 
 /// A compiled selector list.
@@ -206,7 +207,7 @@ impl Simple {
     fn matches(&self, doc: &Document, el: NodeId, scope: NodeId) -> bool {
         match self {
             Simple::Id(id) => doc.attr_lower(el, "id") == Some(id.as_str()),
-            Simple::Class(c) => doc.attr_lower(el, "class").is_some_and(|v| v.split_ascii_whitespace().any(|w| w == c)),
+            Simple::Class(c) => doc.attr_lower(el, "class").is_some_and(|v| has_word(v.as_bytes(), c.as_bytes())),
             Simple::Attr { name, op, value, ignore_case } => {
                 let Some(have) = doc.attr_lower(el, name) else { return *op == AttrOp::NotEqual };
                 let (have, value): (std::borrow::Cow<str>, std::borrow::Cow<str>) =
@@ -215,7 +216,7 @@ impl Simple {
                     AttrOp::Exists => true,
                     AttrOp::Equals => have == value,
                     // An empty value never matches these three, as in the CSS specification.
-                    AttrOp::Prefix => !value.is_empty() && have.starts_with(&*value),
+                    AttrOp::Prefix => !value.is_empty() && have.len() >= value.len() && eq_short(&have.as_bytes()[..value.len()], value.as_bytes()),
                     AttrOp::Suffix => !value.is_empty() && have.ends_with(&*value),
                     AttrOp::Substring => !value.is_empty() && have.contains(&*value),
                     AttrOp::Word => !value.is_empty() && have.split_ascii_whitespace().any(|w| w == value),
@@ -257,6 +258,13 @@ fn has_match(doc: &Document, subject: NodeId, rel: &Complex) -> bool {
     } else {
         doc.descendants(subject).any(|d| rel.matches(doc, d, subject))
     }
+}
+
+/// Whether a whitespace-separated list (a `class` value) holds this word, compared inline.
+#[inline]
+fn has_word(list: &[u8], word: &[u8]) -> bool {
+    // The same words as `split_ascii_whitespace`, which skips empty ones.
+    list.split(|b| matches!(b, b' ' | b'\t' | b'\n' | b'\r' | b'\x0c')).any(|w| !w.is_empty() && eq_short(w, word))
 }
 
 /// Whether position `pos` (1-based) is `a*n + b` for some n >= 0.

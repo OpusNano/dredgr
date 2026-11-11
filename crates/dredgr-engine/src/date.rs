@@ -180,18 +180,42 @@ const DAYS: [&str; 7] = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday",
 /// The search flow reads it back with [`parse_loose`]. **Probe**: Prowlarr's own intermediate text
 /// form is only visible if a definition copies a parsed date into another field.
 pub fn format_rfc1123(t: Timestamp) -> String {
+    let mut out = String::with_capacity(31);
+    push_rfc1123(t, &mut out);
+    out
+}
+
+/// [`format_rfc1123`] appended to a buffer, written digit by digit (no formatter, no
+/// allocation once the buffer has room): every row of a search with a date filter does this.
+pub fn push_rfc1123(t: Timestamp, out: &mut String) {
     let c = Civil::from_secs(t.0);
     let wd = weekday(t.0.div_euclid(86_400)) as usize;
-    format!(
-        "{}, {:02} {} {:04} {:02}:{:02}:{:02} +0000",
-        &DAYS[wd][..3],
-        c.day,
-        &MONTHS[c.month as usize - 1][..3],
-        c.year,
-        c.hour,
-        c.minute,
-        c.second
-    )
+    let two = |out: &mut String, v: u32| {
+        out.push((b'0' + (v / 10 % 10) as u8) as char);
+        out.push((b'0' + (v % 10) as u8) as char);
+    };
+    out.push_str(&DAYS[wd][..3]);
+    out.push_str(", ");
+    two(out, c.day);
+    out.push(' ');
+    out.push_str(&MONTHS[c.month as usize - 1][..3]);
+    out.push(' ');
+    if (0..10_000).contains(&c.year) {
+        let y = c.year as u32;
+        two(out, y / 100);
+        two(out, y % 100);
+    } else {
+        // Outside four digits, as `{:04}` writes it.
+        use std::fmt::Write as _;
+        let _ = write!(out, "{:04}", c.year);
+    }
+    out.push(' ');
+    two(out, c.hour);
+    out.push(':');
+    two(out, c.minute);
+    out.push(':');
+    two(out, c.second);
+    out.push_str(" +0000");
 }
 
 /// The instant of a text exactly as [`format_rfc1123`] writes it (names as it capitalises
@@ -1070,6 +1094,24 @@ mod tests {
         assert_eq!(civil_from_days(0), (1970, 1, 1));
         assert_eq!(weekday(0), 4);
         assert_eq!(format_rfc1123(Timestamp(NOW)), "Mon, 18 Sep 2017 19:17:24 +0000");
+        // Written digit by digit as the formatter wrote it, across the years and edges.
+        let mut t = -70_000_000_000i64;
+        while t < 300_000_000_000 {
+            let c = Civil::from_secs(t);
+            let wd = weekday(t.div_euclid(86_400)) as usize;
+            let want = format!(
+                "{}, {:02} {} {:04} {:02}:{:02}:{:02} +0000",
+                &DAYS[wd][..3],
+                c.day,
+                &MONTHS[c.month as usize - 1][..3],
+                c.year,
+                c.hour,
+                c.minute,
+                c.second
+            );
+            assert_eq!(format_rfc1123(Timestamp(t)), want, "{t}");
+            t += 7_777_777;
+        }
     }
 
     #[test]

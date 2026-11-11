@@ -41,6 +41,13 @@ impl Tag {
         self.spans.len()
     }
 
+    /// The attribute buffer and, per attribute, the start and length of its name and value in
+    /// it. Names and values of the attributes kept are all in the buffer, in order, and nothing
+    /// else is, so a tree builder can copy the buffer once.
+    pub(crate) fn raw(&self) -> (&str, &[[u32; 4]]) {
+        (&self.buf, &self.spans)
+    }
+
     pub fn attr(&self, name: &str) -> Option<&str> {
         self.attrs().find(|(n, _)| *n == name).map(|(_, v)| v)
     }
@@ -62,6 +69,13 @@ impl Tag {
         self.spans.last_mut().expect("an attribute is being built")[1] += s.len() as u32;
     }
 
+    /// [`Tag::push_name`] with ASCII upper case lowered, when `upper` says there is some.
+    fn push_name_lower(&mut self, s: &str, upper: bool) {
+        let at = self.buf.len();
+        push_lower(&mut self.buf, s, upper);
+        self.spans.last_mut().expect("an attribute is being built")[1] += (self.buf.len() - at) as u32;
+    }
+
     fn push_value(&mut self, s: &str) {
         let at = self.buf.len() as u32;
         let span = self.spans.last_mut().expect("an attribute is being built");
@@ -76,7 +90,8 @@ impl Tag {
     fn last_is_duplicate(&self) -> bool {
         let Some((&[ns, nl, ..], rest)) = self.spans.split_last() else { return false };
         let name = &self.buf[ns as usize..(ns + nl) as usize];
-        rest.iter().any(|&[s, l, ..]| &self.buf[s as usize..(s + l) as usize] == name)
+        let buf = self.buf.as_bytes();
+        rest.iter().any(|&[s, l, ..]| l == nl && eq_short(&buf[s as usize..(s + l) as usize], name.as_bytes()))
     }
 
     fn drop_last(&mut self) {
@@ -113,7 +128,8 @@ pub trait Sink {
 /// Replace CR LF and lone CR by LF, as the input stream preprocessing requires. Borrows when
 /// there is no CR.
 pub fn preprocess(text: &str) -> std::borrow::Cow<'_, str> {
-    if !text.as_bytes().contains(&b'\r') {
+    // `memchr` checks a page several times faster than the standard library's search.
+    if memchr::memchr(b'\r', text.as_bytes()).is_none() {
         return std::borrow::Cow::Borrowed(text);
     }
     let mut out = String::with_capacity(text.len());
@@ -131,6 +147,35 @@ pub fn preprocess(text: &str) -> std::borrow::Cow<'_, str> {
 }
 
 const REPLACEMENT: &str = "\u{FFFD}";
+
+
+
+/// Append a name with ASCII upper case lowered; `upper` says whether it has any (from
+/// [`scan_name`]).
+#[inline]
+fn push_lower(out: &mut String, s: &str, upper: bool) {
+    if upper {
+        out.extend(s.chars().map(|c| c.to_ascii_lowercase()));
+    } else {
+        out.push_str(s);
+    }
+}
+
+/// [`scan`] for a name, also telling whether the run holds ASCII upper case, in the same pass.
+#[inline]
+fn scan_name(bytes: &[u8], from: usize, stops: impl Fn(u8) -> bool) -> (usize, bool) {
+    let mut i = from;
+    let mut upper = false;
+    while i < bytes.len() {
+        let b = bytes[i];
+        if stops(b) {
+            break;
+        }
+        upper |= b.is_ascii_uppercase();
+        i += 1;
+    }
+    (i, upper)
+}
 
 #[inline]
 fn is_ws(b: u8) -> bool {
@@ -402,6 +447,155 @@ impl<'a> Tokenizer<'a> {
         None
     }
 
+    /// A start or end tag of the usual shape, read in one pass from just after its `<` and
+    /// emitted: names, attributes with quoted, unquoted or no values, character references in
+    /// values, missing whitespace between attributes, `/>`. It reads them as the states from
+    /// "tag open" to "after attribute value (quoted)" would, without going through the state
+    /// machine for every attribute. Anything else (the end of the input, U+0000, an attribute
+    /// name starting with `=`, an end tag with attributes) returns false with nothing consumed
+    /// or emitted, and the state machine reads the tag instead.
+    fn fast_tag<K: Sink>(&mut self, sink: &mut K) -> bool {
+        let input = self.input;
+        let bytes = input.as_bytes();
+        let len = bytes.len();
+        let start = self.pos;
+        let mut p = start;
+        let end = bytes.get(p) == Some(&b'/');
+        if end {
+            p += 1;
+        }
+        if !bytes.get(p).is_some_and(u8::is_ascii_alphabetic) {
+            return false;
+        }
+        self.new_tag(end);
+        let (name_end, upper) = scan_name(bytes, p, |b| is_ws(b) || matches!(b, b'/' | b'>' | 0));
+        if name_end == len || bytes[name_end] == 0 {
+            return self.fast_tag_bail(start);
+        }
+        push_lower(&mut self.tag.name, &input[p..name_end], upper);
+        p = name_end;
+        loop {
+            // "Before attribute name", or "after attribute name" when the last attribute had
+            // no value (its `=` was looked for already).
+            p = scan(bytes, p, |b| !is_ws(b));
+            match bytes.get(p) {
+                None | Some(b'=') => return self.fast_tag_bail(start),
+                Some(b'>') => {
+                    p += 1;
+                    break;
+                }
+                Some(b'/') => {
+                    // "Self-closing start tag": `/>` closes, anything else is read again
+                    // as the start of an attribute name.
+                    match bytes.get(p + 1) {
+                        Some(b'>') => {
+                            self.tag.self_closing = true;
+                            p += 2;
+                            break;
+                        }
+                        None => return self.fast_tag_bail(start),
+                        Some(_) => {
+                            p += 1;
+                            continue;
+                        }
+                    }
+                }
+                Some(_) if end => return self.fast_tag_bail(start),
+                Some(_) => {}
+            }
+            // "Attribute name".
+            let (name_end, upper) = scan_name(bytes, p, |b| is_ws(b) || matches!(b, b'/' | b'>' | b'=' | 0));
+            if name_end == len || bytes[name_end] == 0 {
+                return self.fast_tag_bail(start);
+            }
+            self.new_attr();
+            self.tag.push_name_lower(&input[p..name_end], upper);
+            self.finish_attr_name();
+            p = scan(bytes, name_end, |b| !is_ws(b));
+            if bytes.get(p) != Some(&b'=') {
+                // No value: what follows is `/`, `>`, the next name, or the end of the input
+                // (read at the top of the loop).
+                if p < len {
+                    self.finish_attr();
+                }
+                continue;
+            }
+            // "Before attribute value".
+            p = scan(bytes, p + 1, |b| !is_ws(b));
+            match bytes.get(p) {
+                None => return self.fast_tag_bail(start),
+                Some(b'>') => {
+                    // A missing value: the tag ends here.
+                    self.finish_attr();
+                    p += 1;
+                    break;
+                }
+                Some(&q @ (b'"' | b'\'')) => {
+                    p += 1;
+                    loop {
+                        let i = scan(bytes, p, |b| b == q || b == b'&' || b == 0);
+                        self.tag.push_value(&input[p..i]);
+                        match bytes.get(i) {
+                            None | Some(0) => return self.fast_tag_bail(start),
+                            Some(b'&') => {
+                                self.pos = i + 1;
+                                match self.char_ref(true) {
+                                    Some(d) => self.tag.push_value(d.as_str(&mut [0; 4])),
+                                    None => self.tag.push_value("&"),
+                                }
+                                p = self.pos;
+                            }
+                            Some(_) => {
+                                p = i + 1;
+                                break;
+                            }
+                        }
+                    }
+                    self.finish_attr();
+                    // "After attribute value (quoted)": whitespace, `/` and `>` are read at the
+                    // top of the loop, and anything else starts the next name there too.
+                    if p == len {
+                        return self.fast_tag_bail(start);
+                    }
+                }
+                Some(_) => loop {
+                    // "Attribute value (unquoted)".
+                    let i = scan(bytes, p, |b| is_ws(b) || matches!(b, b'&' | b'>' | 0));
+                    self.tag.push_value(&input[p..i]);
+                    match bytes.get(i) {
+                        None | Some(0) => return self.fast_tag_bail(start),
+                        Some(b'&') => {
+                            self.pos = i + 1;
+                            match self.char_ref(true) {
+                                Some(d) => self.tag.push_value(d.as_str(&mut [0; 4])),
+                                None => self.tag.push_value("&"),
+                            }
+                            p = self.pos;
+                        }
+                        Some(_) => {
+                            // Whitespace or `>`, read at the top of the loop.
+                            self.finish_attr();
+                            p = i;
+                            break;
+                        }
+                    }
+                },
+            }
+        }
+        self.pos = p;
+        self.emit_tag(sink);
+        true
+    }
+
+    /// Undo a fast read of a tag: back to just after its `<`.
+    #[cold]
+    fn fast_tag_bail(&mut self, start: usize) -> bool {
+        self.tag.clear();
+        self.attr_dup = false;
+        self.pos = start;
+        false
+    }
+
     /// Run to the end of the input.
     pub fn run<K: Sink>(&mut self, sink: &mut K) {
         let input = self.input;
@@ -418,7 +612,9 @@ impl<'a> Tokenizer<'a> {
                         None => break,
                         Some(b'<') => {
                             self.pos += 1;
-                            self.state = S::TagOpen;
+                            if !self.fast_tag(sink) {
+                                self.state = S::TagOpen;
+                            }
                         }
                         Some(b'&') => {
                             self.pos += 1;
@@ -1427,14 +1623,46 @@ impl Decoded {
 /// The value of a named character reference (with its `;` if it has one), if the name is in
 /// the table.
 fn lookup(name: &str) -> Option<&'static str> {
-    let names = entities::NAMES;
+    // The references tracker pages are full of (`&amp;` in every link with a query), without
+    // the search. A name with its `;` is complete, so these are the longest match too.
+    match name.as_bytes() {
+        b"amp;" => Some("&"),
+        b"nbsp;" => Some("\u{A0}"),
+        b"quot;" => Some("\""),
+        b"lt;" => Some("<"),
+        b"gt;" => Some(">"),
+        _ => lookup_table(name),
+    }
+}
+
+/// [`lookup`] by searching the whole table.
+fn lookup_table(name: &str) -> Option<&'static str> {
+    let names = entities::NAMES.as_bytes();
     entities::INDEX
-        .binary_search_by(|&(no, nl, _, _)| names[no as usize..no as usize + nl as usize].cmp(name))
+        .binary_search_by(|&(no, nl, _, _)| cmp_short(&names[no as usize..no as usize + nl as usize], name.as_bytes()))
         .ok()
         .map(|k| {
             let (_, _, vo, vl) = entities::INDEX[k];
             &entities::VALUES[vo as usize..vo as usize + vl as usize]
         })
+}
+
+/// Byte order of two short strings, compared inline: most compares of a search differ in the
+/// first byte or two, where a call to `memcmp` would cost more than the compare.
+#[inline]
+fn cmp_short(a: &[u8], b: &[u8]) -> std::cmp::Ordering {
+    for (x, y) in a.iter().zip(b) {
+        if x != y {
+            return x.cmp(y);
+        }
+    }
+    a.len().cmp(&b.len())
+}
+
+/// Equality of two short strings, compared inline (see [`cmp_short`]).
+#[inline]
+pub(crate) fn eq_short(a: &[u8], b: &[u8]) -> bool {
+    a.len() == b.len() && a.iter().zip(b).all(|(x, y)| x == y)
 }
 
 /// The character a numeric character reference stands for ("numeric character reference end
@@ -1448,5 +1676,24 @@ fn numeric_value(n: u32) -> char {
         0 => '\u{FFFD}',
         0x80..=0x9F => char::from_u32(C1[(n - 0x80) as usize]).unwrap_or('\u{FFFD}'),
         _ => char::from_u32(n).unwrap_or('\u{FFFD}'),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_named_reference_is_found_with_its_value() {
+        let names = entities::NAMES;
+        for &(no, nl, vo, vl) in &entities::INDEX {
+            let name = &names[no as usize..no as usize + nl as usize];
+            let value = &entities::VALUES[vo as usize..vo as usize + vl as usize];
+            assert_eq!(lookup(name), Some(value), "{name}");
+            assert_eq!(lookup_table(name), Some(value), "{name}");
+        }
+        for miss in ["", "ampx", "amp;x", "passkey", "zzzz;", "Amp;"] {
+            assert_eq!(lookup(miss), None, "{miss}");
+        }
     }
 }

@@ -452,8 +452,11 @@ fn push_number_text(n: &str, out: &mut String) {
 /// [`dotnet_double`] appended to `out`; whole numbers below 10^15 (factors, mostly) without a
 /// temporary string.
 pub fn push_dotnet_double(v: f64, out: &mut String) {
-    // Below 10^15 .NET writes a whole number as its digits, as `i64` does (`0` keeps its sign).
-    if v != 0.0 && v.fract() == 0.0 && v.abs() < 1e15 {
+    // Below 10^15 .NET writes a whole number as its digits, as `i64` does (`0` keeps its sign,
+    // as `dotnet_double` writes it).
+    if v == 0.0 {
+        out.push_str(if v.is_sign_negative() { "-0" } else { "0" });
+    } else if v.fract() == 0.0 && v.abs() < 1e15 {
         let _ = write!(out, "{}", v as i64);
     } else {
         out.push_str(&dotnet_double(v));

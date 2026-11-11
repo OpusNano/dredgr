@@ -203,17 +203,21 @@ fn privacy_text(p: Option<Privacy>) -> &'static str {
     }
 }
 
-/// The Torznab feed for a search's releases, in the order given. `link` returns the download
-/// link handed to the apps for a release (minted by the server, `crate::links`).
-pub fn write_feed(out: &mut String, indexer: &FeedIndexer<'_>, releases: &[Release], link: &mut dyn FnMut(&Release) -> String, zone: &dyn Zone) {
+/// The Torznab feed for a search's releases, in the order given. `link` writes the download
+/// link handed to the apps for a release (minted by the server, `crate::links`) into the empty
+/// buffer it is given; one buffer serves every item.
+pub fn write_feed(out: &mut String, indexer: &FeedIndexer<'_>, releases: &[Release], link: &mut dyn FnMut(&Release, &mut String), zone: &dyn Zone) {
     out.reserve(256 + releases.len() * 2200);
     out.push_str(DECLARATION);
     out.push_str("<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n");
     out.push_str("  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>");
     out.push_str(SERVER_TITLE);
     out.push_str("</title>\n");
+    let mut l = String::new();
     for r in releases {
-        write_item(out, indexer, r, &link(r), zone);
+        l.clear();
+        link(r, &mut l);
+        write_item(out, indexer, r, &l, zone);
     }
     out.push_str("  </channel>\n</rss>");
 }

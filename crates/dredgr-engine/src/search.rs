@@ -1361,19 +1361,11 @@ impl<'a> SearchRun<'a> {
         }
         let map = &self.compiled.categories;
         for c in categories.iter() {
-            for id in map.release_categories(c) {
-                if !r.categories.contains(&id) {
-                    r.categories.push(id);
-                }
-            }
+            map.add_release_categories(c, &mut r.categories);
         }
         for d in descs.iter() {
             if let Some(tracker) = map.tracker_for_desc(d) {
-                for id in map.release_categories(tracker) {
-                    if !r.categories.contains(&id) {
-                        r.categories.push(id);
-                    }
-                }
+                map.add_release_categories(tracker, &mut r.categories);
             }
         }
         // Text that is not a number reads as 0 for sizes, counts and factors (observed).

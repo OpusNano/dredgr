@@ -186,6 +186,14 @@ impl CategoryMap {
     /// whether parents are added (assumed not).
     pub fn release_categories(&self, tracker: &str) -> Vec<u32> {
         let mut out: Vec<u32> = Vec::new();
+        self.add_release_categories(tracker, &mut out);
+        out
+    }
+
+    /// [`CategoryMap::release_categories`] appended to `out`, skipping ids `out` already holds
+    /// (the same list as appending each id of `release_categories` that is not there yet,
+    /// without building it first).
+    pub fn add_release_categories(&self, tracker: &str, out: &mut Vec<u32>) {
         for m in self.mappings.iter().filter(|m| m.tracker == tracker) {
             if !out.contains(&m.standard) {
                 out.push(m.standard);
@@ -198,7 +206,6 @@ impl CategoryMap {
                 out.push(c);
             }
         }
-        out
     }
 
     /// The tracker category whose description is `desc` (for `categorydesc` fields).

@@ -305,7 +305,7 @@ impl Document {
         let (bytes, want) = (self.strings.as_bytes(), name.as_bytes());
         self.attrs[*first as usize..(*first + *count) as usize]
             .iter()
-            .find(|[n, _]| n.len as usize == want.len() && if exact { &bytes[n.range()] == want } else { bytes[n.range()].eq_ignore_ascii_case(want) })
+            .find(|[n, _]| n.len as usize == want.len() && if exact { tokenizer::eq_short(&bytes[n.range()], want) } else { bytes[n.range()].eq_ignore_ascii_case(want) })
             .map(|&[_, v]| self.str(v))
     }
 
