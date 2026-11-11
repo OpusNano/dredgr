@@ -245,3 +245,62 @@ pub fn cpu_ms(pid: u32) -> u64 {
     let ticks = f.get(11).and_then(|v| v.parse::<u64>().ok()).unwrap_or(0) + f.get(12).and_then(|v| v.parse::<u64>().ok()).unwrap_or(0);
     ticks * 10 // USER_HZ is 100 on Linux
 }
+
+/// CPU time of the whole machine and of the rig's own processes, to tell how much of a
+/// measurement's machine time went to something else (another build, another session): the rig
+/// shares 4 cores with whatever else runs, and the B and D rows follow the CPU that is free.
+#[derive(Clone, Copy, Debug)]
+pub struct Load {
+    /// Busy CPU of all cores since boot (user, nice, system, irq, softirq, steal), ms.
+    machine_ms: u64,
+    /// CPU of every process in this process's network namespace (the rig: the bench itself, the
+    /// mock, the system under test), with their reaped children, ms.
+    ours_ms: u64,
+    at: Instant,
+}
+
+impl Load {
+    pub fn now() -> Load {
+        let stat = std::fs::read_to_string("/proc/stat").unwrap_or_default();
+        let machine_ticks: u64 = stat
+            .lines()
+            .find_map(|l| l.strip_prefix("cpu "))
+            .map(|r| {
+                let f: Vec<u64> = r.split_whitespace().filter_map(|v| v.parse().ok()).collect();
+                // user nice system idle iowait irq softirq steal: everything but idle and iowait.
+                [0, 1, 2, 5, 6, 7].iter().filter_map(|&i| f.get(i)).sum()
+            })
+            .unwrap_or(0);
+        let own_ns = std::fs::read_link("/proc/self/ns/net").ok();
+        let mut ours_ticks = 0;
+        if let (Some(own_ns), Ok(dir)) = (own_ns, std::fs::read_dir("/proc")) {
+            for e in dir.flatten() {
+                let name = e.file_name();
+                let Some(pid) = name.to_str().filter(|n| n.bytes().all(|b| b.is_ascii_digit())) else { continue };
+                if std::fs::read_link(format!("/proc/{pid}/ns/net")).ok().as_ref() != Some(&own_ns) {
+                    continue;
+                }
+                let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).unwrap_or_default();
+                let after = stat.rsplit_once(')').map(|(_, r)| r).unwrap_or("");
+                let f: Vec<&str> = after.split_whitespace().collect();
+                // utime, stime, cutime, cstime.
+                ours_ticks += (11..15).filter_map(|i| f.get(i).and_then(|v| v.parse::<u64>().ok())).sum::<u64>();
+            }
+        }
+        Load { machine_ms: machine_ticks * 10, ours_ms: ours_ticks * 10, at: Instant::now() }
+    }
+
+    pub fn wall_since(&self, earlier: &Load) -> Duration {
+        self.at.duration_since(earlier.at)
+    }
+
+    /// CPU used by processes outside the rig since `earlier`, in ms, and as cores on average.
+    /// Processes of the rig that ended without being reaped inside it count as outside.
+    pub fn others_since(&self, earlier: &Load) -> (u64, f64) {
+        let machine = self.machine_ms.saturating_sub(earlier.machine_ms);
+        let ours = self.ours_ms.saturating_sub(earlier.ours_ms);
+        let others = machine.saturating_sub(ours);
+        let wall = self.at.duration_since(earlier.at).as_secs_f64() * 1000.0;
+        (others, if wall > 0.0 { others as f64 / wall } else { 0.0 })
+    }
+}

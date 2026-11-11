@@ -36,12 +36,18 @@ pub fn print(run: &Run, previous: &[Value]) {
         let before = last(previous, "dredgr", &r.id, &r.scenario).and_then(|v| v["p50"].as_f64());
         let scenario: String = r.scenario.chars().take(60).collect();
         let p99 = if r.n > 1 { fmt(Some(r.p99)) } else { String::new() };
-        eprintln!("{:<5} {:<60} {:>10} {:>14} {:>14} {:>9}  {}", r.id, scenario, fmt(prowlarr), fmt(before), fmt(Some(r.p50)), p99, r.unit);
+        let busy = r.extra.get("others_cores").and_then(Value::as_f64).filter(|&c| c > crate::stats::OTHERS_WARN_CORES);
+        let mark = busy.map(|c| format!("  !! others used {c:.2} cores")).unwrap_or_default();
+        eprintln!("{:<5} {:<60} {:>10} {:>14} {:>14} {:>9}  {}{mark}", r.id, scenario, fmt(prowlarr), fmt(before), fmt(Some(r.p50)), p99, r.unit);
     }
     for r in &run.rows {
         if let Some(stages) = r.extra.get("server_us_p50").and_then(|v| v.as_object()) {
             let list: Vec<String> = stages.iter().map(|(k, v)| format!("{k} {v}")).collect();
             eprintln!("{} server stages, p50 us: {}", r.id, list.join(", "));
+        }
+        if let Some(stages) = r.extra.get("server_us_p90").and_then(|v| v.as_object()) {
+            let list: Vec<String> = stages.iter().map(|(k, v)| format!("{k} {v}")).collect();
+            eprintln!("{} server stages, p90 us: {}", r.id, list.join(", "));
         }
     }
 }

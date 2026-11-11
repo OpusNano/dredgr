@@ -32,6 +32,8 @@ pub fn run(iterations: Option<usize>) -> bool {
         system: "dredgr".into(),
         version: format!("{} ({})", env!("CARGO_PKG_VERSION"), rig::git_commit()),
         rows: Vec::new(),
+        load: None,
+        last_others: (0, 0.0),
     };
     for line in String::from_utf8_lossy(&out.stdout).lines() {
         let Ok(v) = serde_json::from_str::<Value>(line) else { continue };

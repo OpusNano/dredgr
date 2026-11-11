@@ -38,11 +38,40 @@ pub struct Run {
     pub system: String,
     pub version: String,
     pub rows: Vec<Row>,
+    /// When set, every row records the CPU that processes outside the rig used since the row
+    /// before (`others_cpu_ms`, `others_cores`), and a busy machine is reported on the spot.
+    pub load: Option<crate::rig::Load>,
+    /// The figures of the last measured window, for rows that share it.
+    pub last_others: (u64, f64),
 }
+
+/// Other processes using more than this many cores on average make a row suspect.
+pub const OTHERS_WARN_CORES: f64 = 0.1;
 
 impl Run {
     /// Record a latency distribution.
-    pub fn dist(&mut self, area: &str, id: &str, scenario: &str, unit: &str, samples: &[f64], extra: serde_json::Value) {
+    pub fn dist(&mut self, area: &str, id: &str, scenario: &str, unit: &str, samples: &[f64], mut extra: serde_json::Value) {
+        if let Some(earlier) = self.load {
+            let now = crate::rig::Load::now();
+            // A row emitted right after another (D1w after D1) shares its window: the CPU ticks
+            // are 10 ms, so a few milliseconds of wall time say nothing on their own.
+            let fresh = now.wall_since(&earlier) >= std::time::Duration::from_millis(500);
+            let (ms, cores) = if fresh { now.others_since(&earlier) } else { self.last_others };
+            self.last_others = (ms, cores);
+            if extra.is_null() {
+                extra = serde_json::json!({});
+            }
+            if let Some(o) = extra.as_object_mut() {
+                o.insert("others_cpu_ms".into(), ms.into());
+                o.insert("others_cores".into(), ((cores * 100.0).round() / 100.0).into());
+            }
+            if cores > OTHERS_WARN_CORES {
+                eprintln!("  !!   {id}: processes outside the rig used {cores:.2} cores on average while it was measured ({ms} ms of CPU); this row is suspect");
+            }
+            if fresh {
+                self.load = Some(crate::rig::Load::now());
+            }
+        }
         let max = samples.iter().copied().fold(f64::MIN, f64::max);
         let row = Row {
             date: self.date.clone(),

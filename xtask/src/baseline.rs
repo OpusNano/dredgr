@@ -225,6 +225,7 @@ fn items(body: &str) -> usize {
 }
 
 /// Upstream time (mock service time) and the split of the rest, for one client request.
+#[derive(Clone, Copy)]
 struct Split {
     total: f64,
     upstream: f64,
@@ -308,25 +309,30 @@ fn overhead(ctx: &mut Ctx, run: &mut Run, id: &str, label: &str, indexers: &[Ind
         "response_bytes": replies[0].1.body.len(),
         "cpu_ms_per_search": (cpu_ms as f64 / samples as f64 * 100.0).round() / 100.0,
     });
-    // dredgr's own stage times (`Server-Timing`, D-062): medians per stage, in microseconds,
-    // and what lies outside the handler: the client, hyper writing the answer, the mock's side
-    // of the upstream exchange.
-    let stages: Vec<HashMap<String, f64>> = replies.iter().filter_map(|(_, r)| r.header("server-timing").map(server_timing)).collect();
-    if stages.len() == replies.len() {
-        let mut names: Vec<&String> = stages[0].keys().collect();
-        names.sort();
-        let mut us = serde_json::Map::new();
-        for name in names {
-            let v: Vec<f64> = stages.iter().map(|m| m.get(name).copied().unwrap_or(0.0)).collect();
-            us.insert(name.clone(), json!((percentile(&v, 50.0) * 1000.0).round()));
-        }
-        let outside: Vec<f64> = splits.iter().zip(&stages).map(|(s, m)| s.total - m.get("total").copied().unwrap_or(0.0)).collect();
-        us.insert("outside_handler".into(), json!((percentile(&outside, 50.0) * 1000.0).round()));
-        let head_minus_site: Vec<f64> = splits.iter().zip(&stages).map(|(s, m)| m.get("head").copied().unwrap_or(0.0) - s.upstream).collect();
-        us.insert("head_minus_site".into(), json!((percentile(&head_minus_site, 50.0) * 1000.0).round()));
-        extra["server_us_p50"] = Value::Object(us);
-    }
+    let timings: Vec<Option<&str>> = replies.iter().map(|(_, r)| r.header("server-timing")).collect();
+    stage_times(&mut extra, &timings, &splits, false);
     run.dist("B", id, label, "ms", &overheads, extra);
+}
+
+/// dredgr's own stage times (`Server-Timing`, D-062) into `extra`: medians per stage in
+/// microseconds (`server_us_p50`, and `server_us_p90` with `p90`), with what lies outside the
+/// handler (the client, hyper writing the answer) and `head` minus the mock's own time (the
+/// upstream exchange beyond the site's work). Nothing when a reply has no such header (Prowlarr).
+fn stage_times(extra: &mut Value, timings: &[Option<&str>], splits: &[Split], p90: bool) {
+    let stages: Vec<HashMap<String, f64>> = timings.iter().filter_map(|t| t.map(server_timing)).collect();
+    if stages.is_empty() || stages.len() != timings.len() {
+        return;
+    }
+    let mut names: Vec<String> = stages[0].keys().cloned().collect();
+    names.sort();
+    let mut columns: Vec<(String, Vec<f64>)> = names.into_iter().map(|n| (n.clone(), stages.iter().map(|m| m.get(&n).copied().unwrap_or(0.0)).collect())).collect();
+    columns.push(("outside_handler".into(), splits.iter().zip(&stages).map(|(s, m)| s.total - m.get("total").copied().unwrap_or(0.0)).collect()));
+    columns.push(("head_minus_site".into(), splits.iter().zip(&stages).map(|(s, m)| m.get("head").copied().unwrap_or(0.0) - s.upstream).collect()));
+    let at = |p: f64| Value::Object(columns.iter().map(|(n, v)| (n.clone(), json!((percentile(v, p) * 1000.0).round()))).collect());
+    extra["server_us_p50"] = at(50.0);
+    if p90 {
+        extra["server_us_p90"] = at(90.0);
+    }
 }
 
 /// `pre;dur=0.012, hop;dur=0.004, ...` into stage name and milliseconds.
@@ -463,6 +469,7 @@ fn fan_out(ctx: &mut Ctx, run: &mut Run, id: &str, label: &str, indexers: Vec<In
         set_site(&ix.site, json!({"kind": kind, "total": 100, "latency_ms": 200, "fault": fault}));
     }
     let mut overheads = Vec::new();
+    let mut healthy: Vec<(Option<String>, Split)> = Vec::new();
     let mut walls = Vec::new();
     let mut hung_outcomes: HashMap<String, usize> = HashMap::new();
     let mut healthy_failures: HashMap<String, usize> = HashMap::new();
@@ -525,6 +532,7 @@ fn fan_out(ctx: &mut Ctx, run: &mut Run, id: &str, label: &str, indexers: Vec<In
             };
             let s = split(reply, entry_for(&log, token));
             overheads.push(s.total - s.upstream);
+            healthy.push((reply.header("server-timing").map(str::to_string), s));
         }
     }
     for ix in &indexers {
@@ -532,20 +540,16 @@ fn fan_out(ctx: &mut Ctx, run: &mut Run, id: &str, label: &str, indexers: Vec<In
         set_site(&ix.site, json!({"kind": kind, "total": 100}));
     }
     let per_burst = |ms: u64| (ms as f64 / bursts as f64 * 10.0).round() / 10.0;
-    run.dist(
-        "D",
-        id,
-        label,
-        "ms",
-        &overheads,
-        json!({
+    let mut extra = json!({
             "bursts": bursts,
             "hung_indexers": hung.iter().filter(|h| **h).count(),
             "hung_outcomes": hung_outcomes,
             "healthy_failures": healthy_failures,
             "cpu_ms_per_burst": {"system": per_burst(cpu[0]), "mock": per_burst(cpu[1]), "client": per_burst(cpu[2])},
-        }),
-    );
+    });
+    let (timings, splits): (Vec<Option<&str>>, Vec<Split>) = healthy.iter().map(|(t, s)| (t.as_deref(), *s)).unzip();
+    stage_times(&mut extra, &timings, &splits, true);
+    run.dist("D", id, label, "ms", &overheads, extra);
     run.dist("D", &format!("{id}w"), &format!("{label}: time until the last healthy answer"), "ms", &walls, Value::Null);
 }
 
@@ -719,7 +723,7 @@ pub fn startup_only() {
     rig::ensure_contained();
     assert!(rig::prowlarr_data_dir().join("prowlarr.db").exists(), "run a full `cargo xtask baseline` first");
     let _mock = rig::start_mock();
-    let mut run = Run { date: chrono_free_date(), commit: rig::git_commit(), system: "prowlarr".into(), version: rig::pin("PROWLARR_VERSION"), rows: Vec::new() };
+    let mut run = Run { date: chrono_free_date(), commit: rig::git_commit(), system: "prowlarr".into(), version: rig::pin("PROWLARR_VERSION"), rows: Vec::new(), load: None, last_others: (0, 0.0) };
     // Indexer ids are assigned in creation order, JSON indexers first, so the last JSON indexer
     // has the id of the JSON count. It takes part in no failure scenario (see `run`).
     let p = BASELINE;
@@ -812,7 +816,7 @@ fn write_dredgr_config(all: &[(&str, usize)], profile: Profile) -> std::path::Pa
 /// All scenarios, or with `b_only` G1 and the B rows only (a quick look at the local overhead).
 fn run_system(system: System, profile: Profile, b_only: bool) -> Run {
     let mut ctx = Ctx::setup(system, profile);
-    let mut run = Run { date: chrono_free_date(), commit: rig::git_commit(), system: ctx.sut.name.to_string(), version: ctx.sut.version.clone(), rows: Vec::new() };
+    let mut run = Run { date: chrono_free_date(), commit: rig::git_commit(), system: ctx.sut.name.to_string(), version: ctx.sut.version.clone(), rows: Vec::new(), load: Some(rig::Load::now()), last_others: (0, 0.0) };
     let configured = ctx.json.len() + ctx.html.len() + ctx.spare.len();
     let pid = ctx.sut.proc.pid();
 

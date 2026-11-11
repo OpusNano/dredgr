@@ -25,17 +25,15 @@
 
 use std::collections::{HashMap, VecDeque};
 use std::future::Future;
-use std::pin::Pin;
-use std::sync::{Arc, Mutex};
-use std::task::{Context, Poll};
+use std::pin::pin;
+use std::sync::Mutex;
+use std::task::Poll;
 use std::time::Duration;
 
 use bytes::Bytes;
 use dredgr_engine::search::{Method, Request, Response};
 use http_body_util::{BodyExt as _, Full};
-use hyper_util::client::legacy::Client;
-use hyper_util::client::legacy::connect::HttpConnector;
-use hyper_util::rt::TokioExecutor;
+use hyper_util::rt::TokioIo;
 use tokio::time::Instant;
 
 /// Largest answer accepted from a site.
@@ -173,61 +171,38 @@ impl HostQueue {
 
 /// One indexer's HTTP client: its own connection pool, so one indexer cannot exhaust or poison
 /// another's connections.
+///
+/// Connections are not tied to a thread (D-065): an idle connection is kept as a plain socket,
+/// and the search that takes it registers it with its own thread's reactor and drives hyper's
+/// HTTP/1 codec inline, in the search's own task. No connection task, no hop to another thread
+/// for each read and write, and still one connection per indexer whichever thread searches.
 pub struct Transport {
-    client: Client<TimedConnector, Full<Bytes>>,
     user_agent: String,
     limits: Limits,
+    /// Idle connections, the most recently used last.
+    idle: Mutex<Vec<Idle>>,
     /// When a new connection to each host was last ready.
-    connected: Arc<Mutex<HashMap<String, Instant>>>,
+    connected: Mutex<HashMap<String, Instant>>,
     history: Mutex<History>,
 }
 
-/// The HTTP connector: fails a connection that is not established within the connect limit,
-/// and notes when each new connection is ready.
-#[derive(Clone)]
-pub struct TimedConnector {
-    inner: HttpConnector,
-    connect: Duration,
-    connected: Arc<Mutex<HashMap<String, Instant>>>,
+/// How long an idle connection is kept.
+pub const IDLE_TIMEOUT: Duration = Duration::from_secs(90);
+/// Idle connections kept per host.
+pub const MAX_IDLE_PER_HOST: usize = 4;
+
+struct Idle {
+    host: String,
+    stream: std::net::TcpStream,
+    since: Instant,
 }
 
-/// The connector's error when the connect limit passed.
-#[derive(Debug)]
-struct ConnectTimeout(Duration);
-
-impl std::fmt::Display for ConnectTimeout {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "no connection within {} s", self.0.as_secs_f64())
-    }
-}
-
-impl std::error::Error for ConnectTimeout {}
-
-type BoxError = Box<dyn std::error::Error + Send + Sync>;
-
-impl tower_service::Service<hyper::Uri> for TimedConnector {
-    type Response = <HttpConnector as tower_service::Service<hyper::Uri>>::Response;
-    type Error = BoxError;
-    type Future = Pin<Box<dyn Future<Output = Result<Self::Response, Self::Error>> + Send>>;
-
-    fn poll_ready(&mut self, cx: &mut Context<'_>) -> Poll<Result<(), Self::Error>> {
-        self.inner.poll_ready(cx).map_err(Into::into)
-    }
-
-    fn call(&mut self, uri: hyper::Uri) -> Self::Future {
-        let host = uri.authority().map(|a| a.as_str().to_string()).unwrap_or_default();
-        let connected = Arc::clone(&self.connected);
-        let limit = self.connect;
-        let fut = self.inner.call(uri);
-        Box::pin(async move {
-            let stream = match tokio::time::timeout(limit, fut).await {
-                Ok(r) => r?,
-                Err(_) => return Err(Box::new(ConnectTimeout(limit)) as BoxError),
-            };
-            connected.lock().expect("connected lock").insert(host, Instant::now());
-            Ok(stream)
-        })
-    }
+/// Whether an idle socket can carry another request: nothing to read and not closed by the
+/// site (a peek that would block). Anything else (the site closed it, sent something unasked,
+/// an error) means it cannot.
+fn still_open(stream: &std::net::TcpStream) -> bool {
+    let mut b = [0u8; 1];
+    matches!(stream.peek(&mut b), Err(e) if e.kind() == std::io::ErrorKind::WouldBlock)
 }
 
 /// How long the indexer's recent complete answers took, for the learned limit.
@@ -275,13 +250,59 @@ impl Default for Transport {
 
 impl Transport {
     pub fn new(limits: Limits) -> Transport {
-        let mut connector = HttpConnector::new();
-        connector.set_nodelay(true);
-        connector.enforce_http(true);
-        let connected = Arc::new(Mutex::new(HashMap::new()));
-        let connector = TimedConnector { inner: connector, connect: limits.connect, connected: Arc::clone(&connected) };
-        let client = Client::builder(TokioExecutor::new()).pool_idle_timeout(Duration::from_secs(90)).pool_max_idle_per_host(4).build(connector);
-        Transport { client, user_agent: format!("dredgr/{}", env!("CARGO_PKG_VERSION")), limits, connected, history: Mutex::new(History::default()) }
+        Transport {
+            user_agent: format!("dredgr/{}", env!("CARGO_PKG_VERSION")),
+            limits,
+            idle: Mutex::new(Vec::new()),
+            connected: Mutex::new(HashMap::new()),
+            history: Mutex::new(History::default()),
+        }
+    }
+
+    /// An idle connection to `host` that is still open, the most recently used first.
+    fn checkout(&self, host: &str) -> Option<std::net::TcpStream> {
+        let mut idle = self.idle.lock().expect("idle lock");
+        let now = Instant::now();
+        idle.retain(|c| now.duration_since(c.since) < IDLE_TIMEOUT);
+        while let Some(at) = idle.iter().rposition(|c| c.host == host) {
+            let c = idle.remove(at);
+            if still_open(&c.stream) {
+                return Some(c.stream);
+            }
+        }
+        None
+    }
+
+    fn checkin(&self, host: &str, stream: std::net::TcpStream) {
+        let mut idle = self.idle.lock().expect("idle lock");
+        if idle.iter().filter(|c| c.host == host).count() >= MAX_IDLE_PER_HOST {
+            let oldest = idle.iter().position(|c| c.host == host).expect("a connection to this host");
+            idle.remove(oldest);
+        }
+        idle.push(Idle { host: host.to_string(), stream, since: Instant::now() });
+    }
+
+    /// A new connection to `host` (`name:port`), within the connect limit.
+    async fn connect(&self, host: &str) -> Result<tokio::net::TcpStream, TransportError> {
+        let limit = self.limits.connect;
+        let attempt = async {
+            let mut last = None;
+            for addr in tokio::net::lookup_host(host).await? {
+                match tokio::net::TcpStream::connect(addr).await {
+                    Ok(s) => return Ok(s),
+                    Err(e) => last = Some(e),
+                }
+            }
+            Err(last.unwrap_or_else(|| std::io::Error::new(std::io::ErrorKind::NotFound, "the name has no addresses")))
+        };
+        let stream = match tokio::time::timeout(limit, attempt).await {
+            Err(_) => return Err(TransportError::Timeout(Cut::Connect(limit))),
+            Ok(Err(e)) => return Err(TransportError::Connection(format!("cannot connect to {host}: {e}"))),
+            Ok(Ok(s)) => s,
+        };
+        let _ = stream.set_nodelay(true);
+        self.connected.lock().expect("connected lock").insert(host.to_string(), Instant::now());
+        Ok(stream)
     }
 
     /// The limit on one attempt that is not the request's deadline: the fixed one, or the
@@ -352,12 +373,87 @@ impl Transport {
     /// One attempt, no retries, no spacing. Adds its head and body times to `times`.
     pub async fn send_once(&self, req: &Request, times: &mut SendTimes) -> Result<Response, TransportError> {
         let started = Instant::now();
+        let host = host_of(&req.url).ok_or_else(|| TransportError::Unsupported(format!("not an absolute URL: {}", req.url)))?;
+        let request = self.build(req, host)?;
+        let stream = match self.checkout(host) {
+            Some(s) => tokio::net::TcpStream::from_std(s).map_err(|e| TransportError::Connection(format!("cannot reuse the connection: {e}")))?,
+            None => match self.connect(host).await {
+                Ok(s) => s,
+                Err(e) => {
+                    times.head += started.elapsed();
+                    return Err(e);
+                }
+            },
+        };
+        let (mut sender, mut conn) = hyper::client::conn::http1::Builder::new()
+            .handshake::<_, Full<Bytes>>(TokioIo::new(stream))
+            .await
+            .map_err(|e| TransportError::Connection(error_chain(&e)))?;
+        let stall = self.limits.stall;
+        // The exchange and the connection are polled together, here: the connection reads and
+        // writes the socket, the exchange waits for the head and reads the body.
+        let exchange = async {
+            let resp = sender.send_request(request).await;
+            let head = Instant::now();
+            times.head += head - started;
+            let resp = resp.map_err(|e| TransportError::Connection(error_chain(&e)))?;
+            let status = resp.status().as_u16();
+            let keep = keep_alive(&resp);
+            let headers: Vec<(String, String)> =
+                resp.headers().iter().map(|(k, v)| (k.as_str().to_string(), String::from_utf8_lossy(v.as_bytes()).into_owned())).collect();
+            let body = read_body(resp.into_body(), stall).await;
+            times.body += head.elapsed();
+            drop(sender);
+            Ok::<_, TransportError>((Response { status, headers, body: body? }, keep))
+        };
+        let mut exchange = pin!(exchange);
+        let mut conn_done: Option<hyper::Result<()>> = None;
+        let out = std::future::poll_fn(|cx| {
+            if conn_done.is_none()
+                && let Poll::Ready(r) = conn.poll_without_shutdown(cx)
+            {
+                conn_done = Some(r);
+            }
+            exchange.as_mut().poll(cx)
+        })
+        .await;
+        let (resp, keep) = out?;
+        if keep {
+            // The answer is complete and the exchange has let go of the connection, so the
+            // connection finishes at once; the bound only guards against a codec that does not.
+            let finished = match conn_done {
+                Some(r) => r.is_ok(),
+                None => matches!(tokio::time::timeout(Duration::from_secs(1), std::future::poll_fn(|cx| conn.poll_without_shutdown(cx))).await, Ok(Ok(()))),
+            };
+            if finished {
+                let parts = conn.into_parts();
+                if parts.read_buf.is_empty()
+                    && let Ok(s) = parts.io.into_inner().into_std()
+                {
+                    self.checkin(host, s);
+                }
+            }
+        }
+        Ok(resp)
+    }
+
+    /// The request as hyper sends it on a connection: origin-form target and a `Host` header
+    /// (the port only when it is not 80), as an HTTP/1.1 client sends them.
+    fn build(&self, req: &Request, host: &str) -> Result<hyper::Request<Full<Bytes>>, TransportError> {
+        let rest = req.url.split_once("://").map_or("", |(_, r)| r);
+        let target = match rest.find(['/', '?']) {
+            Some(i) if rest.as_bytes()[i] == b'/' => rest[i..].split('#').next().unwrap_or("/").to_string(),
+            Some(i) => format!("/{}", rest[i..].split('#').next().unwrap_or("")),
+            None => "/".to_string(),
+        };
+        let host_header = host.strip_suffix(":80").unwrap_or(host);
         let mut b = hyper::Request::builder()
             .method(match req.method {
                 Method::Get => hyper::Method::GET,
                 Method::Post => hyper::Method::POST,
             })
-            .uri(&req.url)
+            .uri(target)
+            .header(hyper::header::HOST, host_header)
             .header(hyper::header::USER_AGENT, &self.user_agent);
         for (k, v) in &req.headers {
             b = b.header(k.as_str(), v.as_str());
@@ -369,26 +465,17 @@ impl Transport {
             }
             None => Full::new(Bytes::new()),
         };
-        let request = b.body(body).map_err(|e| TransportError::Unsupported(format!("cannot send {}: {e}", req.url)))?;
-        let resp = self.client.request(request).await.map_err(|e| {
-            let mut cur: Option<&(dyn std::error::Error + 'static)> = Some(&e);
-            while let Some(inner) = cur {
-                if let Some(t) = inner.downcast_ref::<ConnectTimeout>() {
-                    return TransportError::Timeout(Cut::Connect(t.0));
-                }
-                cur = inner.source();
-            }
-            TransportError::Connection(error_chain(&e))
-        });
-        let head = Instant::now();
-        times.head += head - started;
-        let resp = resp?;
-        let status = resp.status().as_u16();
-        let headers: Vec<(String, String)> =
-            resp.headers().iter().map(|(k, v)| (k.as_str().to_string(), String::from_utf8_lossy(v.as_bytes()).into_owned())).collect();
-        let body = read_body(resp.into_body(), self.limits.stall).await;
-        times.body += head.elapsed();
-        Ok(Response { status, headers, body: body? })
+        b.body(body).map_err(|e| TransportError::Unsupported(format!("cannot send {}: {e}", req.url)))
+    }
+}
+
+/// Whether the site lets the connection carry another request after this answer.
+fn keep_alive(resp: &hyper::Response<hyper::body::Incoming>) -> bool {
+    let says = |word: &str| resp.headers().get_all(hyper::header::CONNECTION).iter().any(|v| v.to_str().is_ok_and(|v| v.split(',').any(|t| t.trim().eq_ignore_ascii_case(word))));
+    match resp.version() {
+        hyper::Version::HTTP_11 => !says("close"),
+        hyper::Version::HTTP_10 => says("keep-alive"),
+        _ => false,
     }
 }
 
@@ -449,6 +536,7 @@ pub fn host_of(url: &str) -> Option<&str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::Arc;
 
     #[test]
     fn hosts() {
@@ -608,6 +696,126 @@ mod tests {
         assert_eq!(times.attempts, 1, "a connect timeout is not retried");
         let took = started.elapsed();
         assert!(took >= Duration::from_millis(300) && took < Duration::from_secs(2), "cut after {took:?}");
+    }
+
+    /// A site that answers every request with `answer` and, after each answer, closes the
+    /// connection when `close_after` says so. Returns its URL and the count of connections it
+    /// accepted.
+    async fn counting_site(answer: &'static [u8], close_after: bool) -> (String, Arc<std::sync::atomic::AtomicUsize>) {
+        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
+        let url = format!("http://{}/x?a=1", listener.local_addr().expect("addr"));
+        let accepted = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let count = Arc::clone(&accepted);
+        tokio::spawn(async move {
+            loop {
+                let (mut s, _) = listener.accept().await.expect("accept");
+                count.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                tokio::spawn(async move {
+                    let mut buf = Vec::new();
+                    let mut chunk = [0u8; 4096];
+                    loop {
+                        while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
+                            match s.read(&mut chunk).await {
+                                Ok(0) | Err(_) => return,
+                                Ok(n) => buf.extend_from_slice(&chunk[..n]),
+                            }
+                        }
+                        let head = String::from_utf8_lossy(&buf).to_string();
+                        assert!(head.starts_with("GET /x?a=1 HTTP/1.1\r\n"), "origin-form target: {head}");
+                        assert!(head.to_ascii_lowercase().contains("\r\nhost: 127.0.0.1:"), "host header: {head}");
+                        buf.clear();
+                        s.write_all(answer).await.expect("write");
+                        if close_after {
+                            return;
+                        }
+                    }
+                });
+            }
+        });
+        (url, accepted)
+    }
+
+    #[tokio::test]
+    async fn a_kept_alive_connection_is_reused() {
+        let (url, accepted) = counting_site(b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok", false).await;
+        let t = Transport::default();
+        for _ in 0..5 {
+            assert_eq!(get(&t, &url, Duration::from_secs(5)).await.expect("answer").body, b"ok");
+        }
+        assert_eq!(accepted.load(std::sync::atomic::Ordering::SeqCst), 1);
+    }
+
+    #[tokio::test]
+    async fn a_connection_the_site_closes_is_not_reused() {
+        // Said in the answer.
+        let (url, accepted) = counting_site(b"HTTP/1.1 200 OK\r\nconnection: close\r\ncontent-length: 2\r\n\r\nok", true).await;
+        let t = Transport::default();
+        for _ in 0..3 {
+            let mut times = SendTimes::default();
+            let req = Request { method: Method::Get, url: url.clone(), headers: Vec::new(), body: None };
+            let r = t.send(&HostQueue::default(), Duration::ZERO, &req, Instant::now() + Duration::from_secs(5), &mut times).await;
+            assert_eq!(r.expect("answer").body, b"ok");
+            assert_eq!(times.attempts, 1);
+        }
+        assert_eq!(accepted.load(std::sync::atomic::Ordering::SeqCst), 3);
+        // Not said: the site closes the idle connection after answering. The next request sees
+        // that before sending and opens a new connection instead of failing.
+        let (url, accepted) = counting_site(b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok", true).await;
+        for _ in 0..3 {
+            let mut times = SendTimes::default();
+            let req = Request { method: Method::Get, url: url.clone(), headers: Vec::new(), body: None };
+            // Give the site's close time to arrive.
+            tokio::time::sleep(Duration::from_millis(20)).await;
+            let r = t.send(&HostQueue::default(), Duration::ZERO, &req, Instant::now() + Duration::from_secs(5), &mut times).await;
+            assert_eq!(r.expect("answer").body, b"ok");
+            assert_eq!(times.attempts, 1, "no failed attempt on a closed idle connection");
+        }
+        assert_eq!(accepted.load(std::sync::atomic::Ordering::SeqCst), 3);
+    }
+
+    #[tokio::test]
+    async fn what_the_site_receives() {
+        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
+        let addr = listener.local_addr().expect("addr");
+        let seen = tokio::spawn(async move {
+            let (mut s, _) = listener.accept().await.expect("accept");
+            let mut heads = Vec::new();
+            for _ in 0..2 {
+                let mut buf = Vec::new();
+                let mut chunk = [0u8; 4096];
+                loop {
+                    let n = s.read(&mut chunk).await.expect("read");
+                    buf.extend_from_slice(&chunk[..n]);
+                    if let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
+                        let head = String::from_utf8_lossy(&buf[..end + 4]).to_string();
+                        let len: usize = head.lines().find_map(|l| l.strip_prefix("content-length: ")).map_or(0, |v| v.parse().expect("length"));
+                        while buf.len() < end + 4 + len {
+                            let n = s.read(&mut chunk).await.expect("read");
+                            buf.extend_from_slice(&chunk[..n]);
+                        }
+                        heads.push(String::from_utf8_lossy(&buf).to_string());
+                        break;
+                    }
+                }
+                s.write_all(&ok_answer()).await.expect("write");
+            }
+            heads
+        });
+        let t = Transport::default();
+        let get = Request { method: Method::Get, url: format!("http://{addr}/a/b?q=x%20y#frag"), headers: vec![("Cookie".into(), "k=v".into())], body: None };
+        t.send_once(&get, &mut SendTimes::default()).await.expect("get");
+        let post = Request { method: Method::Post, url: format!("http://user:pw@{addr}?z=1"), headers: Vec::new(), body: Some("a=1&b=2".into()) };
+        t.send_once(&post, &mut SendTimes::default()).await.expect("post");
+        let ua = format!("dredgr/{}", env!("CARGO_PKG_VERSION"));
+        assert_eq!(
+            seen.await.expect("site"),
+            vec![
+                format!("GET /a/b?q=x%20y HTTP/1.1\r\nhost: {addr}\r\nuser-agent: {ua}\r\ncookie: k=v\r\n\r\n"),
+                format!("POST /?z=1 HTTP/1.1\r\nhost: {addr}\r\nuser-agent: {ua}\r\ncontent-type: application/x-www-form-urlencoded\r\ncontent-length: 7\r\n\r\na=1&b=2"),
+            ]
+        );
     }
 
     #[test]
