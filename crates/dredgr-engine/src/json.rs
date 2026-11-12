@@ -23,7 +23,6 @@
 //! an outer object), and the extensions `:has(sel)`, `:not(sel)` and `:contains(text)`. A selector
 //! picks one node. Applied to rows, the pseudo-classes filter the elements of the selected array.
 
-use std::borrow::Cow;
 use std::fmt::{self, Write as _};
 
 use crate::date::{Civil, Clock, days_from_civil};
@@ -31,23 +30,78 @@ use crate::date::{Civil, Clock, days_from_civil};
 /// Newtonsoft's default nesting limit.
 const MAX_DEPTH: usize = 64;
 
-/// A JSON value. Strings and numbers borrow from the text that was read where they can (a
-/// string without escapes), so reading a response allocates little beyond the containers.
-#[derive(Clone, Debug, PartialEq)]
-pub enum Json<'a> {
+/// What a value is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Kind {
     Null,
-    Bool(bool),
-    /// The number as written; its text form is computed by [`Json::text`].
-    Number(&'a str),
-    String(Cow<'a, str>),
-    /// A string Newtonsoft reads as a date, already in its text form `MM/dd/yyyy HH:mm:ss`; the
-    /// original is kept for re-serialising.
-    /// A string Newtonsoft reads as a date: the local wall-clock instant (seconds since the
-    /// epoch) its text stands for, written as `MM/dd/yyyy HH:mm:ss` when read, and the string.
-    Date { wall: i64, original: Cow<'a, str> },
-    Array(Vec<Json<'a>>),
-    /// Members in document order; a repeated name keeps its first position and its last value.
-    Object(Vec<(Cow<'a, str>, Json<'a>)>),
+    True,
+    False,
+    /// The number as written (`a..b` of the text); its text form is computed when read.
+    Number,
+    /// A string, `a..b` of the text or of the side buffer.
+    Str,
+    /// A string Newtonsoft reads as a date: `a..b` as for `Str` (kept for re-serialising), `c`
+    /// the index in `walls` of the local wall-clock instant it stands for.
+    Date,
+    /// Its elements are `items[a..a + b]`.
+    Array,
+    /// Its members are `members[a..a + b]`, in document order.
+    Object,
+}
+
+/// One value.
+#[derive(Clone, Copy, Debug)]
+struct N {
+    kind: Kind,
+    /// The span is in the side buffer (a string that had escapes), not in the text.
+    side: bool,
+    a: u32,
+    b: u32,
+    c: u32,
+}
+
+/// One member of an object: its value, and its name (`len` bytes from `a` in the text, or in the
+/// side buffer when `side`).
+#[derive(Clone, Copy, Debug)]
+struct M {
+    value: N,
+    len: u32,
+    a: u32,
+    side: bool,
+}
+
+/// A JSON document, read into two flat vectors: every object's members (each object's a run of
+/// them, each member holding its value) and every array's elements (each array's a run). Strings
+/// without escapes and numbers are spans of the text that was read; strings with escapes are
+/// decoded into one side buffer. Reading a response so allocates a handful of times however many
+/// objects it holds, and a member lookup scans one object's run and finds the value there.
+#[derive(Debug)]
+pub struct Doc<'a> {
+    text: &'a str,
+    side: String,
+    top: N,
+    members: Vec<M>,
+    items: Vec<N>,
+    walls: Vec<i64>,
+}
+
+/// A value of a [`Doc`].
+#[derive(Clone, Copy)]
+pub struct Node<'d> {
+    doc: &'d Doc<'d>,
+    n: &'d N,
+}
+
+impl PartialEq for Node<'_> {
+    fn eq(&self, other: &Self) -> bool {
+        std::ptr::eq(self.n, other.n)
+    }
+}
+
+impl fmt::Debug for Node<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "Node({:?})", self.text())
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -65,30 +119,37 @@ impl fmt::Display for JsonError {
 impl std::error::Error for JsonError {}
 
 /// Read a JSON document. The clock's zone converts date strings that carry an offset.
-pub fn parse<'a>(text: &'a str, clock: &Clock<'_>) -> Result<Json<'a>, JsonError> {
-    let mut p = Reader { text, b: text.as_bytes(), pos: 0, clock, members: Vec::new(), items: Vec::new() };
+pub fn parse<'a>(text: &'a str, clock: &Clock<'_>) -> Result<Doc<'a>, JsonError> {
+    if u32::try_from(text.len()).is_err() {
+        return Err(JsonError { offset: 0, message: "larger than 4 GiB".into() });
+    }
+    // Room for a member per 32 bytes of text and an element per 256 (tracker answers have about
+    // one per 35 and one per 460), so the vectors are not copied while they grow; what is not
+    // touched costs nothing. The open runs hold one object's members and one array's elements.
+    let (members, items) = (Vec::with_capacity(text.len() / 32 + 4), Vec::with_capacity(text.len() / 256 + 4));
+    let doc = Doc { text, side: String::new(), top: N { kind: Kind::Null, side: false, a: 0, b: 0, c: 0 }, members, items, walls: Vec::new() };
+    let mut p = Reader { b: text.as_bytes(), pos: 0, clock, doc, open_members: Vec::with_capacity(32), open_items: Vec::with_capacity(128) };
     if p.b.starts_with(b"\xEF\xBB\xBF") {
         p.pos = 3;
     }
     p.ws();
-    let v = p.value(0)?;
+    p.doc.top = p.value(0)?;
     p.ws();
     if p.pos != p.b.len() {
         return p.err("text after the JSON value");
     }
-    Ok(v)
+    Ok(p.doc)
 }
 
 struct Reader<'a, 'c> {
-    text: &'a str,
     b: &'a [u8],
     pos: usize,
     clock: &'c Clock<'c>,
-    /// The members and items of the objects and arrays being read, innermost last: each takes
-    /// its own off the end when it closes, in one allocation of the right size (instead of a
-    /// vector per object that grows four times on the way to a row's dozen members).
-    members: Vec<(Cow<'a, str>, Json<'a>)>,
-    items: Vec<Json<'a>>,
+    doc: Doc<'a>,
+    /// The members and elements of the objects and arrays being read, innermost last: each moves
+    /// its own run to the document's vectors when it closes.
+    open_members: Vec<M>,
+    open_items: Vec<N>,
 }
 
 impl<'a> Reader<'a, '_> {
@@ -111,7 +172,12 @@ impl<'a> Reader<'a, '_> {
         }
     }
 
-    fn value(&mut self, depth: usize) -> Result<Json<'a>, JsonError> {
+    fn node(kind: Kind, side: bool, a: usize, b: usize, c: usize) -> N {
+        N { kind, side, a: a as u32, b: b as u32, c: c as u32 }
+    }
+
+    /// Read one value.
+    fn value(&mut self, depth: usize) -> Result<N, JsonError> {
         // At most 64 arrays and objects inside one another.
         if depth >= MAX_DEPTH && matches!(self.b.get(self.pos), Some(b'{' | b'[')) {
             return self.err("nested too deeply");
@@ -120,84 +186,95 @@ impl<'a> Reader<'a, '_> {
             None => self.err("unexpected end"),
             Some(b'{') => {
                 self.pos += 1;
-                let start = self.members.len();
+                let start = self.open_members.len();
                 self.ws();
-                if self.eat(b'}') {
-                    return Ok(Json::Object(Vec::new()));
+                if !self.eat(b'}') {
+                    loop {
+                        self.ws();
+                        if self.b.get(self.pos) != Some(&b'"') {
+                            return self.err("expected a member name");
+                        }
+                        let (side, a, b) = self.string()?;
+                        self.ws();
+                        if !self.eat(b':') {
+                            return self.err("expected `:`");
+                        }
+                        self.ws();
+                        let value = self.value(depth + 1)?;
+                        let m = M { value, len: (b - a) as u32, a: a as u32, side };
+                        // A repeated name keeps its place and takes the later value.
+                        let name = self.doc.name(&m).as_bytes();
+                        match self.open_members[start..].iter_mut().find(|o| self.doc.name_is(o, name)) {
+                            Some(first) => first.value = value,
+                            None => self.open_members.push(m),
+                        }
+                        self.ws();
+                        if self.eat(b',') {
+                            continue;
+                        }
+                        if self.eat(b'}') {
+                            break;
+                        }
+                        return self.err("expected `,` or `}`");
+                    }
                 }
-                loop {
-                    self.ws();
-                    if self.b.get(self.pos) != Some(&b'"') {
-                        return self.err("expected a member name");
-                    }
-                    let name = self.string()?;
-                    self.ws();
-                    if !self.eat(b':') {
-                        return self.err("expected `:`");
-                    }
-                    self.ws();
-                    let v = self.value(depth + 1)?;
-                    // A repeated name keeps its place and takes the later value.
-                    match self.members[start..].iter_mut().find(|(n, _)| crate::html::tokenizer::eq_short(n.as_bytes(), name.as_bytes())) {
-                        Some(slot) => slot.1 = v,
-                        None => self.members.push((name, v)),
-                    }
-                    self.ws();
-                    if self.eat(b',') {
-                        continue;
-                    }
-                    if self.eat(b'}') {
-                        return Ok(Json::Object(self.members.drain(start..).collect()));
-                    }
-                    return self.err("expected `,` or `}`");
-                }
+                let n = Self::node(Kind::Object, false, self.doc.members.len(), self.open_members.len() - start, 0);
+                self.doc.members.extend(self.open_members.drain(start..));
+                Ok(n)
             }
             Some(b'[') => {
                 self.pos += 1;
-                let start = self.items.len();
+                let start = self.open_items.len();
                 self.ws();
-                if self.eat(b']') {
-                    return Ok(Json::Array(Vec::new()));
-                }
-                loop {
-                    self.ws();
-                    let v = self.value(depth + 1)?;
-                    self.items.push(v);
-                    self.ws();
-                    if self.eat(b',') {
-                        continue;
+                if !self.eat(b']') {
+                    loop {
+                        self.ws();
+                        let v = self.value(depth + 1)?;
+                        self.open_items.push(v);
+                        self.ws();
+                        if self.eat(b',') {
+                            continue;
+                        }
+                        if self.eat(b']') {
+                            break;
+                        }
+                        return self.err("expected `,` or `]`");
                     }
-                    if self.eat(b']') {
-                        return Ok(Json::Array(self.items.drain(start..).collect()));
-                    }
-                    return self.err("expected `,` or `]`");
                 }
+                let n = Self::node(Kind::Array, false, self.doc.items.len(), self.open_items.len() - start, 0);
+                self.doc.items.extend(self.open_items.drain(start..));
+                Ok(n)
             }
             Some(b'"') => {
-                let s = self.string()?;
-                Ok(match newtonsoft_date(&s, self.clock) {
-                    Some(wall) => Json::Date { wall, original: s },
-                    None => Json::String(s),
+                let (side, a, b) = self.string()?;
+                let text = if side { &self.doc.side[a..b] } else { &self.doc.text[a..b] };
+                Ok(match newtonsoft_date(text, self.clock) {
+                    Some(wall) => {
+                        let w = self.doc.walls.len();
+                        self.doc.walls.push(wall);
+                        Self::node(Kind::Date, side, a, b, w)
+                    }
+                    None => Self::node(Kind::Str, side, a, b, 0),
                 })
             }
             Some(b't') if self.b[self.pos..].starts_with(b"true") => {
                 self.pos += 4;
-                Ok(Json::Bool(true))
+                Ok(Self::node(Kind::True, false, 0, 0, 0))
             }
             Some(b'f') if self.b[self.pos..].starts_with(b"false") => {
                 self.pos += 5;
-                Ok(Json::Bool(false))
+                Ok(Self::node(Kind::False, false, 0, 0, 0))
             }
             Some(b'n') if self.b[self.pos..].starts_with(b"null") => {
                 self.pos += 4;
-                Ok(Json::Null)
+                Ok(Self::node(Kind::Null, false, 0, 0, 0))
             }
             Some(b'-' | b'0'..=b'9') => self.number(),
             Some(_) => self.err("unexpected character"),
         }
     }
 
-    fn number(&mut self) -> Result<Json<'a>, JsonError> {
+    fn number(&mut self) -> Result<N, JsonError> {
         let start = self.pos;
         let digits = |r: &mut Self| {
             let s = r.pos;
@@ -224,43 +301,45 @@ impl<'a> Reader<'a, '_> {
             }
         }
         // Only ASCII was consumed, so both ends are character boundaries.
-        Ok(Json::Number(&self.text[start..self.pos]))
+        Ok(Self::node(Kind::Number, false, start, self.pos, 0))
     }
 
-    fn string(&mut self) -> Result<Cow<'a, str>, JsonError> {
+    /// Read a string: its span, in the text when it has no escapes, else in the side buffer.
+    fn string(&mut self) -> Result<(bool, usize, usize), JsonError> {
         self.pos += 1; // opening quote
-        // Without escapes the string is a slice of the input.
         let first = self.pos;
         let end = string_stop(self.b, first);
         if self.b.get(end) == Some(&b'"') {
             self.pos = end + 1;
-            return Ok(Cow::Borrowed(&self.text[first..end]));
+            return Ok((false, first, end));
         }
-        let mut out = String::new();
+        let out_start = self.doc.side.len();
         loop {
             let start = self.pos;
             self.pos = string_stop(self.b, self.pos);
             // The input is a &str and we stopped on ASCII, so this slice is valid UTF-8.
-            out.push_str(std::str::from_utf8(&self.b[start..self.pos]).expect("utf-8 boundary"));
+            let text = self.doc.text;
+            let run = &text[start..self.pos];
+            self.doc.side.push_str(run);
             match self.b.get(self.pos) {
                 None => return self.err("unterminated string"),
                 Some(b'"') => {
                     self.pos += 1;
-                    return Ok(Cow::Owned(out));
+                    return Ok((true, out_start, self.doc.side.len()));
                 }
                 Some(b'\\') => {
                     self.pos += 1;
                     let Some(&e) = self.b.get(self.pos) else { return self.err("unterminated string") };
                     self.pos += 1;
-                    match e {
-                        b'"' => out.push('"'),
-                        b'\\' => out.push('\\'),
-                        b'/' => out.push('/'),
-                        b'b' => out.push('\u{8}'),
-                        b'f' => out.push('\u{c}'),
-                        b'n' => out.push('\n'),
-                        b'r' => out.push('\r'),
-                        b't' => out.push('\t'),
+                    let c = match e {
+                        b'"' => '"',
+                        b'\\' => '\\',
+                        b'/' => '/',
+                        b'b' => '\u{8}',
+                        b'f' => '\u{c}',
+                        b'n' => '\n',
+                        b'r' => '\r',
+                        b't' => '\t',
                         b'u' => {
                             let hi = self.hex4()?;
                             let c = if (0xD800..0xDC00).contains(&hi) && self.b[self.pos..].starts_with(b"\\u") {
@@ -277,10 +356,11 @@ impl<'a> Reader<'a, '_> {
                                 char::from_u32(hi)
                             };
                             // A lone surrogate cannot be held in a Rust string.
-                            out.push(c.unwrap_or('\u{FFFD}'));
+                            c.unwrap_or('\u{FFFD}')
                         }
                         _ => return self.err("unknown escape"),
-                    }
+                    };
+                    self.doc.side.push(c);
                 }
                 Some(_) => return self.err("control character in string"),
             }
@@ -402,7 +482,63 @@ fn push_newtonsoft_date(wall: i64, out: &mut String) {
     two(out, c.second);
 }
 
-impl<'a> Json<'a> {
+
+impl<'a> Doc<'a> {
+    /// The document's top value.
+    pub fn root(&self) -> Node<'_> {
+        Node { doc: self, n: &self.top }
+    }
+
+    /// The text of a string or date value.
+    fn str(&self, n: &N) -> &str {
+        let s: &str = if n.side { &self.side } else { self.text };
+        &s[n.a as usize..n.b as usize]
+    }
+
+    /// A member's name.
+    fn name(&self, m: &M) -> &str {
+        let s: &str = if m.side { &self.side } else { self.text };
+        &s[m.a as usize..(m.a + m.len) as usize]
+    }
+
+    /// Whether a member's name is `name`: lengths first, then the bytes.
+    #[inline]
+    fn name_is(&self, m: &M, name: &[u8]) -> bool {
+        if m.len as usize != name.len() {
+            return false;
+        }
+        let s = if m.side { self.side.as_bytes() } else { self.text.as_bytes() };
+        crate::html::tokenizer::eq_short(&s[m.a as usize..(m.a + m.len) as usize], name)
+    }
+}
+
+/// The elements of an array.
+pub struct Items<'d> {
+    doc: &'d Doc<'d>,
+    it: std::slice::Iter<'d, N>,
+}
+
+impl<'d> Iterator for Items<'d> {
+    type Item = Node<'d>;
+
+    fn next(&mut self) -> Option<Node<'d>> {
+        self.it.next().map(|n| Node { doc: self.doc, n })
+    }
+
+    fn nth(&mut self, n: usize) -> Option<Node<'d>> {
+        self.it.nth(n).map(|n| Node { doc: self.doc, n })
+    }
+}
+
+impl<'d> Node<'d> {
+    fn n(&self) -> &'d N {
+        self.n
+    }
+
+    fn at(&self, n: &'d N) -> Node<'d> {
+        Node { doc: self.doc, n }
+    }
+
     /// The text Newtonsoft's `ToString()` gives this value (see the module documentation).
     pub fn text(&self) -> String {
         let mut out = String::new();
@@ -410,32 +546,35 @@ impl<'a> Json<'a> {
         out
     }
 
-    /// Append [`Json::text`] to `out`.
+    /// Append [`Node::text`] to `out`.
+    #[inline]
     pub fn push_text(&self, out: &mut String) {
-        match self {
-            Json::Null => {}
-            Json::Bool(true) => out.push_str("True"),
-            Json::Bool(false) => out.push_str("False"),
-            Json::Number(n) => push_number_text(n, out),
-            Json::String(s) => out.push_str(s),
-            Json::Date { wall, .. } => push_newtonsoft_date(*wall, out),
-            Json::Array(_) | Json::Object(_) => self.write_indented(out, 0),
+        let n = self.n();
+        match n.kind {
+            Kind::Null => {}
+            Kind::True => out.push_str("True"),
+            Kind::False => out.push_str("False"),
+            Kind::Number => push_number_text(self.doc.str(n), out),
+            Kind::Str => out.push_str(self.doc.str(n)),
+            Kind::Date => push_newtonsoft_date(self.doc.walls[n.c as usize], out),
+            Kind::Array | Kind::Object => self.write_indented(out, 0),
         }
     }
 
     fn write_indented(&self, out: &mut String, indent: usize) {
         let pad = |out: &mut String, n: usize| out.extend(std::iter::repeat_n(' ', n));
-        match self {
-            Json::Null => out.push_str("null"),
-            Json::Bool(b) => out.push_str(if *b { "true" } else { "false" }),
-            Json::Number(n) => out.push_str(n),
-            Json::String(s) | Json::Date { original: s, .. } => write_json_string(out, s),
-            Json::Array(items) if items.is_empty() => out.push_str("[]"),
-            Json::Object(members) if members.is_empty() => out.push_str("{}"),
-            Json::Array(items) => {
+        let n = self.n();
+        match n.kind {
+            Kind::Null => out.push_str("null"),
+            Kind::True => out.push_str("true"),
+            Kind::False => out.push_str("false"),
+            Kind::Number => out.push_str(self.doc.str(n)),
+            Kind::Str | Kind::Date => write_json_string(out, self.doc.str(n)),
+            Kind::Array | Kind::Object if n.b == 0 => out.push_str(if n.kind == Kind::Array { "[]" } else { "{}" }),
+            Kind::Array => {
                 out.push('[');
-                for (i, item) in items.iter().enumerate() {
-                    out.push_str(if i == 0 { "\n" } else { ",\n" });
+                for (k, item) in self.items().into_iter().flatten().enumerate() {
+                    out.push_str(if k == 0 { "\n" } else { ",\n" });
                     pad(out, indent + 2);
                     item.write_indented(out, indent + 2);
                 }
@@ -443,14 +582,14 @@ impl<'a> Json<'a> {
                 pad(out, indent);
                 out.push(']');
             }
-            Json::Object(members) => {
+            Kind::Object => {
                 out.push('{');
-                for (i, (name, v)) in members.iter().enumerate() {
-                    out.push_str(if i == 0 { "\n" } else { ",\n" });
+                for (k, m) in self.members().iter().enumerate() {
+                    out.push_str(if k == 0 { "\n" } else { ",\n" });
                     pad(out, indent + 2);
-                    write_json_string(out, name);
+                    write_json_string(out, self.doc.name(m));
                     out.push_str(": ");
-                    v.write_indented(out, indent + 2);
+                    self.at(&m.value).write_indented(out, indent + 2);
                 }
                 out.push('\n');
                 pad(out, indent);
@@ -459,12 +598,27 @@ impl<'a> Json<'a> {
         }
     }
 
-    /// The member `name` of an object.
-    pub fn get(&self, name: &str) -> Option<&Json<'a>> {
-        match self {
-            Json::Object(members) => members.iter().find(|(n, _)| *n == name).map(|(_, v)| v),
-            _ => None,
+    /// An object's members; empty for any other value.
+    #[inline]
+    fn members(&self) -> &'d [M] {
+        let n = self.n();
+        match n.kind {
+            Kind::Object => &self.doc.members[n.a as usize..(n.a + n.b) as usize],
+            _ => &[],
         }
+    }
+
+    /// The elements of an array; `None` for any other value.
+    pub fn items(&self) -> Option<Items<'d>> {
+        let n = self.n();
+        (n.kind == Kind::Array).then(|| Items { doc: self.doc, it: self.doc.items[n.a as usize..(n.a + n.b) as usize].iter() })
+    }
+
+    /// The member `name` of an object.
+    #[inline]
+    pub fn get(&self, name: &str) -> Option<Node<'d>> {
+        let name = name.as_bytes();
+        self.members().iter().find(|m| self.doc.name_is(m, name)).map(|m| self.at(&m.value))
     }
 }
 
@@ -591,8 +745,8 @@ pub struct Selector {
 /// `rows.attribute` is in use.
 #[derive(Clone, Copy, Debug)]
 pub struct Scope<'a> {
-    pub node: &'a Json<'a>,
-    pub parent: Option<&'a Json<'a>>,
+    pub node: Node<'a>,
+    pub parent: Option<Node<'a>>,
 }
 
 impl Selector {
@@ -610,39 +764,41 @@ impl Selector {
 
     /// The node this selector picks in `scope`, if any: the path is followed, then the node must
     /// pass every pseudo-class.
-    pub fn select<'a>(&self, scope: Scope<'a>) -> Option<&'a Json<'a>> {
+    #[inline]
+    pub fn select<'a>(&self, scope: Scope<'a>) -> Option<Node<'a>> {
         let node = self.follow(scope)?;
         self.passes(node).then_some(node)
     }
 
     /// The rows this selector picks: the elements of the array at the path that pass every
     /// pseudo-class, or the node itself if it is not an array and passes.
-    pub fn select_rows<'a>(&self, scope: Scope<'a>) -> Vec<&'a Json<'a>> {
+    pub fn select_rows<'a>(&self, scope: Scope<'a>) -> Vec<Node<'a>> {
         self.find_rows(scope).unwrap_or_default()
     }
 
     /// As [`Selector::select_rows`], but `None` when the path leads nowhere, so that a missing
     /// rows container can be told apart from an empty one.
-    pub fn find_rows<'a>(&self, scope: Scope<'a>) -> Option<Vec<&'a Json<'a>>> {
-        Some(match self.follow(scope)? {
-            Json::Array(items) => items.iter().filter(|i| self.passes(i)).collect(),
-            node => if self.passes(node) { vec![node] } else { Vec::new() },
+    pub fn find_rows<'a>(&self, scope: Scope<'a>) -> Option<Vec<Node<'a>>> {
+        let node = self.follow(scope)?;
+        Some(match node.items() {
+            Some(items) => items.filter(|&i| self.passes(i)).collect(),
+            None => if self.passes(node) { vec![node] } else { Vec::new() },
         })
     }
 
-    fn follow<'a>(&self, scope: Scope<'a>) -> Option<&'a Json<'a>> {
+    #[inline]
+    fn follow<'a>(&self, scope: Scope<'a>) -> Option<Node<'a>> {
         let mut node = if self.parent { scope.parent? } else { scope.node };
         for step in &self.steps {
-            node = match (step, node) {
-                (Step::Member(name), _) => node.get(name)?,
-                (Step::Index(i), Json::Array(items)) => items.get(*i)?,
-                _ => return None,
+            node = match step {
+                Step::Member(name) => node.get(name)?,
+                Step::Index(i) => node.items()?.nth(*i)?,
             };
         }
         Some(node)
     }
 
-    fn passes(&self, node: &Json) -> bool {
+    fn passes(&self, node: Node<'_>) -> bool {
         self.pseudos.iter().all(|p| match p {
             Pseudo::Has(sel) => sel.select(Scope { node, parent: None }).is_some(),
             Pseudo::Not(sel) => sel.select(Scope { node, parent: None }).is_none(),
@@ -789,12 +945,12 @@ mod tests {
     }
     use crate::date::{FixedZone, Timestamp, UTC};
 
-    fn doc(text: &str) -> Json<'_> {
+    fn doc(text: &str) -> Doc<'_> {
         parse(text, &Clock { now: Timestamp(0), zone: &UTC }).unwrap()
     }
 
-    fn pick(json: &Json, sel: &str) -> Option<String> {
-        Selector::new(sel).unwrap().select(Scope { node: json, parent: None }).map(Json::text)
+    fn pick(json: &Doc, sel: &str) -> Option<String> {
+        Selector::new(sel).unwrap().select(Scope { node: json.root(), parent: None }).map(|n| n.text())
     }
 
     #[test]
@@ -851,7 +1007,7 @@ mod tests {
         assert_eq!(pick(&j, "$[0]").as_deref(), Some("10/18/2021 01:34:50"));
         assert_eq!(pick(&j, "$[1]").as_deref(), Some("10/18/2021 00:34:50"));
         // Re-serialised dates keep their original text.
-        assert_eq!(doc(r#"["2021-10-18T00:34:50Z"]"#).text(), "[\n  \"2021-10-18T00:34:50Z\"\n]");
+        assert_eq!(doc(r#"["2021-10-18T00:34:50Z"]"#).root().text(), "[\n  \"2021-10-18T00:34:50Z\"\n]");
     }
 
     #[test]
@@ -862,7 +1018,7 @@ mod tests {
             {"id": 3, "name": "xyz", "promo": {"down": 0}}
         ], "total": 3}"#);
         let rows = |sel: &str| -> Vec<String> {
-            Selector::new(sel).unwrap().select_rows(Scope { node: &j, parent: None }).iter().map(|r| r.get("id").unwrap().text()).collect()
+            Selector::new(sel).unwrap().select_rows(Scope { node: j.root(), parent: None }).iter().map(|r| r.get("id").unwrap().text()).collect()
         };
         assert_eq!(rows("data"), ["1", "2", "3"]);
         assert_eq!(rows("$.data"), ["1", "2", "3"]);
@@ -884,14 +1040,39 @@ mod tests {
     }
 
     #[test]
+    fn repeated_names_keep_the_first_place_and_the_last_value() {
+        // `a` is `a` written with an escape (side buffer); it repeats the plain `a`.
+        let j = doc(r#"{"a": 1, "b": {"x": [1, {"y": 2}]}, "a": [3, 4], "c": "é", "a": {"z": 5}, "b": 6}"#);
+        assert_eq!(pick(&j, "a.z").as_deref(), Some("5"));
+        assert_eq!(pick(&j, "b").as_deref(), Some("6"));
+        assert_eq!(pick(&j, "c").as_deref(), Some("é"));
+        assert_eq!(j.root().text(), "{\n  \"a\": {\n    \"z\": 5\n  },\n  \"b\": 6,\n  \"c\": \"é\"\n}");
+        let rows = Selector::new("$").unwrap().select(Scope { node: j.root(), parent: None }).unwrap();
+        assert_eq!(rows.get("\u{61}").map(|n| n.text()).as_deref(), Some("{\n  \"z\": 5\n}"));
+    }
+
+    #[test]
+    fn indexes_and_members_step_over_nested_values() {
+        let j = doc(r#"[{"a": [[], {}, [1, [2, {"k": "v"}]]], "b": "after"}, [], {"c": [true, false, null]}, "last"]"#);
+        assert_eq!(pick(&j, "$[0].b").as_deref(), Some("after"));
+        assert_eq!(pick(&j, "$[0].a[2][1][1].k").as_deref(), Some("v"));
+        assert_eq!(pick(&j, "$[1]").as_deref(), Some("[]"));
+        assert_eq!(pick(&j, "$[2].c[1]").as_deref(), Some("False"));
+        assert_eq!(pick(&j, "$[2].c[2]").as_deref(), Some(""));
+        assert_eq!(pick(&j, "$[3]").as_deref(), Some("last"));
+        assert_eq!(pick(&j, "$[4]"), None);
+        assert_eq!(pick(&j, "$[0].a[1]").as_deref(), Some("{}"));
+        assert_eq!(Selector::new("$").unwrap().select_rows(Scope { node: j.root(), parent: None }).len(), 4);
+    }
+
+    #[test]
     fn parent_prefix_reads_the_outer_row() {
         let j = doc(r#"{"title": "Movie", "torrents": [{"q": "720p"}, {"q": "1080p"}]}"#);
-        let inner = &j.get("torrents").unwrap();
-        let Json::Array(items) = inner else { panic!() };
-        let scope = Scope { node: &items[1], parent: Some(&j) };
-        assert_eq!(Selector::new("..title").unwrap().select(scope).map(Json::text).as_deref(), Some("Movie"));
-        assert_eq!(Selector::new("q").unwrap().select(scope).map(Json::text).as_deref(), Some("1080p"));
-        assert_eq!(Selector::new("..title").unwrap().select(Scope { node: &j, parent: None }), None);
+        let item = j.root().get("torrents").unwrap().items().unwrap().nth(1).unwrap();
+        let scope = Scope { node: item, parent: Some(j.root()) };
+        assert_eq!(Selector::new("..title").unwrap().select(scope).map(|n| n.text()).as_deref(), Some("Movie"));
+        assert_eq!(Selector::new("q").unwrap().select(scope).map(|n| n.text()).as_deref(), Some("1080p"));
+        assert_eq!(Selector::new("..title").unwrap().select(Scope { node: j.root(), parent: None }), None);
     }
 
     #[test]

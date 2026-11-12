@@ -32,7 +32,7 @@ use crate::date::{self, Clock};
 use crate::definition::{self, Definition, Diagnostic, Field, ResponseKind, Sel, Severity, Tpl};
 use crate::filter::{self, Env};
 use crate::html::{DOCUMENT, Document, NodeId};
-use crate::json::{self, Json, Scope};
+use crate::json::{self, Scope};
 use crate::login::{LoginEnv, LoginError, LoginFlow, Session};
 use crate::release::{self, ReleaseValues, Releases};
 use crate::template::{Context, RenderError, Value, Var};
@@ -969,7 +969,7 @@ impl<'a> SearchRun<'a> {
         let def = &self.compiled.definition;
         // **Probe**: a body that is not JSON fails the search (P9: garbage fails on proof).
         let doc = json::parse(text, &self.clock).map_err(|e| SearchError::Response(format!("not JSON: {e}")))?;
-        let root = Scope { node: &doc, parent: None };
+        let root = Scope { node: doc.root(), parent: None };
         let rows_def = &def.search.rows;
         if let Some(count) = &rows_def.count
             && let Some(sel) = &count.selector
@@ -1005,8 +1005,10 @@ impl<'a> SearchRun<'a> {
                     }
                     return Err(SearchError::Response(format!("row has no `{}`", rows_def.attribute.as_deref().unwrap_or(""))));
                 }
-                Some(Json::Array(items)) if rows_def.multiple => rows.extend(items.iter().map(|node| Scope { node, parent: Some(outer) })),
-                Some(node) => rows.push(Scope { node, parent: Some(outer) }),
+                Some(node) => match node.items() {
+                    Some(items) if rows_def.multiple => rows.extend(items.map(|node| Scope { node, parent: Some(outer) })),
+                    _ => rows.push(Scope { node, parent: Some(outer) }),
+                },
             }
         }
         let mut scratch = RowScratch::new(&self.compiled.definition.search.fields, false);

@@ -373,9 +373,11 @@ impl Filter {
             Filter::Base64Encode => base64_encode(input.as_bytes()),
             Filter::JsonJoinArray { path, separator } => {
                 let doc = crate::json::parse(&input, &env.clock).or_else(|e| err(name, e.to_string()))?;
-                match path.select(crate::json::Scope { node: &doc, parent: None }) {
-                    Some(crate::json::Json::Array(items)) => items.iter().map(crate::json::Json::text).collect::<Vec<_>>().join(&render(separator)?),
-                    Some(other) => other.text(),
+                match path.select(crate::json::Scope { node: doc.root(), parent: None }) {
+                    Some(node) => match node.items() {
+                        Some(items) => items.map(|i| i.text()).collect::<Vec<_>>().join(&render(separator)?),
+                        None => node.text(),
+                    },
                     None => String::new(),
                 }
             }
