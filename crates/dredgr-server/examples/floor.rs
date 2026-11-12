@@ -259,7 +259,7 @@ fn main() {
         let feed = |releases: &dredgr_engine::release::Releases| {
             let mut body = String::new();
             // As `api::handle` builds them.
-            let mut links = dredgr_server::links::FeedLinks::new(&key, "http://127.0.0.1:9696/1/download", 1);
+            let mut links = dredgr_server::links::FeedLinks::new(&key, "http://127.0.0.1:9696/1/download", 1, &config.sitelink);
             torznab::write_feed(&mut body, &indexer, releases, &mut |r, l| links.write(r, l), &zone);
             body
         };
@@ -443,13 +443,13 @@ fn main() {
             let mut out = String::new();
             for r in releases.iter() {
                 out.clear();
-                sealer.seal_into(1, r.download().unwrap_or(""), &mut out);
+                sealer.seal_into(1, &config.sitelink, r.download().unwrap_or(""), &mut out);
                 black_box(&out);
             }
         });
         measure("seal 100, new cipher", iters, || {
             for r in releases.iter() {
-                black_box(key.seal(1, r.download().unwrap_or("")));
+                black_box(key.seal(1, &config.sitelink, r.download().unwrap_or("")));
             }
         });
         measure("search+feed", iters, || drop(black_box(feed(&search().releases))));

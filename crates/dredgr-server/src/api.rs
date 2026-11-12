@@ -20,7 +20,7 @@ use hyper::{Request, Response, StatusCode};
 use tokio::time::Instant;
 
 use crate::indexer::{Indexer, unix_now};
-use crate::links::LinkKey;
+use crate::links::{LinkKey, SiteLink};
 use crate::torznab::{self, CONTENT_TYPE as RSS};
 use crate::transport::HostQueue;
 use crate::tz::LocalZone;
@@ -240,7 +240,7 @@ pub async fn handle(state: Arc<State>, req: Request<Incoming>) -> Answer {
     let back = t_back.saturating_duration_since(searched.done);
     let mut r = match &searched.result {
         Ok(releases) => {
-            let mut links = crate::links::FeedLinks::new(&state.links, &link_base, id);
+            let mut links = crate::links::FeedLinks::new(&state.links, &link_base, id, &ready.config.sitelink);
             torznab::write_feed(&mut body, &indexer, releases, &mut |r, l| links.write(r, l), &state.zone);
             answer(StatusCode::OK, Some(RSS), body)
         }
@@ -265,9 +265,11 @@ async fn download(state: &Arc<State>, id: u32, p: &HashMap<String, String>) -> A
     let Some(link) = p.get("link").and_then(|t| state.links.open(id, t)) else {
         return answer(StatusCode::NOT_FOUND, None, "");
     };
-    if link.starts_with("magnet:") {
+    if let SiteLink::Whole(magnet) = &link
+        && magnet.starts_with("magnet:")
+    {
         let mut r = answer(StatusCode::MOVED_PERMANENTLY, None, "");
-        if let Ok(v) = HeaderValue::from_str(&link) {
+        if let Ok(v) = HeaderValue::from_str(magnet) {
             r.headers_mut().insert(LOCATION, v);
         }
         return r;
@@ -276,6 +278,8 @@ async fn download(state: &Arc<State>, id: u32, p: &HashMap<String, String>) -> A
         Ok(r) => r,
         Err(e) => return error_doc(StatusCode::INTERNAL_SERVER_ERROR, 900, &e),
     };
+    // A link minted under the indexer's base URL goes to its base URL now (D-083).
+    let link = link.with_base(&ready.config.sitelink);
     if ready.def.definition.download.is_some() {
         return error_doc(StatusCode::NOT_IMPLEMENTED, 900, "dredgr cannot run this definition's download block yet");
     }
@@ -290,6 +294,62 @@ async fn download(state: &Arc<State>, id: u32, p: &HashMap<String, String>) -> A
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A grab goes to the indexer's base URL of the moment when its link was minted under the
+    /// base (D-083): here the address changed from `old.invalid` to a local site after the feed
+    /// was written. Magnets still redirect, and a token of another indexer is refused.
+    #[tokio::test]
+    async fn a_grab_follows_a_changed_base_url() {
+        use http_body_util::BodyExt as _;
+        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
+        let new_base = format!("http://{}/moved/", listener.local_addr().expect("addr"));
+        let (tx, rx) = tokio::sync::oneshot::channel::<String>();
+        tokio::spawn(async move {
+            let (mut s, _) = listener.accept().await.expect("accept");
+            let mut head = Vec::new();
+            let mut chunk = [0u8; 1024];
+            while !head.windows(4).any(|w| w == b"\r\n\r\n") {
+                let n = s.read(&mut chunk).await.expect("read");
+                assert!(n > 0, "request");
+                head.extend_from_slice(&chunk[..n]);
+            }
+            let line = String::from_utf8_lossy(&head).lines().next().unwrap_or("").to_string();
+            tx.send(line).expect("send");
+            s.write_all(b"HTTP/1.1 200 OK\r\ncontent-length: 7\r\n\r\ntorrent").await.expect("write");
+            std::future::pending::<()>().await;
+        });
+        let definition = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchhtml.yml"));
+        let cfg = crate::config::IndexerConfig { id: 3, name: "x".into(), definition, base_url: new_base, settings: Vec::new(), request_timeout_s: None };
+        let key = LinkKey::from_bytes([7; crate::links::KEY_LEN]);
+        let state = Arc::new(State {
+            api_key: "k".into(),
+            url_base: String::new(),
+            deadline: Duration::from_secs(10),
+            indexers: HashMap::from([(3, Arc::new(Indexer::new(cfg)))]),
+            hosts: HostQueue::default(),
+            zone: LocalZone::utc(),
+            links: key.clone(),
+        });
+        let grab = |token: String| {
+            let state = Arc::clone(&state);
+            async move { download(&state, 3, &HashMap::from([("link".to_string(), token)])).await }
+        };
+
+        let old = "http://old.invalid/";
+        let r = grab(key.seal(3, old, "http://old.invalid/download.php?id=5")).await;
+        assert_eq!(r.status(), StatusCode::OK);
+        assert_eq!(rx.await.expect("request line"), "GET /moved/download.php?id=5 HTTP/1.1");
+        assert_eq!(r.into_body().collect().await.expect("body").to_bytes(), "torrent");
+
+        let magnet = "magnet:?xt=urn:btih:a&dn=b";
+        let r = grab(key.seal(3, old, magnet)).await;
+        assert_eq!(r.status(), StatusCode::MOVED_PERMANENTLY);
+        assert_eq!(r.headers()[LOCATION], magnet);
+
+        let r = grab(key.seal(4, old, "http://old.invalid/download.php?id=5")).await;
+        assert_eq!(r.status(), StatusCode::NOT_FOUND, "a token of another indexer");
+    }
 
     #[test]
     fn form_decoding() {

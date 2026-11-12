@@ -15,7 +15,7 @@ compared = "caps: equal after replacing the title (xtask compare.rs, caps_equal_
 what = "download links handed to the apps (`<link>`, `<enclosure url>`)"
 prowlarr = "/{id}/download?apikey={KEY}&link={encrypted, different on every request}&file={title}"
 dredgr = "/{id}/download?link={AES-SIV token, the same for the same release}&file={title}"
-reason = "D-011 and D-043: deterministic so the apps' RSS gap detection works; no API key in every link; the token itself is the authorisation for that one link."
+reason = "D-011 and D-043: deterministic so the apps' RSS gap detection works; no API key in every link; the token itself is the authorisation for that one link. A link under the indexer's base URL is sealed without the base and goes to the base URL configured at download time (D-083), so a changed address is followed (user's decision, 2026-11-12)."
 compared = "not compared; the harness checks both are present and the enclosure's length and type"
 
 [[difference]]

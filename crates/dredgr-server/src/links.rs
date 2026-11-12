@@ -8,6 +8,11 @@
 //! in the data directory. Only dredgr can mint a token, a token only works for its indexer, and
 //! a changed token is rejected. Unlike Prowlarr's links, they do not carry the API key: the token
 //! itself is what the download route checks.
+//!
+//! A link that starts with the indexer's base URL is sealed without it (D-083): the plain text is
+//! [`AFTER_BASE`] and the rest of the link, and the download route puts the indexer's base URL of
+//! that moment back in front, so a changed address is followed by links handed out before the
+//! change. Other links (magnets, other hosts) are sealed whole.
 
 use aes_siv::KeyInit;
 use aes_siv::siv::Aes128Siv;
@@ -15,6 +20,35 @@ use dredgr_engine::release::ReleaseRef;
 
 /// Key length of AES-SIV-128 (two AES-128 keys).
 pub const KEY_LEN: usize = 32;
+
+/// First byte of a token's plain text that holds only what follows the indexer's base URL. It
+/// never occurs in UTF-8, so a whole link (always text) never starts with it.
+pub const AFTER_BASE: u8 = 0xFF;
+
+/// The site link inside a token.
+#[derive(Debug, PartialEq, Eq)]
+pub enum SiteLink {
+    /// The whole link.
+    Whole(String),
+    /// What followed the indexer's base URL when the token was minted.
+    AfterBase(String),
+}
+
+impl SiteLink {
+    /// The link to fetch, with `base` (the indexer's base URL now) in front of an
+    /// [`SiteLink::AfterBase`] rest.
+    pub fn with_base(self, base: &str) -> String {
+        match self {
+            SiteLink::Whole(link) => link,
+            SiteLink::AfterBase(rest) => {
+                let mut link = String::with_capacity(base.len() + rest.len());
+                link.push_str(base);
+                link.push_str(&rest);
+                link
+            }
+        }
+    }
+}
 
 #[derive(Clone)]
 pub struct LinkKey([u8; KEY_LEN]);
@@ -49,10 +83,11 @@ impl LinkKey {
         }
     }
 
-    /// The token for a site link of an indexer.
-    pub fn seal(&self, indexer: u32, link: &str) -> String {
+    /// The token for a site link of an indexer whose base URL is `base` (the part after `base`
+    /// is sealed if the link starts with it, the whole link otherwise; `""` seals it whole).
+    pub fn seal(&self, indexer: u32, base: &str, link: &str) -> String {
         let mut out = String::new();
-        self.sealer().seal_into(indexer, link, &mut out);
+        self.sealer().seal_into(indexer, base, link, &mut out);
         out
     }
 
@@ -63,11 +98,16 @@ impl LinkKey {
     }
 
     /// The site link inside a token, if the token is one this key minted for this indexer.
-    pub fn open(&self, indexer: u32, token: &str) -> Option<String> {
+    pub fn open(&self, indexer: u32, token: &str) -> Option<SiteLink> {
         let sealed = base64url_decode(token)?;
         let mut siv = Aes128Siv::new((&self.0).into());
-        let plain = siv.decrypt([indexer.to_be_bytes()], &sealed).ok()?;
-        String::from_utf8(plain).ok()
+        let mut plain = siv.decrypt([indexer.to_be_bytes()], &sealed).ok()?;
+        if plain.first() == Some(&AFTER_BASE) {
+            plain.remove(0);
+            String::from_utf8(plain).ok().map(SiteLink::AfterBase)
+        } else {
+            String::from_utf8(plain).ok().map(SiteLink::Whole)
+        }
     }
 }
 
@@ -78,10 +118,17 @@ pub struct Sealer {
 }
 
 impl Sealer {
-    /// Append the token for a site link of an indexer ([`LinkKey::seal`]) to `out`.
-    pub fn seal_into(&mut self, indexer: u32, link: &str, out: &mut String) {
+    /// Append the token for a site link of an indexer whose base URL is `base`
+    /// ([`LinkKey::seal`]) to `out`.
+    pub fn seal_into(&mut self, indexer: u32, base: &str, link: &str, out: &mut String) {
         self.buf.clear();
-        self.buf.extend_from_slice(link.as_bytes());
+        match link.strip_prefix(base) {
+            Some(rest) if !base.is_empty() => {
+                self.buf.push(AFTER_BASE);
+                self.buf.extend_from_slice(rest.as_bytes());
+            }
+            _ => self.buf.extend_from_slice(link.as_bytes()),
+        }
         self.siv.encrypt_in_place([indexer.to_be_bytes()], &mut self.buf).expect("AES-SIV encryption does not fail");
         push_base64url(&self.buf, out);
     }
@@ -91,20 +138,23 @@ impl Sealer {
 /// text: escaped once here so that the feed copies a link into its `link` element and its
 /// `enclosure` attribute as it is ([`crate::torznab::write_feed`]). The token (base64url) and the
 /// URL-encoded title never need escaping; only the base, once per feed, and the `&` between them.
-pub struct FeedLinks {
+pub struct FeedLinks<'a> {
     /// `{base}?link=`, escaped.
     base: String,
     indexer: u32,
+    /// The indexer's base URL, left out of the links that start with it.
+    site_base: &'a str,
     sealer: Sealer,
 }
 
-impl FeedLinks {
-    /// Links to `base` (`http://{host}{url base}/{id}/download`) for releases of `indexer`.
-    pub fn new(key: &LinkKey, base: &str, indexer: u32) -> FeedLinks {
+impl<'a> FeedLinks<'a> {
+    /// Links to `base` (`http://{host}{url base}/{id}/download`) for releases of `indexer`,
+    /// whose base URL is `site_base`.
+    pub fn new(key: &LinkKey, base: &str, indexer: u32, site_base: &'a str) -> FeedLinks<'a> {
         let mut escaped = String::with_capacity(base.len() + 6);
         crate::torznab::push_attr(&mut escaped, base);
         escaped.push_str("?link=");
-        FeedLinks { base: escaped, indexer, sealer: key.sealer() }
+        FeedLinks { base: escaped, indexer, site_base, sealer: key.sealer() }
     }
 
     /// Append a release's link to `out`, escaped as XML text; nothing for a release with neither
@@ -112,7 +162,7 @@ impl FeedLinks {
     pub fn write(&mut self, r: &ReleaseRef<'_>, out: &mut String) {
         if let Some(site_link) = r.download().or(r.magnet()) {
             out.push_str(&self.base);
-            self.sealer.seal_into(self.indexer, site_link, out);
+            self.sealer.seal_into(self.indexer, self.site_base, site_link, out);
             out.push_str("&amp;file=");
             dredgr_engine::filter::push_url_encoded(r.title(), out);
         }
@@ -208,16 +258,62 @@ mod tests {
     fn tokens_are_deterministic_bound_and_tamper_evident() {
         let key = LinkKey::from_bytes([7; KEY_LEN]);
         let link = "https://tracker.invalid/download.php?id=1&passkey=secret";
-        let t = key.seal(3, link);
-        assert_eq!(t, key.seal(3, link), "same release, same token");
-        assert!(!t.contains("secret"));
-        assert_eq!(key.open(3, &t).as_deref(), Some(link));
-        assert_eq!(key.open(4, &t), None, "bound to its indexer");
-        let mut bad = t.clone().into_bytes();
-        bad[5] = if bad[5] == b'A' { b'B' } else { b'A' };
-        assert_eq!(key.open(3, std::str::from_utf8(&bad).unwrap()), None);
-        assert_eq!(LinkKey::from_bytes([8; KEY_LEN]).open(3, &t), None, "another key");
-        assert_ne!(key.seal(3, "magnet:?xt=urn:btih:a"), key.seal(3, "magnet:?xt=urn:btih:b"));
+        // Whole (another base) and after the base: both kinds behave the same.
+        for base in ["https://mirror.invalid/", "https://tracker.invalid/"] {
+            let t = key.seal(3, base, link);
+            assert_eq!(t, key.seal(3, base, link), "same release, same token");
+            assert!(!t.contains("secret"));
+            assert_eq!(key.open(3, &t).map(|l| l.with_base(base)).as_deref(), Some(link));
+            assert_eq!(key.open(4, &t), None, "bound to its indexer");
+            let mut bad = t.clone().into_bytes();
+            bad[5] = if bad[5] == b'A' { b'B' } else { b'A' };
+            assert_eq!(key.open(3, std::str::from_utf8(&bad).unwrap()), None);
+            assert_eq!(LinkKey::from_bytes([8; KEY_LEN]).open(3, &t), None, "another key");
+        }
+        let base = "https://tracker.invalid/";
+        assert_ne!(key.seal(3, base, "magnet:?xt=urn:btih:a"), key.seal(3, base, "magnet:?xt=urn:btih:b"));
+    }
+
+    /// A link under the indexer's base URL is sealed without it and opens under the base of the
+    /// moment; any other link opens as it was, whatever the base is now.
+    #[test]
+    fn links_under_the_base_follow_a_changed_base() {
+        let key = LinkKey::from_bytes([7; KEY_LEN]);
+        let base = "http://tracker.invalid/sub/";
+        let moved = "https://mirror.invalid/";
+        let cases = [
+            ("http://tracker.invalid/sub/dl.php?id=1&passkey=secret", Some("dl.php?id=1&passkey=secret")),
+            ("http://tracker.invalid/sub/", Some("")),
+            // Not under the base: another directory, another host that shares a prefix, a magnet.
+            ("http://tracker.invalid/other/dl.php?id=1", None),
+            ("http://tracker.invalid/subway/dl.php", None),
+            ("http://tracker.invalid.evil/sub/dl.php", None),
+            ("magnet:?xt=urn:btih:a&dn=b", None),
+        ];
+        for (link, rest) in cases {
+            let t = key.seal(3, base, link);
+            let opened = key.open(3, &t).unwrap();
+            match rest {
+                Some(rest) => {
+                    assert_eq!(opened, SiteLink::AfterBase(rest.to_string()), "{link}");
+                    // Shorter than the whole link sealed: the base is not in the token.
+                    assert!(t.len() < key.seal(3, "", link).len(), "{link}");
+                    assert_eq!(key.open(3, &t).unwrap().with_base(base), link);
+                    assert_eq!(opened.with_base(moved), format!("{moved}{rest}"), "the new base is followed");
+                }
+                None => {
+                    assert_eq!(opened, SiteLink::Whole(link.to_string()), "{link}");
+                    assert_eq!(t, key.seal(3, "", link), "sealed whole, as without a base");
+                    assert_eq!(opened.with_base(moved), link, "a whole link ignores the base");
+                }
+            }
+            assert_eq!(key.open(4, &t), None, "bound to its indexer");
+        }
+        // The mark is not text: no whole link can be read as a rest, even one that starts with
+        // the character U+00FF or a control byte.
+        for link in ["\u{ff}http://x/", "\0http://x/"] {
+            assert_eq!(key.open(3, &key.seal(3, base, link)), Some(SiteLink::Whole(link.to_string())));
+        }
     }
 
     #[test]
@@ -253,7 +349,8 @@ mod tests {
             releases.push(&Release { title: title.into(), download: download.map(Into::into), magnet: magnet.map(Into::into), ..Release::default() });
         }
         let base = "http://host:9696/a&b\"c/3/download";
-        let mut links = FeedLinks::new(&key, base, 3);
+        let site_base = "https://tracker.invalid/";
+        let mut links = FeedLinks::new(&key, base, 3, site_base);
         for r in releases.iter() {
             let mut written = String::new();
             links.write(&r, &mut written);
@@ -261,7 +358,7 @@ mod tests {
                 assert_eq!(written, "");
                 continue;
             };
-            let raw = format!("{base}?link={}&file={}", key.seal(3, site), dredgr_engine::filter::url_encode(r.title()));
+            let raw = format!("{base}?link={}&file={}", key.seal(3, site_base, site), dredgr_engine::filter::url_encode(r.title()));
             let mut attr = String::new();
             crate::torznab::push_attr(&mut attr, &raw);
             assert_eq!(written, attr);
