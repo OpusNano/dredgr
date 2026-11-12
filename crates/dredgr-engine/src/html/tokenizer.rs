@@ -7,6 +7,7 @@
 //! one scan and no copy. Parse errors are not reported: nothing in dredgr uses them.
 
 use super::entities;
+pub use super::Span;
 
 /// Tokenizer states a tree builder (or a test) can switch to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -19,84 +20,107 @@ pub enum State {
     CdataSection,
 }
 
-/// A start or end tag token. Its buffers are reused from tag to tag, so tokenizing allocates
-/// nothing once they have grown: attribute names and values live in one buffer, addressed by
-/// spans.
+/// A start or end tag token. Its name buffer is reused from tag to tag. Its attributes are not
+/// held here: the tokenizer writes them straight into storage the sink lends it ([`Sink::attrs`];
+/// a tree builder's document arena), so they are written once (D-080). When the sink sees the
+/// tag, they are the last [`Tag::attr_count`] entries of the sink's spans, from
+/// [`Tag::first_attr`] on; an end tag's are removed before the sink sees it.
 #[derive(Clone, Debug, Default)]
 pub struct Tag {
     pub name: String,
     pub self_closing: bool,
-    buf: String,
-    /// Per attribute: start and length of the name, start and length of the value, in `buf`.
-    spans: Vec<[u32; 4]>,
+    /// Index of the tag's first attribute in the sink's spans.
+    first: u32,
+    /// Number of attributes, set when the tag is emitted.
+    count: u32,
 }
 
 impl Tag {
-    /// The attributes, in source order, duplicates removed.
-    pub fn attrs(&self) -> impl Iterator<Item = (&str, &str)> + '_ {
-        self.spans.iter().map(|&[ns, nl, vs, vl]| (&self.buf[ns as usize..(ns + nl) as usize], &self.buf[vs as usize..(vs + vl) as usize]))
+    /// Index of the first attribute in the sink's spans.
+    pub fn first_attr(&self) -> u32 {
+        self.first
     }
 
     pub fn attr_count(&self) -> usize {
-        self.spans.len()
+        self.count as usize
     }
 
-    /// The attribute buffer and, per attribute, the start and length of its name and value in
-    /// it. Names and values of the attributes kept are all in the buffer, in order, and nothing
-    /// else is, so a tree builder can copy the buffer once.
-    pub(crate) fn raw(&self) -> (&str, &[[u32; 4]]) {
-        (&self.buf, &self.spans)
-    }
-
-    pub fn attr(&self, name: &str) -> Option<&str> {
-        self.attrs().find(|(n, _)| *n == name).map(|(_, v)| v)
+    /// The attributes, in source order, duplicates removed, read from the sink's storage.
+    pub fn attrs<'s>(&self, text: &'s str, spans: &'s [[Span; 2]]) -> impl Iterator<Item = (&'s str, &'s str)> + 's {
+        spans[self.first as usize..(self.first + self.count) as usize].iter().map(|&[n, v]| (&text[n.range()], &text[v.range()]))
     }
 
     fn clear(&mut self) {
         self.name.clear();
-        self.buf.clear();
-        self.spans.clear();
         self.self_closing = false;
+        self.count = 0;
     }
+}
 
+/// Where the tokenizer writes attribute names and values, lent by the sink: text, and per
+/// attribute the spans of its name and value in that text. The tokenizer only appends, and
+/// takes back only what it wrote for the tag it is reading.
+pub struct Attrs<'s> {
+    pub text: &'s mut String,
+    pub spans: &'s mut Vec<[Span; 2]>,
+}
+
+impl Attrs<'_> {
+    #[inline]
     fn new_attr(&mut self) {
-        let at = self.buf.len() as u32;
-        self.spans.push([at, 0, at, 0]);
+        let at = Span { start: self.text.len() as u32, len: 0 };
+        self.spans.push([at, at]);
     }
 
+    #[inline]
+    fn last(&mut self) -> &mut [Span; 2] {
+        self.spans.last_mut().expect("an attribute is being built")
+    }
+
+    #[inline]
     fn push_name(&mut self, s: &str) {
-        self.buf.push_str(s);
-        self.spans.last_mut().expect("an attribute is being built")[1] += s.len() as u32;
+        self.text.push_str(s);
+        self.last()[0].len += s.len() as u32;
     }
 
-    /// [`Tag::push_name`] with ASCII upper case lowered, when `upper` says there is some.
+    /// [`Attrs::push_name`] with ASCII upper case lowered, when `upper` says there is some.
+    #[inline]
     fn push_name_lower(&mut self, s: &str, upper: bool) {
-        let at = self.buf.len();
-        push_lower(&mut self.buf, s, upper);
-        self.spans.last_mut().expect("an attribute is being built")[1] += (self.buf.len() - at) as u32;
+        push_lower(self.text, s, upper);
+        self.last()[0].len += s.len() as u32;
     }
 
+    #[inline]
     fn push_value(&mut self, s: &str) {
-        let at = self.buf.len() as u32;
-        let span = self.spans.last_mut().expect("an attribute is being built");
-        if span[3] == 0 {
-            span[2] = at;
+        let at = self.text.len() as u32;
+        let value = &mut self.last()[1];
+        if value.len == 0 {
+            value.start = at;
         }
-        span[3] += s.len() as u32;
-        self.buf.push_str(s);
+        value.len += s.len() as u32;
+        self.text.push_str(s);
     }
 
-    /// Whether the last attribute's name repeats an earlier one.
-    fn last_is_duplicate(&self) -> bool {
-        let Some((&[ns, nl, ..], rest)) = self.spans.split_last() else { return false };
-        let name = &self.buf[ns as usize..(ns + nl) as usize];
-        let buf = self.buf.as_bytes();
-        rest.iter().any(|&[s, l, ..]| l == nl && eq_short(&buf[s as usize..(s + l) as usize], name.as_bytes()))
+    /// Whether the last attribute's name repeats an earlier one of the tag whose attributes
+    /// start at `first`.
+    fn last_is_duplicate(&self, first: u32) -> bool {
+        let Some((&[name, _], rest)) = self.spans[first as usize..].split_last() else { return false };
+        let text = self.text.as_bytes();
+        let want = &text[name.range()];
+        rest.iter().any(|&[n, _]| n.len == name.len && eq_short(&text[n.range()], want))
     }
 
     fn drop_last(&mut self) {
-        if let Some([ns, ..]) = self.spans.pop() {
-            self.buf.truncate(ns as usize);
+        if let Some([name, _]) = self.spans.pop() {
+            self.text.truncate(name.start as usize);
+        }
+    }
+
+    /// Remove the attributes from `first` on (those of a tag being read, nothing after them).
+    fn truncate(&mut self, first: u32) {
+        if let Some(&[name, _]) = self.spans.get(first as usize) {
+            self.text.truncate(name.start as usize);
+            self.spans.truncate(first as usize);
         }
     }
 }
@@ -123,6 +147,10 @@ pub trait Sink {
     /// Whether the adjusted current node is an element outside the HTML namespace, where
     /// `<![CDATA[` opens a CDATA section.
     fn cdata_allowed(&self) -> bool;
+    /// Where the tokenizer writes attributes (see [`Tag`]). Nothing else may write there
+    /// between a tag's start and the sink's answer to it, which holds as long as the sink only
+    /// writes there from its own callbacks.
+    fn attrs(&mut self) -> Attrs<'_>;
 }
 
 /// Replace CR LF and lone CR by LF, as the input stream preprocessing requires. Borrows when
@@ -363,8 +391,11 @@ impl<'a> Tokenizer<'a> {
     fn emit_tag<K: Sink>(&mut self, sink: &mut K) {
         self.state = S::Data;
         if self.is_end {
+            // An end tag's attributes are read and dropped.
+            sink.attrs().truncate(self.tag.first);
             sink.end_tag(&mut self.tag);
         } else {
+            self.tag.count = sink.attrs().spans.len() as u32 - self.tag.first;
             if let Some(next) = sink.start_tag(&mut self.tag) {
                 self.state = next.into();
                 if next != State::Data {
@@ -376,25 +407,26 @@ impl<'a> Tokenizer<'a> {
         self.tag.clear();
     }
 
-    fn new_tag(&mut self, end: bool) {
+    fn new_tag<K: Sink>(&mut self, sink: &mut K, end: bool) {
         self.is_end = end;
         self.tag.clear();
+        self.tag.first = sink.attrs().spans.len() as u32;
     }
 
-    fn new_attr(&mut self) {
-        self.tag.new_attr();
+    fn new_attr<K: Sink>(&mut self, sink: &mut K) {
+        sink.attrs().new_attr();
         self.attr_dup = false;
     }
 
     /// Called when an attribute's name is complete: a later attribute with the same name is
     /// dropped.
-    fn finish_attr_name(&mut self) {
-        self.attr_dup = self.tag.last_is_duplicate();
+    fn finish_attr_name<K: Sink>(&mut self, sink: &mut K) {
+        self.attr_dup = sink.attrs().last_is_duplicate(self.tag.first);
     }
 
-    fn finish_attr(&mut self) {
+    fn finish_attr<K: Sink>(&mut self, sink: &mut K) {
         if self.attr_dup {
-            self.tag.drop_last();
+            sink.attrs().drop_last();
             self.attr_dup = false;
         }
     }
@@ -491,10 +523,10 @@ impl<'a> Tokenizer<'a> {
         if !bytes.get(p).is_some_and(u8::is_ascii_alphabetic) {
             return false;
         }
-        self.new_tag(end);
+        self.new_tag(sink, end);
         let (name_end, upper) = scan_name(bytes, p, |b| is_ws(b) || matches!(b, b'/' | b'>' | 0));
         if name_end == len || bytes[name_end] == 0 {
-            return self.fast_tag_bail(start);
+            return self.fast_tag_bail(sink, start);
         }
         push_lower(&mut self.tag.name, &input[p..name_end], upper);
         p = name_end;
@@ -503,7 +535,7 @@ impl<'a> Tokenizer<'a> {
             // no value (its `=` was looked for already).
             p = scan(bytes, p, |b| !is_ws(b));
             match bytes.get(p) {
-                None | Some(b'=') => return self.fast_tag_bail(start),
+                None | Some(b'=') => return self.fast_tag_bail(sink, start),
                 Some(b'>') => {
                     p += 1;
                     break;
@@ -517,40 +549,40 @@ impl<'a> Tokenizer<'a> {
                             p += 2;
                             break;
                         }
-                        None => return self.fast_tag_bail(start),
+                        None => return self.fast_tag_bail(sink, start),
                         Some(_) => {
                             p += 1;
                             continue;
                         }
                     }
                 }
-                Some(_) if end => return self.fast_tag_bail(start),
+                Some(_) if end => return self.fast_tag_bail(sink, start),
                 Some(_) => {}
             }
             // "Attribute name".
             let (name_end, upper) = scan_name(bytes, p, |b| is_ws(b) || matches!(b, b'/' | b'>' | b'=' | 0));
             if name_end == len || bytes[name_end] == 0 {
-                return self.fast_tag_bail(start);
+                return self.fast_tag_bail(sink, start);
             }
-            self.new_attr();
-            self.tag.push_name_lower(&input[p..name_end], upper);
-            self.finish_attr_name();
+            self.new_attr(sink);
+            sink.attrs().push_name_lower(&input[p..name_end], upper);
+            self.finish_attr_name(sink);
             p = scan(bytes, name_end, |b| !is_ws(b));
             if bytes.get(p) != Some(&b'=') {
                 // No value: what follows is `/`, `>`, the next name, or the end of the input
                 // (read at the top of the loop).
                 if p < len {
-                    self.finish_attr();
+                    self.finish_attr(sink);
                 }
                 continue;
             }
             // "Before attribute value".
             p = scan(bytes, p + 1, |b| !is_ws(b));
             match bytes.get(p) {
-                None => return self.fast_tag_bail(start),
+                None => return self.fast_tag_bail(sink, start),
                 Some(b'>') => {
                     // A missing value: the tag ends here.
-                    self.finish_attr();
+                    self.finish_attr(sink);
                     p += 1;
                     break;
                 }
@@ -558,14 +590,14 @@ impl<'a> Tokenizer<'a> {
                     p += 1;
                     loop {
                         let i = find3(bytes, p, q, b'&', 0);
-                        self.tag.push_value(&input[p..i]);
+                        sink.attrs().push_value(&input[p..i]);
                         match bytes.get(i) {
-                            None | Some(0) => return self.fast_tag_bail(start),
+                            None | Some(0) => return self.fast_tag_bail(sink, start),
                             Some(b'&') => {
                                 self.pos = i + 1;
                                 match self.char_ref(true) {
-                                    Some(d) => self.tag.push_value(d.as_str(&mut [0; 4])),
-                                    None => self.tag.push_value("&"),
+                                    Some(d) => sink.attrs().push_value(d.as_str(&mut [0; 4])),
+                                    None => sink.attrs().push_value("&"),
                                 }
                                 p = self.pos;
                             }
@@ -575,30 +607,30 @@ impl<'a> Tokenizer<'a> {
                             }
                         }
                     }
-                    self.finish_attr();
+                    self.finish_attr(sink);
                     // "After attribute value (quoted)": whitespace, `/` and `>` are read at the
                     // top of the loop, and anything else starts the next name there too.
                     if p == len {
-                        return self.fast_tag_bail(start);
+                        return self.fast_tag_bail(sink, start);
                     }
                 }
                 Some(_) => loop {
                     // "Attribute value (unquoted)".
                     let i = scan(bytes, p, |b| is_ws(b) || matches!(b, b'&' | b'>' | 0));
-                    self.tag.push_value(&input[p..i]);
+                    sink.attrs().push_value(&input[p..i]);
                     match bytes.get(i) {
-                        None | Some(0) => return self.fast_tag_bail(start),
+                        None | Some(0) => return self.fast_tag_bail(sink, start),
                         Some(b'&') => {
                             self.pos = i + 1;
                             match self.char_ref(true) {
-                                Some(d) => self.tag.push_value(d.as_str(&mut [0; 4])),
-                                None => self.tag.push_value("&"),
+                                Some(d) => sink.attrs().push_value(d.as_str(&mut [0; 4])),
+                                None => sink.attrs().push_value("&"),
                             }
                             p = self.pos;
                         }
                         Some(_) => {
                             // Whitespace or `>`, read at the top of the loop.
-                            self.finish_attr();
+                            self.finish_attr(sink);
                             p = i;
                             break;
                         }
@@ -613,7 +645,8 @@ impl<'a> Tokenizer<'a> {
 
     /// Undo a fast read of a tag: back to just after its `<`.
     #[cold]
-    fn fast_tag_bail(&mut self, start: usize) -> bool {
+    fn fast_tag_bail<K: Sink>(&mut self, sink: &mut K, start: usize) -> bool {
+        sink.attrs().truncate(self.tag.first);
         self.tag.clear();
         self.attr_dup = false;
         self.pos = start;
@@ -695,7 +728,7 @@ impl<'a> Tokenizer<'a> {
                         self.state = S::EndTagOpen;
                     }
                     Some(b) if b.is_ascii_alphabetic() => {
-                        self.new_tag(false);
+                        self.new_tag(sink, false);
                         self.state = S::TagName;
                     }
                     Some(b'?') => {
@@ -713,7 +746,7 @@ impl<'a> Tokenizer<'a> {
                 },
                 S::EndTagOpen => match self.peek() {
                     Some(b) if b.is_ascii_alphabetic() => {
-                        self.new_tag(true);
+                        self.new_tag(sink, true);
                         self.state = S::TagName;
                     }
                     Some(b'>') => {
@@ -776,7 +809,7 @@ impl<'a> Tokenizer<'a> {
                         _ => (S::ScriptEscapedEndTagName, S::ScriptEscaped),
                     };
                     if self.peek().is_some_and(|b| b.is_ascii_alphabetic()) {
-                        self.new_tag(true);
+                        self.new_tag(sink, true);
                         self.state = name_state;
                     } else {
                         sink.text("</");
@@ -997,38 +1030,38 @@ impl<'a> Tokenizer<'a> {
                         None | Some(b'/' | b'>') => self.state = S::AfterAttrName,
                         Some(b'=') => {
                             self.pos += 1;
-                            self.new_attr();
-                            self.tag.push_name("=");
+                            self.new_attr(sink);
+                            sink.attrs().push_name("=");
                             self.state = S::AttrName;
                         }
                         Some(_) => {
-                            self.new_attr();
+                            self.new_attr(sink);
                             self.state = S::AttrName;
                         }
                     }
                 }
                 S::AttrName => {
                     let i = scan(bytes, self.pos, |b| is_ws(b) || matches!(b, b'/' | b'>' | b'=' | 0) || b.is_ascii_uppercase());
-                    self.tag.push_name(&input[self.pos..i]);
+                    sink.attrs().push_name(&input[self.pos..i]);
                     self.pos = i;
                     match self.peek() {
                         None | Some(b'\t' | b'\n' | b'\x0C' | b' ' | b'/' | b'>') => {
-                            self.finish_attr_name();
+                            self.finish_attr_name(sink);
                             self.state = S::AfterAttrName;
                         }
                         Some(b'=') => {
                             self.pos += 1;
-                            self.finish_attr_name();
+                            self.finish_attr_name(sink);
                             self.state = S::BeforeAttrValue;
                         }
                         Some(0) => {
                             self.pos += 1;
-                            self.tag.push_name(REPLACEMENT);
+                            sink.attrs().push_name(REPLACEMENT);
                         }
                         Some(b) => {
                             self.pos += 1;
                             let lower = [b.to_ascii_lowercase()];
-                            self.tag.push_name(std::str::from_utf8(&lower).expect("ASCII"));
+                            sink.attrs().push_name(std::str::from_utf8(&lower).expect("ASCII"));
                         }
                     }
                 }
@@ -1039,7 +1072,7 @@ impl<'a> Tokenizer<'a> {
                         None => break,
                         Some(b'/') => {
                             self.pos += 1;
-                            self.finish_attr();
+                            self.finish_attr(sink);
                             self.state = S::SelfClosingStartTag;
                         }
                         Some(b'=') => {
@@ -1048,12 +1081,12 @@ impl<'a> Tokenizer<'a> {
                         }
                         Some(b'>') => {
                             self.pos += 1;
-                            self.finish_attr();
+                            self.finish_attr(sink);
                             self.emit_tag(sink);
                         }
                         Some(_) => {
-                            self.finish_attr();
-                            self.new_attr();
+                            self.finish_attr(sink);
+                            self.new_attr(sink);
                             self.state = S::AttrName;
                         }
                     }
@@ -1072,7 +1105,7 @@ impl<'a> Tokenizer<'a> {
                         }
                         Some(b'>') => {
                             self.pos += 1;
-                            self.finish_attr();
+                            self.finish_attr(sink);
                             self.emit_tag(sink);
                         }
                         _ => self.state = S::AttrValueUnquoted,
@@ -1081,53 +1114,53 @@ impl<'a> Tokenizer<'a> {
                 S::AttrValueDouble | S::AttrValueSingle => {
                     let q = if self.state == S::AttrValueDouble { b'"' } else { b'\'' };
                     let i = find3(bytes, self.pos, q, b'&', 0);
-                    self.tag.push_value(&input[self.pos..i]);
+                    sink.attrs().push_value(&input[self.pos..i]);
                     self.pos = i;
                     match self.peek() {
                         None => break,
                         Some(b'&') => {
                             self.pos += 1;
                             match self.char_ref(true) {
-                                Some(d) => self.tag.push_value(d.as_str(&mut [0; 4])),
-                                None => self.tag.push_value("&"),
+                                Some(d) => sink.attrs().push_value(d.as_str(&mut [0; 4])),
+                                None => sink.attrs().push_value("&"),
                             }
                         }
                         Some(0) => {
                             self.pos += 1;
-                            self.tag.push_value(REPLACEMENT);
+                            sink.attrs().push_value(REPLACEMENT);
                         }
                         Some(_) => {
                             self.pos += 1;
-                            self.finish_attr();
+                            self.finish_attr(sink);
                             self.state = S::AfterAttrValueQuoted;
                         }
                     }
                 }
                 S::AttrValueUnquoted => {
                     let i = scan(bytes, self.pos, |b| is_ws(b) || matches!(b, b'&' | b'>' | 0));
-                    self.tag.push_value(&input[self.pos..i]);
+                    sink.attrs().push_value(&input[self.pos..i]);
                     self.pos = i;
                     match self.peek() {
                         None => break,
                         Some(b'&') => {
                             self.pos += 1;
                             match self.char_ref(true) {
-                                Some(d) => self.tag.push_value(d.as_str(&mut [0; 4])),
-                                None => self.tag.push_value("&"),
+                                Some(d) => sink.attrs().push_value(d.as_str(&mut [0; 4])),
+                                None => sink.attrs().push_value("&"),
                             }
                         }
                         Some(0) => {
                             self.pos += 1;
-                            self.tag.push_value(REPLACEMENT);
+                            sink.attrs().push_value(REPLACEMENT);
                         }
                         Some(b'>') => {
                             self.pos += 1;
-                            self.finish_attr();
+                            self.finish_attr(sink);
                             self.emit_tag(sink);
                         }
                         Some(_) => {
                             self.pos += 1;
-                            self.finish_attr();
+                            self.finish_attr(sink);
                             self.state = S::BeforeAttrName;
                         }
                     }
@@ -1607,6 +1640,22 @@ impl<'a> Tokenizer<'a> {
                     }
                 },
             }
+        }
+        // The end of the input in a tag drops the tag, and what was written of its attributes.
+        if matches!(
+            self.state,
+            S::TagName
+                | S::BeforeAttrName
+                | S::AttrName
+                | S::AfterAttrName
+                | S::BeforeAttrValue
+                | S::AttrValueDouble
+                | S::AttrValueSingle
+                | S::AttrValueUnquoted
+                | S::AfterAttrValueQuoted
+                | S::SelfClosingStartTag
+        ) {
+            sink.attrs().truncate(self.tag.first);
         }
         sink.eof();
     }

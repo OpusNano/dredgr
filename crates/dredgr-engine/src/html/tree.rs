@@ -6,7 +6,7 @@
 //! The spec state followed is the one the pinned html5lib-tests describe (`rig/pins.env`): the
 //! `<select>` rules from before the 2025 "relaxed select" change, with `<hr>` in `<select>`.
 
-use super::tokenizer::{Doctype, Sink, State, Tag, Tokenizer};
+use super::tokenizer::{Attrs, Doctype, Sink, State, Tag, Tokenizer};
 use super::{DOCUMENT, Document, Name, NodeData, NodeId, Ns, Span};
 
 macro_rules! tags {
@@ -125,32 +125,21 @@ enum Mode {
     AfterAfterFrameset,
 }
 
-/// A start tag as the tree builder sees it: borrowed from the tokenizer, or made up by the
-/// rules (`Bare`, for implied elements).
+/// A start tag as the tree builder sees it: from the tokenizer, or made up by the rules
+/// (`Bare`, for implied elements).
 #[derive(Clone, Copy)]
 struct StartTag<'a> {
     name: &'a str,
     tag: T,
-    token: Option<&'a Tag>,
+    /// First entry and count of its attributes in the document's attribute table, where the
+    /// tokenizer wrote them (D-080).
+    attrs: (u32, u32),
     self_closing: bool,
 }
 
-impl<'a> StartTag<'a> {
+impl StartTag<'_> {
     fn bare(tag: T) -> StartTag<'static> {
-        StartTag { name: tag.name().unwrap_or_default(), tag, token: None, self_closing: false }
-    }
-
-    fn attrs(&self) -> impl Iterator<Item = (&'a str, &'a str)> + 'a {
-        self.token.into_iter().flat_map(|t| t.attrs())
-    }
-
-    fn has_attr(&self, name: &str) -> bool {
-        self.attrs().any(|(n, _)| n == name)
-    }
-
-    /// Whether the attribute is present with this value, compared ASCII case-insensitively.
-    fn attr_is(&self, name: &str, value: &str) -> bool {
-        self.attrs().any(|(n, v)| n == name && v.eq_ignore_ascii_case(value))
+        StartTag { name: tag.name().unwrap_or_default(), tag, attrs: (0, 0), self_closing: false }
     }
 }
 
@@ -225,6 +214,8 @@ pub(crate) struct Builder {
     table_text_dirty: bool,
     /// The tokenizer state the last start tag asks for.
     switch_to: Option<State>,
+    /// Whether an element took the attributes of the start tag being handled.
+    attrs_taken: bool,
 }
 
 fn is_ws_str(s: &str) -> bool {
@@ -275,6 +266,7 @@ impl Builder {
             table_text: String::new(),
             table_text_dirty: false,
             switch_to: None,
+            attrs_taken: false,
         }
     }
 
@@ -321,35 +313,45 @@ impl Builder {
             T::Other => Name::arena(self.doc.push_str(t.name)),
             known => Name::Known(known),
         };
-        let html_annotation =
-            ns == Ns::MathMl && t.tag == T::AnnotationXml && (t.attr_is("encoding", "text/html") || t.attr_is("encoding", "application/xhtml+xml"));
-        let first = self.doc.attrs.len() as u32;
-        if ns == Ns::Html
-            && let Some(token) = t.token
-        {
-            // HTML attribute names are kept as the tokenizer wrote them: the token's buffer is
-            // copied once and its spans moved.
-            let (buf, spans) = token.raw();
-            let base = self.doc.strings.len() as u32;
-            self.doc.strings.push_str(buf);
-            self.doc.attrs.extend(spans.iter().map(|&[ns, nl, vs, vl]| [Span { start: base + ns, len: nl }, Span { start: base + vs, len: vl }]));
-            let count = self.doc.attrs.len() as u32 - first;
+        // The element takes the token's attributes where the tokenizer wrote them.
+        let (first, count) = t.attrs;
+        self.attrs_taken |= count > 0;
+        if ns == Ns::Html {
             return self.finish_element(NodeData::Element { name, ns, attrs: (first, count) }, Info { ns, tag: Some(t.tag), html_annotation: false }, at);
         }
-        for (n, v) in t.attrs() {
-            // SVG and MathML attribute names that are not all lower case; tag names stay lower
-            // case in the arena (the engine's selectors compare lower-case names).
+        let html_annotation = ns == Ns::MathMl
+            && t.tag == T::AnnotationXml
+            && (self.attr_is(t, "encoding", "text/html") || self.attr_is(t, "encoding", "application/xhtml+xml"));
+        for i in first as usize..(first + count) as usize {
+            // SVG and MathML attribute names that are not all lower case get their own text; tag
+            // names stay lower case in the arena (the engine's selectors compare lower-case
+            // names).
+            let n = self.doc.str(self.doc.attrs[i][0]);
             let fixed = match ns {
                 Ns::MathMl => (n == "definitionurl").then_some("definitionURL"),
                 Ns::Svg => svg_attribute(n),
                 Ns::Html => None,
             };
-            let name = self.doc.push_str(fixed.unwrap_or(n));
-            let value = self.doc.push_str(v);
-            self.doc.attrs.push([name, value]);
+            if let Some(fixed) = fixed {
+                self.doc.attrs[i][0] = self.doc.push_str(fixed);
+            }
         }
-        let count = self.doc.attrs.len() as u32 - first;
         self.finish_element(NodeData::Element { name, ns, attrs: (first, count) }, Info { ns, tag: Some(t.tag), html_annotation }, at)
+    }
+
+    /// A start tag token's attributes.
+    fn tag_attrs(&self, t: &StartTag<'_>) -> impl Iterator<Item = (&str, &str)> + '_ {
+        let (first, count) = t.attrs;
+        self.doc.attrs[first as usize..(first + count) as usize].iter().map(|&[n, v]| (self.doc.str(n), self.doc.str(v)))
+    }
+
+    fn has_attr(&self, t: &StartTag<'_>, name: &str) -> bool {
+        self.tag_attrs(t).any(|(n, _)| n == name)
+    }
+
+    /// Whether the attribute is present with this value, compared ASCII case-insensitively.
+    fn attr_is(&self, t: &StartTag<'_>, name: &str, value: &str) -> bool {
+        self.tag_attrs(t).any(|(n, v)| n == name && v.eq_ignore_ascii_case(value))
     }
 
     fn finish_element(&mut self, data: NodeData, info: Info, at: Option<(NodeId, Option<NodeId>)>) -> NodeId {
@@ -637,8 +639,10 @@ impl Builder {
 
     fn add_missing_attrs(&mut self, id: NodeId, t: &StartTag<'_>) {
         let NodeData::Element { attrs: (mut first, mut count), .. } = self.doc.nodes[id].data else { return };
-        for (n, v) in t.attrs() {
-            if self.doc.attrs(id).any(|(have, _)| have == n) {
+        let (from, added) = t.attrs;
+        for i in from as usize..(from + added) as usize {
+            let pair = self.doc.attrs[i];
+            if self.doc.attrs(id).any(|(have, _)| have == self.doc.str(pair[0])) {
                 continue;
             }
             // The element's run must end the table to grow; move it there if it does not.
@@ -647,9 +651,8 @@ impl Builder {
                 self.doc.attrs.extend_from_within(first as usize..(first + count) as usize);
                 first = at;
             }
-            let name = self.doc.push_str(n);
-            let value = self.doc.push_str(v);
-            self.doc.attrs.push([name, value]);
+            // The token's text stays where it is; only the spans are copied.
+            self.doc.attrs.push(pair);
             count += 1;
             if let NodeData::Element { attrs, .. } = &mut self.doc.nodes[id].data {
                 *attrs = (first, count);
@@ -1546,7 +1549,7 @@ impl Builder {
                 self.frameset_ok = false;
             }
             T::Input => {
-                let hidden = t.attr_is("type", "hidden");
+                let hidden = self.attr_is(t, "type", "hidden");
                 self.reconstruct_formatting();
                 self.insert_html(t);
                 self.pop();
@@ -1796,7 +1799,7 @@ impl Builder {
                     Again
                 }
                 T::Style | T::Script | T::Template => self.in_head(tok),
-                T::Input if t.attr_is("type", "hidden") => {
+                T::Input if self.attr_is(t, "type", "hidden") => {
                     self.insert_html(t);
                     self.pop();
                     Done
@@ -2284,7 +2287,7 @@ impl Builder {
                         | T::Embed | T::H1 | T::H2 | T::H3 | T::H4 | T::H5 | T::H6 | T::Head | T::Hr | T::I | T::Img | T::Li
                         | T::Listing | T::Menu | T::Meta | T::Nobr | T::Ol | T::P | T::Pre | T::Ruby | T::S | T::Small | T::Span
                         | T::Strong | T::Strike | T::Sub | T::Sup | T::Table | T::Tt | T::U | T::Ul | T::Var
-                ) || (t.tag == T::Font && ["color", "face", "size"].iter().any(|a| t.has_attr(a)));
+                ) || (t.tag == T::Font && ["color", "face", "size"].iter().any(|a| self.has_attr(t, a)));
                 if breakout {
                     self.pop_to_html_content();
                     return self.step(self.mode, tok);
@@ -2488,9 +2491,20 @@ fn quirks_of(d: &Doctype) -> Quirks {
 impl Sink for Builder {
     fn start_tag(&mut self, tag: &mut Tag) -> Option<State> {
         let tag: &Tag = tag;
-        let t = StartTag { tag: T::of(&tag.name), name: &tag.name, token: Some(tag), self_closing: tag.self_closing };
+        let (first, count) = (tag.first_attr(), tag.attr_count() as u32);
+        let t = StartTag { tag: T::of(&tag.name), name: &tag.name, attrs: (first, count), self_closing: tag.self_closing };
         self.switch_to = None;
+        self.attrs_taken = false;
+        let text_end = self.doc.strings.len();
         self.dispatch(Tok::Start(t));
+        // Attributes no element took (an ignored tag; `<html>` and `<body>` copy theirs) are
+        // removed while nothing has been written after them.
+        if !self.attrs_taken && count > 0 && self.doc.attrs.len() == (first + count) as usize {
+            if self.doc.strings.len() == text_end {
+                self.doc.strings.truncate(self.doc.attrs[first as usize][0].start as usize);
+            }
+            self.doc.attrs.truncate(first as usize);
+        }
         self.switch_to.take()
     }
 
@@ -2518,6 +2532,10 @@ impl Sink for Builder {
 
     fn cdata_allowed(&self) -> bool {
         self.open.last().is_some_and(|&c| self.info[c].ns != Ns::Html)
+    }
+
+    fn attrs(&mut self) -> Attrs<'_> {
+        Attrs { text: &mut self.doc.strings, spans: &mut self.doc.attrs }
     }
 }
 

@@ -24,9 +24,9 @@ pub const DOCUMENT: NodeId = 0;
 /// "No node" in the links.
 const NONE: u32 = u32::MAX;
 
-/// A run of the document's string arena.
+/// A run of a string arena: the document's, or what a tokenizer sink lends ([`tokenizer::Attrs`]).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-struct Span {
+pub struct Span {
     start: u32,
     len: u32,
 }

@@ -2,7 +2,7 @@
 //! pinned in `rig/pins.env`, fetched by `rig/fetch.sh html5lib-tests`; D-050). Parse errors are
 //! not compared: the tokenizer does not report them.
 
-use dredgr_engine::html::tokenizer::{Doctype, Sink, State, Tag, Tokenizer, preprocess};
+use dredgr_engine::html::tokenizer::{Attrs, Doctype, Sink, Span, State, Tag, Tokenizer, preprocess};
 use serde_json::{Value, json};
 
 const DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../vendor/html5lib-tests/tokenizer");
@@ -11,6 +11,9 @@ const DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../vendor/html5lib-te
 struct Collect {
     out: Vec<Value>,
     text: String,
+    /// Where the tokenizer writes attributes.
+    attr_text: String,
+    attr_spans: Vec<[Span; 2]>,
 }
 
 impl Collect {
@@ -24,7 +27,14 @@ impl Collect {
 impl Sink for Collect {
     fn start_tag(&mut self, tag: &mut Tag) -> Option<State> {
         self.flush();
-        let attrs: serde_json::Map<String, Value> = tag.attrs().map(|(n, v)| (n.to_string(), json!(v))).collect();
+        let attrs: serde_json::Map<String, Value> = tag.attrs(&self.attr_text, &self.attr_spans).map(|(n, v)| (n.to_string(), json!(v))).collect();
+        // The tag's attributes are all that is in the storage: nothing is left of earlier
+        // tags, dropped duplicates or abandoned reads.
+        assert_eq!((tag.first_attr() as usize, tag.attr_count()), (0, self.attr_spans.len()));
+        let written: String = tag.attrs(&self.attr_text, &self.attr_spans).flat_map(|(n, v)| [n, v]).collect();
+        assert_eq!(written, self.attr_text);
+        self.attr_spans.clear();
+        self.attr_text.clear();
         if tag.self_closing {
             self.out.push(json!(["StartTag", tag.name, attrs, true]));
         } else {
@@ -34,6 +44,8 @@ impl Sink for Collect {
     }
     fn end_tag(&mut self, tag: &mut Tag) {
         self.flush();
+        // An end tag's attributes are gone by the time the sink sees it.
+        assert!(self.attr_spans.len() == tag.first_attr() as usize && tag.attr_count() == 0);
         self.out.push(json!(["EndTag", tag.name]));
     }
     fn text(&mut self, text: &str) {
@@ -49,9 +61,13 @@ impl Sink for Collect {
     }
     fn eof(&mut self) {
         self.flush();
+        assert!(self.attr_spans.is_empty() && self.attr_text.is_empty(), "attributes of a tag cut off by the end of the input are dropped");
     }
     fn cdata_allowed(&self) -> bool {
         false
+    }
+    fn attrs(&mut self) -> Attrs<'_> {
+        Attrs { text: &mut self.attr_text, spans: &mut self.attr_spans }
     }
 }
 

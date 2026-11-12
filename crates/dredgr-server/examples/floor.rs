@@ -130,13 +130,16 @@ impl TokenSink for Nothing {
     }
 }
 
-/// A sink that only looks at what it is given, for timing dredgr's own tokenizer.
+/// A sink that only looks at what it is given, for timing dredgr's own tokenizer. It lends the
+/// tokenizer attribute storage and empties it after every tag, as a reused buffer.
 #[derive(Default)]
-struct Count(usize);
+struct Count(usize, String, Vec<[dredgr_engine::html::tokenizer::Span; 2]>);
 
 impl dredgr_engine::html::tokenizer::Sink for Count {
     fn start_tag(&mut self, tag: &mut dredgr_engine::html::tokenizer::Tag) -> Option<dredgr_engine::html::tokenizer::State> {
         self.0 += tag.attr_count() + 1;
+        self.1.clear();
+        self.2.clear();
         None
     }
     fn end_tag(&mut self, _: &mut dredgr_engine::html::tokenizer::Tag) {
@@ -150,6 +153,9 @@ impl dredgr_engine::html::tokenizer::Sink for Count {
     fn eof(&mut self) {}
     fn cdata_allowed(&self) -> bool {
         false
+    }
+    fn attrs(&mut self) -> dredgr_engine::html::tokenizer::Attrs<'_> {
+        dredgr_engine::html::tokenizer::Attrs { text: &mut self.1, spans: &mut self.2 }
     }
 }
 
