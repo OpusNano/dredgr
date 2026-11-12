@@ -224,7 +224,8 @@ fn field_selectors(def: &CompiledDefinition) -> Vec<&dredgr_engine::css::Selecto
 fn main() {
     let iters: usize = std::env::args().skip(1).find_map(|a| a.parse().ok()).unwrap_or(2000);
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/");
-    let zone = LocalZone::utc();
+    // FLOOR_ZONE=host: the host's zone, as the server uses it, instead of UTC.
+    let zone = if std::env::var("FLOOR_ZONE").as_deref() == Ok("host") { LocalZone::from_host().expect("host zone") } else { LocalZone::utc() };
     let clock = Clock { now: Timestamp(1_794_100_000), zone: &zone };
     let key = LinkKey::from_bytes([7; 32]);
     let query = Query { kind: SearchType::Search, q: Some("mock".into()), ..Query::default() };
