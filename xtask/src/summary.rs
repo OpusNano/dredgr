@@ -55,3 +55,42 @@ pub fn print(run: &Run, previous: &[Value]) {
         }
     }
 }
+
+/// The table printed after `cargo xtask ab`: both builds' rows side by side, with B's change
+/// against A and the CPU each used (per search for the B rows, per burst for the D rows).
+pub fn print_ab(a: &Run, b: &Run, bin_a: &std::path::Path, bin_b: &std::path::Path) {
+    eprintln!("\nA: {}\nB: {}", bin_a.display(), bin_b.display());
+    eprintln!("\n{:<5} {:<56} {:>9} {:>9} {:>8} {:>9} {:>9} {:>9} {:>9}  unit", "id", "scenario", "A p50", "B p50", "B/A", "A p99", "B p99", "A cpu", "B cpu");
+    let cpu = |r: &crate::stats::Row| {
+        r.extra.get("cpu_ms_per_search").and_then(Value::as_f64).or_else(|| r.extra.get("cpu_ms_per_burst").and_then(|c| c["system"].as_f64()))
+    };
+    for ra in &a.rows {
+        let Some(rb) = b.rows.iter().find(|rb| rb.id == ra.id && rb.scenario == ra.scenario) else { continue };
+        let scenario: String = ra.scenario.chars().take(56).collect();
+        let ratio = if ra.p50 != 0.0 { format!("{:+.1}%", (rb.p50 / ra.p50 - 1.0) * 100.0) } else { String::new() };
+        let p99 = |r: &crate::stats::Row| if r.n > 1 { fmt(Some(r.p99)) } else { String::new() };
+        let busy = [ra, rb].iter().filter_map(|r| r.extra.get("others_cores").and_then(Value::as_f64)).fold(0.0, f64::max);
+        let mark = if busy > crate::stats::OTHERS_WARN_CORES { format!("  !! others used {busy:.2} cores") } else { String::new() };
+        eprintln!(
+            "{:<5} {:<56} {:>9} {:>9} {:>8} {:>9} {:>9} {:>9} {:>9}  {}{mark}",
+            ra.id,
+            scenario,
+            fmt(Some(ra.p50)),
+            fmt(Some(rb.p50)),
+            ratio,
+            p99(ra),
+            p99(rb),
+            fmt(cpu(ra)),
+            fmt(cpu(rb)),
+            ra.unit
+        );
+    }
+    for (name, run) in [("A", a), ("B", b)] {
+        for r in &run.rows {
+            if let Some(kinds) = r.extra.get("overhead_by_kind").and_then(|v| v.as_object()) {
+                let list: Vec<String> = kinds.iter().map(|(k, v)| format!("{k} p50 {} p90 {}", v["p50"], v["p90"])).collect();
+                eprintln!("{name} {} overhead by kind, ms: {}", r.id, list.join(", "));
+            }
+        }
+    }
+}

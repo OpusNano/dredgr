@@ -34,6 +34,7 @@ pub fn run(iterations: Option<usize>) -> bool {
         rows: Vec::new(),
         load: None,
         last_others: (0, 0.0),
+        tag: String::new(),
     };
     for line in String::from_utf8_lossy(&out.stdout).lines() {
         let Ok(v) = serde_json::from_str::<Value>(line) else { continue };

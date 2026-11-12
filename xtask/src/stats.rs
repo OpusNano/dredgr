@@ -43,6 +43,9 @@ pub struct Run {
     pub load: Option<crate::rig::Load>,
     /// The figures of the last measured window, for rows that share it.
     pub last_others: (u64, f64),
+    /// Which build of an A/B run (`cargo xtask ab`) the rows belong to, in the printed lines; empty
+    /// otherwise.
+    pub tag: String,
 }
 
 /// Other processes using more than this many cores on average make a row suspect.
@@ -90,8 +93,8 @@ impl Run {
             extra,
         };
         eprintln!(
-            "  {:<4} {:<58} n={:<5} p50={:<9.2} p90={:<9.2} p99={:<9.2} max={:<9.2} {}",
-            row.id, row.scenario, row.n, row.p50, row.p90, row.p99, row.max, row.unit
+            "{:<2}{:<4} {:<58} n={:<5} p50={:<9.2} p90={:<9.2} p99={:<9.2} max={:<9.2} {}",
+            self.tag, row.id, row.scenario, row.n, row.p50, row.p90, row.p99, row.max, row.unit
         );
         self.rows.push(row);
     }

@@ -29,6 +29,9 @@ fn main() -> std::process::ExitCode {
         "bench" => {
             if baseline::bench(std::env::args().nth(2).as_deref().unwrap_or("")) { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::from(2) }
         }
+        "ab" => {
+            if baseline::ab(&std::env::args().skip(2).collect::<Vec<_>>()) { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::from(2) }
+        }
         "compare" => {
             if compare::run() { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
         }
@@ -55,8 +58,10 @@ fn main() -> std::process::ExitCode {
                 "usage: cargo xtask <task>\n\n\
                  tasks:\n  \
                  baseline   measure the pinned Prowlarr against the mock and append to bench/LOG.md\n  \
-                 bench      the bench scenarios against dredgr (about 3.5 min), appended to bench/LOG.md;\n  \
-                            `bench b` only the B rows (about 1 min); `bench prowlarr` or `bench both` measures Prowlarr\n                            again (after a pin or rig change)\n  \
+                 bench      the bench scenarios against dredgr (about 2.5 min), appended to bench/LOG.md;\n  \
+                            `bench b` only the B rows (about 90 s); `bench prowlarr` or `bench both` measures Prowlarr\n                            again (after a pin or rig change)\n  \
+                 ab         two dredgr builds side by side, every scenario alternating between them (about 3 min);\n  \
+                            `ab A B b` only G1 and the B rows (about 90 s)\n  \
                  compare    compare dredgr's engine with the pinned Prowlarr on the rig's JSON definitions\n  \
                  login      observe and compare how Prowlarr and dredgr log in, on the rig's login probes\n  \
                  defs       run the strict loader over the upstream definitions and list diagnostics\n  \

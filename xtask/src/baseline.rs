@@ -1,12 +1,20 @@
 //! `cargo xtask baseline`: measure the pinned Prowlarr against the mock and append the results to
-//! the benchmark log. `cargo xtask bench`: the same scenarios against Prowlarr and then dredgr, on
-//! a setup both can serve (JSON definitions only, while dredgr runs no HTML yet), so each dredgr
-//! row stands next to a Prowlarr row from the same run.
+//! the benchmark log. `cargo xtask bench`: the same scenarios against dredgr (or Prowlarr again).
+//! `cargo xtask ab <A> <B>`: the same scenarios against two dredgr builds at once, alternating
+//! between them sample by sample and burst by burst, so both meet the same machine load.
 //!
 //! Scenario ids follow `docs/VERIFICATION.md` section 3.3 (A startup, B local overhead, C upstream
 //! economy, D fan-out and isolation, F repeat requests, G resources, X observed failure signals).
+//!
+//! Every scenario takes the systems under test as a slice: one for `bench` and `baseline`, two
+//! for `ab`. A second build has its own mock sites (named with a suffix, serving the first
+//! build's pages byte for byte), its own port and its own files, so its requests, faults and log
+//! entries never mix with the first's.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
@@ -19,9 +27,14 @@ use crate::stats::{Run, percentile};
 /// about that queue leave this much room between two requests to the same indexer.
 const HOST_SPACING: Duration = Duration::from_millis(2100);
 
-/// How long the client of a hung indexer waits in the D2 scenarios: only the healthy indexers are
-/// measured, so this only bounds the burst (it was 8 s until session 9).
-const HUNG_CLIENT_S: u64 = 3;
+/// How long the client of a hung indexer waits in the D2 scenarios. Only the healthy indexers are
+/// measured, so this only bounds the burst; it must end after the last healthy answer, or the
+/// clients giving up would land inside the measurement (each burst counts the healthy answers
+/// that came later, `healthy_after_hung_gave_up`). Prowlarr's healthy answers take up to about
+/// 1.2 s in D2, dredgr's about 0.22 s. (8 s until session 9, 3 s for both until session 14.)
+fn hung_client_s(system: &str) -> u64 {
+    if system == "prowlarr" { 3 } else { 1 }
+}
 
 /// The answer deadline in the dredgr bench configuration. The default (95 s, D-024) only shows
 /// in the "never answers" failure case, where it is the whole wait; that case checks that the
@@ -58,17 +71,34 @@ enum System {
 #[derive(Clone)]
 struct Indexer {
     id: u64,
+    /// Its mock site.
     site: String,
+    kind: &'static str,
+    /// The site whose pages it serves (a second build's sites serve the first build's pages).
+    pages_of: Option<String>,
 }
 
+/// A dredgr build under test. The second build of an A/B run has the tag `b`: its sites, port,
+/// data directory and log are told apart by it.
+struct Build {
+    bin: PathBuf,
+    tag: &'static str,
+}
+
+/// One system under test and the rows measured on it.
 struct Ctx {
     sut: Sut,
+    run: Run,
     profile: Profile,
     json: Vec<Indexer>,
     html: Vec<Indexer>,
     spare: Vec<Indexer>,
     last_hit: HashMap<u64, Instant>,
-    token: u64,
+    /// Starts the same system again (startup scenario), with its output in `log_name`.
+    restart: Box<dyn Fn() -> Sut>,
+    log_name: String,
+    /// dredgr's binary, for its install size.
+    bin: Option<PathBuf>,
 }
 
 fn mock(method: &str, path: &str, body: Option<&str>) -> Reply {
@@ -80,18 +110,35 @@ fn set_site(site: &str, config: Value) {
     assert_eq!(r.status, 200, "mock rejected site config for {site}: {}", r.body);
 }
 
-fn clear_log() {
-    mock("DELETE", "/__mock/log", None);
+/// Configure an indexer's site; its kind and the pages it serves are added.
+fn configure(ix: &Indexer, mut config: Value) {
+    if config.get("kind").is_none() {
+        config["kind"] = json!(ix.kind);
+    }
+    if let Some(p) = &ix.pages_of {
+        config["pages_of"] = json!(p);
+    }
+    set_site(&ix.site, config);
 }
 
-fn mock_log() -> Vec<Value> {
-    mock("GET", "/__mock/log", None).json().as_array().cloned().expect("log is an array")
+/// A position in the mock's log: what arrives later is read with `mock_log_since`. The log is
+/// never cleared during a run, so that probes running in the background keep their entries.
+fn log_mark() -> u64 {
+    mock("GET", "/__mock/stats", None).json()["requests"].as_u64().expect("requests")
 }
 
-fn site_url(kind: &str, i: usize) -> String {
+fn mock_log_since(mark: u64) -> Vec<Value> {
+    mock("GET", &format!("/__mock/log?since={mark}"), None).json().as_array().cloned().expect("log is an array")
+}
+
+fn site_name(kind: &str, i: usize, tag: &str) -> String {
+    format!("{kind}{i}{tag}")
+}
+
+fn site_url(kind: &str, i: usize, tag: &str) -> String {
     // One loopback address per site: Prowlarr's request spacing is per host.
     let net = if kind == "json" { 1 } else { 2 };
-    format!("http://127.0.{net}.{i}:{}/site/{kind}{i}/", rig::MOCK_PORT)
+    format!("http://127.0.{net}.{i}:{}/site/{}/", rig::MOCK_PORT, site_name(kind, i, tag))
 }
 
 /// The sites of a profile, in the order indexers are created (and so of their ids): JSON, HTML,
@@ -116,7 +163,7 @@ fn install_definitions(p: Profile) {
         }
         let name = format!("dredgrbench{kind}.yml");
         let template = std::fs::read_to_string(rig::root().join("rig/defs").join(&name)).expect("bench definition");
-        let links: String = (1..=count).map(|i| format!("  - {}\n", site_url(kind, i))).collect();
+        let links: String = (1..=count).map(|i| format!("  - {}\n", site_url(kind, i, ""))).collect();
         let mut out = String::new();
         let mut replaced = false;
         for line in template.lines() {
@@ -138,77 +185,114 @@ fn api(p: &Sut, method: &str, path: &str, body: Option<&str>) -> Reply {
         .unwrap_or_else(|e| panic!("Prowlarr {method} {path}: {e}"))
 }
 
-fn add_indexer(p: &Sut, schema: &[Value], kind: &str, i: usize) -> Indexer {
-    let def = format!("dredgrbench{kind}");
-    let site = format!("{kind}{i}");
+fn add_indexer(p: &Sut, schema: &[Value], ix: &Indexer, url: &str) -> u64 {
+    let def = format!("dredgrbench{}", ix.kind);
     let mut item = schema.iter().find(|s| s["definitionName"] == def.as_str()).unwrap_or_else(|| panic!("{def} not in Prowlarr's schema")).clone();
     item["enable"] = json!(true);
     item["appProfileId"] = json!(1);
     item["priority"] = json!(25);
-    item["name"] = json!(site);
-    let url = site_url(kind, i);
+    item["name"] = json!(ix.site);
     for field in item["fields"].as_array_mut().expect("fields") {
         if field["name"] == "baseUrl" {
             field["value"] = json!(url);
         }
     }
     let r = api(p, "POST", "/api/v1/indexer", Some(&item.to_string()));
-    assert_eq!(r.status, 201, "adding {site} failed: {} {:.400}", r.status, r.body);
-    Indexer { id: r.json()["id"].as_u64().expect("indexer id"), site }
+    assert_eq!(r.status, 201, "adding {} failed: {} {:.400}", ix.site, r.status, r.body);
+    r.json()["id"].as_u64().expect("indexer id")
+}
+
+/// Search terms unique over the whole run (both builds of an A/B run): the mock's log entries are
+/// found by them.
+fn token(prefix: &str) -> String {
+    static NEXT: AtomicU64 = AtomicU64::new(1);
+    format!("{prefix}{}q", NEXT.fetch_add(1, Ordering::Relaxed))
+}
+
+/// The order in which `n` systems take their turns in round `round`: rotated every round, so
+/// that no build always goes first (after the longest idle) or always follows the other.
+fn turns(n: usize, round: usize) -> impl Iterator<Item = usize> {
+    (0..n).map(move |k| (k + round) % n)
+}
+
+fn sleep_until(t: Instant) {
+    let now = Instant::now();
+    if t > now {
+        std::thread::sleep(t - now);
+    }
 }
 
 impl Ctx {
-    fn setup(system: System, profile: Profile) -> Ctx {
+    fn setup(system: System, profile: Profile, build: Option<&Build>, date: &str) -> Ctx {
+        let tag = build.map_or("", |b| b.tag);
         let all = sites(profile);
-        for &(kind, i) in &all {
-            set_site(&format!("{kind}{i}"), json!({"kind": kind, "total": 100}));
+        let mut indexers: Vec<Indexer> = all
+            .iter()
+            .enumerate()
+            .map(|(n, &(kind, i))| Indexer { id: n as u64 + 1, site: site_name(kind, i, tag), kind, pages_of: (!tag.is_empty()).then(|| site_name(kind, i, "")) })
+            .collect();
+        for ix in &indexers {
+            configure(ix, json!({"total": 100}));
         }
-        clear_log();
-        let (sut, indexers) = match system {
+        let mark = log_mark();
+        let (sut, restart, log_name, bin): (Sut, Box<dyn Fn() -> Sut>, String, Option<PathBuf>) = match system {
             System::Prowlarr => {
                 let _ = std::fs::remove_dir_all(rig::prowlarr_data_dir());
                 install_definitions(profile);
                 let sut: Sut = rig::start_prowlarr().into();
                 eprintln!("Prowlarr {} answered /ping after {:.2} s (first run, creates its database)", sut.version, sut.ready_after.as_secs_f64());
                 let schema = api(&sut, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
-                let indexers: Vec<Indexer> = all.iter().map(|&(kind, i)| add_indexer(&sut, &schema, kind, i)).collect();
+                for (ix, &(kind, i)) in indexers.iter_mut().zip(&all) {
+                    ix.id = add_indexer(&sut, &schema, ix, &site_url(kind, i, ""));
+                }
                 // Guard: every indexer must have been tested against its own site, proving the
                 // base URL selection took effect and each indexer has its own host.
-                let log = mock_log();
+                let log = mock_log_since(mark);
                 for ix in &indexers {
                     assert!(log.iter().any(|e| e["site"] == ix.site.as_str()), "Prowlarr never contacted site {}", ix.site);
                 }
-                (sut, indexers)
+                (sut, Box::new(|| rig::start_prowlarr().into()), "prowlarr.log".into(), None)
             }
             System::Dredgr => {
-                let config = write_dredgr_config(&all, profile);
-                let sut = rig::start_dredgr(&config);
-                eprintln!("dredgr {} answered /ping after {:.3} s", sut.version, sut.ready_after.as_secs_f64());
-                let indexers = all.iter().enumerate().map(|(n, &(kind, i))| Indexer { id: n as u64 + 1, site: format!("{kind}{i}") }).collect();
-                (sut, indexers)
+                let b = build.expect("a dredgr build");
+                let config = write_dredgr_config(&all, profile, b.tag);
+                let log = if b.tag.is_empty() { "dredgr.log".to_string() } else { format!("dredgr-{}.log", b.tag) };
+                let sut = rig::start_dredgr_at(&b.bin, &config, &log);
+                eprintln!("dredgr {} ({}) answered /ping after {:.3} s", sut.version, b.bin.display(), sut.ready_after.as_secs_f64());
+                let (bin, l) = (b.bin.clone(), log.clone());
+                (sut, Box::new(move || rig::start_dredgr_at(&bin, &config, &l)), log, Some(b.bin.clone()))
             }
         };
         let json = indexers[..profile.json].to_vec();
         let html = indexers[profile.json..profile.json + profile.html].to_vec();
         let spare = indexers[profile.json + profile.html..].to_vec();
         eprintln!("configured {} indexers", indexers.len());
-        Ctx { sut, profile, json, html, spare, last_hit: HashMap::new(), token: 0 }
+        let run = Run {
+            date: date.to_string(),
+            commit: rig::git_commit(),
+            system: sut.name.to_string(),
+            version: sut.version.clone(),
+            rows: Vec::new(),
+            load: Some(rig::Load::now()),
+            last_others: (0, 0.0),
+            tag: tag.to_uppercase(),
+        };
+        Ctx { sut, run, profile, json, html, spare, last_hit: HashMap::new(), restart, log_name, bin }
     }
 
-    fn token(&mut self, prefix: &str) -> String {
-        self.token += 1;
-        format!("{prefix}{}q", self.token)
+    /// When this indexer's host may be hit again without queueing inside the system.
+    fn free_at(&self, ix: &Indexer) -> Instant {
+        self.last_hit.get(&ix.id).map_or_else(Instant::now, |t| *t + HOST_SPACING)
     }
 
-    /// Sleep until this indexer's host may be hit again without queueing inside Prowlarr.
+    /// Sleep until this indexer's host may be hit again, and count it as hit now.
     fn wait_turn(&mut self, ix: &Indexer) {
-        if let Some(last) = self.last_hit.get(&ix.id) {
-            let since = last.elapsed();
-            if since < HOST_SPACING {
-                std::thread::sleep(HOST_SPACING - since);
-            }
-        }
+        sleep_until(self.free_at(ix));
         self.last_hit.insert(ix.id, Instant::now());
+    }
+
+    fn of(&self, kind: &str) -> &[Indexer] {
+        if kind == "json" { &self.json } else { &self.html }
     }
 
     fn feed_url(&self, ix: &Indexer, params: &str) -> String {
@@ -252,11 +336,12 @@ fn entry_for<'a>(log: &'a [Value], token: &str) -> &'a Value {
 }
 
 /// B0: what one HTTP exchange costs in this rig when nothing is done behind it: the bench client
-/// fetches a body of B1's answer size (150 kB) from the mock's hyper server, paced like B1 (one
-/// request per host spacing over the JSON indexers, so the machine idles in between). The B
-/// rows cannot go below this; it moves with the machine, not with the system under test
-/// (D-062).
-fn rig_floor(ctx: &Ctx, run: &mut Run, samples: usize) {
+/// fetches a body of B1's answer size (150 kB) from the mock's hyper server, one request every
+/// 70 ms (the host spacing over the JSON indexers), so the machine idles before each. It moves
+/// with the machine, not with the system under test (D-062). Measured once per run, also in an
+/// A/B run (recorded with the first build). Not paced like B1 and B2, though it was meant to be:
+/// those run in rounds of back-to-back searches (see `overhead`, D-078).
+fn rig_floor(ctx: &mut Ctx, samples: usize) {
     let pause = HOST_SPACING / ctx.json.len().max(1) as u32;
     let url = rig::mock_url("/__mock/blob/149530");
     let mut ms = Vec::with_capacity(samples);
@@ -273,7 +358,7 @@ fn rig_floor(ctx: &Ctx, run: &mut Run, samples: usize) {
         warm.push(http::get(&url, 10).expect("blob").total_ms());
     }
     let warm_p50 = (percentile(&warm, 50.0) * 1000.0).round() / 1000.0;
-    run.dist(
+    ctx.run.dist(
         "B",
         "B0",
         &format!("rig floor: a 150 kB answer from a server doing no work, {} ms apart", pause.as_millis()),
@@ -283,35 +368,52 @@ fn rig_floor(ctx: &Ctx, run: &mut Run, samples: usize) {
     );
 }
 
-/// B: client-observed time minus upstream time, for searches that do not queue.
-fn overhead(ctx: &mut Ctx, run: &mut Run, id: &str, label: &str, indexers: &[Indexer], samples: usize) {
-    clear_log();
-    let cpu_before = rig::cpu_ms(ctx.sut.proc.pid());
-    let mut replies = Vec::with_capacity(samples);
-    for s in 0..samples {
-        let ix = indexers[s % indexers.len()].clone();
-        ctx.wait_turn(&ix);
-        let token = ctx.token("b");
-        let reply = ctx.search(&ix, &token, 30).expect("search");
-        assert_eq!(reply.status, 200, "{label}: status {} body {:.200}", reply.status, reply.body);
-        assert_eq!(items(&reply.body), 100, "{label}: expected 100 items");
-        replies.push((token, reply));
+/// B: client-observed time minus upstream time, for searches that do not queue. The searches
+/// go in rounds: one per indexer of the kind (30), back to back, and a round every host spacing.
+/// So the first search of a round meets a machine that idled about 2 s, the other 29 a warm one.
+/// That is how the bench has always measured these rows (it followed from waiting for each
+/// indexer's turn, and was taken for one search every 70 ms until session 14, D-078); spacing
+/// every search 70 ms apart doubles B1. With two systems their rounds alternate, each one half a
+/// host spacing after the other's, and which goes first changes every round (`turns`).
+fn overhead(cs: &mut [Ctx], id: &str, label: &str, kind: &str, samples: usize) {
+    let mark = log_mark();
+    let per_round = cs[0].of(kind).len();
+    let offset = HOST_SPACING / cs.len() as u32;
+    let cpu_before: Vec<u64> = cs.iter().map(|c| rig::cpu_ms(c.sut.proc.pid())).collect();
+    let mut replies: Vec<Vec<(String, Reply)>> = cs.iter().map(|_| Vec::with_capacity(samples)).collect();
+    let start = Instant::now();
+    for round in 0..samples.div_ceil(per_round) {
+        for (k, n) in turns(cs.len(), round).enumerate() {
+            let (c, out) = (&mut cs[n], &mut replies[n]);
+            sleep_until(start + HOST_SPACING * round as u32 + offset * k as u32);
+            for i in 0..per_round.min(samples - round * per_round) {
+                let ix = c.of(kind)[i].clone();
+                c.wait_turn(&ix);
+                let token = token("b");
+                let reply = c.search(&ix, &token, 30).expect("search");
+                assert_eq!(reply.status, 200, "{label}: status {} body {:.200}", reply.status, reply.body);
+                assert_eq!(items(&reply.body), 100, "{label}: expected 100 items");
+                out.push((token, reply));
+            }
+        }
     }
-    let cpu_ms = rig::cpu_ms(ctx.sut.proc.pid()) - cpu_before;
-    let log = mock_log();
-    let splits: Vec<Split> = replies.iter().map(|(t, r)| split(r, entry_for(&log, t))).collect();
-    let overheads: Vec<f64> = splits.iter().map(|s| s.total - s.upstream).collect();
-    let med = |f: fn(&Split) -> f64| (percentile(&splits.iter().map(f).collect::<Vec<_>>(), 50.0) * 100.0).round() / 100.0;
-    let mut extra = json!({
-        "before_upstream_p50": med(|s| s.before),
-        "upstream_p50": med(|s| s.upstream),
-        "after_upstream_p50": med(|s| s.after),
-        "response_bytes": replies[0].1.body.len(),
-        "cpu_ms_per_search": (cpu_ms as f64 / samples as f64 * 100.0).round() / 100.0,
-    });
-    let timings: Vec<Option<&str>> = replies.iter().map(|(_, r)| r.header("server-timing")).collect();
-    stage_times(&mut extra, &timings, &splits, false);
-    run.dist("B", id, label, "ms", &overheads, extra);
+    let log = mock_log_since(mark);
+    for ((c, replies), before) in cs.iter_mut().zip(&replies).zip(cpu_before) {
+        let cpu_ms = rig::cpu_ms(c.sut.proc.pid()) - before;
+        let splits: Vec<Split> = replies.iter().map(|(t, r)| split(r, entry_for(&log, t))).collect();
+        let overheads: Vec<f64> = splits.iter().map(|s| s.total - s.upstream).collect();
+        let med = |f: fn(&Split) -> f64| (percentile(&splits.iter().map(f).collect::<Vec<_>>(), 50.0) * 100.0).round() / 100.0;
+        let mut extra = json!({
+            "before_upstream_p50": med(|s| s.before),
+            "upstream_p50": med(|s| s.upstream),
+            "after_upstream_p50": med(|s| s.after),
+            "response_bytes": replies[0].1.body.len(),
+            "cpu_ms_per_search": (cpu_ms as f64 / samples as f64 * 100.0).round() / 100.0,
+        });
+        let timings: Vec<Option<&str>> = replies.iter().map(|(_, r)| r.header("server-timing")).collect();
+        stage_times(&mut extra, &timings, &splits, false);
+        c.run.dist("B", id, label, "ms", &overheads, extra);
+    }
 }
 
 /// dredgr's own stage times (`Server-Timing`, D-062) into `extra`: medians per stage in
@@ -347,9 +449,11 @@ fn server_timing(v: &str) -> HashMap<String, f64> {
         .collect()
 }
 
-fn caps(ctx: &mut Ctx, run: &mut Run) {
-    let ix = ctx.json[0].clone();
-    let url = ctx.feed_url(&ix, "t=caps");
+/// B4: `t=caps` back to back (one system after the other in an A/B run: alternating every request
+/// would hand each one caches the other process just used).
+fn caps(c: &mut Ctx) {
+    let ix = c.json[0].clone();
+    let url = c.feed_url(&ix, "t=caps");
     let samples: Vec<f64> = (0..500)
         .map(|_| {
             let r = http::get(&url, 10).expect("caps");
@@ -358,228 +462,310 @@ fn caps(ctx: &mut Ctx, run: &mut Run) {
             r.total_ms()
         })
         .collect();
-    run.dist("B", "B4", "t=caps", "ms", &samples, Value::Null);
+    c.run.dist("B", "B4", "t=caps", "ms", &samples, Value::Null);
 }
 
-/// C: does the system reuse upstream connections, and what does it cost when it does not.
-/// C1 (connection reuse, on one indexer) and C3 (cost when a connection costs 150 ms, on another)
-/// take turns, so their waits for the host spacing overlap; the searches stay sequential.
-fn connections(ctx: &mut Ctx, run: &mut Run) {
-    let ix = ctx.json[0].clone();
-    let ix3 = ctx.json[2].clone();
-    clear_log();
-    set_site(&ix3.site, json!({"kind": "json", "total": 100, "conn_setup_ms": 150}));
-    let n = 10;
-    let mut c1_tokens = Vec::new();
-    let mut totals = Vec::new();
-    for _ in 0..n {
-        ctx.wait_turn(&ix);
-        let token = ctx.token("c");
-        assert_eq!(ctx.search(&ix, &token, 30).expect("search").status, 200);
-        c1_tokens.push(token);
-        ctx.wait_turn(&ix3);
-        let token = ctx.token("c");
-        let r = ctx.search(&ix3, &token, 30).expect("search");
-        assert_eq!(r.status, 200);
-        totals.push(r.total_ms());
+/// What one system does in the upstream-economy scenario.
+struct Economy {
+    /// C1: connection reuse on one indexer.
+    c1: Indexer,
+    /// C3: latency when a new connection costs 150 ms.
+    c3: Indexer,
+    /// F1: three apps ask for one RSS feed at once.
+    f1: Indexer,
+    /// C5: how the host spacing is counted when a request takes 3 s.
+    c5: Indexer,
+    c3_ms: Vec<f64>,
+    f1_ms: Vec<f64>,
+    f1_first_round: Vec<f64>,
+    f1_upstream: Vec<usize>,
+    c5_tokens: (String, String),
+    c5_run: Option<JoinHandle<(u16, u16)>>,
+}
+
+/// C1, C3, F1 and C5 in one loop of 10 cycles of the host spacing. Each system has two slots per
+/// cycle, spread evenly over it: C1 and C3 search in the first (one after the other, as before),
+/// an F1 round in the second (cycles 0 to 4), and C5 starts in the second slot of cycle 5, while
+/// its 3 s answers run past slots that do not search. Each search so meets a machine that has
+/// been idle for at least about 150 ms, like the B rows' searches. Until session 14 the four ran
+/// one after the other (32 s instead of 21).
+fn upstream_economy(cs: &mut [Ctx]) {
+    const CYCLES: usize = 10;
+    const F1_ROUNDS: usize = 5;
+    const C5_CYCLE: usize = 5;
+    let slot = HOST_SPACING / (2 * cs.len()) as u32;
+    let mark = log_mark();
+    let mut econ: Vec<Economy> = cs
+        .iter()
+        .map(|c| Economy {
+            c1: c.json[0].clone(),
+            c3: c.json[2].clone(),
+            f1: c.json[1].clone(),
+            c5: c.json[3].clone(),
+            c3_ms: Vec::new(),
+            f1_ms: Vec::new(),
+            f1_first_round: Vec::new(),
+            f1_upstream: Vec::new(),
+            c5_tokens: (token("s"), token("s")),
+            c5_run: None,
+        })
+        .collect();
+    let mut start = Instant::now();
+    for (c, e) in cs.iter().zip(&econ) {
+        configure(&e.c3, json!({"total": 100, "conn_setup_ms": 150}));
+        configure(&e.c5, json!({"total": 100, "latency_ms": 3000}));
+        for ix in [&e.c1, &e.c3, &e.f1, &e.c5] {
+            start = start.max(c.free_at(ix));
+        }
     }
-    set_site(&ix3.site, json!({"kind": "json", "total": 100}));
-    let log: Vec<Value> = mock_log().into_iter().filter(|e| e["site"] == ix.site.as_str()).collect();
-    let new_conns = log.iter().filter(|e| e["conn_req"] == 0).count();
-    let sends_close = log.iter().all(|e| e["headers"].as_array().is_some_and(|h| h.iter().any(|kv| kv[0] == "connection" && kv[1] == "close")));
-    run.value(
-        "C",
-        "C1",
-        "new upstream connections per 100 searches to one indexer (2.1 s apart)",
-        "connections",
-        new_conns as f64 / n as f64 * 100.0,
-        json!({"searches": n, "new_connections": new_conns, "sends_connection_close": sends_close}),
-    );
-    let _ = c1_tokens;
-    run.dist("C", "C3", &format!("search latency when a new connection costs 150 ms (searches 1 to {n})"), "ms", &totals, json!({"first_search_ms": totals[0]}));
-}
-
-/// F1: several apps asking one indexer for the same RSS feed at the same moment.
-fn same_indexer_queue(ctx: &mut Ctx, run: &mut Run) {
-    let ix = ctx.json[1].clone();
-    let url = ctx.feed_url(&ix, "t=tvsearch&cat=5000&extended=1&offset=0&limit=100");
-    let rounds = 5;
-    let apps = 3;
-    let mut all = Vec::new();
-    let mut first_round = Vec::new();
-    let mut upstream_counts = Vec::new();
-    for round in 0..rounds {
-        ctx.wait_turn(&ix);
-        clear_log();
-        let mut latencies: Vec<f64> = std::thread::scope(|s| {
-            let handles: Vec<_> = (0..apps).map(|_| s.spawn(|| http::get(&url, 60).expect("rss").total_ms())).collect();
-            handles.into_iter().map(|h| h.join().expect("thread")).collect()
-        });
-        ctx.last_hit.insert(ix.id, Instant::now());
-        latencies.sort_by(|a, b| a.partial_cmp(b).unwrap());
-        upstream_counts.push(mock_log().len());
-        if round == 0 {
-            first_round = latencies.iter().map(|v| v.round()).collect();
-        }
-        all.extend(latencies);
-    }
-    run.dist(
-        "F",
-        "F1",
-        "3 clients request the same RSS feed of one indexer at once",
-        "ms",
-        &all,
-        json!({"first_round_sorted_ms": first_round, "upstream_requests_per_round": upstream_counts}),
-    );
-}
-
-/// How the per-host spacing is measured: between request starts, or after the previous response.
-fn spacing_semantics(ctx: &mut Ctx, run: &mut Run) {
-    let ix = ctx.json[2].clone();
-    set_site(&ix.site, json!({"kind": "json", "total": 100, "latency_ms": 3000}));
-    ctx.wait_turn(&ix);
-    clear_log();
-    let (a, b) = (ctx.token("s"), ctx.token("s"));
-    std::thread::scope(|s| {
-        let first = s.spawn(|| ctx.search(&ix, &a, 60).expect("search").status);
-        std::thread::sleep(Duration::from_millis(50));
-        let second = s.spawn(|| ctx.search(&ix, &b, 60).expect("search").status);
-        assert_eq!((first.join().unwrap(), second.join().unwrap()), (200, 200));
-    });
-    ctx.last_hit.insert(ix.id, Instant::now());
-    set_site(&ix.site, json!({"kind": "json", "total": 100}));
-    let log = mock_log();
-    let gap = (entry_for(&log, &b)["recv_us"].as_u64().unwrap() as f64 - entry_for(&log, &a)["recv_us"].as_u64().unwrap() as f64) / 1000.0;
-    run.value(
-        "C",
-        "C5",
-        "gap between two upstream requests to one host when the first takes 3 s",
-        "ms",
-        gap,
-        json!({"reading": "about 2000 means spacing between starts with overlapping requests; 3000 or more means one at a time"}),
-    );
-}
-
-/// D: one request per indexer, all at once, as an app's RSS sync or search issues them.
-fn fan_out(ctx: &mut Ctx, run: &mut Run, id: &str, label: &str, indexers: Vec<Indexer>, hang_every: Option<usize>, bursts: usize) {
-    let hung: Vec<bool> = (0..indexers.len()).map(|i| hang_every.is_some_and(|n| i % n == 0)).collect();
-    for (ix, &is_hung) in indexers.iter().zip(&hung) {
-        let kind = if ix.site.starts_with("json") { "json" } else { "html" };
-        let fault = if is_hung { "hang" } else { "none" };
-        set_site(&ix.site, json!({"kind": kind, "total": 100, "latency_ms": 200, "fault": fault}));
-    }
-    let mut overheads = Vec::new();
-    let mut healthy: Vec<(Option<String>, Split)> = Vec::new();
-    // Overheads per kind of indexer (session 13): in a mixed burst, whether the cheap JSON
-    // searches wait behind the HTML ones.
-    let mut by_kind: std::collections::BTreeMap<&str, Vec<f64>> = std::collections::BTreeMap::new();
-    let mut walls = Vec::new();
-    let mut hung_outcomes: HashMap<String, usize> = HashMap::new();
-    let mut healthy_failures: HashMap<String, usize> = HashMap::new();
-    // CPU of the system under test, the mock and the bench client over the bursts (the D rows
-    // follow the CPU of the whole burst on shared cores, D-049).
-    let mut cpu = [0u64; 3];
-    // One client thread per indexer for all bursts: spawning 50 threads per burst cost the bench
-    // CPU on the cores the system under test uses (session 11).
-    let fleet = Fleet::new(indexers.len());
-    // The system's CPU split into user and kernel time (session 12): the kernel's share is the
-    // sockets, which no engine work changes.
-    let (mut sut_user, mut sut_sys, mut sut_faults) = (0u64, 0u64, 0u64);
-    for _ in 0..bursts {
-        for ix in &indexers {
-            ctx.wait_turn(ix);
-        }
-        clear_log();
-        let tokens: Vec<String> = indexers.iter().map(|_| ctx.token("d")).collect();
-        let pids = [ctx.sut.proc.pid(), rig::mock_pid(), std::process::id()];
-        let cpu_before = pids.map(rig::cpu_ms);
-        let sut_before = rig::cpu_split_ms(pids[0]);
-        let faults_before = rig::minor_faults(pids[0]);
-        let started = Instant::now();
-        // Healthy indexers get the apps' own 100 s timeout, so a slow answer is measured, not lost.
-        let jobs: Vec<(String, u64)> = indexers
-            .iter()
-            .zip(&tokens)
-            .zip(&hung)
-            .map(|((ix, token), &is_hung)| (ctx.feed_url(ix, &format!("t=search&q={token}")), if is_hung { HUNG_CLIENT_S } else { 100 }))
-            .collect();
-        let replies = fleet.run(jobs);
-        for (c, (pid, before)) in cpu.iter_mut().zip(pids.iter().zip(cpu_before)) {
-            *c += rig::cpu_ms(*pid) - before;
-        }
-        let sut_after = rig::cpu_split_ms(pids[0]);
-        sut_user += sut_after.0 - sut_before.0;
-        sut_sys += sut_after.1 - sut_before.1;
-        sut_faults += rig::minor_faults(pids[0]).saturating_sub(faults_before);
-        let wall_healthy = replies.iter().zip(&hung).filter(|(_, h)| !**h).filter_map(|(r, _)| r.as_ref().ok()).map(|r| r.done_us).max().unwrap_or(0);
-        let first_sent = replies.iter().filter_map(|r| r.as_ref().ok()).map(|r| r.sent_us).min().unwrap_or(0);
-        let _ = started;
-        walls.push((wall_healthy - first_sent) as f64 / 1000.0);
-        for ix in &indexers {
-            ctx.last_hit.insert(ix.id, Instant::now());
-        }
-        let log = mock_log();
-        for (((reply, token), &is_hung), ix) in replies.iter().zip(&tokens).zip(&hung).zip(&indexers) {
-            if is_hung {
-                let outcome = match reply {
-                    Ok(r) => format!("http {}", r.status),
-                    Err(_) => format!("client gave up after {HUNG_CLIENT_S} s"),
-                };
-                *hung_outcomes.entry(outcome).or_default() += 1;
-                continue;
+    for cycle in 0..CYCLES {
+        for (k, (c, e)) in cs.iter_mut().zip(&mut econ).enumerate() {
+            sleep_until(start + HOST_SPACING * cycle as u32 + slot * (2 * k) as u32);
+            c.wait_turn(&e.c1);
+            assert_eq!(c.search(&e.c1, &token("c"), 30).expect("search").status, 200);
+            c.wait_turn(&e.c3);
+            let r = c.search(&e.c3, &token("c"), 30).expect("search");
+            assert_eq!(r.status, 200);
+            e.c3_ms.push(r.total_ms());
+            sleep_until(start + HOST_SPACING * cycle as u32 + slot * (2 * k + 1) as u32);
+            if cycle < F1_ROUNDS {
+                c.wait_turn(&e.f1);
+                let url = c.feed_url(&e.f1, "t=tvsearch&cat=5000&extended=1&offset=0&limit=100");
+                let round_mark = log_mark();
+                let mut latencies: Vec<f64> = std::thread::scope(|s| {
+                    let handles: Vec<_> = (0..3).map(|_| s.spawn(|| http::get(&url, 60).expect("rss").total_ms())).collect();
+                    handles.into_iter().map(|h| h.join().expect("thread")).collect()
+                });
+                c.last_hit.insert(e.f1.id, Instant::now());
+                latencies.sort_by(f64::total_cmp);
+                e.f1_upstream.push(mock_log_since(round_mark).iter().filter(|l| l["site"] == e.f1.site.as_str()).count());
+                if cycle == 0 {
+                    e.f1_first_round = latencies.iter().map(|v| v.round()).collect();
+                }
+                e.f1_ms.extend(latencies);
+            } else if cycle == C5_CYCLE {
+                c.wait_turn(&e.c5);
+                let first = c.feed_url(&e.c5, &format!("t=search&q={}", e.c5_tokens.0));
+                let second = c.feed_url(&e.c5, &format!("t=search&q={}", e.c5_tokens.1));
+                e.c5_run = Some(std::thread::spawn(move || {
+                    let a = std::thread::spawn(move || http::get(&first, 60).expect("search").status);
+                    std::thread::sleep(Duration::from_millis(50));
+                    let b = http::get(&second, 60).expect("search").status;
+                    (a.join().expect("thread"), b)
+                }));
             }
-            // A healthy indexer that fails is a result (it happened to Prowlarr on 2026-11-11),
-            // counted and kept out of the overhead distribution.
-            let reply = match reply {
-                Ok(r) if r.status == 200 && items(&r.body) == 100 => r,
-                Ok(r) => {
-                    *healthy_failures.entry(format!("http {} after {:.0} ms", r.status, r.total_ms())).or_default() += 1;
-                    continue;
-                }
-                Err(e) => {
-                    *healthy_failures.entry(format!("{e:.80}")).or_default() += 1;
-                    continue;
-                }
-            };
-            let s = split(reply, entry_for(&log, token));
-            overheads.push(s.total - s.upstream);
-            by_kind.entry(if ix.site.starts_with("json") { "json" } else { "html" }).or_default().push(s.total - s.upstream);
-            healthy.push((reply.header("server-timing").map(str::to_string), s));
         }
     }
-    for ix in &indexers {
-        let kind = if ix.site.starts_with("json") { "json" } else { "html" };
-        set_site(&ix.site, json!({"kind": kind, "total": 100}));
+    for (c, e) in cs.iter_mut().zip(&mut econ) {
+        let statuses = e.c5_run.take().expect("C5 started").join().expect("thread");
+        assert_eq!(statuses, (200, 200));
+        c.last_hit.insert(e.c5.id, Instant::now());
+        configure(&e.c3, json!({"total": 100}));
+        configure(&e.c5, json!({"total": 100}));
     }
-    let per_burst = |ms: u64| (ms as f64 / bursts as f64 * 10.0).round() / 10.0;
-    let mut extra = json!({
-            "bursts": bursts,
-            "hung_indexers": hung.iter().filter(|h| **h).count(),
-            "hung_outcomes": hung_outcomes,
-            "healthy_failures": healthy_failures,
-            "cpu_ms_per_burst": {"system": per_burst(cpu[0]), "system_user": per_burst(sut_user), "system_kernel": per_burst(sut_sys), "mock": per_burst(cpu[1]), "client": per_burst(cpu[2])},
-            // Pages the system had mapped fresh per search (D-072), healthy ones and hung alike.
-            "minor_faults_per_search": (sut_faults as f64 / (bursts * indexers.len()).max(1) as f64 * 10.0).round() / 10.0,
-    });
-    if by_kind.len() > 1 {
-        let pct = |v: &mut Vec<f64>, q: f64| {
-            v.sort_by(f64::total_cmp);
-            (v[((v.len() - 1) as f64 * q).round() as usize] * 100.0).round() / 100.0
+    let log = mock_log_since(mark);
+    for (c, e) in cs.iter_mut().zip(&econ) {
+        let c1: Vec<&Value> = log.iter().filter(|l| l["site"] == e.c1.site.as_str()).collect();
+        let new_conns = c1.iter().filter(|l| l["conn_req"] == 0).count();
+        let sends_close = c1.iter().all(|l| l["headers"].as_array().is_some_and(|h| h.iter().any(|kv| kv[0] == "connection" && kv[1] == "close")));
+        c.run.value(
+            "C",
+            "C1",
+            "new upstream connections per 100 searches to one indexer (2.1 s apart)",
+            "connections",
+            new_conns as f64 / CYCLES as f64 * 100.0,
+            json!({"searches": CYCLES, "new_connections": new_conns, "sends_connection_close": sends_close}),
+        );
+        c.run.dist("C", "C3", &format!("search latency when a new connection costs 150 ms (searches 1 to {CYCLES})"), "ms", &e.c3_ms, json!({"first_search_ms": e.c3_ms[0]}));
+        c.run.dist(
+            "F",
+            "F1",
+            "3 clients request the same RSS feed of one indexer at once",
+            "ms",
+            &e.f1_ms,
+            json!({"first_round_sorted_ms": e.f1_first_round, "upstream_requests_per_round": e.f1_upstream}),
+        );
+        let recv = |t: &str| entry_for(&log, t)["recv_us"].as_u64().unwrap() as f64;
+        let gap = (recv(&e.c5_tokens.1) - recv(&e.c5_tokens.0)) / 1000.0;
+        c.run.value(
+            "C",
+            "C5",
+            "gap between two upstream requests to one host when the first takes 3 s",
+            "ms",
+            gap,
+            json!({"reading": "about 2000 means spacing between starts with overlapping requests; 3000 or more means one at a time"}),
+        );
+    }
+}
+
+/// What one system's bursts of a fan-out scenario added up to.
+struct FanOut {
+    indexers: Vec<Indexer>,
+    hung: Vec<bool>,
+    fleet: Fleet,
+    overheads: Vec<f64>,
+    healthy: Vec<(Option<String>, Split)>,
+    by_kind: BTreeMap<&'static str, Vec<f64>>,
+    walls: Vec<f64>,
+    hung_outcomes: HashMap<String, usize>,
+    healthy_failures: HashMap<String, usize>,
+    healthy_after_hung_gave_up: usize,
+    /// CPU of the system under test, the mock and the bench client over the bursts.
+    cpu: [u64; 3],
+    sut_user: u64,
+    sut_sys: u64,
+    sut_faults: u64,
+}
+
+/// D: one request per indexer, all at once, as an app's RSS sync or search issues them. Every
+/// burst starts at least one host spacing divided by the number of systems after the previous
+/// burst ended (2.1 s with one system, as before; with two the bursts alternate between them).
+fn fan_out(cs: &mut [Ctx], id: &str, label: &str, pick: fn(&Ctx) -> Vec<Indexer>, hang_every: Option<usize>, bursts: usize) {
+    let mut fans: Vec<FanOut> = cs
+        .iter()
+        .map(|c| {
+            let indexers = pick(c);
+            let hung: Vec<bool> = (0..indexers.len()).map(|i| hang_every.is_some_and(|n| i % n == 0)).collect();
+            for (ix, &is_hung) in indexers.iter().zip(&hung) {
+                configure(ix, json!({"total": 100, "latency_ms": 200, "fault": if is_hung { "hang" } else { "none" }}));
+            }
+            // One client thread per indexer for all bursts: spawning 50 threads per burst cost the
+            // bench CPU on the cores the system under test uses (session 11).
+            let fleet = Fleet::new(indexers.len());
+            FanOut {
+                indexers,
+                hung,
+                fleet,
+                overheads: Vec::new(),
+                healthy: Vec::new(),
+                by_kind: BTreeMap::new(),
+                walls: Vec::new(),
+                hung_outcomes: HashMap::new(),
+                healthy_failures: HashMap::new(),
+                healthy_after_hung_gave_up: 0,
+                cpu: [0; 3],
+                sut_user: 0,
+                sut_sys: 0,
+                sut_faults: 0,
+            }
+        })
+        .collect();
+    let min_idle = HOST_SPACING / cs.len() as u32;
+    let mut last_end: Option<Instant> = None;
+    for burst in 0..bursts {
+        for n in turns(cs.len(), burst) {
+            let (c, f) = (&mut cs[n], &mut fans[n]);
+            if let Some(end) = last_end {
+                sleep_until(end + min_idle);
+            }
+            for ix in &f.indexers {
+                c.wait_turn(ix);
+            }
+            let mark = log_mark();
+            let tokens: Vec<String> = f.indexers.iter().map(|_| token("d")).collect();
+            let hung_s = hung_client_s(&c.run.system);
+            let pids = [c.sut.proc.pid(), rig::mock_pid(), std::process::id()];
+            let cpu_before = pids.map(rig::cpu_ms);
+            let sut_before = rig::cpu_split_ms(pids[0]);
+            let faults_before = rig::minor_faults(pids[0]);
+            // Healthy indexers get the apps' own 100 s timeout, so a slow answer is measured, not lost.
+            let jobs: Vec<(String, u64)> =
+                f.indexers.iter().zip(&tokens).zip(&f.hung).map(|((ix, token), &is_hung)| (c.feed_url(ix, &format!("t=search&q={token}")), if is_hung { hung_s } else { 100 })).collect();
+            let replies = f.fleet.run(jobs);
+            for (acc, (pid, before)) in f.cpu.iter_mut().zip(pids.iter().zip(cpu_before)) {
+                *acc += rig::cpu_ms(*pid) - before;
+            }
+            let sut_after = rig::cpu_split_ms(pids[0]);
+            f.sut_user += sut_after.0 - sut_before.0;
+            f.sut_sys += sut_after.1 - sut_before.1;
+            f.sut_faults += rig::minor_faults(pids[0]).saturating_sub(faults_before);
+            let first_sent = replies.iter().filter_map(|r| r.as_ref().ok()).map(|r| r.sent_us).min().unwrap_or(0);
+            let healthy_done: Vec<u64> = replies.iter().zip(&f.hung).filter(|(_, h)| !**h).filter_map(|(r, _)| r.as_ref().ok()).map(|r| r.done_us).collect();
+            let wall_healthy = healthy_done.iter().copied().max().unwrap_or(0);
+            f.walls.push((wall_healthy - first_sent) as f64 / 1000.0);
+            if f.hung.iter().any(|h| *h) {
+                f.healthy_after_hung_gave_up += healthy_done.iter().filter(|&&d| d - first_sent > hung_s * 1_000_000).count();
+            }
+            last_end = Some(Instant::now());
+            for ix in &f.indexers {
+                c.last_hit.insert(ix.id, Instant::now());
+            }
+            let log = mock_log_since(mark);
+            for (((reply, token), &is_hung), ix) in replies.iter().zip(&tokens).zip(&f.hung).zip(&f.indexers) {
+                if is_hung {
+                    let outcome = match reply {
+                        Ok(r) => format!("http {}", r.status),
+                        Err(_) => format!("client gave up after {hung_s} s"),
+                    };
+                    *f.hung_outcomes.entry(outcome).or_default() += 1;
+                    continue;
+                }
+                // A healthy indexer that fails is a result (it happened to Prowlarr on 2026-11-11),
+                // counted and kept out of the overhead distribution.
+                let reply = match reply {
+                    Ok(r) if r.status == 200 && items(&r.body) == 100 => r,
+                    Ok(r) => {
+                        *f.healthy_failures.entry(format!("http {} after {:.0} ms", r.status, r.total_ms())).or_default() += 1;
+                        continue;
+                    }
+                    Err(e) => {
+                        *f.healthy_failures.entry(format!("{e:.80}")).or_default() += 1;
+                        continue;
+                    }
+                };
+                let s = split(reply, entry_for(&log, token));
+                f.overheads.push(s.total - s.upstream);
+                // Overheads per kind of indexer (session 13): in a mixed burst, whether the cheap
+                // JSON searches wait behind the HTML ones.
+                f.by_kind.entry(ix.kind).or_default().push(s.total - s.upstream);
+                f.healthy.push((reply.header("server-timing").map(str::to_string), s));
+            }
+        }
+    }
+    for (c, mut f) in cs.iter_mut().zip(fans) {
+        for ix in &f.indexers {
+            configure(ix, json!({"total": 100}));
+        }
+        if f.healthy_after_hung_gave_up > 0 {
+            eprintln!("  !!   {id}: {} healthy answers came after the hung indexers' clients gave up", f.healthy_after_hung_gave_up);
+        }
+        let per_burst = |ms: u64| (ms as f64 / bursts as f64 * 10.0).round() / 10.0;
+        let mut extra = json!({
+                "bursts": bursts,
+                "hung_indexers": f.hung.iter().filter(|h| **h).count(),
+                "hung_outcomes": f.hung_outcomes,
+                "healthy_failures": f.healthy_failures,
+                // CPU of the system under test, the mock and the bench client over the bursts (the
+                // D rows follow the CPU of the whole burst on shared cores, D-049); the system's
+                // split into user and kernel time (session 12): the kernel's share is the sockets,
+                // which no engine work changes.
+                "cpu_ms_per_burst": {"system": per_burst(f.cpu[0]), "system_user": per_burst(f.sut_user), "system_kernel": per_burst(f.sut_sys), "mock": per_burst(f.cpu[1]), "client": per_burst(f.cpu[2])},
+                // Pages the system had mapped fresh per search (D-072), healthy ones and hung alike.
+                "minor_faults_per_search": (f.sut_faults as f64 / (bursts * f.indexers.len()).max(1) as f64 * 10.0).round() / 10.0,
+        });
+        if f.hung.iter().any(|h| *h) {
+            extra["healthy_after_hung_gave_up"] = json!(f.healthy_after_hung_gave_up);
+        }
+        if f.by_kind.len() > 1 {
+            let pct = |v: &mut Vec<f64>, q: f64| {
+                v.sort_by(f64::total_cmp);
+                (v[((v.len() - 1) as f64 * q).round() as usize] * 100.0).round() / 100.0
+            };
+            extra["overhead_by_kind"] = f.by_kind.iter_mut().map(|(k, v)| (k.to_string(), json!({"p50": pct(v, 0.5), "p90": pct(v, 0.9), "n": v.len()}))).collect::<serde_json::Map<_, _>>().into();
+        }
+        // What the searches' own stages add up to per burst, next to the process's CPU: the rest
+        // is the server around them (sockets, runtime, HTTP) and waiting is not in it.
+        let stage_sum = |name: &str| -> f64 {
+            f.healthy.iter().filter_map(|(t, _)| t.as_deref().map(server_timing)).map(|m| m.get(name).copied().unwrap_or(0.0)).sum::<f64>() / bursts as f64
         };
-        extra["overhead_by_kind"] = by_kind.iter_mut().map(|(k, v)| (k.to_string(), json!({"p50": pct(v, 0.5), "p90": pct(v, 0.9), "n": v.len()}))).collect::<serde_json::Map<_, _>>().into();
+        if f.healthy.iter().all(|(t, _)| t.is_some()) && !f.healthy.is_empty() {
+            extra["stage_ms_per_burst"] = json!({"engine": (stage_sum("engine") * 10.0).round() / 10.0, "feed": (stage_sum("feed") * 10.0).round() / 10.0});
+        }
+        let (timings, splits): (Vec<Option<&str>>, Vec<Split>) = f.healthy.iter().map(|(t, s)| (t.as_deref(), *s)).unzip();
+        stage_times(&mut extra, &timings, &splits, true);
+        c.run.dist("D", id, label, "ms", &f.overheads, extra);
+        c.run.dist("D", &format!("{id}w"), &format!("{label}: time until the last healthy answer"), "ms", &f.walls, Value::Null);
     }
-    // What the searches' own stages add up to per burst, next to the process's CPU: the rest is
-    // the server around them (sockets, runtime, HTTP) and waiting is not in it.
-    let stage_sum = |name: &str| -> f64 {
-        healthy.iter().filter_map(|(t, _)| t.as_deref().map(server_timing)).map(|m| m.get(name).copied().unwrap_or(0.0)).sum::<f64>() / bursts as f64
-    };
-    if healthy.iter().all(|(t, _)| t.is_some()) && !healthy.is_empty() {
-        extra["stage_ms_per_burst"] = json!({"engine": (stage_sum("engine") * 10.0).round() / 10.0, "feed": (stage_sum("feed") * 10.0).round() / 10.0});
-    }
-    let (timings, splits): (Vec<Option<&str>>, Vec<Split>) = healthy.iter().map(|(t, s)| (t.as_deref(), *s)).unzip();
-    stage_times(&mut extra, &timings, &splits, true);
-    run.dist("D", id, label, "ms", &overheads, extra);
-    run.dist("D", &format!("{id}w"), &format!("{label}: time until the last healthy answer"), "ms", &walls, Value::Null);
 }
 
 /// Client threads that live across bursts: each takes one URL per burst and answers it.
@@ -636,66 +822,93 @@ impl Drop for Fleet {
 /// First answer, second answer, and the indexer status in between, for one failure probe.
 type ProbeOutcome = (Result<Reply, String>, Result<Reply, String>, Value);
 
-/// X: what the client sees for each upstream failure, and what the system does upstream.
-fn failure_matrix(ctx: &mut Ctx, run: &mut Run) {
-    let kind = ctx.profile.spare_kind;
-    let cases: Vec<(&str, Value, u64)> = vec![
-        ("upstream HTTP 500", json!({"kind": kind, "status": 500}), 120),
-        ("upstream HTTP 503", json!({"kind": kind, "status": 503}), 120),
-        ("upstream HTTP 429 with Retry-After 120", json!({"kind": kind, "status": 429, "retry_after_s": 120}), 120),
-        ("upstream HTTP 429 without Retry-After", json!({"kind": kind, "status": 429}), 120),
-        ("upstream HTTP 404", json!({"kind": kind, "status": 404}), 120),
-        ("upstream HTTP 403", json!({"kind": kind, "status": 403}), 120),
-        ("upstream HTTP 401", json!({"kind": kind, "status": 401}), 120),
-        ("connection reset", json!({"kind": kind, "fault": "reset"}), 120),
-        ("body truncated", json!({"kind": kind, "fault": "truncate"}), 120),
-        ("garbage body", json!({"kind": kind, "fault": "garbage"}), 120),
-        ("Cloudflare-style challenge", json!({"kind": kind, "fault": "challenge"}), 120),
-        ("site returns zero results", json!({"kind": kind, "total": 0}), 120),
-        ("upstream never answers", json!({"kind": kind, "fault": "hang"}), 420),
-        ("upstream stalls inside the body", json!({"kind": kind, "chunk_delay_ms": 40_000}), 420),
+/// One case of the failure matrix: label, site configuration, client timeout of the first
+/// request in seconds, and whether it is one of the long ones (it waits on a hang limit or the
+/// deadline, idle all the while).
+type Case = (&'static str, Value, u64, bool);
+
+fn failure_cases(kind: &str) -> Vec<Case> {
+    let cases: Vec<Case> = vec![
+        ("upstream HTTP 500", json!({"kind": kind, "status": 500}), 120, false),
+        ("upstream HTTP 503", json!({"kind": kind, "status": 503}), 120, false),
+        ("upstream HTTP 429 with Retry-After 120", json!({"kind": kind, "status": 429, "retry_after_s": 120}), 120, false),
+        ("upstream HTTP 429 without Retry-After", json!({"kind": kind, "status": 429}), 120, false),
+        ("upstream HTTP 404", json!({"kind": kind, "status": 404}), 120, false),
+        ("upstream HTTP 403", json!({"kind": kind, "status": 403}), 120, false),
+        ("upstream HTTP 401", json!({"kind": kind, "status": 401}), 120, false),
+        ("connection reset", json!({"kind": kind, "fault": "reset"}), 120, false),
+        ("body truncated", json!({"kind": kind, "fault": "truncate"}), 120, false),
+        ("garbage body", json!({"kind": kind, "fault": "garbage"}), 120, false),
+        ("Cloudflare-style challenge", json!({"kind": kind, "fault": "challenge"}), 120, false),
+        ("site returns zero results", json!({"kind": kind, "total": 0}), 120, false),
+        ("upstream never answers", json!({"kind": kind, "fault": "hang"}), 420, true),
+        ("upstream stalls inside the body", json!({"kind": kind, "chunk_delay_ms": 40_000}), 420, true),
         // dredgr only: its indexer's base URL is the mock's never-accepting port (D-063).
-        ("connection never accepted", json!({"kind": kind}), 420),
+        ("connection never accepted", json!({"kind": kind}), 420, true),
     ];
     assert_eq!(cases.len(), BLACKHOLE_SPARE + 1, "the connect case is the last one and uses spare {BLACKHOLE_SPARE}");
-    assert!(cases.len() <= ctx.spare.len(), "not enough spare indexers for the failure matrix");
-    for ix in &ctx.spare.clone() {
-        ctx.wait_turn(ix);
+    cases
+}
+
+/// A failure probe on its way: which system and case, and the thread asking.
+struct Probe {
+    ctx: usize,
+    case: usize,
+    first_token: String,
+    outcome: JoinHandle<ProbeOutcome>,
+}
+
+/// Start the failure matrix's long or short cases on every system, each case on its own spare
+/// indexer and host, all side by side. The long ones run in the background from right after G1
+/// on, through B0 and part of B1 (from session 14; until then the whole matrix ran at the end,
+/// 35 s): they only wait, on idle connections, so the rows measured meanwhile do not see them
+/// beyond a timer firing and one answer each.
+fn start_probes(cs: &mut [Ctx], long: bool) -> Vec<Probe> {
+    let mut probes = Vec::new();
+    for (k, c) in cs.iter_mut().enumerate() {
+        let is_prowlarr = c.sut.name == "prowlarr";
+        let cases = failure_cases(c.profile.spare_kind);
+        assert!(cases.len() <= c.spare.len(), "not enough spare indexers for the failure matrix");
+        for (n, ((_, config, timeout, is_long), ix)) in cases.into_iter().zip(c.spare.clone()).enumerate() {
+            if is_long != long || (is_prowlarr && n == BLACKHOLE_SPARE) {
+                continue;
+            }
+            c.wait_turn(&ix);
+            configure(&ix, config);
+            let first_token = token("x");
+            let first = c.feed_url(&ix, &format!("t=search&q={first_token}"));
+            let second = c.feed_url(&ix, &format!("t=search&q={}", token("x")));
+            let key = c.sut.key.clone();
+            let outcome = std::thread::spawn(move || {
+                let first = http::get(&first, timeout);
+                // Prowlarr's own status API; dredgr has none yet.
+                let status = if is_prowlarr {
+                    http::request("GET", &rig::prowlarr_url("/api/v1/indexerstatus"), &[("X-Api-Key", &key)], None, 30).map(|r| r.json()).unwrap_or(Value::Null)
+                } else {
+                    Value::Null
+                };
+                let second = http::get(&second, 60);
+                (first, second, status)
+            });
+            probes.push(Probe { ctx: k, case: n, first_token, outcome });
+        }
     }
-    clear_log();
-    let spare = ctx.spare.clone();
-    let key = ctx.sut.key.clone();
-    let is_prowlarr = ctx.sut.name == "prowlarr";
-    let cases = if is_prowlarr { cases[..BLACKHOLE_SPARE].to_vec() } else { cases };
-    // Every case has its own indexer and host, so they can run side by side.
-    let outcomes: Vec<ProbeOutcome> = std::thread::scope(|s| {
-        let ctx = &*ctx;
-        let handles: Vec<_> = cases
-            .iter()
-            .zip(&spare)
-            .map(|((_, config, timeout), ix)| {
-                let key = key.clone();
-                s.spawn(move || {
-                    set_site(&ix.site, config.clone());
-                    let first = ctx.search(ix, &format!("x{}first", ix.id), *timeout);
-                    // Prowlarr's own status API; dredgr has none yet.
-                    let status = if is_prowlarr {
-                        http::request("GET", &rig::prowlarr_url("/api/v1/indexerstatus"), &[("X-Api-Key", &key)], None, 30).map(|r| r.json()).unwrap_or(Value::Null)
-                    } else {
-                        Value::Null
-                    };
-                    let second = ctx.search(ix, &format!("x{}second", ix.id), 60);
-                    (first, second, status)
-                })
-            })
-            .collect();
-        handles.into_iter().map(|h| h.join().expect("thread")).collect()
-    });
-    let log = mock_log();
-    for (((label, _, _), ix), (first, second, status)) in cases.iter().zip(&spare).zip(&outcomes) {
+    probes
+}
+
+/// X: what the client sees for each upstream failure, and what the system does upstream. Waits
+/// for every probe, then records the rows in the matrix's order; then D4.
+fn finish_probes(cs: &mut [Ctx], probes: Vec<Probe>, mark: u64) {
+    let mut done: Vec<(usize, usize, String, ProbeOutcome)> = probes.into_iter().map(|p| (p.ctx, p.case, p.first_token, p.outcome.join().expect("probe thread"))).collect();
+    done.sort_by_key(|(k, n, _, _)| (*k, *n));
+    let log = mock_log_since(mark);
+    for (k, n, first_tok, (first, second, status)) in &done {
+        let c = &mut cs[*k];
+        let is_prowlarr = c.sut.name == "prowlarr";
+        let label = failure_cases(c.profile.spare_kind)[*n].0;
+        let ix = &c.spare[*n];
         let upstream: Vec<&Value> = log.iter().filter(|e| e["site"] == ix.site.as_str()).collect();
-        let first_tok = format!("x{}first", ix.id);
-        let for_first: Vec<&&Value> = upstream.iter().filter(|e| e["uri"].as_str().is_some_and(|u| u.contains(&first_tok))).collect();
+        let for_first: Vec<&&Value> = upstream.iter().filter(|e| e["uri"].as_str().is_some_and(|u| u.contains(first_tok.as_str()))).collect();
         let gaps: Vec<f64> = for_first.windows(2).map(|w| ((w[1]["recv_us"].as_u64().unwrap() - w[0]["recv_us"].as_u64().unwrap()) as f64 / 1000.0).round()).collect();
         let describe = |r: &Result<Reply, String>| match r {
             Ok(r) => json!({
@@ -710,10 +923,10 @@ fn failure_matrix(ctx: &mut Ctx, run: &mut Run) {
         };
         let disabled = status.as_array().and_then(|a| a.iter().find(|s| s["indexerId"] == ix.id)).cloned().unwrap_or(Value::Null);
         let first_ms = first.as_ref().map(|r| r.total_ms()).unwrap_or(f64::NAN);
-        run.value(
+        c.run.value(
             "X",
             "X",
-            &match *label {
+            &match label {
                 "upstream never answers" if !is_prowlarr => format!("failure signal: {label} (bench deadline {DREDGR_BENCH_DEADLINE_S} s; default 95 s, D-024)"),
                 "upstream stalls inside the body" if !is_prowlarr => format!("failure signal: {label} (40 s pauses; stall limit 30 s, P16)"),
                 "upstream stalls inside the body" => format!("failure signal: {label} (40 s pauses)"),
@@ -733,68 +946,86 @@ fn failure_matrix(ctx: &mut Ctx, run: &mut Run) {
         );
     }
 
-    // D4: how fast an indexer in back-off answers, and that it stays off the wire.
-    let ix = spare[0].clone();
-    clear_log();
-    let url = ctx.feed_url(&ix, "t=search&q=backoff");
-    // The matrix above can outlast the first 60 s back-off. One unmeasured request puts the
-    // indexer back into back-off if it has expired, so that every sample is a back-off answer.
-    let _ = http::get(&url, 60).expect("priming request");
-    clear_log();
-    let mut statuses: HashMap<u16, usize> = HashMap::new();
-    let samples: Vec<f64> = (0..200)
-        .map(|_| {
-            let r = http::get(&url, 10).expect("back-off answer");
-            *statuses.entry(r.status).or_default() += 1;
-            r.total_ms()
-        })
-        .collect();
-    let upstream = mock_log().iter().filter(|e| e["site"] == ix.site.as_str()).count();
-    run.dist("D", "D4", "answer from an indexer in back-off", "ms", &samples, json!({"statuses": statuses.iter().map(|(k, v)| (k.to_string(), *v)).collect::<HashMap<_, _>>(), "upstream_requests": upstream}));
+    // D4: how fast an indexer in back-off answers, and that it stays off the wire. One system
+    // after the other (back to back, like B4).
+    for c in cs.iter_mut() {
+        let ix = c.spare[0].clone();
+        let url = c.feed_url(&ix, "t=search&q=backoff");
+        // The matrix above can outlast the first 60 s back-off. One unmeasured request puts the
+        // indexer back into back-off if it has expired, so that every sample is a back-off answer.
+        let _ = http::get(&url, 60).expect("priming request");
+        let mark = log_mark();
+        let mut statuses: HashMap<u16, usize> = HashMap::new();
+        let samples: Vec<f64> = (0..200)
+            .map(|_| {
+                let r = http::get(&url, 10).expect("back-off answer");
+                *statuses.entry(r.status).or_default() += 1;
+                r.total_ms()
+            })
+            .collect();
+        let upstream = mock_log_since(mark).iter().filter(|e| e["site"] == ix.site.as_str()).count();
+        c.run.dist("D", "D4", "answer from an indexer in back-off", "ms", &samples, json!({"statuses": statuses.iter().map(|(k, v)| (k.to_string(), *v)).collect::<HashMap<_, _>>(), "upstream_requests": upstream}));
+    }
 }
 
-fn startup(run: &mut Run, start: &dyn Fn() -> Sut, configured: usize, first_caps_path: &str, iterations: usize) {
-    let mut to_ping = Vec::new();
-    let mut to_caps = Vec::new();
-    // What the caps poll saw over time in the slowest iteration, to explain outliers.
-    let mut slowest: (f64, Vec<String>) = (0.0, Vec::new());
-    for i in 0..iterations {
-        let started = Instant::now();
-        let p = start();
-        let url = format!("{}{first_caps_path}&apikey={}", p.base, p.key);
-        let mut seen: Vec<String> = Vec::new();
-        loop {
-            let outcome = match http::get(&url, 5) {
-                Ok(r) if r.status == 200 && r.body.contains("<caps>") => break,
-                Ok(r) => format!("http {} {:.160}", r.status, r.body.replace('\n', " ")),
-                Err(e) => format!("error {e:.80}"),
-            };
-            if seen.last().is_none_or(|last| !last.ends_with(&outcome)) {
-                seen.push(format!("{:.0} ms: {outcome}", started.elapsed().as_secs_f64() * 1000.0));
-            }
-            assert!(started.elapsed() < Duration::from_secs(180), "caps never answered after restart: {seen:?}");
-            std::thread::sleep(Duration::from_millis(5));
-        }
-        let caps_ms = started.elapsed().as_secs_f64() * 1000.0;
-        to_caps.push(caps_ms);
-        to_ping.push(p.ready_after.as_secs_f64() * 1000.0);
-        drop(p);
-        let log = format!("{}.log", run.system);
-        let _ = std::fs::copy(rig::run_dir().join(&log), rig::run_dir().join(format!("{}-startup-{i}.log", run.system)));
-        if caps_ms > slowest.0 {
-            slowest = (caps_ms, seen);
-        }
-        std::thread::sleep(Duration::from_millis(500));
+/// A system to start again and again: its rows, how to start it, and the file its output goes to.
+struct Restart<'a> {
+    run: &'a mut Run,
+    start: &'a dyn Fn() -> Sut,
+    log_name: &'a str,
+}
+
+/// A0 and A1: start each system `iterations` times (alternating between systems) and time
+/// `/ping` and the first successful `t=caps`.
+fn startup(systems: &mut [Restart], configured: usize, first_caps_path: &str, iterations: usize) {
+    struct Times {
+        to_ping: Vec<f64>,
+        to_caps: Vec<f64>,
+        // What the caps poll saw over time in the slowest iteration, to explain outliers.
+        slowest: (f64, Vec<String>),
     }
-    run.dist("A", "A0", &format!("process start to first /ping answer, {configured} indexers configured"), "ms", &to_ping, Value::Null);
-    run.dist(
-        "A",
-        "A1",
-        &format!("process start to first successful t=caps, {configured} indexers configured"),
-        "ms",
-        &to_caps,
-        json!({"all_ms": to_caps.iter().map(|v| v.round()).collect::<Vec<_>>(), "slowest_iteration_saw": slowest.1}),
-    );
+    let mut times: Vec<Times> = systems.iter().map(|_| Times { to_ping: Vec::new(), to_caps: Vec::new(), slowest: (0.0, Vec::new()) }).collect();
+    for i in 0..iterations {
+        for (s, t) in systems.iter_mut().zip(&mut times) {
+            let started = Instant::now();
+            let p = (s.start)();
+            let url = format!("{}{first_caps_path}&apikey={}", p.base, p.key);
+            let mut seen: Vec<String> = Vec::new();
+            loop {
+                let outcome = match http::get(&url, 5) {
+                    Ok(r) if r.status == 200 && r.body.contains("<caps>") => break,
+                    Ok(r) => format!("http {} {:.160}", r.status, r.body.replace('\n', " ")),
+                    Err(e) => format!("error {e:.80}"),
+                };
+                if seen.last().is_none_or(|last| !last.ends_with(&outcome)) {
+                    seen.push(format!("{:.0} ms: {outcome}", started.elapsed().as_secs_f64() * 1000.0));
+                }
+                assert!(started.elapsed() < Duration::from_secs(180), "caps never answered after restart: {seen:?}");
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            let caps_ms = started.elapsed().as_secs_f64() * 1000.0;
+            t.to_caps.push(caps_ms);
+            t.to_ping.push(p.ready_after.as_secs_f64() * 1000.0);
+            drop(p);
+            let stem = s.log_name.trim_end_matches(".log");
+            let _ = std::fs::copy(rig::run_dir().join(s.log_name), rig::run_dir().join(format!("{stem}-startup-{i}.log")));
+            if caps_ms > t.slowest.0 {
+                t.slowest = (caps_ms, seen);
+            }
+            std::thread::sleep(Duration::from_millis(500));
+        }
+    }
+    for (s, t) in systems.iter_mut().zip(times) {
+        s.run.dist("A", "A0", &format!("process start to first /ping answer, {configured} indexers configured"), "ms", &t.to_ping, Value::Null);
+        s.run.dist(
+            "A",
+            "A1",
+            &format!("process start to first successful t=caps, {configured} indexers configured"),
+            "ms",
+            &t.to_caps,
+            json!({"all_ms": t.to_caps.iter().map(|v| v.round()).collect::<Vec<_>>(), "slowest_iteration_saw": t.slowest.1}),
+        );
+    }
 }
 
 /// `cargo xtask baseline startup`: only the startup scenario, on the data directory the last full
@@ -803,29 +1034,44 @@ pub fn startup_only() {
     rig::ensure_contained();
     assert!(rig::prowlarr_data_dir().join("prowlarr.db").exists(), "run a full `cargo xtask baseline` first");
     let _mock = rig::start_mock();
-    let mut run = Run { date: chrono_free_date(), commit: rig::git_commit(), system: "prowlarr".into(), version: rig::pin("PROWLARR_VERSION"), rows: Vec::new(), load: None, last_others: (0, 0.0) };
+    let mut run = Run {
+        date: chrono_free_date(),
+        commit: rig::git_commit(),
+        system: "prowlarr".into(),
+        version: rig::pin("PROWLARR_VERSION"),
+        rows: Vec::new(),
+        load: None,
+        last_others: (0, 0.0),
+        tag: String::new(),
+    };
     // Indexer ids are assigned in creation order, JSON indexers first, so the last JSON indexer
-    // has the id of the JSON count. It takes part in no failure scenario (see `run`).
+    // has the id of the JSON count. It takes part in no failure scenario (see `run_systems`).
     let p = BASELINE;
-    startup(&mut run, &|| rig::start_prowlarr().into(), p.json + p.html + p.spare, &format!("/{}/api?t=caps", p.json), 12);
+    let start = || -> Sut { rig::start_prowlarr().into() };
+    startup(&mut [Restart { run: &mut run, start: &start, log_name: "prowlarr.log" }], p.json + p.html + p.spare, &format!("/{}/api?t=caps", p.json), 12);
     run.append(&rig::root().join("bench"), "Startup scenario only, on the data directory of the previous full baseline run.");
 }
 
 pub fn run() {
     rig::ensure_contained();
     let _mock = rig::start_mock();
-    let run = run_system(System::Prowlarr, BASELINE, false);
-    run.append(
-        &rig::root().join("bench"),
-        "Baseline of the pinned Prowlarr, default configuration, against `dredgr-mock` on loopback inside the rig namespace. \
-         4-core machine, nothing pinned to cores in this run.",
-    );
-    eprintln!("appended {} rows to bench/LOG.md and bench/log.jsonl", run.rows.len());
+    let date = chrono_free_date();
+    let runs = run_systems(vec![Ctx::setup(System::Prowlarr, BASELINE, None, &date)], false);
+    for run in &runs {
+        run.append(
+            &rig::root().join("bench"),
+            "Baseline of the pinned Prowlarr, default configuration, against `dredgr-mock` on loopback inside the rig namespace. \
+             4-core machine, nothing pinned to cores in this run.",
+        );
+        eprintln!("appended {} rows to bench/LOG.md and bench/log.jsonl", run.rows.len());
+    }
 }
 
-/// `cargo xtask bench`: Prowlarr, then dredgr, on the JSON-only profile, appended as two
-/// sections of one run.
-/// `cargo xtask bench [dredgr|prowlarr|both]`: dredgr alone by default. Prowlarr's rows change
+const BENCH_NOTE: &str = "`cargo xtask bench`: the bench scenarios against `dredgr-mock` on loopback inside the rig namespace. \
+                          30 JSON and 30 HTML indexers plus 16 HTML ones for the failure probes, as in the baseline. \
+                          4-core machine, nothing pinned to cores.";
+
+/// `cargo xtask bench [dredgr|b|prowlarr|both]`: dredgr alone by default. Prowlarr's rows change
 /// only with its pin or the rig, so it is measured again only when asked; the summary compares
 /// dredgr with the latest Prowlarr rows in the log.
 pub fn bench(which: &str) -> bool {
@@ -845,51 +1091,89 @@ pub fn bench(which: &str) -> bool {
     };
     rig::ensure_contained();
     let _mock = rig::start_mock();
-    let note = "`cargo xtask bench`: the bench scenarios against `dredgr-mock` on loopback inside the rig namespace. \
-                30 JSON and 30 HTML indexers plus 16 HTML ones for the failure probes, as in the baseline. \
-                4-core machine, nothing pinned to cores.";
     // A build other than target/release (DREDGR_BIN: a saved or profile-guided one) is named in
     // the run's note, so its rows are not read as the committed build's.
     let note = match std::env::var("DREDGR_BIN") {
-        Ok(bin) => format!("{note} Binary under test: `{bin}` (DREDGR_BIN), not target/release."),
-        Err(_) => note.to_string(),
+        Ok(bin) => format!("{BENCH_NOTE} Binary under test: `{bin}` (DREDGR_BIN), not target/release."),
+        Err(_) => BENCH_NOTE.to_string(),
     };
-    let note = note.as_str();
-    let b_note = format!("{note} B rows only (`cargo xtask bench b`), for working on the local overhead; G1 as usual.");
+    let note = if b_only { format!("{note} B rows only (`cargo xtask bench b`), for working on the local overhead; G1 as usual.") } else { note };
     for &system in systems {
         let started = Instant::now();
-        let run = run_system(system, BENCH, b_only);
+        let build = Build { bin: rig::dredgr_bin(), tag: "" };
+        let ctx = Ctx::setup(system, BENCH, (system == System::Dredgr).then_some(&build), &chrono_free_date());
+        let runs = run_systems(vec![ctx], b_only);
         let previous = crate::summary::load_log(&rig::root().join("bench/log.jsonl"));
-        run.append(&rig::root().join("bench"), if b_only { &b_note } else { note });
-        eprintln!("appended {} {} rows to bench/LOG.md and bench/log.jsonl ({:.0} s)", run.rows.len(), run.system, started.elapsed().as_secs_f64());
-        if system == System::Dredgr {
-            crate::summary::print(&run, &previous);
+        for run in &runs {
+            run.append(&rig::root().join("bench"), &note);
+            eprintln!("appended {} {} rows to bench/LOG.md and bench/log.jsonl ({:.0} s)", run.rows.len(), run.system, started.elapsed().as_secs_f64());
+            if system == System::Dredgr {
+                crate::summary::print(run, &previous);
+            }
         }
     }
     true
 }
 
-fn write_dredgr_config(all: &[(&str, usize)], profile: Profile) -> std::path::PathBuf {
-    let dir = rig::run_dir().join("dredgr-bench");
+/// `cargo xtask ab <binary A> <binary B> [b]`: both dredgr builds started side by side, every
+/// scenario alternating between them (`b`: G1 and the B rows only). Appends one section per
+/// build and prints them side by side. Measuring both in one pass gives them the same machine
+/// load, where two bench runs one after the other each meet their own.
+pub fn ab(args: &[String]) -> bool {
+    let (bins, b_only) = match args {
+        [a, b] => ([a, b], false),
+        [a, b, m] if m == "b" => ([a, b], true),
+        _ => {
+            eprintln!("usage: cargo xtask ab <dredgr binary A> <dredgr binary B> [b]");
+            return false;
+        }
+    };
+    let bins: Vec<PathBuf> = bins.iter().map(|b| std::fs::canonicalize(b).unwrap_or_else(|e| panic!("{b}: {e}"))).collect();
+    rig::ensure_contained();
+    let _mock = rig::start_mock();
+    let started = Instant::now();
+    let date = chrono_free_date();
+    let builds = [Build { bin: bins[0].clone(), tag: "" }, Build { bin: bins[1].clone(), tag: "b" }];
+    let cs: Vec<Ctx> = builds.iter().map(|b| Ctx::setup(System::Dredgr, BENCH, Some(b), &date)).collect();
+    let runs = run_systems(cs, b_only);
+    let what = if b_only { "G1 and the B rows" } else { "the bench scenarios" };
+    for (run, (b, other)) in runs.iter().zip([(&bins[0], &bins[1]), (&bins[1], &bins[0])]) {
+        let note = format!(
+            "`cargo xtask ab`: {what} against two dredgr builds at once, alternating between them; this section is `{}`, \
+             measured alongside `{}`. {}",
+            b.display(),
+            other.display(),
+            BENCH_NOTE.trim_start_matches("`cargo xtask bench`: the bench scenarios ")
+        );
+        run.append(&rig::root().join("bench"), &note);
+    }
+    eprintln!("appended {} rows to bench/LOG.md and bench/log.jsonl ({:.0} s)", runs.iter().map(|r| r.rows.len()).sum::<usize>(), started.elapsed().as_secs_f64());
+    crate::summary::print_ab(&runs[0], &runs[1], &bins[0], &bins[1]);
+    true
+}
+
+fn write_dredgr_config(all: &[(&str, usize)], profile: Profile, tag: &str) -> PathBuf {
+    let dir = rig::run_dir().join(if tag.is_empty() { "dredgr-bench".to_string() } else { format!("dredgr-bench-{tag}") });
     std::fs::create_dir_all(&dir).expect("dredgr dir");
     let blackhole = profile.json + profile.html + BLACKHOLE_SPARE;
+    let port = if tag.is_empty() { rig::DREDGR_PORT } else { rig::DREDGR_PORT + 1 };
     let indexers: Vec<Value> = all
         .iter()
         .enumerate()
         .map(|(n, &(kind, i))| {
-            let url = site_url(kind, i);
+            let url = site_url(kind, i, tag);
             // The connect case of the failure matrix: the mock's port that never accepts.
             let url = if n == blackhole { url.replace(&format!(":{}/", rig::MOCK_PORT), &format!(":{}/", rig::MOCK_PORT + 1)) } else { url };
             json!({
                 "id": n + 1,
-                "name": format!("{kind}{i}"),
+                "name": site_name(kind, i, tag),
                 "definition": rig::root().join(format!("rig/defs/dredgrbench{kind}.yml")),
                 "base_url": url,
             })
         })
         .collect();
     let config = json!({
-        "listen": format!("127.0.0.1:{}", rig::DREDGR_PORT),
+        "listen": format!("127.0.0.1:{port}"),
         "api_key": "benchkey0123456789abcdef",
         "deadline_s": DREDGR_BENCH_DEADLINE_S,
         "data_dir": dir.join("data"),
@@ -900,109 +1184,159 @@ fn write_dredgr_config(all: &[(&str, usize)], profile: Profile) -> std::path::Pa
     path
 }
 
+/// The 25 JSON and 25 HTML indexers of the mixed fan-out rows.
+fn mixed(c: &Ctx) -> Vec<Indexer> {
+    c.json.iter().take(25).chain(c.html.iter().take(25)).cloned().collect()
+}
+
+fn all_json(c: &Ctx) -> Vec<Indexer> {
+    c.json.clone()
+}
+
 /// The training load of profile-guided optimisation (D-075): the bench's searches and bursts
-/// against the system started by `rig::start_dredgr` (an instrumented build through
+/// against the build `rig::dredgr_bin` names (an instrumented build through
 /// `DREDGR_BIN`), measured as usual but recorded nowhere. Failure paths are left out on purpose:
 /// what training never runs is laid out as cold code.
 pub fn train() {
     rig::ensure_contained();
     let _mock = rig::start_mock();
-    let mut ctx = Ctx::setup(System::Dredgr, BENCH);
-    let mut run = Run { date: chrono_free_date(), commit: rig::git_commit(), system: ctx.sut.name.to_string(), version: ctx.sut.version.clone(), rows: Vec::new(), load: None, last_others: (0, 0.0) };
-    caps(&mut ctx, &mut run);
-    let (json, html) = (ctx.json.clone(), ctx.html.clone());
-    overhead(&mut ctx, &mut run, "B1", "training: JSON searches", &json, 300);
-    overhead(&mut ctx, &mut run, "B2", "training: HTML searches", &html, 300);
-    let mixed: Vec<Indexer> = json.iter().take(25).chain(html.iter().take(25)).cloned().collect();
-    fan_out(&mut ctx, &mut run, "D1", "training: bursts", mixed, None, 6);
-    for r in &run.rows {
+    let build = Build { bin: rig::dredgr_bin(), tag: "" };
+    let mut cs = vec![Ctx::setup(System::Dredgr, BENCH, Some(&build), &chrono_free_date())];
+    cs[0].run.load = None;
+    caps(&mut cs[0]);
+    overhead(&mut cs, "B1", "training: JSON searches", "json", 300);
+    overhead(&mut cs, "B2", "training: HTML searches", "html", 300);
+    fan_out(&mut cs, "D1", "training: bursts", mixed, None, 6);
+    for r in &cs[0].run.rows {
         eprintln!("training {}: p50 {:.2} {}", r.id, r.p50, r.unit);
     }
     // Dropping the context stops dredgr with SIGTERM; it exits through `exit`, which writes the
     // profile.
 }
 
-/// All scenarios, or with `b_only` G1 and the B rows only (a quick look at the local overhead).
-fn run_system(system: System, profile: Profile, b_only: bool) -> Run {
-    let mut ctx = Ctx::setup(system, profile);
-    let mut run = Run { date: chrono_free_date(), commit: rig::git_commit(), system: ctx.sut.name.to_string(), version: ctx.sut.version.clone(), rows: Vec::new(), load: Some(rig::Load::now()), last_others: (0, 0.0) };
-    let configured = ctx.json.len() + ctx.html.len() + ctx.spare.len();
-    let pid = ctx.sut.proc.pid();
+/// Wall time per scenario, printed as the run goes, to see where a bench's minutes go.
+struct Lap(Instant);
+
+impl Lap {
+    fn done(&mut self, what: &str) {
+        eprintln!("  ({what}: {:.1} s)", self.0.elapsed().as_secs_f64());
+        self.0 = Instant::now();
+    }
+}
+
+/// All scenarios on the given systems, or with `b_only` G1 and the B rows only (a quick look at
+/// the local overhead). The systems share every scenario, alternating within it.
+fn run_systems(mut cs: Vec<Ctx>, b_only: bool) -> Vec<Run> {
+    let profile = cs[0].profile;
+    let configured = profile.json + profile.html + profile.spare;
+    let mut lap = Lap(Instant::now());
 
     // Read once resident memory has settled (two readings 1 s apart within 1%), at most 30 s
     // after setup: dredgr settles in a second or two, Prowlarr takes longer.
-    eprintln!("[{}] waiting for resident memory to settle (at most 30 s)...", run.system);
+    eprintln!("waiting for resident memory to settle (at most 30 s)...");
     let settle_start = Instant::now();
-    let mut last = rig::memory_kb(pid).0;
-    let rss = loop {
+    let pids: Vec<u32> = cs.iter().map(|c| c.sut.proc.pid()).collect();
+    let mut last: Vec<u64> = pids.iter().map(|&p| rig::memory_kb(p).0).collect();
+    let mut settled: Vec<Option<(u64, u64)>> = vec![None; cs.len()];
+    while settled.iter().any(Option::is_none) {
         std::thread::sleep(Duration::from_secs(1));
-        let now = rig::memory_kb(pid).0;
-        if settle_start.elapsed() >= Duration::from_secs(30) || (settle_start.elapsed() >= Duration::from_secs(2) && now.abs_diff(last) * 100 <= last) {
-            break now;
+        let elapsed = settle_start.elapsed();
+        for ((s, l), &pid) in settled.iter_mut().zip(&mut last).zip(&pids) {
+            let now = rig::memory_kb(pid).0;
+            if s.is_none() && (elapsed >= Duration::from_secs(30) || (elapsed >= Duration::from_secs(2) && now.abs_diff(*l) * 100 <= *l)) {
+                *s = Some((now, elapsed.as_secs()));
+            }
+            *l = now;
         }
-        last = now;
-    };
-    run.value(
-        "G",
-        "G1",
-        &format!("resident memory, idle after setup once settled (at most 30 s), {configured} indexers"),
-        "MB",
-        rss as f64 / 1024.0,
-        json!({"settled_after_s": settle_start.elapsed().as_secs()}),
-    );
+    }
+    for (c, s) in cs.iter_mut().zip(&settled) {
+        let (rss, after) = s.expect("settled");
+        c.run.value(
+            "G",
+            "G1",
+            &format!("resident memory, idle after setup once settled (at most 30 s), {configured} indexers"),
+            "MB",
+            rss as f64 / 1024.0,
+            json!({"settled_after_s": after}),
+        );
+    }
+    lap.done("G1 (memory settling)");
 
-    caps(&mut ctx, &mut run);
-    rig_floor(&ctx, &mut run, 300);
-    let (json, html) = (ctx.json.clone(), ctx.html.clone());
-    overhead(&mut ctx, &mut run, "B1", "local overhead per search, JSON definition, 100 rows (46 kB)", &json, 500);
-    if !html.is_empty() {
-        overhead(&mut ctx, &mut run, "B2", "local overhead per search, HTML definition, 100 rows (168 kB)", &html, 500);
+    // The failure matrix's long cases wait in the background from here on (see `start_probes`).
+    let x_mark = log_mark();
+    let mut probes = if b_only { Vec::new() } else { start_probes(&mut cs, true) };
+    for c in cs.iter_mut() {
+        caps(c);
+    }
+    lap.done("B4");
+    rig_floor(&mut cs[0], 300);
+    lap.done("B0");
+    overhead(&mut cs, "B1", "local overhead per search, JSON definition, 100 rows (46 kB)", "json", 500);
+    lap.done("B1");
+    if profile.html > 0 {
+        overhead(&mut cs, "B2", "local overhead per search, HTML definition, 100 rows (168 kB)", "html", 500);
+        lap.done("B2");
     }
     if b_only {
-        return run;
+        return cs.into_iter().map(|c| c.run).collect();
     }
-    connections(&mut ctx, &mut run);
-    same_indexer_queue(&mut ctx, &mut run);
-    spacing_semantics(&mut ctx, &mut run);
-    if html.is_empty() {
-        let all: Vec<Indexer> = json.clone();
-        fan_out(&mut ctx, &mut run, "D1j", &format!("fan-out overhead, {} healthy JSON indexers at 200 ms", all.len()), all.clone(), None, 10);
-        fan_out(&mut ctx, &mut run, "D2j", &format!("fan-out overhead of healthy JSON indexers while {} of {} hang", all.len().div_ceil(5), all.len()), all, Some(5), 3);
+    upstream_economy(&mut cs);
+    lap.done("C1, C3, F1, C5");
+    if profile.html == 0 {
+        let n = profile.json;
+        fan_out(&mut cs, "D1j", &format!("fan-out overhead, {n} healthy JSON indexers at 200 ms"), all_json, None, 10);
+        fan_out(&mut cs, "D2j", &format!("fan-out overhead of healthy JSON indexers while {} of {n} hang", n.div_ceil(5)), all_json, Some(5), 3);
     } else {
-        let mixed: Vec<Indexer> = json.iter().take(25).chain(html.iter().take(25)).cloned().collect();
-        fan_out(&mut ctx, &mut run, "D1", "fan-out overhead, 50 healthy indexers at 200 ms", mixed.clone(), None, 10);
-        fan_out(&mut ctx, &mut run, "D2", "fan-out overhead of healthy indexers while 10 of 50 hang", mixed, Some(5), 3);
+        fan_out(&mut cs, "D1", "fan-out overhead, 50 healthy indexers at 200 ms", mixed, None, 10);
+        lap.done("D1");
+        fan_out(&mut cs, "D2", "fan-out overhead of healthy indexers while 10 of 50 hang", mixed, Some(5), 3);
+        lap.done("D2");
     }
-    failure_matrix(&mut ctx, &mut run);
+    probes.extend(start_probes(&mut cs, false));
+    finish_probes(&mut cs, probes, x_mark);
+    lap.done("X, D4");
 
-    let (rss, peak) = rig::memory_kb(pid);
-    run.value("G", "G2", "peak resident memory over the whole run", "MB", peak as f64 / 1024.0, json!({"resident_at_end_mb": (rss as f64 / 1024.0).round()}));
+    for c in cs.iter_mut() {
+        let (rss, peak) = rig::memory_kb(c.sut.proc.pid());
+        c.run.value("G", "G2", "peak resident memory over the whole run", "MB", peak as f64 / 1024.0, json!({"resident_at_end_mb": (rss as f64 / 1024.0).round()}));
+    }
 
     // The last JSON indexer takes part in no failure scenario. An indexer in back-off answers
     // even t=caps with HTTP 429, which would be measured as a slow start.
-    let caps_path = format!("/{}/api?t=caps", ctx.json[profile.json - 1].id);
-    drop(ctx);
-    // The startup scenario restarts the system and overwrites its log; keep the run's log, which
-    // holds the reason for every failure in the matrix.
-    let log = format!("{}.log", run.system);
-    let _ = std::fs::copy(rig::run_dir().join(&log), rig::run_dir().join(format!("{}-bench.log", run.system)));
+    let caps_path = format!("/{}/api?t=caps", cs[0].json[profile.json - 1].id);
+    let (mut runs, mut starts, mut logs, mut bins) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    for c in cs {
+        let Ctx { sut, run, restart, log_name, bin, .. } = c;
+        drop(sut);
+        // The startup scenario restarts the system and overwrites its log; keep the run's log,
+        // which holds the reason for every failure in the matrix.
+        let stem = log_name.trim_end_matches(".log");
+        let _ = std::fs::copy(rig::run_dir().join(&log_name), rig::run_dir().join(format!("{stem}-bench.log")));
+        runs.push(run);
+        starts.push(restart);
+        logs.push(log_name);
+        bins.push(bin);
+    }
     std::thread::sleep(Duration::from_secs(1));
-    match system {
-        System::Prowlarr => {
-            startup(&mut run, &|| rig::start_prowlarr().into(), configured, &caps_path, 10);
-            let install = du_mb(&rig::root().join(format!("vendor/prowlarr/{}/Prowlarr", rig::pin("PROWLARR_VERSION"))));
-            run.value("G", "G3", "install size on disk", "MB", install, Value::Null);
-        }
-        System::Dredgr => {
-            let config = rig::run_dir().join("dredgr-bench/dredgr.json");
-            startup(&mut run, &|| rig::start_dredgr(&config), configured, &caps_path, 10);
-            let stripped = rig::run_dir().join("dredgr.stripped");
-            let ok = std::process::Command::new("strip").arg("-o").arg(&stripped).arg(std::env::var_os("DREDGR_BIN").map_or_else(|| rig::root().join("target/release/dredgr"), std::path::PathBuf::from)).status().is_ok_and(|s| s.success());
-            let size = if ok { std::fs::metadata(&stripped).map_or(0.0, |m| m.len() as f64 / 1_048_576.0) } else { -1.0 };
-            run.value("G", "G3", "install size on disk (the stripped release binary)", "MB", (size * 10.0).round() / 10.0, json!({"profile": "release, fat LTO, one codegen unit, debug line tables stripped"}));
+    let mut restarts: Vec<Restart> = runs.iter_mut().zip(&starts).zip(&logs).map(|((run, start), log_name)| Restart { run, start: start.as_ref(), log_name }).collect();
+    startup(&mut restarts, configured, &caps_path, 10);
+    drop(restarts);
+    for (run, bin) in runs.iter_mut().zip(bins) {
+        match bin {
+            None => {
+                let install = du_mb(&rig::root().join(format!("vendor/prowlarr/{}/Prowlarr", rig::pin("PROWLARR_VERSION"))));
+                run.value("G", "G3", "install size on disk", "MB", install, Value::Null);
+            }
+            Some(bin) => {
+                let stripped = rig::run_dir().join("dredgr.stripped");
+                let ok = std::process::Command::new("strip").arg("-o").arg(&stripped).arg(&bin).status().is_ok_and(|s| s.success());
+                let size = if ok { std::fs::metadata(&stripped).map_or(0.0, |m| m.len() as f64 / 1_048_576.0) } else { -1.0 };
+                run.value("G", "G3", "install size on disk (the stripped release binary)", "MB", (size * 10.0).round() / 10.0, json!({"profile": "release, fat LTO, one codegen unit, debug line tables stripped"}));
+            }
         }
     }
-    run
+    lap.done("A0, A1, G3");
+    runs
 }
 
 fn du_mb(path: &std::path::Path) -> f64 {

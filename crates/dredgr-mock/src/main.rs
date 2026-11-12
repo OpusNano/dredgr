@@ -90,6 +90,10 @@ struct SiteConfig {
     /// Keep the headers and body of every answer in the log, so a run can be replayed without
     /// the mock. Off by default: benchmark logs hold hundreds of thousands of entries.
     record: bool,
+    /// Serve the generated pages of the site of this name instead of this site's own. Two systems
+    /// under test measured side by side (`cargo xtask ab`) then read byte-identical pages, while
+    /// each has its own sites, faults and log entries.
+    pages_of: Option<String>,
 }
 
 /// A fixed answer for one path of a site.
@@ -182,6 +186,7 @@ impl Default for SiteConfig {
             routes: Vec::new(),
             session: None,
             record: false,
+            pages_of: None,
         }
     }
 }
@@ -551,13 +556,14 @@ async fn handle(state: Arc<State>, conn: u64, conn_req: u64, req: Request<Incomi
             }
             Fault::Garbage => respond(StatusCode::OK, "application/octet-stream", &b"\x00\xff\xfe<<<not a document>>>\x00"[..]),
             fault => {
-                let (status, content_type, data) = match page_key(&name, &cfg, rest, query) {
+                let page_site = cfg.pages_of.clone().unwrap_or_else(|| name.clone());
+                let (status, content_type, data) = match page_key(&page_site, &cfg, rest, query) {
                     Some(key) => {
                         let cached = state.pages.lock().unwrap().get(&key).cloned();
                         match cached {
                             Some(page) => page,
                             None => {
-                                let page = site_page(&name, &cfg, host, rest, query);
+                                let page = site_page(&page_site, &cfg, host, rest, query);
                                 let mut pages = state.pages.lock().unwrap();
                                 if pages.len() >= MAX_CACHED_PAGES {
                                     pages.clear();
@@ -567,7 +573,7 @@ async fn handle(state: Arc<State>, conn: u64, conn_req: u64, req: Request<Incomi
                             }
                         }
                     }
-                    None => site_page(&name, &cfg, host, rest, query),
+                    None => site_page(&page_site, &cfg, host, rest, query),
                 };
                 recorded_body = Some(data.clone());
                 let body = if fault == Fault::Truncate {

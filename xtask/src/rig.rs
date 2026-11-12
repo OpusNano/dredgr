@@ -162,19 +162,25 @@ impl From<Prowlarr> for Sut {
 
 pub const DREDGR_PORT: u16 = 9697;
 
-/// Start the release build of dredgr with the given configuration file and wait until it
-/// answers `/ping`.
-pub fn start_dredgr(config: &Path) -> Sut {
-    // `DREDGR_BIN` runs another build (the instrumented one of `cargo xtask pgo`, or a saved one).
-    let bin = std::env::var_os("DREDGR_BIN").map_or_else(|| root().join("target/release/dredgr"), PathBuf::from);
-    assert!(bin.exists(), "build dredgr first: cargo build --release -p dredgr-server");
+/// The dredgr build the bench runs by default: `DREDGR_BIN` (the instrumented build of `cargo
+/// xtask pgo`, or a saved one), else target/release/dredgr.
+pub fn dredgr_bin() -> PathBuf {
+    std::env::var_os("DREDGR_BIN").map_or_else(|| root().join("target/release/dredgr"), PathBuf::from)
+}
+
+/// Start this dredgr binary with this configuration, its output in `log` under the run directory,
+/// and wait for `/ping` on the configuration's `listen` address.
+pub fn start_dredgr_at(bin: &Path, config: &Path, log: &str) -> Sut {
+    assert!(bin.exists(), "no dredgr binary at {}: cargo build --release -p dredgr-server", bin.display());
     let started = Instant::now();
-    let proc = spawn("dredgr", Command::new(bin).arg("--config").arg(config), &run_dir().join("dredgr.log"));
-    let base = format!("http://127.0.0.1:{DREDGR_PORT}");
+    let proc = spawn("dredgr", Command::new(bin).arg("--config").arg(config), &run_dir().join(log));
+    // Read while the process starts, as before the first `/ping`.
+    let text = std::fs::read_to_string(config).expect("dredgr config");
+    let cfg = serde_json::from_str::<serde_json::Value>(&text).expect("config json");
+    let key = cfg["api_key"].as_str().expect("api_key").to_string();
+    let base = format!("http://{}", cfg["listen"].as_str().expect("listen"));
     wait_until("dredgr", Duration::from_secs(30), || http::get(&format!("{base}/ping"), 1).is_ok_and(|r| r.status == 200));
     let ready_after = started.elapsed();
-    let text = std::fs::read_to_string(config).expect("dredgr config");
-    let key = serde_json::from_str::<serde_json::Value>(&text).expect("config json")["api_key"].as_str().expect("api_key").to_string();
     Sut { name: "dredgr", version: format!("{} ({})", env!("CARGO_PKG_VERSION"), git_commit()), proc, key, base, ready_after }
 }
 
