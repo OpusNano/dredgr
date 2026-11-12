@@ -501,22 +501,45 @@ pub fn url_encode(text: &str) -> String {
     out
 }
 
-/// [`url_encode`] appended to `out`.
+/// [`url_encode`] appended to `out`. Runs of bytes that stay are copied whole (release titles
+/// are mostly letters, digits and dots).
 pub fn push_url_encoded(text: &str, out: &mut String) {
     const HEX: &[u8; 16] = b"0123456789ABCDEF";
     out.reserve(text.len());
-    for &b in text.as_bytes() {
-        match b {
-            b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'!' | b'*' | b'(' | b')' => out.push(b as char),
-            b' ' => out.push('+'),
-            _ => {
-                out.push('%');
-                out.push(HEX[usize::from(b >> 4)] as char);
-                out.push(HEX[usize::from(b & 15)] as char);
-            }
+    let b = text.as_bytes();
+    let mut run = 0;
+    for (i, &c) in b.iter().enumerate() {
+        if URL_KEEP[usize::from(c)] {
+            continue;
         }
+        // A run holds only ASCII bytes, so both its ends are character boundaries.
+        if run < i {
+            out.push_str(&text[run..i]);
+        }
+        if c == b' ' {
+            out.push('+');
+        } else {
+            out.push('%');
+            out.push(HEX[usize::from(c >> 4)] as char);
+            out.push(HEX[usize::from(c & 15)] as char);
+        }
+        run = i + 1;
+    }
+    if run < b.len() {
+        out.push_str(&text[run..]);
     }
 }
+
+/// The bytes [`push_url_encoded`] keeps as they are.
+static URL_KEEP: [bool; 256] = {
+    let mut t = [false; 256];
+    let mut c = 0;
+    while c < 256 {
+        t[c] = matches!(c as u8, b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'!' | b'*' | b'(' | b')');
+        c += 1;
+    }
+    t
+};
 
 /// Characters removed by `validfilename`: those Windows forbids in file names, plus control
 /// characters. **Probe**: .NET's list depends on the operating system (on Linux only `/` and NUL);
@@ -688,6 +711,37 @@ mod tests {
         fn var(&self, var: &Var) -> Result<Value<'_>, crate::template::RenderError> {
             Ok(self.0.iter().find(|(v, _)| v == var).map_or(Value::Null, |(_, s)| Value::Str(s.as_str().into())))
         }
+    }
+
+    /// The run-copying encoder against one that encodes byte by byte: every two-character case
+    /// (ASCII, a two-byte and a three-byte character) at each offset inside a plain title.
+    #[test]
+    fn url_encoding_equals_the_reference() {
+        fn reference(text: &str) -> String {
+            let mut out = String::new();
+            for &b in text.as_bytes() {
+                match b {
+                    b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'!' | b'*' | b'(' | b')' => out.push(b as char),
+                    b' ' => out.push('+'),
+                    _ => out.push_str(&format!("%{b:02X}")),
+                }
+            }
+            out
+        }
+        let chars: Vec<char> = (0u8..128).map(char::from).chain(['é', '€', '\u{FFFF}']).collect();
+        let plain = "Show.Name.S01E02.1080p";
+        for &a in &chars {
+            for &b in &chars {
+                for at in 0..=plain.len() {
+                    let text = format!("{}{a}{b}{}", &plain[..at], &plain[at..]);
+                    let mut out = String::from("x");
+                    push_url_encoded(&text, &mut out);
+                    assert_eq!(out[1..], reference(&text), "{text:?}");
+                }
+            }
+        }
+        assert_eq!(url_encode(""), "");
+        assert_eq!(url_encode("é"), "%C3%A9");
     }
 
     fn run_with(name: &str, args: &[&str], input: &str, vars: &Vars) -> Result<String, FilterError> {

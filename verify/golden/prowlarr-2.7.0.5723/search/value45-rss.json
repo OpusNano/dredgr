@@ -20,7 +20,7 @@
       "guid": "http://127.0.4.45:18100/site/value45/download/1.torrent",
       "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
       "prowlarrindexer": "type=public value45",
-      "pubDate": "Thu, 12 Nov 2026 10:22:38 +0100",
+      "pubDate": "Thu, 12 Nov 2026 10:55:14 +0100",
       "size": "1500000000",
       "title": "Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK||D1|WEB-DL|star|zero|z!|FE|1"
     },
@@ -42,7 +42,7 @@
       "guid": "http://127.0.4.45:18100/site/value45/download/2.torrent",
       "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
       "prowlarrindexer": "type=public value45",
-      "pubDate": "Thu, 12 Nov 2026 10:22:38 +0100",
+      "pubDate": "Thu, 12 Nov 2026 10:55:14 +0100",
       "size": "1500000000",
       "title": "Mock.Release.0002.S01E02.1080p.WEB-DL.DDP5.1.H.264-MOCK||D2|WEB-DL|star|zero|z!|FE|2"
     },
@@ -64,7 +64,7 @@
       "guid": "http://127.0.4.45:18100/site/value45/download/3.torrent",
       "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
       "prowlarrindexer": "type=public value45",
-      "pubDate": "Thu, 12 Nov 2026 10:22:38 +0100",
+      "pubDate": "Thu, 12 Nov 2026 10:55:14 +0100",
       "size": "1500000000",
       "title": "Mock.Release.0003.S01E03.1080p.WEB-DL.DDP5.1.H.264-MOCK||D3|WEB-DL|star|zero|z!|FE|3"
     },
@@ -86,7 +86,7 @@
       "guid": "http://127.0.4.45:18100/site/value45/download/4.torrent",
       "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
       "prowlarrindexer": "type=public value45",
-      "pubDate": "Thu, 12 Nov 2026 10:22:38 +0100",
+      "pubDate": "Thu, 12 Nov 2026 10:55:14 +0100",
       "size": "1500000000",
       "title": "Mock.Release.0004.S01E04.1080p.WEB-DL.DDP5.1.H.264-MOCK||D4|WEB-DL|star|zero|z!|FE|4"
     },
@@ -108,7 +108,7 @@
       "guid": "http://127.0.4.45:18100/site/value45/download/5.torrent",
       "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
       "prowlarrindexer": "type=public value45",
-      "pubDate": "Thu, 12 Nov 2026 10:22:38 +0100",
+      "pubDate": "Thu, 12 Nov 2026 10:55:14 +0100",
       "size": "1500000000",
       "title": "Mock.Release.0005.S01E05.1080p.WEB-DL.DDP5.1.H.264-MOCK||D5|WEB-DL|star|one|o!|FE|5"
     },
@@ -130,7 +130,7 @@
       "guid": "http://127.0.4.45:18100/site/value45/download/6.torrent",
       "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
       "prowlarrindexer": "type=public value45",
-      "pubDate": "Thu, 12 Nov 2026 10:22:38 +0100",
+      "pubDate": "Thu, 12 Nov 2026 10:55:14 +0100",
       "size": "1500000000",
       "title": "Mock.Release.0006.S01E06.1080p.WEB-DL.DDP5.1.H.264-MOCK||D6|WEB-DL|star|zero|z!|FE|6"
     },
@@ -152,7 +152,7 @@
       "guid": "http://127.0.4.45:18100/site/value45/download/7.torrent",
       "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
       "prowlarrindexer": "type=public value45",
-      "pubDate": "Thu, 12 Nov 2026 10:22:38 +0100",
+      "pubDate": "Thu, 12 Nov 2026 10:55:14 +0100",
       "size": "1500000000",
       "title": "Mock.Release.0007.S01E07.1080p.WEB-DL.DDP5.1.H.264-MOCK||D7|WEB-DL|star|zero|z!|FE|7"
     },
@@ -174,7 +174,7 @@
       "guid": "http://127.0.4.45:18100/site/value45/download/8.torrent",
       "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
       "prowlarrindexer": "type=public value45",
-      "pubDate": "Thu, 12 Nov 2026 10:22:38 +0100",
+      "pubDate": "Thu, 12 Nov 2026 10:55:14 +0100",
       "size": "1500000000",
       "title": "Mock.Release.0008.S01E08.1080p.WEB-DL.DDP5.1.H.264-MOCK||D8|WEB-DL|star|zero|z!|FE|8"
     },
@@ -196,7 +196,7 @@
       "guid": "http://127.0.4.45:18100/site/value45/download/9.torrent",
       "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
       "prowlarrindexer": "type=public value45",
-      "pubDate": "Thu, 12 Nov 2026 10:22:38 +0100",
+      "pubDate": "Thu, 12 Nov 2026 10:55:14 +0100",
       "size": "1500000000",
       "title": "Mock.Release.0009.S01E09.1080p.WEB-DL.DDP5.1.H.264-MOCK||D9|WEB-DL|star|zero|z!|FE|9"
     },
@@ -218,7 +218,7 @@
       "guid": "http://127.0.4.45:18100/site/value45/download/10.torrent",
       "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
       "prowlarrindexer": "type=public value45",
-      "pubDate": "Thu, 12 Nov 2026 10:22:38 +0100",
+      "pubDate": "Thu, 12 Nov 2026 10:55:14 +0100",
       "size": "1500000000",
       "title": "Mock.Release.0010.S01E10.1080p.WEB-DL.DDP5.1.H.264-MOCK||D10|WEB-DL|star|one|o!|FE|10"
     },
@@ -240,7 +240,7 @@
       "guid": "http://127.0.4.45:18100/site/value45/download/11.torrent",
       "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
       "prowlarrindexer": "type=public value45",
-      "pubDate": "Thu, 12 Nov 2026 10:22:38 +0100",
+      "pubDate": "Thu, 12 Nov 2026 10:55:14 +0100",
       "size": "1500000000",
       "title": "Mock.Release.0011.S01E11.1080p.WEB-DL.DDP5.1.H.264-MOCK||D11|WEB-DL|star|zero|z!|FE|11"
     },
@@ -262,12 +262,12 @@
       "guid": "http://127.0.4.45:18100/site/value45/download/12.torrent",
       "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
       "prowlarrindexer": "type=public value45",
-      "pubDate": "Thu, 12 Nov 2026 10:22:38 +0100",
+      "pubDate": "Thu, 12 Nov 2026 10:55:14 +0100",
       "size": "1500000000",
       "title": "Mock.Release.0012.S01E12.1080p.WEB-DL.DDP5.1.H.264-MOCK||D12|WEB-DL|star|zero|z!|FE|12"
     }
   ],
-  "now": 1794482558,
+  "now": 1794484514,
   "params": [
     [
       "t",

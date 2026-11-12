@@ -259,17 +259,8 @@ fn main() {
         let feed = |releases: &dredgr_engine::release::Releases| {
             let mut body = String::new();
             // As `api::handle` builds them.
-            let mut sealer = key.sealer();
-            let mut link = |r: &dredgr_engine::release::ReleaseRef<'_>, s: &mut String| {
-                if let Some(l) = r.download().or(r.magnet()) {
-                    s.push_str("http://127.0.0.1:9696/1/download");
-                    s.push_str("?link=");
-                    sealer.seal_into(1, l, s);
-                    s.push_str("&file=");
-                    dredgr_engine::filter::push_url_encoded(r.title(), s);
-                }
-            };
-            torznab::write_feed(&mut body, &indexer, releases, &mut link, &zone);
+            let mut links = dredgr_server::links::FeedLinks::new(&key, "http://127.0.0.1:9696/1/download", 1);
+            torznab::write_feed(&mut body, &indexer, releases, &mut |r, l| links.write(r, l), &zone);
             body
         };
 
@@ -312,6 +303,10 @@ fn main() {
             continue;
         }
         let out = feed(&releases);
+        // `FLOOR_DUMP=<dir>`: write each page's feed there, to look at what the stage writes.
+        if let Ok(dir) = std::env::var("FLOOR_DUMP") {
+            std::fs::write(format!("{dir}/{name}.xml"), &out).expect("feed written");
+        }
         PAGE.with(|p| *p.borrow_mut() = name.to_string());
         if !json_mode() {
             println!("\n{name}: page {} bytes, {} releases, feed {} bytes, {iters} iterations", page.len(), releases.len(), out.len());

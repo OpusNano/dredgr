@@ -11,6 +11,7 @@
 
 use aes_siv::KeyInit;
 use aes_siv::siv::Aes128Siv;
+use dredgr_engine::release::ReleaseRef;
 
 /// Key length of AES-SIV-128 (two AES-128 keys).
 pub const KEY_LEN: usize = 32;
@@ -86,6 +87,38 @@ impl Sealer {
     }
 }
 
+/// The download links of one feed, `{base}?link={token}&file={title}` (D-043), written as XML
+/// text: escaped once here so that the feed copies a link into its `link` element and its
+/// `enclosure` attribute as it is ([`crate::torznab::write_feed`]). The token (base64url) and the
+/// URL-encoded title never need escaping; only the base, once per feed, and the `&` between them.
+pub struct FeedLinks {
+    /// `{base}?link=`, escaped.
+    base: String,
+    indexer: u32,
+    sealer: Sealer,
+}
+
+impl FeedLinks {
+    /// Links to `base` (`http://{host}{url base}/{id}/download`) for releases of `indexer`.
+    pub fn new(key: &LinkKey, base: &str, indexer: u32) -> FeedLinks {
+        let mut escaped = String::with_capacity(base.len() + 6);
+        crate::torznab::push_attr(&mut escaped, base);
+        escaped.push_str("?link=");
+        FeedLinks { base: escaped, indexer, sealer: key.sealer() }
+    }
+
+    /// Append a release's link to `out`, escaped as XML text; nothing for a release with neither
+    /// a download nor a magnet link.
+    pub fn write(&mut self, r: &ReleaseRef<'_>, out: &mut String) {
+        if let Some(site_link) = r.download().or(r.magnet()) {
+            out.push_str(&self.base);
+            self.sealer.seal_into(self.indexer, site_link, out);
+            out.push_str("&amp;file=");
+            dredgr_engine::filter::push_url_encoded(r.title(), out);
+        }
+    }
+}
+
 #[cfg(unix)]
 fn write_private(path: &std::path::Path, data: &[u8]) -> std::io::Result<()> {
     use std::io::Write as _;
@@ -115,15 +148,41 @@ pub fn base64url(data: &[u8]) -> String {
     out
 }
 
-/// [`base64url`] appended to `out`.
+/// [`base64url`] appended to `out`. Four characters are made per three bytes and handed to `out`
+/// in pieces of up to 128 (pushing them one by one was a quarter of sealing a link).
 pub fn push_base64url(data: &[u8], out: &mut String) {
+    let sym = |v: u32, shift: u32| B64[(v >> shift) as usize & 63];
     out.reserve(data.len().div_ceil(3) * 4);
-    for chunk in data.chunks(3) {
-        let n = (u32::from(chunk[0]) << 16) | (u32::from(*chunk.get(1).unwrap_or(&0)) << 8) | u32::from(*chunk.get(2).unwrap_or(&0));
-        for i in 0..=chunk.len() {
-            out.push(B64[(n >> (18 - 6 * i)) as usize & 63] as char);
+    let mut buf = [0u8; 128];
+    let mut n = 0;
+    let (chunks, rest) = data.as_chunks::<3>();
+    for c in chunks {
+        let v = (u32::from(c[0]) << 16) | (u32::from(c[1]) << 8) | u32::from(c[2]);
+        buf[n..n + 4].copy_from_slice(&[sym(v, 18), sym(v, 12), sym(v, 6), sym(v, 0)]);
+        n += 4;
+        if n == buf.len() {
+            out.push_str(ascii(&buf));
+            n = 0;
         }
     }
+    match *rest {
+        [a] => {
+            let v = u32::from(a) << 16;
+            buf[n..n + 2].copy_from_slice(&[sym(v, 18), sym(v, 12)]);
+            n += 2;
+        }
+        [a, b] => {
+            let v = (u32::from(a) << 16) | (u32::from(b) << 8);
+            buf[n..n + 3].copy_from_slice(&[sym(v, 18), sym(v, 12), sym(v, 6)]);
+            n += 3;
+        }
+        _ => {}
+    }
+    out.push_str(ascii(&buf[..n]));
+}
+
+fn ascii(b: &[u8]) -> &str {
+    std::str::from_utf8(b).expect("the base64url alphabet is ASCII")
 }
 
 pub fn base64url_decode(text: &str) -> Option<Vec<u8>> {
@@ -163,13 +222,53 @@ mod tests {
 
     #[test]
     fn base64url_round_trips() {
-        for n in 0..40 {
+        // Past 96 bytes the encoder hands its output over in more than one piece.
+        for n in 0usize..300 {
             let data: Vec<u8> = (0..n).map(|i| (i * 37 + 11) as u8).collect();
-            assert_eq!(base64url_decode(&base64url(&data)).as_deref(), Some(&data[..]), "{n}");
+            let text = base64url(&data);
+            assert_eq!(text.len(), (n * 8).div_ceil(6), "{n}");
+            assert_eq!(base64url_decode(&text).as_deref(), Some(&data[..]), "{n}");
+            let mut appended = String::from("x");
+            push_base64url(&data, &mut appended);
+            assert_eq!(appended[1..], text, "{n}");
         }
         assert_eq!(base64url(b"foobar"), "Zm9vYmFy");
         assert_eq!(base64url(b"fo"), "Zm8");
         assert_eq!(base64url_decode("Zm9"), None, "leftover bits must be zero");
         assert_eq!(base64url_decode("Zm+v"), None);
+    }
+
+    /// A feed's link is the site link sealed into `/download?link=...&file=...`, escaped once so
+    /// it reads the same as element text and as an attribute value.
+    #[test]
+    fn feed_links_are_escaped_links() {
+        use dredgr_engine::release::{Release, Releases};
+        let key = LinkKey::from_bytes([7; KEY_LEN]);
+        let mut releases = Releases::default();
+        for (title, download, magnet) in [
+            ("Show & Co <1080p> \"x\"", Some("https://tracker.invalid/dl.php?id=1&passkey=secret"), None),
+            ("Magnet.Only", None, Some("magnet:?xt=urn:btih:a&dn=b")),
+            ("No.Link", None, None),
+        ] {
+            releases.push(&Release { title: title.into(), download: download.map(Into::into), magnet: magnet.map(Into::into), ..Release::default() });
+        }
+        let base = "http://host:9696/a&b\"c/3/download";
+        let mut links = FeedLinks::new(&key, base, 3);
+        for r in releases.iter() {
+            let mut written = String::new();
+            links.write(&r, &mut written);
+            let Some(site) = r.download().or(r.magnet()) else {
+                assert_eq!(written, "");
+                continue;
+            };
+            let raw = format!("{base}?link={}&file={}", key.seal(3, site), dredgr_engine::filter::url_encode(r.title()));
+            let mut attr = String::new();
+            crate::torznab::push_attr(&mut attr, &raw);
+            assert_eq!(written, attr);
+            let mut text = String::new();
+            crate::torznab::push_text(&mut text, &raw);
+            // Element text leaves `"` as it is; the only difference allowed is that one.
+            assert_eq!(written.replace("&quot;", "\""), text);
+        }
     }
 }

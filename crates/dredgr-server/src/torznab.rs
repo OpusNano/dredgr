@@ -203,19 +203,26 @@ fn push_2(out: &mut String, n: u64) {
     out.push((b'0' + (n % 10) as u8) as char);
 }
 
-/// An unsigned integer in decimal, without a temporary string.
+/// An unsigned integer in decimal, without a temporary string: made in a stack buffer, two
+/// digits at a time, and copied once.
 fn push_u64(out: &mut String, mut n: u64) {
+    const PAIRS: &[u8; 200] = b"00010203040506070809101112131415161718192021222324252627282930313233343536373839404142434445464748495051525354555657585960616263646566676869707172737475767778798081828384858687888990919293949596979899";
     let mut buf = [0u8; 20];
     let mut i = buf.len();
-    loop {
-        i -= 1;
-        buf[i] = b'0' + (n % 10) as u8;
-        n /= 10;
-        if n == 0 {
-            break;
-        }
+    while n >= 100 {
+        let k = (n % 100) as usize * 2;
+        n /= 100;
+        i -= 2;
+        buf[i..i + 2].copy_from_slice(&PAIRS[k..k + 2]);
     }
-    // Digits are ASCII: pushed as characters, without a UTF-8 check of the slice.
+    if n >= 10 {
+        let k = n as usize * 2;
+        i -= 2;
+        buf[i..i + 2].copy_from_slice(&PAIRS[k..k + 2]);
+    } else {
+        i -= 1;
+        buf[i] = b'0' + n as u8;
+    }
     out.reserve(buf.len() - i);
     buf[i..].iter().for_each(|&d| out.push(d as char));
 }
@@ -238,8 +245,10 @@ fn privacy_text(p: Option<Privacy>) -> &'static str {
 }
 
 /// The Torznab feed for a search's releases, in the order given. `link` writes the download
-/// link handed to the apps for a release (minted by the server, `crate::links`) into the empty
-/// buffer it is given; one buffer serves every item.
+/// link handed to the apps for a release (minted by the server, `crate::links::FeedLinks`) into
+/// the empty buffer it is given, **already escaped as XML text**, valid both as element content
+/// and inside a double-quoted attribute value; it is copied into the item twice as it is. One
+/// buffer serves every item.
 pub fn write_feed(out: &mut String, indexer: &FeedIndexer<'_>, releases: &Releases, link: &mut dyn FnMut(&ReleaseRef<'_>, &mut String), zone: &dyn Zone) {
     out.reserve(256 + releases.len() * 2200);
     out.push_str(DECLARATION);
@@ -247,165 +256,185 @@ pub fn write_feed(out: &mut String, indexer: &FeedIndexer<'_>, releases: &Releas
     out.push_str("  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>");
     out.push_str(SERVER_TITLE);
     out.push_str("</title>\n");
+    // The indexer's element is the same in every item: written once.
+    let mut source = String::with_capacity(96 + indexer.name.len());
+    source.push_str("      <prowlarrindexer id=\"");
+    push_u64(&mut source, u64::from(indexer.id));
+    source.push_str("\" type=\"");
+    source.push_str(privacy_text(indexer.privacy));
+    source.push_str("\">");
+    push_text(&mut source, indexer.name);
+    source.push_str("</prowlarrindexer>\n");
     let mut l = String::new();
     for r in releases.iter() {
         l.clear();
         link(&r, &mut l);
-        write_item(out, indexer, &r, &l, zone);
+        write_item(out, &source, &r, &l, zone);
     }
     out.push_str("  </channel>\n</rss>");
 }
 
-fn open_element(out: &mut String, name: &str) {
-    out.push_str("      <");
-    out.push_str(name);
-    out.push('>');
+// An item's tags as single constants, so each is one copy: `open!("size")` is `      <size>`,
+// `close!("size")` is `</size>` and a line break, `attr!("files")` opens that `torznab:attr`'s
+// value.
+macro_rules! open {
+    ($name:literal) => {
+        concat!("      <", $name, ">")
+    };
+}
+macro_rules! close {
+    ($name:literal) => {
+        concat!("</", $name, ">\n")
+    };
+}
+macro_rules! attr {
+    ($name:literal) => {
+        concat!("      <torznab:attr name=\"", $name, "\" value=\"")
+    };
+}
+const ATTR_END: &str = "\" />\n";
+
+/// An element with escaped text.
+macro_rules! element {
+    ($out:ident, $name:literal, $value:expr) => {{
+        $out.push_str(open!($name));
+        push_text($out, $value);
+        $out.push_str(close!($name));
+    }};
 }
 
-fn close_element(out: &mut String, name: &str) {
-    out.push_str("</");
-    out.push_str(name);
-    out.push_str(">\n");
+/// A `torznab:attr` if the value is there: text (escaped), a whole number, or a double.
+macro_rules! text_attr {
+    ($out:ident, $name:literal, $value:expr) => {
+        if let Some(v) = $value {
+            $out.push_str(attr!($name));
+            push_attr($out, v);
+            $out.push_str(ATTR_END);
+        }
+    };
+}
+macro_rules! num_attr {
+    ($out:ident, $name:literal, $value:expr) => {
+        if let Some(n) = $value {
+            $out.push_str(attr!($name));
+            push_u64($out, n);
+            $out.push_str(ATTR_END);
+        }
+    };
+}
+macro_rules! double_attr {
+    ($out:ident, $name:literal, $value:expr) => {
+        if let Some(v) = $value {
+            // Number text never needs escaping.
+            $out.push_str(attr!($name));
+            push_dotnet_double(v, $out);
+            $out.push_str(ATTR_END);
+        }
+    };
 }
 
-fn element(out: &mut String, name: &str, value: &str) {
-    open_element(out, name);
-    push_text(out, value);
-    close_element(out, name);
-}
-
-fn element_u64(out: &mut String, name: &str, value: u64) {
-    open_element(out, name);
-    push_u64(out, value);
-    close_element(out, name);
-}
-
-fn open_attr(out: &mut String, name: &str) {
-    out.push_str("      <torznab:attr name=\"");
-    out.push_str(name);
-    out.push_str("\" value=\"");
-}
-
-fn attr(out: &mut String, name: &str, value: &str) {
-    open_attr(out, name);
-    push_attr(out, value);
-    out.push_str("\" />\n");
-}
-
-fn attr_u64(out: &mut String, name: &str, value: u64) {
-    open_attr(out, name);
-    push_u64(out, value);
-    out.push_str("\" />\n");
-}
-
-/// A `torznab:attr` value: text, or a number written without a temporary string.
-enum AttrValue<'a> {
-    Text(&'a str),
-    Num(u64),
-    Double(f64),
-    Imdb(u64),
-}
-
-fn write_item<'a>(out: &mut String, indexer: &FeedIndexer<'_>, r: &ReleaseRef<'a>, link: &str, zone: &dyn Zone) {
-    out.push_str("    <item>\n");
-    element(out, "title", r.title());
+/// One item; `source` is the indexer's element and `link` the download link, already escaped.
+fn write_item(out: &mut String, source: &str, r: &ReleaseRef<'_>, link: &str, zone: &dyn Zone) {
+    out.push_str(concat!("    <item>\n", open!("title")));
+    push_text(out, r.title());
     match r.description() {
-        Some(d) => element(out, "description", d),
-        None => out.push_str("      <description />\n"),
+        Some(d) => {
+            out.push_str(concat!(close!("title"), open!("description")));
+            push_text(out, d);
+            out.push_str(close!("description"));
+        }
+        None => out.push_str(concat!(close!("title"), "      <description />\n")),
     }
     // The guid is the site's own download link, else the magnet (observed for both); a release
     // with neither has its details page. **Probe**: the last case (no corpus row reaches it yet).
     if let Some(guid) = r.download().or(r.magnet()).or(r.details()) {
-        element(out, "guid", guid);
+        element!(out, "guid", guid);
     }
-    out.push_str("      <prowlarrindexer id=\"");
-    push_u64(out, u64::from(indexer.id));
-    out.push_str("\" type=\"");
-    out.push_str(privacy_text(indexer.privacy));
-    out.push_str("\">");
-    push_text(out, indexer.name);
-    out.push_str("</prowlarrindexer>\n");
+    out.push_str(source);
     if let Some(d) = r.details() {
-        element(out, "comments", d);
+        element!(out, "comments", d);
     }
-    open_element(out, "pubDate");
+    out.push_str(open!("pubDate"));
     push_pub_date(out, r.published, zone);
-    close_element(out, "pubDate");
-    if let Some(size) = r.size {
-        element_u64(out, "size", size);
-    }
-    element(out, "link", link);
+    // The size's digits are written once and copied into the enclosure.
+    let size = match r.size {
+        Some(size) => {
+            out.push_str(concat!(close!("pubDate"), open!("size")));
+            let start = out.len();
+            push_u64(out, size);
+            let digits = start..out.len();
+            out.push_str(concat!(close!("size"), open!("link")));
+            Some(digits)
+        }
+        None => {
+            out.push_str(concat!(close!("pubDate"), open!("link")));
+            None
+        }
+    };
+    out.push_str(link);
+    out.push_str(close!("link"));
     for &c in r.categories() {
-        element_u64(out, "category", u64::from(c));
+        out.push_str(open!("category"));
+        push_u64(out, u64::from(c));
+        out.push_str(close!("category"));
     }
     out.push_str("      <enclosure url=\"");
-    push_attr(out, link);
+    out.push_str(link);
     out.push_str("\" length=\"");
-    push_u64(out, r.size.unwrap_or(0));
+    match size {
+        Some(digits) => out.extend_from_within(digits),
+        None => out.push('0'),
+    }
     out.push_str("\" type=\"application/x-bittorrent\" />\n");
     for &c in r.categories() {
-        attr_u64(out, "category", u64::from(c));
+        out.push_str(attr!("category"));
+        push_u64(out, u64::from(c));
+        out.push_str(ATTR_END);
     }
     // Tags from the volume factors (observed: 0 freeleech, 0.5 halfleech, 2 doubleupload).
     // **Probe**: other values (0.25, 0.75, upload factors above 2).
     match r.download_volume_factor {
-        Some(0.0) => attr(out, "tag", "freeleech"),
-        Some(0.5) => attr(out, "tag", "halfleech"),
+        Some(0.0) => out.push_str(concat!(attr!("tag"), "freeleech\" />\n")),
+        Some(0.5) => out.push_str(concat!(attr!("tag"), "halfleech\" />\n")),
         _ => {}
     }
     if r.upload_volume_factor == Some(2.0) {
-        attr(out, "tag", "doubleupload");
+        out.push_str(concat!(attr!("tag"), "doubleupload\" />\n"));
     }
     // Always written, empty when the release has none (observed).
-    attr(out, "genre", r.genre().unwrap_or(""));
-    use AttrValue::{Double, Imdb, Num, Text};
-    let num = |v: Option<u64>| v.map(Num);
-    let text = |v: Option<&'a str>| v.map(AttrValue::Text);
-    for (name, value) in [
-        ("rageid", num(r.tvrage)),
-        ("tvdbid", num(r.tvdb)),
-        ("imdb", r.imdb.map(Imdb)),
-        ("tmdbid", num(r.tmdb)),
-        ("traktid", num(r.trakt)),
-        ("tvmazeid", num(r.tvmaze)),
-        ("doubanid", num(r.douban)),
-        ("seeders", num(r.seeders)),
-        ("files", num(r.files)),
-        ("grabs", num(r.grabs)),
-        ("peers", num(r.peers())),
-        ("year", r.year.map(|y| Num(u64::from(y)))),
-        ("author", text(r.author())),
-        ("booktitle", text(r.book_title())),
-        ("artist", text(r.artist())),
-        ("album", text(r.album())),
-        ("label", text(r.label())),
-        ("track", text(r.track())),
-        ("infohash", text(r.infohash())),
-        ("minimumratio", r.minimum_ratio.map(Double)),
-        ("minimumseedtime", num(r.minimum_seed_time)),
-        ("downloadvolumefactor", r.download_volume_factor.map(Double)),
-        ("uploadvolumefactor", r.upload_volume_factor.map(Double)),
-        // Prowlarr writes the poster as `coverurl`; `publisher` and `magneturl` are not written
-        // at all (observed with every field set).
-        ("coverurl", text(r.poster())),
-    ] {
-        match value {
-            None => {}
-            Some(Text(v)) => attr(out, name, v),
-            Some(Num(n)) => attr_u64(out, name, n),
-            Some(Imdb(n)) => {
-                open_attr(out, name);
-                let _ = write!(out, "{n:07}");
-                out.push_str("\" />\n");
-            }
-            Some(Double(v)) => {
-                // Number text never needs escaping.
-                open_attr(out, name);
-                push_dotnet_double(v, out);
-                out.push_str("\" />\n");
-            }
-        }
+    out.push_str(attr!("genre"));
+    push_attr(out, r.genre().unwrap_or(""));
+    out.push_str(ATTR_END);
+    num_attr!(out, "rageid", r.tvrage);
+    num_attr!(out, "tvdbid", r.tvdb);
+    if let Some(n) = r.imdb {
+        out.push_str(attr!("imdb"));
+        let _ = write!(out, "{n:07}");
+        out.push_str(ATTR_END);
     }
+    num_attr!(out, "tmdbid", r.tmdb);
+    num_attr!(out, "traktid", r.trakt);
+    num_attr!(out, "tvmazeid", r.tvmaze);
+    num_attr!(out, "doubanid", r.douban);
+    num_attr!(out, "seeders", r.seeders);
+    num_attr!(out, "files", r.files);
+    num_attr!(out, "grabs", r.grabs);
+    num_attr!(out, "peers", r.peers());
+    num_attr!(out, "year", r.year.map(u64::from));
+    text_attr!(out, "author", r.author());
+    text_attr!(out, "booktitle", r.book_title());
+    text_attr!(out, "artist", r.artist());
+    text_attr!(out, "album", r.album());
+    text_attr!(out, "label", r.label());
+    text_attr!(out, "track", r.track());
+    text_attr!(out, "infohash", r.infohash());
+    double_attr!(out, "minimumratio", r.minimum_ratio);
+    num_attr!(out, "minimumseedtime", r.minimum_seed_time);
+    double_attr!(out, "downloadvolumefactor", r.download_volume_factor);
+    double_attr!(out, "uploadvolumefactor", r.upload_volume_factor);
+    // Prowlarr writes the poster as `coverurl`; `publisher` and `magneturl` are not written at
+    // all (observed with every field set).
+    text_attr!(out, "coverurl", r.poster());
     out.push_str("    </item>\n");
 }
 
@@ -567,6 +596,36 @@ mod tests {
         assert_eq!(pub_date(Timestamp(1_794_000_000), &cet), "Fri, 06 Nov 2026 22:20:00 +0100");
         assert_eq!(pub_date(Timestamp(0), &FixedZone(-5 * 3600 - 1800)), "Wed, 31 Dec 1969 18:30:00 -0530");
         assert_eq!(short_local(Timestamp(1_794_402_157), &cet), "11/11/2026 14:02:37");
+        // Years outside 0 to 9999 take the general path.
+        assert_eq!(pub_date(Timestamp(253_402_300_800), &FixedZone(0)), "Sat, 01 Jan 10000 00:00:00 +0000");
+        assert_eq!(pub_date(Timestamp(-62_167_219_201), &FixedZone(0)), "Fri, 31 Dec -001 23:59:59 +0000");
+        assert_eq!(pub_date(Timestamp(-62_167_219_200), &cet), "Sat, 01 Jan 0000 01:00:00 +0100");
+        // Every field against `format!` over a stretch of instants and zones.
+        for (i, t) in (-2_000_000_000i64..4_000_000_000).step_by(7_777_777).enumerate() {
+            let zone = FixedZone([0, 3600, -16_200, 50_400, -43_200][i % 5]);
+            let off = zone.offset_at(t);
+            let local = t + i64::from(off);
+            let (y, m, d) = date::civil_from_days(local.div_euclid(86_400));
+            let s = local.rem_euclid(86_400);
+            let day = ["Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed"][local.div_euclid(86_400).rem_euclid(7) as usize];
+            let month = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m as usize - 1];
+            let o = off.unsigned_abs();
+            let sign = if off < 0 { '-' } else { '+' };
+            let want = format!("{day}, {d:02} {month} {y:04} {:02}:{:02}:{:02} {sign}{:02}{:02}", s / 3600, s % 3600 / 60, s % 60, o / 3600, o % 3600 / 60);
+            assert_eq!(pub_date(Timestamp(t), &zone), want, "{t}");
+        }
+    }
+
+    #[test]
+    fn numbers() {
+        let mut cases: Vec<u64> = vec![0, 1, 9, 10, 99, 100, 101, 999, 1000, 5000, 100_002, 1_503_238_553, u64::MAX, u64::MAX - 1];
+        cases.extend((0..20).flat_map(|k| [10u64.pow(k), 10u64.pow(k) - 1, 10u64.pow(k) + 1]));
+        cases.extend((0..2000).map(|i| i * 7919));
+        for n in cases {
+            let mut out = String::from("x");
+            push_u64(&mut out, n);
+            assert_eq!(out[1..], n.to_string());
+        }
     }
 
     #[test]

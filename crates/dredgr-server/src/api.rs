@@ -240,17 +240,8 @@ pub async fn handle(state: Arc<State>, req: Request<Incoming>) -> Answer {
     let back = t_back.saturating_duration_since(searched.done);
     let mut r = match &searched.result {
         Ok(releases) => {
-            let mut sealer = state.links.sealer();
-            let mut link = |r: &dredgr_engine::release::ReleaseRef<'_>, l: &mut String| {
-                if let Some(site_link) = r.download().or(r.magnet()) {
-                    l.push_str(&link_base);
-                    l.push_str("?link=");
-                    sealer.seal_into(id, site_link, l);
-                    l.push_str("&file=");
-                    dredgr_engine::filter::push_url_encoded(r.title(), l);
-                }
-            };
-            torznab::write_feed(&mut body, &indexer, releases, &mut link, &state.zone);
+            let mut links = crate::links::FeedLinks::new(&state.links, &link_base, id);
+            torznab::write_feed(&mut body, &indexer, releases, &mut |r, l| links.write(r, l), &state.zone);
             answer(StatusCode::OK, Some(RSS), body)
         }
         Err(f) if f.unsupported => error_doc(StatusCode::OK, 900, &f.message),

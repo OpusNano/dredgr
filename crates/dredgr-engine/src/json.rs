@@ -823,7 +823,7 @@ mod tests {
         assert_eq!(pick(&j, "n").as_deref(), Some(""));
         assert_eq!(pick(&j, "big").as_deref(), Some("123456789012345678901234567890"));
         assert_eq!(dotnet_double(123456789012345.0), "123456789012345");
-        for v in [1.0, -1.0, 2.0, 0.5, -0.0, 0.0, 999_999_999_999_999.0, -999_999_999_999_999.0, 1e15, 1e16, 3.0e-7, 1.5, 42.0, f64::INFINITY, f64::NAN] {
+        for v in [1.0, -1.0, 2.0, 0.5, -0.0, 0.0, 9.0, 10.0, 100.0, 123_456_789.0, 1e14, 999_999_999_999_999.0, -999_999_999_999_999.0, 1e15, 1e16, 3.0e-7, 1.5, 42.0, f64::INFINITY, f64::NAN] {
             let mut pushed = String::new();
             push_dotnet_double(v, &mut pushed);
             assert_eq!(pushed, dotnet_double(v), "{v}");

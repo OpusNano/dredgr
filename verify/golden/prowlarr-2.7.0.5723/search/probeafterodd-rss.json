@@ -1,8 +1,8 @@
 {
   "case": "rss",
   "definition": "dredgrprobeafter",
-  "items": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/12/2026 12:23:38 due to recent failures.\" />",
-  "now": 1794482558,
+  "items": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/12/2026 12:56:14 due to recent failures.\" />",
+  "now": 1794484514,
   "params": [
     [
       "t",
