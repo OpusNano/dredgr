@@ -64,7 +64,7 @@ fn bench_rows_become_releases() {
     let config = Config::new(&def.definition, SITE);
     let (_, outcome) = run(&def, &config, &Query::default(), BENCH_PAGE);
     let outcome = outcome.expect("search succeeds");
-    let r = &outcome.releases;
+    let r = &outcome.releases.to_vec();
     assert_eq!(r.len(), 2);
     assert_eq!(r[0].title, "Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK");
     assert_eq!(r[0].download.as_deref(), Some(&*format!("{SITE}download/1.torrent")));
@@ -227,7 +227,7 @@ fn rich_requests() {
 fn rich_rows() {
     let (def, config) = rich();
     let outcome = run_blocking(def.search(&config, &mut Session::new(), &Query::default(), clock()), |_| ok(RICH_PAGE)).unwrap();
-    let r = &outcome.releases;
+    let r = &outcome.releases.to_vec();
     assert_eq!(r.len(), 3);
     assert_eq!(r[0].title, "Movie A 1080p-X");
     assert_eq!(r[1].title, "Movie A SD-X", "a missing optional field takes its default");
@@ -268,7 +268,7 @@ fn andmatch_keeps_rows_with_every_word() {
     let def = CompiledDefinition::compile(&text).unwrap_or_else(|d| panic!("{d:#?}"));
     let config = Config::new(&def.definition, "https://rich.invalid/");
     let outcome = run_blocking(def.search(&config, &mut Session::new(), &q("movie 1080P"), clock()), |_| ok(RICH_PAGE)).unwrap();
-    let titles: Vec<&str> = outcome.releases.iter().map(|r| r.title.as_str()).collect();
+    let titles: Vec<&str> = outcome.releases.iter().map(|r| r.title()).collect();
     assert_eq!(titles, ["Movie A 1080p-X"]);
 }
 

@@ -17,7 +17,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use dredgr_engine::date::{Clock, Timestamp};
 use dredgr_engine::login::Session;
-use dredgr_engine::release::Release;
+use dredgr_engine::release::Releases;
 use dredgr_engine::search::{CompiledDefinition, Config, Query, SearchError, Step};
 use tokio::sync::OnceCell;
 use tokio::time::Instant;
@@ -48,7 +48,7 @@ impl Failure {
     }
 }
 
-pub type SearchResult = Result<Vec<Release>, Failure>;
+pub type SearchResult = Result<Releases, Failure>;
 
 /// Where a search's time went inside dredgr (D-062), for the `Server-Timing` answer header.
 #[derive(Clone, Copy, Debug, Default)]

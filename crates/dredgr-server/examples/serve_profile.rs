@@ -110,6 +110,10 @@ const KEY: &str = "profilekey";
 
 fn main() {
     assert_eq!(std::env::var("DREDGR_CONTAINED").as_deref(), Ok("1"), "run inside the rig: rig/in.sh ...");
+    // As `dredgr` starts (D-077); SERVE_GLIBC_DEFAULTS=1 keeps glibc's defaults, for comparison.
+    if std::env::var_os("SERVE_GLIBC_DEFAULTS").is_none() {
+        dredgr_server::alloc::tune();
+    }
     let kind = std::env::args().nth(1).unwrap_or_else(|| "html".into());
     let secs: u64 = std::env::args().nth(2).and_then(|s| s.parse().ok()).unwrap_or(20);
     let root = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));
@@ -199,6 +203,7 @@ fn main() {
     let t = Instant::now();
     let allocs_before = ALLOCS.load(std::sync::atomic::Ordering::Relaxed);
     let faults_before = minor_faults();
+    let threads_before = faults_by_thread();
     if let Some(groups) = SITES.checked_div(burst) {
         // One client thread and connection per indexer slot; each round, every thread searches
         // its indexer of the current group at once. Groups take turns, so an indexer is asked
@@ -286,6 +291,10 @@ fn main() {
     }
     let faults = minor_faults() - faults_before;
     eprintln!("{:.1} minor page faults per search", faults as f64 / n.max(1) as f64);
+    // Which threads took them: the runtime's workers are the server, the rest the clients.
+    let after = faults_by_thread();
+    let delta: Vec<String> = after.iter().map(|(k, v)| format!("{k} {:.1}", (v - threads_before.get(k).copied().unwrap_or(0)) as f64 / n.max(1) as f64)).collect();
+    eprintln!("minor faults per search by thread: {}", delta.join(", "));
     let allocs = ALLOCS.load(std::sync::atomic::Ordering::Relaxed) - allocs_before;
     eprintln!("{n} searches in {:.1} s, {:.0} allocations per search (the client's included)", t.elapsed().as_secs_f64(), allocs as f64 / n as f64);
     let _ = mock.kill();
@@ -321,4 +330,19 @@ fn minor_faults() -> i64 {
     let mut u: libc::rusage = unsafe { std::mem::zeroed() };
     unsafe { libc::getrusage(libc::RUSAGE_SELF, &mut u) };
     u.ru_minflt
+}
+
+/// Minor page faults per thread name, summed over live threads.
+fn faults_by_thread() -> std::collections::BTreeMap<String, u64> {
+    let mut per = std::collections::BTreeMap::new();
+    if let Ok(dir) = std::fs::read_dir("/proc/self/task") {
+        for t in dir.flatten() {
+            let Ok(stat) = std::fs::read_to_string(t.path().join("stat")) else { continue };
+            let Some((name, rest)) = stat.split_once(") ") else { continue };
+            let name = name.rsplit_once('(').map_or("", |(_, n)| n).to_string();
+            let minflt: u64 = rest.split(' ').nth(7).and_then(|v| v.parse().ok()).unwrap_or(0);
+            *per.entry(name).or_default() += minflt;
+        }
+    }
+    per
 }

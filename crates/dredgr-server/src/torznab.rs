@@ -15,7 +15,7 @@ use dredgr_engine::categories::{self, CategoryMap};
 use dredgr_engine::date::{self, Timestamp, Zone};
 use dredgr_engine::definition::{Definition, Modes, Privacy};
 use dredgr_engine::json::push_dotnet_double;
-use dredgr_engine::release::Release;
+use dredgr_engine::release::{ReleaseRef, Releases};
 
 /// What the server calls itself in feeds and caps (Prowlarr writes `Prowlarr`; the apps do not
 /// read it).
@@ -240,7 +240,7 @@ fn privacy_text(p: Option<Privacy>) -> &'static str {
 /// The Torznab feed for a search's releases, in the order given. `link` writes the download
 /// link handed to the apps for a release (minted by the server, `crate::links`) into the empty
 /// buffer it is given; one buffer serves every item.
-pub fn write_feed(out: &mut String, indexer: &FeedIndexer<'_>, releases: &[Release], link: &mut dyn FnMut(&Release, &mut String), zone: &dyn Zone) {
+pub fn write_feed(out: &mut String, indexer: &FeedIndexer<'_>, releases: &Releases, link: &mut dyn FnMut(&ReleaseRef<'_>, &mut String), zone: &dyn Zone) {
     out.reserve(256 + releases.len() * 2200);
     out.push_str(DECLARATION);
     out.push_str("<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n");
@@ -248,10 +248,10 @@ pub fn write_feed(out: &mut String, indexer: &FeedIndexer<'_>, releases: &[Relea
     out.push_str(SERVER_TITLE);
     out.push_str("</title>\n");
     let mut l = String::new();
-    for r in releases {
+    for r in releases.iter() {
         l.clear();
-        link(r, &mut l);
-        write_item(out, indexer, r, &l, zone);
+        link(&r, &mut l);
+        write_item(out, indexer, &r, &l, zone);
     }
     out.push_str("  </channel>\n</rss>");
 }
@@ -306,16 +306,16 @@ enum AttrValue<'a> {
     Imdb(u64),
 }
 
-fn write_item(out: &mut String, indexer: &FeedIndexer<'_>, r: &Release, link: &str, zone: &dyn Zone) {
+fn write_item<'a>(out: &mut String, indexer: &FeedIndexer<'_>, r: &ReleaseRef<'a>, link: &str, zone: &dyn Zone) {
     out.push_str("    <item>\n");
-    element(out, "title", &r.title);
-    match &r.description {
+    element(out, "title", r.title());
+    match r.description() {
         Some(d) => element(out, "description", d),
         None => out.push_str("      <description />\n"),
     }
     // The guid is the site's own download link, else the magnet (observed for both); a release
     // with neither has its details page. **Probe**: the last case (no corpus row reaches it yet).
-    if let Some(guid) = r.download.as_deref().or(r.magnet.as_deref()).or(r.details.as_deref()) {
+    if let Some(guid) = r.download().or(r.magnet()).or(r.details()) {
         element(out, "guid", guid);
     }
     out.push_str("      <prowlarrindexer id=\"");
@@ -325,7 +325,7 @@ fn write_item(out: &mut String, indexer: &FeedIndexer<'_>, r: &Release, link: &s
     out.push_str("\">");
     push_text(out, indexer.name);
     out.push_str("</prowlarrindexer>\n");
-    if let Some(d) = &r.details {
+    if let Some(d) = r.details() {
         element(out, "comments", d);
     }
     open_element(out, "pubDate");
@@ -335,7 +335,7 @@ fn write_item(out: &mut String, indexer: &FeedIndexer<'_>, r: &Release, link: &s
         element_u64(out, "size", size);
     }
     element(out, "link", link);
-    for &c in &r.categories {
+    for &c in r.categories() {
         element_u64(out, "category", u64::from(c));
     }
     out.push_str("      <enclosure url=\"");
@@ -343,7 +343,7 @@ fn write_item(out: &mut String, indexer: &FeedIndexer<'_>, r: &Release, link: &s
     out.push_str("\" length=\"");
     push_u64(out, r.size.unwrap_or(0));
     out.push_str("\" type=\"application/x-bittorrent\" />\n");
-    for &c in &r.categories {
+    for &c in r.categories() {
         attr_u64(out, "category", u64::from(c));
     }
     // Tags from the volume factors (observed: 0 freeleech, 0.5 halfleech, 2 doubleupload).
@@ -357,12 +357,10 @@ fn write_item(out: &mut String, indexer: &FeedIndexer<'_>, r: &Release, link: &s
         attr(out, "tag", "doubleupload");
     }
     // Always written, empty when the release has none (observed).
-    attr(out, "genre", r.genre.as_deref().unwrap_or(""));
+    attr(out, "genre", r.genre().unwrap_or(""));
     use AttrValue::{Double, Imdb, Num, Text};
     let num = |v: Option<u64>| v.map(Num);
-    fn text(v: &Option<String>) -> Option<AttrValue<'_>> {
-        v.as_deref().map(AttrValue::Text)
-    }
+    let text = |v: Option<&'a str>| v.map(AttrValue::Text);
     for (name, value) in [
         ("rageid", num(r.tvrage)),
         ("tvdbid", num(r.tvdb)),
@@ -376,20 +374,20 @@ fn write_item(out: &mut String, indexer: &FeedIndexer<'_>, r: &Release, link: &s
         ("grabs", num(r.grabs)),
         ("peers", num(r.peers())),
         ("year", r.year.map(|y| Num(u64::from(y)))),
-        ("author", text(&r.author)),
-        ("booktitle", text(&r.book_title)),
-        ("artist", text(&r.artist)),
-        ("album", text(&r.album)),
-        ("label", text(&r.label)),
-        ("track", text(&r.track)),
-        ("infohash", text(&r.infohash)),
+        ("author", text(r.author())),
+        ("booktitle", text(r.book_title())),
+        ("artist", text(r.artist())),
+        ("album", text(r.album())),
+        ("label", text(r.label())),
+        ("track", text(r.track())),
+        ("infohash", text(r.infohash())),
         ("minimumratio", r.minimum_ratio.map(Double)),
         ("minimumseedtime", num(r.minimum_seed_time)),
         ("downloadvolumefactor", r.download_volume_factor.map(Double)),
         ("uploadvolumefactor", r.upload_volume_factor.map(Double)),
         // Prowlarr writes the poster as `coverurl`; `publisher` and `magneturl` are not written
         // at all (observed with every field set).
-        ("coverurl", text(&r.poster)),
+        ("coverurl", text(r.poster())),
     ] {
         match value {
             None => {}

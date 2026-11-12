@@ -18,7 +18,7 @@ use std::time::{Duration, Instant};
 
 use dredgr_engine::date::{self, Clock, Timestamp, Zone};
 use dredgr_engine::login::Session;
-use dredgr_engine::release::Release;
+use dredgr_engine::release::Releases;
 use dredgr_engine::search::{CompiledDefinition, Config, Method, Query, Request, Response, SearchType, run_blocking};
 use dredgr_server::torznab;
 use serde_json::{Value, json};
@@ -439,7 +439,7 @@ pub(crate) fn feed_items(body: &str) -> Vec<Item> {
 }
 
 /// dredgr's feed for the releases, written by the server's Torznab writer, as items.
-fn dredgr_items(releases: &[Release], site: &str, indexer_id: u64, privacy: Option<dredgr_engine::definition::Privacy>, zone: &dyn Zone) -> Vec<Item> {
+fn dredgr_items(releases: &Releases, site: &str, indexer_id: u64, privacy: Option<dredgr_engine::definition::Privacy>, zone: &dyn Zone) -> Vec<Item> {
     let indexer = torznab::FeedIndexer { id: indexer_id as u32, name: site, privacy };
     let mut out = String::new();
     torznab::write_feed(&mut out, &indexer, releases, &mut |_, l| l.push_str("http://dredgr.invalid/download"), zone);
@@ -777,7 +777,12 @@ pub fn run() -> bool {
                     Ok(o) => match o.releases.first() {
                         None => "no items".into(),
                         Some(r) if field == "published" => r.published.0.to_string(),
-                        Some(_) => dredgr_items(&o.releases[..1], &t.site, t.prowlarr_id, t.compiled.definition.privacy, &zone)[0].get(field).cloned().unwrap_or_else(|| "absent".into()),
+                        Some(_) => dredgr_items(
+                            &{
+                                let mut one = o.releases.clone();
+                                one.truncate(1);
+                                one
+                            }, &t.site, t.prowlarr_id, t.compiled.definition.privacy, &zone)[0].get(field).cloned().unwrap_or_else(|| "absent".into()),
                     },
                 };
                 value_table.push(format!("{setting:<9} {value:>32?}  prowlarr {p_repr:<40} dredgr {d_repr}"));

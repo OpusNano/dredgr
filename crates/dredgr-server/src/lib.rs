@@ -4,6 +4,7 @@
 //! answered by running definitions through the engine against the sites, with Prowlarr's
 //! request spacing, retries, back-off and failure signals ([`torznab`], [`links`], [`tz`]).
 
+pub mod alloc;
 pub mod api;
 pub mod config;
 pub mod indexer;

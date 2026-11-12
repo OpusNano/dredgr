@@ -27,6 +27,7 @@ fn usage() -> ! {
 }
 
 fn main() {
+    dredgr_server::alloc::tune();
     let mut args = std::env::args().skip(1);
     let mut config_path = None;
     while let Some(a) = args.next() {

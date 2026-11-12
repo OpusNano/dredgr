@@ -229,7 +229,7 @@ pub async fn handle(state: Arc<State>, req: Request<Incoming>) -> Answer {
     let mut body = String::new();
     // Prowlarr answers a page past the first one empty, without asking the site (measured).
     if query.offset.is_some_and(|o| o > 0) {
-        torznab::write_feed(&mut body, &indexer, &[], &mut |_, _| {}, &state.zone);
+        torznab::write_feed(&mut body, &indexer, &dredgr_engine::release::Releases::default(), &mut |_, _| {}, &state.zone);
         return answer(StatusCode::OK, Some(RSS), body);
     }
     let deadline = Instant::now() + state.deadline;
@@ -241,13 +241,13 @@ pub async fn handle(state: Arc<State>, req: Request<Incoming>) -> Answer {
     let mut r = match &searched.result {
         Ok(releases) => {
             let mut sealer = state.links.sealer();
-            let mut link = |r: &dredgr_engine::release::Release, l: &mut String| {
-                if let Some(site_link) = r.download.as_deref().or(r.magnet.as_deref()) {
+            let mut link = |r: &dredgr_engine::release::ReleaseRef<'_>, l: &mut String| {
+                if let Some(site_link) = r.download().or(r.magnet()) {
                     l.push_str(&link_base);
                     l.push_str("?link=");
                     sealer.seal_into(id, site_link, l);
                     l.push_str("&file=");
-                    dredgr_engine::filter::push_url_encoded(&r.title, l);
+                    dredgr_engine::filter::push_url_encoded(r.title(), l);
                 }
             };
             torznab::write_feed(&mut body, &indexer, releases, &mut link, &state.zone);

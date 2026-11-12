@@ -249,17 +249,17 @@ fn main() {
             let mut session = Session::new();
             run_blocking(def.search(&config, &mut session, &query, clock), respond).expect("search succeeds")
         };
-        let feed = |releases: &[dredgr_engine::release::Release]| {
+        let feed = |releases: &dredgr_engine::release::Releases| {
             let mut body = String::new();
             // As `api::handle` builds them.
             let mut sealer = key.sealer();
-            let mut link = |r: &dredgr_engine::release::Release, s: &mut String| {
-                if let Some(l) = r.download.as_deref().or(r.magnet.as_deref()) {
+            let mut link = |r: &dredgr_engine::release::ReleaseRef<'_>, s: &mut String| {
+                if let Some(l) = r.download().or(r.magnet()) {
                     s.push_str("http://127.0.0.1:9696/1/download");
                     s.push_str("?link=");
                     sealer.seal_into(1, l, s);
                     s.push_str("&file=");
-                    dredgr_engine::filter::push_url_encoded(&r.title, s);
+                    dredgr_engine::filter::push_url_encoded(r.title(), s);
                 }
             };
             torznab::write_feed(&mut body, &indexer, releases, &mut link, &zone);
@@ -439,15 +439,15 @@ fn main() {
         measure("seal 100 links", iters, || {
             let mut sealer = key.sealer();
             let mut out = String::new();
-            for r in &releases {
+            for r in releases.iter() {
                 out.clear();
-                sealer.seal_into(1, r.download.as_deref().unwrap_or(""), &mut out);
+                sealer.seal_into(1, r.download().unwrap_or(""), &mut out);
                 black_box(&out);
             }
         });
         measure("seal 100, new cipher", iters, || {
-            for r in &releases {
-                black_box(key.seal(1, r.download.as_deref().unwrap_or("")));
+            for r in releases.iter() {
+                black_box(key.seal(1, r.download().unwrap_or("")));
             }
         });
         measure("search+feed", iters, || drop(black_box(feed(&search().releases))));

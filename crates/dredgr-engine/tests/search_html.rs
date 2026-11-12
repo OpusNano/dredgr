@@ -31,7 +31,7 @@ fn run(def: &CompiledDefinition, page: &str) -> Result<Outcome, SearchError> {
 }
 
 fn titles(def: &CompiledDefinition, page: &str) -> Vec<String> {
-    run(def, page).unwrap_or_else(|e| panic!("{e}")).releases.into_iter().map(|r| r.title).collect()
+    run(def, page).unwrap_or_else(|e| panic!("{e}")).releases.iter().map(|r| r.title().to_string()).collect()
 }
 
 fn page(rows: &str) -> String {
@@ -91,6 +91,6 @@ fn date_headers_come_from_earlier_in_the_document_and_rows_without_one_are_dropp
     let p = "<html><body><table id=\"t\"><tbody><tr class=\"r\"><td>orphan</td></tr><tr class=\"dh\"><td>2024-11-05</td></tr></tbody>\
              <tbody><tr class=\"r\"><td>one</td></tr><tr class=\"dh\"><td>2024-11-04</td></tr><tr class=\"r\"><td>two</td></tr></tbody></table></body></html>";
     let out = run(&def, p).unwrap();
-    let got: Vec<(String, i64)> = out.releases.into_iter().map(|r| (r.title, r.published.0)).collect();
+    let got: Vec<(String, i64)> = out.releases.iter().map(|r| (r.title().to_string(), r.published.0)).collect();
     assert_eq!(got, [("one".to_string(), 1_730_808_000), ("two".to_string(), 1_730_721_600)]);
 }

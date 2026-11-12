@@ -186,22 +186,25 @@ impl CategoryMap {
     /// whether parents are added (assumed not).
     pub fn release_categories(&self, tracker: &str) -> Vec<u32> {
         let mut out: Vec<u32> = Vec::new();
-        self.add_release_categories(tracker, &mut out);
+        self.add_release_categories(tracker, &mut out, 0);
         out
     }
 
     /// [`CategoryMap::release_categories`] appended to `out`, skipping ids `out` already holds
     /// (the same list as appending each id of `release_categories` that is not there yet,
     /// without building it first).
-    pub fn add_release_categories(&self, tracker: &str, out: &mut Vec<u32>) {
+    ///
+    /// `out[from..]` is the release's list so far (the list before `from` belongs to other
+    /// releases, D-077); an id already in it is not added again.
+    pub fn add_release_categories(&self, tracker: &str, out: &mut Vec<u32>, from: usize) {
         for m in self.mappings.iter().filter(|m| m.tracker == tracker) {
-            if !out.contains(&m.standard) {
+            if !out[from..].contains(&m.standard) {
                 out.push(m.standard);
             }
         }
         for m in self.mappings.iter().filter(|m| m.tracker == tracker) {
             if let Some(c) = m.custom
-                && !out.contains(&c)
+                && !out[from..].contains(&c)
             {
                 out.push(c);
             }
@@ -283,6 +286,14 @@ mod tests {
         assert_eq!(map.release_categories("3"), [5030]);
         assert_eq!(map.release_categories("x"), [3000, 162_993], "a non-numeric id gets a hashed custom id");
         assert!(map.release_categories("9").is_empty());
+        // In a list shared by the releases of a search (D-077), each release gets its ids even
+        // when an earlier release already has them, and none twice.
+        let mut shared = Vec::new();
+        map.add_release_categories("1", &mut shared, 0);
+        let second = shared.len();
+        map.add_release_categories("1", &mut shared, second);
+        map.add_release_categories("1", &mut shared, second);
+        assert_eq!(shared, [2000, 100_001, 2000, 100_001]);
         assert_eq!(map.tracker_for_desc("TV HD"), Some("2"));
     }
 }

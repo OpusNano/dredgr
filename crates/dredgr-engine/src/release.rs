@@ -61,6 +61,303 @@ impl Release {
     }
 }
 
+/// The releases of one search (D-077): their text in one buffer and their category ids in one
+/// list, so a search makes a few allocations for all its releases instead of about five per
+/// release, and the thread that writes the feed frees three blocks instead of hundreds that
+/// another thread allocated. Read them through [`Releases::iter`]; [`Releases::to_vec`] gives
+/// owned [`Release`] values.
+#[derive(Clone, Debug, Default)]
+pub struct Releases {
+    text: String,
+    categories: Vec<u32>,
+    items: Vec<ReleaseValues>,
+}
+
+/// A piece of [`Releases`]' text or category list.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Span {
+    start: u32,
+    end: u32,
+}
+
+/// A release inside [`Releases`]: its numbers, and where its text is. Read through
+/// [`ReleaseRef`], which also gives the text.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ReleaseValues {
+    pub(crate) title: Span,
+    pub(crate) download: Option<Span>,
+    pub(crate) magnet: Option<Span>,
+    pub(crate) infohash: Option<Span>,
+    pub(crate) details: Option<Span>,
+    pub(crate) poster: Option<Span>,
+    pub(crate) description: Option<Span>,
+    pub(crate) genre: Option<Span>,
+    pub(crate) author: Option<Span>,
+    pub(crate) book_title: Option<Span>,
+    pub(crate) publisher: Option<Span>,
+    pub(crate) album: Option<Span>,
+    pub(crate) artist: Option<Span>,
+    pub(crate) label: Option<Span>,
+    pub(crate) track: Option<Span>,
+    pub(crate) categories: Span,
+    pub size: Option<u64>,
+    pub files: Option<u64>,
+    pub grabs: Option<u64>,
+    pub seeders: Option<u64>,
+    pub leechers: Option<u64>,
+    pub published: Timestamp,
+    pub download_volume_factor: Option<f64>,
+    pub upload_volume_factor: Option<f64>,
+    pub minimum_ratio: Option<f64>,
+    pub minimum_seed_time: Option<u64>,
+    pub imdb: Option<u64>,
+    pub tmdb: Option<u64>,
+    pub tvdb: Option<u64>,
+    pub tvrage: Option<u64>,
+    pub tvmaze: Option<u64>,
+    pub trakt: Option<u64>,
+    pub douban: Option<u64>,
+    pub year: Option<u32>,
+}
+
+/// One release of a [`Releases`]: the numbers through `Deref`, the text through methods named as
+/// [`Release`]'s fields.
+#[derive(Clone, Copy)]
+pub struct ReleaseRef<'a> {
+    text: &'a str,
+    categories: &'a [u32],
+    values: &'a ReleaseValues,
+}
+
+impl std::ops::Deref for ReleaseRef<'_> {
+    type Target = ReleaseValues;
+    fn deref(&self) -> &ReleaseValues {
+        self.values
+    }
+}
+
+macro_rules! text_getters {
+    ($($name:ident),*) => {
+        $(
+            pub fn $name(&self) -> Option<&'a str> {
+                self.values.$name.map(|s| self.at(s))
+            }
+        )*
+    };
+}
+
+impl<'a> ReleaseRef<'a> {
+    fn at(&self, s: Span) -> &'a str {
+        &self.text[s.start as usize..s.end as usize]
+    }
+
+    pub fn title(&self) -> &'a str {
+        self.at(self.values.title)
+    }
+
+    text_getters!(download, magnet, infohash, details, poster, description, genre, author, book_title, publisher, album, artist, label, track);
+
+    /// Standard and custom category ids, in the order they are reported.
+    pub fn categories(&self) -> &'a [u32] {
+        &self.categories[self.values.categories.start as usize..self.values.categories.end as usize]
+    }
+
+    /// Seeders plus leechers, the Torznab `peers` value (as [`Release::peers`]).
+    pub fn peers(&self) -> Option<u64> {
+        match (self.seeders, self.leechers) {
+            (None, None) => None,
+            (s, l) => Some(s.unwrap_or(0) + l.unwrap_or(0)),
+        }
+    }
+
+    pub fn to_owned(&self) -> Release {
+        let v = self.values;
+        let own = |s: Option<&str>| s.map(str::to_string);
+        Release {
+            title: self.title().to_string(),
+            download: own(self.download()),
+            magnet: own(self.magnet()),
+            infohash: own(self.infohash()),
+            details: own(self.details()),
+            categories: self.categories().to_vec(),
+            size: v.size,
+            files: v.files,
+            grabs: v.grabs,
+            seeders: v.seeders,
+            leechers: v.leechers,
+            published: v.published,
+            download_volume_factor: v.download_volume_factor,
+            upload_volume_factor: v.upload_volume_factor,
+            minimum_ratio: v.minimum_ratio,
+            minimum_seed_time: v.minimum_seed_time,
+            imdb: v.imdb,
+            tmdb: v.tmdb,
+            tvdb: v.tvdb,
+            tvrage: v.tvrage,
+            tvmaze: v.tvmaze,
+            trakt: v.trakt,
+            douban: v.douban,
+            poster: own(self.poster()),
+            description: own(self.description()),
+            genre: own(self.genre()),
+            year: v.year,
+            author: own(self.author()),
+            book_title: own(self.book_title()),
+            publisher: own(self.publisher()),
+            album: own(self.album()),
+            artist: own(self.artist()),
+            label: own(self.label()),
+            track: own(self.track()),
+        }
+    }
+}
+
+/// Equal when the releases read the same, wherever their text lies in the buffer.
+impl PartialEq for Releases {
+    fn eq(&self, other: &Releases) -> bool {
+        self.len() == other.len() && self.to_vec() == other.to_vec()
+    }
+}
+
+/// Where [`Releases`] stood before a release was started, to take it back.
+#[derive(Clone, Copy)]
+pub struct Mark {
+    text: usize,
+    categories: usize,
+}
+
+impl Releases {
+    pub fn len(&self) -> usize {
+        self.items.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.items.is_empty()
+    }
+
+    pub fn get(&self, i: usize) -> Option<ReleaseRef<'_>> {
+        self.items.get(i).map(|values| ReleaseRef { text: &self.text, categories: &self.categories, values })
+    }
+
+    pub fn first(&self) -> Option<ReleaseRef<'_>> {
+        self.get(0)
+    }
+
+    pub fn iter(&self) -> impl ExactSizeIterator<Item = ReleaseRef<'_>> + '_ {
+        self.items.iter().map(|values| ReleaseRef { text: &self.text, categories: &self.categories, values })
+    }
+
+    /// Owned copies, for tests and callers that keep releases apart from the search.
+    pub fn to_vec(&self) -> Vec<Release> {
+        self.iter().map(|r| r.to_owned()).collect()
+    }
+
+    /// Keep the first `n` releases.
+    pub fn truncate(&mut self, n: usize) {
+        self.items.truncate(n);
+    }
+
+    /// Room for `n` more releases, with a guess at their text.
+    pub fn reserve(&mut self, n: usize, text_per_release: usize) {
+        self.items.reserve(n);
+        self.text.reserve(n * text_per_release);
+        self.categories.reserve(n);
+    }
+
+    /// Add an owned release (tests, and callers that build releases themselves).
+    pub fn push(&mut self, r: &Release) {
+        let mark = self.mark();
+        let opt = |me: &mut Releases, s: &Option<String>| s.as_deref().map(|v| me.push_text(v));
+        let mut v = ReleaseValues {
+            title: self.push_text(&r.title),
+            download: opt(self, &r.download),
+            magnet: opt(self, &r.magnet),
+            infohash: opt(self, &r.infohash),
+            details: opt(self, &r.details),
+            poster: opt(self, &r.poster),
+            description: opt(self, &r.description),
+            genre: opt(self, &r.genre),
+            author: opt(self, &r.author),
+            book_title: opt(self, &r.book_title),
+            publisher: opt(self, &r.publisher),
+            album: opt(self, &r.album),
+            artist: opt(self, &r.artist),
+            label: opt(self, &r.label),
+            track: opt(self, &r.track),
+            categories: Span::default(),
+            size: r.size,
+            files: r.files,
+            grabs: r.grabs,
+            seeders: r.seeders,
+            leechers: r.leechers,
+            published: r.published,
+            download_volume_factor: r.download_volume_factor,
+            upload_volume_factor: r.upload_volume_factor,
+            minimum_ratio: r.minimum_ratio,
+            minimum_seed_time: r.minimum_seed_time,
+            imdb: r.imdb,
+            tmdb: r.tmdb,
+            tvdb: r.tvdb,
+            tvrage: r.tvrage,
+            tvmaze: r.tvmaze,
+            trakt: r.trakt,
+            douban: r.douban,
+            year: r.year,
+        };
+        self.categories.extend_from_slice(&r.categories);
+        v.categories = self.categories_since(mark);
+        self.items.push(v);
+    }
+
+    pub(crate) fn mark(&self) -> Mark {
+        Mark { text: self.text.len(), categories: self.categories.len() }
+    }
+
+    /// Forget what was added since `mark` (a release that is not kept).
+    pub(crate) fn rollback(&mut self, mark: Mark) {
+        self.text.truncate(mark.text);
+        self.categories.truncate(mark.categories);
+    }
+
+    pub(crate) fn push_text(&mut self, s: &str) -> Span {
+        let start = self.text.len();
+        self.text.push_str(s);
+        Span { start: start as u32, end: self.text.len() as u32 }
+    }
+
+    /// The buffer to write a piece of text into in place; [`Releases::span_from`] then names it.
+    pub(crate) fn text_mut(&mut self) -> &mut String {
+        &mut self.text
+    }
+
+    pub(crate) fn span_from(&self, start: usize) -> Span {
+        Span { start: start as u32, end: self.text.len() as u32 }
+    }
+
+    /// The category list, to append a release's ids to.
+    pub(crate) fn categories_mut(&mut self) -> &mut Vec<u32> {
+        &mut self.categories
+    }
+
+    pub(crate) fn categories_since(&self, mark: Mark) -> Span {
+        Span { start: mark.categories as u32, end: self.categories.len() as u32 }
+    }
+
+    pub(crate) fn categories_at(&self, s: Span) -> &[u32] {
+        &self.categories[s.start as usize..s.end as usize]
+    }
+
+    pub(crate) fn push_values(&mut self, v: ReleaseValues) {
+        self.items.push(v);
+    }
+}
+
+impl ReleaseValues {
+    pub(crate) fn new(title: Span) -> ReleaseValues {
+        ReleaseValues { title, ..ReleaseValues::default() }
+    }
+}
+
 /// Read a decimal number the way Prowlarr reads sizes and factors (observed 2026-11-11 with the
 /// rig's value probes, `verify/golden/`): spaces are dropped, the last `.` or `,` is the decimal
 /// point and every other separator is dropped, so `1.024,5` and `1,024.5` are 1024.5, `1,024` is
@@ -271,11 +568,16 @@ pub fn parse_id(text: &str, imdb: bool) -> Option<u64> {
 
 /// The BitTorrent info hash of a magnet link: the value of its `xt=urn:btih:` parameter.
 pub fn magnet_infohash(magnet: &str) -> Option<String> {
+    magnet_infohash_str(magnet).map(str::to_string)
+}
+
+/// [`magnet_infohash`] as a piece of the link.
+pub fn magnet_infohash_str(magnet: &str) -> Option<&str> {
     let query = magnet.strip_prefix("magnet:")?.trim_start_matches('?');
     query.split('&').find_map(|p| {
         let v = p.strip_prefix("xt=")?;
         let h = v.get(..9).filter(|s| s.eq_ignore_ascii_case("urn:btih:")).map(|_| &v[9..])?;
-        (!h.is_empty()).then(|| h.to_string())
+        (!h.is_empty()).then_some(h)
     })
 }
 
@@ -312,28 +614,39 @@ impl<'a> UrlBase<'a> {
 
     /// [`resolve_url`] against this base.
     pub fn resolve(&self, link: &str) -> String {
+        let mut out = String::with_capacity(self.base.len() + link.len() + 4);
+        self.resolve_into(link, &mut out);
+        out
+    }
+
+    /// [`UrlBase::resolve`], appended to `out`.
+    pub fn resolve_into(&self, link: &str, out: &mut String) {
         let link = link.trim();
         if link.is_empty() {
-            return self.base.to_string();
+            out.push_str(self.base);
+            return;
         }
         if let Some(colon) = link.find(':') {
             let scheme = &link[..colon];
             if !scheme.is_empty() && scheme.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.')) && scheme.starts_with(|c: char| c.is_ascii_alphabetic()) {
-                return link.to_string();
+                out.push_str(link);
+                return;
             }
         }
-        let Some((scheme, authority, path_and_more, base_path, dir)) = self.parts else { return link.to_string() };
-        // `scheme://authority`, then what the reference adds; one buffer, sized once.
-        let mut out = String::with_capacity(self.base.len() + link.len() + 4);
+        let Some((scheme, authority, path_and_more, base_path, dir)) = self.parts else {
+            out.push_str(link);
+            return;
+        };
+        // `scheme://authority`, then what the reference adds.
         out.push_str(scheme);
         out.push_str("://");
         if let Some(net) = link.strip_prefix("//") {
             out.push_str(net);
-            return out;
+            return;
         }
         out.push_str(authority);
         if link.starts_with('/') {
-            push_without_dots(&mut out, "", link);
+            push_without_dots(out, "", link);
         } else if link.starts_with('?') {
             out.push_str(base_path);
             out.push_str(link);
@@ -341,9 +654,8 @@ impl<'a> UrlBase<'a> {
             out.push_str(&path_and_more[..path_and_more.find('#').unwrap_or(path_and_more.len())]);
             out.push_str(link);
         } else {
-            push_without_dots(&mut out, dir, link);
+            push_without_dots(out, dir, link);
         }
-        out
     }
 }
 
@@ -405,6 +717,28 @@ fn push_without_dots(out: &mut String, dir: &str, link: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Releases kept in one buffer read back as the owned releases they were built from, and a
+    /// release taken back leaves nothing behind (D-077).
+    #[test]
+    fn releases_share_a_buffer() {
+        let a = Release { title: "A".into(), download: Some("http://x/a".into()), categories: vec![2000, 100_001], size: Some(7), ..Release::default() };
+        let b = Release { title: "B".into(), magnet: Some("magnet:?xt=urn:btih:ab".into()), infohash: Some("ab".into()), categories: vec![2000], genre: Some("g".into()), ..Release::default() };
+        let mut all = Releases::default();
+        all.push(&a);
+        let mark = all.mark();
+        all.push_text("dropped");
+        all.categories_mut().push(9);
+        all.rollback(mark);
+        all.push(&b);
+        assert_eq!(all.to_vec(), [a.clone(), b.clone()]);
+        let second = all.get(1).expect("two");
+        assert_eq!((second.title(), second.download(), second.infohash(), second.categories(), second.genre()), ("B", None, Some("ab"), &[2000][..], Some("g")));
+        assert_eq!(all.first().map(|r| r.peers()), Some(a.peers()));
+        let mut one = all.clone();
+        one.truncate(1);
+        assert_eq!(one.to_vec(), [a]);
+    }
 
     /// Every value here is from Prowlarr 2.7.0's answers to the rig's value probes.
     #[test]

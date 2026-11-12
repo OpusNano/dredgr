@@ -34,7 +34,7 @@ use crate::filter::{self, Env};
 use crate::html::{DOCUMENT, Document, NodeId};
 use crate::json::{self, Json, Scope};
 use crate::login::{LoginEnv, LoginError, LoginFlow, Session};
-use crate::release::{self, Release};
+use crate::release::{self, ReleaseValues, Releases};
 use crate::template::{Context, RenderError, Value, Var};
 
 /// The slot of a literal release field name, at compile time.
@@ -246,12 +246,13 @@ pub(crate) fn uri_normalize(url: &str) -> String {
     uri_rewrite(url)
 }
 
-/// [`uri_normalize`] of an owned URL, which is returned as it is when nothing changes.
-pub(crate) fn uri_normalize_owned(url: String) -> String {
-    if !uri_needs_change(&url) {
-        return url;
+/// [`uri_normalize`] of the end of `buf` from `start`, in place.
+pub(crate) fn uri_normalize_tail(buf: &mut String, start: usize) {
+    if uri_needs_change(&buf[start..]) {
+        let fixed = uri_rewrite(&buf[start..]);
+        buf.truncate(start);
+        buf.push_str(&fixed);
     }
-    uri_rewrite(&url)
 }
 
 /// Whether [`uri_normalize`] changes anything: a byte it encodes, or a `%` (a valid escape may
@@ -463,7 +464,7 @@ impl std::error::Error for SearchError {}
 /// What a finished search found.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Outcome {
-    pub releases: Vec<Release>,
+    pub releases: Releases,
 }
 
 /// The next thing a search needs.
@@ -1009,12 +1010,13 @@ impl<'a> SearchRun<'a> {
             }
         }
         let mut scratch = RowScratch::new(&self.compiled.definition.search.fields, false);
-        // Room for every row at once (a release is 656 bytes; growing by doubling copied 83 kB).
-        self.outcome.releases.reserve(rows.len());
+        // Room for every row at once, text included (growing by doubling copies).
+        let mut out = std::mem::take(&mut self.outcome.releases);
+        out.reserve(rows.len(), TEXT_PER_RELEASE);
         for (i, row) in rows.into_iter().enumerate() {
-            let release = self.row(&mut scratch, &mut RowSrc::Json(row), None, page_url).map_err(|why| SearchError::Row(format!("row {i}: {why}")))?;
-            self.keep(release);
+            self.row(&mut out, &mut scratch, &mut RowSrc::Json(row), None, page_url).map_err(|why| SearchError::Row(format!("row {i}: {why}")))?;
         }
+        self.outcome.releases = out;
         Ok(())
     }
 
@@ -1037,7 +1039,8 @@ impl<'a> SearchRun<'a> {
             rows = merge_rows(&mut doc, &rows, after as usize)?;
         }
         self.html_rows = Some(rows.len());
-        self.outcome.releases.reserve(rows.len());
+        let mut out = std::mem::take(&mut self.outcome.releases);
+        out.reserve(rows.len(), TEXT_PER_RELEASE);
         // Each row's date header, found before any field can change the page.
         let headers: Vec<Option<NodeId>> = match &rows_def.date_headers {
             Some(dh) => match &dh.selector {
@@ -1054,9 +1057,9 @@ impl<'a> SearchRun<'a> {
                 (Some(dh), Some(Some(h))) => Some(self.date_header(&doc, *h, dh).map_err(|why| SearchError::Row(format!("row {i}: {why}")))?),
                 _ => None,
             };
-            let release = self.row(&mut scratch, &mut RowSrc::Html { doc: &mut doc, row }, header, page_url).map_err(|why| SearchError::Row(format!("row {i}: {why}")))?;
-            self.keep(release);
+            self.row(&mut out, &mut scratch, &mut RowSrc::Html { doc: &mut doc, row }, header, page_url).map_err(|why| SearchError::Row(format!("row {i}: {why}")))?;
         }
+        self.outcome.releases = out;
         Ok(())
     }
 
@@ -1076,23 +1079,14 @@ impl<'a> SearchRun<'a> {
         Ok(value)
     }
 
-    /// Add a release to the answer when it passed the row filters and is in a wanted category.
-    fn keep(&mut self, release: Option<Release>) {
-        if let Some(release) = release
-            && self.category_wanted(&release)
-        {
-            self.outcome.releases.push(release);
-        }
-    }
-
     /// Whether a release belongs in the answer to the categories the client asked for. Prowlarr
     /// drops the others (observed: `cat=5000` kept the 66 TV rows of 100 and dropped the movies).
     /// A release in a child category matches a request for its parent. **Probe**: that parent
     /// rule (the rig's rows only have top-level categories).
-    fn category_wanted(&self, release: &Release) -> bool {
+    fn category_wanted(&self, categories: &[u32]) -> bool {
         let requested = &self.vars.query.categories;
         requested.is_empty()
-            || release.categories.iter().any(|&c| requested.contains(&c) || (c < crate::categories::CUSTOM_BASE && requested.contains(&crate::categories::parent(c))))
+            || categories.iter().any(|&c| requested.contains(&c) || (c < crate::categories::CUSTOM_BASE && requested.contains(&crate::categories::parent(c))))
     }
 
     /// Searches Prowlarr answers with no results without asking the site (observed 2026-11-11):
@@ -1161,9 +1155,10 @@ impl<'a> SearchRun<'a> {
         json::Selector::new(&text).map(Cow::Owned).map_err(|e| SearchError::Definition(format!("selector `{text}` does not compile: {e}")))
     }
 
-    /// Evaluate the fields of one row. `Ok(None)` is a row a row filter dropped; `Err` a row
-    /// that could not be read, which fails the search ([`SearchError::Row`]).
-    fn row(&self, s: &mut RowScratch<'a>, src: &mut RowSrc<'_, '_>, date_header: Option<String>, page_url: &release::UrlBase<'_>) -> Result<Option<Release>, String> {
+    /// Evaluate the fields of one row and add its release to `out`, unless a row filter drops
+    /// it or it is in no wanted category; `Err` is a row that could not be read, which fails
+    /// the search ([`SearchError::Row`]).
+    fn row(&self, out: &mut Releases, s: &mut RowScratch<'a>, src: &mut RowSrc<'_, '_>, date_header: Option<String>, page_url: &release::UrlBase<'_>) -> Result<(), String> {
         let compiled: &'a CompiledDefinition = self.compiled;
         s.start_row();
         if let RowSrc::Html { doc, row } = src
@@ -1203,9 +1198,9 @@ impl<'a> SearchRun<'a> {
             s.field_slots.push(s.slot_of[i]);
         }
         if !self.row_filters_pass(&s.fields) {
-            return Ok(None);
+            return Ok(());
         }
-        self.release(&s.fields, &s.field_slots, &s.categories, &s.descs, date_header, page_url).map(Some)
+        self.release(out, &s.fields, &s.field_slots, &s.categories, &s.descs, date_header, page_url)
     }
 
     /// One field: `text` or the selected value, then `case`, then filters. A missing value takes
@@ -1344,10 +1339,13 @@ impl<'a> SearchRun<'a> {
         true
     }
 
-    /// Build the release from a row's fields. Relative links are resolved against the address of
-    /// the page they came from (observed: `details.php?id=1` from `.../api/probe/main` became
-    /// `.../api/probe/details.php?id=1`).
-    fn release(&self, result: &[(&str, Option<String>)], result_slots: &[Option<usize>], categories: &TextList, descs: &TextList, date_header: Option<String>, page_url: &release::UrlBase<'_>) -> Result<Release, String> {
+    /// Build the release from a row's fields into `out`, and keep it when it is in a wanted
+    /// category. Relative links are resolved against the address of the page they came from
+    /// (observed: `details.php?id=1` from `.../api/probe/main` became
+    /// `.../api/probe/details.php?id=1`). Its text goes straight into the search's one buffer
+    /// (D-077).
+    #[allow(clippy::too_many_arguments)]
+    fn release(&self, out: &mut Releases, result: &[(&str, Option<String>)], result_slots: &[Option<usize>], categories: &TextList, descs: &TextList, date_header: Option<String>, page_url: &release::UrlBase<'_>) -> Result<(), String> {
         // A field that is present: its value, possibly empty. A null value (an optional field that
         // found nothing) counts as absent. The last field of a name wins. One pass files every
         // field under its release field (`result_slots`: each entry's slot, found once per
@@ -1362,27 +1360,45 @@ impl<'a> SearchRun<'a> {
         let get = |k: usize| present(k).filter(|v| !v.is_empty());
         // Links pass through .NET `Uri` as in requests (observed: a download link holding
         // `Full 1 é` came out as `Full%201%20%C3%A9`). **Probe**: magnet links are kept as written.
-        let url = |k: usize| get(k).map(|v| uri_normalize_owned(page_url.resolve(v)));
-        let title = get(slot!("title")).ok_or("no title")?.to_string();
-        let mut r = Release { title, ..Release::default() };
-        r.download = url(slot!("download"));
-        r.magnet = get(slot!("magnet")).map(str::to_string);
+        let url = |out: &mut Releases, k: usize| {
+            get(k).map(|v| {
+                let start = out.text_mut().len();
+                page_url.resolve_into(v, out.text_mut());
+                uri_normalize_tail(out.text_mut(), start);
+                out.span_from(start)
+            })
+        };
+        let text = |out: &mut Releases, k: usize| get(k).map(|v| out.push_text(v));
+        let title = get(slot!("title")).ok_or("no title")?;
+        let mark = out.mark();
+        let mut r = ReleaseValues::new(out.push_text(title));
+        r.download = url(out, slot!("download"));
+        r.magnet = text(out, slot!("magnet"));
         // Without an `infohash` field, the hash of a magnet link is the release's (observed:
         // magnet-only rows got the `xt=urn:btih:` value). **Probe**: base32 hashes, upper case.
-        r.infohash = get(slot!("infohash")).map(str::to_string).or_else(|| r.magnet.as_deref().and_then(release::magnet_infohash));
-        r.details = url(slot!("details")).or_else(|| url(slot!("comments")));
+        r.infohash = text(out, slot!("infohash")).or_else(|| {
+            let magnet = get(slot!("magnet"))?;
+            release::magnet_infohash_str(magnet).map(|h| out.push_text(h))
+        });
+        r.details = url(out, slot!("details")).or_else(|| url(out, slot!("comments")));
         // **Probe**: a row without any link; assumed to fail like a field error.
         if r.download.is_none() && r.magnet.is_none() && r.infohash.is_none() {
             return Err("no download link, magnet or infohash".into());
         }
         let map = &self.compiled.categories;
+        let from = out.categories_mut().len();
         for c in categories.iter() {
-            map.add_release_categories(c, &mut r.categories);
+            map.add_release_categories(c, out.categories_mut(), from);
         }
         for d in descs.iter() {
             if let Some(tracker) = map.tracker_for_desc(d) {
-                map.add_release_categories(tracker, &mut r.categories);
+                map.add_release_categories(tracker, out.categories_mut(), from);
             }
+        }
+        r.categories = out.categories_since(mark);
+        if !self.category_wanted(out.categories_at(r.categories)) {
+            out.rollback(mark);
+            return Ok(());
         }
         // Text that is not a number reads as 0 for sizes, counts and factors (observed).
         r.size = present(slot!("size")).map(release::parse_size);
@@ -1411,23 +1427,27 @@ impl<'a> SearchRun<'a> {
         r.tvmaze = get(slot!("tvmazeid")).and_then(|v| release::parse_id(v, false));
         r.trakt = get(slot!("traktid")).and_then(|v| release::parse_id(v, false));
         r.douban = get(slot!("doubanid")).and_then(|v| release::parse_id(v, false));
-        r.poster = url(slot!("poster"));
-        r.description = get(slot!("description")).map(str::to_string);
-        r.genre = get(slot!("genre")).map(str::to_string);
+        r.poster = url(out, slot!("poster"));
+        r.description = text(out, slot!("description"));
+        r.genre = text(out, slot!("genre"));
         r.year = get(slot!("year")).and_then(|y| y.parse().ok());
-        r.author = get(slot!("author")).map(str::to_string);
-        r.book_title = get(slot!("booktitle")).map(str::to_string);
-        r.publisher = get(slot!("publisher")).map(str::to_string);
-        r.album = get(slot!("album")).map(str::to_string);
-        r.artist = get(slot!("artist")).map(str::to_string);
-        r.label = get(slot!("label")).map(str::to_string);
-        r.track = get(slot!("track")).map(str::to_string);
-        Ok(r)
+        r.author = text(out, slot!("author"));
+        r.book_title = text(out, slot!("booktitle"));
+        r.publisher = text(out, slot!("publisher"));
+        r.album = text(out, slot!("album"));
+        r.artist = text(out, slot!("artist"));
+        r.label = text(out, slot!("label"));
+        r.track = text(out, slot!("track"));
+        out.push_values(r);
+        Ok(())
     }
 }
 
 /// The field names [`SearchRun::release`] reads, as slots of a row's lookup table.
 const RELEASE_FIELDS: usize = 35;
+
+/// Text a release usually holds (title and two links), for reserving a page's buffer at once.
+const TEXT_PER_RELEASE: usize = 192;
 
 const RELEASE_NAMES: [&str; RELEASE_FIELDS] = [
     "title",
