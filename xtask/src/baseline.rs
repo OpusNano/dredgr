@@ -336,20 +336,23 @@ fn entry_for<'a>(log: &'a [Value], token: &str) -> &'a Value {
 }
 
 /// B0: what one HTTP exchange costs in this rig when nothing is done behind it: the bench client
-/// fetches a body of B1's answer size (150 kB) from the mock's hyper server, one request every
-/// 70 ms (the host spacing over the JSON indexers), so the machine idles before each. It moves
-/// with the machine, not with the system under test (D-062). Measured once per run, also in an
-/// A/B run (recorded with the first build). Not paced like B1 and B2, though it was meant to be:
-/// those run in rounds of back-to-back searches (see `overhead`, D-078).
+/// fetches a body of B1's answer size (150 kB) from the mock's hyper server, in rounds like B1's
+/// (30 back to back, a round every host spacing), so it is B1's floor. It moves with the machine,
+/// not with the system under test (D-062). Measured once per run, also in an A/B run (recorded
+/// with the first build). Until session 14 it was spaced evenly 70 ms apart, which is not how B1
+/// runs (D-078).
 fn rig_floor(ctx: &mut Ctx, samples: usize) {
-    let pause = HOST_SPACING / ctx.json.len().max(1) as u32;
+    let per_round = ctx.json.len().max(1);
     let url = rig::mock_url("/__mock/blob/149530");
+    // One unmeasured request opens the connection.
+    assert_eq!(http::get(&url, 10).expect("blob").body.len(), 149_530);
     let mut ms = Vec::with_capacity(samples);
-    for i in 0..samples + 10 {
-        std::thread::sleep(pause);
-        let r = http::get(&url, 10).expect("blob");
-        assert_eq!(r.body.len(), 149_530);
-        if i >= 10 {
+    let start = Instant::now() + HOST_SPACING;
+    for round in 0..samples.div_ceil(per_round) {
+        sleep_until(start + HOST_SPACING * round as u32);
+        for _ in 0..per_round.min(samples - round * per_round) {
+            let r = http::get(&url, 10).expect("blob");
+            assert_eq!(r.body.len(), 149_530);
             ms.push(r.total_ms());
         }
     }
@@ -357,15 +360,21 @@ fn rig_floor(ctx: &mut Ctx, samples: usize) {
     for _ in 0..samples {
         warm.push(http::get(&url, 10).expect("blob").total_ms());
     }
-    let warm_p50 = (percentile(&warm, 50.0) * 1000.0).round() / 1000.0;
-    ctx.run.dist(
-        "B",
-        "B0",
-        &format!("rig floor: a 150 kB answer from a server doing no work, {} ms apart", pause.as_millis()),
-        "ms",
-        &ms,
-        json!({"back_to_back_p50": warm_p50}),
-    );
+    let mut extra = rounds_split(&ms, per_round);
+    extra["back_to_back_p50"] = json!((percentile(&warm, 50.0) * 1000.0).round() / 1000.0);
+    ctx.run.dist("B", "B0", &format!("rig floor: a 150 kB answer from a server doing no work, in rounds of {per_round} like B1"), "ms", &ms, extra);
+}
+
+/// The samples of rounds split into the first of each round (after about 2 s of idle, as an
+/// app's single search meets the machine) and the others (right after another search).
+fn rounds_split(samples: &[f64], per_round: usize) -> Value {
+    let first: Vec<f64> = samples.iter().step_by(per_round).copied().collect();
+    let rest: Vec<f64> = samples.iter().enumerate().filter(|(i, _)| i % per_round != 0).map(|(_, v)| *v).collect();
+    let r3 = |x: f64| (x * 1000.0).round() / 1000.0;
+    json!({
+        "first_of_round": {"n": first.len(), "p50": r3(percentile(&first, 50.0)), "max": r3(first.iter().copied().fold(f64::MIN, f64::max))},
+        "rest_p50": if rest.is_empty() { Value::Null } else { json!(r3(percentile(&rest, 50.0))) },
+    })
 }
 
 /// B: client-observed time minus upstream time, for searches that do not queue. The searches
@@ -412,6 +421,10 @@ fn overhead(cs: &mut [Ctx], id: &str, label: &str, kind: &str, samples: usize) {
         });
         let timings: Vec<Option<&str>> = replies.iter().map(|(_, r)| r.header("server-timing")).collect();
         stage_times(&mut extra, &timings, &splits, false);
+        // The first search of each round met a machine idle for about 2 s (D-078).
+        let split_rounds = rounds_split(&overheads, per_round);
+        extra["first_of_round"] = split_rounds["first_of_round"].clone();
+        extra["rest_p50"] = split_rounds["rest_p50"].clone();
         c.run.dist("B", id, label, "ms", &overheads, extra);
     }
 }

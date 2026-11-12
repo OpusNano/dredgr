@@ -53,7 +53,16 @@ pub fn print(run: &Run, previous: &[Value]) {
             let list: Vec<String> = kinds.iter().map(|(k, v)| format!("{k} p50 {} p90 {}", v["p50"], v["p90"])).collect();
             eprintln!("{} overhead by kind, ms: {}", r.id, list.join(", "));
         }
+        if let Some(line) = rounds_line(r) {
+            eprintln!("{} {line}", r.id);
+        }
     }
+}
+
+/// The first search of each B round (after about 2 s idle) against the others, when recorded.
+fn rounds_line(r: &crate::stats::Row) -> Option<String> {
+    let f = r.extra.get("first_of_round")?;
+    Some(format!("first of each round (after 2 s idle), ms: p50 {} max {} (n {}); the others p50 {}", f["p50"], f["max"], f["n"], r.extra["rest_p50"]))
 }
 
 /// The table printed after `cargo xtask ab`: both builds' rows side by side, with B's change
@@ -90,6 +99,9 @@ pub fn print_ab(a: &Run, b: &Run, bin_a: &std::path::Path, bin_b: &std::path::Pa
             if let Some(kinds) = r.extra.get("overhead_by_kind").and_then(|v| v.as_object()) {
                 let list: Vec<String> = kinds.iter().map(|(k, v)| format!("{k} p50 {} p90 {}", v["p50"], v["p90"])).collect();
                 eprintln!("{name} {} overhead by kind, ms: {}", r.id, list.join(", "));
+            }
+            if let Some(line) = rounds_line(r) {
+                eprintln!("{name} {} {line}", r.id);
             }
         }
     }
