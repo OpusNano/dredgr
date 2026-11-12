@@ -141,21 +141,46 @@ impl Regex {
     /// Replace every match, like .NET `Regex.Replace(input, replacement)`.
     pub fn replace_all<'t>(&self, input: &'t str, replacement: &Replacement) -> Result<Cow<'t, str>, MatchError> {
         let mut out = String::new();
+        Ok(if self.replace_all_into(input, replacement, &mut out)? { Cow::Owned(out) } else { Cow::Borrowed(input) })
+    }
+
+    /// [`Regex::replace_all`] appended to `out`; `false` (and `out` as it was) when nothing
+    /// matched, so the input stands unchanged.
+    pub fn replace_all_into(&self, input: &str, replacement: &Replacement, out: &mut String) -> Result<bool, MatchError> {
         let mut last = 0;
         let mut matched = false;
-        for caps in self.inner.captures_iter(input) {
-            let caps = caps.map_err(|_| self.limit())?;
-            matched = true;
-            let whole = caps.get(0).expect("group 0 always participates");
-            out.push_str(&input[last..whole.start()]);
-            replacement.expand(&Captures { caps, regex: self }, input, &mut out);
-            last = whole.end();
+        // Without a group in the replacement, plain matches do: fancy-regex allocates a set of
+        // groups for every capture search (one per match and one for the last, failing try),
+        // and a filter such as `\s+` to ` ` matches many times per row. Both iterations step
+        // over empty matches the same way (fancy-regex's one `next_with`).
+        if !replacement.uses_groups() {
+            for m in self.inner.find_iter(input) {
+                let m = m.map_err(|_| self.limit())?;
+                if !matched {
+                    out.reserve(input.len());
+                    matched = true;
+                }
+                out.push_str(&input[last..m.start()]);
+                replacement.expand_whole(m.range(), input, out);
+                last = m.end();
+            }
+        } else {
+            for caps in self.inner.captures_iter(input) {
+                let caps = caps.map_err(|_| self.limit())?;
+                if !matched {
+                    out.reserve(input.len());
+                    matched = true;
+                }
+                let whole = caps.get(0).expect("group 0 always participates");
+                out.push_str(&input[last..whole.start()]);
+                replacement.expand(&Captures { caps, regex: self }, input, out);
+                last = whole.end();
+            }
         }
-        if !matched {
-            return Ok(Cow::Borrowed(input));
+        if matched {
+            out.push_str(&input[last..]);
         }
-        out.push_str(&input[last..]);
-        Ok(Cow::Owned(out))
+        Ok(matched)
     }
 }
 
@@ -172,7 +197,8 @@ impl<'t> Captures<'t, '_> {
         self.caps.get(inner).map(|m| m.as_str())
     }
 
-    fn range(&self, n: usize) -> Option<std::ops::Range<usize>> {
+    /// Group `n`'s byte range in the input, as [`Captures::get`].
+    pub fn range(&self, n: usize) -> Option<std::ops::Range<usize>> {
         let inner = *self.regex.net_to_inner.get(n)?;
         self.caps.get(inner).map(|m| m.range())
     }
@@ -283,6 +309,26 @@ impl Replacement {
             parts.push(Part::Literal(lit));
         }
         Replacement { parts }
+    }
+
+    /// Whether a part needs the match's groups (group 0 alone is the match's range).
+    fn uses_groups(&self) -> bool {
+        self.parts.iter().any(|p| matches!(p, Part::Group(n) if *n != 0) || matches!(p, Part::LastGroup))
+    }
+
+    /// [`Replacement::expand`] for a replacement without groups ([`Replacement::uses_groups`]),
+    /// from the match's range alone.
+    fn expand_whole(&self, whole: std::ops::Range<usize>, input: &str, out: &mut String) {
+        for part in &self.parts {
+            match part {
+                Part::Literal(s) => out.push_str(s),
+                Part::Group(_) => out.push_str(&input[whole.clone()]),
+                Part::Before => out.push_str(&input[..whole.start]),
+                Part::After => out.push_str(&input[whole.end..]),
+                Part::Input => out.push_str(input),
+                Part::LastGroup => unreachable!("a replacement with `$+` uses groups"),
+            }
+        }
     }
 
     fn expand(&self, caps: &Captures<'_, '_>, input: &str, out: &mut String) {
@@ -649,6 +695,17 @@ mod tests {
         assert_eq!(replace("x*", "abc", "-"), "-a-b-c-");
         assert_eq!(replace("z", "abc", "-"), "abc");
         assert_eq!(replace("^", "abc", ""), "abc");
+    }
+
+    #[test]
+    fn plain_matches_and_groups_step_alike() {
+        // `<$&>` takes the path without groups, `<$1>` (the same text here) the one with them.
+        for p in ["x*", "^", "$", r"\s+", r"(?<=a)", r"\b", "a|", "a(?=b)", r"\d*", r"(?<q>a)\k<q>", r"(?<!x)\w"] {
+            for input in ["", "abc", "a b  c\n", "aab", "x1 22 x\n\nab"] {
+                let plain = replace(&format!("(?:{p})"), input, "<$&>");
+                assert_eq!(plain, replace(&format!("({p})"), input, "<$1>"), "{p} on {input:?}");
+            }
+        }
     }
 
     #[test]

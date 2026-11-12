@@ -652,69 +652,99 @@ fn push_number_text(n: &str, out: &mut String) {
         return;
     }
     match n.parse::<f64>() {
-        Ok(v) => out.push_str(&dotnet_double(v)),
+        Ok(v) => push_dotnet_double(v, out),
         Err(_) => out.push_str(n),
     }
 }
 
-/// [`dotnet_double`] appended to `out`; whole numbers below 10^15 (factors, mostly) without a
-/// temporary string.
+/// [`dotnet_double`] appended to `out`, without a temporary string.
 pub fn push_dotnet_double(v: f64, out: &mut String) {
-    // Below 10^15 .NET writes a whole number as its digits, as `i64` does (`0` keeps its sign,
-    // as `dotnet_double` writes it).
     if v == 0.0 {
         out.push_str(if v.is_sign_negative() { "-0" } else { "0" });
-    } else if v.fract() == 0.0 && v.abs() < 1e15 {
-        let _ = write!(out, "{}", v as i64);
-    } else {
-        out.push_str(&dotnet_double(v));
-    }
-}
-
-/// .NET Core 3.0+ `double.ToString()`.
-pub fn dotnet_double(v: f64) -> String {
-    if v == 0.0 {
-        return if v.is_sign_negative() { "-0".into() } else { "0".into() };
+        return;
     }
     if v.is_infinite() {
-        return if v > 0.0 { "∞".into() } else { "-∞".into() };
+        out.push_str(if v > 0.0 { "∞" } else { "-∞" });
+        return;
     }
     if v.is_nan() {
-        return "NaN".into();
+        out.push_str("NaN");
+        return;
     }
-    // `{:e}` gives the shortest round-trip digits: `1.5e20`, `-1e-7`.
-    let sci = format!("{v:e}");
+    // Below 10^15 .NET writes a whole number as its digits, as `i64` does.
+    if v.fract() == 0.0 && v.abs() < 1e15 {
+        let _ = write!(out, "{}", v as i64);
+        return;
+    }
+    // `{:e}` gives the shortest round-trip digits: `1.5e20`, `-1e-7` (at most 24 bytes).
+    let mut sci = StackText { buf: [0; 32], len: 0 };
+    let _ = write!(sci, "{v:e}");
+    let sci = std::str::from_utf8(&sci.buf[..sci.len]).expect("ASCII");
     let (mantissa, exp) = sci.split_once('e').expect("exponent");
     let exp: i32 = exp.parse().expect("exponent digits");
     let negative = mantissa.starts_with('-');
-    let digits: String = mantissa.chars().filter(char::is_ascii_digit).collect();
-    let mut out = String::new();
+    let mantissa = mantissa.trim_start_matches('-');
+    // The digits without the point: the first one, then those after the point.
+    let (first, rest) = mantissa.split_at(1);
+    let rest = rest.strip_prefix('.').unwrap_or(rest);
+    // Digits `from..to` of `first` followed by `rest` (`to` is at least 1).
+    let digits = |out: &mut String, from: usize, to: usize| {
+        if from == 0 {
+            out.push_str(first);
+        }
+        out.push_str(&rest[from.max(1) - 1..to - 1]);
+    };
+    let n = 1 + rest.len();
     if negative {
         out.push('-');
     }
     if !(-5..15).contains(&exp) {
-        out.push_str(&digits[..1]);
-        if digits.len() > 1 {
+        out.push_str(first);
+        if !rest.is_empty() {
             out.push('.');
-            out.push_str(&digits[1..]);
+            out.push_str(rest);
         }
         let _ = write!(out, "E{}{:02}", if exp < 0 { '-' } else { '+' }, exp.abs());
     } else if exp < 0 {
         out.push_str("0.");
         out.extend(std::iter::repeat_n('0', (-exp - 1) as usize));
-        out.push_str(&digits);
+        digits(out, 0, n);
     } else {
         let int_len = exp as usize + 1;
-        if digits.len() <= int_len {
-            out.push_str(&digits);
-            out.extend(std::iter::repeat_n('0', int_len - digits.len()));
+        if n <= int_len {
+            digits(out, 0, n);
+            out.extend(std::iter::repeat_n('0', int_len - n));
         } else {
-            out.push_str(&digits[..int_len]);
+            digits(out, 0, int_len);
             out.push('.');
-            out.push_str(&digits[int_len..]);
+            digits(out, int_len, n);
         }
     }
+}
+
+/// .NET Core 3.0+ `double.ToString()`.
+pub fn dotnet_double(v: f64) -> String {
+    let mut out = String::new();
+    push_dotnet_double(v, &mut out);
     out
+}
+
+/// Formatting into a fixed buffer on the stack (short texts only: more is cut off).
+struct StackText {
+    buf: [u8; 32],
+    len: usize,
+}
+
+impl fmt::Write for StackText {
+    fn write_str(&mut self, s: &str) -> fmt::Result {
+        let end = self.len + s.len();
+        if end > self.buf.len() {
+            return Err(fmt::Error);
+        }
+        self.buf[self.len..end].copy_from_slice(s.as_bytes());
+        self.len = end;
+        Ok(())
+    }
 }
 
 // ----- selectors -----
@@ -979,10 +1009,31 @@ mod tests {
         assert_eq!(pick(&j, "n").as_deref(), Some(""));
         assert_eq!(pick(&j, "big").as_deref(), Some("123456789012345678901234567890"));
         assert_eq!(dotnet_double(123456789012345.0), "123456789012345");
-        for v in [1.0, -1.0, 2.0, 0.5, -0.0, 0.0, 9.0, 10.0, 100.0, 123_456_789.0, 1e14, 999_999_999_999_999.0, -999_999_999_999_999.0, 1e15, 1e16, 3.0e-7, 1.5, 42.0, f64::INFINITY, f64::NAN] {
-            let mut pushed = String::new();
+        for (v, text) in [
+            (1.0, "1"),
+            (-1.0, "-1"),
+            (0.5, "0.5"),
+            (-0.0, "-0"),
+            (0.0, "0"),
+            (100.0, "100"),
+            (1e14, "100000000000000"),
+            (-999_999_999_999_999.0, "-999999999999999"),
+            (1e16, "1E+16"),
+            (3.0e-7, "3E-07"),
+            (-1.25e-6, "-1.25E-06"),
+            (1.5e-7, "1.5E-07"),
+            (0.000123, "0.000123"),
+            (123.456, "123.456"),
+            (99_999_999_999_999.9, "99999999999999.9"),
+            (f64::MAX, "1.7976931348623157E+308"),
+            (5e-324, "5E-324"),
+            (f64::INFINITY, "∞"),
+            (f64::NEG_INFINITY, "-∞"),
+            (f64::NAN, "NaN"),
+        ] {
+            let mut pushed = String::from("x");
             push_dotnet_double(v, &mut pushed);
-            assert_eq!(pushed, dotnet_double(v), "{v}");
+            assert_eq!(pushed, format!("x{text}"), "{v}");
         }
         assert_eq!(dotnet_double(1e15), "1E+15");
         assert_eq!(dotnet_double(0.0001), "0.0001");

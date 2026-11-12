@@ -94,6 +94,26 @@ pub enum Substitution {
     Templated(Template),
 }
 
+thread_local! {
+    /// A buffer for the next filter output built beside its input ([`spare`]).
+    static SPARE: std::cell::Cell<String> = const { std::cell::Cell::new(String::new()) };
+}
+
+/// An empty buffer to build a filter's output in: the buffer of an earlier filter's input,
+/// handed back by [`give_back`]. A chain of filters on every row then swaps two buffers instead
+/// of allocating an output per filter.
+fn spare() -> String {
+    SPARE.take()
+}
+
+/// Keep `buf` for the next [`spare`] (unless it is large: one long value must not stay held).
+fn give_back(mut buf: String) {
+    if buf.capacity() <= 16 * 1024 {
+        buf.clear();
+        SPARE.set(buf);
+    }
+}
+
 fn err<T>(filter: &str, message: impl Into<String>) -> Result<T, FilterError> {
     Err(FilterError { filter: filter.to_string(), message: message.into() })
 }
@@ -303,8 +323,10 @@ impl Filter {
         Ok(match self {
             Filter::QueryString(key) => query_value(input, key),
             Filter::Prepend(t) => {
-                let mut out = render(t)?;
+                let mut out = spare();
+                t.render_into(env.ctx, &mut out).or_else(|e| err(name, e.0))?;
                 out.push_str(&input);
+                give_back(input);
                 out
             }
             Filter::Append(t) => {
@@ -318,13 +340,39 @@ impl Filter {
                 if !input.contains(from.as_str()) {
                     return Ok(input);
                 }
-                input.replace(from.as_str(), &render(to)?)
+                let rendered;
+                let to = match to.literal() {
+                    Some(to) => to,
+                    None => {
+                        rendered = render(to)?;
+                        &rendered
+                    }
+                };
+                // As `str::replace`, into a spare buffer.
+                let mut out = spare();
+                let mut last = 0;
+                for (at, _) in input.match_indices(from.as_str()) {
+                    out.push_str(&input[last..at]);
+                    out.push_str(to);
+                    last = at + from.len();
+                }
+                out.push_str(&input[last..]);
+                give_back(input);
+                out
             }
             Filter::Split { separator, index } => {
-                let parts: Vec<&str> = input.split(*separator).collect();
-                let i = if *index < 0 { parts.len() as i64 + index } else { *index };
-                match usize::try_from(i).ok().and_then(|i| parts.get(i)) {
-                    Some(p) => (*p).to_string(),
+                let count = input.split(*separator).count();
+                let i = if *index < 0 { count as i64 + index } else { *index };
+                // The piece is cut out of the input's own buffer.
+                match usize::try_from(i).ok().and_then(|i| input.split(*separator).nth(i)) {
+                    Some(p) => {
+                        let start = p.as_ptr() as usize - input.as_ptr() as usize;
+                        let end = start + p.len();
+                        let mut out = input;
+                        out.truncate(end);
+                        out.drain(..start);
+                        out
+                    }
                     None => return err(name, format!("no piece {index} in `{input}`")),
                 }
             }
@@ -333,14 +381,27 @@ impl Filter {
             Filter::Regexp(regex) => {
                 let caps = regex.captures(&input).or_else(|e| err(name, e.to_string()))?;
                 let group = if regex.group_count() > 1 { 1 } else { 0 };
-                caps.and_then(|c| c.get(group)).unwrap_or("").to_string()
+                // The group is cut out of the input's own buffer.
+                let range = caps.and_then(|c| c.range(group)).unwrap_or(0..0);
+                let mut out = input;
+                out.truncate(range.end);
+                out.drain(..range.start);
+                out
             }
             Filter::ReReplace { regex, replacement } => {
-                let out = match replacement {
-                    Substitution::Fixed(r) => regex.replace_all(&input, r),
-                    Substitution::Templated(t) => regex.replace_all(&input, &Replacement::new(&render(t)?, regex)),
+                let mut out = spare();
+                let replaced = match replacement {
+                    Substitution::Fixed(r) => regex.replace_all_into(&input, r, &mut out),
+                    Substitution::Templated(t) => regex.replace_all_into(&input, &Replacement::new(&render(t)?, regex), &mut out),
                 };
-                out.or_else(|e| err(name, e.to_string()))?.into_owned()
+                if replaced.or_else(|e| err(name, e.to_string()))? {
+                    give_back(input);
+                    out
+                } else {
+                    // Nothing matched: the input as it is, without a copy.
+                    give_back(out);
+                    input
+                }
             }
             Filter::Validate(allowed) => {
                 let kept: Vec<String> =
@@ -402,9 +463,13 @@ fn validate_words(text: &str) -> impl Iterator<Item = &str> {
     text.split(|c: char| ", /.)(;[]\"|:".contains(c)).filter(|w| !w.is_empty())
 }
 
-fn trimmed(input: String, strip: impl Fn(char) -> bool) -> String {
-    let t = input.trim_matches(strip);
-    if t.len() == input.len() { input } else { t.to_string() }
+/// The input without the leading and trailing characters `strip` accepts, in its own buffer.
+fn trimmed(mut input: String, strip: impl Fn(char) -> bool) -> String {
+    let end = input.trim_end_matches(&strip).len();
+    input.truncate(end);
+    let start = end - input.trim_start_matches(&strip).len();
+    input.drain(..start);
+    input
 }
 
 /// .NET `ToUpper`/`ToLower` map one character to one character; where Unicode's full mapping
@@ -799,6 +864,26 @@ mod tests {
         assert_eq!(run("querystring", &["category[0]"], "b.php?category%5B0%5D=7"), "7");
         assert_eq!(run("querystring", &["cat"], "browse.php"), "");
         assert_eq!(run("querystring", &["cat"], "browse.php?dog=1"), "");
+    }
+
+    #[test]
+    fn outputs_built_beside_their_input() {
+        // Each of these builds its output in a spare buffer or cuts its input; run in a row,
+        // they hand buffers to each other.
+        for _ in 0..3 {
+            assert_eq!(run("replace", &["a", "xy"], "banana"), "bxynxynxy");
+            assert_eq!(run("replace", &["na", ""], "banana"), "ba");
+            assert_eq!(run("replace", &["q", "z"], "banana"), "banana");
+            assert_eq!(run("re_replace", &["\\s+", " "], " a \t b\n\n"), " a b ");
+            assert_eq!(run("re_replace", &["z", " "], "abc"), "abc");
+            assert_eq!(run("regexp", &["(z)?b"], "abc"), "");
+            assert_eq!(run("regexp", &["b+"], "abbbc"), "bbb");
+            assert_eq!(run("regexp", &["q(\\d)"], "abc"), "");
+            assert_eq!(run("prepend", &["é: "], "x"), "é: x");
+            assert_eq!(run("split", &["é", "-2"], "aébéc"), "b");
+            assert_eq!(run("trim", &["é"], "ééxéé"), "x");
+            assert_eq!(run("trim", &[], " \u{2003}"), "");
+        }
     }
 
     #[test]

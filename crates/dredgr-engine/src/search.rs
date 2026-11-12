@@ -1171,7 +1171,7 @@ impl<'a> SearchRun<'a> {
         for (i, field) in compiled.definition.search.fields.iter().enumerate() {
             let pre = s.plan.slot.get(i).copied().flatten().map(|k| s.hits[k]);
             let case = s.plan.case.get(i).filter(|keys| !keys.is_empty()).map(|keys| CaseHits { keys, hits: &s.hits });
-            let value = self.field(field, src, &s.fields, &mut s.spare, pre, case)?;
+            let value = self.field(field, src, &s.fields, &mut s.spare, &mut s.removed, pre, case)?;
             let append = field.modifiers.iter().any(|m| m == "append");
             if matches!(field.name.as_str(), "category" | "categorydesc") {
                 let list = if field.name == "category" { &mut s.categories } else { &mut s.descs };
@@ -1225,7 +1225,7 @@ impl<'a> SearchRun<'a> {
     /// `pre` is what the field's selector finds on this row, and `case` what its `case` keys
     /// find, when the row's one walk ([`RowPlan`]) already found it.
     #[allow(clippy::too_many_arguments)]
-    fn field(&self, field: &Field, src: &mut RowSrc<'_, '_>, result: &[(&str, Option<String>)], spare: &mut Vec<String>, pre: Option<Option<NodeId>>, case: Option<CaseHits<'_>>) -> Result<Option<String>, String> {
+    fn field(&self, field: &Field, src: &mut RowSrc<'_, '_>, result: &[(&str, Option<String>)], spare: &mut Vec<String>, removed: &mut Vec<NodeId>, pre: Option<Option<NodeId>>, case: Option<CaseHits<'_>>) -> Result<Option<String>, String> {
         let sel = &field.selector;
         let fail = |m: String| format!("field {}: {m}", field.name);
         let mut element: Option<NodeId> = None;
@@ -1258,7 +1258,11 @@ impl<'a> SearchRun<'a> {
                             if let Some(rm) = &sel.remove {
                                 let rm = self.css_selector(rm).map_err(|e| fail(e.to_string()))?;
                                 // **Probe**: whether the selected element itself can be removed.
-                                for gone in rm.select_all(doc, el) {
+                                // All are found before any is taken out (later matches are
+                                // judged on the row as it was).
+                                removed.clear();
+                                rm.select_all_into(doc, el, removed);
+                                for &gone in removed.iter() {
                                     doc.detach(gone);
                                 }
                             }
@@ -1616,6 +1620,8 @@ struct RowScratch<'d> {
     slot_of: Vec<Option<usize>>,
     /// Value buffers no longer in use, for the next values (emptied when taken).
     spare: Vec<String>,
+    /// What a field's `remove` takes out of the row.
+    removed: Vec<NodeId>,
     categories: TextList,
     descs: TextList,
     /// The row walk's plan and, per planned selector, what it found on the current row.
@@ -1632,7 +1638,9 @@ impl<'d> RowScratch<'d> {
 
     fn start_row(&mut self) {
         self.field_slots.clear();
-        for (_, v) in self.fields.drain(..) {
+        // Last field first, so the next row's first field takes this row's first value's
+        // buffer: a field's values are of like length row after row, so buffers rarely grow.
+        for (_, v) in self.fields.drain(..).rev() {
             if let Some(v) = v {
                 self.spare.push(v);
             }

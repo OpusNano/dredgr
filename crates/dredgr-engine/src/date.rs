@@ -712,37 +712,50 @@ fn unit(word: &str) -> Option<Unit> {
 /// Words a time-ago text may contain besides amounts and units.
 const FILLER: &[&str] = &["ago", "and"];
 
-/// Split lowercased text into words: runs of letters and runs of digits (with a decimal point).
-/// Everything else separates words.
-fn words(text: &str) -> Vec<String> {
-    let mut out: Vec<String> = Vec::new();
-    let mut cur = String::new();
-    let mut kind = 0; // 1 letters, 2 digits
-    for c in text.chars().flat_map(char::to_lowercase) {
-        let k = if c.is_alphabetic() {
-            1
-        } else if c.is_ascii_digit() || (c == '.' && kind == 2) {
-            2
-        } else {
-            0
-        };
-        if k != kind && !cur.is_empty() {
-            out.push(std::mem::take(&mut cur));
-        }
-        kind = k;
-        if k != 0 {
-            cur.push(c);
-        }
+/// The words of lowercased text: runs of letters and runs of digits (with a decimal point; one
+/// trailing point is not part of the word). Everything else separates words.
+#[derive(Clone)]
+struct Words<'a> {
+    text: &'a str,
+    pos: usize,
+    /// The kind of the character before `pos`: 0 a separator, 1 a letter, 2 a digit or a point.
+    kind: u8,
+    /// Where the word being read started.
+    start: Option<usize>,
+}
+
+impl<'a> Words<'a> {
+    fn new(text: &'a str) -> Self {
+        Words { text, pos: 0, kind: 0, start: None }
     }
-    if !cur.is_empty() {
-        out.push(cur);
-    }
-    for w in &mut out {
-        if w.ends_with('.') {
-            w.pop();
+}
+
+impl<'a> Iterator for Words<'a> {
+    type Item = &'a str;
+
+    fn next(&mut self) -> Option<&'a str> {
+        let word = |w: &'a str| w.strip_suffix('.').unwrap_or(w);
+        while let Some(c) = self.text[self.pos..].chars().next() {
+            let k = if c.is_alphabetic() {
+                1
+            } else if c.is_ascii_digit() || (c == '.' && self.kind == 2) {
+                2
+            } else {
+                0
+            };
+            let at = self.pos;
+            self.pos += c.len_utf8();
+            let ended = if k != self.kind { self.start.take() } else { None };
+            self.kind = k;
+            if k != 0 && self.start.is_none() {
+                self.start = Some(at);
+            }
+            if let Some(st) = ended {
+                return Some(word(&self.text[st..at]));
+            }
         }
+        self.start.take().map(|st| word(&self.text[st..]))
     }
-    out
 }
 
 /// A time-ago text: `now`, or amounts with units (`2 hours and 1 day`, `9hr,12m,39s`, `4 years
@@ -750,21 +763,37 @@ fn words(text: &str) -> Vec<String> {
 /// and may be fractional; months and years are calendar steps and must be whole. Words other than
 /// amounts, units, `ago` and `and` make the text unreadable (**Probe**: Prowlarr may skip them).
 pub fn timeago(input: &str, clock: &Clock<'_>) -> Result<Timestamp, DateError> {
-    let w = words(input);
-    if w.is_empty() {
-        return fail(format!("`{input}` is not a time-ago text"));
-    }
-    if w == ["now"] || w == ["just", "now"] {
-        return Ok(clock.now);
+    timeago_in(input, clock, true)
+}
+
+/// [`timeago`]; without `explain` a failure carries no message (nothing is allocated for it:
+/// [`fuzzytime`] tries every text as a time-ago text first and drops the failure).
+fn timeago_in(input: &str, clock: &Clock<'_>, explain: bool) -> Result<Timestamp, DateError> {
+    let why = |m: &dyn Fn() -> String| Err(DateError(if explain { m() } else { String::new() }));
+    // Lowercased on the stack when it is short ASCII text, as nearly every date is.
+    let mut stack = [0u8; 128];
+    let heap: String;
+    let lowered: &str = if input.len() <= stack.len() && input.is_ascii() {
+        let b = &mut stack[..input.len()];
+        b.copy_from_slice(input.as_bytes());
+        b.make_ascii_lowercase();
+        std::str::from_utf8(b).expect("ASCII")
+    } else {
+        heap = input.chars().flat_map(char::to_lowercase).collect();
+        &heap
+    };
+    let mut w = Words::new(lowered);
+    let mut probe = w.clone();
+    match (probe.next(), probe.next(), probe.next()) {
+        (None, _, _) => return why(&|| format!("`{input}` is not a time-ago text")),
+        (Some("now"), None, _) | (Some("just"), Some("now"), None) => return Ok(clock.now),
+        _ => {}
     }
     let mut secs: f64 = 0.0;
     let mut months: i64 = 0;
     let mut found = false;
-    let mut i = 0;
-    while i < w.len() {
-        let word = &w[i];
-        if FILLER.contains(&word.as_str()) {
-            i += 1;
+    while let Some(word) = w.next() {
+        if FILLER.contains(&word) {
             continue;
         }
         let amount: f64 = if word == "a" || word == "an" {
@@ -772,14 +801,14 @@ pub fn timeago(input: &str, clock: &Clock<'_>) -> Result<Timestamp, DateError> {
         } else {
             match word.parse::<f64>() {
                 Ok(v) if word.as_bytes()[0].is_ascii_digit() => v,
-                _ => return fail(format!("`{input}`: `{word}` is not part of a time-ago text")),
+                _ => return why(&|| format!("`{input}`: `{word}` is not part of a time-ago text")),
             }
         };
-        let Some(u) = w.get(i + 1).and_then(|n| unit(n)) else {
-            return fail(format!("`{input}`: `{word}` has no unit after it"));
+        let Some(u) = w.next().and_then(unit) else {
+            return why(&|| format!("`{input}`: `{word}` has no unit after it"));
         };
         match u {
-            Unit::Month | Unit::Year if amount.fract() != 0.0 => return fail(format!("`{input}`: fractional months or years")),
+            Unit::Month | Unit::Year if amount.fract() != 0.0 => return why(&|| format!("`{input}`: fractional months or years")),
             Unit::Month => months += amount as i64,
             Unit::Year => months += amount as i64 * 12,
             Unit::Second => secs += amount,
@@ -789,10 +818,9 @@ pub fn timeago(input: &str, clock: &Clock<'_>) -> Result<Timestamp, DateError> {
             Unit::Week => secs += amount * 604_800.0,
         }
         found = true;
-        i += 2;
     }
     if !found {
-        return fail(format!("`{input}` is not a time-ago text"));
+        return why(&|| format!("`{input}` is not a time-ago text"));
     }
     // Calendar steps are taken on local wall-clock time, then the exact duration.
     let local = add_months(clock.local_now(), -months);
@@ -814,7 +842,7 @@ pub fn timeago(input: &str, clock: &Clock<'_>) -> Result<Timestamp, DateError> {
 /// month first. All of this is **Probe**.
 pub fn fuzzytime(input: &str, clock: &Clock<'_>) -> Result<Timestamp, DateError> {
     let text = input.trim();
-    if let Ok(t) = timeago(text, clock) {
+    if let Ok(t) = timeago_in(text, clock, false) {
         return Ok(t);
     }
     if !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit()) {

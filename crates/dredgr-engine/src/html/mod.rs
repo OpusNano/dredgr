@@ -557,6 +557,28 @@ impl Document {
         out
     }
 
+    /// Whether the text below a node holds `needle` (as `text(id).contains(needle)`). The text is
+    /// joined in a buffer kept per thread, so a `:contains` tried on every element of a row
+    /// allocates nothing.
+    pub fn text_contains(&self, id: NodeId, needle: &str) -> bool {
+        if let NodeData::Text(t) = &self.nodes[id].data {
+            return self.str(*t).contains(needle);
+        }
+        thread_local! {
+            static TEXT: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) };
+        }
+        TEXT.with_borrow_mut(|text| {
+            text.clear();
+            self.push_text(id, text);
+            let found = text.contains(needle);
+            // The text of a large element (a whole page) is not kept held.
+            if text.capacity() > 16 * 1024 {
+                *text = String::new();
+            }
+            found
+        })
+    }
+
     /// Append all text below a node to `out`.
     pub fn push_text(&self, id: NodeId, out: &mut String) {
         if let NodeData::Text(t) = &self.nodes[id].data {

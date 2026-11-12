@@ -118,8 +118,15 @@ impl Selector {
 
     /// Every descendant of `context` that matches, in document order.
     pub fn select_all(&self, doc: &Document, context: NodeId) -> Vec<NodeId> {
+        let mut out = Vec::new();
+        self.select_all_into(doc, context, &mut out);
+        out
+    }
+
+    /// [`Selector::select_all`] appended to `out`.
+    pub fn select_all_into(&self, doc: &Document, context: NodeId, out: &mut Vec<NodeId>) {
         let scope = scope_of(doc, context);
-        doc.descendants(context).filter(|&el| self.matches(doc, el, scope)).collect()
+        out.extend(doc.descendants(context).filter(|&el| self.matches(doc, el, scope)));
     }
 }
 
@@ -350,7 +357,7 @@ impl Simple {
             Simple::Empty => doc.is_empty(el),
             Simple::Not(sel) => !sel.matches(doc, el, scope),
             Simple::Has(rels) => rels.iter().any(|rel| has_match(doc, el, rel)),
-            Simple::Contains(text) => doc.text(el).contains(text.as_str()),
+            Simple::Contains(text) => doc.text_contains(el, text),
         }
     }
 }
