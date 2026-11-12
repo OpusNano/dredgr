@@ -42,11 +42,25 @@ impl Span {
 }
 
 /// An element's local name: one the tree builder knows (by its id, never [`T::Other`]), or text
-/// in the arena (a name the tree builder does not know).
+/// in the arena (a name the tree builder does not know: start and length). Eight bytes: a tag
+/// name is never empty, so the length's zero tells the variants apart (D-079).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Name {
     Known(T),
-    Arena(Span),
+    Arena(u32, std::num::NonZeroU32),
+}
+
+impl Name {
+    /// The arena name for a span of the arena (never empty: the tokenizer starts every tag
+    /// name with a letter).
+    fn arena(s: Span) -> Name {
+        Name::Arena(s.start, std::num::NonZeroU32::new(s.len).expect("tag names are never empty"))
+    }
+}
+
+#[inline]
+fn arena_span(start: u32, len: std::num::NonZeroU32) -> Span {
+    Span { start, len: len.get() }
 }
 
 /// An element name prepared for comparing with elements, as a selector holds it: the tree
@@ -80,7 +94,8 @@ enum NodeData {
     Element { name: Name, ns: Ns, attrs: (u32, u32) },
     Text(Span),
     Comment(Span),
-    Doctype(Box<[String; 3]>),
+    /// Index into [`Document::doctypes`] (kept out of the node, which stays small).
+    Doctype(u32),
     /// A template's contents (a fragment outside the tree).
     Other,
 }
@@ -122,6 +137,9 @@ struct Node {
     child_elems: u32,
 }
 
+// Nodes are written once per tag and read by every selector walk: keep them small (D-079).
+const _: () = assert!(std::mem::size_of::<Node>() == 48);
+
 #[inline]
 fn link(x: u32) -> Option<NodeId> {
     (x != NONE).then_some(x as NodeId)
@@ -151,6 +169,8 @@ pub struct Document {
     positions_stale: bool,
     /// Attribute name and value of every element, each element's in one run.
     attrs: Vec<[Span; 2]>,
+    /// Name, public id and system id of each doctype node.
+    doctypes: Vec<[String; 3]>,
 }
 
 impl Document {
@@ -182,7 +202,7 @@ impl Document {
         strings.reserve(input_len / 4 * 3 + 64);
         attrs.reserve(input_len / 28 + 16);
         nodes.push(Node::new(NodeData::Document));
-        Document { nodes, templates: Vec::new(), strings, attrs, positions_stale: false }
+        Document { nodes, templates: Vec::new(), strings, attrs, positions_stale: false, doctypes: Vec::new() }
     }
 
     /// The fragment holding a template element's contents.
@@ -219,7 +239,10 @@ impl Document {
             NodeData::Element { .. } => Kind::Element,
             NodeData::Text(s) => Kind::Text(self.str(*s)),
             NodeData::Comment(s) => Kind::Comment(self.str(*s)),
-            NodeData::Doctype(d) => Kind::Doctype { name: &d[0], public_id: &d[1], system_id: &d[2] },
+            NodeData::Doctype(i) => {
+                let d = &self.doctypes[*i as usize];
+                Kind::Doctype { name: &d[0], public_id: &d[1], system_id: &d[2] }
+            }
             NodeData::Other => Kind::Fragment,
         }
     }
@@ -265,7 +288,7 @@ impl Document {
     pub fn name(&self, id: NodeId) -> &str {
         match &self.nodes[id].data {
             NodeData::Element { name: Name::Known(t), .. } => t.name().unwrap_or_default(),
-            NodeData::Element { name: Name::Arena(s), .. } => self.str(*s),
+            NodeData::Element { name: Name::Arena(s, l), .. } => self.str(arena_span(*s, *l)),
             _ => "",
         }
     }
@@ -275,7 +298,7 @@ impl Document {
     pub(crate) fn tag_index(&self, id: NodeId) -> Option<usize> {
         match &self.nodes[id].data {
             NodeData::Element { name: Name::Known(t), .. } => Some(*t as usize),
-            NodeData::Element { name: Name::Arena(_), .. } => Some(T::Other as usize),
+            NodeData::Element { name: Name::Arena(..), .. } => Some(T::Other as usize),
             _ => None,
         }
     }
@@ -287,7 +310,7 @@ impl Document {
             // A known name is never `T::Other`, so a name the tree builder does not know never
             // equals it.
             NodeData::Element { name: Name::Known(t), .. } => *t == name.known,
-            NodeData::Element { name: Name::Arena(s), .. } => name.known == T::Other && self.str(*s) == name.text,
+            NodeData::Element { name: Name::Arena(s, l), .. } => name.known == T::Other && self.str(arena_span(*s, *l)) == name.text,
             _ => false,
         }
     }
@@ -297,7 +320,9 @@ impl Document {
     pub fn same_name(&self, a: NodeId, b: NodeId) -> bool {
         match (&self.nodes[a].data, &self.nodes[b].data) {
             (NodeData::Element { name: Name::Known(x), .. }, NodeData::Element { name: Name::Known(y), .. }) => x == y,
-            (NodeData::Element { name: Name::Arena(x), .. }, NodeData::Element { name: Name::Arena(y), .. }) => self.str(*x) == self.str(*y),
+            (NodeData::Element { name: Name::Arena(x, xl), .. }, NodeData::Element { name: Name::Arena(y, yl), .. }) => {
+                self.str(arena_span(*x, *xl)) == self.str(arena_span(*y, *yl))
+            }
             _ => false,
         }
     }
@@ -388,6 +413,30 @@ impl Document {
     fn push_node(&mut self, data: NodeData) -> NodeId {
         self.nodes.push(Node::new(data));
         self.nodes.len() - 1
+    }
+
+    /// A new node appended to `parent`'s children: what `push_node` and then `link_before`
+    /// with no `before` do, with the node written once.
+    fn push_child(&mut self, parent: NodeId, data: NodeData) -> NodeId {
+        let id = self.nodes.len();
+        let p = &mut self.nodes[parent];
+        let prev = p.last_child;
+        p.last_child = id as u32;
+        if prev == NONE {
+            p.first_child = id as u32;
+        }
+        let elem_index = if matches!(data, NodeData::Element { .. }) {
+            let k = p.child_elems;
+            p.child_elems = k + 1;
+            k
+        } else {
+            0
+        };
+        if prev != NONE {
+            self.nodes[prev as usize].next = id as u32;
+        }
+        self.nodes.push(Node { data, parent: parent as u32, first_child: NONE, last_child: NONE, prev, next: NONE, elem_index, child_elems: 0 });
+        id
     }
 
     /// Unlink a node from its parent and siblings, without updating element positions.

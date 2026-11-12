@@ -279,7 +279,7 @@ impl Builder {
     }
 
     fn finish(mut self) -> Document {
-        let mut doc = std::mem::replace(&mut self.doc, Document { nodes: Vec::new(), templates: Vec::new(), strings: String::new(), attrs: Vec::new(), positions_stale: false });
+        let mut doc = std::mem::replace(&mut self.doc, Document { nodes: Vec::new(), templates: Vec::new(), strings: String::new(), attrs: Vec::new(), positions_stale: false, doctypes: Vec::new() });
         doc.templates = std::mem::take(&mut self.templates);
         doc.index();
         let mut info = std::mem::take(&mut self.info);
@@ -295,9 +295,30 @@ impl Builder {
         self.doc.push_node(data)
     }
 
+    /// [`Builder::create`] and, with a location, insert there: appending (the usual case)
+    /// writes the node once with its links set.
+    fn create_at(&mut self, data: NodeData, info: Info, at: Option<(NodeId, Option<NodeId>)>) -> NodeId {
+        match at {
+            Some((parent, None)) => {
+                self.info.push(info);
+                self.doc.push_child(parent, data)
+            }
+            Some(at) => {
+                let id = self.create(data, info);
+                self.insert_at(at, id);
+                id
+            }
+            None => self.create(data, info),
+        }
+    }
+
     fn create_element(&mut self, t: &StartTag<'_>, ns: Ns) -> NodeId {
+        self.create_element_at(t, ns, None)
+    }
+
+    fn create_element_at(&mut self, t: &StartTag<'_>, ns: Ns, at: Option<(NodeId, Option<NodeId>)>) -> NodeId {
         let name = match t.tag {
-            T::Other => Name::Arena(self.doc.push_str(t.name)),
+            T::Other => Name::arena(self.doc.push_str(t.name)),
             known => Name::Known(known),
         };
         let html_annotation =
@@ -313,7 +334,7 @@ impl Builder {
             self.doc.strings.push_str(buf);
             self.doc.attrs.extend(spans.iter().map(|&[ns, nl, vs, vl]| [Span { start: base + ns, len: nl }, Span { start: base + vs, len: vl }]));
             let count = self.doc.attrs.len() as u32 - first;
-            return self.finish_element(NodeData::Element { name, ns, attrs: (first, count) }, Info { ns, tag: Some(t.tag), html_annotation: false });
+            return self.finish_element(NodeData::Element { name, ns, attrs: (first, count) }, Info { ns, tag: Some(t.tag), html_annotation: false }, at);
         }
         for (n, v) in t.attrs() {
             // SVG and MathML attribute names that are not all lower case; tag names stay lower
@@ -328,11 +349,11 @@ impl Builder {
             self.doc.attrs.push([name, value]);
         }
         let count = self.doc.attrs.len() as u32 - first;
-        self.finish_element(NodeData::Element { name, ns, attrs: (first, count) }, Info { ns, tag: Some(t.tag), html_annotation })
+        self.finish_element(NodeData::Element { name, ns, attrs: (first, count) }, Info { ns, tag: Some(t.tag), html_annotation }, at)
     }
 
-    fn finish_element(&mut self, data: NodeData, info: Info) -> NodeId {
-        let id = self.create(data, info);
+    fn finish_element(&mut self, data: NodeData, info: Info, at: Option<(NodeId, Option<NodeId>)>) -> NodeId {
+        let id = self.create_at(data, info, at);
         if info.ns == Ns::Html && info.tag == Some(T::Template) {
             let content = self.create(NodeData::Other, Info::default());
             self.templates.push((id, content));
@@ -353,7 +374,7 @@ impl Builder {
             other => other,
         };
         let info = self.info[src];
-        self.finish_element(data, info)
+        self.finish_element(data, info, None)
     }
 
     fn template_contents(&self, id: NodeId) -> NodeId {
@@ -561,8 +582,7 @@ impl Builder {
 
     fn insert_element(&mut self, t: &StartTag<'_>, ns: Ns) -> NodeId {
         let at = self.place(None);
-        let id = self.create_element(t, ns);
-        self.insert_at(at, id);
+        let id = self.create_element_at(t, ns, Some(at));
         self.open.push(id);
         id
     }
@@ -612,8 +632,7 @@ impl Builder {
             return;
         }
         let span = self.doc.push_str(text);
-        let id = self.create(NodeData::Text(span), Info::default());
-        self.insert_at((parent, before), id);
+        self.create_at(NodeData::Text(span), Info::default(), Some((parent, before)));
     }
 
     fn add_missing_attrs(&mut self, id: NodeId, t: &StartTag<'_>) {
@@ -1156,14 +1175,12 @@ impl Builder {
                 Done
             }
             Tok::Doctype(d) => {
-                let id = self.create(
-                    NodeData::Doctype(Box::new([
-                        d.name.clone().unwrap_or_default(),
-                        d.public_id.clone().unwrap_or_default(),
-                        d.system_id.clone().unwrap_or_default(),
-                    ])),
-                    Info::default(),
-                );
+                self.doc.doctypes.push([
+                    d.name.clone().unwrap_or_default(),
+                    d.public_id.clone().unwrap_or_default(),
+                    d.system_id.clone().unwrap_or_default(),
+                ]);
+                let id = self.create(NodeData::Doctype(self.doc.doctypes.len() as u32 - 1), Info::default());
                 self.append(DOCUMENT, id);
                 self.quirks = quirks_of(d);
                 self.mode = Mode::BeforeHtml;
