@@ -7,6 +7,7 @@ mod entities;
 mod floor;
 mod http;
 mod login;
+mod pgo;
 mod rig;
 mod stats;
 mod summary;
@@ -43,6 +44,9 @@ fn main() -> std::process::ExitCode {
         "floor-ab" => {
             if floor::ab(&std::env::args().skip(2).collect::<Vec<_>>()) { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
         }
+        "pgo" => {
+            if pgo::run(&std::env::args().skip(2).collect::<Vec<_>>()) { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
+        }
         "entities" => {
             if entities::run() { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
         }
@@ -58,7 +62,8 @@ fn main() -> std::process::ExitCode {
                  defs       run the strict loader over the upstream definitions and list diagnostics\n  \
                  entities   regenerate the HTML character reference table from vendor/html5lib-tests\n  \
                  floor      time each stage of one search without server or network; appends L rows to bench/LOG.md\n  \
-                 floor-ab   run two saved builds of the floor example in turn and compare their stages\n\n\
+                 floor-ab   run two saved builds of the floor example in turn and compare their stages\n  \
+                 pgo        profile-guided build: instrumented server trained in the rig, then target/pgo/use\n\n\
                  Tasks that start a system under test re-run themselves inside the rig's isolated\n\
                  network namespace (rig/ns.sh, rig/in.sh). Build first: cargo build --release"
             );

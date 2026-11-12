@@ -67,6 +67,18 @@ async fn serve(config: ServiceConfig) -> Result<(), String> {
     let state = Arc::new(State { api_key: config.api_key, url_base: config.url_base, deadline, indexers, hosts: HostQueue::default(), zone, links });
     eprintln!("dredgr {}: listening on {}, {} indexer(s), zone {}", env!("CARGO_PKG_VERSION"), config.listen, state.indexers.len(), state.zone.name);
 
+    // SIGTERM and SIGINT end the process through `exit`, so exit handlers run (the training
+    // build of profile-guided optimisation writes its profile there, D-075; persistence will
+    // flush there) and the exit status is 0 rather than "killed by a signal".
+    for kind in [tokio::signal::unix::SignalKind::terminate(), tokio::signal::unix::SignalKind::interrupt()] {
+        let mut signal = tokio::signal::unix::signal(kind).map_err(|e| format!("signal handler: {e}"))?;
+        tokio::spawn(async move {
+            signal.recv().await;
+            eprintln!("dredgr: stopping on signal");
+            std::process::exit(0);
+        });
+    }
+
     // Compile the configured definitions after the socket is up (D-030).
     let bg = Arc::clone(&state);
     tokio::spawn(async move {

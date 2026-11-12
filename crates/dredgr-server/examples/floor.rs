@@ -421,6 +421,20 @@ fn main() {
             samples.sort_by(f64::total_cmp);
             println!("search, caches emptied   p50 {:>9.1} us", samples[samples.len() / 2]);
         }
+        // The same paced as the bench's B rows: the core idles between searches (session 13,
+        // D-076), which is what separates `floor` from the server's paced engine stage.
+        if let Some(ms) = std::env::var("FLOOR_PACE_MS").ok().and_then(|v| v.parse::<u64>().ok()) {
+            let mut samples: Vec<f64> = (0..(iters / 4).max(50))
+                .map(|_| {
+                    std::thread::sleep(std::time::Duration::from_millis(ms));
+                    let t = Instant::now();
+                    drop(black_box(search()));
+                    t.elapsed().as_secs_f64() * 1e6
+                })
+                .collect();
+            samples.sort_by(f64::total_cmp);
+            println!("search, {ms} ms idle before  p50 {:>9.1} us", samples[samples.len() / 2]);
+        }
         measure("feed", iters, || drop(black_box(feed(black_box(&releases)))));
         measure("seal 100 links", iters, || {
             let mut sealer = key.sealer();

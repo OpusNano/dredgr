@@ -165,7 +165,8 @@ pub const DREDGR_PORT: u16 = 9697;
 /// Start the release build of dredgr with the given configuration file and wait until it
 /// answers `/ping`.
 pub fn start_dredgr(config: &Path) -> Sut {
-    let bin = root().join("target/release/dredgr");
+    // `DREDGR_BIN` runs another build (the instrumented one of `cargo xtask pgo`, or a saved one).
+    let bin = std::env::var_os("DREDGR_BIN").map_or_else(|| root().join("target/release/dredgr"), PathBuf::from);
     assert!(bin.exists(), "build dredgr first: cargo build --release -p dredgr-server");
     let started = Instant::now();
     let proc = spawn("dredgr", Command::new(bin).arg("--config").arg(config), &run_dir().join("dredgr.log"));

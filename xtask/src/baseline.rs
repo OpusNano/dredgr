@@ -470,6 +470,9 @@ fn fan_out(ctx: &mut Ctx, run: &mut Run, id: &str, label: &str, indexers: Vec<In
     }
     let mut overheads = Vec::new();
     let mut healthy: Vec<(Option<String>, Split)> = Vec::new();
+    // Overheads per kind of indexer (session 13): in a mixed burst, whether the cheap JSON
+    // searches wait behind the HTML ones.
+    let mut by_kind: std::collections::BTreeMap<&str, Vec<f64>> = std::collections::BTreeMap::new();
     let mut walls = Vec::new();
     let mut hung_outcomes: HashMap<String, usize> = HashMap::new();
     let mut healthy_failures: HashMap<String, usize> = HashMap::new();
@@ -516,7 +519,7 @@ fn fan_out(ctx: &mut Ctx, run: &mut Run, id: &str, label: &str, indexers: Vec<In
             ctx.last_hit.insert(ix.id, Instant::now());
         }
         let log = mock_log();
-        for ((reply, token), &is_hung) in replies.iter().zip(&tokens).zip(&hung) {
+        for (((reply, token), &is_hung), ix) in replies.iter().zip(&tokens).zip(&hung).zip(&indexers) {
             if is_hung {
                 let outcome = match reply {
                     Ok(r) => format!("http {}", r.status),
@@ -540,6 +543,7 @@ fn fan_out(ctx: &mut Ctx, run: &mut Run, id: &str, label: &str, indexers: Vec<In
             };
             let s = split(reply, entry_for(&log, token));
             overheads.push(s.total - s.upstream);
+            by_kind.entry(if ix.site.starts_with("json") { "json" } else { "html" }).or_default().push(s.total - s.upstream);
             healthy.push((reply.header("server-timing").map(str::to_string), s));
         }
     }
@@ -557,6 +561,13 @@ fn fan_out(ctx: &mut Ctx, run: &mut Run, id: &str, label: &str, indexers: Vec<In
             // Pages the system had mapped fresh per search (D-072), healthy ones and hung alike.
             "minor_faults_per_search": (sut_faults as f64 / (bursts * indexers.len()).max(1) as f64 * 10.0).round() / 10.0,
     });
+    if by_kind.len() > 1 {
+        let pct = |v: &mut Vec<f64>, q: f64| {
+            v.sort_by(f64::total_cmp);
+            (v[((v.len() - 1) as f64 * q).round() as usize] * 100.0).round() / 100.0
+        };
+        extra["overhead_by_kind"] = by_kind.iter_mut().map(|(k, v)| (k.to_string(), json!({"p50": pct(v, 0.5), "p90": pct(v, 0.9), "n": v.len()}))).collect::<serde_json::Map<_, _>>().into();
+    }
     // What the searches' own stages add up to per burst, next to the process's CPU: the rest is
     // the server around them (sockets, runtime, HTTP) and waiting is not in it.
     let stage_sum = |name: &str| -> f64 {
@@ -837,6 +848,13 @@ pub fn bench(which: &str) -> bool {
     let note = "`cargo xtask bench`: the bench scenarios against `dredgr-mock` on loopback inside the rig namespace. \
                 30 JSON and 30 HTML indexers plus 16 HTML ones for the failure probes, as in the baseline. \
                 4-core machine, nothing pinned to cores.";
+    // A build other than target/release (DREDGR_BIN: a saved or profile-guided one) is named in
+    // the run's note, so its rows are not read as the committed build's.
+    let note = match std::env::var("DREDGR_BIN") {
+        Ok(bin) => format!("{note} Binary under test: `{bin}` (DREDGR_BIN), not target/release."),
+        Err(_) => note.to_string(),
+    };
+    let note = note.as_str();
     let b_note = format!("{note} B rows only (`cargo xtask bench b`), for working on the local overhead; G1 as usual.");
     for &system in systems {
         let started = Instant::now();
@@ -880,6 +898,28 @@ fn write_dredgr_config(all: &[(&str, usize)], profile: Profile) -> std::path::Pa
     let path = dir.join("dredgr.json");
     std::fs::write(&path, serde_json::to_string_pretty(&config).expect("json")).expect("write dredgr config");
     path
+}
+
+/// The training load of profile-guided optimisation (D-075): the bench's searches and bursts
+/// against the system started by `rig::start_dredgr` (an instrumented build through
+/// `DREDGR_BIN`), measured as usual but recorded nowhere. Failure paths are left out on purpose:
+/// what training never runs is laid out as cold code.
+pub fn train() {
+    rig::ensure_contained();
+    let _mock = rig::start_mock();
+    let mut ctx = Ctx::setup(System::Dredgr, BENCH);
+    let mut run = Run { date: chrono_free_date(), commit: rig::git_commit(), system: ctx.sut.name.to_string(), version: ctx.sut.version.clone(), rows: Vec::new(), load: None, last_others: (0, 0.0) };
+    caps(&mut ctx, &mut run);
+    let (json, html) = (ctx.json.clone(), ctx.html.clone());
+    overhead(&mut ctx, &mut run, "B1", "training: JSON searches", &json, 300);
+    overhead(&mut ctx, &mut run, "B2", "training: HTML searches", &html, 300);
+    let mixed: Vec<Indexer> = json.iter().take(25).chain(html.iter().take(25)).cloned().collect();
+    fan_out(&mut ctx, &mut run, "D1", "training: bursts", mixed, None, 6);
+    for r in &run.rows {
+        eprintln!("training {}: p50 {:.2} {}", r.id, r.p50, r.unit);
+    }
+    // Dropping the context stops dredgr with SIGTERM; it exits through `exit`, which writes the
+    // profile.
 }
 
 /// All scenarios, or with `b_only` G1 and the B rows only (a quick look at the local overhead).
@@ -957,7 +997,7 @@ fn run_system(system: System, profile: Profile, b_only: bool) -> Run {
             let config = rig::run_dir().join("dredgr-bench/dredgr.json");
             startup(&mut run, &|| rig::start_dredgr(&config), configured, &caps_path, 10);
             let stripped = rig::run_dir().join("dredgr.stripped");
-            let ok = std::process::Command::new("strip").arg("-o").arg(&stripped).arg(rig::root().join("target/release/dredgr")).status().is_ok_and(|s| s.success());
+            let ok = std::process::Command::new("strip").arg("-o").arg(&stripped).arg(std::env::var_os("DREDGR_BIN").map_or_else(|| rig::root().join("target/release/dredgr"), std::path::PathBuf::from)).status().is_ok_and(|s| s.success());
             let size = if ok { std::fs::metadata(&stripped).map_or(0.0, |m| m.len() as f64 / 1_048_576.0) } else { -1.0 };
             run.value("G", "G3", "install size on disk (the stripped release binary)", "MB", (size * 10.0).round() / 10.0, json!({"profile": "release, fat LTO, one codegen unit, debug line tables stripped"}));
         }

@@ -49,5 +49,9 @@ pub fn print(run: &Run, previous: &[Value]) {
             let list: Vec<String> = stages.iter().map(|(k, v)| format!("{k} {v}")).collect();
             eprintln!("{} server stages, p90 us: {}", r.id, list.join(", "));
         }
+        if let Some(kinds) = r.extra.get("overhead_by_kind").and_then(|v| v.as_object()) {
+            let list: Vec<String> = kinds.iter().map(|(k, v)| format!("{k} p50 {} p90 {}", v["p50"], v["p90"])).collect();
+            eprintln!("{} overhead by kind, ms: {}", r.id, list.join(", "));
+        }
     }
 }
