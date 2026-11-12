@@ -1168,7 +1168,8 @@ impl<'a> SearchRun<'a> {
         }
         for (i, field) in compiled.definition.search.fields.iter().enumerate() {
             let pre = s.plan.slot.get(i).copied().flatten().map(|k| s.hits[k]);
-            let value = self.field(field, src, &s.fields, &mut s.spare, pre)?;
+            let case = s.plan.case.get(i).filter(|keys| !keys.is_empty()).map(|keys| CaseHits { keys, hits: &s.hits });
+            let value = self.field(field, src, &s.fields, &mut s.spare, pre, case)?;
             let append = field.modifiers.iter().any(|m| m == "append");
             if matches!(field.name.as_str(), "category" | "categorydesc") {
                 let list = if field.name == "category" { &mut s.categories } else { &mut s.descs };
@@ -1219,9 +1220,10 @@ impl<'a> SearchRun<'a> {
     /// attribute the element lacks (assumed: missing), and whether a `case` key may match the
     /// selected element itself (assumed: only what is below it).
     ///
-    /// `pre` is what the field's selector finds on this row, when the row's one walk
-    /// ([`RowPlan`]) already found it.
-    fn field(&self, field: &Field, src: &mut RowSrc<'_, '_>, result: &[(&str, Option<String>)], spare: &mut Vec<String>, pre: Option<Option<NodeId>>) -> Result<Option<String>, String> {
+    /// `pre` is what the field's selector finds on this row, and `case` what its `case` keys
+    /// find, when the row's one walk ([`RowPlan`]) already found it.
+    #[allow(clippy::too_many_arguments)]
+    fn field(&self, field: &Field, src: &mut RowSrc<'_, '_>, result: &[(&str, Option<String>)], spare: &mut Vec<String>, pre: Option<Option<NodeId>>, case: Option<CaseHits<'_>>) -> Result<Option<String>, String> {
         let sel = &field.selector;
         let fail = |m: String| format!("field {}: {m}", field.name);
         let mut element: Option<NodeId> = None;
@@ -1290,7 +1292,10 @@ impl<'a> SearchRun<'a> {
                 // Observed: the keys are tried on the selected element and below it (`td.c` and
                 // `*` match the element itself); when none matches, the value is null (a factor
                 // field is then absent from the feed). **Probe**: `default` and filters then.
-                (RowSrc::Html { doc, .. }, Some(el)) => match sel.case_css.iter().position(|c| select_first_inclusive(c, doc, el).is_some()) {
+                (RowSrc::Html { doc, .. }, Some(el)) => match match case {
+                    Some(c) => c.keys.iter().position(|&k| c.hits[k].is_some()),
+                    None => sel.case_css.iter().position(|c| select_first_inclusive(c, doc, el).is_some()),
+                } {
                     Some(i) => {
                         value.clear();
                         self.render_into(&sel.case[i].1, result, &mut value).map_err(|e| fail(e.to_string()))?;
@@ -1534,13 +1539,18 @@ fn push_element_text(doc: &Document, el: NodeId, out: &mut String) {
 
 /// Which field selectors of an HTML definition are answered by one walk over each row, before
 /// any field is read: the compiled ones of the fields up to the first that has `remove` (it
-/// changes the row, so what later fields find is only known after it ran). A selector used by
-/// several fields is walked for once.
+/// changes the row, so what later fields find is only known after it ran), and the `case` keys
+/// of those fields that read the row element itself (no `selector`, no `text`, no `remove`:
+/// their keys are tried on the row, as the walk tries them). A selector used by several fields
+/// or keys is walked for once.
 #[derive(Default)]
 struct RowPlan<'d> {
     sels: Vec<&'d css::Selector>,
     /// Per field, the index in `sels` of its selector, when the walk answers it.
     slot: Vec<Option<usize>>,
+    /// Per field, the indexes in `sels` of its `case` keys in key order, when the walk answers
+    /// them; empty otherwise.
+    case: Vec<Vec<usize>>,
     /// The walk answering `sels`.
     walk: css::FirstEach<'d>,
 }
@@ -1554,13 +1564,13 @@ impl<'d> RowPlan<'d> {
                 (None, Some(s)) => s.css.as_ref(),
                 _ => None,
             };
-            plan.slot.push(compiled.map(|c| match plan.sels.iter().position(|&have| have == c) {
-                Some(k) => k,
-                None => {
-                    plan.sels.push(c);
-                    plan.sels.len() - 1
-                }
-            }));
+            let slot = compiled.map(|c| plan.add(c));
+            plan.slot.push(slot);
+            // The keys are compiled for every key, or for none (a key that does not compile);
+            // then none is planned and the field finds no key, as without the plan.
+            let on_row = sel.text.is_none() && sel.selector.is_none() && sel.remove.is_none();
+            let keys = if on_row && sel.case_css.len() == sel.case.len() { sel.case_css.iter().map(|c| plan.add(c)).collect() } else { Vec::new() };
+            plan.case.push(keys);
             if sel.remove.is_some() {
                 break;
             }
@@ -1568,6 +1578,25 @@ impl<'d> RowPlan<'d> {
         plan.walk = css::FirstEach::new(&plan.sels);
         plan
     }
+
+    /// The index of a selector in `sels`, added when it is not there yet.
+    fn add(&mut self, c: &'d css::Selector) -> usize {
+        match self.sels.iter().position(|&have| have == c) {
+            Some(k) => k,
+            None => {
+                self.sels.push(c);
+                self.sels.len() - 1
+            }
+        }
+    }
+}
+
+/// What the row's walk found for a field's `case` keys: per key in order, its index in the
+/// walk's hits.
+#[derive(Clone, Copy)]
+struct CaseHits<'p> {
+    keys: &'p [usize],
+    hits: &'p [Option<NodeId>],
 }
 
 /// A row's fields so far, by name (borrowed from the definition), with their values.

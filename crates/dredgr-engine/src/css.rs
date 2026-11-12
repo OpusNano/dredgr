@@ -135,11 +135,17 @@ pub struct FirstEach<'s> {
     /// Per tag id, the selectors (bit k: selector k) that can match an element with it; one
     /// without a subject name is in every entry. Empty when there are more than 64 selectors.
     by_tag: Vec<u64>,
+    /// The selectors whose every match has a class word (bit k), and per selector that word
+    /// (empty for the others): a candidate's `class` is read once, and only the selectors whose
+    /// word it holds are matched (instead of each selector reading and splitting it).
+    needs_class: u64,
+    class_of: Vec<&'s [u8]>,
 }
 
 impl<'s> FirstEach<'s> {
     pub fn new(sels: &[&'s Selector]) -> FirstEach<'s> {
         let mut by_tag = Vec::new();
+        let (mut needs_class, mut class_of) = (0u64, Vec::new());
         if sels.len() <= 64 {
             by_tag = vec![0u64; crate::html::TAG_COUNT];
             for (k, s) in sels.iter().enumerate() {
@@ -147,9 +153,14 @@ impl<'s> FirstEach<'s> {
                     Some(name) => by_tag[name.tag_index()] |= 1 << k,
                     None => by_tag.iter_mut().for_each(|m| *m |= 1 << k),
                 }
+                let word = s.subject_class();
+                if word.is_some() {
+                    needs_class |= 1 << k;
+                }
+                class_of.push(word.unwrap_or_default());
             }
         }
-        FirstEach { sels: sels.to_vec(), by_tag }
+        FirstEach { sels: sels.to_vec(), by_tag, needs_class, class_of }
     }
 
     pub fn is_empty(&self) -> bool {
@@ -168,6 +179,10 @@ impl<'s> FirstEach<'s> {
         for cand in std::iter::once(el).chain(doc.descendants(el)) {
             let Some(tag) = doc.tag_index(cand) else { continue };
             let mut m = self.by_tag[tag] & pending;
+            let classed = m & self.needs_class;
+            if classed != 0 {
+                m = (m & !classed) | self.with_class(doc, cand, classed);
+            }
             while m != 0 {
                 let k = m.trailing_zeros() as usize;
                 m &= m - 1;
@@ -180,6 +195,31 @@ impl<'s> FirstEach<'s> {
                 return;
             }
         }
+    }
+}
+
+impl FirstEach<'_> {
+    /// Of the selectors in `mask` (all in `needs_class`), those whose class word the
+    /// candidate's `class` holds, compared as [`Simple::Class`] compares (the same lookup, the
+    /// same split, the same byte compare).
+    #[inline]
+    fn with_class(&self, doc: &Document, cand: NodeId, mask: u64) -> u64 {
+        let Some(value) = doc.attr_lower(cand, "class") else { return 0 };
+        let mut found = 0u64;
+        for w in value.as_bytes().split(|&b| is_class_space(b)).filter(|w| !w.is_empty()) {
+            let mut left = mask & !found;
+            while left != 0 {
+                let k = left.trailing_zeros() as usize;
+                left &= left - 1;
+                if eq_short(w, self.class_of[k]) {
+                    found |= 1 << k;
+                }
+            }
+            if found == mask {
+                break;
+            }
+        }
+        found
     }
 }
 
@@ -205,6 +245,16 @@ impl Selector {
         let first = list.first().and_then(|c| c.subject.tag.clone());
         let subject = first.filter(|t| list.iter().all(|c| c.subject.tag.as_ref() == Some(t)));
         Selector { list, subject }
+    }
+
+    /// A class word every match of this selector has: one of the subject's `.class` words,
+    /// when each complex selector of the list names it for its subject.
+    fn subject_class(&self) -> Option<&[u8]> {
+        let first = self.list.first()?.subject.simple.iter().find_map(|s| match s {
+            Simple::Class(c) => Some(c.as_bytes()),
+            _ => None,
+        })?;
+        self.list.iter().all(|c| c.subject.simple.iter().any(|s| matches!(s, Simple::Class(w) if w.as_bytes() == first))).then_some(first)
     }
 
     /// [`Selector::matches`], with the subject's name tested first.
@@ -321,7 +371,13 @@ fn has_match(doc: &Document, subject: NodeId, rel: &Complex) -> bool {
 #[inline]
 fn has_word(list: &[u8], word: &[u8]) -> bool {
     // The same words as `split_ascii_whitespace`, which skips empty ones.
-    list.split(|b| matches!(b, b' ' | b'\t' | b'\n' | b'\r' | b'\x0c')).any(|w| !w.is_empty() && eq_short(w, word))
+    list.split(|&b| is_class_space(b)).any(|w| !w.is_empty() && eq_short(w, word))
+}
+
+/// What separates the words of a `class` value (ASCII whitespace).
+#[inline]
+fn is_class_space(b: u8) -> bool {
+    matches!(b, b' ' | b'\t' | b'\n' | b'\r' | b'\x0c')
 }
 
 /// Whether position `pos` (1-based) is `a*n + b` for some n >= 0.
@@ -710,11 +766,14 @@ mod tests {
     /// selectors with and without a subject name, unknown element names and repeated selectors.
     #[test]
     fn first_each_equals_every_selector_on_every_element() {
-        let page = PAGE.replace("<p></p>", "<p></p><torrent class=\"x\">t</torrent><torrent>u</torrent>");
+        let page = PAGE.replace("<p></p>", "<p></p><torrent class=\"x\">t</torrent><torrent>u</torrent><span class=\" \tx\n tab  y\x0c\">s</span>");
         let doc = Document::parse(&page);
         let texts = [
             "a", "td.name > a", "a[href^=\"download\"]", "*", ".reason", "torrent", "torrent.x", "b", "tr#tor_2 td", "[lang|=en]", "td:nth-child(2)",
             "p:has(span)", "table", "a", "nosuch", "div *",
+            // Class words, which the walk compares once per candidate.
+            "td.name", ".box.wide", ".wide.box", "div.wide", ".BOX", "p.error, div.box", "p.error, .box.error", ".x", "torrent.x.y", "span.tab",
+            "td.name:not(.other)", "p.error span.reason",
         ];
         let compiled: Vec<Selector> = texts.iter().map(|t| Selector::new(t).unwrap_or_else(|e| panic!("{t}: {e}"))).collect();
         let sels: Vec<&Selector> = compiled.iter().collect();

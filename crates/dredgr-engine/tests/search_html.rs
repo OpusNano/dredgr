@@ -58,6 +58,21 @@ fn case_keys_match_the_element_itself_and_no_match_is_empty() {
     assert_eq!(titles(&def, &page("<tr><td class=\"c\">C <span>in</span></td><td class=\"leaf\">L</td></tr>")), ["self|star||"]);
 }
 
+/// `case` on a field without `selector` tries its keys on the row: in key order (not document
+/// order), the row itself included. The row's one walk answers these keys for the fields before
+/// the first `remove`; a field with `remove` tries its keys after removing, and later fields see
+/// the row without what was removed.
+#[test]
+fn case_keys_on_the_row_go_in_key_order_and_see_removals() {
+    let fields = "    _first:\n      case:\n        b.late: late\n        i.early: early\n    _row:\n      case:\n        tr.r: row\n        i.early: early\n\
+                  \x20   _none:\n      case:\n        u.none: x\n    _rm:\n      remove: i.early\n      case:\n        i.early: still\n        \"*\": gone\n\
+                  \x20   _after:\n      case:\n        i.early: still\n        b.late: late2\n\
+                  \x20   title:\n      text: \"{{ .Result._first }}|{{ .Result._row }}|{{ .Result._none }}|{{ .Result._rm }}|{{ .Result._after }}|\"\n";
+    let def = compile(&format!("{fields}{BASE}"), "    selector: tr");
+    let p = page("<tr class=\"r\"><td><i class=\"early\">E</i></td><td><b class=\"late x\">L</b></td></tr>");
+    assert_eq!(titles(&def, &p), ["late|row||gone|late2|"]);
+}
+
 #[test]
 fn attribute_is_literal_and_a_missing_one_is_not_a_failure() {
     let fields = "    _a:\n      selector: td\n      attribute: data-x\n    _b:\n      selector: td\n      attribute: data-none\n      optional: true\n      default: DEF\n    title:\n      text: \"{{ .Result._a }}|{{ .Result._b }}\"\n";
