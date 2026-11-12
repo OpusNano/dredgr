@@ -204,6 +204,260 @@ pub fn html_page(site: &str, total: usize, range: std::ops::Range<usize>) -> Str
     out
 }
 
+/// Titles of the UNIT3D-style pages: spaced, accented, Cyrillic, Japanese and entity-bearing
+/// ones in turn (`{id}` is the release id), as real sites mix them.
+const UNIT3D_TITLES: [&str; 6] = [
+    "Mock Show S{s:02}E{e:02} 1080p WEB-DL DDP5.1 H.264-MOCK",
+    "Amélie.{id}.2001.1080p.BluRay.DTS.x264-MÖCK",
+    "Die Brücke {id} (2024) [1080p] [WEB-DL] & Extras",
+    "Мок Сериал {id} / Mock Series [S{s:02}] (2024) WEB-DLRip 720p",
+    "モック 劇場版 {id} 2024 BDRip 1080p",
+    "Tom & Jerry's Show {id} 2024 2160p UHD BluRay REMUX HDR",
+];
+
+/// What a UNIT3D-style site shows for release `r`: title, category id (1 to 6), size text.
+fn unit3d_view(r: &Release) -> (String, u64, String) {
+    let n = r.id - 1;
+    let title = UNIT3D_TITLES[(r.id % 6) as usize]
+        .replace("{id}", &r.id.to_string())
+        .replace("{s:02}", &format!("{:02}", 1 + (n / 20) % 30))
+        .replace("{e:02}", &format!("{:02}", 1 + n % 20));
+    let size = if r.id.is_multiple_of(4) { format!("{:.1} MiB", (r.size % 1_000_000_000) as f64 / 1_048_576.0) } else { format!("{:.2} GiB", r.size as f64 / 1_073_741_824.0) };
+    (title, 1 + r.id % 6, size)
+}
+
+/// "5 hours ago" for a release `age_s` seconds old, as UNIT3D prints it.
+fn ago(age_s: u64) -> String {
+    let (n, unit) = match age_s {
+        0..60 => (age_s, "second"),
+        60..3600 => (age_s / 60, "minute"),
+        3600..86_400 => (age_s / 3600, "hour"),
+        86_400..2_592_000 => (age_s / 86_400, "day"),
+        _ => (age_s / 2_592_000, "month"),
+    };
+    let n = n.max(1);
+    format!("{n} {unit}{} ago", if n == 1 { "" } else { "s" })
+}
+
+fn html_escape(s: &str, out: &mut String) {
+    for c in s.chars() {
+        match c {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&#039;"),
+            c => out.push(c),
+        }
+    }
+}
+
+/// A torrent list in the style of a UNIT3D site's HTML (Laravel, Bootstrap, icon fonts and SVG):
+/// a long head of metadata, styles and scripts whose text holds `<` and `</`, comments, inline
+/// SVG in every row, unquoted and single-quoted attributes, non-ASCII and entity-bearing titles,
+/// relative dates and binary size units. Roughly 2.2 kB per row; links root-relative.
+pub fn html_page_unit3d(site: &str, total: usize, range: std::ops::Range<usize>) -> String {
+    let mut out = String::with_capacity(range.len() * 2300 + 8192);
+    out.push_str(
+        "<!DOCTYPE html>\n<html lang=en data-theme='dark'>\n<head>\n<meta charset=utf-8>\n\
+         <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\
+         <meta name=\"csrf-token\" content=\"mOcKt0k3nAbCdEfGhIjKlMnOpQrStUvWxYz0123456\">\n\
+         <meta property=\"og:title\" content=\"Torrents &ndash; MockHD\">\n<title>Torrents - MockHD</title>\n\
+         <link rel=icon type=image/png href=\"/favicon.png\">\n<link rel=preload href=\"/fonts/inter.woff2\" as=font crossorigin>\n\
+         <link rel=\"stylesheet\" href=\"/build/app.css?id=6f1c2e\">\n\
+         <style>.torrent-row:hover{background:#222}.badge-extra>i{margin-right:2px}td.torrent-listings-size{white-space:nowrap}\n\
+         @media (max-width:768px){.torrent-listings-poster{display:none}}</style>\n\
+         <!-- Global site tag --><script async src=\"/js/gtag.js?id=MOCK-1\"></script>\n\
+         <script>window.__INITIAL_STATE__ = {\"user\":{\"id\":1,\"username\":\"mockuser\",\"group\":\"Power User\"},\"locale\":\"en\",\"chat\":{\"enabled\":true}};\n\
+         function esc(s){return s.replace(/</g,'&lt;').replace(/>/g,'&gt;');}\n\
+         if (window.innerWidth < 768 && document.cookie.indexOf('mobile=1') < 0) { document.write('<div class=\"mobile-hint\"></div>'); }\n\
+         var tpl = '<a href=\"#\">x</a></div>'; // </span> in a string\n</script>\n\
+         </head>\n<body class=\"theme-dark\">\n<div id=app>\n<header><nav class=\"top-nav\" aria-label=\"Main\">\n<ul class=top-nav__main-menus>\n",
+    );
+    for (href, item, icon) in [("", "Home", "house"), ("torrents", "Torrents", "magnet"), ("requests", "Requests", "hands-helping"), ("forums", "Forums", "comments"), ("wikis", "Wiki", "book"), ("rss", "RSS", "rss"), ("users/mockuser", "Profile", "user")] {
+        let _ = writeln!(out, "<li class='top-nav__dropdown'><a class=\"top-nav__link\" href=\"/{href}\"><i class=\"fa-solid fa-{icon}\"></i> {item}</a></li>");
+    }
+    let _ = write!(
+        out,
+        "</ul>\n<div class=ratio-bar><span title=\"Ratio\"><i class=\"fas fa-sync-alt\"></i> 4.21</span> &middot; \
+         <span title=Buffer>1.2&nbsp;TiB</span></div></nav></header>\n<main>\n\
+         <section class=\"panelV2\"><h2 class=panel__heading>Torrents</h2>\n\
+         <form class=form action=\"/torrents\" method=GET><input class=form__text type=search name=name value='' placeholder=\"Name\">\
+         <select name=\"categories[]\" multiple><option value=1>Movies</option><option value=2 selected>TV</option><option value=3>Music</option></select>\
+         <input type=checkbox name=free[] value=100 id=free100><label for=free100>100% Free</label><button type=submit>Search</button></form>\n\
+         <p class=\"results-count\">Showing {} of {total} results</p>\n<div class=data-table-wrapper>\n\
+         <table class=\"data-table torrent-search--list__results\" id=torrent-list-table>\n<thead><tr>\
+         <th class=torrent-listings-poster></th><th class=torrent-listings-format>Format</th><th>Name</th><th></th>\
+         <th>Size</th><th title=Seeders><i class=\"fas fa-arrow-up\"></i></th><th title=Leechers><i class=\"fas fa-arrow-down\"></i></th>\
+         <th title=Completed><i class=\"fas fa-check\"></i></th><th>Age</th></tr></thead>\n<tbody>\n",
+        range.len()
+    );
+    for i in range {
+        let r = release(site, i);
+        let (title, cat, size) = unit3d_view(&r);
+        let age = ago(NEWEST_UNIX + 3 * 3600 - r.unix);
+        let mut t = String::new();
+        html_escape(&title, &mut t);
+        let _ = write!(
+            out,
+            "<tr class=\"torrent-search--list__row{}\" data-torrent-id=\"{id}\" data-category-id='{cat}'>\n\
+             <td class=torrent-listings-poster><img class=torrent-search--list__poster-img data-src=\"https://image.mock.invalid/t/p/w92/{hash}.jpg\" src=\"/img/blank.gif\" loading=lazy alt=\"\"></td>\n\
+             <td class=torrent-listings-format><a href=\"/categories/{cat}\"><i class=\"fas fa-{icon} torrent-icon\" title=\"{catname}\"></i></a>\
+             <span class=\"badge-extra torrent-listings-type\">{kind}</span><span class=torrent-listings-resolution>{res}</span></td>\n\
+             <td class=torrent-listings-overview>\n<a class=\"view-torrent torrent-search--list__name\" href=\"/torrents/{id}\"{titleattr}>{t}</a>\n",
+            if r.id.is_multiple_of(7) { " torrent-search--list__sticky-row" } else { "" },
+            id = r.id,
+            hash = &r.infohash[..12],
+            icon = ["film", "tv-retro", "tv", "music", "book", "gamepad"][(cat - 1) as usize],
+            catname = ["Movies", "TV", "TV HD", "Music", "E-Books", "Games"][(cat - 1) as usize],
+            kind = ["WEB-DL", "Remux", "Encode", "WEBRip", "HDTV", "Full Disc"][(r.id % 6) as usize],
+            res = ["1080p", "2160p", "720p", "1080i", "576p", "Other"][(r.id % 6) as usize],
+            titleattr = if r.id.is_multiple_of(2) { format!(" title=\"{t}\"") } else { String::new() },
+        );
+        let _ = write!(
+            out,
+            "<span class=torrent-listings-uploader><i class=\"fas fa-upload\"></i> by <a href=\"/users/mockuser{up}\">mockuser{up}</a></span>\n\
+             <span class=genres>Action, Science Fiction &amp; Drama</span>\n",
+            up = r.id % 17
+        );
+        if r.id.is_multiple_of(3) {
+            let _ = writeln!(out, "<a class=\"meta-id-tag\" href=\"https://www.imdb.com/title/tt{:07}/\" target=_blank>IMDB</a>", 133_093 + r.id);
+        }
+        if r.id.is_multiple_of(5) {
+            out.push_str("<span class=\"torrent-listings-freeleech\" title='100% Free'><i class=\"fas fa-star text-gold\"></i></span>\n");
+        } else if r.id % 5 == 2 {
+            out.push_str("<span class=\"badge-50\" title=\"50% Free\"><i class=\"fas fa-star-half\"></i> 50%</span>\n");
+        }
+        if r.id.is_multiple_of(11) {
+            out.push_str("<span class=torrent-listings-double-upload><i class=\"fas fa-gem\" title=\"Double Upload\"></i></span>\n");
+        }
+        let _ = write!(
+            out,
+            "<!-- tmdb:{tmdb} -->\n</td>\n\
+             <td class=torrent-listings-download><a class=\"form__standard-icon-button\" href=\"/site/{site}/download.php?id={id}&amp;rsskey=mockrsskey\" title='Download'>\
+             <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\" width=14 height=14><path fill=currentColor d=\"M288 32c0-17.7-14.3-32-32-32s-32 14.3-32 32V274.7l-73.4-73.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l128 128c12.5 12.5 32.8 12.5 45.3 0l128-128c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L288 274.7V32zM64 352c-35.3 0-64 28.7-64 64v32c0 35.3 28.7 64 64 64H448c35.3 0 64-28.7 64-64V416c0-35.3-28.7-64-64-64H346.5l-45.3 45.3c-25 25-65.5 25-90.5 0L165.5 352H64z\"/></svg></a></td>\n\
+             <td class=torrent-listings-size><span class=text-info>{size}</span></td>\n\
+             <td class=torrent-listings-seeds><a href=\"/torrents/{id}/peers\"><span class='text-green'>{seeders}</span></a></td>\n\
+             <td class=torrent-listings-leeches><a href=\"/torrents/{id}/peers\"><span class='text-red'>{leechers}</span></a></td>\n\
+             <td class=torrent-listings-completed><a href=\"/torrents/{id}/history\"><span class=text-orange>{grabs} times</span></a></td>\n\
+             <td class=torrent-listings-age><time datetime=\"{iso}\" title=\"{date}\">{age}</time></td>\n</tr>\n",
+            tmdb = 600 + r.id,
+            id = r.id,
+            seeders = r.seeders,
+            leechers = r.leechers,
+            grabs = r.grabs,
+            iso = fmt_datetime(r.unix).replace(' ', "T") + "+00:00",
+            date = fmt_datetime(r.unix),
+        );
+    }
+    out.push_str(
+        "</tbody>\n</table>\n</div>\n<nav class=pagination aria-label=\"Pagination\"><ul>\
+         <li class=\"pagination__previous\"><span>&laquo; Previous</span></li><li><a href=\"?page=2\">2</a></li>\
+         <li class=pagination__next><a href=\"?page=2\" rel=next>Next &raquo;</a></li></ul></nav>\n</section>\n</main>\n\
+         <footer class=footer><p>MockHD &copy; 2026 &mdash; Powered by a UNIT3D-style mock</p></footer>\n</div>\n\
+         <script src=\"/build/app.js?id=9a8b7c\" defer></script>\n<script>document.querySelectorAll('[data-src]').forEach(function(e){e.src=e.dataset.src;});</script>\n\
+         </body>\n</html>\n",
+    );
+    out
+}
+
+/// JSON text as PHP's `json_encode` writes it by default: `/` and every non-ASCII character
+/// escaped (`é`, surrogate pairs above the BMP).
+fn json_str(s: &str, out: &mut String) {
+    out.push('"');
+    for c in s.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '/' => out.push_str("\\/"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            c if c.is_ascii() && c >= ' ' => out.push(c),
+            c => {
+                let mut units = [0u16; 2];
+                for u in c.encode_utf16(&mut units) {
+                    let _ = write!(out, "\\u{u:04x}");
+                }
+            }
+        }
+    }
+    out.push('"');
+}
+
+/// A UNIT3D API answer (`api/torrents/filter`): JSON:API-style rows with nested attributes,
+/// nulls, booleans, a file list, escaped slashes and Unicode escapes, then links and meta.
+/// `base` is the site's address (`http://host/site/<name>/`). Roughly 1.4 kB per row.
+pub fn json_page_unit3d(site: &str, base: &str, total: usize, range: std::ops::Range<usize>) -> String {
+    let mut out = String::with_capacity(range.len() * 1500 + 512);
+    out.push_str("{\"data\":[");
+    let first = range.start;
+    let count = range.len();
+    for (k, i) in range.enumerate() {
+        let r = release(site, i);
+        let (title, cat, _) = unit3d_view(&r);
+        if k > 0 {
+            out.push(',');
+        }
+        let _ = write!(out, "{{\"type\":\"torrent\",\"id\":\"{}\",\"attributes\":{{\"meta\":{{\"poster\":", r.id);
+        json_str(&format!("https://image.mock.invalid/t/p/w92/{}.jpg", &r.infohash[..12]), &mut out);
+        out.push_str(",\"genres\":\"Action, Science Fiction, TV Movie\"},\"name\":");
+        json_str(&title, &mut out);
+        let _ = write!(
+            out,
+            ",\"release_year\":{},\"category\":\"{}\",\"category_id\":{cat},\"type\":\"{}\",\"resolution\":\"{}\",\"media_info\":null,\"bd_info\":null,\"description\":",
+            2000 + r.id % 26,
+            ["Movies", "TV", "TV HD", "Music", "E-Books", "Games"][(cat - 1) as usize],
+            ["WEB-DL", "Remux", "Encode", "WEBRip", "HDTV", "Full Disc"][(r.id % 6) as usize],
+            ["1080p", "2160p", "720p", "1080i", "576p", "Other"][(r.id % 6) as usize],
+        );
+        json_str(&format!("[center][b]{title}[/b][/center]\r\nLine \"two\" with café, naïve and 😀\r\n[url=https://mock.invalid/x]link[/url]"), &mut out);
+        let files = 1 + r.id % 4;
+        let _ = write!(out, ",\"info_hash\":\"{}\",\"size\":{},\"num_file\":{files},\"files\":[", r.infohash, r.size);
+        for f in 0..files {
+            if f > 0 {
+                out.push(',');
+            }
+            let _ = write!(out, "{{\"index\":{f},\"name\":");
+            json_str(&format!("{title}.part{f}.mkv"), &mut out);
+            let _ = write!(out, ",\"size\":{}}}", r.size / files);
+        }
+        let free = ["0%", "25%", "50%", "75%", "100%"][(r.id % 5) as usize];
+        let _ = write!(
+            out,
+            "],\"freeleech\":\"{free}\",\"double_upload\":{},\"refundable\":false,\"internal\":{},\"featured\":{},\"personal_release\":false,\
+             \"uploader\":\"mockuser{}\",\"seeders\":{},\"leechers\":{},\"times_completed\":{},\"tmdb_id\":{},\"imdb_id\":{},\"tvdb_id\":{},\
+             \"mal_id\":0,\"igdb_id\":0,\"created_at\":\"{}.000000Z\",\"download_link\":",
+            r.id.is_multiple_of(11),
+            u8::from(r.id.is_multiple_of(9)),
+            r.id.is_multiple_of(23),
+            r.id % 17,
+            r.seeders,
+            r.leechers,
+            r.grabs,
+            600 + r.id,
+            if r.id.is_multiple_of(3) { 133_093 + r.id } else { 0 },
+            if cat == 2 || cat == 3 { 121_361 + r.id } else { 0 },
+            fmt_datetime(r.unix).replace(' ', "T"),
+        );
+        json_str(&format!("{base}download/{}.torrent?rsskey=mockrsskey", r.id), &mut out);
+        out.push_str(",\"magnet_link\":null,\"details_link\":");
+        json_str(&format!("{base}torrents/{}", r.id), &mut out);
+        out.push_str("}}");
+    }
+    let per = count.max(1);
+    out.push_str("],\"links\":{\"first\":");
+    json_str(&format!("{base}api/torrents/filter?page=1"), &mut out);
+    let _ = write!(
+        out,
+        ",\"last\":null,\"prev\":null,\"next\":null}},\"meta\":{{\"current_page\":{},\"from\":{},\"last_page\":{},\"per_page\":{per},\"to\":{},\"total\":{total}}}}}",
+        first / per + 1,
+        first + 1,
+        total.div_ceil(per),
+        first + count,
+    );
+    out
+}
+
 pub fn torznab_caps() -> String {
     "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server version=\"1.0\" title=\"Mock Torznab\"/>\n  \
      <limits max=\"100\" default=\"100\"/>\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\"/>\n    \
@@ -308,6 +562,19 @@ mod tests {
         let v: serde_json::Value = serde_json::from_str(&json_page("s", 150, 0..100)).unwrap();
         assert_eq!(v["data"].as_array().unwrap().len(), 100);
         assert_eq!(v["total"], 150);
+    }
+
+    #[test]
+    fn unit3d_pages_are_well_formed() {
+        let v: serde_json::Value = serde_json::from_str(&json_page_unit3d("s", "http://h/site/s/", 150, 0..100)).unwrap();
+        let rows = v["data"].as_array().unwrap();
+        assert_eq!(rows.len(), 100);
+        assert_eq!(rows[0]["attributes"]["name"], "Amélie.1.2001.1080p.BluRay.DTS.x264-MÖCK");
+        assert_eq!(rows[0]["attributes"]["download_link"], "http://h/site/s/download/1.torrent?rsskey=mockrsskey");
+        let html = html_page_unit3d("s", 150, 0..100);
+        assert_eq!(html.matches("<tr class=\"torrent-search--list__row").count(), 100);
+        assert_eq!(ago(3 * 3600), "3 hours ago");
+        assert_eq!(ago(86_400), "1 day ago");
     }
 
     #[test]

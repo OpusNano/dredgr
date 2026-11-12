@@ -62,6 +62,19 @@ pub fn request(method: &str, url: &str, headers: &[(&str, &str)], body: Option<&
     Ok(Reply { status, headers, body, sent_us, done_us: now_us() })
 }
 
+/// A GET whose body is bytes (a torrent file): status and body length.
+pub fn get_len(url: &str, timeout_s: u64) -> Result<(u16, usize), String> {
+    let resp = match agent().get(url).timeout(Duration::from_secs(timeout_s)).call() {
+        Ok(resp) => resp,
+        Err(ureq::Error::Status(_, resp)) => resp,
+        Err(ureq::Error::Transport(t)) => return Err(t.to_string()),
+    };
+    let status = resp.status();
+    let mut body = Vec::new();
+    std::io::Read::read_to_end(&mut resp.into_reader(), &mut body).map_err(|e| format!("reading body: {e}"))?;
+    Ok((status, body.len()))
+}
+
 /// A GET through the lean client below: every timed request of the bench goes this way, for
 /// Prowlarr and dredgr alike.
 pub fn get(url: &str, timeout_s: u64) -> Result<Reply, String> {

@@ -44,6 +44,17 @@ enum Kind {
     Xml,
 }
 
+/// How a site's generated pages look (`kind` says JSON, HTML or XML).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum Style {
+    /// The bench pages: a flat JSON API, a NexusPHP-style HTML table.
+    #[default]
+    Classic,
+    /// UNIT3D: its JSON API (`api/torrents/filter`) or its HTML torrent list.
+    Unit3d,
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 enum Fault {
@@ -65,6 +76,7 @@ enum Fault {
 #[serde(default, deny_unknown_fields)]
 struct SiteConfig {
     kind: Kind,
+    style: Style,
     /// Releases the site holds for any query.
     total: usize,
     /// Releases per site page (`page=N`); 0 puts everything on one page.
@@ -174,6 +186,7 @@ impl Default for SiteConfig {
     fn default() -> Self {
         Self {
             kind: Kind::Json,
+            style: Style::Classic,
             total: 100,
             page_size: 0,
             latency_ms: 0,
@@ -410,13 +423,15 @@ async fn control(state: &State, method: &Method, path: &str, query: &str, body: 
 /// The cache key of a listing page: JSON and HTML listings depend only on the site, its shape and
 /// the `page` parameter (not on the search terms, which the bench makes unique per request).
 /// Downloads and Torznab feeds are built every time (small, or rare in the bench).
-fn page_key(name: &str, cfg: &SiteConfig, rest: &str, query: &str) -> Option<String> {
+fn page_key(name: &str, cfg: &SiteConfig, host: &str, rest: &str, query: &str) -> Option<String> {
+    // The UNIT3D JSON page holds absolute links, so it depends on the host too.
+    let host = if cfg.style == Style::Unit3d && cfg.kind == Kind::Json { host } else { "" };
     let listing = match cfg.kind {
         Kind::Json => !rest.starts_with("download/"),
         Kind::Html => !rest.starts_with("download.php"),
         Kind::Xml => false,
     };
-    listing.then(|| format!("{name}\u{0}{:?}\u{0}{}\u{0}{}\u{0}{}", cfg.kind, cfg.total, cfg.page_size, query_usize(query, "page").unwrap_or(0)))
+    listing.then(|| format!("{name}\u{0}{:?}\u{0}{:?}\u{0}{}\u{0}{}\u{0}{}\u{0}{host}", cfg.kind, cfg.style, cfg.total, cfg.page_size, query_usize(query, "page").unwrap_or(0)))
 }
 
 /// The page a healthy site serves for this request: status, content type and body.
@@ -434,14 +449,22 @@ fn site_page(name: &str, cfg: &SiteConfig, host: &str, rest: &str, query: &str) 
                 return torrent(file.trim_end_matches(".torrent").parse().ok());
             }
             let range = sites::page_range(cfg.total, cfg.page_size, page);
-            (StatusCode::OK, "application/json", Bytes::from(sites::json_page(name, cfg.total, range)))
+            let body = match cfg.style {
+                Style::Classic => sites::json_page(name, cfg.total, range),
+                Style::Unit3d => sites::json_page_unit3d(name, &format!("http://{host}/site/{name}/"), cfg.total, range),
+            };
+            (StatusCode::OK, "application/json", Bytes::from(body))
         }
         Kind::Html => {
             if rest.starts_with("download.php") {
                 return torrent(query_param(query, "id").and_then(|v| v.parse().ok()));
             }
             let range = sites::page_range(cfg.total, cfg.page_size, page);
-            (StatusCode::OK, "text/html; charset=utf-8", Bytes::from(sites::html_page(name, cfg.total, range)))
+            let body = match cfg.style {
+                Style::Classic => sites::html_page(name, cfg.total, range),
+                Style::Unit3d => sites::html_page_unit3d(name, cfg.total, range),
+            };
+            (StatusCode::OK, "text/html; charset=utf-8", Bytes::from(body))
         }
         Kind::Xml => {
             if let Some(file) = rest.strip_prefix("download/") {
@@ -557,7 +580,7 @@ async fn handle(state: Arc<State>, conn: u64, conn_req: u64, req: Request<Incomi
             Fault::Garbage => respond(StatusCode::OK, "application/octet-stream", &b"\x00\xff\xfe<<<not a document>>>\x00"[..]),
             fault => {
                 let page_site = cfg.pages_of.clone().unwrap_or_else(|| name.clone());
-                let (status, content_type, data) = match page_key(&page_site, &cfg, rest, query) {
+                let (status, content_type, data) = match page_key(&page_site, &cfg, host, rest, query) {
                     Some(key) => {
                         let cached = state.pages.lock().unwrap().get(&key).cloned();
                         match cached {

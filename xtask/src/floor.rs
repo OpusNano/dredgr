@@ -2,7 +2,9 @@
 //! (VERIFICATION 3.3, D-049, D-053). Builds and runs `crates/dredgr-server/examples/floor.rs`
 //! on the bench pages (the mock's own HTML and JSON pages, 100 rows) and appends one row per
 //! stage to `bench/LOG.md` and `bench/log.jsonl` (area `L`, microseconds). Nothing is sent
-//! anywhere, so this runs outside the rig. Run nothing else CPU-heavy meanwhile.
+//! anywhere, so this runs outside the rig. Run nothing else CPU-heavy meanwhile. Since D-088 it
+//! also times the UNIT3D-style training pages (rows `L-trainhtml-*`, `L-trainjson-*`), and
+//! `FLOOR_BIN=<path>` times a saved build (a profile-guided one) instead of building.
 
 use serde_json::{Value, json};
 
@@ -11,16 +13,22 @@ use crate::stats::Run;
 
 pub fn run(iterations: Option<usize>) -> bool {
     let root = rig::root();
-    let status = std::process::Command::new("cargo")
-        .args(["build", "--release", "-p", "dredgr-server", "--example", "floor"])
-        .current_dir(&root)
-        .status()
-        .expect("cargo build");
-    if !status.success() {
-        return false;
+    // `FLOOR_BIN=<path>`: a saved build of the example instead (a profile-guided one, D-088),
+    // named in the run's version.
+    let saved = std::env::var("FLOOR_BIN").ok();
+    if saved.is_none() {
+        let status = std::process::Command::new("cargo")
+            .args(["build", "--release", "-p", "dredgr-server", "--example", "floor"])
+            .current_dir(&root)
+            .status()
+            .expect("cargo build");
+        if !status.success() {
+            return false;
+        }
     }
+    let bin = saved.clone().map_or_else(|| root.join("target/release/examples/floor"), std::path::PathBuf::from);
     let iters = iterations.unwrap_or(2000);
-    let out = std::process::Command::new(root.join("target/release/examples/floor")).args(["--json", &iters.to_string()]).output().expect("floor example");
+    let out = std::process::Command::new(&bin).args(["--json", &iters.to_string()]).output().expect("floor example");
     if !out.status.success() {
         eprintln!("floor example failed:\n{}", String::from_utf8_lossy(&out.stderr));
         return false;
@@ -30,7 +38,10 @@ pub fn run(iterations: Option<usize>) -> bool {
         date: String::from_utf8_lossy(&date.stdout).trim().to_string(),
         commit: rig::git_commit(),
         system: "dredgr".into(),
-        version: format!("{} ({})", env!("CARGO_PKG_VERSION"), rig::git_commit()),
+        version: match &saved {
+            Some(b) => format!("{} ({}; build {b})", env!("CARGO_PKG_VERSION"), rig::git_commit()),
+            None => format!("{} ({})", env!("CARGO_PKG_VERSION"), rig::git_commit()),
+        },
         rows: Vec::new(),
         load: None,
         last_others: (0, 0.0),
@@ -45,8 +56,13 @@ pub fn run(iterations: Option<usize>) -> bool {
             continue;
         }
         let kind = if page.ends_with("html") { "HTML" } else { "JSON" };
-        let id = format!("L-{}-{}", kind.to_lowercase(), stage.replace([' ', '(', ')'], "-").replace("--", "-").trim_end_matches('-'));
-        run.dist("L", &id, &format!("{kind} bench page, 100 rows: {stage}"), "us", &samples, json!({"allocations": v["allocs"]}));
+        // The bench pages keep their ids from before the training pages came (D-088).
+        let (prefix, what) = match page {
+            "dredgrbenchhtml" | "dredgrbenchjson" => (kind.to_lowercase(), format!("{kind} bench page")),
+            other => (other.trim_start_matches("dredgr").to_string(), format!("UNIT3D-style {kind} training page")),
+        };
+        let id = format!("L-{prefix}-{}", stage.replace([' ', '(', ')'], "-").replace("--", "-").trim_end_matches('-'));
+        run.dist("L", &id, &format!("{what}, 100 rows: {stage}"), "us", &samples, json!({"allocations": v["allocs"]}));
     }
     run.append(
         &root.join("bench"),

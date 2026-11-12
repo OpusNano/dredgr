@@ -1,8 +1,10 @@
 //! `cargo xtask pgo`: a profile-guided build of the server (D-075).
 //!
 //! 1. Build an instrumented `dredgr` (`-Cprofile-generate`) into `target/pgo/gen`.
-//! 2. Train it inside the rig on the bench's searches and bursts against `dredgr-mock`
-//!    (`baseline::train`); it writes its counts when it exits on SIGTERM.
+//! 2. Train it inside the rig against `dredgr-mock` (`train.rs`): the bench's searches and
+//!    bursts and pages of other shapes read by definitions in the corpus's patterns (`all`, the
+//!    default), or one set alone (`cargo xtask pgo bench`, `cargo xtask pgo shapes`, D-088); it
+//!    writes its counts when it exits on SIGTERM.
 //! 3. Merge them with `llvm-profdata` (`rustup component add llvm-tools`) into
 //!    `target/pgo/dredgr.profdata`.
 //! 4. Build `dredgr` and the `floor` example with `-Cprofile-use` into `target/pgo/use`.
@@ -20,8 +22,12 @@ const BASE_FLAGS: &str = "-C llvm-args=-align-loops=64";
 
 pub fn run(args: &[String]) -> bool {
     if args.first().map(String::as_str) == Some("train") {
-        crate::baseline::train();
-        return true;
+        return crate::train::run(args.get(1).map_or("all", String::as_str));
+    }
+    let set = args.first().map_or("all", String::as_str);
+    if !matches!(set, "all" | "bench" | "shapes") {
+        eprintln!("usage: cargo xtask pgo [all|bench|shapes]");
+        return false;
     }
     let root = rig::root();
     let pgo = root.join("target/pgo");
@@ -44,7 +50,7 @@ pub fn run(args: &[String]) -> bool {
     let _ = std::fs::remove_dir_all(&raw);
     std::fs::create_dir_all(&raw).expect("target/pgo/raw");
 
-    eprintln!("[pgo] training inside the rig...");
+    eprintln!("[pgo] training inside the rig ({set})...");
     if !Command::new(root.join("rig/ns.sh")).arg("up").status().is_ok_and(|s| s.success()) {
         eprintln!("could not bring the rig namespace up");
         return false;
@@ -52,7 +58,7 @@ pub fn run(args: &[String]) -> bool {
     let exe = std::env::current_exe().expect("own path");
     let trained = Command::new(root.join("rig/in.sh"))
         .arg(exe)
-        .args(["pgo", "train"])
+        .args(["pgo", "train", set])
         .env("DREDGR_BIN", pgo.join("gen/release/dredgr"))
         .env("LLVM_PROFILE_FILE", raw.join("dredgr-%p-%m.profraw"))
         .status()
@@ -73,7 +79,7 @@ pub fn run(args: &[String]) -> bool {
         eprintln!("llvm-profdata merge failed");
         return false;
     }
-    eprintln!("[pgo] merged {} profile(s) into {}", profiles.len(), merged.display());
+    eprintln!("[pgo] merged {} profile(s) of training set {set} into {}", profiles.len(), merged.display());
 
     eprintln!("[pgo] building with the profile...");
     // Functions whose code changed since training get no profile instead of a wrong one; the

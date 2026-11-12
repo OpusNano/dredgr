@@ -240,7 +240,14 @@ fn main() {
     for (name, site, page) in [
         ("dredgrbenchhtml", "benchhtml", sites::html_page("benchhtml", 1000, 0..100)),
         ("dredgrbenchjson", "benchjson", sites::json_page("benchjson", 1000, 0..100)),
+        // The second shapes of profile-guided training (D-088): UNIT3D's HTML list and API.
+        ("dredgrtrainhtml", "trainhtml", sites::html_page_unit3d("trainhtml", 1000, 0..100)),
+        ("dredgrtrainjson", "trainjson", sites::json_page_unit3d("trainjson", "http://127.0.0.1:18100/site/trainjson/", 1000, 0..100)),
     ] {
+        // `FLOOR_PAGES=bench`: the bench pages only, as before D-088.
+        if std::env::var("FLOOR_PAGES").as_deref() == Ok("bench") && !name.starts_with("dredgrbench") {
+            continue;
+        }
         let text = std::fs::read_to_string(format!("{root}{name}.yml")).expect("definition");
         let def = CompiledDefinition::compile(&text).expect("compiles");
         let base = format!("http://127.0.0.1:18100/site/{site}/");
@@ -338,6 +345,8 @@ fn main() {
                     black_box(&hits);
                 }
             });
+            // The stages below are the bench page's (its fields, its values).
+            if name == "dredgrbenchhtml" {
             for f in &def.definition.search.fields {
                 if let Some(css) = f.selector.selector.as_ref().and_then(|s| s.css.as_ref()) {
                     let label = format!("  field {}", f.name);
@@ -406,6 +415,7 @@ fn main() {
                     black_box(doc.text(r));
                 }
             });
+            }
         } else {
             // The JSON tree alone (built and dropped), what an arena would replace.
             measure("parse (json)", iters, || drop(black_box(dredgr_engine::json::parse(black_box(&page), &clock).expect("JSON"))));
