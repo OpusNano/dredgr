@@ -9,6 +9,7 @@ publish.workspace = true
 [dependencies]
 dredgr-engine = { path = "../crates/dredgr-engine" }
 dredgr-server = { path = "../crates/dredgr-server" }
+libc = "0.2"
 serde.workspace = true
 serde_json.workspace = true
 ureq = { version = "2", default-features = false }

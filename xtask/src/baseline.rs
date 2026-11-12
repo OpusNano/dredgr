@@ -388,7 +388,7 @@ fn overhead(cs: &mut [Ctx], id: &str, label: &str, kind: &str, samples: usize) {
     let mark = log_mark();
     let per_round = cs[0].of(kind).len();
     let offset = HOST_SPACING / cs.len() as u32;
-    let cpu_before: Vec<u64> = cs.iter().map(|c| rig::cpu_ms(c.sut.proc.pid())).collect();
+    let cpu_before: Vec<u64> = cs.iter().map(|c| rig::cpu_us(c.sut.proc.pid())).collect();
     let mut replies: Vec<Vec<(String, Reply)>> = cs.iter().map(|_| Vec::with_capacity(samples)).collect();
     let start = Instant::now();
     for round in 0..samples.div_ceil(per_round) {
@@ -408,7 +408,7 @@ fn overhead(cs: &mut [Ctx], id: &str, label: &str, kind: &str, samples: usize) {
     }
     let log = mock_log_since(mark);
     for ((c, replies), before) in cs.iter_mut().zip(&replies).zip(cpu_before) {
-        let cpu_ms = rig::cpu_ms(c.sut.proc.pid()) - before;
+        let cpu_ms = (rig::cpu_us(c.sut.proc.pid()) - before) as f64 / 1000.0;
         let splits: Vec<Split> = replies.iter().map(|(t, r)| split(r, entry_for(&log, t))).collect();
         let overheads: Vec<f64> = splits.iter().map(|s| s.total - s.upstream).collect();
         let med = |f: fn(&Split) -> f64| (percentile(&splits.iter().map(f).collect::<Vec<_>>(), 50.0) * 100.0).round() / 100.0;
@@ -417,7 +417,7 @@ fn overhead(cs: &mut [Ctx], id: &str, label: &str, kind: &str, samples: usize) {
             "upstream_p50": med(|s| s.upstream),
             "after_upstream_p50": med(|s| s.after),
             "response_bytes": replies[0].1.body.len(),
-            "cpu_ms_per_search": (cpu_ms as f64 / samples as f64 * 100.0).round() / 100.0,
+            "cpu_ms_per_search": (cpu_ms / samples as f64 * 100.0).round() / 100.0,
         });
         let timings: Vec<Option<&str>> = replies.iter().map(|(_, r)| r.header("server-timing")).collect();
         stage_times(&mut extra, &timings, &splits, false);
@@ -623,8 +623,10 @@ struct FanOut {
     hung_outcomes: HashMap<String, usize>,
     healthy_failures: HashMap<String, usize>,
     healthy_after_hung_gave_up: usize,
-    /// CPU of the system under test, the mock and the bench client over the bursts.
+    /// CPU of the system under test, the mock and the bench client over the bursts, us.
     cpu: [u64; 3],
+    /// The system's CPU in each burst, us.
+    sut_bursts: Vec<u64>,
     sut_user: u64,
     sut_sys: u64,
     sut_faults: u64,
@@ -657,6 +659,7 @@ fn fan_out(cs: &mut [Ctx], id: &str, label: &str, pick: fn(&Ctx) -> Vec<Indexer>
                 healthy_failures: HashMap::new(),
                 healthy_after_hung_gave_up: 0,
                 cpu: [0; 3],
+                sut_bursts: Vec::new(),
                 sut_user: 0,
                 sut_sys: 0,
                 sut_faults: 0,
@@ -678,16 +681,18 @@ fn fan_out(cs: &mut [Ctx], id: &str, label: &str, pick: fn(&Ctx) -> Vec<Indexer>
             let tokens: Vec<String> = f.indexers.iter().map(|_| token("d")).collect();
             let hung_s = hung_client_s(&c.run.system);
             let pids = [c.sut.proc.pid(), rig::mock_pid(), std::process::id()];
-            let cpu_before = pids.map(rig::cpu_ms);
+            let cpu_before = pids.map(rig::cpu_us);
             let sut_before = rig::cpu_split_ms(pids[0]);
             let faults_before = rig::minor_faults(pids[0]);
             // Healthy indexers get the apps' own 100 s timeout, so a slow answer is measured, not lost.
             let jobs: Vec<(String, u64)> =
                 f.indexers.iter().zip(&tokens).zip(&f.hung).map(|((ix, token), &is_hung)| (c.feed_url(ix, &format!("t=search&q={token}")), if is_hung { hung_s } else { 100 })).collect();
             let replies = f.fleet.run(jobs);
-            for (acc, (pid, before)) in f.cpu.iter_mut().zip(pids.iter().zip(cpu_before)) {
-                *acc += rig::cpu_ms(*pid) - before;
+            let cpu_after = pids.map(rig::cpu_us);
+            for (acc, (after, before)) in f.cpu.iter_mut().zip(cpu_after.iter().zip(cpu_before)) {
+                *acc += after - before;
             }
+            f.sut_bursts.push(cpu_after[0] - cpu_before[0]);
             let sut_after = rig::cpu_split_ms(pids[0]);
             f.sut_user += sut_after.0 - sut_before.0;
             f.sut_sys += sut_after.1 - sut_before.1;
@@ -743,6 +748,7 @@ fn fan_out(cs: &mut [Ctx], id: &str, label: &str, pick: fn(&Ctx) -> Vec<Indexer>
             eprintln!("  !!   {id}: {} healthy answers came after the hung indexers' clients gave up", f.healthy_after_hung_gave_up);
         }
         let per_burst = |ms: u64| (ms as f64 / bursts as f64 * 10.0).round() / 10.0;
+        let per_burst_us = |us: u64| (us as f64 / 1000.0 / bursts as f64 * 10.0).round() / 10.0;
         let mut extra = json!({
                 "bursts": bursts,
                 "hung_indexers": f.hung.iter().filter(|h| **h).count(),
@@ -752,7 +758,10 @@ fn fan_out(cs: &mut [Ctx], id: &str, label: &str, pick: fn(&Ctx) -> Vec<Indexer>
                 // D rows follow the CPU of the whole burst on shared cores, D-049); the system's
                 // split into user and kernel time (session 12): the kernel's share is the sockets,
                 // which no engine work changes.
-                "cpu_ms_per_burst": {"system": per_burst(f.cpu[0]), "system_user": per_burst(f.sut_user), "system_kernel": per_burst(f.sut_sys), "mock": per_burst(f.cpu[1]), "client": per_burst(f.cpu[2])},
+                "cpu_ms_per_burst": {"system": per_burst_us(f.cpu[0]), "system_user": per_burst(f.sut_user), "system_kernel": per_burst(f.sut_sys), "mock": per_burst_us(f.cpu[1]), "client": per_burst_us(f.cpu[2])},
+                // Each burst's CPU of the system under test, in order (D-086): whether the mean
+                // hides a costly first burst.
+                "system_cpu_ms_bursts": f.sut_bursts.iter().map(|&us| (us as f64 / 100.0).round() / 10.0).collect::<Vec<_>>(),
                 // Pages the system had mapped fresh per search (D-072), healthy ones and hung alike.
                 "minor_faults_per_search": (f.sut_faults as f64 / (bursts * f.indexers.len()).max(1) as f64 * 10.0).round() / 10.0,
         });

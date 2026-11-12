@@ -1,6 +1,10 @@
 //! A small CPU sampling profiler for the measuring examples, for machines where `perf` is not
-//! allowed (`perf_event_paranoid` above 2). `setitimer(ITIMER_PROF)` interrupts the process
-//! every millisecond of CPU time; the handler records the interrupted instruction and the
+//! allowed (`perf_event_paranoid` above 2). A CPU-time timer interrupts the process every
+//! millisecond of CPU time: by default one for the process (`setitimer(ITIMER_PROF)`), which is
+//! exact for one busy thread but loses about 30% of the samples when several threads run at
+//! once (one pending SIGPROF per process; D-086); threads that called [`sample_this_thread`]
+//! instead each have their own timer and signal, and only they are sampled. The handler records
+//! the interrupted instruction and the
 //! return addresses found by walking frame pointers (build with
 //! `RUSTFLAGS="-C force-frame-pointers=yes"` for stacks; without, only the innermost frame is
 //! meaningful). Addresses are symbolized afterwards with `addr2line -f -i -C`, inlined frames
@@ -8,15 +12,29 @@
 //! they stay between the interrupted stack pointer and 512 KiB above it.
 
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 const MAX_SAMPLES: usize = 200_000;
 const DEPTH: usize = 24;
 
 static mut SAMPLES: [usize; MAX_SAMPLES * DEPTH] = [0; MAX_SAMPLES * DEPTH];
 static COUNT: AtomicUsize = AtomicUsize::new(0);
+/// Samples are taken only inside `profile`.
+static ACTIVE: AtomicBool = AtomicBool::new(false);
+/// Handlers running now, so `profile` reads the samples only after the last one finished.
+static IN_HANDLER: AtomicUsize = AtomicUsize::new(0);
+/// Some thread has its own timer: no process timer then.
+static PER_THREAD: AtomicBool = AtomicBool::new(false);
 
 extern "C" fn on_prof(_sig: libc::c_int, _info: *mut libc::siginfo_t, ctx: *mut libc::c_void) {
+    IN_HANDLER.fetch_add(1, Ordering::SeqCst);
+    if ACTIVE.load(Ordering::SeqCst) {
+        record(ctx);
+    }
+    IN_HANDLER.fetch_sub(1, Ordering::SeqCst);
+}
+
+fn record(ctx: *mut libc::c_void) {
     let i = COUNT.fetch_add(1, Ordering::Relaxed);
     if i >= MAX_SAMPLES {
         return;
@@ -45,25 +63,63 @@ extern "C" fn on_prof(_sig: libc::c_int, _info: *mut libc::siginfo_t, ctx: *mut 
     }
 }
 
-/// Run `f` under the sampler and print where the CPU time went.
-pub fn profile(label: &str, f: impl FnOnce()) {
-    // SAFETY: plain libc calls with valid arguments; the handler only touches statics.
+fn install_handler() {
+    // SAFETY: plain libc call with a valid action; the handler only touches statics.
     unsafe {
-        COUNT.store(0, Ordering::Relaxed);
-        std::ptr::addr_of_mut!(SAMPLES).cast::<usize>().write_bytes(0, MAX_SAMPLES * DEPTH);
         let mut sa: libc::sigaction = std::mem::zeroed();
         sa.sa_sigaction = on_prof as *const () as usize;
         sa.sa_flags = libc::SA_SIGINFO | libc::SA_RESTART;
         libc::sigaction(libc::SIGPROF, &sa, std::ptr::null_mut());
-        let tick = libc::timeval { tv_sec: 0, tv_usec: 1000 };
-        let timer = libc::itimerval { it_interval: tick, it_value: tick };
-        libc::setitimer(libc::ITIMER_PROF, &timer, std::ptr::null_mut());
+    }
+}
+
+/// Give the calling thread its own timer, one SIGPROF to this thread per millisecond of its CPU
+/// time (for a runtime's `on_thread_start`). Once any thread has one, `profile` samples only
+/// such threads.
+#[allow(dead_code, reason = "`floor` samples its one thread with the process timer")]
+pub fn sample_this_thread() {
+    install_handler();
+    // SAFETY: plain libc calls with valid arguments; the timer lives as long as the process.
+    unsafe {
+        let mut sev: libc::sigevent = std::mem::zeroed();
+        sev.sigev_notify = libc::SIGEV_THREAD_ID;
+        sev.sigev_signo = libc::SIGPROF;
+        sev.sigev_notify_thread_id = libc::gettid();
+        let mut timer: libc::timer_t = std::ptr::null_mut();
+        assert_eq!(libc::timer_create(libc::CLOCK_THREAD_CPUTIME_ID, &mut sev, &mut timer), 0, "timer_create");
+        let tick = libc::timespec { tv_sec: 0, tv_nsec: 1_000_000 };
+        let spec = libc::itimerspec { it_interval: tick, it_value: tick };
+        assert_eq!(libc::timer_settime(timer, 0, &spec, std::ptr::null_mut()), 0, "timer_settime");
+    }
+    PER_THREAD.store(true, Ordering::SeqCst);
+}
+
+/// Run `f` under the sampler and print where the CPU time went.
+pub fn profile(label: &str, f: impl FnOnce()) {
+    let per_thread = PER_THREAD.load(Ordering::SeqCst);
+    install_handler();
+    // SAFETY: plain libc calls with valid arguments; the handler only touches statics.
+    unsafe {
+        COUNT.store(0, Ordering::Relaxed);
+        std::ptr::addr_of_mut!(SAMPLES).cast::<usize>().write_bytes(0, MAX_SAMPLES * DEPTH);
+        ACTIVE.store(true, Ordering::SeqCst);
+        if !per_thread {
+            let tick = libc::timeval { tv_sec: 0, tv_usec: 1000 };
+            let timer = libc::itimerval { it_interval: tick, it_value: tick };
+            libc::setitimer(libc::ITIMER_PROF, &timer, std::ptr::null_mut());
+        }
     }
     f();
-    // SAFETY: as above; a zero timer stops sampling before the samples are read.
+    ACTIVE.store(false, Ordering::SeqCst);
+    while IN_HANDLER.load(Ordering::SeqCst) > 0 {
+        std::hint::spin_loop();
+    }
+    // SAFETY: as above; sampling has stopped and no handler runs before the samples are read.
     let samples: Vec<[usize; DEPTH]> = unsafe {
-        let off = libc::itimerval { it_interval: libc::timeval { tv_sec: 0, tv_usec: 0 }, it_value: libc::timeval { tv_sec: 0, tv_usec: 0 } };
-        libc::setitimer(libc::ITIMER_PROF, &off, std::ptr::null_mut());
+        if !per_thread {
+            let off = libc::itimerval { it_interval: libc::timeval { tv_sec: 0, tv_usec: 0 }, it_value: libc::timeval { tv_sec: 0, tv_usec: 0 } };
+            libc::setitimer(libc::ITIMER_PROF, &off, std::ptr::null_mut());
+        }
         let n = COUNT.load(Ordering::Relaxed).min(MAX_SAMPLES);
         let base = std::ptr::addr_of!(SAMPLES).cast::<usize>();
         (0..n).map(|i| std::array::from_fn(|d| *base.add(i * DEPTH + d))).collect()

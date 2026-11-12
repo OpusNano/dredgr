@@ -1065,6 +1065,7 @@ version = "0.0.0"
 dependencies = [
  "dredgr-engine",
  "dredgr-server",
+ "libc",
  "serde",
  "serde_json",
  "ureq",

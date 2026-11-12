@@ -145,7 +145,8 @@ fn main() {
         .expect("start dredgr-mock");
     std::thread::sleep(Duration::from_millis(300));
 
-    let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(4).enable_all().build().expect("runtime");
+    // Only the server's threads are sampled, each by its own timer (D-086).
+    let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(4).on_thread_start(sampler::sample_this_thread).enable_all().build().expect("runtime");
     let indexers: HashMap<u32, Arc<Indexer>> = (0..SITES)
         .map(|i| {
             let id = i as u32 + 1;
@@ -204,6 +205,8 @@ fn main() {
     let allocs_before = ALLOCS.load(std::sync::atomic::Ordering::Relaxed);
     let faults_before = minor_faults();
     let threads_before = faults_by_thread();
+    let cpu_before = cpu_by_thread();
+    let process_before = process_cpu_us();
     if let Some(groups) = SITES.checked_div(burst) {
         // One client thread and connection per indexer slot; each round, every thread searches
         // its indexer of the current group at once. Groups take turns, so an indexer is asked
@@ -234,9 +237,15 @@ fn main() {
             .collect();
         let mut rounds = 0;
         let mut walls = Vec::new();
+        // `SERVE_GAP_MS=n`: idle n ms before every burst, as the bench's D rows do (about 1 to 2 s
+        // between bursts), instead of the groups' bursts back to back (D-086).
+        let gap = std::env::var("SERVE_GAP_MS").ok().and_then(|v| v.parse().ok()).map(Duration::from_millis);
         sampler::profile(&format!("server, {kind} bursts of {burst}"), || {
             while t.elapsed().as_secs() < secs {
                 round.store(rounds, std::sync::atomic::Ordering::Relaxed);
+                if let Some(gap) = gap {
+                    std::thread::sleep(gap);
+                }
                 let w = Instant::now();
                 barrier.wait();
                 barrier.wait();
@@ -295,6 +304,16 @@ fn main() {
     let after = faults_by_thread();
     let delta: Vec<String> = after.iter().map(|(k, v)| format!("{k} {:.1}", (v - threads_before.get(k).copied().unwrap_or(0)) as f64 / n.max(1) as f64)).collect();
     eprintln!("minor faults per search by thread: {}", delta.join(", "));
+    // Exact CPU per thread name (the scheduler's run time, ns), to check the sampler's count
+    // against: the runtime's workers are the server, unnamed threads the clients (D-086).
+    let cpu_after = cpu_by_thread();
+    let per = if burst > 0 { burst } else { 1 };
+    let cpu: Vec<String> = cpu_after
+        .iter()
+        .map(|(k, v)| format!("{k} {:.2} ms", (v - cpu_before.get(k).copied().unwrap_or(0)) as f64 / 1e6 / (n.max(1) / per) as f64))
+        .collect();
+    eprintln!("CPU per {} by thread (scheduler run time): {}", if burst > 0 { "burst" } else { "search" }, cpu.join(", "));
+    eprintln!("process CPU (getrusage, exited client threads included): {:.2} ms per {}", (process_cpu_us() - process_before) as f64 / 1e3 / (n.max(1) / per) as f64, if burst > 0 { "burst" } else { "search" });
     let allocs = ALLOCS.load(std::sync::atomic::Ordering::Relaxed) - allocs_before;
     eprintln!("{n} searches in {:.1} s, {:.0} allocations per search (the client's included)", t.elapsed().as_secs_f64(), allocs as f64 / n as f64);
     let _ = mock.kill();
@@ -330,6 +349,29 @@ fn minor_faults() -> i64 {
     let mut u: libc::rusage = unsafe { std::mem::zeroed() };
     unsafe { libc::getrusage(libc::RUSAGE_SELF, &mut u) };
     u.ru_minflt
+}
+
+/// User and system CPU of this process so far, microseconds.
+fn process_cpu_us() -> i64 {
+    // SAFETY: `getrusage` fills the struct it is given.
+    let mut u: libc::rusage = unsafe { std::mem::zeroed() };
+    unsafe { libc::getrusage(libc::RUSAGE_SELF, &mut u) };
+    let us = |t: libc::timeval| t.tv_sec * 1_000_000 + t.tv_usec;
+    us(u.ru_utime) + us(u.ru_stime)
+}
+
+/// Run time per thread name in ns (`schedstat`'s first field), summed over live threads.
+fn cpu_by_thread() -> std::collections::BTreeMap<String, u64> {
+    let mut per = std::collections::BTreeMap::new();
+    if let Ok(dir) = std::fs::read_dir("/proc/self/task") {
+        for t in dir.flatten() {
+            let name = std::fs::read_to_string(t.path().join("comm")).unwrap_or_default().trim().to_string();
+            let Ok(sched) = std::fs::read_to_string(t.path().join("schedstat")) else { continue };
+            let ns: u64 = sched.split(' ').next().and_then(|v| v.parse().ok()).unwrap_or(0);
+            *per.entry(name).or_default() += ns;
+        }
+    }
+    per
 }
 
 /// Minor page faults per thread name, summed over live threads.

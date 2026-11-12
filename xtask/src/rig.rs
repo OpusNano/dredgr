@@ -249,6 +249,17 @@ pub fn cpu_ms(pid: u32) -> u64 {
     user + sys
 }
 
+/// Cumulative CPU time of a process in microseconds, exact: the kernel's per-process CPU clock
+/// (`clock_getcpuclockid`), where `/proc/<pid>/stat` counts in 10 ms ticks, as much as a third
+/// of a D burst (D-086). Falls back to the ticks if the clock cannot be read.
+pub fn cpu_us(pid: u32) -> u64 {
+    let mut clock: libc::clockid_t = 0;
+    let mut ts = libc::timespec { tv_sec: 0, tv_nsec: 0 };
+    // SAFETY: both calls only write the out-parameters they are given.
+    let ok = unsafe { libc::clock_getcpuclockid(pid as libc::pid_t, &mut clock) == 0 && libc::clock_gettime(clock, &mut ts) == 0 };
+    if ok { ts.tv_sec as u64 * 1_000_000 + ts.tv_nsec as u64 / 1000 } else { cpu_ms(pid) * 1000 }
+}
+
 /// Minor page faults of a process so far (pages the kernel mapped on first touch).
 pub fn minor_faults(pid: u32) -> u64 {
     let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).unwrap_or_default();
