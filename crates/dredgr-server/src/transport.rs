@@ -24,17 +24,13 @@
 //! answers (no `Accept-Encoding` is sent), proxies, cookies persisted across restarts.
 
 use std::collections::{HashMap, VecDeque};
-use std::future::Future;
-use std::pin::pin;
 use std::sync::Mutex;
-use std::task::Poll;
 use std::time::Duration;
 
-use bytes::Bytes;
 use dredgr_engine::search::{Method, Request, Response};
-use http_body_util::{BodyExt as _, Full};
-use hyper_util::rt::TokioIo;
 use tokio::time::Instant;
+
+use crate::h1;
 
 /// Largest answer accepted from a site.
 pub const MAX_BODY: usize = 32 << 20;
@@ -172,10 +168,11 @@ impl HostQueue {
 /// One indexer's HTTP client: its own connection pool, so one indexer cannot exhaust or poison
 /// another's connections.
 ///
-/// Connections are not tied to a thread (D-065): an idle connection is kept as a plain socket,
-/// and the search that takes it registers it with its own thread's reactor and drives hyper's
-/// HTTP/1 codec inline, in the search's own task. No connection task, no hop to another thread
-/// for each read and write, and still one connection per indexer whichever thread searches.
+/// Connections are not tied to a thread (D-065): the runtime has one I/O driver for all its
+/// threads, so an idle connection stays registered with it (D-084: no registration per request)
+/// and the search that takes it does the exchange in its own task ([`h1`]). No connection task,
+/// no hop to another thread for each read and write, and still one connection per indexer
+/// whichever thread searches. The pool belongs to the runtime it was filled on.
 pub struct Transport {
     user_agent: String,
     limits: Limits,
@@ -193,16 +190,25 @@ pub const MAX_IDLE_PER_HOST: usize = 4;
 
 struct Idle {
     host: String,
-    stream: std::net::TcpStream,
+    stream: tokio::net::TcpStream,
     since: Instant,
 }
 
 /// Whether an idle socket can carry another request: nothing to read and not closed by the
 /// site (a peek that would block). Anything else (the site closed it, sent something unasked,
-/// an error) means it cannot.
-fn still_open(stream: &std::net::TcpStream) -> bool {
-    let mut b = [0u8; 1];
-    matches!(stream.peek(&mut b), Err(e) if e.kind() == std::io::ErrorKind::WouldBlock)
+/// an error) means it cannot. Asked of the socket itself, not of the runtime's readiness, which
+/// may not have seen the site's close yet.
+fn still_open(stream: &tokio::net::TcpStream) -> bool {
+    use std::os::fd::AsRawFd as _;
+    let mut b = 0u8;
+    // SAFETY: a one-byte peek into a local, on a socket this function borrows for the call.
+    let n = unsafe { libc::recv(stream.as_raw_fd(), (&raw mut b).cast(), 1, libc::MSG_PEEK | libc::MSG_DONTWAIT) };
+    n < 0 && std::io::Error::last_os_error().kind() == std::io::ErrorKind::WouldBlock
+}
+
+#[cfg(test)]
+pub(crate) fn tests_still_open(stream: &tokio::net::TcpStream) -> bool {
+    still_open(stream)
 }
 
 /// How long the indexer's recent complete answers took, for the learned limit.
@@ -260,7 +266,7 @@ impl Transport {
     }
 
     /// An idle connection to `host` that is still open, the most recently used first.
-    fn checkout(&self, host: &str) -> Option<std::net::TcpStream> {
+    fn checkout(&self, host: &str) -> Option<tokio::net::TcpStream> {
         let mut idle = self.idle.lock().expect("idle lock");
         let now = Instant::now();
         idle.retain(|c| now.duration_since(c.since) < IDLE_TIMEOUT);
@@ -273,7 +279,7 @@ impl Transport {
         None
     }
 
-    fn checkin(&self, host: &str, stream: std::net::TcpStream) {
+    fn checkin(&self, host: &str, stream: tokio::net::TcpStream) {
         let mut idle = self.idle.lock().expect("idle lock");
         if idle.iter().filter(|c| c.host == host).count() >= MAX_IDLE_PER_HOST {
             let oldest = idle.iter().position(|c| c.host == host).expect("a connection to this host");
@@ -376,7 +382,7 @@ impl Transport {
         let host = host_of(&req.url).ok_or_else(|| TransportError::Unsupported(format!("not an absolute URL: {}", req.url)))?;
         let request = self.build(req, host)?;
         let stream = match self.checkout(host) {
-            Some(s) => tokio::net::TcpStream::from_std(s).map_err(|e| TransportError::Connection(format!("cannot reuse the connection: {e}")))?,
+            Some(s) => s,
             None => match self.connect(host).await {
                 Ok(s) => s,
                 Err(e) => {
@@ -385,144 +391,97 @@ impl Transport {
                 }
             },
         };
-        let (mut sender, mut conn) = hyper::client::conn::http1::Builder::new()
-            .handshake::<_, Full<Bytes>>(TokioIo::new(stream))
-            .await
-            .map_err(|e| TransportError::Connection(error_chain(&e)))?;
-        let stall = self.limits.stall;
-        // The exchange and the connection are polled together, here: the connection reads and
-        // writes the socket, the exchange waits for the head and reads the body.
-        let exchange = async {
-            let resp = sender.send_request(request).await;
-            let head = Instant::now();
-            times.head += head - started;
-            let resp = resp.map_err(|e| TransportError::Connection(error_chain(&e)))?;
-            let status = resp.status().as_u16();
-            let keep = keep_alive(&resp);
-            let headers: Vec<(String, String)> =
-                resp.headers().iter().map(|(k, v)| (k.as_str().to_string(), String::from_utf8_lossy(v.as_bytes()).into_owned())).collect();
-            let body = read_body(resp.into_body(), stall).await;
-            times.body += head.elapsed();
-            drop(sender);
-            Ok::<_, TransportError>((Response { status, headers, body: body? }, keep))
-        };
-        let mut exchange = pin!(exchange);
-        let mut conn_done: Option<hyper::Result<()>> = None;
-        let out = std::future::poll_fn(|cx| {
-            if conn_done.is_none()
-                && let Poll::Ready(r) = conn.poll_without_shutdown(cx)
-            {
-                conn_done = Some(r);
-            }
-            exchange.as_mut().poll(cx)
-        })
-        .await;
-        let (resp, keep) = out?;
-        if keep {
-            // The answer is complete and the exchange has let go of the connection, so the
-            // connection finishes at once; the bound only guards against a codec that does not.
-            let finished = match conn_done {
-                Some(r) => r.is_ok(),
-                None => matches!(tokio::time::timeout(Duration::from_secs(1), std::future::poll_fn(|cx| conn.poll_without_shutdown(cx))).await, Ok(Ok(()))),
-            };
-            if finished {
-                let parts = conn.into_parts();
-                if parts.read_buf.is_empty()
-                    && let Ok(s) = parts.io.into_inner().into_std()
-                {
-                    self.checkin(host, s);
-                }
-            }
+        let mut buf = Vec::new();
+        let exchanged = async {
+            h1::write_all(&stream, &request).await?;
+            h1::read_head(&stream, &mut buf).await
         }
-        Ok(resp)
+        .await;
+        let head = Instant::now();
+        times.head += head - started;
+        let answer = exchanged?;
+        let body = h1::read_body(&stream, &answer, &mut buf, self.limits.stall).await;
+        times.body += head.elapsed();
+        let (body, clean_end) = body?;
+        if answer.keep_alive && clean_end {
+            self.checkin(host, stream);
+        }
+        Ok(Response { status: answer.status, headers: answer.headers, body })
     }
 
-    /// The request as hyper sends it on a connection: origin-form target and a `Host` header
-    /// (the port only when it is not 80), as an HTTP/1.1 client sends them.
-    fn build(&self, req: &Request, host: &str) -> Result<hyper::Request<Full<Bytes>>, TransportError> {
+    /// The request as an HTTP/1.1 client writes it on a connection: origin-form target, `Host`
+    /// (the port only when it is not 80) and `User-Agent` first, then the definition's headers,
+    /// and a form body with its type and length. Names are lower-case and one name's lines are
+    /// written together, in the order the names first appear: the bytes hyper wrote (pinned by
+    /// `what_the_site_receives`). Targets, names and values are checked by the `http` crate's
+    /// rules, as before. Framing headers from a definition are dropped: the transport frames
+    /// the body (no definition sets them).
+    fn build(&self, req: &Request, host: &str) -> Result<Vec<u8>, TransportError> {
+        let refuse = |e: &dyn std::fmt::Display| TransportError::Unsupported(format!("cannot send {}: {e}", req.url));
         let rest = req.url.split_once("://").map_or("", |(_, r)| r);
         let target = match rest.find(['/', '?']) {
             Some(i) if rest.as_bytes()[i] == b'/' => rest[i..].split('#').next().unwrap_or("/").to_string(),
             Some(i) => format!("/{}", rest[i..].split('#').next().unwrap_or("")),
             None => "/".to_string(),
         };
+        let target = hyper::Uri::try_from(target).map_err(|e| refuse(&e))?;
         let host_header = host.strip_suffix(":80").unwrap_or(host);
-        let mut b = hyper::Request::builder()
-            .method(match req.method {
-                Method::Get => hyper::Method::GET,
-                Method::Post => hyper::Method::POST,
-            })
-            .uri(target)
-            .header(hyper::header::HOST, host_header)
-            .header(hyper::header::USER_AGENT, &self.user_agent);
+        let mut lines: Vec<(hyper::header::HeaderName, &str)> = Vec::with_capacity(req.headers.len() + 4);
+        lines.push((hyper::header::HOST, host_header));
+        lines.push((hyper::header::USER_AGENT, &self.user_agent));
         for (k, v) in &req.headers {
-            b = b.header(k.as_str(), v.as_str());
-        }
-        let body = match &req.body {
-            Some(text) => {
-                b = b.header(hyper::header::CONTENT_TYPE, "application/x-www-form-urlencoded");
-                Full::new(Bytes::from(text.clone()))
+            let name = hyper::header::HeaderName::from_bytes(k.as_bytes()).map_err(|e| refuse(&e))?;
+            if name == hyper::header::CONTENT_LENGTH || name == hyper::header::TRANSFER_ENCODING {
+                continue;
             }
-            None => Full::new(Bytes::new()),
+            lines.push((name, v.as_str()));
+        }
+        let body = req.body.as_deref().filter(|b| !b.is_empty());
+        let length;
+        if req.body.is_some() {
+            lines.push((hyper::header::CONTENT_TYPE, "application/x-www-form-urlencoded"));
+        }
+        if let Some(b) = body {
+            length = b.len().to_string();
+            lines.push((hyper::header::CONTENT_LENGTH, &length));
+        }
+        for (_, v) in &lines {
+            // `HeaderValue::from_str`'s rule: visible ASCII, space and tab.
+            if !v.bytes().all(|b| (32..127).contains(&b) || b == b'\t') {
+                return Err(refuse(&"failed to parse header value"));
+            }
+        }
+        // One name's lines together, names in first-seen order.
+        let mut order: Vec<usize> = Vec::with_capacity(lines.len());
+        for (i, (name, _)) in lines.iter().enumerate() {
+            if !order.iter().any(|&j| lines[j].0 == *name) {
+                order.push(i);
+            }
+        }
+        let method = match req.method {
+            Method::Get => "GET",
+            Method::Post => "POST",
         };
-        b.body(body).map_err(|e| TransportError::Unsupported(format!("cannot send {}: {e}", req.url)))
-    }
-}
-
-/// Whether the site lets the connection carry another request after this answer.
-fn keep_alive(resp: &hyper::Response<hyper::body::Incoming>) -> bool {
-    let says = |word: &str| resp.headers().get_all(hyper::header::CONNECTION).iter().any(|v| v.to_str().is_ok_and(|v| v.split(',').any(|t| t.trim().eq_ignore_ascii_case(word))));
-    match resp.version() {
-        hyper::Version::HTTP_11 => !says("close"),
-        hyper::Version::HTTP_10 => says("keep-alive"),
-        _ => false,
-    }
-}
-
-/// The whole body, failing when it pauses longer than `stall` or grows past [`MAX_BODY`].
-async fn read_body(mut body: hyper::body::Incoming, stall: Duration) -> Result<Vec<u8>, TransportError> {
-    let mut parts: Vec<Bytes> = Vec::new();
-    let mut len = 0;
-    loop {
-        let frame = match tokio::time::timeout(stall, body.frame()).await {
-            Err(_) => return Err(TransportError::Timeout(Cut::Stall(stall))),
-            Ok(None) => break,
-            Ok(Some(Err(e))) => return Err(TransportError::Connection(error_chain(&e))),
-            Ok(Some(Ok(frame))) => frame,
-        };
-        if let Ok(data) = frame.into_data() {
-            len += data.len();
-            if len > MAX_BODY {
-                return Err(TransportError::TooLarge);
-            }
-            if !data.is_empty() {
-                parts.push(data);
+        let pq = target.path_and_query().map_or("/", |p| p.as_str());
+        let mut out = Vec::with_capacity(64 + pq.len() + lines.iter().map(|(k, v)| k.as_str().len() + v.len() + 4).sum::<usize>() + body.map_or(0, str::len));
+        out.extend_from_slice(method.as_bytes());
+        out.push(b' ');
+        out.extend_from_slice(pq.as_bytes());
+        out.extend_from_slice(b" HTTP/1.1\r\n");
+        for &first in &order {
+            for (name, value) in lines[first..].iter().filter(|(n, _)| *n == lines[first].0) {
+                out.extend_from_slice(name.as_str().as_bytes());
+                out.extend_from_slice(b": ");
+                out.extend_from_slice(value.as_bytes());
+                out.extend_from_slice(b"\r\n");
             }
         }
-    }
-    Ok(match parts.len() {
-        0 => Vec::new(),
-        // `Vec::from(Bytes)` takes the buffer over without copying when it is the only owner.
-        1 => Vec::from(parts.pop().expect("one part")),
-        _ => {
-            let mut out = Vec::with_capacity(len);
-            for p in &parts {
-                out.extend_from_slice(p);
-            }
-            out
+        out.extend_from_slice(b"\r\n");
+        if let Some(b) = body {
+            out.extend_from_slice(b.as_bytes());
         }
-    })
-}
-
-fn error_chain(e: &dyn std::error::Error) -> String {
-    let mut s = e.to_string();
-    let mut cur = e.source();
-    while let Some(inner) = cur {
-        s.push_str(": ");
-        s.push_str(&inner.to_string());
-        cur = inner.source();
+        Ok(out)
     }
-    s
 }
 
 /// The host (and port) of an absolute URL.

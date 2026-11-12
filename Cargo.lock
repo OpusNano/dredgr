@@ -243,6 +243,7 @@ dependencies = [
  "dredgr-engine",
  "html5ever",
  "http-body-util",
+ "httparse",
  "hyper",
  "hyper-util",
  "libc",

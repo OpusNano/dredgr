@@ -7,6 +7,7 @@
 pub mod alloc;
 pub mod api;
 pub mod config;
+pub mod h1;
 pub mod indexer;
 pub mod links;
 pub mod torznab;
