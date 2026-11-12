@@ -216,6 +216,8 @@ version = "0.0.0"
 dependencies = [
  "fancy-regex",
  "memchr",
+ "regex-automata",
+ "regex-syntax",
  "serde_json",
  "unicode-normalization",
  "yaml-rust2",

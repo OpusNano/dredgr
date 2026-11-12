@@ -7,7 +7,12 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
-fancy-regex = "0.20.1"
+# D-090: only the Unicode data .NET patterns can reach (general categories, case folding, the
+# Unicode `\w`, `\d`, `\s` and `\b`); scripts, ages, boolean properties and segmentation are
+# not .NET syntax.
+fancy-regex = { version = "0.20.1", default-features = false, features = ["std", "perf", "variable-lookbehinds"] }
+regex-automata = { version = "0.4.18", default-features = false, features = ["std", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-word-boundary"] }
+regex-syntax = { version = "0.8.11", default-features = false, features = ["std", "unicode-case", "unicode-gencat", "unicode-perl"] }
 memchr = "2.8"
 unicode-normalization = "0.1.26"
 yaml-rust2 = { version = "0.13", default-features = false }

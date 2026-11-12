@@ -9,7 +9,10 @@
 //! - `{` that does not start a valid quantifier is a literal, and so is `}`.
 //! - Inside a character class `[`, `&` and `~` are literals (Rust treats `[` as a nested class
 //!   and `&&`, `~~`, `--` as set operations).
-//! - `\p{IsBlock}` names a Unicode block.
+//! - `\p{IsBlock}` names a Unicode block; any other `\p{...}` must be one of .NET's general
+//!   category names, written as .NET writes them (`L`, `Lu`, `P`...). Scripts, long names, binary
+//!   properties and loose spellings, which the Rust engine would accept, do not compile in .NET
+//!   and do not compile here (D-090: the engine is built without their tables).
 //! - Capture groups are numbered the .NET way: unnamed groups first, then named groups.
 //!
 //! Replacement strings use .NET substitution syntax and are expanded by [`Replacement`], not by
@@ -310,6 +313,12 @@ struct Translated {
 
 /// Unicode blocks that `\p{Is...}` may name. Only blocks the corpus uses plus a few close
 /// relatives; anything else is a compile error so it gets added deliberately.
+/// The general categories .NET's `\p{...}` accepts, case-sensitive.
+const CATEGORIES: &[&str] = &[
+    "L", "Lu", "Ll", "Lt", "Lm", "Lo", "M", "Mn", "Mc", "Me", "N", "Nd", "Nl", "No", "P", "Pc", "Pd", "Ps", "Pe", "Pi", "Pf", "Po", "S", "Sm", "Sc",
+    "Sk", "So", "Z", "Zs", "Zl", "Zp", "C", "Cc", "Cf", "Cs", "Co", "Cn",
+];
+
 const BLOCKS: &[(&str, u32, u32)] = &[
     ("BasicLatin", 0x0000, 0x007F),
     ("Latin-1Supplement", 0x0080, 0x00FF),
@@ -362,6 +371,9 @@ fn translate(pattern: &str) -> Result<Translated, String> {
                             (false, true) => out.push_str(&format!("[^{range}]")),
                         }
                     } else {
+                        if !CATEGORIES.contains(&name.as_str()) {
+                            return Err(format!("`\\{e}{{{name}}}` is not a .NET Unicode category or block"));
+                        }
                         out.push('\\');
                         out.push(e);
                         out.push('{');
@@ -591,6 +603,20 @@ mod tests {
         assert_eq!(replace(r"\p{IsCJKUnifiedIdeographs}", "a中b", "X"), "aXb");
         assert_eq!(replace(r"[一-鿿]", "a中b", "X"), "aXb");
         assert!(Regex::new(r"\p{IsNoSuchBlock}").is_err());
+    }
+
+    #[test]
+    fn only_dotnet_categories() {
+        assert_eq!(replace(r"\p{P}+", "a!?b", "X"), "aXb");
+        assert_eq!(replace(r"[\P{L}]", "aä1", "X"), "aäX");
+        assert_eq!(replace(r"\p{Lu}", "aÄ", "X"), "aX");
+        assert_eq!(replace(r"\p{Sc}", "5€", "X"), "5X");
+        for name in CATEGORIES {
+            assert!(Regex::new(&format!(r"\p{{{name}}}")).is_ok(), "{name}");
+        }
+        for p in [r"\p{Greek}", r"\p{Letter}", r"\p{lu}", r"\p{Alphabetic}", r"\P{Latin}", r"[\p{Han}]", r"\p{gc=L}"] {
+            assert!(Regex::new(p).is_err(), "{p} is not .NET syntax");
+        }
     }
 
     #[test]
