@@ -9,6 +9,7 @@
 //! - `tokenize`: html5ever's tokenizer with a sink that does nothing (the parse floor of the
 //!   parser in use);
 //! - `parse`: `html::Document::parse` (tokenizer, tree builder, dredgr's arena, child index);
+//!   for the JSON page, `parse (json)`: `json::parse`, the tree built and dropped;
 //! - `search`: a whole `SearchRun` over the page (request building, parse, rows, fields,
 //!   filters, releases);
 //! - `feed`: writing the Torznab feed for the releases, links sealed as the server does;
@@ -405,6 +406,9 @@ fn main() {
                     black_box(doc.text(r));
                 }
             });
+        } else {
+            // The JSON tree alone (built and dropped), what an arena would replace.
+            measure("parse (json)", iters, || drop(black_box(dredgr_engine::json::parse(black_box(&page), &clock).expect("JSON"))));
         }
         measure("search", iters, || drop(black_box(search())));
         // The same with the caches emptied first (8 MB written before every run, not timed), as
