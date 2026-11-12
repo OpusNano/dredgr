@@ -152,6 +152,9 @@ fn matrix() -> Vec<(&'static str, Vec<(&'static str, &'static str)>)> {
         ("cat-custom", vec![("t", "search"), ("q", "x"), ("cat", "100003")]),
         ("cat-unmapped", vec![("t", "search"), ("q", "x"), ("cat", "7000")]),
         ("limit", vec![("t", "search"), ("q", "x"), ("limit", "50"), ("offset", "0")]),
+        // `limit` below the number of rows the site gives (30 on the bench sites, 12 on the probe).
+        ("limit-below", vec![("t", "search"), ("q", "x"), ("limit", "10"), ("offset", "0")]),
+        ("rss-limit-below", vec![("t", "search"), ("limit", "10")]),
         // Modes the definitions do not declare: Prowlarr still searches (observed with t=music).
         ("music-keyword", vec![("t", "music"), ("q", "x"), ("artist", "An Artist"), ("album", "An Album")]),
         ("book-keyword", vec![("t", "book"), ("q", "x"), ("author", "An Author"), ("title", "A Title")]),
@@ -667,7 +670,7 @@ pub fn run() -> bool {
             if t.def_name == "dredgrprobejson" && !main && case != "rss" {
                 continue;
             }
-            if t.def_name.starts_with("dredgrbench") && !matches!(case, "rss" | "keyword" | "tv-episode" | "cat-parent" | "cat-mixed" | "music-keyword" | "book-keyword" | "music-q" | "book-q" | "movie-genre" | "movie-year" | "tv-partial-ids") {
+            if t.def_name.starts_with("dredgrbench") && !matches!(case, "rss" | "keyword" | "tv-episode" | "limit-below" | "rss-limit-below" | "cat-parent" | "cat-mixed" | "music-keyword" | "book-keyword" | "music-q" | "book-q" | "movie-genre" | "movie-year" | "tv-partial-ids") {
                 continue;
             }
             if t.site == "cmpfail" {

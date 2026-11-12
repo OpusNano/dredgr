@@ -1,6 +1,6 @@
 {
-  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/12/2026 12:57:14 due to recent failures.\" />",
-  "elapsed_ms": 4517,
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/12/2026 19:29:14 due to recent failures.\" />",
+  "elapsed_ms": 4632,
   "headers": [
     [
       "cache-control",

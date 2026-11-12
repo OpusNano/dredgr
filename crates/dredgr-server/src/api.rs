@@ -5,7 +5,8 @@
 //! (`contract-*.json`): 401 with an empty body for a wrong or missing API key, 404 for an unknown
 //! indexer, 400 with Newznab error 200 or 202 for a missing or unknown function, 429 with
 //! `Retry-After` and a "disabled till" error document while an indexer is in back-off (caps
-//! included), an empty feed without asking the site for `offset` past the first page.
+//! included), an empty feed without asking the site for `offset` past the first page. `limit`
+//! does not cut the feed: Prowlarr returns every row the site gave (measured, D-089).
 
 use std::collections::HashMap;
 use std::sync::Arc;
