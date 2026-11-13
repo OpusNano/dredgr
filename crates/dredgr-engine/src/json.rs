@@ -632,7 +632,11 @@ impl<'d> Node<'d> {
     /// The member `name` of an object.
     #[inline]
     pub fn get(&self, name: &str) -> Option<Node<'d>> {
-        let name = name.as_bytes();
+        self.get_bytes(name.as_bytes())
+    }
+
+    #[inline]
+    fn get_bytes(&self, name: &[u8]) -> Option<Node<'d>> {
         self.members().iter().find(|m| self.doc.name_is(m, name)).map(|m| self.at(&m.value))
     }
 }
@@ -781,12 +785,58 @@ enum Pseudo {
     Contains(String),
 }
 
+/// Steps and bytes of member names a path may have to be held inline (see [`Path`]).
+const INLINE_STEPS: usize = 3;
+const INLINE_NAMES: usize = 22;
+
+/// A selector's path. One of up to [`INLINE_STEPS`] steps whose member names fit in
+/// [`INLINE_NAMES`] bytes is held inline (in the corpus, 97% of JSON field selectors have at
+/// most 16 bytes of names and 88% have one step), so following it reads no memory beyond the
+/// selector itself. Held as a list of owned names, a cold search waited on two dependent cache
+/// misses per field: the list, then the name (D-097).
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Path {
+    Inline { len: u8, steps: [InlineStep; INLINE_STEPS], names: [u8; INLINE_NAMES] },
+    Heap(Vec<Step>),
+}
+
+/// A member name at `names[start..start + len]`, or, when `len` is 0, the index `start`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct InlineStep {
+    start: u8,
+    len: u8,
+}
+
+impl Path {
+    fn new(steps: Vec<Step>) -> Path {
+        let names: usize = steps.iter().map(|s| if let Step::Member(n) = s { n.len() } else { 0 }).sum();
+        let small_indexes = steps.iter().all(|s| !matches!(s, Step::Index(i) if *i > u8::MAX as usize));
+        if steps.len() > INLINE_STEPS || names > INLINE_NAMES || !small_indexes {
+            return Path::Heap(steps);
+        }
+        let mut inline = [InlineStep::default(); INLINE_STEPS];
+        let mut bytes = [0u8; INLINE_NAMES];
+        let mut at = 0;
+        for (slot, step) in inline.iter_mut().zip(&steps) {
+            *slot = match step {
+                Step::Member(n) => {
+                    bytes[at..at + n.len()].copy_from_slice(n.as_bytes());
+                    at += n.len();
+                    InlineStep { start: (at - n.len()) as u8, len: n.len() as u8 }
+                }
+                Step::Index(i) => InlineStep { start: *i as u8, len: 0 },
+            };
+        }
+        Path::Inline { len: steps.len() as u8, steps: inline, names: bytes }
+    }
+}
+
 /// A compiled JSON selector.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Selector {
     /// Starts at the parent of the row (`..name`).
     parent: bool,
-    steps: Vec<Step>,
+    path: Path,
     pseudos: Vec<Pseudo>,
 }
 
@@ -838,11 +888,23 @@ impl Selector {
     #[inline]
     fn follow<'a>(&self, scope: Scope<'a>) -> Option<Node<'a>> {
         let mut node = if self.parent { scope.parent? } else { scope.node };
-        for step in &self.steps {
-            node = match step {
-                Step::Member(name) => node.get(name)?,
-                Step::Index(i) => node.items()?.nth(*i)?,
-            };
+        match &self.path {
+            Path::Inline { len, steps, names } => {
+                for s in &steps[..*len as usize] {
+                    node = match s.len {
+                        0 => node.items()?.nth(s.start as usize)?,
+                        n => node.get_bytes(&names[s.start as usize..][..n as usize])?,
+                    };
+                }
+            }
+            Path::Heap(steps) => {
+                for step in steps {
+                    node = match step {
+                        Step::Member(name) => node.get(name)?,
+                        Step::Index(i) => node.items()?.nth(*i)?,
+                    };
+                }
+            }
         }
         Some(node)
     }
@@ -867,25 +929,25 @@ impl SelParser<'_> {
     }
 
     fn selector(&mut self) -> Result<Selector, String> {
-        let mut sel = Selector { parent: false, steps: Vec::new(), pseudos: Vec::new() };
+        let (mut parent, mut steps, mut pseudos) = (false, Vec::new(), Vec::new());
         if self.rest().starts_with("..") {
-            sel.parent = true;
+            parent = true;
             self.pos += 2;
-            self.name(&mut sel)?;
+            self.name(&mut steps)?;
         } else if self.rest().starts_with('$') {
             self.pos += 1;
             if self.rest().starts_with('.') {
                 self.pos += 1;
-                self.name(&mut sel)?;
+                self.name(&mut steps)?;
             } else {
-                self.indexes(&mut sel)?;
+                self.indexes(&mut steps)?;
             }
         } else if !self.rest().is_empty() && !self.rest().starts_with([':', ')']) {
-            self.name(&mut sel)?;
+            self.name(&mut steps)?;
         }
         while self.rest().starts_with('.') {
             self.pos += 1;
-            self.name(&mut sel)?;
+            self.name(&mut steps)?;
         }
         while self.rest().starts_with(':') {
             let pseudo = if self.rest().starts_with(":has(") {
@@ -900,9 +962,9 @@ impl SelParser<'_> {
             } else {
                 return Err(format!("`{}`: unknown pseudo-class at `{}`", self.s, self.rest()));
             };
-            sel.pseudos.push(pseudo);
+            pseudos.push(pseudo);
         }
-        Ok(sel)
+        Ok(Selector { parent, path: Path::new(steps), pseudos })
     }
 
     fn inner(&mut self) -> Result<Selector, String> {
@@ -940,22 +1002,22 @@ impl SelParser<'_> {
     }
 
     /// A member name, then any `[n]` indexes.
-    fn name(&mut self, sel: &mut Selector) -> Result<(), String> {
+    fn name(&mut self, steps: &mut Vec<Step>) -> Result<(), String> {
         let len = self.rest().find(['.', '[', ']', ':', '(', ')', '$', '*', '\'', '"', ' ']).unwrap_or(self.rest().len());
         if len == 0 {
             return Err(format!("`{}`: expected a member name at `{}`", self.s, self.rest()));
         }
-        sel.steps.push(Step::Member(self.rest()[..len].to_string()));
+        steps.push(Step::Member(self.rest()[..len].to_string()));
         self.pos += len;
-        self.indexes(sel)
+        self.indexes(steps)
     }
 
-    fn indexes(&mut self, sel: &mut Selector) -> Result<(), String> {
+    fn indexes(&mut self, steps: &mut Vec<Step>) -> Result<(), String> {
         while self.rest().starts_with('[') {
             let end = self.rest().find(']').ok_or_else(|| format!("`{}`: `[` without `]`", self.s))?;
             let inside = &self.rest()[1..end];
             let i: usize = inside.parse().map_err(|_| format!("`{}`: only `[n]` with a whole number is supported, found `[{inside}]`", self.s))?;
-            sel.steps.push(Step::Index(i));
+            steps.push(Step::Index(i));
             self.pos += end + 1;
         }
         Ok(())
@@ -1159,6 +1221,33 @@ mod tests {
         assert_eq!(Selector::new("..title").unwrap().select(scope).map(|n| n.text()).as_deref(), Some("Movie"));
         assert_eq!(Selector::new("q").unwrap().select(scope).map(|n| n.text()).as_deref(), Some("1080p"));
         assert_eq!(Selector::new("..title").unwrap().select(Scope { node: j.root(), parent: None }), None);
+    }
+
+    /// Paths held inline and paths that do not fit (too many steps, too many bytes of names, a
+    /// large index) select alike, at and just past each limit.
+    #[test]
+    fn inline_and_heap_paths_select_alike() {
+        let long = "n".repeat(INLINE_NAMES);
+        let longer = "n".repeat(INLINE_NAMES + 1);
+        let items: String = (0..300).map(|i| format!("{{\"v\": {i}}}")).collect::<Vec<_>>().join(",");
+        let text = format!(r#"{{"a": {{"b": {{"c": {{"d": "four"}}, "x": "three"}}}}, "{long}": "fits", "{longer}": "spills", "é": "two bytes", "list": [{items}]}}"#);
+        let j = doc(&text);
+        let cases: [(&str, Option<&str>, bool); 9] = [
+            ("a.b.x", Some("three"), true),
+            ("a.b.c.d", Some("four"), false),
+            (&long, Some("fits"), true),
+            (&longer, Some("spills"), false),
+            ("é", Some("two bytes"), true),
+            ("list[255].v", Some("255"), true),
+            ("list[256].v", Some("256"), false),
+            ("a.b.y", None, true),
+            ("$.a.b.x", Some("three"), true),
+        ];
+        for (sel, want, inline) in cases {
+            let compiled = Selector::new(sel).unwrap();
+            assert_eq!(matches!(compiled.path, Path::Inline { .. }), inline, "{sel}");
+            assert_eq!(pick(&j, sel).as_deref(), want, "{sel}");
+        }
     }
 
     #[test]

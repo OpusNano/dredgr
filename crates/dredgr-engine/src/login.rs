@@ -145,7 +145,7 @@ pub(crate) struct LoginEnv<'a> {
 
 impl LoginEnv<'_> {
     fn render(&self, t: &Tpl) -> Result<String, LoginError> {
-        t.template().render(self.ctx).map_err(|e| LoginError::Definition(format!("template `{}`: {}", t.as_str(), e.0)))
+        t.render(self.ctx).map_err(|e| LoginError::Definition(format!("template `{}`: {}", t.as_str(), e.0)))
     }
 
     /// The headers every login request carries: the search's, then the login block's

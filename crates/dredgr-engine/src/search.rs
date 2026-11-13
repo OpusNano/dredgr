@@ -833,12 +833,12 @@ impl<'a> SearchRun<'a> {
     }
 
     fn render(&self, t: &Tpl, result: &[(&str, Option<String>)]) -> Result<String, SearchError> {
-        t.template().render(&self.ctx(result)).map_err(|e| SearchError::Template(e.0))
+        t.render(&self.ctx(result)).map_err(|e| SearchError::Template(e.0))
     }
 
     /// Render into a buffer, appending.
     fn render_into(&self, t: &Tpl, result: &[(&str, Option<String>)], out: &mut String) -> Result<(), SearchError> {
-        t.template().render_into(&self.ctx(result), out).map_err(|e| SearchError::Template(e.0))
+        t.render_into(&self.ctx(result), out).map_err(|e| SearchError::Template(e.0))
     }
 
     /// Apply `keywordsfilters`, then build one request per selected path.

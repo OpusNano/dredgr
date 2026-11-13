@@ -22,26 +22,49 @@ use crate::yaml::{self, Node, Scalar};
 #[derive(Clone)]
 pub struct Tpl {
     text: String,
-    template: Template,
+    /// `None` when the value renders as its text: then rendering reads the text and nothing else
+    /// (a cold search otherwise waited on the template's node list, then its copy of the text,
+    /// D-097).
+    template: Option<Template>,
 }
 
 impl Tpl {
     /// Compile `text`; on failure the error is returned and nothing is kept.
     pub fn compile(text: &str) -> Result<Tpl, crate::template::TemplateError> {
-        Ok(Tpl { text: text.to_string(), template: Template::compile(text)? })
+        let template = Template::compile(text)?;
+        let template = (template.literal() != Some(text)).then_some(template);
+        Ok(Tpl { text: text.to_string(), template })
     }
 
     /// A value that renders as written, for text that must never be read as a template.
     pub fn verbatim(text: &str) -> Tpl {
-        Tpl { text: text.to_string(), template: Template::verbatim(text) }
+        Tpl { text: text.to_string(), template: None }
     }
 
     pub fn as_str(&self) -> &str {
         &self.text
     }
 
-    pub fn template(&self) -> &Template {
-        &self.template
+    /// The compiled template; `None` when the value renders as written.
+    pub fn template(&self) -> Option<&Template> {
+        self.template.as_ref()
+    }
+
+    pub fn render(&self, ctx: &dyn crate::template::Context) -> Result<String, crate::template::RenderError> {
+        let mut out = String::new();
+        self.render_into(ctx, &mut out)?;
+        Ok(out)
+    }
+
+    /// Render into a buffer, appending.
+    pub fn render_into(&self, ctx: &dyn crate::template::Context, out: &mut String) -> Result<(), crate::template::RenderError> {
+        match &self.template {
+            Some(t) => t.render_into(ctx, out),
+            None => {
+                out.push_str(&self.text);
+                Ok(())
+            }
+        }
     }
 }
 
