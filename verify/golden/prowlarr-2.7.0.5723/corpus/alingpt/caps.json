@@ -1,0 +1,8 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,doubanid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,doubanid\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n      <subcat id=\"5080\" name=\"TV/Documentary\" />\n    </category>\n    <category id=\"100405\" name=\"Animations/动画\" />\n    <category id=\"100404\" name=\"Documentary/纪录片\" />\n    <category id=\"100401\" name=\"Movies/电影\" />\n    <category id=\"100402\" name=\"TV Series/电视剧\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "alingpt",
+  "file": "v11/alingpt.yml",
+  "prowlarr": "2.7.0.5723",
+  "sha1": "6eb6d114989fef35c3156a3909db2f2e743d10f5",
+  "status": 200
+}

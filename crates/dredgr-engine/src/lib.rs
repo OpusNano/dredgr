@@ -22,6 +22,6 @@ pub mod login;
 pub mod regex;
 pub mod release;
 pub mod search;
-mod sha1;
+pub mod sha1;
 pub mod template;
 pub mod yaml;

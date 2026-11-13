@@ -1,0 +1,8 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"1000\" name=\"Console\" />\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"3000\" name=\"Audio\" />\n    <category id=\"4000\" name=\"PC\" />\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5060\" name=\"TV/Sport\" />\n    </category>\n    <category id=\"7000\" name=\"Books\" />\n    <category id=\"100003\" name=\"Ebook\" />\n    <category id=\"100001\" name=\"Films\" />\n    <category id=\"100004\" name=\"Jeux\" />\n    <category id=\"100005\" name=\"Logiciel\" />\n    <category id=\"100006\" name=\"Musique\" />\n    <category id=\"100002\" name=\"Séries\" />\n    <category id=\"100008\" name=\"Sport\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "generationfree-api",
+  "file": "v11/generationfree-api.yml",
+  "prowlarr": "2.7.0.5723",
+  "sha1": "0315072192bfe4d22681616ddb97c7f8ca3c9e68",
+  "status": 200
+}

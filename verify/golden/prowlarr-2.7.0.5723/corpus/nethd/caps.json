@@ -1,0 +1,8 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"3000\" name=\"Audio\" />\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4050\" name=\"PC/Games\" />\n    </category>\n    <category id=\"5000\" name=\"TV\" />\n    <category id=\"7000\" name=\"Books\" />\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100406\" name=\"Book\" />\n    <category id=\"100403\" name=\"Game\" />\n    <category id=\"100405\" name=\"Image\" />\n    <category id=\"100401\" name=\"Movie\" />\n    <category id=\"100402\" name=\"Music\" />\n    <category id=\"100404\" name=\"Software\" />\n    <category id=\"100401\" name=\"TV\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "nethd",
+  "file": "v11/nethd.yml",
+  "prowlarr": "2.7.0.5723",
+  "sha1": "dce5740f9d03d0d009ffd1a1c07245b9b4cf2a56",
+  "status": 200
+}

@@ -1,0 +1,8 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"3000\" name=\"Audio\" />\n    <category id=\"4000\" name=\"PC\" />\n    <category id=\"5000\" name=\"TV\" />\n    <category id=\"7000\" name=\"Books\" />\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"109754\" name=\"其他\" />\n    <category id=\"113360\" name=\"压缩文件\" />\n    <category id=\"103082\" name=\"图像\" />\n    <category id=\"119791\" name=\"安装包\" />\n    <category id=\"133612\" name=\"影视\" />\n    <category id=\"133612\" name=\"影视\" />\n    <category id=\"144405\" name=\"文档书籍\" />\n    <category id=\"145999\" name=\"音乐\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "magnetcat",
+  "file": "v11/magnetcat.yml",
+  "prowlarr": "2.7.0.5723",
+  "sha1": "13bad690cce022b07aad933c2f22f90166f4c36a",
+  "status": 200
+}

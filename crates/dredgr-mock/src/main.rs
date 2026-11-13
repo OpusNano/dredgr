@@ -1,6 +1,8 @@
 //! dredgr-mock: a mock indexer server for the measuring rig.
 //!
-//! * Synthetic sites under `/site/<name>/...` (JSON API, HTML table, Torznab XML), deterministic.
+//! * Synthetic sites under `/site/<name>/...` (JSON API, HTML table, Torznab XML), deterministic,
+//!   or at their own loopback host (`host` in the site config) for definitions whose paths start
+//!   at the root.
 //! * Per-site fault injection: latency, jitter, connection-setup cost, slow bodies, status
 //!   overrides, `Retry-After`, hangs, resets, truncation, challenge pages, garbage.
 //! * A log of every site request with arrival and completion timestamps and the connection it
@@ -106,6 +108,10 @@ struct SiteConfig {
     /// under test measured side by side (`cargo xtask ab`) then read byte-identical pages, while
     /// each has its own sites, faults and log entries.
     pages_of: Option<String>,
+    /// Answer requests whose `Host` is this address (without the port) at any path, the whole
+    /// path standing for the path under the site. Corpus definitions keep their own paths, which
+    /// may start at the site's root (`/browse.php`), so their sites are told apart by host.
+    host: Option<String>,
 }
 
 /// A fixed answer for one path of a site.
@@ -200,6 +206,7 @@ impl Default for SiteConfig {
             session: None,
             record: false,
             pages_of: None,
+            host: None,
         }
     }
 }
@@ -502,9 +509,18 @@ async fn handle(state: Arc<State>, conn: u64, conn_req: u64, req: Request<Incomi
         return Ok(control(&state, &parts.method, path, query, &body).await);
     }
 
-    let (name, rest) = match path.strip_prefix("/site/").map(|p| p.split_once('/').unwrap_or((p, ""))) {
-        Some((name, rest)) if !name.is_empty() => (name.to_string(), rest),
-        _ => return Ok(respond(StatusCode::NOT_FOUND, "text/plain", "sites live under /site/<name>/")),
+    let by_path = path.strip_prefix("/site/").map(|p| p.split_once('/').unwrap_or((p, ""))).filter(|(name, _)| !name.is_empty());
+    let (name, rest) = match by_path {
+        Some((name, rest)) => (name.to_string(), rest),
+        None => {
+            let host = parts.headers.get(HOST).and_then(|h| h.to_str().ok()).unwrap_or("");
+            let host = host.rsplit_once(':').map_or(host, |(h, _)| h);
+            let found = state.sites.lock().unwrap().iter().find(|(_, c)| c.host.as_deref() == Some(host)).map(|(n, _)| n.clone());
+            match found {
+                Some(name) => (name, path.trim_start_matches('/')),
+                None => return Ok(respond(StatusCode::NOT_FOUND, "text/plain", "sites live under /site/<name>/ or at their own host")),
+            }
+        }
     };
     let cfg = state.sites.lock().unwrap().get(&name).cloned();
     let seq = state.seq.fetch_add(1, Ordering::Relaxed);

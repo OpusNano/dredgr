@@ -1,0 +1,8 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,imdbid,tmdbid,year\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid,year\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n    </category>\n    <category id=\"100004\" name=\"Concert\" />\n    <category id=\"100007\" name=\"Documentaire\" />\n    <category id=\"100001\" name=\"Film\" />\n    <category id=\"100002\" name=\"Film d'animation\" />\n    <category id=\"100005\" name=\"Série\" />\n    <category id=\"100006\" name=\"Série d'animation\" />\n    <category id=\"100003\" name=\"Spectacle\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "hdforever-api",
+  "file": "v11/hdforever-api.yml",
+  "prowlarr": "2.7.0.5723",
+  "sha1": "21fe225d03d89341be31653774d8544ff12d9773",
+  "status": 200
+}

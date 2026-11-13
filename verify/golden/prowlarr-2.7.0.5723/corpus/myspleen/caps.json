@@ -1,0 +1,8 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"5000\" name=\"TV\" />\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100031\" name=\"Adult Swim\" />\n    <category id=\"100030\" name=\"Animation\" />\n    <category id=\"100025\" name=\"Cartoon Network\" />\n    <category id=\"100003\" name=\"Comedy\" />\n    <category id=\"100026\" name=\"Comedy Central\" />\n    <category id=\"100033\" name=\"Fan Edits\" />\n    <category id=\"100034\" name=\"G4techTV\" />\n    <category id=\"100035\" name=\"Movies\" />\n    <category id=\"100024\" name=\"MST3K\" />\n    <category id=\"100028\" name=\"MTV\" />\n    <category id=\"100029\" name=\"Nick\" />\n    <category id=\"100020\" name=\"Other\" />\n    <category id=\"100036\" name=\"Rage\" />\n    <category id=\"100037\" name=\"Star Trek\" />\n    <category id=\"100032\" name=\"Star Wars\" />\n    <category id=\"100038\" name=\"WOC\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "myspleen",
+  "file": "v11/myspleen.yml",
+  "prowlarr": "2.7.0.5723",
+  "sha1": "c3ef383d653528c01e372d7933d36a340a5ef333",
+  "status": 200
+}

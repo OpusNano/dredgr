@@ -1,0 +1,8 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5060\" name=\"TV/Sport\" />\n    </category>\n    <category id=\"100010\" name=\"DTM\" />\n    <category id=\"100003\" name=\"Formula 1\" />\n    <category id=\"100005\" name=\"Formula 2\" />\n    <category id=\"100009\" name=\"Formula 3\" />\n    <category id=\"100006\" name=\"Formula E\" />\n    <category id=\"100004\" name=\"IndyCar Series\" />\n    <category id=\"100007\" name=\"MotoGP\" />\n    <category id=\"100001\" name=\"Movies\" />\n    <category id=\"100008\" name=\"Nascar\" />\n    <category id=\"100013\" name=\"Other Series\" />\n    <category id=\"100011\" name=\"Rally\" />\n    <category id=\"100002\" name=\"TV\" />\n    <category id=\"100012\" name=\"WEC\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "f1carreras-api",
+  "file": "v11/f1carreras-api.yml",
+  "prowlarr": "2.7.0.5723",
+  "sha1": "b827b448d2f662b08e63744e40fa4d90e0eeac07",
+  "status": 200
+}

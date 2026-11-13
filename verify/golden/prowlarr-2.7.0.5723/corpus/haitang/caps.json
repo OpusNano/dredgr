@@ -1,0 +1,8 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"no\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3030\" name=\"Audio/Audiobook\" />\n    </category>\n    <category id=\"5000\" name=\"TV\" />\n    <category id=\"7000\" name=\"Books\">\n      <subcat id=\"7020\" name=\"Books/EBook\" />\n    </category>\n    <category id=\"104104\" name=\"二人转 Duets\" />\n    <category id=\"104105\" name=\"小剧种 Puppet shows\" />\n    <category id=\"104101\" name=\"小品 Sketch\" />\n    <category id=\"104099\" name=\"小曲 Small Song\" />\n    <category id=\"104103\" name=\"广播剧 Audiobook\" />\n    <category id=\"104097\" name=\"戏曲 Opera\" />\n    <category id=\"104108\" name=\"电子书 Ebook\" />\n    <category id=\"100001\" name=\"相声 Crosstalk\" />\n    <category id=\"104091\" name=\"评书 Storytelling\" />\n    <category id=\"104098\" name=\"鼓/琴 Drum / Piano\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "haitang",
+  "file": "v11/haitang.yml",
+  "prowlarr": "2.7.0.5723",
+  "sha1": "a6754700b0ca572fb58da966a425bb93fdd61c31",
+  "status": 200
+}

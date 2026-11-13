@@ -1,0 +1,8 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"3000\" name=\"Audio\" />\n    <category id=\"4000\" name=\"PC\" />\n    <category id=\"5000\" name=\"TV\" />\n    <category id=\"7000\" name=\"Books\" />\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"141945\" name=\"Apps\" />\n    <category id=\"101957\" name=\"Archives\" />\n    <category id=\"131848\" name=\"Documents\" />\n    <category id=\"159401\" name=\"Images\" />\n    <category id=\"104627\" name=\"Music\" />\n    <category id=\"127246\" name=\"Other\" />\n    <category id=\"106076\" name=\"Video\" />\n    <category id=\"106076\" name=\"Video\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "52bt",
+  "file": "v11/52bt.yml",
+  "prowlarr": "2.7.0.5723",
+  "sha1": "cb8cf226f83aee1c66c2c1d99a71c2faabdaebc0",
+  "status": 200
+}

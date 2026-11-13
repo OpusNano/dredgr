@@ -1,0 +1,8 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5060\" name=\"TV/Sport\" />\n    </category>\n    <category id=\"100001\" name=\"DVD\" />\n    <category id=\"100009\" name=\"Florida\" />\n    <category id=\"100007\" name=\"International\" />\n    <category id=\"100006\" name=\"Japan\" />\n    <category id=\"100008\" name=\"Misc\" />\n    <category id=\"100011\" name=\"NWA\" />\n    <category id=\"100004\" name=\"UWF/Mid-South\" />\n    <category id=\"100012\" name=\"WCW\" />\n    <category id=\"100005\" name=\"World Class\" />\n    <category id=\"100010\" name=\"WWE 24/7\" />\n    <category id=\"100013\" name=\"WWE Network\" />\n    <category id=\"100002\" name=\"WWF\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "xwtclassics",
+  "file": "v11/xwtclassics.yml",
+  "prowlarr": "2.7.0.5723",
+  "sha1": "b0b5a93026d30dce88ed3e9ec0acf4f09b91c743",
+  "status": 200
+}

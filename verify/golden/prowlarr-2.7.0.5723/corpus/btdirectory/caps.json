@@ -1,0 +1,8 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"127246\" name=\"Other\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "btdirectory",
+  "file": "v11/btdirectory.yml",
+  "prowlarr": "2.7.0.5723",
+  "sha1": "9a07539b191dabfb906a3db9ae464ac01e0f45e0",
+  "status": 200
+}

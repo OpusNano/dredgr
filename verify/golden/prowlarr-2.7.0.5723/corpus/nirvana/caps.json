@@ -1,0 +1,8 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2020\" name=\"Movies/Other\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n    </category>\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100008\" name=\"35mm\" />\n    <category id=\"100004\" name=\"No\" />\n    <category id=\"100007\" name=\"Аниме-сериалы\" />\n    <category id=\"100006\" name=\"Аниме-фильмы\" />\n    <category id=\"100002\" name=\"Сериалы\" />\n    <category id=\"100001\" name=\"Фильмы\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "nirvana",
+  "file": "v11/nirvana.yml",
+  "prowlarr": "2.7.0.5723",
+  "sha1": "0e0832d0edf6534ef24fe391fc19dfac18778113",
+  "status": 200
+}

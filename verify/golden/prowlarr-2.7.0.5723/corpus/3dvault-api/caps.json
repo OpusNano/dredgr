@@ -1,0 +1,8 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"5000\" name=\"TV\" />\n    <category id=\"100001\" name=\"Movie\" />\n    <category id=\"100002\" name=\"TV Show\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "3dvault-api",
+  "file": "v11/3dvault-api.yml",
+  "prowlarr": "2.7.0.5723",
+  "sha1": "653fd471266ed74bb0164146bbafffe2f6c897cb",
+  "status": 200
+}

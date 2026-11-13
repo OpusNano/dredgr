@@ -460,20 +460,23 @@ fn mode_params(params: &[String], order: &[&str]) -> String {
     out.join(",")
 }
 
-fn search_element(out: &mut String, element: &str, params: Option<&Vec<String>>, order: &[&str]) {
+fn search_element(out: &mut String, element: &str, params: Option<&Vec<String>>, order: &[&str], raw: bool) {
+    // `allowrawsearch` marks every mode, available or not (corpus run, D-103); Sonarr reads it.
+    let engine = if raw { " searchEngine=\"raw\"" } else { "" };
     match params {
         Some(p) => {
-            let _ = writeln!(out, "    <{element} available=\"yes\" supportedParams=\"{}\" />", mode_params(p, order));
+            let _ = writeln!(out, "    <{element} available=\"yes\" supportedParams=\"{}\"{engine} />", mode_params(p, order));
         }
         None => {
-            let _ = writeln!(out, "    <{element} available=\"no\" supportedParams=\"q\" />");
+            let _ = writeln!(out, "    <{element} available=\"no\" supportedParams=\"q\"{engine} />");
         }
     }
 }
 
-/// Sort key for custom category names. Prowlarr's order is a culture-aware one: case is only a
-/// tie-break, lower case first (observed: `D-a`, `D-A`, `D-ab`, `D-other`, `D-Other`). Compared
-/// here by lower-cased text, then by that tie-break. **Probe**: punctuation and non-ASCII names.
+/// Sort key for custom category names: lower-cased text, then case, lower case first (observed:
+/// `D-a`, `D-A`, `D-ab`, `D-other`, `D-Other`). Prowlarr uses the host's ICU collation, which
+/// differs for accents, punctuation, Cyrillic, Thai and Han (52 of 579 corpus definitions); the
+/// user chose to keep this order and declare it (`verify/EXPLAINED.toml`, D-103).
 fn culture_key(name: &str) -> (String, Vec<bool>) {
     (name.to_lowercase(), name.chars().map(char::is_uppercase).collect())
 }
@@ -485,13 +488,14 @@ pub fn write_caps(out: &mut String, def: &Definition, map: &CategoryMap) {
     let _ = writeln!(out, "  <server title=\"{SERVER_TITLE}\" />");
     out.push_str("  <limits default=\"100\" max=\"100\" />\n  <searching>\n");
     let Modes { search, tv_search, movie_search, music_search, book_search } = &def.caps.modes;
-    search_element(out, "search", search.as_ref(), &["q"]);
-    search_element(out, "tv-search", tv_search.as_ref(), TV_ORDER);
-    search_element(out, "movie-search", movie_search.as_ref(), MOVIE_ORDER);
-    search_element(out, "music-search", music_search.as_ref(), MUSIC_ORDER);
+    let raw = def.caps.allow_raw_search;
+    search_element(out, "search", search.as_ref(), &["q"], raw);
+    search_element(out, "tv-search", tv_search.as_ref(), TV_ORDER, raw);
+    search_element(out, "movie-search", movie_search.as_ref(), MOVIE_ORDER, raw);
+    search_element(out, "music-search", music_search.as_ref(), MUSIC_ORDER, raw);
     // `audio-search` repeats `music-search` (observed).
-    search_element(out, "audio-search", music_search.as_ref(), MUSIC_ORDER);
-    search_element(out, "book-search", book_search.as_ref(), BOOK_ORDER);
+    search_element(out, "audio-search", music_search.as_ref(), MUSIC_ORDER, raw);
+    search_element(out, "book-search", book_search.as_ref(), BOOK_ORDER, raw);
     out.push_str("  </searching>\n  <categories>\n");
 
     // Standard categories by id, each parent with the children the definition maps; a parent
@@ -518,12 +522,11 @@ pub fn write_caps(out: &mut String, def: &Definition, map: &CategoryMap) {
             out.push_str("    </category>\n");
         }
     }
-    // Custom categories, sorted by name; two mappings that land on one id are both listed
-    // (observed: `7` and `007`). **Probe**: a tracker id mapped twice with one description.
+    // Custom categories, sorted by name, equal names in the definition's order; every mapping
+    // is listed, also two that land on one id (observed: `7` and `007`, and one tracker id
+    // mapped twice with one description in the corpus run, D-103).
     let mut custom: Vec<(u32, &str)> = map.mappings.iter().filter_map(|m| Some((m.custom?, m.desc.as_deref()?))).collect();
-    custom.dedup();
-    custom.sort_by_cached_key(|(id, n)| (culture_key(n), *id));
-    custom.dedup();
+    custom.sort_by_cached_key(|(_, n)| culture_key(n));
     for (id, n) in custom {
         let _ = write!(out, "    <category id=\"{id}\" name=\"");
         push_attr(out, n);

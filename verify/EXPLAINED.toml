@@ -73,3 +73,10 @@ prowlarr = "three upstream requests, answered after 0, 2 and 4 s"
 dredgr = "one upstream request, all three answered together"
 reason = "D-022 (P6)."
 compared = "bench row F1"
+
+[[difference]]
+what = "order of custom categories in caps (names with accents, punctuation, non-Latin scripts)"
+prowlarr = "sorted with the host's ICU collation (root rules under the invariant culture: é with e, ё with е, punctuation before digits and letters, Thai by consonant, Han by radical and stroke); varies with the host's ICU version"
+dredgr = "sorted by lower-cased code points, lower case first on ties, equal names in the definition's order"
+reason = "Only the display order in an app's category picker changes: the same categories and ids, nothing the apps act on. Matching would need Unicode collation tables (estimated +150 to 350 KB) and would still follow one ICU version. User's decision, 2026-11-13 (D-103)."
+compared = "caps: equal after sorting the custom category lines of both documents (xtask corpus.rs, caps_compare); 52 of 579 corpus definitions need it (coverage/definitions.json, `declared`)"

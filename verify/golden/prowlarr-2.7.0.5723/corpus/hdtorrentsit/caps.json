@@ -1,0 +1,8 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"1000\" name=\"Console\" />\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"3000\" name=\"Audio\" />\n    <category id=\"4000\" name=\"PC\" />\n    <category id=\"5000\" name=\"TV\" />\n    <category id=\"100005\" name=\"Application\" />\n    <category id=\"100004\" name=\"Game\" />\n    <category id=\"100001\" name=\"Movies\" />\n    <category id=\"100003\" name=\"Music\" />\n    <category id=\"100002\" name=\"TV Series\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "hdtorrentsit",
+  "file": "v11/hdtorrentsit.yml",
+  "prowlarr": "2.7.0.5723",
+  "sha1": "0d2b775a0c8b4f1c185d7d7fc7735dfb7f9e312e",
+  "status": 200
+}

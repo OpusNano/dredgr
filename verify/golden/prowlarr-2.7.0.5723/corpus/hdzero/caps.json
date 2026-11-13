@@ -1,0 +1,8 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n      <subcat id=\"5080\" name=\"TV/Documentary\" />\n    </category>\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100006\" name=\"Animacion Peliculas\" />\n    <category id=\"100007\" name=\"Animacion Series\" />\n    <category id=\"100008\" name=\"Anime Peliculas\" />\n    <category id=\"100009\" name=\"Anime Series\" />\n    <category id=\"100003\" name=\"Delete\" />\n    <category id=\"100010\" name=\"Documentales\" />\n    <category id=\"100011\" name=\"Documentales Series\" />\n    <category id=\"100001\" name=\"Películas\" />\n    <category id=\"100012\" name=\"Programas TV\" />\n    <category id=\"100002\" name=\"Series\" />\n    <category id=\"100005\" name=\"Series Emision\" />\n    <category id=\"100013\" name=\"Telenovelas\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "hdzero",
+  "file": "v11/hdzero.yml",
+  "prowlarr": "2.7.0.5723",
+  "sha1": "c208b35ed383886256d98c17a84f6175c994fd6a",
+  "status": 200
+}

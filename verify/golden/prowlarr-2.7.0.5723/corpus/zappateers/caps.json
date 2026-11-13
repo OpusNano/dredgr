@@ -1,0 +1,8 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"no\" supportedParams=\"q\" />\n    <movie-search available=\"no\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n    </category>\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100015\" name=\"Covers\" />\n    <category id=\"100001\" name=\"FZ Audio\" />\n    <category id=\"100010\" name=\"FZ Interviews/Radio\" />\n    <category id=\"100008\" name=\"FZ Liberated Boots\" />\n    <category id=\"100007\" name=\"FZ Outtakes/Unreleased\" />\n    <category id=\"100009\" name=\"FZ Related\" />\n    <category id=\"100002\" name=\"FZ Video\" />\n    <category id=\"100011\" name=\"Misc\" />\n    <category id=\"100006\" name=\"Samples &amp; Fills\" />\n    <category id=\"100012\" name=\"The Beefheart Corner\" />\n    <category id=\"100013\" name=\"The Mike Keneally Corner\" />\n    <category id=\"100014\" name=\"The Shoebox\" />\n    <category id=\"100016\" name=\"The Shoebox Archive\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "zappateers",
+  "file": "v11/zappateers.yml",
+  "prowlarr": "2.7.0.5723",
+  "sha1": "7b75e08891fb738b19096934dcbd931caf2d8a3c",
+  "status": 200
+}

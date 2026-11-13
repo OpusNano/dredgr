@@ -1,0 +1,8 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,doubanid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,doubanid\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2060\" name=\"Movies/3D\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5060\" name=\"TV/Sport\" />\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n      <subcat id=\"5080\" name=\"TV/Documentary\" />\n    </category>\n    <category id=\"100411\" name=\"Animations\" />\n    <category id=\"100419\" name=\"Concert\" />\n    <category id=\"100410\" name=\"Documentaries\" />\n    <category id=\"100401\" name=\"Movies\" />\n    <category id=\"100402\" name=\"Movies 3D\" />\n    <category id=\"100416\" name=\"Music\" />\n    <category id=\"100414\" name=\"Music Videos\" />\n    <category id=\"100415\" name=\"Sports\" />\n    <category id=\"100412\" name=\"TV Episodes\" />\n    <category id=\"100405\" name=\"TV Packs\" />\n    <category id=\"100413\" name=\"TV Shows\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "ourbits",
+  "file": "v11/ourbits.yml",
+  "prowlarr": "2.7.0.5723",
+  "sha1": "5f45ba935ab7640b1232d952f559b0429ffe9105",
+  "status": 200
+}

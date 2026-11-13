@@ -1,0 +1,8 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tmdbid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"5000\" name=\"TV\" />\n    <category id=\"145460\" name=\"Movies\" />\n    <category id=\"148544\" name=\"TV episode\" />\n    <category id=\"107185\" name=\"TV season\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "flood",
+  "file": "v11/flood.yml",
+  "prowlarr": "2.7.0.5723",
+  "sha1": "bde9ab3d6a0302083bf958cb2bae2d04cc3eb5f6",
+  "status": 200
+}

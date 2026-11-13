@@ -1,0 +1,8 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"no\" supportedParams=\"q\" />\n    <movie-search available=\"no\" supportedParams=\"q\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100041\" name=\"Dance / Singing / Voice\" />\n    <category id=\"100057\" name=\"Everything Else\" />\n    <category id=\"100058\" name=\"Fashion / Clothing / Grooming\" />\n    <category id=\"100064\" name=\"Fighting / Martial Arts\" />\n    <category id=\"100042\" name=\"Food / Drink / Cooking\" />\n    <category id=\"100047\" name=\"Health / Fitness / Massage\" />\n    <category id=\"100043\" name=\"Hypnosis / NLP\" />\n    <category id=\"100044\" name=\"Languages / Accents\" />\n    <category id=\"100045\" name=\"Magic / Illusions / Tricks\" />\n    <category id=\"100201\" name=\"Migrated\" />\n    <category id=\"100200\" name=\"Migration\" />\n    <category id=\"100059\" name=\"Psychology / Body Language\" />\n    <category id=\"100039\" name=\"Seduction\" />\n    <category id=\"100040\" name=\"Sex\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "theplace",
+  "file": "v11/theplace.yml",
+  "prowlarr": "2.7.0.5723",
+  "sha1": "4de7a359900fb976371df88fcf69b2566625aadf",
+  "status": 200
+}

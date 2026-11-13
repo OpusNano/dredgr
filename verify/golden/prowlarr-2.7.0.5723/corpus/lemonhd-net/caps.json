@@ -1,0 +1,8 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,doubanid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,doubanid\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2060\" name=\"Movies/3D\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n      <subcat id=\"5080\" name=\"TV/Documentary\" />\n    </category>\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100408\" name=\"3D\" />\n    <category id=\"100403\" name=\"Animations\" />\n    <category id=\"100405\" name=\"Documentaries\" />\n    <category id=\"100402\" name=\"Misc\" />\n    <category id=\"100401\" name=\"Movies\" />\n    <category id=\"100404\" name=\"Music Videos\" />\n    <category id=\"100409\" name=\"Other\" />\n    <category id=\"100406\" name=\"TV Series\" />\n    <category id=\"100407\" name=\"TV Shows\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "lemonhd-net",
+  "file": "v11/lemonhd-net.yml",
+  "prowlarr": "2.7.0.5723",
+  "sha1": "23a046c628825b9d264f5af4b9a0652677e78a4c",
+  "status": 200
+}

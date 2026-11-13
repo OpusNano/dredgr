@@ -2,6 +2,7 @@
 
 mod baseline;
 mod compare;
+mod corpus;
 mod defs;
 mod entities;
 mod floor;
@@ -37,6 +38,9 @@ fn main() -> std::process::ExitCode {
         "compare" => {
             if compare::run() { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
         }
+        "corpus" => {
+            if corpus::run() { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
+        }
         "login" => {
             if login::run() { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
         }
@@ -68,6 +72,7 @@ fn main() -> std::process::ExitCode {
                  ab         two dredgr builds side by side, every scenario alternating between them (about 3 min);\n  \
                             `ab A B b` only G1 and the B rows (about 90 s)\n  \
                  compare    compare dredgr's engine with the pinned Prowlarr on the rig's JSON definitions\n  \
+                 corpus     run every upstream definition through Prowlarr and dredgr (caps so far), write coverage\n  \
                  login      observe and compare how Prowlarr and dredgr log in, on the rig's login probes\n  \
                  defs       run the strict loader over the upstream definitions and list diagnostics\n  \
                  entities   regenerate the HTML character reference table from vendor/html5lib-tests\n  \
