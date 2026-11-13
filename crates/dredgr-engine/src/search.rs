@@ -1241,7 +1241,15 @@ impl<'a> SearchRun<'a> {
                 RowSrc::Json(row) => match &sel.selector {
                     Some(s) => {
                         let compiled = self.json_selector(s).map_err(|e| fail(e.to_string()))?;
-                        compiled.select(*row).map(|n| n.push_text(&mut value)).is_some()
+                        match compiled.select(*row) {
+                            // Prowlarr fails the field (D-092). **Probe**: an optional field.
+                            Some(n) if n.is_big_integer() => return Err(fail("a JSON integer outside the 64-bit range".into())),
+                            Some(n) => {
+                                n.push_text(&mut value);
+                                true
+                            }
+                            None => false,
+                        }
                     }
                     None => false,
                 },
@@ -1411,12 +1419,15 @@ impl<'a> SearchRun<'a> {
             out.rollback(mark);
             return Ok(());
         }
-        // Text that is not a number reads as 0 for sizes, counts and factors (observed).
-        r.size = present(slot!("size")).map(release::parse_size);
-        r.files = present(slot!("files")).map(release::parse_count);
-        r.grabs = present(slot!("grabs")).map(release::parse_count);
-        r.seeders = present(slot!("seeders")).map(release::parse_count);
-        r.leechers = present(slot!("leechers")).map(release::parse_count);
+        // Text without a digit reads as 0 for sizes, counts and factors; text Prowlarr cannot
+        // read as a number fails the search (observed, D-092). **Probe**: a failing number in a
+        // row of a category the search does not want.
+        let count = |name: &str, v: Option<&str>| v.map(release::parse_count).transpose().map_err(|e| format!("field {name}: {e}"));
+        r.size = present(slot!("size")).map(release::parse_size).transpose().map_err(|e| format!("field size: {e}"))?;
+        r.files = count("files", present(slot!("files")))?;
+        r.grabs = count("grabs", present(slot!("grabs")))?;
+        r.seeders = count("seeders", present(slot!("seeders")))?.map(|n| if n >= release::SEEDERS_CAP { 0 } else { n });
+        r.leechers = count("leechers", present(slot!("leechers")))?;
         // A date that cannot be read fails the search (observed). **Probe**: a release with no
         // date field, or a null one, is dated now.
         r.published = match present(slot!("date")) {
@@ -1427,10 +1438,11 @@ impl<'a> SearchRun<'a> {
             },
         };
         // Missing factors stay missing (observed: no attribute in Prowlarr's feed).
-        r.download_volume_factor = present(slot!("downloadvolumefactor")).map(release::parse_factor);
-        r.upload_volume_factor = present(slot!("uploadvolumefactor")).map(release::parse_factor);
-        r.minimum_ratio = get(slot!("minimumratio")).map(release::parse_factor);
-        r.minimum_seed_time = get(slot!("minimumseedtime")).map(release::parse_count);
+        let factor = |name: &str, v: Option<&str>| v.map(release::parse_factor).transpose().map_err(|e| format!("field {name}: {e}"));
+        r.download_volume_factor = factor("downloadvolumefactor", present(slot!("downloadvolumefactor")))?;
+        r.upload_volume_factor = factor("uploadvolumefactor", present(slot!("uploadvolumefactor")))?;
+        r.minimum_ratio = factor("minimumratio", get(slot!("minimumratio")))?;
+        r.minimum_seed_time = count("minimumseedtime", get(slot!("minimumseedtime")))?;
         r.imdb = get(slot!("imdbid")).or_else(|| get(slot!("imdb"))).and_then(|v| release::parse_id(v, true));
         r.tmdb = get(slot!("tmdbid")).and_then(|v| release::parse_id(v, false));
         r.tvdb = get(slot!("tvdbid")).and_then(|v| release::parse_id(v, false));

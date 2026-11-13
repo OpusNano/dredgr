@@ -402,7 +402,7 @@ fn main() {
             });
             measure("  release parse_size x100", iters, || {
                 for _ in 0..100 {
-                    black_box(dredgr_engine::release::parse_size(black_box("2.87 GB")));
+                    black_box(dredgr_engine::release::parse_size(black_box("2.87 GB")).expect("size"));
                 }
             });
             measure("  resolve_url x100", iters, || {

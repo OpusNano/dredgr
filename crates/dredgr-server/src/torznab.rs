@@ -361,7 +361,11 @@ fn write_item(out: &mut String, source: &str, r: &ReleaseRef<'_>, link: &str, zo
         Some(size) => {
             out.push_str(concat!(close!("pubDate"), open!("size")));
             let start = out.len();
-            push_u64(out, size);
+            // Negative only beyond the 64-bit range, written as Prowlarr writes it (D-092).
+            if size < 0 {
+                out.push('-');
+            }
+            push_u64(out, size.unsigned_abs());
             let digits = start..out.len();
             out.push_str(concat!(close!("size"), open!("link")));
             Some(digits)

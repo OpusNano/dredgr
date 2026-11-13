@@ -1,0 +1,54 @@
+---
+# Probe definition for the dredgr rig: how Prowlarr turns JSON numbers into text (the title
+# shows the text of the row's `n`) and how it writes a download factor read from that text.
+# The mock serves one fixed page (`cargo xtask compare` sets it), one row per number.
+# Served by dredgr-mock; never points at a real site.
+id: dredgrprobenum
+name: dredgr probe numbers
+description: "Probe definition for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probenum/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies}
+
+  modes:
+    search: [q]
+
+settings: []
+
+search:
+  paths:
+    - path: api/numbers
+      response:
+        type: json
+
+  inputs:
+    q: "{{ .Keywords }}"
+
+  rows:
+    selector: data
+
+  fields:
+    _id:
+      selector: id
+    _n:
+      selector: n
+    category:
+      text: 1
+    title:
+      text: "row {{ .Result._id }} n={{ .Result._n }}"
+    download:
+      text: "{{ .Config.sitelink }}dl/{{ .Result._id }}"
+    date:
+      text: "1730973600"
+    size:
+      text: "1000"
+    seeders:
+      text: "1"
+    downloadvolumefactor:
+      selector: n

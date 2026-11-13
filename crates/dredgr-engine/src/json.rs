@@ -11,7 +11,9 @@
 //!   optional `Z` or offset), which become `MM/dd/yyyy HH:mm:ss`: as written when there is no zone,
 //!   as written for `Z` (UTC), converted to the local zone for an offset.
 //! - Integers are their decimal digits; other numbers are .NET doubles in .NET's shortest form
-//!   (`1.0` is `1`, `1e20` is `1E+20`).
+//!   (`1.0` is `1`, `1e16` is `10000000000000000`, `1e17` is `1E+17`, `1e-5` is `1E-05`;
+//!   observed, D-092). An integer outside the 64-bit range is a `BigInteger` in Newtonsoft, which
+//!   Prowlarr cannot turn into a field's text: the field fails ([`Node::is_big_integer`]).
 //! - `true`/`false` are `True`/`False`; `null` is the empty string.
 //! - Arrays and objects are indented JSON text.
 //!
@@ -539,6 +541,19 @@ impl<'d> Node<'d> {
         Node { doc: self.doc, n }
     }
 
+    /// An integer outside the 64-bit range: Newtonsoft reads it as a `BigInteger`, and a field
+    /// that selects one fails in Prowlarr ("Object must implement IConvertible", observed with
+    /// 9223372036854775808 and -9223372036854775809; D-092).
+    pub fn is_big_integer(&self) -> bool {
+        let n = self.n();
+        if n.kind != Kind::Number {
+            return false;
+        }
+        // Up to 18 characters always fit (the limits have 19 digits); most numbers stop here.
+        let text = self.doc.str(n);
+        text.len() > 18 && !text.contains(['.', 'e', 'E']) && text.parse::<i64>().is_err()
+    }
+
     /// The text Newtonsoft's `ToString()` gives this value (see the module documentation).
     pub fn text(&self) -> String {
         let mut out = String::new();
@@ -644,7 +659,7 @@ fn write_json_string(out: &mut String, s: &str) {
 
 /// The text of a JSON number as Newtonsoft holds it: integers as integers, anything with a
 /// fraction or exponent as a double printed the .NET way (shortest round-trip digits, scientific
-/// from 1E+15 up and below 1E-05).
+/// from 1E+17 up and below 1E-04; observed, D-092).
 fn push_number_text(n: &str, out: &mut String) {
     if !n.contains(['.', 'e', 'E']) {
         let digits = n.trim_start_matches('-');
@@ -698,7 +713,11 @@ pub fn push_dotnet_double(v: f64, out: &mut String) {
     if negative {
         out.push('-');
     }
-    if !(-5..15).contains(&exp) {
+    // Scientific below 1E-04 and from 1E+17 up (observed in Prowlarr 2.7.0, D-092: `1E-05`,
+    // `0.0001`, `10000000000000000`, `1E+17`, `12345678901234568`). .NET switches when the
+    // decimal exponent plus one passes the larger of the digit count and 17, and shortest
+    // round-trip digits of a double are never more than 17.
+    if !(-4..17).contains(&exp) {
         out.push_str(first);
         if !rest.is_empty() {
             out.push('.');
@@ -1008,6 +1027,9 @@ mod tests {
         assert_eq!(pick(&j, "t").as_deref(), Some("True"));
         assert_eq!(pick(&j, "n").as_deref(), Some(""));
         assert_eq!(pick(&j, "big").as_deref(), Some("123456789012345678901234567890"));
+        let ints = doc(r#"{"max": 9223372036854775807, "min": -9223372036854775808, "over": 9223372036854775808, "under": -9223372036854775809, "f": 1e30, "s": "9223372036854775808"}"#);
+        let big = |sel: &str| Selector::new(sel).unwrap().select(Scope { node: ints.root(), parent: None }).unwrap().is_big_integer();
+        assert_eq!(["max", "min", "over", "under", "f", "s"].map(big), [false, false, true, true, false, false]);
         assert_eq!(dotnet_double(123456789012345.0), "123456789012345");
         for (v, text) in [
             (1.0, "1"),
@@ -1018,7 +1040,20 @@ mod tests {
             (100.0, "100"),
             (1e14, "100000000000000"),
             (-999_999_999_999_999.0, "-999999999999999"),
-            (1e16, "1E+16"),
+            (1e16, "10000000000000000"),
+            (1e17, "1E+17"),
+            (1.5e17, "1.5E+17"),
+            (12_345_678_901_234_568.0, "12345678901234568"),
+            (1_234_567_890_123_456.0, "1234567890123456"),
+            // 2^56: shortest digits 7205759403792794, padded with a zero as .NET pads them.
+            (72_057_594_037_927_936.0, "72057594037927940"),
+            (1e-5, "1E-05"),
+            (-1e-5, "-1E-05"),
+            (1.5e-5, "1.5E-05"),
+            (9.999e-5, "9.999E-05"),
+            (0.000_123_456_789_012_345_67, "0.00012345678901234567"),
+            (1e21, "1E+21"),
+            (12_345_678_901_234_567_890.0, "1.2345678901234567E+19"),
             (3.0e-7, "3E-07"),
             (-1.25e-6, "-1.25E-06"),
             (1.5e-7, "1.5E-07"),
@@ -1035,7 +1070,7 @@ mod tests {
             push_dotnet_double(v, &mut pushed);
             assert_eq!(pushed, format!("x{text}"), "{v}");
         }
-        assert_eq!(dotnet_double(1e15), "1E+15");
+        assert_eq!(dotnet_double(1e15), "1000000000000000");
         assert_eq!(dotnet_double(0.0001), "0.0001");
         assert_eq!(dotnet_double(1.2345678901234568e17), "1.2345678901234568E+17");
         let arr = doc(r#"{"g": ["Action", "Drama"], "o": {"k": [1, {}]}}"#);

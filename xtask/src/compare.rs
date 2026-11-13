@@ -50,8 +50,10 @@ struct Target {
 
 /// Value probes: (setting of the probe definition, release field it ends up in, values).
 const VALUE_PROBES: &[(&str, &str, &[&str])] = &[
-    ("sizestr", "size", &["1,5 GB", "1.024,5 MB", "1,024 KB", "700 MiB", "1.5 TB", "512", "3 GiB", "1 234 MB", "2,5", "1.234.567", "12.5kb", "1.5GB", "100 B", "2 Gb", "nonsense", ""]),
-    ("countstr", "attr:seeders", &["1,234", "1.234", "12abc", " 7 ", "-5", "3.0", "1 000", "2,5", "+4", "0x10", "", "abc"]),
+    ("sizestr", "size", &["1,5 GB", "1.024,5 MB", "1,024 KB", "700 MiB", "1.5 TB", "512", "3 GiB", "1 234 MB", "2,5", "1.234.567", "12.5kb", "1.5GB", "100 B", "2 Gb", "nonsense", "", "1E-05 GB", "1x2 MB", "-1 GB", "1e3 MB", "a1b2 KB", "1.5 GB (2 files)", "Size: 700 MB", "1 GB 512 MB", ".5 GB",
+        "1 MB 512 GB", "x.y GB", "5 GB.", "GB 5", "5 gigabytes", "5 KB MB", "5 G", "5 GBytes", "5GB2", "1.5 Gb/s", "5 TB 3", "0.5. GB", "5 kB", "5 PB", "5 MB GB KB", "5 Mo", "5,5 Go", "5 bytes", "1 TiB 2 B", "5 GBGB", "5 gb", "5 MiBs", "5 KiB 5 MB",
+        "5 TB 5 GB", "5 numbers", "5 xgb", "5 PiB", "5 KiBMB", "5 gib", "٥ GB", "５ GB", "99999999999999999999 TB", "17179869184 GB", "9007199254740993", "5 B KB", "5 GiB 5 MB", "5 MiB 5 KiB"]),
+    ("countstr", "attr:seeders", &["٥", "５", "99999999999999999999", "2147483647", "2147483646", "2147483600", "100000000", "10000", "50000", "100000", "500000", "1000000", "1000001", "1500000", "2000000", "2500000", "3000000", "4000000", "4999999", "5000000", "2147483648", "9223372036854775807", "9223372036854775808", "1,234", "1.234", "12abc", " 7 ", "-5", "3.0", "1 000", "2,5", "+4", "0x10", "", "abc"]),
     (
         "datestr",
         "published",
@@ -77,7 +79,28 @@ const VALUE_PROBES: &[(&str, &str, &[&str])] = &[
             "",
         ],
     ),
-    ("factorstr", "attr:downloadvolumefactor", &["0,5", "0.25", "2", "free", ""]),
+    (
+        "factorstr",
+        "attr:downloadvolumefactor",
+        &["0,5", "0.25", "2", "free", "", "0.00001", "0,00001", "0.0001", "0.000015", "0.00009999", "0.0000001", "1E-05", "1234567890123456",
+            "1-2", "a1b2", "1.5x2", "-0.5", "x-1.5", "1e3", "1.2.3", "+1.5", "1 2", "1/2", "0.5 (50%)", "50%", "1,5,0", "--1", "1-",
+            ".5", "5.", "x.y", "1,000,000.5", "0.5.", "100000000000000000", "12345678901234567", "123456789012345678", "0.000123456789012345678", "٥", "５", ".", "1..5", ",5",
+        ],
+    ),
+];
+
+/// JSON numbers as a site writes them, read by `dredgrprobenum` into the title and the download
+/// factor: one indexer per page, one row per number (a number Prowlarr cannot read fails its page).
+const NUMBER_PROBES: &[&[&str]] = &[
+    &[
+        "0.00001", "1e-5", "1E-05", "0.000015", "0.0001", "0.00009999", "1.5e-7", "-0.00001", "0.5", "2.50", "12", "1.0", "1e2",
+        "-0.0", "123456789012345.6", "1234567890123456.0", "1e15", "1e16", "1e21", "12345678901234567890.0", "0",
+        "1e17", "1.5e17", "123456789012345678.0", "1e-4", "1.7976931348623157e308", "5e-324", "0.1", "-1.5e-10",
+    ],
+    &["9223372036854775807", "-9223372036854775808"],
+    &["9223372036854775808"],
+    &["-9223372036854775809"],
+    &["100000000000000000000"],
 ];
 
 /// HTML probe definitions and their modes, each with the page it is served
@@ -207,7 +230,7 @@ fn install(data: &Path, targets: &[Target]) {
     let links: Vec<(&str, &str)> = targets.iter().map(|t| (t.def_name, t.url.as_str())).collect();
     install_defs(
         data,
-        &["dredgrbenchjson", "dredgrprobejson", "dredgrfeedfull", "dredgrfeedmagnet", "dredgrfeedbare", "dredgrprobefwd", "dredgrbenchhtml", "dredgrprobehtml", "dredgrprobeafter", "dredgrprobedh"],
+        &["dredgrbenchjson", "dredgrprobejson", "dredgrfeedfull", "dredgrfeedmagnet", "dredgrfeedbare", "dredgrprobefwd", "dredgrprobenum", "dredgrbenchhtml", "dredgrprobehtml", "dredgrprobeafter", "dredgrprobedh"],
         &links,
     );
 }
@@ -542,6 +565,23 @@ pub fn run() -> bool {
             add_mock: None,
         });
     }
+    // JSON numbers as text: fixed pages, one row per number as the site writes it.
+    for (i, page) in NUMBER_PROBES.iter().enumerate() {
+        let rows: Vec<String> = page.iter().enumerate().map(|(k, n)| format!("{{\"id\":{},\"n\":{n}}}", k + 1)).collect();
+        let site = format!("probenum{}", i + 1);
+        targets.push(Target {
+            def_name: "dredgrprobenum",
+            url: format!("http://127.0.3.{}:{}/site/{site}/", 30 + i, rig::MOCK_PORT),
+            site,
+            settings: Vec::new(),
+            probe: None,
+            prowlarr_id: 0,
+            add_error: None,
+            compiled: load("dredgrprobenum"),
+            mock: json!({"kind": "json", "total": 0, "routes": [{"path": "api/numbers", "content_type": "application/json", "body": format!("{{\"data\":[{}]}}", rows.join(","))}]}),
+            add_mock: None,
+        });
+    }
     let mut n = 0;
     for (setting, field, values) in VALUE_PROBES {
         for value in *values {
@@ -676,7 +716,7 @@ pub fn run() -> bool {
             if t.site == "cmpfail" {
                 continue;
             }
-            if t.def_name == "dredgrprobefwd" && case != "rss" {
+            if matches!(t.def_name, "dredgrprobefwd" | "dredgrprobenum") && case != "rss" {
                 continue;
             }
             // HTML probes: every mode answers RSS; the main page a keyword search too.

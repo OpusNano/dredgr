@@ -1,0 +1,46 @@
+{
+  "case": "rss",
+  "definition": "dredgrprobejson",
+  "items": "add-time test failed: Unable to connect to indexer, check the log above the ValidationFailure for more details. Error while parsing field=date, selector=, value=: DateTime parsing failed for \"\": NzbDrone.Core.Parser.InvalidDateException: FromFuzzyTime parsing failed for string \n   at NzbDrone.Core.Parser.DateTimeUtil.FromFuzzyTime(String str, String format) in ./NzbDrone.Core/Parser/DateTimeUtil.cs:line 117\n   at NzbDrone.Core.Parser.DateTimeUtil.FromUnknown(String str, String format) in ./NzbDrone.Core/Parser/DateTimeUtil.cs:line 247 [DateTime parsing failed for \"\": NzbDrone.Core.Parser.InvalidDateException: FromFuzzyTime parsing failed for string \n   at NzbDrone.Core.Parser.DateTimeUtil.FromFuzzyTime(String str, String format) in ./NzbDrone.Core/Parser/DateTimeUtil.cs:line 117\n   at NzbDrone.Core.Parser.DateTimeUtil.FromUnknown(String str, String format) in ./NzbDrone.Core/Parser/DateTimeUtil.cs:line 247]",
+  "now": 1794556985,
+  "params": [
+    [
+      "t",
+      "search"
+    ]
+  ],
+  "prowlarr": "2.7.0.5723",
+  "responses": [
+    "{\"data\":[{\"id\":1,\"name\":\"Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1500000000,\"seeders\":11,\"leechers\":3,\"completed\":7,\"created_unix\":1794000000,\"category_id\":1,\"info_hash\":\"4db66f0a708817790e3dead28d7402e3973d5875\",\"freeleech\":0,\"uploader\":\"mockuser1\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":2,\"name\":\"Mock.Release.0002.S01E02.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1507919113,\"seeders\":48,\"leechers\":16,\"completed\":108,\"created_unix\":1793998200,\"category_id\":2,\"info_hash\":\"d72efe174c365a5ffdd31c8e45cd5da3926c5f08\",\"freeleech\":0,\"uploader\":\"mockuser2\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":3,\"name\":\"Mock.Release.0003.S01E03.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1515838226,\"seeders\":85,\"leechers\":29,\"completed\":209,\"created_unix\":1793996400,\"category_id\":2,\"info_hash\":\"bd419bef7accecf6d0df4b193d0c6f7c4c748340\",\"freeleech\":0,\"uploader\":\"mockuser3\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":4,\"name\":\"Mock.Release.0004.S01E04.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1523757339,\"seeders\":122,\"leechers\":42,\"completed\":310,\"created_unix\":1793994600,\"category_id\":1,\"info_hash\":\"f03ca47e3c8a2639fdfacaf2f3e65c44b1af9cd1\",\"freeleech\":0,\"uploader\":\"mockuser4\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":5,\"name\":\"Mock.Release.0005.S01E05.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1531676452,\"seeders\":159,\"leechers\":55,\"completed\":411,\"created_unix\":1793992800,\"category_id\":2,\"info_hash\":\"19ef1f524bb53177bce3b9c98d8cdf69b049ab20\",\"freeleech\":1,\"uploader\":\"mockuser5\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":6,\"name\":\"Mock.Release.0006.S01E06.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1539595565,\"seeders\":196,\"leechers\":68,\"completed\":512,\"created_unix\":1793991000,\"category_id\":2,\"info_hash\":\"7d96af1bf016cd9a8d35a80477c08dab43d044de\",\"freeleech\":0,\"uploader\":\"mockuser6\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":7,\"name\":\"Mock.Release.0007.S01E07.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1547514678,\"seeders\":233,\"leechers\":81,\"completed\":613,\"created_unix\":1793989200,\"category_id\":1,\"info_hash\":\"fd914b04f2efc3cec87b46329ec2ce8ff115ef4e\",\"freeleech\":0,\"uploader\":\"mockuser7\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":8,\"name\":\"Mock.Release.0008.S01E08.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1555433791,\"seeders\":270,\"leechers\":94,\"completed\":714,\"created_unix\":1793987400,\"category_id\":2,\"info_hash\":\"0b132162ad141ef1d7dd1e517fb79c7bf796350f\",\"freeleech\":0,\"uploader\":\"mockuser8\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":9,\"name\":\"Mock.Release.0009.S01E09.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1563352904,\"seeders\":307,\"leechers\":107,\"completed\":815,\"created_unix\":1793985600,\"category_id\":2,\"info_hash\":\"8b2b1c3065572813b733928064bec43a89496fe9\",\"freeleech\":0,\"uploader\":\"mockuser9\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":10,\"name\":\"Mock.Release.0010.S01E10.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1571272017,\"seeders\":344,\"leechers\":0,\"completed\":916,\"created_unix\":1793983800,\"category_id\":1,\"info_hash\":\"60cf0eafbf16318389ca9c254a607f2d07669869\",\"freeleech\":1,\"uploader\":\"mockuser10\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":11,\"name\":\"Mock.Release.0011.S01E11.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1579191130,\"seeders\":381,\"leechers\":13,\"completed\":1017,\"created_unix\":1793982000,\"category_id\":2,\"info_hash\":\"f39dcdd07fa15050fa714b585b761539c32e52e3\",\"freeleech\":0,\"uploader\":\"mockuser11\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":12,\"name\":\"Mock.Release.0012.S01E12.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1587110243,\"seeders\":418,\"leechers\":26,\"completed\":1118,\"created_unix\":1793980200,\"category_id\":2,\"info_hash\":\"e12f505dcd685e9d4c08b633306b5cb5c7d2b154\",\"freeleech\":0,\"uploader\":\"mockuser12\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"}],\"total\":12}"
+  ],
+  "settings": [
+    [
+      "datestr",
+      ""
+    ]
+  ],
+  "status": 0,
+  "upstream": [
+    {
+      "body": "",
+      "headers": [
+        [
+          "connection",
+          "close"
+        ],
+        [
+          "x-probe",
+          "hello world"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "uri": "/site/value116/api/probe/main?c[]=4&c[]=5&type=search&cats=4%2C5&flag=on&unflag=off&flagtext=x.Truexx&epnull=eq&truth=bcTrue&enc=a+b%26c%3Dd%2Fe%3Ff%2Bg*h~i%27j(k)l!m_n.o-p%3Bq%3Ar%40s%2Ct%24u%23v%25w%5Bx%5Dy%7Bz%7D%221%3C2%3E3%7C4%5C5%5E6%607%C3%A98%C3%BC9%E2%82%AC&br[]=x&sp%20ace=y"
+    }
+  ],
+  "url": "http://127.0.4.116:18100/site/value116/",
+  "zone": "the rig's local zone, Central European time"
+}

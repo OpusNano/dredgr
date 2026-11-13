@@ -19,7 +19,7 @@ pub struct Release {
     pub details: Option<String>,
     /// Standard and custom category ids, in the order they are reported.
     pub categories: Vec<u32>,
-    pub size: Option<u64>,
+    pub size: Option<i64>,
     pub files: Option<u64>,
     pub grabs: Option<u64>,
     pub seeders: Option<u64>,
@@ -100,7 +100,7 @@ pub struct ReleaseValues {
     pub(crate) label: Option<Span>,
     pub(crate) track: Option<Span>,
     pub(crate) categories: Span,
-    pub size: Option<u64>,
+    pub size: Option<i64>,
     pub files: Option<u64>,
     pub grabs: Option<u64>,
     pub seeders: Option<u64>,
@@ -358,135 +358,152 @@ impl ReleaseValues {
     }
 }
 
-/// Read a decimal number the way Prowlarr reads sizes and factors (observed 2026-11-11 with the
-/// rig's value probes, `verify/golden/`): spaces are dropped, the last `.` or `,` is the decimal
-/// point and every other separator is dropped, so `1.024,5` and `1,024.5` are 1024.5, `1,024` is
-/// 1.024 and `1.234.567` is 1234.567. The number is the first run of digits and separators; text
-/// around it is ignored. `None` when there is no digit.
-pub fn parse_decimal(text: &str) -> Option<f64> {
-    // The run is collected on the stack; a longer one (never seen in a field) takes the
-    // allocating path, which reads the same way.
-    const MAX: usize = 96;
-    let is_space = |c: char| matches!(c, ' ' | '\u{a0}' | '\u{202f}');
-    let mut chars = text.chars().filter(|&c| !is_space(c));
-    let mut before = None;
-    let first = loop {
-        let c = chars.next()?;
-        if c.is_ascii_digit() {
-            break c;
-        }
-        before = Some(c);
-    };
-    let negative = before == Some('-');
-    let mut run = [0u8; MAX];
-    run[0] = first as u8;
-    let mut len = 1;
-    for c in chars {
-        if !(c.is_ascii_digit() || c == '.' || c == ',') {
-            break;
-        }
-        if len == MAX {
-            return parse_decimal_long(text);
-        }
-        run[len] = c as u8;
-        len += 1;
-    }
-    while matches!(run[len - 1], b'.' | b',') {
-        len -= 1;
-    }
-    let run = &run[..len];
-    let last_sep = run.iter().rposition(|&b| b == b'.' || b == b',');
-    let mut normal = [0u8; MAX];
-    let mut n = 0;
-    for (i, &b) in run.iter().enumerate() {
-        if b.is_ascii_digit() {
-            normal[n] = b;
-            n += 1;
-        } else if Some(i) == last_sep {
-            normal[n] = b'.';
-            n += 1;
-        }
-    }
-    let v: f64 = std::str::from_utf8(&normal[..n]).ok()?.parse().ok()?;
-    Some(if negative { -v } else { v })
-}
+/// Why a size, count or factor text fails its field (and with it the search, as in Prowlarr).
+pub type NumberError = &'static str;
 
-/// [`parse_decimal`] for a number run too long for its stack buffer.
-fn parse_decimal_long(text: &str) -> Option<f64> {
-    let t: String = text.chars().filter(|c| !matches!(c, ' ' | '\u{a0}' | '\u{202f}')).collect();
-    let start = t.find(|c: char| c.is_ascii_digit())?;
-    let negative = t[..start].ends_with('-');
-    let run: &str = {
-        let rest = &t[start..];
-        let end = rest.find(|c: char| !(c.is_ascii_digit() || c == '.' || c == ',')).unwrap_or(rest.len());
-        rest[..end].trim_end_matches(['.', ','])
-    };
-    let last_sep = run.rfind(['.', ',']);
-    let mut normal = String::with_capacity(run.len());
-    for (i, c) in run.char_indices() {
-        match c {
-            '0'..='9' => normal.push(c),
-            _ if Some(i) == last_sep => normal.push('.'),
+const FOREIGN_DIGIT: NumberError = "a digit other than 0 to 9";
+const NO_DIGIT: NumberError = "separators without a digit";
+
+/// Read a decimal number the way Prowlarr reads sizes and factors (observed with the rig's value
+/// probes, D-092): every digit and every `.` and `,` of the text is kept, wherever it stands, and
+/// everything else is dropped, signs included. The last separator kept is the decimal point and
+/// the other separators are dropped: `1.024,5` and `1,024.5` are 1024.5, `1,024` is 1.024,
+/// `1.234.567` is 1234.567, `1E-05` is 105, `0.5 (50%)` is 0.55, `-0.5` is 0.5, `.5` is 0.5 and
+/// `0.5.` is 5.
+///
+/// `Ok(None)` when nothing is kept (`free`, the empty text). It fails, as Prowlarr's field does,
+/// when only separators are kept (`x.y`) or the text holds a decimal digit other than 0 to 9
+/// (`٥`, `５`: .NET keeps them as digits and then cannot read the number).
+pub fn parse_decimal(text: &str) -> Result<Option<f64>, NumberError> {
+    // First pass: is there a digit, and where is the last separator.
+    let (mut digits, mut last_sep, mut non_ascii) = (0usize, None, false);
+    for (i, b) in text.bytes().enumerate() {
+        match b {
+            b'0'..=b'9' => digits += 1,
+            b'.' | b',' => last_sep = Some(i),
+            0x80.. => non_ascii = true,
             _ => {}
         }
     }
-    let v: f64 = normal.parse().ok()?;
-    Some(if negative { -v } else { v })
+    if non_ascii && text.chars().any(is_foreign_digit) {
+        return Err(FOREIGN_DIGIT);
+    }
+    if digits == 0 {
+        return if last_sep.is_some() { Err(NO_DIGIT) } else { Ok(None) };
+    }
+    // Second pass: the digits, with the decimal point where the last separator was. Bytes, not
+    // chars: no byte of a multi-byte character is an ASCII digit or separator. On the stack; a
+    // longer number (never seen in a field) is collected in a string.
+    const MAX: usize = 96;
+    let mut buf = [0u8; MAX];
+    let mut long = String::new();
+    let len = digits + usize::from(last_sep.is_some());
+    let mut n = 0;
+    for (i, b) in text.bytes().enumerate() {
+        let b = if b.is_ascii_digit() {
+            b
+        } else if Some(i) == last_sep {
+            b'.'
+        } else {
+            continue;
+        };
+        if len <= MAX {
+            buf[n] = b;
+            n += 1;
+        } else {
+            long.push(char::from(b));
+        }
+    }
+    let kept = if len <= MAX { std::str::from_utf8(&buf[..n]).expect("ASCII") } else { &long };
+    let v: f64 = kept.parse().expect("digits with at most one point");
+    Ok(Some(v))
 }
 
-/// A size such as `1.5 GB`, `700MiB`, `1,024.4 MB` or a plain byte count, in bytes. Units are
-/// powers of 1024 whether written `GB`, `Gb` or `GiB`; the result is truncated. Text that is not a
-/// size, and the empty text, is 0 (observed: Prowlarr reports size 0, it does not fail).
-/// **Probe**: units beyond B, KB to TB and their `iB` forms, and unit words in other languages.
-pub fn parse_size(text: &str) -> u64 {
-    let Some(value) = parse_decimal(text) else { return 0 };
-    let unit_start = text.rfind(|c: char| c.is_ascii_digit()).map_or(text.len(), |i| i + 1);
-    let rest = text[unit_start..].trim();
-    let unit = &rest[..rest.find(|c: char| !c.is_ascii_alphabetic()).unwrap_or(rest.len())];
-    // The letters, lower-cased on the stack (a unit longer than three letters is no unit).
-    let mut lower = [0u8; 3];
-    let power = if unit.len() > 3 {
-        0
-    } else {
-        for (l, b) in lower.iter_mut().zip(unit.bytes()) {
-            *l = b.to_ascii_lowercase();
-        }
-        match &lower[..unit.len()] {
-            b"k" | b"kb" | b"kib" => 1,
-            b"m" | b"mb" | b"mib" => 2,
-            b"g" | b"gb" | b"gib" => 3,
-            b"t" | b"tb" | b"tib" => 4,
-            b"p" | b"pb" | b"pib" => 5,
-            _ => 0,
-        }
+/// A decimal digit (Unicode `Nd`) other than 0 to 9 that .NET's `char.IsDigit` sees: only those
+/// in the Basic Multilingual Plane, as .NET looks at UTF-16 units one at a time.
+fn is_foreign_digit(c: char) -> bool {
+    let c = u32::from(c);
+    c > 0x7F && c <= 0xFFFF && FOREIGN_DIGITS.iter().any(|&zero| (u32::from(zero)..u32::from(zero) + 10).contains(&c))
+}
+
+/// The zero of every run of ten `Nd` digits in the Basic Multilingual Plane after ASCII's
+/// (checked against the regex engine's Unicode data, which `\d` reads, by a test).
+const FOREIGN_DIGITS: [u16; 36] = [
+    0x0660, 0x06F0, 0x07C0, 0x0966, 0x09E6, 0x0A66, 0x0AE6, 0x0B66, 0x0BE6, 0x0C66, 0x0CE6, 0x0D66, 0x0DE6, 0x0E50, 0x0ED0, 0x0F20, 0x1040, 0x1090,
+    0x17E0, 0x1810, 0x1946, 0x19D0, 0x1A80, 0x1A90, 0x1B50, 0x1BB0, 0x1C40, 0x1C50, 0xA620, 0xA8D0, 0xA900, 0xA9D0, 0xA9F0, 0xAA50, 0xABF0, 0xFF10,
+];
+
+/// A size such as `1.5 GB`, `700MiB`, `1,024.4 MB` or a plain byte count, in bytes, read the way
+/// Prowlarr reads it (observed, D-092). The number is [`parse_decimal`] of the whole text. The
+/// unit is found anywhere in the text, ignoring case, as `kb` or `kib` (1024), else `mb` or `mib`,
+/// else `gb` or `gib`, else `tb` or `tib`; so `1 GB 512 MB` is 1512 MB, `5 numbers` is 5 MB and
+/// `GB 5` is 5 GB, while `5 G`, `5 PB` and `5 gigabytes` are 5 bytes. The bytes are truncated;
+/// beyond the 64-bit range they are -9223372036854775808, as Prowlarr writes them. Text without a
+/// digit, and the empty text, is 0.
+/// **Probe**: case folding beyond ASCII (the Kelvin sign).
+pub fn parse_size(text: &str) -> Result<i64, NumberError> {
+    let Some(value) = parse_decimal(text)? else { return Ok(0) };
+    // One pass over the `b`s: the family of the unit that ends there (`kb`, `kib`, ...); the
+    // smallest family found anywhere wins, as K is looked for before M, M before G, G before T.
+    let t = text.as_bytes();
+    let family = |c: u8| match c.to_ascii_lowercase() {
+        b'k' => 1,
+        b'm' => 2,
+        b'g' => 3,
+        b't' => 4,
+        _ => 5,
     };
-    if value <= 0.0 {
-        return 0;
-    }
-    let bytes = value * 1024f64.powi(power);
-    if bytes.is_finite() && bytes < 1.8e19 { bytes as u64 } else { 0 }
-}
-
-/// A count (seeders, leechers, grabs, files): the digits of the text, everything else dropped, so
-/// `1,234` and `1.234` are 1234, `3.0` is 30, `-5` is 5, and text without digits is 0 (all
-/// observed in Prowlarr 2.7.0).
-pub fn parse_count(text: &str) -> u64 {
-    // Bytes, not chars: no byte of a multi-byte character is an ASCII digit. Too many digits
-    // for a u64 read as the largest one.
-    let mut v: u64 = 0;
-    for b in text.bytes().filter(u8::is_ascii_digit) {
-        match v.checked_mul(10).and_then(|x| x.checked_add(u64::from(b - b'0'))) {
-            Some(x) => v = x,
-            None => return u64::MAX,
+    let mut power = 5;
+    for i in 1..t.len() {
+        if t[i].eq_ignore_ascii_case(&b'b') {
+            let mut f = family(t[i - 1]);
+            if f == 5 && i >= 2 && t[i - 1].eq_ignore_ascii_case(&b'i') {
+                f = family(t[i - 2]);
+            }
+            power = power.min(f);
         }
     }
-    v
+    let power = if power == 5 { 0 } else { power };
+    let bytes = value * 1024f64.powi(power);
+    // .NET's conversion on x86-64: anything at or beyond 2^63 (and infinity) becomes the
+    // smallest long. The value is never negative.
+    Ok(if bytes < 9_223_372_036_854_775_808.0 { bytes as i64 } else { i64::MIN })
 }
 
-/// A factor such as `0.5`, `0,5` or `1`; text that is not a number is 0 (observed: `free` and the
-/// empty text give a download factor of 0).
-pub fn parse_factor(text: &str) -> f64 {
-    parse_decimal(text).unwrap_or(0.0)
+/// A count (seeders, leechers, grabs, files, minimum seed time): the digits of the text,
+/// everything else dropped, so `1,234` and `1.234` are 1234, `3.0` is 30, `-5` is 5, and text
+/// without digits is 0. It fails, as Prowlarr's field does, beyond 2147483647 (a 32-bit count)
+/// and on a decimal digit other than 0 to 9 (all observed, D-092).
+/// **Probe**: the 32-bit limit for fields other than seeders.
+pub fn parse_count(text: &str) -> Result<u64, NumberError> {
+    // Bytes, not chars: no byte of a multi-byte character is an ASCII digit.
+    let mut v: u64 = 0;
+    let mut non_ascii = false;
+    for b in text.bytes() {
+        if b.is_ascii_digit() {
+            v = v * 10 + u64::from(b - b'0');
+            if v > i32::MAX as u64 {
+                return Err("a count beyond 2147483647");
+            }
+        } else if b >= 0x80 {
+            non_ascii = true;
+        }
+    }
+    if non_ascii && text.chars().any(is_foreign_digit) {
+        return Err(FOREIGN_DIGIT);
+    }
+    Ok(v)
+}
+
+/// Seeders at or above this read as 0 in Prowlarr (observed: 4999999 is kept, 5000000 and
+/// 2147483647 give 0, and `peers` is then the leechers alone; D-092).
+/// **Probe**: whether leechers have a cap of their own.
+pub const SEEDERS_CAP: u64 = 5_000_000;
+
+/// A factor such as `0.5`, `0,5` or `1`, read as [`parse_decimal`]: text without a digit is 0
+/// (observed: `free` and the empty text give a download factor of 0).
+pub fn parse_factor(text: &str) -> Result<f64, NumberError> {
+    Ok(parse_decimal(text)?.unwrap_or(0.0))
 }
 
 /// The `date` field, read the way Prowlarr reads it (observed 2026-11-11, `verify/golden/`):
@@ -740,17 +757,61 @@ mod tests {
         assert_eq!(one.to_vec(), [a]);
     }
 
-    /// Every value here is from Prowlarr 2.7.0's answers to the rig's value probes.
+    /// Every value here is from Prowlarr 2.7.0's answers to the rig's value probes (D-092).
     #[test]
     fn decimals_as_prowlarr_reads_them() {
-        assert_eq!(parse_decimal("1,024.5"), Some(1024.5));
-        assert_eq!(parse_decimal("1.024,5"), Some(1024.5));
-        assert_eq!(parse_decimal("1,5"), Some(1.5));
-        assert_eq!(parse_decimal("1,024"), Some(1.024));
-        assert_eq!(parse_decimal("1.234.567"), Some(1234.567));
-        assert_eq!(parse_decimal("1 234"), Some(1234.0));
-        assert_eq!(parse_decimal(""), None);
-        assert_eq!(parse_decimal("abc"), None);
+        for (text, v) in [
+            ("1,024.5", 1024.5),
+            ("1.024,5", 1024.5),
+            ("1,5", 1.5),
+            ("1,024", 1.024),
+            ("1.234.567", 1234.567),
+            ("1 234", 1234.0),
+            ("1,000,000.5", 1_000_000.5),
+            ("1..5", 1.5),
+            (",5", 0.5),
+            (".5", 0.5),
+            ("5.", 5.0),
+            ("0.5.", 5.0),
+            ("1,5,0", 15.0),
+            ("1E-05", 105.0),
+            ("1e3", 13.0),
+            ("1-2", 12.0),
+            ("a1b2", 12.0),
+            ("1.5x2", 1.52),
+            ("-0.5", 0.5),
+            ("x-1.5", 1.5),
+            ("--1", 1.0),
+            ("1-", 1.0),
+            ("+1.5", 1.5),
+            ("1/2", 12.0),
+            ("0.5 (50%)", 0.55),
+            ("50%", 50.0),
+            ("0.000123456789012345678", 0.000_123_456_789_012_345_67),
+        ] {
+            assert_eq!(parse_decimal(text), Ok(Some(v)), "{text:?}");
+        }
+        assert_eq!(parse_decimal(""), Ok(None));
+        assert_eq!(parse_decimal("free"), Ok(None));
+        for bad in ["x.y", ".", "\u{665}", "\u{ff15}", "1\u{665}"] {
+            assert!(parse_decimal(bad).is_err(), "{bad:?}");
+        }
+        // Not digits to .NET: `Nl`/`No` characters and digits outside the BMP are dropped.
+        // (Derived from `char.IsDigit`, not probed.)
+        assert_eq!(parse_decimal("\u{bd}5\u{2165}\u{1d7ce}"), Ok(Some(5.0)));
+        // Longer than the stack buffer: read the same way.
+        let long = format!("{}.5", "1".repeat(120));
+        assert_eq!(parse_decimal(&format!("x{long}y")), Ok(Some(long.parse().unwrap())));
+    }
+
+    #[test]
+    fn foreign_digits_are_the_unicode_decimal_digits_of_the_bmp() {
+        let hir = regex_syntax::ParserBuilder::new().build().parse(r"\d").unwrap();
+        let regex_syntax::hir::HirKind::Class(regex_syntax::hir::Class::Unicode(class)) = hir.kind() else { panic!("\\d is a Unicode class") };
+        let nd = |c: char| class.ranges().iter().any(|r| (r.start()..=r.end()).contains(&c));
+        for c in (0..=0x10FFFF).filter_map(char::from_u32) {
+            assert_eq!(is_foreign_digit(c), !c.is_ascii() && u32::from(c) <= 0xFFFF && nd(c), "U+{:04X}", u32::from(c));
+        }
     }
 
     #[test]
@@ -772,18 +833,85 @@ mod tests {
             ("2 Gb", 2_147_483_648),
             ("nonsense", 0),
             ("", 0),
+            ("1E-05 GB", 112_742_891_520),
+            ("1x2 MB", 12_582_912),
+            ("-1 GB", 1_073_741_824),
+            ("1e3 MB", 13_631_488),
+            ("a1b2 KB", 12_288),
+            ("1.5 GB (2 files)", 1_632_087_572),
+            ("Size: 700 MB", 734_003_200),
+            ("1 GB 512 MB", 1_585_446_912),
+            (".5 GB", 536_870_912),
+            ("1 MB 512 GB", 1_585_446_912),
+            ("5 GB.", 5_368_709_120),
+            ("GB 5", 5_368_709_120),
+            ("5 gigabytes", 5),
+            ("5 KB MB", 5120),
+            ("5 G", 5),
+            ("5 GBytes", 5_368_709_120),
+            ("5GB2", 55_834_574_848),
+            ("1.5 Gb/s", 1_610_612_736),
+            ("5 TB 3", 58_274_116_272_128),
+            ("0.5. GB", 5_368_709_120),
+            ("5 kB", 5120),
+            ("5 PB", 5),
+            ("5 MB GB KB", 5120),
+            ("5 Mo", 5),
+            ("5,5 Go", 5),
+            ("5 bytes", 5),
+            ("1 TiB 2 B", 13_194_139_533_312),
+            ("5 GBGB", 5_368_709_120),
+            ("5 gb", 5_368_709_120),
+            ("5 MiBs", 5_242_880),
+            ("5 KiB 5 MB", 56_320),
+            ("5 TB 5 GB", 59_055_800_320),
+            ("5 numbers", 5_242_880),
+            ("5 xgb", 5_368_709_120),
+            ("5 PiB", 5),
+            ("5 KiBMB", 5120),
+            ("5 gib", 5_368_709_120),
+            ("99999999999999999999 TB", i64::MIN),
+            ("17179869184 GB", i64::MIN),
+            ("9007199254740993", 9_007_199_254_740_992),
+            ("5 B KB", 5120),
+            ("5 GiB 5 MB", 57_671_680),
+            ("5 MiB 5 KiB", 56_320),
         ] {
-            assert_eq!(parse_size(text), bytes, "{text:?}");
+            assert_eq!(parse_size(text), Ok(bytes), "{text:?}");
+        }
+        for bad in ["x.y GB", "\u{665} GB", "\u{ff15} GB"] {
+            assert!(parse_size(bad).is_err(), "{bad:?}");
         }
     }
 
     #[test]
     fn counts_and_factors_as_prowlarr_reads_them() {
-        for (text, n) in [("1,234", 1234), ("1.234", 1234), ("12abc", 12), (" 7 ", 7), ("-5", 5), ("3.0", 30), ("1 000", 1000), ("2,5", 25), ("+4", 4), ("0x10", 10), ("", 0), ("abc", 0)] {
-            assert_eq!(parse_count(text), n, "{text:?}");
+        for (text, n) in [
+            ("1,234", 1234),
+            ("1.234", 1234),
+            ("12abc", 12),
+            (" 7 ", 7),
+            ("-5", 5),
+            ("3.0", 30),
+            ("1 000", 1000),
+            ("2,5", 25),
+            ("+4", 4),
+            ("0x10", 10),
+            ("", 0),
+            ("abc", 0),
+            ("2147483647", 2_147_483_647),
+            ("4999999", 4_999_999),
+        ] {
+            assert_eq!(parse_count(text), Ok(n), "{text:?}");
         }
-        for (text, f) in [("0,5", 0.5), ("0.25", 0.25), ("2", 2.0), ("free", 0.0), ("", 0.0)] {
-            assert_eq!(parse_factor(text), f, "{text:?}");
+        for bad in ["2147483648", "9223372036854775808", "99999999999999999999", "\u{665}", "\u{ff15}"] {
+            assert!(parse_count(bad).is_err(), "{bad:?}");
+        }
+        for (text, f) in [("0,5", 0.5), ("0.25", 0.25), ("2", 2.0), ("free", 0.0), ("", 0.0), ("0,00001", 0.00001), ("1E-05", 105.0), ("-0.5", 0.5)] {
+            assert_eq!(parse_factor(text), Ok(f), "{text:?}");
+        }
+        for bad in ["x.y", ".", "\u{665}", "\u{ff15}"] {
+            assert!(parse_factor(bad).is_err(), "{bad:?}");
         }
     }
 
