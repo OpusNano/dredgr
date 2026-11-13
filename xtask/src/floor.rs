@@ -68,7 +68,8 @@ pub fn run(iterations: Option<usize>) -> bool {
         &root.join("bench"),
         "`cargo xtask floor`: the local cost of one search, stage by stage, on one core, without server or network \
          (`crates/dredgr-server/examples/floor.rs`; D-053). Microseconds. `search` is a whole engine search over the page \
-         (request, parse, rows, fields, releases); `feed` writes the Torznab feed of its 100 releases with sealed links.",
+         (request, parse, rows, fields, releases); `feed` writes the Torznab feed of its 100 releases with sealed links; \
+         `cold` stages run after the process's memory was flushed from the caches and the TLBs emptied (D-095).",
     );
     eprintln!("appended {} L rows to bench/LOG.md and bench/log.jsonl", run.rows.len());
     true

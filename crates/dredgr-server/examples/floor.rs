@@ -13,7 +13,9 @@
 //! - `search`: a whole `SearchRun` over the page (request building, parse, rows, fields,
 //!   filters, releases);
 //! - `feed`: writing the Torznab feed for the releases, links sealed as the server does;
-//! - `search+feed`: both, which is the local work of one search apart from the HTTP layers.
+//! - `search+feed`: both, which is the local work of one search apart from the HTTP layers;
+//! - `search cold`, `search+feed cold`: the same with every line of the process's memory flushed
+//!   from the caches and the TLBs emptied before each run (D-095), what a lone search meets.
 
 mod counters;
 mod sampler;
@@ -203,6 +205,11 @@ fn json_mode() -> bool {
 fn measure(label: &str, iters: usize, mut f: impl FnMut()) {
     let a = allocs(&mut f);
     let samples = time(iters, f);
+    report(label, a, samples);
+}
+
+/// One stage's samples, as a JSON line or a table row.
+fn report(label: &str, a: u64, samples: Vec<f64>) {
     if json_mode() {
         let page = PAGE.with(|p| p.borrow().clone());
         let list: Vec<String> = samples.iter().map(|v| format!("{v:.3}")).collect();
@@ -288,6 +295,83 @@ fn huge_text() -> Result<usize, String> {
     Ok(huge)
 }
 
+/// Empties the caches and TLBs before a cold search, with the clock kept up (D-095): what a
+/// search meets on a core that idled while its tracker answered, apart from the host's clock and
+/// the branch predictors. Flushes every line of this process's own memory (code, data, heap,
+/// stacks) out of every cache level, then touches one line per page of a 64 MB buffer so the TLBs
+/// hold none of the search's pages either. `FLOOR_FLUSH_ONLY=<class>` flushes one class of
+/// mapping only (code, rodata, data, heap, anon, stack, libs), to see what each adds.
+struct Evictor {
+    buf: Vec<u64>,
+    only: Option<String>,
+    exe: String,
+}
+
+impl Evictor {
+    fn new() -> Evictor {
+        let only = std::env::var("FLOOR_FLUSH_ONLY").ok();
+        let exe = std::fs::read_link("/proc/self/exe").map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
+        // Written once with distinct values so every page is backed by its own memory.
+        Evictor { buf: (0..(64usize << 20) / 8).map(|i| i as u64).collect(), only, exe }
+    }
+
+    fn run(&self) {
+        let maps = std::fs::read_to_string("/proc/self/maps").expect("maps");
+        let own = self.buf.as_ptr() as usize..self.buf.as_ptr() as usize + self.buf.len() * 8;
+        for line in maps.lines() {
+            let mut f = line.split_whitespace();
+            let (Some(range), Some(perms)) = (f.next(), f.next()) else { continue };
+            if !perms.starts_with('r') || line.ends_with("[vsyscall]") || line.contains("[vvar") {
+                continue;
+            }
+            let Some((a, b)) = range.split_once('-') else { continue };
+            let (Ok(a), Ok(b)) = (usize::from_str_radix(a, 16), usize::from_str_radix(b, 16)) else { continue };
+            // The TLB buffer itself is not the search's memory.
+            if a < own.end && b > own.start {
+                continue;
+            }
+            if let Some(only) = &self.only {
+                let path = line.split_whitespace().nth(5).unwrap_or("");
+                let class = match path {
+                    "" => "anon",
+                    "[heap]" => "heap",
+                    "[stack]" => "stack",
+                    p if p == self.exe && perms.contains('x') => "code",
+                    p if p == self.exe && perms.contains('w') => "data",
+                    p if p == self.exe => "rodata",
+                    _ => "libs",
+                };
+                if class != only {
+                    continue;
+                }
+            }
+            for line in (a..b).step_by(64) {
+                // SAFETY: `line` lies in a readable mapping of this process; clflush only
+                // writes the line back and drops it from the caches.
+                unsafe { std::arch::x86_64::_mm_clflush(line as *const u8) };
+            }
+        }
+        // SAFETY: a fence, no memory access of its own.
+        unsafe { std::arch::x86_64::_mm_mfence() };
+        black_box(self.buf.iter().step_by(512).fold(0u64, |x, v| x ^ v));
+    }
+}
+
+/// `measure` for a cold search: `n` runs of `f`, each after `evictor` emptied the caches (not
+/// timed). Stage names end in ` cold`.
+fn measure_cold(label: &str, n: usize, evictor: &Evictor, mut f: impl FnMut()) {
+    let a = allocs(&mut f);
+    let samples: Vec<f64> = (0..n)
+        .map(|_| {
+            evictor.run();
+            let t = Instant::now();
+            f();
+            t.elapsed().as_secs_f64() * 1e6
+        })
+        .collect();
+    report(label, a, samples);
+}
+
 fn main() {
     if std::env::var("FLOOR_HUGETEXT").as_deref() == Ok("1") {
         match huge_text() {
@@ -302,6 +386,8 @@ fn main() {
     let clock = Clock { now: Timestamp(1_794_100_000), zone: &zone };
     let key = LinkKey::from_bytes([7; 32]);
     let query = Query { kind: SearchType::Search, q: Some("mock".into()), ..Query::default() };
+    let evictor = Evictor::new();
+    let cold_n = (iters / 10).max(50);
 
     for (name, site, page) in [
         ("dredgrbenchhtml", "benchhtml", sites::html_page("benchhtml", 1000, 0..100)),
@@ -353,6 +439,17 @@ fn main() {
             };
             match stage.strip_prefix(kind).and_then(|s| s.strip_prefix('-')) {
                 Some("search") => sampler::profile(&stage, || run_for(&mut || drop(black_box(search())))),
+                // One search between two SIGUSR1s, for a single-stepping tracer that records
+                // every instruction's address (the code lines a search runs, D-095).
+                Some("step") => {
+                    drop(black_box(search()));
+                    // SAFETY: raising a signal at this process; the tracer stops it there.
+                    unsafe { libc::raise(libc::SIGUSR1) };
+                    let r = black_box(search());
+                    // SAFETY: as above.
+                    unsafe { libc::raise(libc::SIGUSR1) };
+                    drop(r);
+                }
                 Some("parse") => sampler::profile(&stage, || run_for(&mut || drop(black_box(Document::parse(black_box(&page)))))),
                 Some("feed") => sampler::profile(&stage, || run_for(&mut || drop(black_box(feed(&releases))))),
                 Some("walk") if html => {
@@ -487,22 +584,10 @@ fn main() {
             measure("parse (json)", iters, || drop(black_box(dredgr_engine::json::parse(black_box(&page), &clock).expect("JSON"))));
         }
         measure("search", iters, || drop(black_box(search())));
-        // The same with the caches emptied first (8 MB written before every run, not timed), as
-        // a server meets a page after other searches ran on its core.
-        if std::env::var_os("FLOOR_COLD").is_some() {
-            let mut junk = vec![0u8; 8 << 20];
-            let mut samples: Vec<f64> = (0..iters / 4)
-                .map(|i| {
-                    junk.iter_mut().step_by(64).for_each(|b| *b = b.wrapping_add(i as u8));
-                    black_box(&junk);
-                    let t = Instant::now();
-                    drop(black_box(search()));
-                    t.elapsed().as_secs_f64() * 1e6
-                })
-                .collect();
-            samples.sort_by(f64::total_cmp);
-            println!("search, caches emptied   p50 {:>9.1} us", samples[samples.len() / 2]);
-        }
+        // The same cold: caches and TLBs emptied before every run (D-095), as a lone search meets
+        // its core after the tracker's 100 ms or more. A standing row, so `floor-ab` judges a
+        // change cold as well as warm.
+        measure_cold("search cold", cold_n, &evictor, || drop(black_box(search())));
         // The same paced as the bench's B rows: the core idles between searches (session 13,
         // D-076), which is what separates `floor` from the server's paced engine stage.
         // `FLOOR_SPIN_US=<n>`: spin that long after the pause, before the timed search, so the
@@ -529,12 +614,14 @@ fn main() {
             println!("search, {ms} ms idle before{spun}  p50 {:>9.1} us", samples[samples.len() / 2]);
         }
         // `FLOOR_COUNTERS=1`: hardware counters per search (D-094), warm (back to back) and cold
-        // (after `FLOOR_PACE_MS`, default 500 ms, idle and `FLOOR_SPIN_US`, default 1500 us, of
-        // spinning so the clock is up): medians of `FLOOR_COLD_N` (default 30) searches each.
+        // (caches emptied as for `search cold`; `FLOOR_COLD_BY=idle`: after `FLOOR_PACE_MS`,
+        // default 500 ms, idle and `FLOOR_SPIN_US`, default 1500 us, of spinning so the clock is
+        // up): medians of `FLOOR_COLD_N` (default 30) searches each.
         if std::env::var("FLOOR_COUNTERS").as_deref() == Ok("1") {
             let pace = std::time::Duration::from_millis(std::env::var("FLOOR_PACE_MS").ok().and_then(|v| v.parse().ok()).unwrap_or(500));
             let spin = spin.unwrap_or(std::time::Duration::from_micros(1500));
             let warm_code = (std::env::var("FLOOR_WARM_CODE").as_deref() == Ok("1")).then(text_range).flatten();
+            let idle = std::env::var("FLOOR_COLD_BY").as_deref() == Ok("idle");
             let n: usize = std::env::var("FLOOR_COLD_N").ok().and_then(|v| v.parse().ok()).unwrap_or(30);
             for set in counters::SETS {
                 let group = match counters::Group::open(set) {
@@ -547,7 +634,9 @@ fn main() {
                 let run = |cold: bool| -> Vec<Vec<u64>> {
                     let mut rows = Vec::new();
                     while rows.len() < n {
-                        if cold {
+                        if cold && !idle {
+                            evictor.run();
+                        } else if cold {
                             std::thread::sleep(pace);
                             let s = Instant::now();
                             while s.elapsed() < spin {
@@ -603,6 +692,7 @@ fn main() {
             }
         });
         measure("search+feed", iters, || drop(black_box(feed(&search().releases))));
+        measure_cold("search+feed cold", cold_n, &evictor, || drop(black_box(feed(&search().releases))));
         if std::env::var_os("FLOOR_SITES").is_some() {
             print_sites(&format!("{name} search"), || drop(black_box(search())));
             print_sites(&format!("{name} feed"), || drop(black_box(feed(&releases))));
