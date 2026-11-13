@@ -15,6 +15,7 @@
 //! - `feed`: writing the Torznab feed for the releases, links sealed as the server does;
 //! - `search+feed`: both, which is the local work of one search apart from the HTTP layers.
 
+mod counters;
 mod sampler;
 
 #[path = "../../dredgr-mock/src/sites.rs"]
@@ -232,6 +233,16 @@ fn field_selectors(def: &CompiledDefinition) -> Vec<&dredgr_engine::css::Selecto
 /// onto transparent huge pages and mapped over the original (same bytes, same addresses), so a
 /// cold core needs one TLB entry per 2 MB of code instead of one per 4 kB. Needs a build linked
 /// with `-z max-page-size=2097152` for a whole huge page to fit. Returns the bytes covered.
+/// This program's mapped code, from `/proc/self/maps`.
+fn text_range() -> Option<(usize, usize)> {
+    let maps = std::fs::read_to_string("/proc/self/maps").ok()?;
+    let exe = std::fs::read_link("/proc/self/exe").ok()?;
+    let exe = exe.to_str()?;
+    let line = maps.lines().find(|l| l.contains(" r-xp ") && l.ends_with(exe))?;
+    let (a, b) = line.split_once(' ')?.0.split_once('-')?;
+    Some((usize::from_str_radix(a, 16).ok()?, usize::from_str_radix(b, 16).ok()?))
+}
+
 fn huge_text() -> Result<usize, String> {
     const H: usize = 2 << 20;
     let maps = std::fs::read_to_string("/proc/self/maps").map_err(|e| e.to_string())?;
@@ -505,7 +516,7 @@ fn main() {
                     if let Some(spin) = spin {
                         let s = Instant::now();
                         while s.elapsed() < spin {
-                            std::hint::spin_loop();
+                            black_box(0u64);
                         }
                     }
                     let t = Instant::now();
@@ -516,6 +527,65 @@ fn main() {
             samples.sort_by(f64::total_cmp);
             let spun = spin.map(|d| format!(", {} us spin", d.as_micros())).unwrap_or_default();
             println!("search, {ms} ms idle before{spun}  p50 {:>9.1} us", samples[samples.len() / 2]);
+        }
+        // `FLOOR_COUNTERS=1`: hardware counters per search (D-094), warm (back to back) and cold
+        // (after `FLOOR_PACE_MS`, default 500 ms, idle and `FLOOR_SPIN_US`, default 1500 us, of
+        // spinning so the clock is up): medians of `FLOOR_COLD_N` (default 30) searches each.
+        if std::env::var("FLOOR_COUNTERS").as_deref() == Ok("1") {
+            let pace = std::time::Duration::from_millis(std::env::var("FLOOR_PACE_MS").ok().and_then(|v| v.parse().ok()).unwrap_or(500));
+            let spin = spin.unwrap_or(std::time::Duration::from_micros(1500));
+            let warm_code = (std::env::var("FLOOR_WARM_CODE").as_deref() == Ok("1")).then(text_range).flatten();
+            let n: usize = std::env::var("FLOOR_COLD_N").ok().and_then(|v| v.parse().ok()).unwrap_or(30);
+            for set in counters::SETS {
+                let group = match counters::Group::open(set) {
+                    Ok(g) => g,
+                    Err(e) => {
+                        println!("counters unavailable: {e}");
+                        break;
+                    }
+                };
+                let run = |cold: bool| -> Vec<Vec<u64>> {
+                    let mut rows = Vec::new();
+                    while rows.len() < n {
+                        if cold {
+                            std::thread::sleep(pace);
+                            let s = Instant::now();
+                            while s.elapsed() < spin {
+                                black_box(0u64);
+                            }
+                            // `FLOOR_WARM_CODE=1`: read this program's code as data first, which
+                            // brings it into the unified L2 and L3, so what stays cold is data.
+                            if let Some((a, b)) = warm_code {
+                                // SAFETY: reads within this process's own mapped code.
+                                let code = unsafe { std::slice::from_raw_parts(a as *const u64, (b - a) / 8) };
+                                black_box(code.iter().step_by(8).fold(0u64, |x, v| x ^ v));
+                            }
+                        }
+                        group.start();
+                        let t = Instant::now();
+                        let r = black_box(search());
+                        let ns = t.elapsed().as_nanos() as u64;
+                        let counts = group.stop();
+                        drop(r);
+                        rows.extend(counts.map(|mut c| {
+                            c.push(ns);
+                            c
+                        }));
+                    }
+                    rows
+                };
+                let warm = run(false);
+                let cold = run(true);
+                let med = |rows: &[Vec<u64>], i: usize| {
+                    let mut v: Vec<u64> = rows.iter().map(|r| r[i]).collect();
+                    v.sort_unstable();
+                    v[v.len() / 2]
+                };
+                for (i, name) in set.iter().map(|(n, _)| *n).chain(["wall time, ns"]).enumerate() {
+                    let (w, c) = (med(&warm, i), med(&cold, i));
+                    println!("  counter {name:<30} warm {w:>9}  cold {c:>9}  (+{})", c.saturating_sub(w));
+                }
+            }
         }
         measure("feed", iters, || drop(black_box(feed(black_box(&releases)))));
         measure("seal 100 links", iters, || {
