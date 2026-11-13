@@ -56,6 +56,13 @@ pub fn print(run: &Run, previous: &[Value]) {
         if let Some(line) = rounds_line(r) {
             eprintln!("{} {line}", r.id);
         }
+        if let Some(p) = r.extra.get("probe") {
+            eprintln!("{} probe per search, first of round {} / the others {}", r.id, p["first"], p["rest"]);
+        }
+        if let Some(stages) = r.extra.get("first_of_round").and_then(|f| f.get("server_us_p50")).and_then(|v| v.as_object()) {
+            let list: Vec<String> = stages.iter().map(|(k, v)| format!("{k} {v}")).collect();
+            eprintln!("{} first of each round, server stages, p50 us: {}", r.id, list.join(", "));
+        }
     }
 }
 

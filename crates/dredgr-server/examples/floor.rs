@@ -228,7 +228,62 @@ fn field_selectors(def: &CompiledDefinition) -> Vec<&dredgr_engine::css::Selecto
     all
 }
 
+/// `FLOOR_HUGETEXT=1` (experiment, D-093): the 2 MB-aligned part of this program's code copied
+/// onto transparent huge pages and mapped over the original (same bytes, same addresses), so a
+/// cold core needs one TLB entry per 2 MB of code instead of one per 4 kB. Needs a build linked
+/// with `-z max-page-size=2097152` for a whole huge page to fit. Returns the bytes covered.
+fn huge_text() -> Result<usize, String> {
+    const H: usize = 2 << 20;
+    let maps = std::fs::read_to_string("/proc/self/maps").map_err(|e| e.to_string())?;
+    let exe = std::fs::read_link("/proc/self/exe").map_err(|e| e.to_string())?;
+    let exe = exe.to_str().ok_or("exe path")?;
+    let line = maps.lines().find(|l| l.contains(" r-xp ") && l.ends_with(exe)).ok_or("no text mapping")?;
+    let (range, _) = line.split_once(' ').ok_or("maps line")?;
+    let (a, b) = range.split_once('-').ok_or("maps range")?;
+    let (a, b) = (usize::from_str_radix(a, 16).map_err(|e| e.to_string())?, usize::from_str_radix(b, 16).map_err(|e| e.to_string())?);
+    let (start, end) = ((a + H - 1) & !(H - 1), b & !(H - 1));
+    if start >= end {
+        return Err(format!("text {a:#x}..{b:#x} holds no whole 2 MB page"));
+    }
+    let len = end - start;
+    // SAFETY: the new mapping holds the same bytes as the code it replaces, mapped over it in
+    // one `mremap`; nothing writes to code.
+    unsafe {
+        let raw = libc::mmap(std::ptr::null_mut(), len + H, libc::PROT_READ | libc::PROT_WRITE, libc::MAP_PRIVATE | libc::MAP_ANONYMOUS, -1, 0);
+        if raw == libc::MAP_FAILED {
+            return Err("mmap".into());
+        }
+        let tmp = ((raw as usize + H - 1) & !(H - 1)) as *mut libc::c_void;
+        libc::madvise(tmp, len, libc::MADV_HUGEPAGE);
+        std::ptr::copy_nonoverlapping(start as *const u8, tmp as *mut u8, len);
+        if libc::mprotect(tmp, len, libc::PROT_READ | libc::PROT_EXEC) != 0 {
+            return Err("mprotect".into());
+        }
+        let moved = libc::mremap(tmp, len, len, libc::MREMAP_MAYMOVE | libc::MREMAP_FIXED, start as *mut libc::c_void);
+        if moved == libc::MAP_FAILED {
+            return Err("mremap".into());
+        }
+    }
+    let smaps = std::fs::read_to_string("/proc/self/smaps").unwrap_or_default();
+    let mut huge = 0;
+    let mut inside = false;
+    for l in smaps.lines() {
+        if let Some((r, _)) = l.split_once(' ').filter(|(r, _)| r.contains('-') && !r.ends_with(':')) {
+            inside = r.split_once('-').and_then(|(x, _)| usize::from_str_radix(x, 16).ok()) == Some(start);
+        } else if inside && let Some(v) = l.strip_prefix("AnonHugePages:") {
+            huge = v.trim().trim_end_matches(" kB").trim().parse::<usize>().unwrap_or(0) * 1024;
+        }
+    }
+    Ok(huge)
+}
+
 fn main() {
+    if std::env::var("FLOOR_HUGETEXT").as_deref() == Ok("1") {
+        match huge_text() {
+            Ok(bytes) => println!("code on huge pages: {} kB", bytes / 1024),
+            Err(e) => println!("code not moved to huge pages: {e}"),
+        }
+    }
     let iters: usize = std::env::args().skip(1).find_map(|a| a.parse().ok()).unwrap_or(2000);
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/");
     // FLOOR_ZONE=host: the host's zone, as the server uses it, instead of UTC.
@@ -439,17 +494,28 @@ fn main() {
         }
         // The same paced as the bench's B rows: the core idles between searches (session 13,
         // D-076), which is what separates `floor` from the server's paced engine stage.
+        // `FLOOR_SPIN_US=<n>`: spin that long after the pause, before the timed search, so the
+        // core's clock is up again (this VM's host runs an idle core at a third of its speed for
+        // the first 0.25 to 0.7 ms of work, D-093) and what is left is cold caches alone.
+        let spin = std::env::var("FLOOR_SPIN_US").ok().and_then(|v| v.parse::<u64>().ok()).map(std::time::Duration::from_micros);
         if let Some(ms) = std::env::var("FLOOR_PACE_MS").ok().and_then(|v| v.parse::<u64>().ok()) {
             let mut samples: Vec<f64> = (0..(iters / 4).max(50))
                 .map(|_| {
                     std::thread::sleep(std::time::Duration::from_millis(ms));
+                    if let Some(spin) = spin {
+                        let s = Instant::now();
+                        while s.elapsed() < spin {
+                            std::hint::spin_loop();
+                        }
+                    }
                     let t = Instant::now();
                     drop(black_box(search()));
                     t.elapsed().as_secs_f64() * 1e6
                 })
                 .collect();
             samples.sort_by(f64::total_cmp);
-            println!("search, {ms} ms idle before  p50 {:>9.1} us", samples[samples.len() / 2]);
+            let spun = spin.map(|d| format!(", {} us spin", d.as_micros())).unwrap_or_default();
+            println!("search, {ms} ms idle before{spun}  p50 {:>9.1} us", samples[samples.len() / 2]);
         }
         measure("feed", iters, || drop(black_box(feed(black_box(&releases)))));
         measure("seal 100 links", iters, || {

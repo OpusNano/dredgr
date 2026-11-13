@@ -390,6 +390,11 @@ fn overhead(cs: &mut [Ctx], id: &str, label: &str, kind: &str, samples: usize) {
     let offset = HOST_SPACING / cs.len() as u32;
     let cpu_before: Vec<u64> = cs.iter().map(|c| rig::cpu_us(c.sut.proc.pid())).collect();
     let mut replies: Vec<Vec<(String, Reply)>> = cs.iter().map(|_| Vec::with_capacity(samples)).collect();
+    // `BENCH_PROBE=1`: the system's exact CPU, minor faults and thread wake-ups per search, read
+    // from /proc between searches (the client's extra reads sit outside the timed requests).
+    let probe = std::env::var("BENCH_PROBE").is_ok_and(|v| v == "1");
+    let mut probes: Vec<Vec<[u64; 3]>> = cs.iter().map(|_| Vec::with_capacity(samples)).collect();
+    let read_probe = |pid: u32| [rig::cpu_us(pid), rig::minor_faults(pid), rig::scheduled_ins(pid)];
     let start = Instant::now();
     for round in 0..samples.div_ceil(per_round) {
         for (k, n) in turns(cs.len(), round).enumerate() {
@@ -399,7 +404,12 @@ fn overhead(cs: &mut [Ctx], id: &str, label: &str, kind: &str, samples: usize) {
                 let ix = c.of(kind)[i].clone();
                 c.wait_turn(&ix);
                 let token = token("b");
+                let before = probe.then(|| read_probe(c.sut.proc.pid()));
                 let reply = c.search(&ix, &token, 30).expect("search");
+                if let Some(b) = before {
+                    let a = read_probe(c.sut.proc.pid());
+                    probes[n].push([a[0] - b[0], a[1] - b[1], a[2] - b[2]]);
+                }
                 assert_eq!(reply.status, 200, "{label}: status {} body {:.200}", reply.status, reply.body);
                 assert_eq!(items(&reply.body), 100, "{label}: expected 100 items");
                 out.push((token, reply));
@@ -407,7 +417,7 @@ fn overhead(cs: &mut [Ctx], id: &str, label: &str, kind: &str, samples: usize) {
         }
     }
     let log = mock_log_since(mark);
-    for ((c, replies), before) in cs.iter_mut().zip(&replies).zip(cpu_before) {
+    for (((c, replies), before), probes) in cs.iter_mut().zip(&replies).zip(cpu_before).zip(&probes) {
         let cpu_ms = (rig::cpu_us(c.sut.proc.pid()) - before) as f64 / 1000.0;
         let splits: Vec<Split> = replies.iter().map(|(t, r)| split(r, entry_for(&log, t))).collect();
         let overheads: Vec<f64> = splits.iter().map(|s| s.total - s.upstream).collect();
@@ -424,6 +434,32 @@ fn overhead(cs: &mut [Ctx], id: &str, label: &str, kind: &str, samples: usize) {
         // The first search of each round met a machine idle for about 2 s (D-078).
         let split_rounds = rounds_split(&overheads, per_round);
         extra["first_of_round"] = split_rounds["first_of_round"].clone();
+        // Where the first search of a round spends its extra time (plan step 11): the same
+        // split and stage medians over those searches alone.
+        let firsts: Vec<usize> = (0..splits.len()).step_by(per_round).collect();
+        let first_splits: Vec<Split> = firsts.iter().map(|&i| splits[i]).collect();
+        let first_timings: Vec<Option<&str>> = firsts.iter().map(|&i| timings[i]).collect();
+        let fmed = |f: fn(&Split) -> f64| (percentile(&first_splits.iter().map(f).collect::<Vec<_>>(), 50.0) * 100.0).round() / 100.0;
+        let mut first = json!({
+            "before_upstream_p50": fmed(|s| s.before),
+            "after_upstream_p50": fmed(|s| s.after),
+        });
+        stage_times(&mut first, &first_timings, &first_splits, false);
+        if let Some(stages) = first.get("server_us_p50").cloned() {
+            extra["first_of_round"]["server_us_p50"] = stages;
+        }
+        extra["first_of_round"]["before_upstream_p50"] = first["before_upstream_p50"].clone();
+        extra["first_of_round"]["after_upstream_p50"] = first["after_upstream_p50"].clone();
+        if !probes.is_empty() {
+            let col = |k: usize, first: bool| -> f64 {
+                let v: Vec<f64> = probes.iter().enumerate().filter(|(i, _)| (i % per_round == 0) == first).map(|(_, p)| p[k] as f64).collect();
+                percentile(&v, 50.0)
+            };
+            extra["probe"] = json!({
+                "first": {"cpu_us_p50": col(0, true), "minor_faults_p50": col(1, true), "scheduled_ins_p50": col(2, true)},
+                "rest": {"cpu_us_p50": col(0, false), "minor_faults_p50": col(1, false), "scheduled_ins_p50": col(2, false)},
+            });
+        }
         extra["rest_p50"] = split_rounds["rest_p50"].clone();
         c.run.dist("B", id, label, "ms", &overheads, extra);
     }
@@ -1119,6 +1155,7 @@ pub fn bench(which: &str) -> bool {
         Ok(bin) => format!("{BENCH_NOTE} Binary under test: `{bin}` (DREDGR_BIN), not target/release."),
         Err(_) => BENCH_NOTE.to_string(),
     };
+    let note = if std::env::var("BENCH_PROBE").is_ok_and(|v| v == "1") { format!("{note} Probe run (BENCH_PROBE=1): /proc read around every B search.") } else { note };
     let note = if b_only { format!("{note} B rows only (`cargo xtask bench b`), for working on the local overhead; G1 as usual.") } else { note };
     for &system in systems {
         let started = Instant::now();

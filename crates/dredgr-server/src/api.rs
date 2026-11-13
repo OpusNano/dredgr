@@ -128,11 +128,11 @@ fn query_from(p: &HashMap<String, String>, kind: SearchType) -> Query {
 
 /// The identity of a search for sharing (D-022): everything that changes what is asked upstream,
 /// not paging.
-fn flight_key(q: &Query) -> String {
-    let mut q = q.clone();
-    q.limit = None;
-    q.offset = None;
-    format!("{q:?}")
+/// The key under which identical searches share one run (D-022): the query without `limit` and
+/// `offset`, compared and hashed field by field (it was its `Debug` text until session 29, which
+/// cost about 3 us per search, D-093).
+fn flight_key(q: &Query) -> Query {
+    Query { limit: None, offset: None, ..q.clone() }
 }
 
 fn authorized(state: &State, p: &HashMap<String, String>, req: &Request<Incoming>) -> bool {
@@ -295,6 +295,25 @@ async fn download(state: &Arc<State>, id: u32, p: &HashMap<String, String>) -> A
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Searches share a run (D-022) when they differ only in `limit` and `offset`; any other
+    /// field, the kind included, keeps them apart.
+    #[test]
+    fn flight_key_ignores_only_limit_and_offset() {
+        let p = params(Some("t=search&q=Some+Show&cat=5000,5040&season=1&ep=2"));
+        let a = query_from(&p, SearchType::Tv);
+        let paged = Query { limit: Some(50), offset: Some(100), ..a.clone() };
+        assert_eq!(flight_key(&a), flight_key(&paged));
+        for other in [
+            Query { q: Some("Some Show 2".into()), ..a.clone() },
+            Query { kind: SearchType::Search, ..a.clone() },
+            Query { categories: vec![5000], ..a.clone() },
+            Query { ep: None, ..a.clone() },
+            Query { imdbid: Some("tt0000001".into()), ..a.clone() },
+        ] {
+            assert_ne!(flight_key(&a), flight_key(&other), "{other:?}");
+        }
+    }
 
     /// A grab goes to the indexer's base URL of the moment when its link was minted under the
     /// base (D-083): here the address changed from `old.invalid` to a local site after the feed

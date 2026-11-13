@@ -99,7 +99,7 @@ pub struct Indexer {
     ready: OnceCell<Result<Arc<Ready>, String>>,
     session: Mutex<Session>,
     backoff: Mutex<Backoff>,
-    flights: Mutex<HashMap<String, Arc<Flight>>>,
+    flights: Mutex<HashMap<Query, Arc<Flight>>>,
     transport: Transport,
 }
 
@@ -178,7 +178,7 @@ impl Indexer {
 
     /// Run a search, sharing it with identical searches in flight or just finished. The flag
     /// says whether this call ran it (rather than sharing another call's run).
-    pub async fn search(self: &Arc<Self>, ctx: &Arc<crate::api::State>, query: Query, key: String, deadline: Instant) -> (Arc<Searched>, bool) {
+    pub async fn search(self: &Arc<Self>, ctx: &Arc<crate::api::State>, query: Query, key: Query, deadline: Instant) -> (Arc<Searched>, bool) {
         let flight = {
             let mut flights = self.flights.lock().expect("flights lock");
             flights.retain(|_, f| f.finished.lock().expect("flight lock").is_none_or(|t| t.elapsed() < HOST_SPACING));

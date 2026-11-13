@@ -268,6 +268,16 @@ pub fn minor_faults(pid: u32) -> u64 {
     after.split_whitespace().nth(7).and_then(|v| v.parse().ok()).unwrap_or(0)
 }
 
+/// Times the threads of a process have been put on a CPU so far (the second-to-last field
+/// of each thread's `schedstat` summed): each wake-up of a sleeping thread counts one.
+pub fn scheduled_ins(pid: u32) -> u64 {
+    let Ok(dir) = std::fs::read_dir(format!("/proc/{pid}/task")) else { return 0 };
+    dir.flatten()
+        .filter_map(|t| std::fs::read_to_string(t.path().join("schedstat")).ok())
+        .filter_map(|s| s.split_whitespace().nth(2).and_then(|v| v.parse::<u64>().ok()))
+        .sum()
+}
+
 /// Cumulative user and system (kernel) CPU time of a process in milliseconds.
 pub fn cpu_split_ms(pid: u32) -> (u64, u64) {
     let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).unwrap_or_default();

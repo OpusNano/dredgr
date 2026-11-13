@@ -50,7 +50,7 @@ macro_rules! slot {
 }
 
 /// The Torznab search functions.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum SearchType {
     #[default]
     Search,
@@ -74,7 +74,7 @@ impl SearchType {
 }
 
 /// A search as a client asked for it. Values are kept as the client sent them.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Query {
     pub kind: SearchType,
     pub q: Option<String>,
