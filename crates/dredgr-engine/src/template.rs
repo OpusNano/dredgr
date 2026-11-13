@@ -45,9 +45,9 @@ pub const DOWNLOAD_URI_PARTS: &[&str] = &["AbsoluteUri", "AbsolutePath", "Scheme
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Var {
     /// `.Config.<name>`: a setting of the indexer, or `sitelink`.
-    Config(String),
+    Config(Box<str>),
     /// `.Result.<name>`: a field evaluated earlier for the current row.
-    Result(String),
+    Result(Box<str>),
     /// `.Query.<name>`, one of [`QUERY_VARIABLES`].
     Query(&'static str),
     /// `.Keywords`: the keywords after `keywordsfilters`.
@@ -63,7 +63,7 @@ pub enum Var {
     /// `.DownloadUri.<part>`, one of [`DOWNLOAD_URI_PARTS`].
     DownloadUri(&'static str),
     /// `.DownloadUri.Query.<key>`.
-    DownloadUriQuery(String),
+    DownloadUriQuery(Box<str>),
 }
 
 /// What a variable evaluates to.
@@ -118,37 +118,43 @@ impl fmt::Display for RenderError {
 
 impl std::error::Error for RenderError {}
 
-/// A compiled template.
+/// A compiled template. Its lists are boxed slices of exactly their length, and its nodes small
+/// (56 bytes; were 88, in `Vec`s grown four at a time, D-100): the corpus holds thousands.
 #[derive(Clone, Debug)]
 pub struct Template {
-    nodes: Vec<Node>,
+    nodes: Box<[Node]>,
     /// The `.Result` variables anywhere in the template, in every branch. They are read before
     /// rendering, because Prowlarr reads them all up front: one that cannot be read fails the
     /// render even inside an `if` that is not taken (observed 2026-11-11, `dredgrprobefwd`).
-    eager: Vec<Var>,
+    eager: Box<[Var]>,
 }
 
 #[derive(Clone, Debug)]
 enum Node {
-    Text(String),
+    Text(Box<str>),
     Print(Expr),
-    If { cond: Expr, then: Vec<Node>, otherwise: Vec<Node> },
-    Range { list: Var, body: Vec<Node> },
+    /// Both branches in one block: `then` is `branches[..split]`, `otherwise` the rest.
+    If { cond: Expr, branches: Box<[Node]>, split: u32 },
+    Range { list: Var, body: Box<[Node]> },
 }
 
+/// `repr(u8)`: a tag of its own. Without it Rust stores the tag in `Var`'s spare tag values
+/// (24 bytes instead of 32) and every match decodes it: +5% instructions in `eval` (D-100).
 #[derive(Clone, Debug)]
+#[repr(u8)]
 enum Expr {
     Var(Var),
     /// `.` inside `range`: the current element.
     Dot,
     /// `$name` declared by `range $i, $e :=`.
     Local(Local),
-    Str(String),
-    And(Vec<Expr>),
-    Or(Vec<Expr>),
+    Str(Box<str>),
+    And(Box<[Expr]>),
+    Or(Box<[Expr]>),
     Eq(Box<Expr>, Box<Expr>),
     Ne(Box<Expr>, Box<Expr>),
-    Join(Box<Expr>, String),
+    /// The list and the separator; one box, so `Expr` stays at 32 bytes (`join` is rare).
+    Join(Box<(Expr, Box<str>)>),
     ReReplace(Box<Expr>, Box<(Regex, Replacement)>),
 }
 
@@ -169,12 +175,12 @@ impl Template {
         }
         let mut eager = Vec::new();
         collect_results(&nodes, &mut eager);
-        Ok(Template { nodes, eager })
+        Ok(Template { nodes: nodes.into_boxed_slice(), eager: eager.into_boxed_slice() })
     }
 
     /// A template that renders `text` unchanged, whatever it contains.
     pub fn verbatim(text: &str) -> Template {
-        Template { nodes: if text.is_empty() { Vec::new() } else { vec![Node::Text(text.to_string())] }, eager: Vec::new() }
+        Template { nodes: if text.is_empty() { Box::default() } else { Box::new([Node::Text(text.into())]) }, eager: Box::default() }
     }
 
     /// True when the template contains no actions, so its output is fixed.
@@ -184,7 +190,7 @@ impl Template {
 
     /// The fixed output of a template without actions.
     pub fn literal(&self) -> Option<&str> {
-        match self.nodes.as_slice() {
+        match &*self.nodes {
             [] => Some(""),
             [Node::Text(t)] => Some(t),
             _ => None,
@@ -220,17 +226,17 @@ fn collect_results(nodes: &[Node], out: &mut Vec<Var>) {
                 expr(a, out);
                 expr(b, out);
             }
-            Expr::Join(a, _) | Expr::ReReplace(a, _) => expr(a, out),
+            Expr::Join(j) => expr(&j.0, out),
+            Expr::ReReplace(a, _) => expr(a, out),
         }
     }
     for n in nodes {
         match n {
             Node::Text(_) => {}
             Node::Print(e) => expr(e, out),
-            Node::If { cond, then, otherwise } => {
+            Node::If { cond, branches, .. } => {
                 expr(cond, out);
-                collect_results(then, out);
-                collect_results(otherwise, out);
+                collect_results(branches, out);
             }
             Node::Range { list, body } => {
                 expr(&Expr::Var(list.clone()), out);
@@ -257,7 +263,8 @@ fn render_nodes(nodes: &[Node], ctx: &dyn Context, frame: Option<Frame<'_>>, out
                 // Printing a list is outside the subset; the compiler refuses it.
                 Value::List(_) => unreachable!("lists are not printable; rejected at compile time"),
             },
-            Node::If { cond, then, otherwise } => {
+            Node::If { cond, branches, split } => {
+                let (then, otherwise) = branches.split_at(*split as usize);
                 let branch = if eval(cond, ctx, frame)?.is_true() { then } else { otherwise };
                 render_nodes(branch, ctx, frame, out)?;
             }
@@ -307,8 +314,8 @@ fn eval<'a>(e: &'a Expr, ctx: &'a dyn Context, frame: Option<Frame<'a>>) -> Resu
         // Prowlarr fails the render on `join` of null (observed 2026-11-11: an add-time test
         // search with `join .Query.Categories` and no categories logs .NET's
         // `ArgumentNullException` from `String.Join`). **Probe**: `join` of a string.
-        Expr::Join(a, sep) => match eval(a, ctx, frame)? {
-            Value::List(items) => Value::Str(Cow::Owned(items.join(sep))),
+        Expr::Join(j) => match eval(&j.0, ctx, frame)? {
+            Value::List(items) => Value::Str(Cow::Owned(items.join(&j.1))),
             Value::Null => return Err(RenderError("`join` of a null value".into())),
             other => other,
         },
@@ -482,7 +489,7 @@ impl Parser {
             let tok = self.tokens[self.pos].clone();
             self.pos += 1;
             match tok {
-                Tok::Text(t) => nodes.push(Node::Text(t)),
+                Tok::Text(t) => nodes.push(Node::Text(t.into())),
                 Tok::Action(words, at) => {
                     let Some((first, _)) = words.first() else { return err(at, "empty action") };
                     match first {
@@ -523,8 +530,10 @@ impl Parser {
         self.in_if = true;
         let result = self.if_branches(at);
         self.in_if = false;
-        let (then, otherwise) = result?;
-        Ok(Node::If { cond, then, otherwise })
+        let (mut then, otherwise) = result?;
+        let split = u32::try_from(then.len()).map_err(|_| TemplateError { offset: at, message: "`if` too long".into() })?;
+        then.extend(otherwise);
+        Ok(Node::If { cond, branches: then.into_boxed_slice(), split })
     }
 
     fn if_branches(&mut self, at: usize) -> Result<(Vec<Node>, Vec<Node>), TemplateError> {
@@ -569,7 +578,7 @@ impl Parser {
             Some((o, _)) => return err(o, "`else` in `range` is outside the supported subset"),
             None => return err(at, "`range` without `end`"),
         }
-        Ok(Node::Range { list, body })
+        Ok(Node::Range { list, body: body.into_boxed_slice() })
     }
 
     /// A whole action: either a single operand or a function call with arguments.
@@ -614,7 +623,7 @@ impl Parser {
                 Some((_, Some(e))) if e == name => Ok(Expr::Local(Local::Element)),
                 _ => err(*wat, format!("`${name}` is not declared")),
             },
-            Word::Str(s) => Ok(Expr::Str(s.clone())),
+            Word::Str(s) => Ok(Expr::Str(s.as_str().into())),
             Word::Open => {
                 let inner = self.call_or_operand(words, pos, *wat)?;
                 match words.get(*pos) {
@@ -636,9 +645,9 @@ impl Parser {
         Ok(match name {
             "and" | "or" if n >= 2 => {
                 if name == "and" {
-                    Expr::And(args)
+                    Expr::And(args.into_boxed_slice())
                 } else {
-                    Expr::Or(args)
+                    Expr::Or(args.into_boxed_slice())
                 }
             }
             "eq" | "ne" if n == 2 => {
@@ -654,7 +663,7 @@ impl Parser {
             }
             "join" if n == 2 => {
                 let Some(Expr::Str(sep)) = args.pop() else { return err(at, "`join` takes a variable and a string") };
-                Expr::Join(Box::new(args.pop().expect("two")), sep)
+                Expr::Join(Box::new((args.pop().expect("two"), sep)))
             }
             "re_replace" if n == 3 => {
                 let Some(Expr::Str(replacement)) = args.pop() else { return err(at, "`re_replace` takes a variable and two strings") };
@@ -672,9 +681,9 @@ impl Parser {
 /// Resolve a dotted field path (without the leading dot) to a variable.
 fn resolve(path: &str, at: usize) -> Result<Var, TemplateError> {
     let (root, rest) = path.split_once('.').map_or((path, None), |(r, rest)| (r, Some(rest)));
-    let name = |what: &str| -> Result<String, TemplateError> {
+    let name = |what: &str| -> Result<Box<str>, TemplateError> {
         match rest {
-            Some(n) if !n.is_empty() && !n.contains('.') => Ok(n.to_string()),
+            Some(n) if !n.is_empty() && !n.contains('.') => Ok(n.into()),
             _ => err(at, format!("`.{root}` needs one {what} name after it")),
         }
     };
@@ -683,7 +692,7 @@ fn resolve(path: &str, at: usize) -> Result<Var, TemplateError> {
         "Result" => Ok(Var::Result(name("field")?)),
         "Query" => {
             let n = name("query variable")?;
-            QUERY_VARIABLES.iter().find(|q| **q == n).map(|q| Var::Query(q)).ok_or_else(|| TemplateError { offset: at, message: format!("`.Query.{n}` is not a query variable") })
+            QUERY_VARIABLES.iter().find(|q| **q == &*n).map(|q| Var::Query(q)).ok_or_else(|| TemplateError { offset: at, message: format!("`.Query.{n}` is not a query variable") })
         }
         "Keywords" if rest.is_none() => Ok(Var::Keywords),
         "Categories" if rest.is_none() => Ok(Var::Categories),
@@ -691,7 +700,7 @@ fn resolve(path: &str, at: usize) -> Result<Var, TemplateError> {
         "False" if rest.is_none() => Ok(Var::False),
         "Today" if rest == Some("Year") => Ok(Var::TodayYear),
         "DownloadUri" => match rest {
-            Some(r) if r.starts_with("Query.") && r.len() > 6 && !r[6..].contains('.') => Ok(Var::DownloadUriQuery(r[6..].to_string())),
+            Some(r) if r.starts_with("Query.") && r.len() > 6 && !r[6..].contains('.') => Ok(Var::DownloadUriQuery(r[6..].into())),
             Some(r) => DOWNLOAD_URI_PARTS.iter().find(|p| **p == r).map(|p| Var::DownloadUri(p)).ok_or_else(|| TemplateError { offset: at, message: format!("`.DownloadUri.{r}` is not supported") }),
             None => err(at, "`.DownloadUri` needs a part name"),
         },
@@ -733,11 +742,11 @@ mod tests {
     }
 
     fn cfg(n: &str) -> Var {
-        Var::Config(n.to_string())
+        Var::Config(n.into())
     }
 
     fn res(n: &str) -> Var {
-        Var::Result(n.to_string())
+        Var::Result(n.into())
     }
 
     #[test]
@@ -759,6 +768,29 @@ mod tests {
         assert_eq!(render("{{ if .Result.f }}a{{ end }}", &ctx), "a");
         assert_eq!(render("{{ if .True }}a{{ end }}{{ if .False }}b{{ end }}", &ctx), "a");
         assert!(Template::compile("{{ if .Keywords }}{{ if .Result.empty }}x{{ else }}y{{ end }}{{ end }}").is_err(), "nested if is refused (Prowlarr does not evaluate it)");
+    }
+
+    /// Both branches of an `if` share one block split at the end of `then` (D-100): each branch
+    /// renders all of its own nodes and none of the other's, whatever their lengths.
+    #[test]
+    fn if_branches_split() {
+        let ctx = Map::default().with(Var::Keywords, "k").with(res("t"), "T");
+        for (cond, want) in [(".Keywords", true), (".Result.missing", false)] {
+            let pick = |then: &str, otherwise: &str| if want { then.to_string() } else { otherwise.to_string() };
+            let cases = [
+                ("a{{ .Result.t }}b", "c{{ .Keywords }}d{{ .Result.t }}"),
+                ("", "x{{ .Keywords }}"),
+                ("x{{ .Keywords }}", ""),
+                ("{{ .Result.t }}", "{{ .Keywords }}"),
+            ];
+            for (then, otherwise) in cases {
+                let t = format!("<{{{{ if {cond} }}}}{then}{{{{ else }}}}{otherwise}{{{{ end }}}}>");
+                let expect = |s: &str| s.replace("{{ .Result.t }}", "T").replace("{{ .Keywords }}", "k");
+                assert_eq!(render(&t, &ctx), format!("<{}>", pick(&expect(then), &expect(otherwise))), "{t}");
+            }
+            let t = format!("<{{{{ if {cond} }}}}a{{{{ .Result.t }}}}{{{{ end }}}}>");
+            assert_eq!(render(&t, &ctx), if want { "<aT>" } else { "<>" }, "{t}");
+        }
     }
 
     #[test]

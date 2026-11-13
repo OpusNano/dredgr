@@ -527,7 +527,7 @@ impl Context for Ctx<'_> {
         // field that reads one written after it). An optional field that found nothing is
         // present, as null. **Probe**: the same reference inside an `if` branch not taken.
         if let Var::Result(name) = var {
-            return match self.result.iter().rev().find(|(n, _)| n == name) {
+            return match self.result.iter().rev().find(|(n, _)| *n == &**name) {
                 Some((_, Some(v))) => Ok(Value::Str(Cow::Borrowed(v))),
                 Some((_, None)) => Ok(Value::Null),
                 None => Err(RenderError(format!("the given key '.Result.{name}' was not present"))),

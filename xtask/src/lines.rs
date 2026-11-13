@@ -1,6 +1,7 @@
 //! `cargo xtask lines [html|json] [top]`: the code lines one search runs (D-095). Builds the
-//! `floor` example, runs it on the bench page of that kind (`FLOOR_PROFILE=<kind>-step`: one
-//! search after a warm-up, between two SIGUSR1s), single-steps that search with `ptrace` and
+//! `floor` example, runs it on the bench page of that kind (`LINES_PAGES=train`: the UNIT3D one)
+//! with `FLOOR_PROFILE=<kind>-step` (one search after a warm-up, between two SIGUSR1s),
+//! single-steps that search with `ptrace` and
 //! records every instruction's address. Prints the distinct 64-byte code lines and 4 KiB pages it
 //! ran, by function. A cold search fetches each of those lines from memory (and about as many
 //! again by prefetch and wrong-path fetch, D-095), so this is the list to shorten for less code
@@ -16,6 +17,11 @@ use std::collections::HashMap;
 use std::os::unix::process::CommandExt;
 
 use crate::rig;
+
+/// The floor example's pages to step: `bench` unless `LINES_PAGES=train` (the UNIT3D pages).
+fn pages() -> &'static str {
+    if std::env::var("LINES_PAGES").as_deref() == Ok("train") { "train" } else { "bench" }
+}
 
 pub fn run(args: &[String]) -> bool {
     let kind = args.first().map_or("json", String::as_str);
@@ -39,7 +45,7 @@ pub fn run(args: &[String]) -> bool {
         return read_only(&exe, kind, top);
     }
     let mut cmd = std::process::Command::new(&exe);
-    cmd.arg("10").env("FLOOR_PAGES", "bench").env("FLOOR_PROFILE", format!("{kind}-step"));
+    cmd.arg("10").env("FLOOR_PAGES", pages()).env("FLOOR_PROFILE", format!("{kind}-step"));
     // SAFETY: only `ptrace(PTRACE_TRACEME)` runs between fork and exec, which is async-signal-safe.
     unsafe {
         cmd.pre_exec(|| {
@@ -231,7 +237,7 @@ fn symbol_at(syms: &[(u64, String)], at: u64) -> Option<&str> {
 }
 
 fn read_only(exe: &std::path::Path, kind: &str, top: usize) -> bool {
-    let out = std::process::Command::new(exe).arg("10").env("FLOOR_PAGES", "bench").env("FLOOR_PROFILE", format!("{kind}-rodata")).output();
+    let out = std::process::Command::new(exe).arg("10").env("FLOOR_PAGES", pages()).env("FLOOR_PROFILE", format!("{kind}-rodata")).output();
     let out = match out {
         Ok(o) if o.status.success() => o,
         Ok(o) => {

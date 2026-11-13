@@ -490,9 +490,11 @@ fn main() {
         ("dredgrtrainhtml", "trainhtml", sites::html_page_unit3d("trainhtml", 1000, 0..100)),
         ("dredgrtrainjson", "trainjson", sites::json_page_unit3d("trainjson", "http://127.0.0.1:18100/site/trainjson/", 1000, 0..100)),
     ] {
-        // `FLOOR_PAGES=bench`: the bench pages only, as before D-088.
-        if std::env::var("FLOOR_PAGES").as_deref() == Ok("bench") && !name.starts_with("dredgrbench") {
-            continue;
+        // `FLOOR_PAGES=bench`: the bench pages only, as before D-088; `train`: the UNIT3D ones only.
+        match std::env::var("FLOOR_PAGES").as_deref() {
+            Ok("bench") if !name.starts_with("dredgrbench") => continue,
+            Ok("train") if !name.starts_with("dredgrtrain") => continue,
+            _ => {}
         }
         let text = std::fs::read_to_string(format!("{root}{name}.yml")).expect("definition");
         let def = CompiledDefinition::compile(&text).expect("compiles");
