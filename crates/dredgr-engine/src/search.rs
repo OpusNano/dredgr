@@ -379,7 +379,7 @@ fn find_unsupported(def: &Definition) -> Option<String> {
     let json = def.search.paths.iter().any(|p| p.response == ResponseKind::Json);
     let html = def.search.paths.iter().any(|p| p.response == ResponseKind::Html);
     if json {
-        if let Some(f) = def.search.fields.iter().find(|f| f.selector.attribute.is_some() || f.selector.remove.is_some()) {
+        if let Some(f) = def.search.fields.iter().find(|f| f.selector.attribute.is_some() || f.selector.remove().is_some()) {
             return Some(format!("`attribute` or `remove` on JSON field {}", f.name));
         }
         if let Some(f) = def.search.fields.iter().find(|f| f.selector.text.is_none() && f.selector.selector.is_none()) {
@@ -397,7 +397,7 @@ fn find_unsupported(def: &Definition) -> Option<String> {
         if rows.count.is_some() {
             return Some("rows.count on an HTML path".into());
         }
-        if let Some(f) = def.search.fields.iter().find(|f| !f.selector.case.is_empty() && f.selector.case_css.len() != f.selector.case.len()) {
+        if let Some(f) = def.search.fields.iter().find(|f| !f.selector.case().is_empty() && f.selector.case_css().len() != f.selector.case().len()) {
             return Some(format!("`case` keys of HTML field {} that are not CSS selectors", f.name));
         }
     }
@@ -1170,7 +1170,7 @@ impl<'a> SearchRun<'a> {
 
     /// The compiled CSS form of a selector: compiled by the loader, or rendered and compiled now.
     fn css_selector<'s>(&self, sel: &'s Sel) -> Result<Cow<'s, css::Selector>, SearchError> {
-        if let Some(c) = &sel.css {
+        if let Some(c) = sel.css() {
             return Ok(Cow::Borrowed(c));
         }
         let text = self.render(&sel.text, &[])?;
@@ -1179,7 +1179,7 @@ impl<'a> SearchRun<'a> {
 
     /// The compiled form of a selector: compiled by the loader, or rendered and compiled now.
     fn json_selector<'s>(&self, sel: &'s Sel) -> Result<Cow<'s, json::Selector>, SearchError> {
-        if let Some(c) = &sel.json {
+        if let Some(c) = sel.json() {
             return Ok(Cow::Borrowed(c));
         }
         let text = self.render(&sel.text, &[])?;
@@ -1294,7 +1294,7 @@ impl<'a> SearchRun<'a> {
                         None => false,
                         Some(el) => {
                             element = Some(el);
-                            if let Some(rm) = &sel.remove {
+                            if let Some(rm) = sel.remove() {
                                 let rm = self.css_selector(rm).map_err(|e| fail(e.to_string()))?;
                                 // **Probe**: whether the selected element itself can be removed.
                                 // All are found before any is taken out (later matches are
@@ -1320,7 +1320,7 @@ impl<'a> SearchRun<'a> {
             }
         };
         if !found {
-            if let Some(default) = &sel.default {
+            if let Some(default) = sel.default() {
                 self.render_into(default, result, &mut value).map_err(|e| fail(e.to_string()))?;
                 return Ok(Some(value));
             }
@@ -1332,18 +1332,18 @@ impl<'a> SearchRun<'a> {
             }
             return Err(fail(format!("selector `{}` found nothing", sel.selector.as_deref().unwrap_or(""))));
         }
-        if !sel.case.is_empty() {
+        if !sel.case().is_empty() {
             match (&*src, element) {
                 // Observed: the keys are tried on the selected element and below it (`td.c` and
                 // `*` match the element itself); when none matches, the value is null (a factor
                 // field is then absent from the feed). **Probe**: `default` and filters then.
                 (RowSrc::Html { doc, .. }, Some(el)) => match match case {
                     Some(c) => c.keys.iter().position(|&k| c.hits[k].is_some()),
-                    None => sel.case_css.iter().position(|c| select_first_inclusive(c, doc, el).is_some()),
+                    None => sel.case_css().iter().position(|c| select_first_inclusive(c, doc, el).is_some()),
                 } {
                     Some(i) => {
                         value.clear();
-                        self.render_into(&sel.case[i].1, result, &mut value).map_err(|e| fail(e.to_string()))?;
+                        self.render_into(&sel.case()[i].1, result, &mut value).map_err(|e| fail(e.to_string()))?;
                     }
                     None => {
                         spare.push(value);
@@ -1352,7 +1352,7 @@ impl<'a> SearchRun<'a> {
                 },
                 (RowSrc::Html { .. }, None) => {}
                 (RowSrc::Json(_), _) => {
-                    if let Some((_, v)) = sel.case.iter().find(|(k, _)| *k == value).or_else(|| sel.case.iter().find(|(k, _)| k == "*")) {
+                    if let Some((_, v)) = sel.case().iter().find(|(k, _)| *k == value).or_else(|| sel.case().iter().find(|(k, _)| k == "*")) {
                         value.clear();
                         self.render_into(v, result, &mut value).map_err(|e| fail(e.to_string()))?;
                     }
@@ -1618,17 +1618,17 @@ impl RowPlan {
         for f in fields {
             let sel = &f.selector;
             let compiled = match (&sel.text, &sel.selector) {
-                (None, Some(s)) => s.css.as_ref(),
+                (None, Some(s)) => s.css(),
                 _ => None,
             };
             let slot = compiled.map(&mut add);
             plan.slot.push(slot);
             // The keys are compiled for every key, or for none (a key that does not compile);
             // then none is planned and the field finds no key, as without the plan.
-            let on_row = sel.text.is_none() && sel.selector.is_none() && sel.remove.is_none();
-            let keys = if on_row && sel.case_css.len() == sel.case.len() { sel.case_css.iter().map(&mut add).collect() } else { Vec::new() };
+            let on_row = sel.text.is_none() && sel.selector.is_none() && sel.remove().is_none();
+            let keys = if on_row && sel.case_css().len() == sel.case().len() { sel.case_css().iter().map(&mut add).collect() } else { Vec::new() };
             plan.case.push(keys);
-            if sel.remove.is_some() {
+            if sel.remove().is_some() {
                 break;
             }
         }

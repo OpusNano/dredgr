@@ -113,8 +113,40 @@ impl fmt::Debug for Tpl {
 #[derive(Clone, Default)]
 pub struct Sel {
     pub text: Tpl,
-    pub json: Option<crate::json::Selector>,
-    pub css: Option<crate::css::Selector>,
+    /// One of the two forms at most, so they share their space (the field array a search reads
+    /// stays smaller, D-098).
+    compiled: CompiledSel,
+}
+
+#[derive(Clone, Default)]
+enum CompiledSel {
+    #[default]
+    None,
+    Json(crate::json::Selector),
+    Css(crate::css::Selector),
+}
+
+impl Sel {
+    /// A selector not compiled (yet): templated, or compiled later by the caller.
+    pub fn new(text: Tpl) -> Sel {
+        Sel { text, compiled: CompiledSel::None }
+    }
+
+    /// The compiled JSON form, when the loader compiled it.
+    pub fn json(&self) -> Option<&crate::json::Selector> {
+        match &self.compiled {
+            CompiledSel::Json(c) => Some(c),
+            _ => None,
+        }
+    }
+
+    /// The compiled CSS form, when the loader compiled it.
+    pub fn css(&self) -> Option<&crate::css::Selector> {
+        match &self.compiled {
+            CompiledSel::Css(c) => Some(c),
+            _ => None,
+        }
+    }
 }
 
 impl Deref for Sel {
@@ -251,12 +283,25 @@ impl PartialEq for Filter {
 impl Eq for Filter {}
 
 /// How to get one value out of a page or a row.
+///
+/// The keys most fields leave out (`default`, `case`, `remove`) are held in one block of their
+/// own, [`SelectorMore`], so a definition's field array stays small: a search reads every
+/// field's selector on every row, and a cold search waited on its lines (D-097, D-098).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Selector {
     pub selector: Option<Sel>,
     /// Taken as written, never rendered (observed in Prowlarr, D-048).
     pub attribute: Option<String>,
     pub optional: bool,
+    pub text: Option<Tpl>,
+    pub filters: Vec<Filter>,
+    /// `None` when none of its keys is given.
+    pub more: Option<Box<SelectorMore>>,
+}
+
+/// The keys of a [`Selector`] that few fields use.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SelectorMore {
     pub default: Option<Tpl>,
     /// For HTML the keys are selectors; for JSON they are values compared with the selected text.
     pub case: TplPairs,
@@ -264,8 +309,24 @@ pub struct Selector {
     /// selectors (HTML); empty otherwise.
     pub case_css: Vec<crate::css::Selector>,
     pub remove: Option<Sel>,
-    pub text: Option<Tpl>,
-    pub filters: Vec<Filter>,
+}
+
+impl Selector {
+    pub fn default(&self) -> Option<&Tpl> {
+        self.more.as_ref().and_then(|m| m.default.as_ref())
+    }
+
+    pub fn case(&self) -> &[(String, Tpl)] {
+        self.more.as_ref().map_or(&[], |m| &m.case)
+    }
+
+    pub fn case_css(&self) -> &[crate::css::Selector] {
+        self.more.as_ref().map_or(&[], |m| &m.case_css)
+    }
+
+    pub fn remove(&self) -> Option<&Sel> {
+        self.more.as_ref().and_then(|m| m.remove.as_ref())
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -519,7 +580,7 @@ impl Loader {
             return;
         }
         match crate::json::Selector::new(&sel.text) {
-            Ok(compiled) => sel.json = Some(compiled),
+            Ok(compiled) => sel.compiled = CompiledSel::Json(compiled),
             Err(e) => self.error(path, line, format!("JSON selector does not compile: {e}")),
         }
     }
@@ -560,7 +621,7 @@ impl Loader {
     }
 
     fn opt_sel(&mut self, r: &mut Reader<'_>, key: &str) -> Option<Sel> {
-        self.opt_tpl(r, key).map(|text| Sel { text, json: None, css: None })
+        self.opt_tpl(r, key).map(Sel::new)
     }
 
     /// Read a CSS selector and compile it.
@@ -578,7 +639,7 @@ impl Loader {
             return;
         }
         match crate::css::Selector::new(&sel.text) {
-            Ok(compiled) => sel.css = Some(compiled),
+            Ok(compiled) => sel.compiled = CompiledSel::Css(compiled),
             Err(e) => self.error(path, line, format!("CSS selector does not compile: {e}")),
         }
     }
@@ -589,16 +650,17 @@ impl Loader {
         if let Some(sel) = &mut selector.selector {
             self.compile_css_selector(sel, &join(path, "selector"), line);
         }
-        if let Some(sel) = &mut selector.remove {
+        let Some(more) = &mut selector.more else { return };
+        if let Some(sel) = &mut more.remove {
             self.compile_css_selector(sel, &join(path, "remove"), line);
         }
-        selector.case_css.clear();
-        for (key, _) in &selector.case {
+        more.case_css.clear();
+        for (key, _) in &more.case {
             match crate::css::Selector::new(key) {
-                Ok(c) => selector.case_css.push(c),
+                Ok(c) => more.case_css.push(c),
                 Err(e) => {
                     self.error(&join(&join(path, "case"), key), line, format!("CSS selector does not compile: {e}"));
-                    selector.case_css.clear();
+                    more.case_css.clear();
                     return;
                 }
             }
@@ -945,17 +1007,12 @@ impl Loader {
 
     /// Read the selector keys out of `r`, leaving any other keys for the caller.
     fn selector_keys(&mut self, r: &mut Reader<'_>) -> Selector {
-        Selector {
-            selector: self.opt_sel(r, "selector"),
-            attribute: self.opt_text(r, "attribute"),
-            optional: self.boolean(r, "optional", false),
-            default: self.opt_tpl(r, "default"),
-            case: self.opt_tpl_pairs(r, "case"),
-            case_css: Vec::new(),
-            remove: self.opt_sel(r, "remove"),
-            text: self.opt_tpl(r, "text"),
-            filters: self.filters(r, "filters"),
-        }
+        let selector = self.opt_sel(r, "selector");
+        let attribute = self.opt_text(r, "attribute");
+        let optional = self.boolean(r, "optional", false);
+        let more = SelectorMore { default: self.opt_tpl(r, "default"), case: self.opt_tpl_pairs(r, "case"), case_css: Vec::new(), remove: self.opt_sel(r, "remove") };
+        let more = (more != SelectorMore::default()).then(|| Box::new(more));
+        Selector { selector, attribute, optional, text: self.opt_tpl(r, "text"), filters: self.filters(r, "filters"), more }
     }
 
     fn selector(&mut self, node: &Node, path: &str) -> Option<Selector> {

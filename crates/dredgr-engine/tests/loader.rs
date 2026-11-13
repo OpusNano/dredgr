@@ -219,9 +219,9 @@ fn login_selectors_are_compiled_as_css() {
     let login = "login:\n  path: login.php\n  method: form\n  form: form#login\n  inputs:\n    user: x\n  error:\n    - selector: div.error\n      message:\n        selector: span.reason\n  test:\n    path: index.php\n    selector: a[href=\"logout.php\"]\n\nsearch:\n";
     let def = clean(&with("search:\n", login));
     let l = def.login.expect("login");
-    assert!(l.form.and_then(|f| f.css).is_some());
-    assert!(l.error[0].selector.css.is_some());
-    assert!(l.error[0].message.as_ref().and_then(|m| m.selector.as_ref()).and_then(|s| s.css.as_ref()).is_some());
+    assert!(l.form.as_ref().and_then(|f| f.css()).is_some());
+    assert!(l.error[0].selector.css().is_some());
+    assert!(l.error[0].message.as_ref().and_then(|m| m.selector.as_ref()).and_then(|s| s.css()).is_some());
     for (bad, path) in [("form: form#login", "login.form"), ("    - selector: div.error", "login.error[0].selector"), ("    selector: a[href=\"logout.php\"]", "login.test.selector")] {
         let broken = with("search:\n", login).replacen(bad, &format!("{bad}:hover"), 1);
         let errs = errors(&broken);

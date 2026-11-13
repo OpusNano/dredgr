@@ -289,7 +289,7 @@ impl LoginFlow {
     fn form_submit(&self, env: &LoginEnv<'_>, session: &Session, doc: &Document, landing: &str) -> Result<Request, LoginError> {
         let login = env.def.login.as_ref().expect("login block");
         let default_form;
-        let form_sel = match login.form.as_ref().and_then(|s| s.css.as_ref()) {
+        let form_sel = match login.form.as_ref().and_then(|s| s.css()) {
             Some(c) => c,
             None if login.form.as_ref().is_some_and(|s| s.contains("{{")) => {
                 return Err(LoginError::Definition("templated login.form".into()));
@@ -354,7 +354,7 @@ fn render_inputs(env: &LoginEnv<'_>, inputs: &[(String, Tpl)]) -> Result<Vec<(St
 }
 
 fn compiled<'s>(sel: &'s crate::definition::Sel) -> Result<std::borrow::Cow<'s, css::Selector>, LoginError> {
-    match &sel.css {
+    match sel.css() {
         Some(c) => Ok(std::borrow::Cow::Borrowed(c)),
         None => Err(LoginError::Definition(format!("templated selector `{}` is not supported here", sel.text.as_str()))),
     }

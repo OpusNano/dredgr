@@ -313,7 +313,7 @@ fn report(label: &str, a: u64, samples: Vec<f64>) {
 fn field_selectors(def: &CompiledDefinition) -> Vec<&dredgr_engine::css::Selector> {
     let mut all: Vec<&dredgr_engine::css::Selector> = Vec::new();
     for f in &def.definition.search.fields {
-        if let Some(css) = f.selector.selector.as_ref().and_then(|s| s.css.as_ref())
+        if let Some(css) = f.selector.selector.as_ref().and_then(|s| s.css())
             && !all.contains(&css)
         {
             all.push(css);
@@ -564,7 +564,7 @@ fn main() {
                 Some("walk") if html => {
                     // The field selectors of every row in one walk per row (`fields, one walk`).
                     let doc = Document::parse(&page);
-                    let rows_sel = def.definition.search.rows.selector.as_ref().and_then(|s| s.css.as_ref()).expect("rows selector");
+                    let rows_sel = def.definition.search.rows.selector.as_ref().and_then(|s| s.css()).expect("rows selector");
                     let rows = rows_sel.select_all(&doc, dredgr_engine::html::DOCUMENT);
                     let all = field_selectors(&def);
                     let walk = dredgr_engine::css::FirstEach::new(&all);
@@ -604,7 +604,7 @@ fn main() {
             if !json_mode() {
                 println!("  (arena: {n} nodes, {a} attributes, {b} bytes of strings; reserved {}, {}, {})", page.len() / 24 + 16, page.len() / 28 + 16, page.len() / 4 * 3 + 64);
             }
-            let rows_sel = def.definition.search.rows.selector.as_ref().and_then(|s| s.css.as_ref()).expect("rows selector");
+            let rows_sel = def.definition.search.rows.selector.as_ref().and_then(|s| s.css()).expect("rows selector");
             let rows = rows_sel.select_all(&doc, dredgr_engine::html::DOCUMENT);
             measure("  rows selector", iters, || drop(black_box(rows_sel.select_all(&doc, dredgr_engine::html::DOCUMENT))));
             // All field selectors in one walk per row, as the search reads rows.
@@ -620,7 +620,7 @@ fn main() {
             // The stages below are the bench page's (its fields, its values).
             if name == "dredgrbenchhtml" {
             for f in &def.definition.search.fields {
-                if let Some(css) = f.selector.selector.as_ref().and_then(|s| s.css.as_ref()) {
+                if let Some(css) = f.selector.selector.as_ref().and_then(|s| s.css()) {
                     let label = format!("  field {}", f.name);
                     measure(&label, iters, || {
                         for &r in &rows {
@@ -628,7 +628,7 @@ fn main() {
                         }
                     });
                 }
-                for (k, css) in f.selector.case_css.iter().enumerate() {
+                for (k, css) in f.selector.case_css().iter().enumerate() {
                     let label = format!("  case {} #{k}", f.name);
                     measure(&label, iters, || {
                         for &r in &rows {
@@ -647,7 +647,7 @@ fn main() {
             let env = dredgr_engine::filter::Env { ctx: &NoVars, clock };
             let mut date_out = String::new();
             for f in &def.definition.search.fields {
-                let (Some(css), false) = (f.selector.selector.as_ref().and_then(|s| s.css.as_ref()), f.selector.filters.is_empty()) else { continue };
+                let (Some(css), false) = (f.selector.selector.as_ref().and_then(|s| s.css()), f.selector.filters.is_empty()) else { continue };
                 let el = if css.matches(&doc, rows[0], rows[0]) { rows[0] } else { css.select_first(&doc, rows[0]).expect("found") };
                 let raw = match &f.selector.attribute {
                     Some(a) => doc.attr(el, a).unwrap_or("").to_string(),
