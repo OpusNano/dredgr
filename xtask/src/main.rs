@@ -73,7 +73,8 @@ fn main() -> std::process::ExitCode {
                  entities   regenerate the HTML character reference table from vendor/html5lib-tests\n  \
                  floor      time each stage of one search without server or network; appends L rows to bench/LOG.md\n  \
                  floor-ab   run two saved builds of the floor example in turn and compare their stages\n  \
-                 lines      the code lines one search runs, by function (`lines html|json`; single-stepped)\n  \
+                 lines      the code lines one search runs, by function (`lines html|json`; single-stepped);\n  \
+                            `lines html|json rodata`: the read-only data lines it reads, by reader (D-096)\n  \
                  pgo        profile-guided build: instrumented server trained in the rig, then target/pgo/use;\n  \
                             `pgo bench` or `pgo shapes` trains on one set only (default all, D-088)\n\n\
                  Tasks that start a system under test re-run themselves inside the rig's isolated\n\

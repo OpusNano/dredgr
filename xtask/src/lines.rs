@@ -6,6 +6,11 @@
 //! again by prefetch and wrong-path fetch, D-095), so this is the list to shorten for less code
 //! on the search path. JSON takes about a minute, HTML about five (each step traps to the host).
 //! Nothing leaves the machine; the floor example reads its pages from memory.
+//!
+//! `cargo xtask lines [html|json] rodata [top]`: the program's read-only data one search reads
+//! instead (D-096: `.rodata`, `.data.rel.ro`, the GOT; about 160 cycles a line when cold, D-095),
+//! by the function that reads it. The floor example traces every read itself
+//! (`FLOOR_PROFILE=<kind>-rodata`, `examples/rotrace`); a few seconds.
 
 use std::collections::HashMap;
 use std::os::unix::process::CommandExt;
@@ -18,7 +23,8 @@ pub fn run(args: &[String]) -> bool {
         eprintln!("usage: cargo xtask lines [html|json] [top, default 40]");
         return false;
     }
-    let top: usize = args.get(1).and_then(|t| t.parse().ok()).unwrap_or(40);
+    let rodata = args.get(1).is_some_and(|a| a == "rodata");
+    let top: usize = args.get(if rodata { 2 } else { 1 }).and_then(|t| t.parse().ok()).unwrap_or(40);
     let root = rig::root();
     let built = std::process::Command::new("cargo")
         .args(["build", "--release", "-p", "dredgr-server", "--example", "floor"])
@@ -29,6 +35,9 @@ pub fn run(args: &[String]) -> bool {
         return false;
     }
     let exe = root.join("target/release/examples/floor");
+    if rodata {
+        return read_only(&exe, kind, top);
+    }
     let mut cmd = std::process::Command::new(&exe);
     cmd.arg("10").env("FLOOR_PAGES", "bench").env("FLOOR_PROFILE", format!("{kind}-step"));
     // SAFETY: only `ptrace(PTRACE_TRACEME)` runs between fork and exec, which is async-signal-safe.
@@ -77,6 +86,8 @@ pub fn run(args: &[String]) -> bool {
     let rip_at = std::mem::offset_of!(libc::user_regs_struct, rip);
     // Line -> (times run, first step).
     let mut lines: HashMap<u64, (u64, u64)> = HashMap::new();
+    // Every distinct instruction address, for `LINES_SOURCE`.
+    let mut ips: std::collections::HashSet<u64> = std::collections::HashSet::new();
     let mut steps = 0u64;
     loop {
         unsafe { libc::ptrace(libc::PTRACE_SINGLESTEP, pid, 0, 0) };
@@ -86,6 +97,7 @@ pub fn run(args: &[String]) -> bool {
         }
         let rip = unsafe { libc::ptrace(libc::PTRACE_PEEKUSER, pid, rip_at, 0) } as u64;
         lines.entry(rip >> 6).or_insert((0, steps)).0 += 1;
+        ips.insert(rip);
         steps += 1;
     }
     // SAFETY: ending our own child.
@@ -137,6 +149,134 @@ pub fn run(args: &[String]) -> bool {
     println!("{:>6} {:>10}  function (by distinct lines; libraries as one entry)", "lines", "ran");
     for (name, (n, ran, _)) in list.iter().take(top) {
         println!("{n:>6} {ran:>10}  {}", name.chars().take(150).collect::<String>());
+    }
+    // `LINES_SOURCE=<text>`: for the functions whose name contains it, which source lines (with
+    // everything inlined into them) fill their code lines: each code line counts once for every
+    // source location of the instructions run on it, innermost inlined frame first.
+    if let Ok(want) = std::env::var("LINES_SOURCE") {
+        let mut chosen: Vec<u64> = ips.iter().copied().filter(|&ip| owner(ip >> 6).contains(&want)).collect();
+        chosen.sort_unstable();
+        let mut a2l = std::process::Command::new("addr2line");
+        a2l.args(["-i", "-f", "-C", "-a", "-e"]).arg(&exe);
+        for ip in &chosen {
+            a2l.arg(format!("{:#x}", ip - base));
+        }
+        let out = a2l.output().expect("addr2line");
+        let text = String::from_utf8_lossy(&out.stdout);
+        // Per address: the frames, innermost first, as (function, file:line).
+        let mut frames: HashMap<u64, Vec<(String, String)>> = HashMap::new();
+        let mut cur = 0u64;
+        let mut it = text.lines();
+        while let Some(l) = it.next() {
+            if let Some(hex) = l.strip_prefix("0x") {
+                cur = u64::from_str_radix(hex, 16).unwrap_or(0) + base;
+                continue;
+            }
+            let at = it.next().unwrap_or("?");
+            // Workspace files as `crates/...`, everything else by its file below `src/`.
+            let at = at.split(" (").next().unwrap_or("?");
+            let at = match at.split_once("/crates/") {
+                Some((_, f)) => format!("crates/{f}"),
+                None => at.rsplit_once("/src/").map_or(at, |(_, f)| f).to_string(),
+            };
+            frames.entry(cur).or_default().push((l.chars().take(90).collect(), at));
+        }
+        // Innermost frame from this workspace (or the innermost of all), and the outermost
+        // inlined callee below the chosen function: two views of the same code lines.
+        let mut by_src: HashMap<String, std::collections::HashSet<u64>> = HashMap::new();
+        let mut by_callee: HashMap<String, std::collections::HashSet<u64>> = HashMap::new();
+        for ip in &chosen {
+            let Some(f) = frames.get(ip) else { continue };
+            let inner = f.iter().find(|(_, at)| at.starts_with("crates/")).unwrap_or(&f[0]);
+            by_src.entry(format!("{}  {}", inner.1, inner.0)).or_default().insert(ip >> 6);
+            let callee = if f.len() >= 2 { &f[f.len() - 2] } else { &f[0] };
+            by_callee.entry(format!("{}  {}", callee.0, callee.1)).or_default().insert(ip >> 6);
+        }
+        for (title, map) in [("by the outermost inlined call", by_callee), ("by innermost source line (workspace first)", by_src)] {
+            let mut v: Vec<_> = map.into_iter().map(|(k, s)| (s.len(), k)).collect();
+            v.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+            println!("\n{want}: code lines {title}");
+            for (n, k) in v.iter().take(top) {
+                println!("{n:>6}  {k}");
+            }
+        }
+    }
+    true
+}
+
+/// Symbols by address, as `nm -n` lists them.
+type Symbols = Vec<(u64, String)>;
+
+/// Function symbols of an executable, sorted by address (`nm`), and every symbol for data.
+fn symbols(exe: &std::path::Path) -> (Symbols, Symbols) {
+    let nm = std::process::Command::new("nm").args(["-n", "-C", "--defined-only"]).arg(exe).output().expect("nm");
+    let (mut code, mut data) = (Vec::new(), Vec::new());
+    for l in String::from_utf8_lossy(&nm.stdout).lines() {
+        let mut p = l.splitn(3, ' ');
+        let (Some(a), Some(t), Some(n)) = (p.next(), p.next(), p.next()) else { continue };
+        let Ok(a) = u64::from_str_radix(a, 16) else { continue };
+        if matches!(t, "t" | "T" | "w" | "W") {
+            code.push((a, n.to_string()));
+        } else {
+            data.push((a, n.to_string()));
+        }
+    }
+    (code, data)
+}
+
+/// The symbol at or before `at`, if `at` is inside the executable's span of them.
+fn symbol_at(syms: &[(u64, String)], at: u64) -> Option<&str> {
+    let i = syms.partition_point(|s| s.0 <= at);
+    (i > 0 && at < syms.last()?.0 + (1 << 20)).then(|| syms[i - 1].1.as_str())
+}
+
+fn read_only(exe: &std::path::Path, kind: &str, top: usize) -> bool {
+    let out = std::process::Command::new(exe).arg("10").env("FLOOR_PAGES", "bench").env("FLOOR_PROFILE", format!("{kind}-rodata")).output();
+    let out = match out {
+        Ok(o) if o.status.success() => o,
+        Ok(o) => {
+            eprintln!("the floor example failed: {}\n{}", o.status, String::from_utf8_lossy(&o.stderr));
+            return false;
+        }
+        Err(e) => {
+            eprintln!("{}: {e}", exe.display());
+            return false;
+        }
+    };
+    let reads: Vec<(u64, u64)> = String::from_utf8_lossy(&out.stdout)
+        .lines()
+        .filter_map(|l| {
+            let mut p = l.strip_prefix("R ")?.split(' ');
+            Some((u64::from_str_radix(p.next()?, 16).ok()?, u64::from_str_radix(p.next()?, 16).ok()?))
+        })
+        .collect();
+    let (code, data) = symbols(exe);
+    let text_end = code.last().map_or(0, |c| c.0);
+    let lines: std::collections::HashSet<u64> = reads.iter().map(|r| r.0 >> 6).collect();
+    let pages = reads.iter().map(|r| r.0 >> 12).collect::<std::collections::HashSet<_>>().len();
+    println!("{kind} search: {} reads of read-only data, {} distinct lines on {pages} pages", reads.len(), lines.len());
+    // By reader: instruction addresses past the executable's code are a shared library's
+    // (libc's `memcpy` copying a constant, mostly).
+    let mut by: HashMap<&str, (std::collections::HashSet<u64>, usize)> = HashMap::new();
+    let mut by_data: HashMap<&str, std::collections::HashSet<u64>> = HashMap::new();
+    for &(a, ip) in &reads {
+        let reader = if ip > text_end + (1 << 20) { "(a shared library: libc's memcpy and the like)" } else { symbol_at(&code, ip).unwrap_or("?") };
+        let e = by.entry(reader).or_default();
+        e.0.insert(a >> 6);
+        e.1 += 1;
+        by_data.entry(symbol_at(&data, a).unwrap_or("?")).or_default().insert(a >> 6);
+    }
+    let mut list: Vec<_> = by.into_iter().map(|(k, (l, n))| (l.len(), n, k)).collect();
+    list.sort_by(|a, b| b.0.cmp(&a.0).then(a.2.cmp(b.2)));
+    println!("{:>6} {:>8}  reading function", "lines", "reads");
+    for (l, n, k) in list.iter().take(top) {
+        println!("{l:>6} {n:>8}  {}", k.chars().take(150).collect::<String>());
+    }
+    let mut list: Vec<_> = by_data.into_iter().map(|(k, l)| (l.len(), k)).collect();
+    list.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(b.1)));
+    println!("\n{:>6}  nearest data symbol at or before (unnamed constants count under the one before them)", "lines");
+    for (l, k) in list.iter().take(top.min(15)) {
+        println!("{l:>6}  {}", k.chars().take(150).collect::<String>());
     }
     true
 }

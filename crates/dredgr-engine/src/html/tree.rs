@@ -19,7 +19,8 @@ macro_rules! tags {
         pub(crate) const TAG_COUNT: usize = TAG_NAMES.len() + 1;
         const TAG_VALUES: &[T] = &[$(T::$v,)*];
         impl T {
-            /// The id of a lower-case tag name: one hash, one probe or two, one compare.
+            /// The id of a lower-case tag name: one hash, one probe or two, one compare, all
+            /// in one cache line for every known name but one (D-096).
             #[inline]
             pub(crate) fn of(name: &str) -> T {
                 let b = name.as_bytes();
@@ -28,13 +29,12 @@ macro_rules! tags {
                 }
                 let mut slot = tag_hash(b);
                 loop {
-                    let e = TAG_TABLE[slot];
-                    if e == 0 {
+                    let e = &TAG_TABLE[slot];
+                    if e.len == 0 {
                         return T::Other;
                     }
-                    let i = (e - 1) as usize;
-                    if super::tokenizer::eq_short(TAG_NAMES[i].as_bytes(), b) {
-                        return TAG_VALUES[i];
+                    if usize::from(e.len) == b.len() && super::tokenizer::eq_short(&e.name[..b.len()], b) {
+                        return e.tag;
                     }
                     slot = (slot + 1) & (TAG_SLOTS - 1);
                 }
@@ -68,31 +68,51 @@ tags! {
     Var = "var", Wbr = "wbr", Xmp = "xmp",
 }
 
-/// Slots of the tag name table (a power of two, about eight times the names).
-const TAG_SLOTS: usize = 1024;
+/// Slots of the tag name table (a power of two, about twice the names).
+const TAG_SLOTS: usize = 256;
 /// The longest known tag name ("annotation-xml", "foreignobject").
 const TAG_MAX: usize = 14;
 
 /// The slot a tag name starts probing at: from its length and first and last bytes only (no
-/// loop over the name; the multiplier was picked so that the 124 names collide at most once).
+/// loop over the name). The multiplier was picked by search so that every known name but one
+/// sits in the same 64-byte line as its first slot (at most 3 probes).
 #[inline]
 const fn tag_hash(b: &[u8]) -> usize {
     let key = b[0] as u32 | (b[b.len() - 1] as u32) << 8 | (b.len() as u32) << 16;
-    (key.wrapping_mul(0x846C_A68B) >> 22) as usize & (TAG_SLOTS - 1)
+    (key.wrapping_mul(0xF6BA_7DDB) >> 24) as usize & (TAG_SLOTS - 1)
 }
 
-/// Open addressing with linear probing: each slot holds a name's index plus one, 0 when empty.
-/// Built at compile time.
-const TAG_TABLE: [u8; TAG_SLOTS] = {
-    let mut t = [0u8; TAG_SLOTS];
+/// A slot of [`TAG_TABLE`]: the name, its length (0: empty slot) and its id together, four to
+/// a cache line, so a lookup reads one line (before D-096 it read three: the slot, the name's
+/// `&str` and the name's bytes).
+#[derive(Clone, Copy)]
+#[repr(C, align(16))]
+struct TagSlot {
+    name: [u8; TAG_MAX],
+    len: u8,
+    tag: T,
+}
+
+const _: () = assert!(std::mem::size_of::<TagSlot>() == 16);
+
+/// Open addressing with linear probing, built at compile time.
+static TAG_TABLE: [TagSlot; TAG_SLOTS] = {
+    let mut t = [TagSlot { name: [0; TAG_MAX], len: 0, tag: T::Other }; TAG_SLOTS];
     let mut i = 0;
     while i < TAG_NAMES.len() {
-        assert!(TAG_NAMES[i].len() <= TAG_MAX);
-        let mut slot = tag_hash(TAG_NAMES[i].as_bytes());
-        while t[slot] != 0 {
+        let name = TAG_NAMES[i].as_bytes();
+        assert!(!name.is_empty() && name.len() <= TAG_MAX);
+        let mut slot = tag_hash(name);
+        while t[slot].len != 0 {
             slot = (slot + 1) & (TAG_SLOTS - 1);
         }
-        t[slot] = (i + 1) as u8;
+        let mut k = 0;
+        while k < name.len() {
+            t[slot].name[k] = name[k];
+            k += 1;
+        }
+        t[slot].len = name.len() as u8;
+        t[slot].tag = TAG_VALUES[i];
         i += 1;
     }
     t

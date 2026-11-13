@@ -616,7 +616,10 @@ pub struct UrlBase<'a> {
 
 impl<'a> UrlBase<'a> {
     pub fn new(base: &'a str) -> UrlBase<'a> {
-        let parts = base.split_once("://").map(|(scheme, rest)| {
+        // The first `://`, found from its colons (a substring searcher costs more to set up
+        // than this whole scan).
+        let sep = base.match_indices(':').map(|(i, _)| i).find(|&i| base[i + 1..].starts_with("//"));
+        let parts = sep.map(|i| (&base[..i], &base[i + 3..])).map(|(scheme, rest)| {
             let authority_end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
             let path_and_more = &rest[authority_end..];
             let base_path = &path_and_more[..path_and_more.find(['?', '#']).unwrap_or(path_and_more.len())];
@@ -696,7 +699,7 @@ fn push_without_dots(out: &mut String, dir: &str, link: &str) {
     let joined = format!("{dir}{link}");
     let split = joined.find(['?', '#']).unwrap_or(joined.len());
     let (path, tail) = joined.split_at(split);
-    if !path.contains("/.") {
+    if !has_slash_dot(path) {
         out.push_str(&joined);
         return;
     }

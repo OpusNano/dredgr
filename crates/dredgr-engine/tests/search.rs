@@ -96,7 +96,8 @@ fn steps_are_explicit() {
     let def = bench();
     let config = Config::new(&def.definition, SITE);
     let mut session = Session::new();
-    let mut run = def.search(&config, &mut session, &Query::default(), clock());
+    let query = Query::default();
+    let mut run = def.search(&config, &mut session, &query, clock());
     let Step::Request(req) = run.step() else { panic!("first step is a request") };
     assert!(req.url.ends_with("api/torrents"));
     run.feed(ok(BENCH_PAGE));
@@ -280,7 +281,8 @@ fn unsupported_definitions_make_no_request() {
     let def = CompiledDefinition::compile(&text).unwrap_or_else(|d| panic!("{d:#?}"));
     let config = Config::new(&def.definition, "https://rich.invalid/");
     let mut session = Session::new();
-    let mut run = def.search(&config, &mut session, &Query::default(), clock());
+    let query = Query::default();
+    let mut run = def.search(&config, &mut session, &query, clock());
     match run.step() {
         Step::Done(Err(SearchError::Unsupported(what))) => assert_eq!(what, "login.captcha"),
         other => panic!("expected an unsupported error first, got {other:?}"),

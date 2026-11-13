@@ -18,6 +18,7 @@
 //!   from the caches and the TLBs emptied before each run (D-095), what a lone search meets.
 
 mod counters;
+mod rotrace;
 mod sampler;
 
 #[path = "../../dredgr-mock/src/sites.rs"]
@@ -449,6 +450,17 @@ fn main() {
                     // SAFETY: as above.
                     unsafe { libc::raise(libc::SIGUSR1) };
                     drop(r);
+                }
+                // Every read of the program's read-only data during one search (D-096), for
+                // `cargo xtask lines <kind> rodata`: `R <data address> <instruction address>`.
+                Some("rodata") => {
+                    drop(black_box(search()));
+                    let mut r = None;
+                    let (_, reads) = rotrace::trace(|| r = Some(black_box(search())));
+                    drop(r);
+                    for (a, ip) in reads {
+                        println!("R {a:x} {ip:x}");
+                    }
                 }
                 Some("parse") => sampler::profile(&stage, || run_for(&mut || drop(black_box(Document::parse(black_box(&page)))))),
                 Some("feed") => sampler::profile(&stage, || run_for(&mut || drop(black_box(feed(&releases))))),

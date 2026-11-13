@@ -304,6 +304,12 @@ pub struct CompiledDefinition {
     pub categories: CategoryMap,
     /// Warnings from loading; errors make [`CompiledDefinition::compile`] fail.
     pub warnings: Vec<Diagnostic>,
+    /// What the search flow cannot do yet, found once here rather than on every search.
+    unsupported: Option<String>,
+    /// Per field, its release slot ([`release_slot`]).
+    slot_of: Vec<Option<usize>>,
+    /// How an HTML page's rows are read: one walk per row answers the field selectors.
+    row_plan: RowPlan,
 }
 
 impl CompiledDefinition {
@@ -315,72 +321,87 @@ impl CompiledDefinition {
         }
         let definition = loaded.definition.ok_or_else(|| loaded.diagnostics.clone())?;
         let warnings = loaded.diagnostics.into_iter().filter(|d| d.severity == Severity::Warning).collect();
-        Ok(CompiledDefinition { categories: CategoryMap::new(&definition.caps), definition, warnings })
+        Ok(CompiledDefinition::new(definition, warnings))
     }
 
-    /// What this definition needs that the search flow cannot do yet, if anything.
-    pub fn unsupported(&self) -> Option<String> {
-        let def = &self.definition;
-        if let Some(login) = &def.login {
-            match login.method.as_deref() {
-                Some("get" | "post" | "form" | "cookie") => {}
-                _ => return Some("login without a method".into()),
-            }
-            if login.captcha.is_some() {
-                return Some("login.captcha".into());
-            }
-            if login.selectors {
-                return Some("login.selectors".into());
-            }
-            if !login.cookies.is_empty() {
-                return Some("login.cookies".into());
-            }
-        }
-        if !def.search.preprocessing_filters.is_empty() {
-            return Some("search.preprocessingfilters".into());
-        }
-        if def.search.paths.iter().any(|p| p.response == ResponseKind::Xml) {
-            return Some("XML responses".into());
-        }
-        if !def.encoding.eq_ignore_ascii_case("utf-8") {
-            return Some(format!("encoding {}", def.encoding));
-        }
-        if def.search.paths.iter().any(|p| p.query_separator.is_some()) {
-            return Some("queryseparator".into());
-        }
-        let json = def.search.paths.iter().any(|p| p.response == ResponseKind::Json);
-        let html = def.search.paths.iter().any(|p| p.response == ResponseKind::Html);
-        if json {
-            if let Some(f) = def.search.fields.iter().find(|f| f.selector.attribute.is_some() || f.selector.remove.is_some()) {
-                return Some(format!("`attribute` or `remove` on JSON field {}", f.name));
-            }
-            if let Some(f) = def.search.fields.iter().find(|f| f.selector.text.is_none() && f.selector.selector.is_none()) {
-                return Some(format!("JSON field {} without `selector` or `text`", f.name));
-            }
-            if def.search.rows.after.is_some_and(|n| n > 0) || def.search.rows.date_headers.is_some() {
-                return Some("rows.after or rows.dateheaders on a JSON path".into());
-            }
-        }
-        if html {
-            let rows = &def.search.rows;
-            if rows.attribute.is_some() || rows.multiple || rows.missing_attribute_equals_no_results {
-                return Some("rows.attribute, rows.multiple or missingAttributeEqualsNoResults on an HTML path".into());
-            }
-            if rows.count.is_some() {
-                return Some("rows.count on an HTML path".into());
-            }
-            if let Some(f) = def.search.fields.iter().find(|f| !f.selector.case.is_empty() && f.selector.case_css.len() != f.selector.case.len()) {
-                return Some(format!("`case` keys of HTML field {} that are not CSS selectors", f.name));
-            }
-        }
-        None
+    /// Compile a loaded definition. `definition` is read here once (category tables, what the
+    /// search flow cannot do yet); changing it afterwards is not supported.
+    pub fn new(definition: Definition, warnings: Vec<Diagnostic>) -> CompiledDefinition {
+        let unsupported = find_unsupported(&definition);
+        let fields = &definition.search.fields;
+        let slot_of = fields.iter().map(|f| release_slot(&f.name)).collect();
+        let row_plan = RowPlan::for_fields(fields);
+        CompiledDefinition { categories: CategoryMap::new(&definition.caps), definition, warnings, unsupported, slot_of, row_plan }
+    }
+
+    /// What this definition needs that the search flow cannot do yet, if anything. A search of
+    /// it ends with [`SearchError::Unsupported`] before any request.
+    pub fn unsupported(&self) -> Option<&str> {
+        self.unsupported.as_deref()
     }
 
     /// Start a search. Nothing is sent until the caller asks for the first [`Step`]. The session
     /// holds the indexer's cookies; a login during the search updates it.
-    pub fn search<'a>(&'a self, config: &'a Config, session: &'a mut Session, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
+    pub fn search<'a>(&'a self, config: &'a Config, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> SearchRun<'a> {
         SearchRun::new(self, config, session, query, clock)
     }
+}
+
+/// What a definition needs that the search flow cannot do yet, if anything.
+fn find_unsupported(def: &Definition) -> Option<String> {
+    if let Some(login) = &def.login {
+        match login.method.as_deref() {
+            Some("get" | "post" | "form" | "cookie") => {}
+            _ => return Some("login without a method".into()),
+        }
+        if login.captcha.is_some() {
+            return Some("login.captcha".into());
+        }
+        if login.selectors {
+            return Some("login.selectors".into());
+        }
+        if !login.cookies.is_empty() {
+            return Some("login.cookies".into());
+        }
+    }
+    if !def.search.preprocessing_filters.is_empty() {
+        return Some("search.preprocessingfilters".into());
+    }
+    if def.search.paths.iter().any(|p| p.response == ResponseKind::Xml) {
+        return Some("XML responses".into());
+    }
+    if !def.encoding.eq_ignore_ascii_case("utf-8") {
+        return Some(format!("encoding {}", def.encoding));
+    }
+    if def.search.paths.iter().any(|p| p.query_separator.is_some()) {
+        return Some("queryseparator".into());
+    }
+    let json = def.search.paths.iter().any(|p| p.response == ResponseKind::Json);
+    let html = def.search.paths.iter().any(|p| p.response == ResponseKind::Html);
+    if json {
+        if let Some(f) = def.search.fields.iter().find(|f| f.selector.attribute.is_some() || f.selector.remove.is_some()) {
+            return Some(format!("`attribute` or `remove` on JSON field {}", f.name));
+        }
+        if let Some(f) = def.search.fields.iter().find(|f| f.selector.text.is_none() && f.selector.selector.is_none()) {
+            return Some(format!("JSON field {} without `selector` or `text`", f.name));
+        }
+        if def.search.rows.after.is_some_and(|n| n > 0) || def.search.rows.date_headers.is_some() {
+            return Some("rows.after or rows.dateheaders on a JSON path".into());
+        }
+    }
+    if html {
+        let rows = &def.search.rows;
+        if rows.attribute.is_some() || rows.multiple || rows.missing_attribute_equals_no_results {
+            return Some("rows.attribute, rows.multiple or missingAttributeEqualsNoResults on an HTML path".into());
+        }
+        if rows.count.is_some() {
+            return Some("rows.count on an HTML path".into());
+        }
+        if let Some(f) = def.search.fields.iter().find(|f| !f.selector.case.is_empty() && f.selector.case_css.len() != f.selector.case.len()) {
+            return Some(format!("`case` keys of HTML field {} that are not CSS selectors", f.name));
+        }
+    }
+    None
 }
 
 /// An HTTP method.
@@ -476,8 +497,8 @@ pub enum Step {
 
 /// The `.Query.*`, `.Keywords` and `.Categories` values of one search, fixed at its start.
 #[derive(Debug)]
-struct QueryVars {
-    query: Query,
+struct QueryVars<'q> {
+    query: &'q Query,
     original_keywords: String,
     keywords: String,
     episode: Option<String>,
@@ -495,7 +516,7 @@ struct QueryVars {
 /// Variables for templates during a search; `result` is the current row's fields so far.
 struct Ctx<'a> {
     config: &'a Config,
-    vars: &'a QueryVars,
+    vars: &'a QueryVars<'a>,
     result: &'a [(&'a str, Option<String>)],
 }
 
@@ -598,7 +619,7 @@ pub struct SearchRun<'a> {
     /// How many rows the last HTML page had, when it was read for rows.
     html_rows: Option<usize>,
     clock: Clock<'a>,
-    vars: QueryVars,
+    vars: QueryVars<'a>,
     requests: Vec<Request>,
     state: State,
     outcome: Outcome,
@@ -606,7 +627,7 @@ pub struct SearchRun<'a> {
 }
 
 impl<'a> SearchRun<'a> {
-    fn new(compiled: &'a CompiledDefinition, config: &'a Config, session: &'a mut Session, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
+    fn new(compiled: &'a CompiledDefinition, config: &'a Config, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> SearchRun<'a> {
         let original_keywords = query.keywords();
         let imdb_short = query.imdb_digits().map(str::to_string);
         let local = clock.now.0 + i64::from(clock.zone.offset_at(clock.now.0));
@@ -622,7 +643,7 @@ impl<'a> SearchRun<'a> {
             limit: query.limit.map(|v| v.to_string()),
             offset: query.offset.map(|v| v.to_string()),
             today_year: year.to_string(),
-            query: query.clone(),
+            query,
         };
         SearchRun {
             compiled,
@@ -650,8 +671,8 @@ impl<'a> SearchRun<'a> {
         loop {
             match self.state {
                 State::Start => {
-                    if let Some(what) = self.compiled.unsupported() {
-                        return self.finish(Err(SearchError::Unsupported(what)));
+                    if let Some(what) = &self.compiled.unsupported {
+                        return self.finish(Err(SearchError::Unsupported(what.clone())));
                     }
                     if self.answered_without_asking() {
                         return self.finish(Ok(Outcome::default()));
@@ -875,25 +896,33 @@ impl<'a> SearchRun<'a> {
         // and the name as written, each preceded by `&` unless the text so far is empty or ends
         // with `&`. Inputs whose value renders empty are left out unless `allowEmptyInputs`.
         // **Probe**: `$raw` written after other inputs (assumed: still first).
-        let mut raw = String::new();
-        let mut rest: Vec<String> = Vec::new();
+        // `rest` holds the other inputs, joined as they would be after `$raw`; whether the first
+        // of them needs a `&` is known once `$raw` is complete.
+        let mut query = String::new();
+        let mut rest = String::new();
+        let mut rendered = String::new();
         for (name, value) in inputs {
-            let rendered = self.render(value, &[])?;
+            rendered.clear();
+            self.render_into(value, &[], &mut rendered)?;
             if name == "$raw" {
-                raw.push_str(&rendered);
+                query.push_str(&rendered);
                 continue;
             }
             if rendered.is_empty() && !search.allow_empty_inputs {
                 continue;
             }
-            rest.push(format!("{name}={}", filter::url_encode(&rendered)));
+            if !rest.is_empty() && !rest.ends_with('&') {
+                rest.push('&');
+            }
+            rest.push_str(name);
+            rest.push('=');
+            filter::push_url_encoded(&rendered, &mut rest);
         }
-        let mut query = raw;
-        for piece in rest {
+        if !rest.is_empty() {
             if !query.is_empty() && !query.ends_with('&') {
                 query.push('&');
             }
-            query.push_str(&piece);
+            query.push_str(&rest);
         }
 
         let method = match &path.method {
@@ -915,7 +944,7 @@ impl<'a> SearchRun<'a> {
             Method::Get => {}
             Method::Post => body = Some(query),
         }
-        let url = uri_normalize(&url);
+        uri_normalize_tail(&mut url, 0);
         let mut headers = Vec::new();
         for (name, values) in &search.headers {
             for v in values {
@@ -1011,7 +1040,7 @@ impl<'a> SearchRun<'a> {
                 },
             }
         }
-        let mut scratch = RowScratch::new(&self.compiled.definition.search.fields, false);
+        let mut scratch = RowScratch::new(self.compiled, false);
         // Room for every row at once, text included (growing by doubling copies).
         let mut out = std::mem::take(&mut self.outcome.releases);
         out.reserve(rows.len(), TEXT_PER_RELEASE);
@@ -1051,7 +1080,7 @@ impl<'a> SearchRun<'a> {
             },
             None => Vec::new(),
         };
-        let mut scratch = RowScratch::new(&self.compiled.definition.search.fields, true);
+        let mut scratch = RowScratch::new(self.compiled, true);
         for (i, row) in rows.into_iter().enumerate() {
             let header = match (&rows_def.date_headers, headers.get(i)) {
                 // Observed: a row with no date header before it is left out of the answer.
@@ -1163,14 +1192,16 @@ impl<'a> SearchRun<'a> {
     fn row(&self, out: &mut Releases, s: &mut RowScratch<'a>, src: &mut RowSrc<'_, '_>, date_header: Option<String>, page_url: &release::UrlBase<'_>) -> Result<(), String> {
         let compiled: &'a CompiledDefinition = self.compiled;
         s.start_row();
+        let plan = s.plan;
         if let RowSrc::Html { doc, row } = src
-            && !s.plan.walk.is_empty()
+            && let Some(plan) = plan
+            && !plan.walk.is_empty()
         {
-            s.plan.walk.run(doc, *row, &mut s.hits);
+            plan.walk.run(doc, *row, &mut s.hits);
         }
         for (i, field) in compiled.definition.search.fields.iter().enumerate() {
-            let pre = s.plan.slot.get(i).copied().flatten().map(|k| s.hits[k]);
-            let case = s.plan.case.get(i).filter(|keys| !keys.is_empty()).map(|keys| CaseHits { keys, hits: &s.hits });
+            let pre = plan.and_then(|p| p.slot.get(i).copied().flatten()).map(|k| s.hits[k]);
+            let case = plan.and_then(|p| p.case.get(i)).filter(|keys| !keys.is_empty()).map(|keys| CaseHits { keys, hits: &s.hits });
             let value = self.field(field, src, &s.fields, &mut s.spare, &mut s.removed, pre, case)?;
             let append = field.modifiers.iter().any(|m| m == "append");
             if matches!(field.name.as_str(), "category" | "categorydesc") {
@@ -1560,52 +1591,49 @@ fn push_element_text(doc: &Document, el: NodeId, out: &mut String) {
 /// changes the row, so what later fields find is only known after it ran), and the `case` keys
 /// of those fields that read the row element itself (no `selector`, no `text`, no `remove`:
 /// their keys are tried on the row, as the walk tries them). A selector used by several fields
-/// or keys is walked for once.
-#[derive(Default)]
-struct RowPlan<'d> {
-    sels: Vec<&'d css::Selector>,
-    /// Per field, the index in `sels` of its selector, when the walk answers it.
+/// or keys is walked for once. Built once per definition (D-096).
+#[derive(Clone, Debug, Default)]
+struct RowPlan {
+    /// Per field, the index of its selector among the walk's, when the walk answers it.
     slot: Vec<Option<usize>>,
-    /// Per field, the indexes in `sels` of its `case` keys in key order, when the walk answers
-    /// them; empty otherwise.
+    /// Per field, the indexes among the walk's selectors of its `case` keys in key order, when
+    /// the walk answers them; empty otherwise.
     case: Vec<Vec<usize>>,
-    /// The walk answering `sels`.
-    walk: css::FirstEach<'d>,
+    /// The walk answering the planned selectors.
+    walk: css::FirstEach,
 }
 
-impl<'d> RowPlan<'d> {
-    fn for_fields(fields: &'d [Field]) -> RowPlan<'d> {
+impl RowPlan {
+    fn for_fields(fields: &[Field]) -> RowPlan {
         let mut plan = RowPlan::default();
+        let mut sels: Vec<&css::Selector> = Vec::new();
+        // The index of a selector in `sels`, added when it is not there yet.
+        let mut add = |c| match sels.iter().position(|&have| have == c) {
+            Some(k) => k,
+            None => {
+                sels.push(c);
+                sels.len() - 1
+            }
+        };
         for f in fields {
             let sel = &f.selector;
             let compiled = match (&sel.text, &sel.selector) {
                 (None, Some(s)) => s.css.as_ref(),
                 _ => None,
             };
-            let slot = compiled.map(|c| plan.add(c));
+            let slot = compiled.map(&mut add);
             plan.slot.push(slot);
             // The keys are compiled for every key, or for none (a key that does not compile);
             // then none is planned and the field finds no key, as without the plan.
             let on_row = sel.text.is_none() && sel.selector.is_none() && sel.remove.is_none();
-            let keys = if on_row && sel.case_css.len() == sel.case.len() { sel.case_css.iter().map(|c| plan.add(c)).collect() } else { Vec::new() };
+            let keys = if on_row && sel.case_css.len() == sel.case.len() { sel.case_css.iter().map(&mut add).collect() } else { Vec::new() };
             plan.case.push(keys);
             if sel.remove.is_some() {
                 break;
             }
         }
-        plan.walk = css::FirstEach::new(&plan.sels);
+        plan.walk = css::FirstEach::new(&sels);
         plan
-    }
-
-    /// The index of a selector in `sels`, added when it is not there yet.
-    fn add(&mut self, c: &'d css::Selector) -> usize {
-        match self.sels.iter().position(|&have| have == c) {
-            Some(k) => k,
-            None => {
-                self.sels.push(c);
-                self.sels.len() - 1
-            }
-        }
     }
 }
 
@@ -1628,24 +1656,25 @@ struct RowScratch<'d> {
     fields: Fields<'d>,
     /// Per entry of `fields`, its release slot ([`release_slot`]).
     field_slots: Vec<Option<usize>>,
-    /// Per field of the definition, its release slot, found once per search.
-    slot_of: Vec<Option<usize>>,
+    /// Per field of the definition, its release slot (the definition's).
+    slot_of: &'d [Option<usize>],
     /// Value buffers no longer in use, for the next values (emptied when taken).
     spare: Vec<String>,
     /// What a field's `remove` takes out of the row.
     removed: Vec<NodeId>,
     categories: TextList,
     descs: TextList,
-    /// The row walk's plan and, per planned selector, what it found on the current row.
-    plan: RowPlan<'d>,
+    /// The row walk's plan (the definition's, for an HTML page) and, per planned selector, what
+    /// it found on the current row.
+    plan: Option<&'d RowPlan>,
     hits: Vec<Option<NodeId>>,
 }
 
 impl<'d> RowScratch<'d> {
     /// Scratch for the rows of a page; an HTML page's rows are read with the one-walk plan.
-    fn new(fields: &'d [Field], html: bool) -> RowScratch<'d> {
-        let plan = if html { RowPlan::for_fields(fields) } else { RowPlan::default() };
-        RowScratch { plan, slot_of: fields.iter().map(|f| release_slot(&f.name)).collect(), ..RowScratch::default() }
+    fn new(compiled: &'d CompiledDefinition, html: bool) -> RowScratch<'d> {
+        let plan = html.then_some(&compiled.row_plan);
+        RowScratch { plan, slot_of: &compiled.slot_of, ..RowScratch::default() }
     }
 
     fn start_row(&mut self) {

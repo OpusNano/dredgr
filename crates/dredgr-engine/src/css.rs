@@ -135,10 +135,11 @@ impl Selector {
 /// matches). One walk answers all of them.
 /// Several selectors answered by one walk of an element and its descendants, each finding its
 /// first match in document order (as [`select_first_each`]), built once for a page's rows: each
-/// candidate is tested only against the selectors whose subject can have its name.
-#[derive(Default)]
-pub struct FirstEach<'s> {
-    sels: Vec<&'s Selector>,
+/// candidate is tested only against the selectors whose subject can have its name. It holds its
+/// own copies of the selectors, so it can be built once with a definition (D-096).
+#[derive(Clone, Debug, Default)]
+pub struct FirstEach {
+    sels: Vec<Selector>,
     /// Per tag id, the selectors (bit k: selector k) that can match an element with it; one
     /// without a subject name is in every entry. Empty when there are more than 64 selectors.
     by_tag: Vec<u64>,
@@ -146,14 +147,14 @@ pub struct FirstEach<'s> {
     /// (empty for the others): a candidate's `class` is read once, and only the selectors whose
     /// word it holds are matched (instead of each selector reading and splitting it).
     needs_class: u64,
-    class_of: Vec<&'s [u8]>,
+    class_of: Vec<Box<[u8]>>,
 }
 
-impl<'s> FirstEach<'s> {
-    pub fn new(sels: &[&'s Selector]) -> FirstEach<'s> {
+impl FirstEach {
+    pub fn new(sels: &[&Selector]) -> FirstEach {
         let mut by_tag = Vec::new();
         let (mut needs_class, mut class_of) = (0u64, Vec::new());
-        if sels.len() <= 64 {
+        if !sels.is_empty() && sels.len() <= 64 {
             by_tag = vec![0u64; crate::html::TAG_COUNT];
             for (k, s) in sels.iter().enumerate() {
                 match &s.subject {
@@ -164,10 +165,10 @@ impl<'s> FirstEach<'s> {
                 if word.is_some() {
                     needs_class |= 1 << k;
                 }
-                class_of.push(word.unwrap_or_default());
+                class_of.push(Box::from(word.unwrap_or_default()));
             }
         }
-        FirstEach { sels: sels.to_vec(), by_tag, needs_class, class_of }
+        FirstEach { sels: sels.iter().map(|&s| s.clone()).collect(), by_tag, needs_class, class_of }
     }
 
     pub fn is_empty(&self) -> bool {
@@ -177,7 +178,8 @@ impl<'s> FirstEach<'s> {
     /// Per selector, its first match among `el` and its descendants.
     pub fn run(&self, doc: &Document, el: NodeId, out: &mut Vec<Option<NodeId>>) {
         if self.by_tag.is_empty() {
-            return select_first_each(&self.sels, doc, el, out);
+            let sels: Vec<&Selector> = self.sels.iter().collect();
+            return select_first_each(&sels, doc, el, out);
         }
         let n = self.sels.len();
         out.clear();
@@ -205,7 +207,7 @@ impl<'s> FirstEach<'s> {
     }
 }
 
-impl FirstEach<'_> {
+impl FirstEach {
     /// Of the selectors in `mask` (all in `needs_class`), those whose class word the
     /// candidate's `class` holds, compared as [`Simple::Class`] compares (the same lookup, the
     /// same split, the same byte compare).
@@ -218,7 +220,7 @@ impl FirstEach<'_> {
             while left != 0 {
                 let k = left.trailing_zeros() as usize;
                 left &= left - 1;
-                if eq_short(w, self.class_of[k]) {
+                if eq_short(w, &self.class_of[k]) {
                     found |= 1 << k;
                 }
             }

@@ -6,7 +6,6 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 use dredgr_engine::date::{Clock, DateFormat, Timestamp, UTC};
-use dredgr_engine::categories::CategoryMap;
 use dredgr_engine::search::CompiledDefinition;
 use dredgr_engine::definition::{Definition, DownloadSelector, Filter, ResponseKind, Selector, Severity, load};
 
@@ -52,10 +51,10 @@ pub fn run(dirs: Vec<String>) -> bool {
         if !loaded.has_errors()
             && let Some(def) = loaded.definition.clone()
         {
-            let compiled = CompiledDefinition { categories: CategoryMap::new(&def.caps), definition: def, warnings: Vec::new() };
+            let compiled = CompiledDefinition::new(def, Vec::new());
             match compiled.unsupported() {
                 None => runnable += 1,
-                Some(why) => *not_runnable.entry(why).or_default() += 1,
+                Some(why) => *not_runnable.entry(why.to_string()).or_default() += 1,
             }
         }
         let name = file.file_name().unwrap_or_default().to_string_lossy().into_owned();

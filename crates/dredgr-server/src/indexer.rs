@@ -300,6 +300,6 @@ fn compile(path: &std::path::Path, base: &str, settings: &[(String, String)]) ->
     crate::torznab::write_caps(&mut caps, &def.definition, &def.categories);
     let delay = def.definition.request_delay.filter(|d| d.is_finite() && *d > 0.0).map(Duration::from_secs_f64);
     let gap = delay.map_or(HOST_SPACING, |d| d.max(HOST_SPACING));
-    let unsupported = def.unsupported();
+    let unsupported = def.unsupported().map(str::to_string);
     Ok(Arc::new(Ready { def, config, caps, unsupported, gap }))
 }

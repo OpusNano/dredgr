@@ -496,7 +496,7 @@ impl<'a> Tokenizer<'a> {
                     return None;
                 }
                 self.pos = start + len;
-                return Some(Decoded::Str(value));
+                return Some(value);
             }
             len -= 1;
         }
@@ -1695,42 +1695,90 @@ impl Decoded {
 
 /// The value of a named character reference (with its `;` if it has one), if the name is in
 /// the table.
-fn lookup(name: &str) -> Option<&'static str> {
+fn lookup(name: &str) -> Option<Decoded> {
     // The references tracker pages are full of (`&amp;` in every link with a query), without
-    // the search. A name with its `;` is complete, so these are the longest match too.
-    match name.as_bytes() {
-        b"amp;" => Some("&"),
-        b"nbsp;" => Some("\u{A0}"),
-        b"quot;" => Some("\""),
-        b"lt;" => Some("<"),
-        b"gt;" => Some(">"),
-        _ => lookup_table(name),
-    }
+    // the search. A name with its `;` is complete, so these are the longest match too. Byte
+    // patterns and `char` values compile to immediates: byte-string patterns and `&str` values
+    // would each read a constant from its own cache line (D-096).
+    let c = match name.as_bytes() {
+        [b'a', b'm', b'p', b';'] => '&',
+        [b'n', b'b', b's', b'p', b';'] => '\u{A0}',
+        [b'q', b'u', b'o', b't', b';'] => '"',
+        [b'l', b't', b';'] => '<',
+        [b'g', b't', b';'] => '>',
+        _ => return lookup_table(name).map(Decoded::Str),
+    };
+    Some(Decoded::Char(c))
 }
 
-/// [`lookup`] by searching the whole table.
+/// [`lookup`] through [`ENTITY_TABLE`]: a name the table holds costs its slots (mostly one
+/// line), its index entry, its name and its value; a name it does not hold, mostly one line.
+/// The binary search this replaced read about 30 lines for one name (D-096).
 fn lookup_table(name: &str) -> Option<&'static str> {
+    let b = name.as_bytes();
     let names = entities::NAMES.as_bytes();
-    entities::INDEX
-        .binary_search_by(|&(no, nl, _, _)| cmp_short(&names[no as usize..no as usize + nl as usize], name.as_bytes()))
-        .ok()
-        .map(|k| {
-            let (_, _, vo, vl) = entities::INDEX[k];
-            &entities::VALUES[vo as usize..vo as usize + vl as usize]
-        })
+    let h = entity_hash(b);
+    let mut slot = entity_slot(h);
+    loop {
+        let e = ENTITY_TABLE[slot];
+        if e == 0 {
+            return None;
+        }
+        // Only a slot with the name's check bits is worth reading the index for.
+        if e >> 16 == h & 0xFFFF {
+            let (no, nl, vo, vl) = entities::INDEX[(e & 0xFFFF) as usize - 1];
+            if eq_short(&names[no as usize..no as usize + nl as usize], b) {
+                return Some(&entities::VALUES[vo as usize..vo as usize + vl as usize]);
+            }
+        }
+        slot = (slot + 1) & (ENTITY_SLOTS - 1);
+    }
 }
 
-/// Byte order of two short strings, compared inline: most compares of a search differ in the
-/// first byte or two, where a call to `memcmp` would cost more than the compare.
+/// Slots of [`ENTITY_TABLE`]: a power of two, near twice the names.
+const ENTITY_SLOTS: usize = 4096;
+
+/// FNV-1a of a name.
 #[inline]
-fn cmp_short(a: &[u8], b: &[u8]) -> std::cmp::Ordering {
-    for (x, y) in a.iter().zip(b) {
-        if x != y {
-            return x.cmp(y);
-        }
+const fn entity_hash(b: &[u8]) -> u32 {
+    let mut h: u32 = 0x811C_9DC5;
+    let mut i = 0;
+    while i < b.len() {
+        h = (h ^ b[i] as u32).wrapping_mul(0x0100_0193);
+        i += 1;
     }
-    a.len().cmp(&b.len())
+    h
 }
+
+/// The first slot of a hash: its top bits (the low 16 are the slot's check bits).
+#[inline]
+const fn entity_slot(h: u32) -> usize {
+    (h >> 20) as usize & (ENTITY_SLOTS - 1)
+}
+
+/// Open addressing with linear probing over [`entities::INDEX`]: each slot holds an index
+/// entry's position plus one in its low 16 bits (0 when empty) and the low 16 bits of the
+/// name's hash in its high 16, so a probe of another name mostly stops at the slot. Built at
+/// compile time.
+static ENTITY_TABLE: [u32; ENTITY_SLOTS] = {
+    assert!(entities::COUNT < 0xFFFF && entities::COUNT < ENTITY_SLOTS * 2 / 3);
+    let names = entities::NAMES.as_bytes();
+    let mut t = [0u32; ENTITY_SLOTS];
+    let mut k = 0;
+    while k < entities::COUNT {
+        let (no, nl, _, _) = entities::INDEX[k];
+        let (name, _) = names.split_at(no as usize + nl as usize);
+        let (_, name) = name.split_at(no as usize);
+        let h = entity_hash(name);
+        let mut slot = entity_slot(h);
+        while t[slot] != 0 {
+            slot = (slot + 1) & (ENTITY_SLOTS - 1);
+        }
+        t[slot] = (k as u32 + 1) | (h & 0xFFFF) << 16;
+        k += 1;
+    }
+    t
+};
 
 /// Equality of two short strings, compared inline (see [`cmp_short`]).
 #[inline]
@@ -1776,11 +1824,11 @@ mod tests {
         for &(no, nl, vo, vl) in &entities::INDEX {
             let name = &names[no as usize..no as usize + nl as usize];
             let value = &entities::VALUES[vo as usize..vo as usize + vl as usize];
-            assert_eq!(lookup(name), Some(value), "{name}");
+            assert_eq!(lookup(name).map(|d| d.as_str(&mut [0; 4]).to_string()).as_deref(), Some(value), "{name}");
             assert_eq!(lookup_table(name), Some(value), "{name}");
         }
-        for miss in ["", "ampx", "amp;x", "passkey", "zzzz;", "Amp;"] {
-            assert_eq!(lookup(miss), None, "{miss}");
+        for miss in ["", "ampx", "amp;x", "passkey", "zzzz;", "Amp;", "c", "ca", "cat", "nda", "ndash", "id", "hit"] {
+            assert!(lookup(miss).is_none(), "{miss}");
         }
     }
 }
