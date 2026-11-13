@@ -20,7 +20,7 @@ use hyper::header::{CONTENT_TYPE, HeaderValue, LOCATION, RETRY_AFTER};
 use hyper::{Request, Response, StatusCode};
 use tokio::time::Instant;
 
-use crate::indexer::{Indexer, unix_now};
+use crate::indexer::{Indexer, Ready, Searched, unix_now};
 use crate::links::{LinkKey, SiteLink};
 use crate::torznab::{self, CONTENT_TYPE as RSS};
 use crate::transport::HostQueue;
@@ -195,7 +195,9 @@ pub async fn handle(state: Arc<State>, req: Request<Incoming>) -> Answer {
     let p = params(req.uri().query());
     let Ok(id) = id.parse::<u32>() else { return answer(StatusCode::NOT_FOUND, None, "") };
     if route == "download" {
-        return download(&state, id, &p).await;
+        // Boxed: grabs are rare, and their future (a whole upstream exchange) would otherwise
+        // make this one, which hyper copies and keeps per request, half again as large (D-101).
+        return Box::pin(download(&state, id, &p)).await;
     }
     if !authorized(&state, &p, &req) {
         return answer(StatusCode::UNAUTHORIZED, None, "");
@@ -239,24 +241,33 @@ pub async fn handle(state: Arc<State>, req: Request<Incoming>) -> Answer {
     let (searched, led) = ix.search(&state, query, key, deadline).await;
     let t_back = std::time::Instant::now();
     let back = t_back.saturating_duration_since(searched.done);
-    let mut r = match &searched.result {
+    let mut r = feed_answer(&state, id, &ix, &ready, &indexer, &link_base, body, &searched);
+    let end = std::time::Instant::now();
+    r.headers_mut().insert("server-timing", server_timing(t_pre - t0, &searched.times, back, end - t_back, end - t0, led));
+    r
+}
+
+/// The answer to a search that ran: its feed, or the error document for its failure. Kept out
+/// of `handle`'s poll function (`inline(never)`): inlined there, the feed writer's frames land
+/// below that large, sparsely used frame and the search writes about 14 more stack lines (D-101).
+#[allow(clippy::too_many_arguments)]
+#[inline(never)]
+fn feed_answer(state: &State, id: u32, ix: &Indexer, ready: &Ready, indexer: &torznab::FeedIndexer, link_base: &str, mut body: String, searched: &Searched) -> Answer {
+    match &searched.result {
         Ok(releases) => {
-            let mut links = crate::links::FeedLinks::new(&state.links, &link_base, id, &ready.config.sitelink);
-            torznab::write_feed(&mut body, &indexer, releases, &mut |r, l| links.write(r, l), &state.zone);
+            let mut links = crate::links::FeedLinks::new(&state.links, link_base, id, &ready.config.sitelink);
+            torznab::write_feed(&mut body, indexer, releases, &mut |r, l| links.write(r, l), &state.zone);
             answer(StatusCode::OK, Some(RSS), body)
         }
         Err(f) if f.unsupported => error_doc(StatusCode::OK, 900, &f.message),
         Err(f) => {
             eprintln!("dredgr: indexer {} ({}): search failed: {} ({})", ix.id, ix.name, f.message, ix.history());
             match ix.disabled(unix_now()) {
-                Some((left, until)) => disabled(&state, left, until),
+                Some((left, until)) => disabled(state, left, until),
                 None => error_doc(StatusCode::OK, 900, &f.message),
             }
         }
-    };
-    let end = std::time::Instant::now();
-    r.headers_mut().insert("server-timing", server_timing(t_pre - t0, &searched.times, back, end - t_back, end - t0, led));
-    r
+    }
 }
 
 /// A grab: the site's torrent file through dredgr, or a redirect to the magnet link. The token

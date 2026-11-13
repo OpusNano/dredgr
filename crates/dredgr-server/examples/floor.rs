@@ -17,6 +17,9 @@
 //! - `search cold`, `search+feed cold`: the same with every line of the process's memory flushed
 //!   from the caches and the TLBs emptied before each run (D-095), what a lone search meets.
 //!
+//! `FLOOR_STACK=1 floor 10` instead prints the stack lines the search and the feed each write
+//! (D-101).
+//!
 //! `FLOOR_PAGES=bench FLOOR_PROFILE=<html|json>-touch floor 10` instead lists which lines of the
 //! heap, the anonymous mappings, the stack and the writable data one cold search touches, credits
 //! them to the blocks that hold them (the search's own, by allocation site, and older ones such
@@ -521,6 +524,14 @@ fn main() {
         };
 
         let releases = search().releases;
+        // `FLOOR_STACK=1`: the stack lines each stage writes (D-101), then the next page.
+        if std::env::var_os("FLOOR_STACK").is_some() {
+            let feed_only = || drop(black_box(feed(&releases)));
+            let (s, s_kib) = stack_lines(&mut || drop(black_box(search())));
+            let (f, f_kib) = stack_lines(&mut { feed_only });
+            println!("{name}: stack lines written: search {s} over {s_kib} KiB, feed {f} over {f_kib} KiB");
+            continue;
+        }
         // `FLOOR_PROFILE=html-search` (or html-parse, json-search, html-feed, json-feed): sample
         // that stage for about five seconds instead of timing everything.
         if let Ok(stage) = std::env::var("FLOOR_PROFILE") {
@@ -1103,6 +1114,37 @@ fn touch_report(evictor: &Evictor, search: &mut dyn FnMut()) {
         let d = med(v) as i64 - base as i64;
         println!("  {:>6} {d:>9} {:>7.1}  {name}", flush.len(), d as f64 / flush.len().max(1) as f64);
     }
+}
+
+/// 64-byte stack lines `f` writes, and how deep (KiB): the 96 KiB below this frame are painted
+/// with a pattern first, and lines no longer holding it are counted (FLOOR_STACK, D-101).
+#[inline(never)]
+fn stack_lines(f: &mut dyn FnMut()) -> (usize, usize) {
+    const DEPTH: usize = 96 * 1024;
+    const PATTERN: u64 = 0xA5C3_5A3C_96E1_1E69;
+    let sp: usize;
+    // SAFETY: reads the stack pointer only.
+    unsafe { std::arch::asm!("mov {}, rsp", out(reg) sp, options(nomem, nostack, preserves_flags)) };
+    let top = (sp - 256) & !63;
+    let mut a = top - DEPTH;
+    while a < top {
+        // SAFETY: below the stack pointer, inside the main thread's stack; nothing lives there
+        // until `f` is called.
+        unsafe { std::ptr::write_volatile(a as *mut u64, PATTERN) };
+        a += 8;
+    }
+    f();
+    let (mut lines, mut deepest) = (0, 0);
+    let mut line = top - 64;
+    while line >= top - DEPTH {
+        // SAFETY: as above; this frame lies above `top`.
+        if (0..8).any(|w| unsafe { std::ptr::read_volatile((line + w * 8) as *const u64) } != PATTERN) {
+            lines += 1;
+            deepest = top - line;
+        }
+        line -= 64;
+    }
+    (lines, deepest.div_ceil(1024))
 }
 
 fn minor_faults() -> i64 {

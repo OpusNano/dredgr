@@ -10,8 +10,142 @@
 //! ```
 //! Arguments: `html` or `json`, and seconds of load. 250 sites on their own loopback addresses,
 //! so the 2 s host spacing allows 125 searches a second.
+//!
+//! Instead of the profile (sequential searches only): `SERVE_STACK=1` counts the stack lines the
+//! workers write per search (module `stack`); `SERVE_COUNTERS=1` reads hardware counters of the
+//! workers (cycles, instructions, lines from beyond L2) per search (D-101).
 
+mod counters;
 mod sampler;
+
+/// `SERVE_COUNTERS=1`: hardware counters of every runtime worker (user space), summed over the
+/// timed searches; no sampler (D-101).
+static WORKER_COUNTERS: std::sync::Mutex<Vec<counters::Group>> = std::sync::Mutex::new(Vec::new());
+
+/// Stack lines the runtime's workers write while they run tasks (`SERVE_STACK=1`, D-101): on
+/// waking, a worker paints `DEPTH` bytes below its stack pointer with a pattern; before parking it
+/// counts the 64-byte lines no longer holding it. The connection's future is wrapped
+/// ([`Watched`]) so its polls (routing, `api::handle`, hyper, the feed) are also counted alone;
+/// the wrapper boxes it, which changes the connection task's frame, so compare builds with each
+/// other in this mode, not with other modes. Lines written back to the pattern are missed
+/// (unlikely); a signal handler would add its frames, so the sampler is off in this mode.
+mod stack {
+    use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
+
+    const DEPTH: usize = 96 * 1024;
+    /// Left alone below the painter's own stack pointer.
+    const GAP: usize = 1024;
+    const PATTERN: u64 = 0xA5C3_5A3C_96E1_1E69;
+    static LINES: AtomicU64 = AtomicU64::new(0);
+    static WAKES: AtomicU64 = AtomicU64::new(0);
+    static DEEPEST: AtomicU64 = AtomicU64::new(0);
+    /// Lines written, by KiB below the painted top.
+    static BY_KIB: [AtomicU64; DEPTH / 1024] = [const { AtomicU64::new(0) }; DEPTH / 1024];
+    static POLL_LINES: AtomicU64 = AtomicU64::new(0);
+    static POLL_BY_KIB: [AtomicU64; DEPTH / 1024] = [const { AtomicU64::new(0) }; DEPTH / 1024];
+    thread_local! {
+        static TOP: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    }
+
+    fn sp() -> usize {
+        let sp: usize;
+        // SAFETY: reads the stack pointer only.
+        unsafe { std::arch::asm!("mov {}, rsp", out(reg) sp, options(nomem, nostack, preserves_flags)) };
+        sp
+    }
+
+    #[inline(never)]
+    fn paint_at(top: usize) {
+        let mut a = top - DEPTH;
+        while a < top {
+            // SAFETY: below the stack pointer, inside the worker's 2 MiB stack; nothing lives
+            // there until a call made after this function returns writes it.
+            unsafe { std::ptr::write_volatile(a as *mut u64, PATTERN) };
+            a += 8;
+        }
+    }
+
+    /// Lines below `top` no longer holding the pattern, added to `by_kib`; and the deepest.
+    /// Called from a frame above `top`, with a small frame of its own.
+    #[inline(never)]
+    fn scan(top: usize, by_kib: &[AtomicU64]) -> (u64, usize) {
+        let (mut lines, mut deepest) = (0, 0);
+        let mut line = top - 64;
+        while line >= top - DEPTH {
+            // SAFETY: as in `paint_at`; the caller's frame lies above `top`.
+            if (0..8).any(|w| unsafe { std::ptr::read_volatile((line + w * 8) as *const u64) } != PATTERN) {
+                lines += 1;
+                deepest = deepest.max(top - line);
+                by_kib[(top - line - 1) / 1024].fetch_add(1, Relaxed);
+            }
+            line -= 64;
+        }
+        (lines, deepest)
+    }
+
+    pub fn paint() {
+        let top = (sp() - GAP) & !63;
+        TOP.with(|t| t.set(top));
+        paint_at(top);
+    }
+
+    pub fn count() {
+        let top = TOP.with(std::cell::Cell::get);
+        // `scan`'s frame must lie above the painted part.
+        if top == 0 || sp() < top + 512 {
+            return;
+        }
+        let (lines, deepest) = scan(top, &BY_KIB);
+        LINES.fetch_add(lines, Relaxed);
+        WAKES.fetch_add(1, Relaxed);
+        DEEPEST.fetch_max(deepest as u64, Relaxed);
+    }
+
+    /// A future whose polls are counted alone: painted below this frame before each poll.
+    pub struct Watched<F>(pub std::pin::Pin<Box<F>>);
+
+    impl<F: std::future::Future> std::future::Future for Watched<F> {
+        type Output = F::Output;
+        fn poll(mut self: std::pin::Pin<&mut Self>, cx: &mut std::task::Context<'_>) -> std::task::Poll<F::Output> {
+            let top = (sp() - GAP) & !63;
+            paint_at(top);
+            let r = self.0.as_mut().poll(cx);
+            POLL_LINES.fetch_add(scan(top, &POLL_BY_KIB).0, Relaxed);
+            r
+        }
+    }
+
+    pub fn reset() {
+        for c in [&LINES, &WAKES, &DEEPEST, &POLL_LINES].into_iter().chain(&BY_KIB).chain(&POLL_BY_KIB) {
+            c.store(0, Relaxed);
+        }
+    }
+
+    pub fn report(searches: usize) {
+        let n = searches.max(1) as f64;
+        println!(
+            "stack lines written per search: {:.1} ({:.2} wakes a search, deepest {} KiB below the worker's park point)",
+            LINES.load(Relaxed) as f64 / n,
+            WAKES.load(Relaxed) as f64 / n,
+            DEEPEST.load(Relaxed).div_ceil(1024)
+        );
+        let print = |by_kib: &[AtomicU64]| {
+            for (k, b) in by_kib.iter().enumerate() {
+                let v = b.load(Relaxed);
+                if v > 0 {
+                    println!("  {k:>3} KiB  {:>6.1}", v as f64 / n);
+                }
+            }
+        };
+        println!("lines per search by KiB below that point:");
+        print(&BY_KIB);
+        println!(
+            "of them, the connection's polls (routing, handler, hyper, feed): {:.1} lines per search, by KiB below its task's frame:",
+            POLL_LINES.load(Relaxed) as f64 / n
+        );
+        print(&POLL_BY_KIB);
+    }
+}
 
 use std::collections::HashMap;
 use std::io::{Read as _, Write as _};
@@ -146,7 +280,19 @@ fn main() {
     std::thread::sleep(Duration::from_millis(300));
 
     // Only the server's threads are sampled, each by its own timer (D-086).
-    let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(4).on_thread_start(sampler::sample_this_thread).enable_all().build().expect("runtime");
+    // `SERVE_STACK=1`: no sampler; count the stack lines the workers write instead (`stack`).
+    let stack_mode = std::env::var_os("SERVE_STACK").is_some();
+    let mut builder = tokio::runtime::Builder::new_multi_thread();
+    builder.worker_threads(4).enable_all();
+    let counter_mode = std::env::var_os("SERVE_COUNTERS").is_some();
+    if stack_mode {
+        builder.on_thread_unpark(stack::paint).on_thread_park(stack::count);
+    } else if counter_mode {
+        builder.on_thread_start(|| WORKER_COUNTERS.lock().expect("lock").push(counters::Group::open(counters::SETS[0]).expect("counters (perf_event_paranoid 2?)")));
+    } else {
+        builder.on_thread_start(sampler::sample_this_thread);
+    }
+    let runtime = builder.build().expect("runtime");
     let indexers: HashMap<u32, Arc<Indexer>> = (0..SITES)
         .map(|i| {
             let id = i as u32 + 1;
@@ -182,7 +328,8 @@ fn main() {
                     let state = Arc::clone(&state);
                     async move { Ok::<_, std::convert::Infallible>(api::handle(state, req).await) }
                 });
-                let _ = http1::Builder::new().keep_alive(true).serve_connection(TokioIo::new(stream), service).await;
+                let conn = http1::Builder::new().keep_alive(true).serve_connection(TokioIo::new(stream), service);
+                let _ = if std::env::var_os("SERVE_STACK").is_some() { stack::Watched(Box::pin(conn)).await } else { conn.await };
             });
         }
     });
@@ -285,7 +432,14 @@ fn main() {
             println!("{:>8.1}  {site}", (*c as u64 * SAMPLE_EVERY) as f64 / n as f64);
         }
     } else {
-    sampler::profile(&format!("server, {kind} searches"), || {
+    let run = |f: &mut dyn FnMut()| if stack_mode || counter_mode { f() } else { sampler::profile(&format!("server, {kind} searches"), f) };
+    if stack_mode {
+        stack::reset();
+    }
+    if counter_mode {
+        WORKER_COUNTERS.lock().expect("lock").iter().for_each(counters::Group::start);
+    }
+    run(&mut || {
         let mut i = 0;
         while t.elapsed().as_secs() < secs {
             i = i % SITES + 1;
@@ -297,6 +451,33 @@ fn main() {
             }
         }
     });
+    }
+    if stack_mode {
+        stack::report(n);
+    }
+    if counter_mode {
+        let mut sum = vec![0u64; counters::SETS[0].len()];
+        // A thread that never ran while counted has no counts (sequential searches often keep
+        // every worker but one parked; the blocking pool's thread is counted too).
+        let mut missing = 0;
+        for g in WORKER_COUNTERS.lock().expect("lock").iter() {
+            match g.stop_scaled() {
+                Some((v, share)) => {
+                    if share < 0.99 {
+                        println!("(a worker's counters ran {:.0}% of the time; scaled)", share * 100.0);
+                    }
+                    sum.iter_mut().zip(v).for_each(|(s, v)| *s += v);
+                }
+                None => missing += 1,
+            }
+        }
+        if missing > 0 {
+            println!("({missing} threads did not run while counted)");
+        }
+        println!("runtime workers per search (user space):");
+        for ((name, _), v) in counters::SETS[0].iter().zip(sum) {
+            println!("  {:>12.1}  {name}", v as f64 / n.max(1) as f64);
+        }
     }
     let faults = minor_faults() - faults_before;
     eprintln!("{:.1} minor page faults per search", faults as f64 / n.max(1) as f64);

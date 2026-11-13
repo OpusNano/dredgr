@@ -104,6 +104,7 @@ impl Group {
     }
 
     /// The counts since `start`, or `None` if the group was not on the PMU the whole time.
+    #[allow(dead_code)]
     pub fn stop(&self) -> Option<Vec<u64>> {
         let mut buf = vec![0u64; 3 + self.fds.len()];
         // SAFETY: ioctl and read on the leader into a buffer of the group's read size.
@@ -112,6 +113,25 @@ impl Group {
             libc::read(self.fds[0], buf.as_mut_ptr().cast(), buf.len() * 8)
         };
         (n as usize == buf.len() * 8 && buf[1] == buf[2] && buf[1] > 0).then(|| buf[3..].to_vec())
+    }
+}
+
+impl Group {
+    /// The counts since `start`, scaled up by enabled over running time when the group shared
+    /// the PMU (long runs over many threads, `serve_profile`), with the share it ran; `None` if it
+    /// never ran.
+    #[allow(dead_code)]
+    pub fn stop_scaled(&self) -> Option<(Vec<u64>, f64)> {
+        let mut buf = vec![0u64; 3 + self.fds.len()];
+        // SAFETY: as in `stop`.
+        let n = unsafe {
+            libc::ioctl(self.fds[0], IOC_DISABLE, IOC_FLAG_GROUP);
+            libc::read(self.fds[0], buf.as_mut_ptr().cast(), buf.len() * 8)
+        };
+        (n as usize == buf.len() * 8 && buf[2] > 0).then(|| {
+            let share = buf[2] as f64 / buf[1] as f64;
+            (buf[3..].iter().map(|&v| (v as f64 / share) as u64).collect(), share)
+        })
     }
 }
 

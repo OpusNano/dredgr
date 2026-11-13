@@ -178,7 +178,11 @@ impl Indexer {
 
     /// Run a search, sharing it with identical searches in flight or just finished. The flag
     /// says whether this call ran it (rather than sharing another call's run).
-    pub async fn search(self: &Arc<Self>, ctx: &Arc<crate::api::State>, query: Query, key: Query, deadline: Instant) -> (Arc<Searched>, bool) {
+    ///
+    /// The flight is looked up when this is called, not when first polled (callers await it at
+    /// once). Not an `async fn`: one keeps its arguments for its whole life, and the two queries
+    /// (504 bytes each) would then sit in the future, and be copied with it, until the end (D-101).
+    pub fn search(self: &Arc<Self>, ctx: &Arc<crate::api::State>, query: Query, key: Query, deadline: Instant) -> impl Future<Output = (Arc<Searched>, bool)> + Send + use<> {
         let flight = {
             let mut flights = self.flights.lock().expect("flights lock");
             flights.retain(|_, f| f.finished.lock().expect("flight lock").is_none_or(|t| t.elapsed() < HOST_SPACING));
@@ -186,31 +190,34 @@ impl Indexer {
         };
         let me = Arc::clone(self);
         let ctx = Arc::clone(ctx);
-        let f = Arc::clone(&flight);
-        let mut led = false;
-        let led_ref = &mut led;
-        let searched = flight
-            .result
-            .get_or_init(|| async move {
-                *led_ref = true;
-                let asked = std::time::Instant::now();
-                // Run on its own task, so a client that hangs up does not cancel a search that
-                // other clients share or that will be reused.
-                let task = tokio::spawn(async move {
-                    let mut times = SearchTimes { hop: asked.elapsed(), ..SearchTimes::default() };
-                    let result = me.run(&ctx, &query, deadline, &mut times).await;
-                    me.record(&result, unix_now());
-                    *f.finished.lock().expect("flight lock") = Some(Instant::now());
-                    Arc::new(Searched { result, times, done: std::time::Instant::now() })
-                });
-                task.await.unwrap_or_else(|e| {
-                    let result = Err(Failure::new(format!("search task failed: {e}")));
-                    Arc::new(Searched { result, times: SearchTimes::default(), done: std::time::Instant::now() })
+        let query = Box::new(query);
+        async move {
+            let f = Arc::clone(&flight);
+            let mut led = false;
+            let led_ref = &mut led;
+            let searched = flight
+                .result
+                .get_or_init(|| async move {
+                    *led_ref = true;
+                    let asked = std::time::Instant::now();
+                    // Run on its own task, so a client that hangs up does not cancel a search that
+                    // other clients share or that will be reused.
+                    let task = tokio::spawn(async move {
+                        let mut times = SearchTimes { hop: asked.elapsed(), ..SearchTimes::default() };
+                        let result = me.run(&ctx, &query, deadline, &mut times).await;
+                        me.record(&result, unix_now());
+                        *f.finished.lock().expect("flight lock") = Some(Instant::now());
+                        Arc::new(Searched { result, times, done: std::time::Instant::now() })
+                    });
+                    task.await.unwrap_or_else(|e| {
+                        let result = Err(Failure::new(format!("search task failed: {e}")));
+                        Arc::new(Searched { result, times: SearchTimes::default(), done: std::time::Instant::now() })
+                    })
                 })
-            })
-            .await
-            .clone();
-        (searched, led)
+                .await
+                .clone();
+            (searched, led)
+        }
     }
 
     async fn run(&self, ctx: &crate::api::State, query: &Query, deadline: Instant, times: &mut SearchTimes) -> SearchResult {
