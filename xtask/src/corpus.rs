@@ -9,6 +9,8 @@
 //! - L0: dredgr's strict loader accepts it (and whether the search flow can run it);
 //! - L1: Prowlarr's `t=caps` document equals dredgr's, character for character, apart from the
 //!   server title.
+//! - L2: for definitions without a login form (none, or a cookie), the requests of a query matrix
+//!   against a page without rows equal Prowlarr's (`corpus_search`).
 //!
 //! Outputs, all rewritten by every run and never edited by hand: Prowlarr's answers in
 //! `verify/golden/prowlarr-<version>/corpus/<id>/` (which `cargo test` replays), the coverage
@@ -24,7 +26,8 @@ use dredgr_engine::search::CompiledDefinition;
 use dredgr_server::torznab;
 use serde_json::{Value, json};
 
-use crate::compare::{api, mock};
+use crate::compare::{SystemZone, api, mock};
+use crate::corpus_search::{self, Job, Page};
 use crate::http;
 use crate::rig;
 
@@ -93,6 +96,29 @@ pub(crate) fn rewrite_links(text: &str, url: &str) -> Option<String> {
     done.then_some(out)
 }
 
+/// Hosts written into search paths instead of taken from `links`, each a prefix of the path's
+/// text: rewritten to the mock site's URL as plain text, so these searches reach the mock too
+/// (thepiratebay and yts name their API host in a setting, polishtracker-api writes it out). Not
+/// `{{ .Config.sitelink }}`: what a path's actions print is encoded.
+const PATH_HOSTS: &[&str] = &["https://{{ .Config.apiurl }}/", "https://{{ .Config.api-url }}/", "https://api.pte.nu/"];
+
+/// The definition text with every search or login `path:` that starts with one of [`PATH_HOSTS`]
+/// starting at `url` instead. Nothing else changes. dredgr's side of the corpus run reads its
+/// definition through this as well.
+pub(crate) fn rewrite_hosts(text: &str, url: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for line in text.lines() {
+        let trimmed = line.trim_start().trim_start_matches("- ");
+        let rewritten = trimmed.strip_prefix("path: ").and_then(|v| {
+            let (quote, v) = v.strip_prefix('"').map_or(("", v), |r| ("\"", r));
+            PATH_HOSTS.iter().find_map(|h| v.strip_prefix(h)).map(|rest| format!("{}path: {quote}{url}{rest}", &line[..line.len() - trimmed.len()]))
+        });
+        out.push_str(rewritten.as_deref().unwrap_or(line));
+        out.push('\n');
+    }
+    out
+}
+
 /// The mock host of the `i`-th definition.
 fn host_of(i: usize) -> String {
     format!("127.10.{}.{}", i / 200, 1 + i % 200)
@@ -114,11 +140,22 @@ struct Entry {
     caps: Option<(u16, String)>,
     /// Equal, with the declared difference it needed if any, or the first difference.
     l1: Option<Result<Option<&'static str>, String>>,
+    /// The page without rows every request of the definition is answered with.
+    page: Option<Page>,
+    /// Settings Prowlarr's indexer was given beyond the definition's defaults (placeholders).
+    settings: Vec<(String, String)>,
+    /// L2's golden document, when the definition went through it.
+    l2_golden: Option<Value>,
+    /// Equal (`true` when every planned case ran), or the differences.
+    l2: Option<Result<bool, Vec<String>>>,
 }
 
 /// Fill Prowlarr's schema entry for a definition: the mock's URL, and every empty text setting
-/// with a placeholder (cookies, user names, passwords, API keys).
-fn indexer_item(schema: &Value, e: &Entry) -> Value {
+/// with a placeholder (cookies, user names, passwords, API keys). Also the definition settings
+/// that were given a placeholder, for dredgr's side.
+fn indexer_item(schema: &Value, e: &Entry) -> (Value, Vec<(String, String)>) {
+    let def = &e.compiled.as_ref().expect("compiled").definition;
+    let mut settings = Vec::new();
     let mut item = schema.clone();
     // Added disabled: Prowlarr tests an enabled indexer when it is added, `forceSave` or not, and
     // refuses it when the test search fails or finds nothing. A bulk edit enables them all.
@@ -131,12 +168,32 @@ fn indexer_item(schema: &Value, e: &Entry) -> Value {
             field["value"] = json!(e.url);
             continue;
         }
+        // A select whose default is not one of its options (korsar's `sort: t`, rousi-pro's
+        // `type: DESC`) makes every search of Prowlarr fail before it sends anything (index out of
+        // range); Prowlarr's first option is chosen on both sides, as a user would. Prowlarr lists
+        // the options in its own order (korsar's `i` first, written last), so the option is found
+        // by its label.
+        if let Some(options) = field["selectOptions"].as_array()
+            && !options.is_empty()
+            && !options.iter().any(|o| o["value"] == field["value"])
+            && let Some(s) = def.settings.iter().flatten().find(|s| field["name"] == s.name.as_str() && s.kind == "select")
+            && let Some((key, _)) = s.options.iter().find(|(_, label)| options[0]["name"] == label.as_str())
+        {
+            field["value"] = options[0]["value"].clone();
+            settings.push((s.name.clone(), key.clone()));
+            continue;
+        }
         let empty = field["value"].is_null() || field["value"] == "";
         if empty && matches!(field["type"].as_str(), Some("textbox" | "password")) {
-            field["value"] = json!(if field["name"] == "cookie" { "dredgr=placeholder" } else { "dredgr" });
+            let value = if field["name"] == "cookie" { "dredgr=placeholder" } else { "dredgr" };
+            field["value"] = json!(value);
+            let name = field["name"].as_str().unwrap_or("");
+            if def.settings.iter().flatten().any(|s| s.name == name) {
+                settings.push((name.to_string(), value.to_string()));
+            }
         }
     }
-    item
+    (item, settings)
 }
 
 /// dredgr's caps document, with Prowlarr's server title so the two can be compared whole
@@ -234,26 +291,28 @@ pub fn run() -> bool {
         .map(|(i, src)| {
             let host = host_of(i);
             let url = format!("http://{host}:{}/", rig::MOCK_PORT);
-            Entry { src, host, url, load_error: None, compiled: None, rewritten: None, prowlarr_id: None, prowlarr_error: None, caps: None, l1: None }
+            Entry { src, host, url, load_error: None, compiled: None, rewritten: None, prowlarr_id: None, prowlarr_error: None, caps: None, l1: None, page: None, settings: Vec::new(), l2_golden: None, l2: None }
         })
         .collect();
 
     // L0, and the copies Prowlarr loads.
     for e in &mut entries {
-        let loaded = load(&e.src.text);
+        let loaded = load(&rewrite_hosts(&e.src.text, &e.url));
         if let Some(d) = loaded.diagnostics.iter().find(|d| d.severity == Severity::Error) {
             e.load_error = Some(format!("{} (line {}): {}", d.path, d.line, d.message));
             continue;
         }
         let def = loaded.definition.expect("a definition without errors");
-        let Some(text) = rewrite_links(&e.src.text, &e.url) else {
+        let Some(text) = rewrite_links(&rewrite_hosts(&e.src.text, &e.url), &e.url) else {
             e.load_error = Some("no top-level `links` list to point at the mock".into());
             continue;
         };
-        // The copy must differ from the original in its links only.
+        // The copy must differ from the original in its links only (and in the hosts of paths,
+        // which dredgr's side reads rewritten too).
         let copy = load(&text).definition.expect("the rewritten copy loads");
         assert_eq!(copy.links, vec![e.url.clone()], "{}: links not rewritten", e.src.id);
         assert_eq!(Definition { links: def.links.clone(), ..copy }, def, "{}: the copy differs beyond its links", e.src.id);
+        e.page = Some(corpus_search::empty_page(&def));
         e.compiled = Some(CompiledDefinition::new(def, loaded.diagnostics));
         e.rewritten = Some(text);
     }
@@ -262,7 +321,8 @@ pub fn run() -> bool {
     let _mock = rig::start_mock();
     for e in entries.iter().filter(|e| e.compiled.is_some()) {
         let kind = if kind_of(&e.compiled.as_ref().unwrap().definition) == "json" { "json" } else { "html" };
-        let cfg = json!({"kind": kind, "total": 0, "host": e.host});
+        let page = e.page.as_ref().expect("page");
+        let cfg = json!({"kind": kind, "total": 0, "host": e.host, "fallback": {"content_type": page.content_type, "body": page.body}});
         let r = mock("PUT", &format!("/__mock/sites/corpus-{}", e.src.id), Some(&cfg.to_string()));
         assert_eq!(r.status, 200, "mock rejected the site of {}: {}", e.src.id, r.body);
     }
@@ -285,7 +345,8 @@ pub fn run() -> bool {
             e.prowlarr_error = Some("Prowlarr did not load the definition".into());
             continue;
         };
-        let item = indexer_item(s, e);
+        let (item, settings) = indexer_item(s, e);
+        e.settings = settings;
         let r = api(&prowlarr.key, "POST", "/api/v1/indexer?forceSave=true", Some(&item.to_string()));
         if r.status == 201 {
             e.prowlarr_id = r.json()["id"].as_u64();
@@ -321,6 +382,32 @@ pub fn run() -> bool {
         e.caps = Some((reply.status, reply.body.replace(&prowlarr.key, "{APIKEY}")));
     }
 
+    // L2: the requests, for definitions whose login (none, or a cookie) needs no login page.
+    let zone = SystemZone::new();
+    let now = http::now_us() as i64 / 1_000_000;
+    let in_l2: Vec<usize> = (0..entries.len()).filter(|&i| l2_scope(&entries[i])).collect();
+    let jobs: Vec<Job<'_>> = in_l2
+        .iter()
+        .map(|&i| {
+            let e = &entries[i];
+            let c = e.compiled.as_ref().unwrap();
+            Job { id: &e.src.id, site: format!("corpus-{}", e.src.id), prowlarr_id: e.prowlarr_id.unwrap(), definition: &c.definition, categories: &c.categories }
+        })
+        .collect();
+    let threads = std::env::var("CORPUS_THREADS").ok().and_then(|v| v.parse().ok()).unwrap_or(32);
+    eprintln!("corpus L2: {} definitions, {threads} at a time", jobs.len());
+    let answers = corpus_search::run_prowlarr(&jobs, &prowlarr.key, threads);
+    drop(jobs);
+    for (&i, answers) in in_l2.iter().zip(&answers) {
+        let e = &mut entries[i];
+        let c = e.compiled.as_ref().unwrap();
+        let planned = corpus_search::cases(&c.definition, &c.categories).len();
+        let mut g = corpus_search::golden(&version, &e.src, &e.url, &e.settings, e.page.as_ref().unwrap(), now, answers);
+        g["cases_planned"] = json!(planned);
+        e.l2 = Some(corpus_search::replay(&g, c, &zone));
+        e.l2_golden = Some(g);
+    }
+
     let golden = golden_dir();
     if only.is_none() {
         write_outputs(&entries, &version, &golden);
@@ -337,6 +424,9 @@ pub fn run() -> bool {
     println!("  in Prowlarr: {}", entries.iter().filter(|e| e.prowlarr_id.is_some()).count());
     println!("  L1 (caps equal): {}", entries.iter().filter(|e| matches!(e.l1, Some(Ok(_)))).count());
     println!("    of them equal but for the order of custom categories (declared): {}", entries.iter().filter(|e| matches!(e.l1, Some(Ok(Some(_))))).count());
+    println!("  L2 run (login none or cookie, search flow runs it): {}", entries.iter().filter(|e| e.l2.is_some()).count());
+    println!("  L2 (requests equal, every case run): {}", entries.iter().filter(|e| matches!(e.l2, Some(Ok(true)))).count());
+    println!("    requests equal, but Prowlarr failed a search and the rest was not run: {}", entries.iter().filter(|e| matches!(e.l2, Some(Ok(false)))).count());
     for e in &entries {
         if let Some(why) = e.load_error.as_ref().or(e.prowlarr_error.as_ref()) {
             println!("  {}: {why}", e.src.id);
@@ -346,8 +436,27 @@ pub fn run() -> bool {
     for (why, ids) in &differences {
         println!("  x{:<3} {why}\n        {}", ids.len(), ids.join(", "));
     }
+    let mut l2_kinds: BTreeMap<String, Vec<&str>> = BTreeMap::new();
+    for e in &entries {
+        match &e.l2 {
+            Some(Err(d)) => {
+                for line in d {
+                    println!("  L2 {}: {line}", e.src.id);
+                }
+                l2_kinds.entry(l2_kind(&d[0])).or_default().push(&e.src.id);
+            }
+            Some(Ok(false)) => {
+                l2_kinds.entry(format!("Prowlarr failed: {}", prowlarr_failure(e.l2_golden.as_ref().unwrap()))).or_default().push(&e.src.id);
+            }
+            _ => {}
+        }
+    }
+    println!("\nL2 not reached: {}", l2_kinds.values().map(Vec::len).sum::<usize>());
+    for (why, ids) in &l2_kinds {
+        println!("  x{:<3} {why}\n        {}", ids.len(), ids.join(", "));
+    }
     println!("\nwritten: {}, coverage/definitions.json, docs/COVERAGE.md", golden.display());
-    differences.is_empty() && entries.iter().all(|e| e.load_error.is_some() || e.prowlarr_id.is_some())
+    differences.is_empty() && entries.iter().all(|e| e.load_error.is_some() || e.prowlarr_id.is_some()) && entries.iter().all(|e| !matches!(e.l2, Some(Err(_))))
 }
 
 /// Prowlarr's answers into `verify/golden/`, the coverage record and its rendering.
@@ -359,6 +468,9 @@ fn write_outputs(entries: &[Entry], version: &str, golden: &Path) {
         std::fs::create_dir_all(&dir).expect("golden dir");
         let doc = json!({"prowlarr": version, "definition": e.src.id, "file": e.src.file, "sha1": e.src.sha1, "status": status, "body": body});
         std::fs::write(dir.join("caps.json"), serde_json::to_string_pretty(&doc).expect("json") + "\n").expect("write caps");
+        if let Some(g) = &e.l2_golden {
+            std::fs::write(dir.join("search.json"), serde_json::to_string_pretty(g).expect("json") + "\n").expect("write search");
+        }
     }
 
     let record = coverage(entries, version);
@@ -374,13 +486,17 @@ fn coverage(entries: &[Entry], version: &str) -> Value {
         .iter()
         .map(|e| {
             let def = e.compiled.as_ref().map(|c| &c.definition);
-            let level = match (&e.compiled, &e.l1) {
-                (None, _) => "none",
-                (Some(_), Some(Ok(_))) => "L1",
-                (Some(_), _) => "L0",
+            let level = match (&e.compiled, &e.l1, &e.l2) {
+                (None, _, _) => "none",
+                (Some(_), Some(Ok(_)), Some(Ok(true))) => "L2",
+                (Some(_), Some(Ok(_)), _) => "L1",
+                (Some(_), _, _) => "L0",
             };
-            let stopped = e.load_error.clone().or_else(|| e.prowlarr_error.clone()).or_else(|| match &e.l1 {
-                Some(Err(why)) => Some(format!("caps differ: {why}")),
+            let stopped = e.load_error.clone().or_else(|| e.prowlarr_error.clone()).or_else(|| match (&e.l1, &e.l2) {
+                (Some(Err(why)), _) => Some(format!("caps differ: {why}")),
+                (_, Some(Err(d))) => Some(format!("requests differ: {}", d[0])),
+                (_, Some(Ok(false))) => Some(format!("Prowlarr failed: {}", prowlarr_failure(e.l2_golden.as_ref().unwrap()))),
+                (Some(Ok(_)), None) if e.compiled.as_ref().is_some_and(|c| c.unsupported().is_none()) => Some("L2 not run yet for this login".into()),
                 _ => None,
             });
             json!({
@@ -400,7 +516,7 @@ fn coverage(entries: &[Entry], version: &str) -> Value {
             })
         })
         .collect();
-    json!({"prowlarr": version, "levels": "L0 loads in dredgr; L1 caps equal Prowlarr's (docs/VERIFICATION.md 2.1)", "definitions": defs})
+    json!({"prowlarr": version, "levels": "L0 loads in dredgr; L1 caps equal Prowlarr's; L2 the requests of the query matrix equal Prowlarr's (docs/VERIFICATION.md 2.1)", "definitions": defs})
 }
 
 /// `docs/COVERAGE.md` from the coverage record.
@@ -419,7 +535,8 @@ fn render(record: &Value) -> String {
     out.push_str(&format!("| all | {} |\n", defs.len()));
     out.push_str(&format!("| L0 loads in dredgr | {} |\n", count(&|d| d["level"] != "none")));
     out.push_str(&format!("| L0, search flow runs it | {} |\n", count(&|d| d["search_flow"] == true)));
-    out.push_str(&format!("| L1 caps equal Prowlarr's | {} |\n\n", count(&|d| d["level"] == "L1")));
+    out.push_str(&format!("| L1 caps equal Prowlarr's | {} |\n", count(&|d| d["level"] == "L1" || d["level"] == "L2")));
+    out.push_str(&format!("| L2 requests equal Prowlarr's | {} |\n\n", count(&|d| d["level"] == "L2")));
     out.push_str("## Not at the top level, and why\n\n| Definition | Level | Kind | Login | Stopped by |\n|---|---|---|---|---|\n");
     for d in defs.iter().filter(|d| !d["stopped_by"].is_null()) {
         out.push_str(&format!(
@@ -446,6 +563,27 @@ fn render(record: &Value) -> String {
     out
 }
 
+/// Whether L2 runs a definition: in Prowlarr with equal caps, runnable by the search flow, and
+/// with no login or a cookie one (logins with a form or a request come in a later step).
+fn l2_scope(e: &Entry) -> bool {
+    let Some(c) = &e.compiled else { return false };
+    e.prowlarr_id.is_some() && matches!(e.l1, Some(Ok(_))) && c.unsupported().is_none() && matches!(login_of(&c.definition).as_str(), "none" | "cookie")
+}
+
+/// The answer of the search Prowlarr failed, shortened.
+fn prowlarr_failure(g: &Value) -> String {
+    let last = g["cases"].as_array().and_then(|c| c.last());
+    let error = last.and_then(|c| c["error"].as_str()).unwrap_or("");
+    let description = error.split("description=\"").nth(1).and_then(|d| d.split('"').next()).unwrap_or(error);
+    format!("{} ({}): {:.160}", last.and_then(|c| c["case"].as_str()).unwrap_or("?"), last.map_or(json!(null), |c| c["status"].clone()), description)
+}
+
+/// A difference line without the case and the values, to group definitions by kind.
+fn l2_kind(line: &str) -> String {
+    let what = line.split_once(": ").map_or(line, |(_, rest)| rest);
+    what.split(" prowlarr ").next().unwrap_or(what).split(" Prowlarr ").next().unwrap_or(what).chars().take(80).collect()
+}
+
 /// The golden directory of the corpus run, for the replay tests.
 pub(crate) fn golden_dir() -> PathBuf {
     rig::root().join(format!("verify/golden/prowlarr-{}/corpus", rig::pin("PROWLARR_VERSION")))
@@ -463,6 +601,15 @@ mod replay {
             "id: x\nlinks:\n  - http://127.10.0.1:18100/\nlegacylinks:\n  - https://c.example/\ncaps: {}\n"
         );
         assert!(rewrite_links("id: x\n", "http://h/").is_none());
+    }
+
+    #[test]
+    fn hosts_in_paths_become_the_site_link() {
+        let text = "search:\n  paths:\n    - path: \"https://{{ .Config.apiurl }}/api/v2/x.json\"\n  path: https://api.pte.nu/api/v3/users/me\n    - path: browse.php\n";
+        assert_eq!(
+            rewrite_hosts(text, "http://127.10.0.1:18100/"),
+            "search:\n  paths:\n    - path: \"http://127.10.0.1:18100/api/v2/x.json\"\n  path: http://127.10.0.1:18100/api/v3/users/me\n    - path: browse.php\n"
+        );
     }
 
     /// Prowlarr's caps for every corpus definition (`cargo xtask corpus`) against dredgr's writer,
@@ -507,5 +654,32 @@ mod replay {
         }
         assert!(n > 400, "only {n} corpus caps documents in {}", dir.display());
         assert!(failures.is_empty(), "{} of {n} corpus caps documents differ:\n{}", failures.len(), failures.join("\n"));
+    }
+
+    /// The requests Prowlarr sent for every corpus definition in L2 (`cargo xtask corpus`) against
+    /// the ones dredgr's engine sends for the same queries and pages, and the outcomes.
+    #[test]
+    fn corpus_requests_equal_prowlarrs() {
+        let dir = golden_dir();
+        let sources: BTreeMap<String, Source> = sources().into_iter().map(|s| (s.id.clone(), s)).collect();
+        let mut failures = Vec::new();
+        let mut n = 0;
+        for entry in std::fs::read_dir(&dir).unwrap_or_else(|e| panic!("{}: {e} (run `cargo xtask corpus`)", dir.display())) {
+            let path = entry.expect("entry").path().join("search.json");
+            let Ok(text) = std::fs::read_to_string(&path) else { continue };
+            let g: Value = serde_json::from_str(&text).expect("json");
+            let id = g["definition"].as_str().expect("definition");
+            let Some(src) = sources.get(id).filter(|s| g["sha1"] == s.sha1.as_str()) else {
+                failures.push(format!("{id}: the definition changed since it was recorded (rerun `cargo xtask corpus`)"));
+                continue;
+            };
+            let compiled = CompiledDefinition::compile(&rewrite_hosts(&src.text, g["url"].as_str().expect("url"))).unwrap_or_else(|d| panic!("{id} does not load: {:?}", d.first()));
+            if let Err(d) = corpus_search::replay(&g, &compiled, &crate::compare::CentralEurope) {
+                failures.extend(d.into_iter().map(|line| format!("{id}: {line}")));
+            }
+            n += 1;
+        }
+        assert!(n > 150, "only {n} corpus request records in {}", dir.display());
+        assert!(failures.is_empty(), "{} difference(s) in {n} corpus request records:\n{}", failures.len(), failures.join("\n"));
     }
 }

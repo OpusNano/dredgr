@@ -415,7 +415,8 @@ impl Transport {
     /// written together, in the order the names first appear: the bytes hyper wrote (pinned by
     /// `what_the_site_receives`). Targets, names and values are checked by the `http` crate's
     /// rules, as before. Framing headers from a definition are dropped: the transport frames
-    /// the body (no definition sets them).
+    /// the body (no definition sets them). A definition's own `User-Agent` replaces dredgr's
+    /// (Prowlarr sends only the definition's: 21 corpus definitions, D-104).
     fn build(&self, req: &Request, host: &str) -> Result<Vec<u8>, TransportError> {
         let refuse = |e: &dyn std::fmt::Display| TransportError::Unsupported(format!("cannot send {}: {e}", req.url));
         let rest = req.url.split_once("://").map_or("", |(_, r)| r);
@@ -428,10 +429,11 @@ impl Transport {
         let host_header = host.strip_suffix(":80").unwrap_or(host);
         let mut lines: Vec<(hyper::header::HeaderName, &str)> = Vec::with_capacity(req.headers.len() + 4);
         lines.push((hyper::header::HOST, host_header));
-        lines.push((hyper::header::USER_AGENT, &self.user_agent));
+        let own_agent = req.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("user-agent")).map(|(_, v)| v.as_str());
+        lines.push((hyper::header::USER_AGENT, own_agent.unwrap_or(&self.user_agent)));
         for (k, v) in &req.headers {
             let name = hyper::header::HeaderName::from_bytes(k.as_bytes()).map_err(|e| refuse(&e))?;
-            if name == hyper::header::CONTENT_LENGTH || name == hyper::header::TRANSFER_ENCODING {
+            if name == hyper::header::CONTENT_LENGTH || name == hyper::header::TRANSFER_ENCODING || name == hyper::header::USER_AGENT {
                 continue;
             }
             lines.push((name, v.as_str()));
@@ -765,14 +767,14 @@ mod tests {
         let t = Transport::default();
         let get = Request { method: Method::Get, url: format!("http://{addr}/a/b?q=x%20y#frag"), headers: vec![("Cookie".into(), "k=v".into())], body: None };
         t.send_once(&get, &mut SendTimes::default()).await.expect("get");
-        let post = Request { method: Method::Post, url: format!("http://user:pw@{addr}?z=1"), headers: Vec::new(), body: Some("a=1&b=2".into()) };
+        let post = Request { method: Method::Post, url: format!("http://user:pw@{addr}?z=1"), headers: vec![("User-Agent".into(), "Def/1.0".into())], body: Some("a=1&b=2".into()) };
         t.send_once(&post, &mut SendTimes::default()).await.expect("post");
         let ua = format!("dredgr/{}", env!("CARGO_PKG_VERSION"));
         assert_eq!(
             seen.await.expect("site"),
             vec![
                 format!("GET /a/b?q=x%20y HTTP/1.1\r\nhost: {addr}\r\nuser-agent: {ua}\r\ncookie: k=v\r\n\r\n"),
-                format!("POST /?z=1 HTTP/1.1\r\nhost: {addr}\r\nuser-agent: {ua}\r\ncontent-type: application/x-www-form-urlencoded\r\ncontent-length: 7\r\n\r\na=1&b=2"),
+                format!("POST /?z=1 HTTP/1.1\r\nhost: {addr}\r\nuser-agent: Def/1.0\r\ncontent-type: application/x-www-form-urlencoded\r\ncontent-length: 7\r\n\r\na=1&b=2"),
             ]
         );
     }

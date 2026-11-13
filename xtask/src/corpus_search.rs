@@ -1,0 +1,361 @@
+//! L2 of the corpus run (`cargo xtask corpus`, D-104): the requests each definition makes.
+//!
+//! Every definition in scope is asked a query matrix trimmed to its own modes and categories,
+//! through Prowlarr's Torznab feed, while its mock site answers every request with one page of the
+//! definition's own response kind that holds no rows. The mock's log shows what Prowlarr sent;
+//! dredgr's engine is run on the same queries and fed the same page, and the two lists of requests
+//! are compared (count, method, path and query, body, and every header the engine sets), as is
+//! the outcome (no results on both sides, or a failure on both). Prowlarr's side is written to
+//! `verify/golden/prowlarr-<v>/corpus/<id>/search.json`, which `cargo test` replays.
+
+use std::collections::HashMap;
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+
+use dredgr_engine::categories::{CategoryMap, parent};
+use dredgr_engine::date::{Clock, Timestamp, Zone};
+use dredgr_engine::definition::{Definition, ResponseKind};
+use dredgr_engine::login::Session;
+use dredgr_engine::search::{CompiledDefinition, Config, Method, Outcome, Request, Response, SearchError, run_blocking};
+use serde_json::{Value, json};
+
+use crate::compare::{feed_items, query_from};
+use crate::http;
+use crate::rig;
+
+/// Prowlarr's own spacing of requests to one indexer is waited out here too, as `compare` does.
+const SPACING: Duration = Duration::from_millis(2100);
+
+/// The page every request of a definition is answered with.
+#[derive(Clone, Debug)]
+pub(crate) struct Page {
+    pub content_type: String,
+    pub body: String,
+}
+
+/// A page of the definition's response kind with no rows in it: for HTML a page with nothing on
+/// it, for JSON the rows selector's path leading to an empty array (`data.items` gives
+/// `{"data":{"items":[]}}`). Templates and pseudo-classes in the selector are left out of the
+/// path; whether the page really has no rows is checked by both systems answering it.
+pub(crate) fn empty_page(def: &Definition) -> Page {
+    let json = !def.search.paths.is_empty() && def.search.paths.iter().all(|p| p.response == ResponseKind::Json);
+    if !json {
+        return Page {
+            content_type: "text/html; charset=utf-8".into(),
+            body: "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n".into(),
+        };
+    }
+    let selector = def.search.rows.selector.as_deref().unwrap_or("");
+    Page { content_type: "application/json; charset=utf-8".into(), body: empty_json(selector) }
+}
+
+fn empty_json(selector: &str) -> String {
+    // Template actions out, then the path up to the first pseudo-class.
+    let mut plain = String::new();
+    let mut rest = selector;
+    while let Some(i) = rest.find("{{") {
+        plain.push_str(&rest[..i]);
+        rest = rest[i..].find("}}").map_or("", |j| &rest[i + j + 2..]);
+    }
+    plain.push_str(rest);
+    let path = plain.split(':').next().unwrap_or("").trim();
+    let path = path.strip_prefix('$').unwrap_or(path).trim_start_matches('.');
+    let mut value = json!([]);
+    for name in path.split('.').filter(|n| !n.is_empty()).rev() {
+        let mut object = serde_json::Map::new();
+        object.insert(name.to_string(), value);
+        value = Value::Object(object);
+    }
+    value.to_string()
+}
+
+/// The query matrix of one definition: `compare`'s cases for the modes it declares, and category
+/// cases built from its own mappings.
+pub(crate) fn cases(def: &Definition, cats: &CategoryMap) -> Vec<(String, Vec<(String, String)>)> {
+    let s = |v: &[(&str, &str)]| v.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect::<Vec<_>>();
+    let mut out: Vec<(String, Vec<(String, String)>)> = Vec::new();
+    let mut add = |name: &str, params: Vec<(String, String)>| out.push((name.to_string(), params));
+    add("rss", s(&[("t", "search")]));
+    add("keyword", s(&[("t", "search"), ("q", "hello world")]));
+    add("punctuation", s(&[("t", "search"), ("q", "Hello, World! (2024) - Ünïcode & more's")]));
+    add("limit", s(&[("t", "search"), ("q", "x"), ("limit", "50"), ("offset", "0")]));
+
+    // Categories: a child category that is mapped, its parent, a standard category mapped to a
+    // parent asked for by a child of it, a custom one, two in the reverse of the mappings' order,
+    // and one the definition does not map.
+    let cat = |name: &str, ids: String| (name.to_string(), s(&[("t", "search"), ("q", "x"), ("cat", &ids)]));
+    let m = &cats.mappings;
+    let mut cat_cases = Vec::new();
+    if let Some(child) = m.iter().find(|m| m.standard % 1000 != 0) {
+        cat_cases.push(cat("cat-child", child.standard.to_string()));
+        cat_cases.push(cat("cat-parent", parent(child.standard).to_string()));
+    }
+    if let Some(top) = m.iter().find(|m| m.standard % 1000 == 0) {
+        // A child of a parent that is mapped as a whole (`Movies`, asked for as `Movies/HD`).
+        cat_cases.push(cat("cat-child-of-mapped-parent", (top.standard + 40).to_string()));
+    }
+    if let Some(custom) = m.iter().find_map(|m| m.custom) {
+        cat_cases.push(cat("cat-custom", custom.to_string()));
+    }
+    let mut distinct: Vec<u32> = Vec::new();
+    for x in m {
+        if !distinct.contains(&x.standard) {
+            distinct.push(x.standard);
+        }
+    }
+    if distinct.len() >= 2 {
+        let (a, b) = (distinct[0], distinct[distinct.len() - 1]);
+        cat_cases.push(cat("cat-two-reversed", format!("{b},{a}")));
+    }
+    if let Some(un) = [7000u32, 3000, 8000, 6000, 1000, 4000, 5000, 2000].into_iter().find(|p| m.iter().all(|x| parent(x.standard) != *p)) {
+        cat_cases.push(cat("cat-unmapped", un.to_string()));
+    }
+    out.extend(cat_cases);
+
+    let modes = &def.caps.modes;
+    if modes.tv_search.is_some() {
+        out.push(("tv-episode".into(), s(&[("t", "tvsearch"), ("q", "The Show"), ("season", "1"), ("ep", "2"), ("imdbid", "tt0944947"), ("tvdbid", "121361")])));
+        out.push(("tv-season".into(), s(&[("t", "tvsearch"), ("q", "The Show"), ("season", "3")])));
+        out.push(("tv-daily".into(), s(&[("t", "tvsearch"), ("q", "Daily Show"), ("season", "2024"), ("ep", "01/15")])));
+        out.push(("tv-ids-only".into(), s(&[("t", "tvsearch"), ("tvdbid", "121361"), ("season", "1"), ("ep", "2")])));
+        out.push(("tv-rss".into(), s(&[("t", "tvsearch")])));
+        out.push(("tv-partial-ids".into(), s(&[("t", "tvsearch"), ("q", "x"), ("imdbid", "tt0944947"), ("tvmazeid", "82")])));
+    }
+    if modes.movie_search.is_some() {
+        out.push(("movie-ids".into(), s(&[("t", "movie"), ("imdbid", "0133093"), ("tmdbid", "603"), ("year", "1999")])));
+        out.push(("movie-keyword".into(), s(&[("t", "movie"), ("q", "The Matrix")])));
+        out.push(("movie-year".into(), s(&[("t", "movie"), ("q", "x"), ("year", "1999")])));
+        out.push(("movie-genre".into(), s(&[("t", "movie"), ("q", "x"), ("genre", "Action")])));
+    }
+    if modes.music_search.is_some() {
+        out.push(("music-keyword".into(), s(&[("t", "music"), ("q", "x"), ("artist", "An Artist"), ("album", "An Album")])));
+        out.push(("music-q".into(), s(&[("t", "music"), ("q", "x")])));
+    }
+    if modes.book_search.is_some() {
+        out.push(("book-keyword".into(), s(&[("t", "book"), ("q", "x"), ("author", "An Author"), ("title", "A Title")])));
+        out.push(("book-q".into(), s(&[("t", "book"), ("q", "x")])));
+    }
+    out
+}
+
+/// dredgr's engine on one case: the requests it sends and how the search ends, every request
+/// answered with the page.
+pub(crate) fn dredgr_case(compiled: &CompiledDefinition, url: &str, settings: &[(String, String)], params: &[(String, String)], page: &Page, now: i64, zone: &dyn Zone) -> (Vec<Request>, Result<Outcome, SearchError>) {
+    let mut config = Config::new(&compiled.definition, url);
+    for (k, v) in settings {
+        config.set(k, v);
+    }
+    let params: Vec<(&str, &str)> = params.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+    let query = query_from(&params);
+    let clock = Clock { now: Timestamp(now), zone };
+    let mut sent = Vec::new();
+    let mut session = Session::new();
+    let outcome = run_blocking(compiled.search(&config, &mut session, &query, clock), |req| {
+        sent.push(req.clone());
+        Response { status: 200, headers: vec![("Content-Type".into(), page.content_type.clone())], body: page.body.clone().into_bytes() }
+    });
+    (sent, outcome)
+}
+
+/// The differences between the requests Prowlarr sent (as the mock logged them) and dredgr's.
+pub(crate) fn diff_requests(prowlarr: &[Value], dredgr: &[Request]) -> Vec<String> {
+    let mut out = Vec::new();
+    if prowlarr.len() != dredgr.len() {
+        let uris = |v: Vec<String>| v.join(" ; ");
+        out.push(format!(
+            "Prowlarr sent {} request(s), dredgr {}: prowlarr [{}] dredgr [{}]",
+            prowlarr.len(),
+            dredgr.len(),
+            uris(prowlarr.iter().map(|p| p["uri"].as_str().unwrap_or("").to_string()).collect()),
+            uris(dredgr.iter().map(uri_of).collect())
+        ));
+    }
+    for (n, (p, d)) in prowlarr.iter().zip(dredgr).enumerate() {
+        let d_uri = uri_of(d);
+        if p["uri"].as_str() != Some(d_uri.as_str()) {
+            out.push(format!("request {n}: uri prowlarr {} | dredgr {d_uri}", p["uri"]));
+        }
+        let d_method = if d.method == Method::Post { "POST" } else { "GET" };
+        if p["method"].as_str() != Some(d_method) {
+            out.push(format!("request {n}: method prowlarr {} | dredgr {d_method}", p["method"]));
+        }
+        if p["body"].as_str().unwrap_or("") != d.body.as_deref().unwrap_or("") {
+            out.push(format!("request {n}: body prowlarr {} | dredgr {:?}", p["body"], d.body));
+        }
+        let p_headers: Vec<(String, &str)> =
+            p["headers"].as_array().map(|h| h.iter().filter_map(|kv| Some((kv[0].as_str()?.to_ascii_lowercase(), kv[1].as_str()?))).collect()).unwrap_or_default();
+        for (name, value) in &d.headers {
+            let found: Vec<&str> = p_headers.iter().filter(|(n, _)| *n == name.to_ascii_lowercase()).map(|(_, v)| *v).collect();
+            if !found.contains(&value.as_str()) {
+                out.push(format!("request {n}: header {name}: prowlarr {found:?} | dredgr {value:?}"));
+            }
+        }
+    }
+    out
+}
+
+fn uri_of(r: &Request) -> String {
+    r.url.splitn(4, '/').nth(3).map(|rest| format!("/{rest}")).unwrap_or_default()
+}
+
+/// Prowlarr's answer against dredgr's outcome: both found nothing, or both failed.
+pub(crate) fn diff_outcome(status: u64, items: Option<usize>, error: &str, d: &Result<Outcome, SearchError>) -> Option<String> {
+    match (status, d) {
+        (200, Ok(o)) if items == Some(o.releases.len()) => None,
+        (200, Ok(o)) => Some(format!("Prowlarr {items:?} items, dredgr {}", o.releases.len())),
+        (200, Err(e)) => Some(format!("Prowlarr succeeded with {items:?} items, dredgr failed: {e}")),
+        (_, Ok(o)) => Some(format!("Prowlarr failed ({status} {error:.200}), dredgr succeeded with {} releases", o.releases.len())),
+        (_, Err(_)) => None,
+    }
+}
+
+/// One definition in L2.
+pub(crate) struct Job<'a> {
+    pub id: &'a str,
+    pub site: String,
+    pub prowlarr_id: u64,
+    pub definition: &'a Definition,
+    pub categories: &'a CategoryMap,
+}
+
+/// Prowlarr's side of one case.
+pub(crate) struct Answer {
+    pub case: String,
+    pub params: Vec<(String, String)>,
+    pub status: u16,
+    pub body: String,
+    pub upstream: Vec<Value>,
+}
+
+/// Runs every job's cases through Prowlarr, `threads` definitions at a time, each definition's
+/// cases one after the other. A definition stops at its first failed search: Prowlarr disables an
+/// indexer after a failure and answers from back-off without asking the site.
+pub(crate) fn run_prowlarr(jobs: &[Job<'_>], key: &str, threads: usize) -> Vec<Vec<Answer>> {
+    let next = Mutex::new(0usize);
+    let results: Mutex<HashMap<usize, Vec<Answer>>> = Mutex::new(HashMap::new());
+    let started = Instant::now();
+    std::thread::scope(|scope| {
+        for _ in 0..threads {
+            scope.spawn(|| {
+                loop {
+                    let i = {
+                        let mut n = next.lock().unwrap();
+                        let i = *n;
+                        *n += 1;
+                        i
+                    };
+                    let Some(job) = jobs.get(i) else { break };
+                    let answers = run_job(job, key);
+                    let done = {
+                        let mut r = results.lock().unwrap();
+                        r.insert(i, answers);
+                        r.len()
+                    };
+                    if done % 20 == 0 {
+                        eprintln!("corpus L2: {done} of {} definitions through Prowlarr ({:.0} s)", jobs.len(), started.elapsed().as_secs_f64());
+                    }
+                }
+            });
+        }
+    });
+    let mut results = results.into_inner().unwrap();
+    (0..jobs.len()).map(|i| results.remove(&i).unwrap_or_default()).collect()
+}
+
+fn run_job(job: &Job<'_>, key: &str) -> Vec<Answer> {
+    let mut answers = Vec::new();
+    let mut seen = site_log(&job.site).len();
+    let mut last: Option<Instant> = None;
+    for (case, params) in cases(job.definition, job.categories) {
+        if let Some(t) = last
+            && t.elapsed() < SPACING
+        {
+            std::thread::sleep(SPACING - t.elapsed());
+        }
+        let p: Vec<(&str, &str)> = params.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+        let url = rig::prowlarr_url(&format!("/{}/api?{}&extended=1&apikey={key}", job.prowlarr_id, crate::compare::encode(&p)));
+        let reply = http::get(&url, 180).unwrap_or_else(|e| panic!("{} {case}: Prowlarr feed: {e}", job.id));
+        last = Some(Instant::now());
+        let log = site_log(&job.site);
+        let upstream: Vec<Value> = log[seen.min(log.len())..]
+            .iter()
+            .map(|e| {
+                let headers: Vec<Value> = e["headers"].as_array().map(|h| h.iter().filter(|kv| !matches!(kv[0].as_str(), Some("traceparent" | "host"))).cloned().collect()).unwrap_or_default();
+                json!({"method": e["method"], "uri": e["uri"], "body": e["body"], "headers": headers})
+            })
+            .collect();
+        seen = log.len();
+        let failed = reply.status != 200;
+        answers.push(Answer { case, params, status: reply.status, body: reply.body.replace(key, "{APIKEY}"), upstream });
+        if failed {
+            break;
+        }
+    }
+    answers
+}
+
+fn site_log(site: &str) -> Vec<Value> {
+    crate::compare::mock("GET", &format!("/__mock/log?site={site}"), None).json().as_array().cloned().unwrap_or_default()
+}
+
+/// The golden document of one definition's L2 run, without `cases_planned` (the caller's).
+pub(crate) fn golden(version: &str, src: &crate::corpus::Source, url: &str, settings: &[(String, String)], page: &Page, now: i64, answers: &[Answer]) -> Value {
+    json!({
+        "prowlarr": version,
+        "definition": src.id,
+        "file": src.file,
+        "sha1": src.sha1,
+        "url": url,
+        "settings": settings.iter().map(|(k, v)| json!([k, v])).collect::<Vec<_>>(),
+        "page": {"content_type": page.content_type, "body": page.body},
+        "now": now,
+        "zone": "the rig's local zone, Central European time",
+        "cases": answers.iter().map(|a| json!({
+            "case": a.case,
+            "params": a.params.iter().map(|(k, v)| json!([k, v])).collect::<Vec<_>>(),
+            "status": a.status,
+            "items": (a.status == 200).then(|| feed_items(&a.body).len()),
+            "error": if a.status == 200 { Value::Null } else { json!(a.body) },
+            "upstream": a.upstream,
+        })).collect::<Vec<_>>(),
+    })
+}
+
+/// Replays a golden document against dredgr's engine; the differences, as `case: what` lines.
+/// `Ok` holds whether every planned case ran (none were cut short by a failure in Prowlarr).
+pub(crate) fn replay(g: &Value, compiled: &CompiledDefinition, zone: &dyn Zone) -> Result<bool, Vec<String>> {
+    let url = g["url"].as_str().expect("url");
+    let pairs = |v: &Value| -> Vec<(String, String)> { v.as_array().expect("pairs").iter().map(|kv| (kv[0].as_str().unwrap().to_string(), kv[1].as_str().unwrap().to_string())).collect() };
+    let settings = pairs(&g["settings"]);
+    let page = Page { content_type: g["page"]["content_type"].as_str().expect("content type").into(), body: g["page"]["body"].as_str().expect("page body").into() };
+    let now = g["now"].as_i64().expect("now");
+    let mut failures = Vec::new();
+    let cases = g["cases"].as_array().expect("cases");
+    for c in cases {
+        let case = c["case"].as_str().expect("case");
+        let (sent, outcome) = dredgr_case(compiled, url, &settings, &pairs(&c["params"]), &page, now, zone);
+        let upstream = c["upstream"].as_array().expect("upstream");
+        for d in diff_requests(upstream, &sent) {
+            failures.push(format!("{case}: {d}"));
+        }
+        let items = c["items"].as_u64().map(|n| n as usize);
+        if let Some(d) = diff_outcome(c["status"].as_u64().unwrap_or(0), items, c["error"].as_str().unwrap_or(""), &outcome) {
+            failures.push(format!("{case}: {d}"));
+        }
+    }
+    if failures.is_empty() { Ok(cases.len() == g["cases_planned"].as_u64().unwrap_or(0) as usize) } else { Err(failures) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn empty_json_follows_the_rows_path() {
+        assert_eq!(empty_json("data"), r#"{"data":[]}"#);
+        assert_eq!(empty_json("$"), "[]");
+        assert_eq!(empty_json("response.results"), r#"{"response":{"results":[]}}"#);
+        assert_eq!(empty_json("data.data{{ if .Config.freeleech }}:not(a.b:contains(1)){{ else }}{{ end }}"), r#"{"data":{"data":[]}}"#);
+        assert_eq!(empty_json("${{ if .Config.uploader }}:has(username:contains({{ .Config.uploader }})){{ else }}{{ end }}"), "[]");
+    }
+}

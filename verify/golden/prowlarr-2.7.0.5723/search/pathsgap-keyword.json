@@ -1,0 +1,94 @@
+{
+  "case": "keyword",
+  "definition": "dredgrprobepaths",
+  "items": [
+    {
+      "attr:genre": "",
+      "attr:peers": "1",
+      "attr:seeders": "1",
+      "category": "2000,100001",
+      "comments": "http://127.0.5.41:18100/site/pathsgap/probe/details.php?id=1",
+      "description": "",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.5.41:18100/dl/1.torrent",
+      "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=public pathsgap",
+      "pubDate": "Thu, 07 Nov 2024 10:00:00 +0100",
+      "size": "1073741824",
+      "title": "Paths 1"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "1",
+      "attr:seeders": "1",
+      "category": "2000,100001",
+      "comments": "http://127.0.5.41:18100/site/pathsgap/probe/details.php?id=2",
+      "description": "",
+      "enclosure": "length=2147483648 type=application/x-bittorrent",
+      "guid": "http://127.0.5.41:18100/dl/2.torrent",
+      "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=public pathsgap",
+      "pubDate": "Thu, 07 Nov 2024 10:00:00 +0100",
+      "size": "2147483648",
+      "title": "Paths 2"
+    }
+  ],
+  "now": 1794598680,
+  "params": [
+    [
+      "t",
+      "search"
+    ],
+    [
+      "q",
+      "hello world"
+    ]
+  ],
+  "prowlarr": "2.7.0.5723",
+  "responses": [
+    "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><title>Probe</title></head><body>\n<table id=\"t\"><tbody>\n<tr><td><a class=\"t\" href=\"details.php?id=1\">Paths 1</a></td><td class=\"size\">1 GB</td><td class=\"dl\"><a href=\"/dl/1.torrent\">DL</a></td></tr>\n<tr><td><a class=\"t\" href=\"details.php?id=2\">Paths 2</a></td><td class=\"size\">2 GB</td><td class=\"dl\"><a href=\"/dl/2.torrent\">DL</a></td></tr>\n</tbody></table></body></html>\n",
+    "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><title>Probe</title></head><body>\n<table id=\"t\"><tbody>\n</tbody></table><p>No torrents found.</p></body></html>\n",
+    "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><title>Probe</title></head><body>\n<table id=\"t\"><tbody>\n<tr><td><a class=\"t\" href=\"details.php?id=5\">Paths 5</a></td><td class=\"size\">1 GB</td><td class=\"dl\"><a href=\"/dl/5.torrent\">DL</a></td></tr>\n<tr><td><a class=\"t\" href=\"details.php?id=6\">Paths 6</a></td><td class=\"size\">2 GB</td><td class=\"dl\"><a href=\"/dl/6.torrent\">DL</a></td></tr>\n</tbody></table></body></html>\n"
+  ],
+  "settings": [
+    [
+      "mode",
+      "gap"
+    ]
+  ],
+  "status": 200,
+  "upstream": [
+    {
+      "body": "",
+      "headers": [
+        [
+          "connection",
+          "close"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "uri": "/site/pathsgap/probe/gap-1.php"
+    },
+    {
+      "body": "",
+      "headers": [
+        [
+          "connection",
+          "close"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "uri": "/site/pathsgap/probe/gap-2.php"
+    }
+  ],
+  "url": "http://127.0.5.41:18100/site/pathsgap/",
+  "zone": "the rig's local zone, Central European time"
+}

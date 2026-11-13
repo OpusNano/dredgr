@@ -125,6 +125,10 @@ const HTML_PROBES: &[(&str, &[(&str, &str)])] = &[
     ("dredgrprobedh", &[("plain", "plain"), ("orphan", "orphan"), ("both", "both"), ("nonsib", "nonsib")]),
 ];
 
+/// The multi-path probe (`dredgrprobepaths`): per mode, the page each of its three paths is served
+/// (`rig/pages/probepaths-<page>.html`). While Prowlarr adds the indexers every path is served `a`.
+const PATH_PROBES: &[(&str, [&str; 3])] = &[("full", ["a", "b", "c"]), ("gap", ["a", "empty", "c"]), ("late", ["empty", "b", "c"]), ("same", ["a", "a", "a"])];
+
 pub(crate) fn mock(method: &str, path: &str, body: Option<&str>) -> Reply {
     http::request(method, &rig::mock_url(path), &[], body, 10).unwrap_or_else(|e| panic!("mock {method} {path}: {e}"))
 }
@@ -136,8 +140,14 @@ pub(crate) fn api(key: &str, method: &str, path: &str, body: Option<&str>) -> Re
 
 /// The local zone of this machine, which is Prowlarr's zone too, read through `date(1)` and
 /// cached per hour. Good enough for a developer tool; the engine itself never reads it.
-struct SystemZone {
+pub(crate) struct SystemZone {
     cache: Mutex<HashMap<i64, i32>>,
+}
+
+impl SystemZone {
+    pub(crate) fn new() -> SystemZone {
+        SystemZone { cache: Mutex::new(HashMap::new()) }
+    }
 }
 
 impl Zone for SystemZone {
@@ -187,10 +197,13 @@ fn matrix() -> Vec<(&'static str, Vec<(&'static str, &'static str)>)> {
         ("movie-genre", vec![("t", "movie"), ("q", "x"), ("genre", "Action")]),
         ("movie-year", vec![("t", "movie"), ("q", "x"), ("year", "1999")]),
         ("tv-partial-ids", vec![("t", "tvsearch"), ("q", "x"), ("imdbid", "tt0944947"), ("tvmazeid", "82")]),
+        // Characters with a meaning in a URL, for `dredgrprobepathenc` only (the http crate the
+        // mock is built on refuses `| ^ { } " < > \` and the backtick in a request target).
+        ("path-chars", vec![("t", "search"), ("q", "a b,c&d'e+f~g!h*i(j)k$l;m:n@o=p[q]r/s?t#u%v Ü€")]),
     ]
 }
 
-fn query_from(params: &[(&str, &str)]) -> Query {
+pub(crate) fn query_from(params: &[(&str, &str)]) -> Query {
     let get = |k: &str| params.iter().find(|(n, _)| *n == k).map(|(_, v)| v.to_string());
     Query {
         kind: match get("t").as_deref() {
@@ -230,7 +243,7 @@ fn install(data: &Path, targets: &[Target]) {
     let links: Vec<(&str, &str)> = targets.iter().map(|t| (t.def_name, t.url.as_str())).collect();
     install_defs(
         data,
-        &["dredgrbenchjson", "dredgrprobejson", "dredgrfeedfull", "dredgrfeedmagnet", "dredgrfeedbare", "dredgrprobefwd", "dredgrprobenum", "dredgrbenchhtml", "dredgrprobehtml", "dredgrprobeafter", "dredgrprobedh"],
+        &["dredgrbenchjson", "dredgrprobejson", "dredgrfeedfull", "dredgrfeedmagnet", "dredgrfeedbare", "dredgrprobefwd", "dredgrprobenum", "dredgrbenchhtml", "dredgrprobehtml", "dredgrprobeafter", "dredgrprobedh", "dredgrprobepaths", "dredgrprobepathenc"],
         &links,
     );
 }
@@ -638,6 +651,36 @@ pub fn run() -> bool {
             });
         }
     }
+    let page = |name: &str| std::fs::read_to_string(rig::root().join(format!("rig/pages/probepaths-{name}.html"))).expect("probe page");
+    for (k, (mode, pages)) in PATH_PROBES.iter().enumerate() {
+        let site = format!("paths{mode}");
+        let routes: Vec<Value> = pages.iter().enumerate().map(|(i, p)| json!({"path": format!("probe/{mode}-{}.php", i + 1), "body": page(p)})).collect();
+        let add_routes: Vec<Value> = (1..=3).map(|i| json!({"path": format!("probe/{mode}-{i}.php"), "body": page("a")})).collect();
+        targets.push(Target {
+            def_name: "dredgrprobepaths",
+            url: format!("http://127.0.5.{}:{}/site/{site}/", 40 + k, rig::MOCK_PORT),
+            site,
+            settings: vec![("mode", mode.to_string())],
+            probe: None,
+            prowlarr_id: 0,
+            add_error: None,
+            compiled: load("dredgrprobepaths"),
+            mock: json!({"kind": "html", "total": 0, "routes": routes}),
+            add_mock: Some(json!({"kind": "html", "total": 0, "routes": add_routes})),
+        });
+    }
+    targets.push(Target {
+        def_name: "dredgrprobepathenc",
+        site: "probepathenc".into(),
+        url: format!("http://127.0.5.50:{}/site/probepathenc/", rig::MOCK_PORT),
+        settings: Vec::new(),
+        probe: None,
+        prowlarr_id: 0,
+        add_error: None,
+        compiled: load("dredgrprobepathenc"),
+        mock: json!({"kind": "json", "total": 12}),
+        add_mock: None,
+    });
     for t in &targets {
         let r = mock("PUT", &format!("/__mock/sites/{}", t.site), Some(&t.add_mock.as_ref().unwrap_or(&t.mock).to_string()));
         assert_eq!(r.status, 200, "mock rejected site {}: {}", t.site, r.body);
@@ -722,6 +765,13 @@ pub fn run() -> bool {
             // HTML probes: every mode answers RSS; the main page a keyword search too.
             let html_probe = HTML_PROBES.iter().any(|(d, _)| *d == t.def_name);
             if html_probe && !(case == "rss" || (main && case == "keyword")) {
+                continue;
+            }
+            if t.def_name == "dredgrprobepaths" && !matches!(case, "rss" | "keyword") {
+                continue;
+            }
+            let pathenc = t.def_name == "dredgrprobepathenc";
+            if (case == "path-chars" && !pathenc) || (pathenc && !matches!(case, "rss" | "keyword" | "punctuation" | "path-chars")) {
                 continue;
             }
             if t.def_name.starts_with("dredgrfeed") && !matches!(case, "rss" | "keyword" | "punctuation") {
@@ -925,7 +975,7 @@ pub fn run() -> bool {
 /// Central European time (+01:00, +02:00 from the last Sunday of March to the last Sunday of
 /// October, switching at 01:00 UTC): the rig's zone when the golden answers were recorded.
 #[cfg(test)]
-struct CentralEurope;
+pub(crate) struct CentralEurope;
 
 #[cfg(test)]
 impl Zone for CentralEurope {

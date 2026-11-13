@@ -1,0 +1,44 @@
+{
+  "case": "rss",
+  "definition": "dredgrprobepaths",
+  "items": [],
+  "now": 1794598669,
+  "params": [
+    [
+      "t",
+      "search"
+    ]
+  ],
+  "prowlarr": "2.7.0.5723",
+  "responses": [
+    "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><title>Probe</title></head><body>\n<table id=\"t\"><tbody>\n</tbody></table><p>No torrents found.</p></body></html>\n",
+    "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><title>Probe</title></head><body>\n<table id=\"t\"><tbody>\n<tr><td><a class=\"t\" href=\"details.php?id=3\">Paths 3</a></td><td class=\"size\">1 GB</td><td class=\"dl\"><a href=\"/dl/3.torrent\">DL</a></td></tr>\n<tr><td><a class=\"t\" href=\"details.php?id=4\">Paths 4</a></td><td class=\"size\">2 GB</td><td class=\"dl\"><a href=\"/dl/4.torrent\">DL</a></td></tr>\n</tbody></table></body></html>\n",
+    "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><title>Probe</title></head><body>\n<table id=\"t\"><tbody>\n<tr><td><a class=\"t\" href=\"details.php?id=5\">Paths 5</a></td><td class=\"size\">1 GB</td><td class=\"dl\"><a href=\"/dl/5.torrent\">DL</a></td></tr>\n<tr><td><a class=\"t\" href=\"details.php?id=6\">Paths 6</a></td><td class=\"size\">2 GB</td><td class=\"dl\"><a href=\"/dl/6.torrent\">DL</a></td></tr>\n</tbody></table></body></html>\n"
+  ],
+  "settings": [
+    [
+      "mode",
+      "late"
+    ]
+  ],
+  "status": 200,
+  "upstream": [
+    {
+      "body": "",
+      "headers": [
+        [
+          "connection",
+          "close"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "uri": "/site/pathslate/probe/late-1.php"
+    }
+  ],
+  "url": "http://127.0.5.42:18100/site/pathslate/",
+  "zone": "the rig's local zone, Central European time"
+}

@@ -213,15 +213,24 @@ fn rich_requests() {
     let (def, mut config) = rich();
     let (sent, _) = run(&def, &config, &Query::default(), RICH_PAGE);
     assert_eq!(sent.len(), 1, "the adult path is not selected for the default categories");
-    assert_eq!(sent[0].url, "https://rich.invalid/api/latest?&cat[]=10");
+    assert_eq!(sent[0].url, "https://rich.invalid/api/latest?cat[]=10");
     assert_eq!(sent[0].headers, [("Authorization".to_string(), "Bearer k3y".to_string())]);
 
     let query = Query { kind: SearchType::Tv, q: Some("The.Show".into()), season: Some("1".into()), ep: Some("2".into()), imdbid: Some("tt0944947".into()), categories: vec![5000, 6000], ..Query::default() };
     config.set("freeleech", "true");
+    // RICH_PAGE holds no free release in these categories: a page that adds no releases ends the
+    // search before the second path (observed in Prowlarr, D-104).
     let (sent, _) = run(&def, &config, &query, RICH_PAGE);
+    assert_eq!(sent.len(), 1, "the first page added nothing");
+    let free_show = r#"{"total": 1, "results": [{"name": "Show C", "cat": 20, "free": true,
+      "torrents": [{"link": "/dl/3", "size": "1 GB", "added": "11/07/2024 10:00:00"}]}]}"#;
+    let (sent, outcome) = run(&def, &config, &query, free_show);
+    assert_eq!(outcome.expect("the free show is read").releases.len(), 1, "the same release from both paths is kept once");
     assert_eq!(sent.len(), 2, "both paths: one category is adult, one is not");
-    assert_eq!(sent[0].url, "https://rich.invalid/api/search?&cat[]=20&cat[]=30&q=The+Show+S01E02&imdb=0944947&free=1");
-    assert_eq!(sent[1].url, "https://rich.invalid/api/adult?&cat[]=20&cat[]=30&q=The+Show+S01E02&imdb=0944947&free=1&adult=1");
+    assert_eq!(sent[0].url, "https://rich.invalid/api/search?cat[]=20&cat[]=30&q=The+Show+S01E02&imdb=0944947&free=1");
+    // A path with a category list sees only its own categories in `.Categories` (observed in
+    // Prowlarr, D-104); the negated list of the first path keeps both (not observed yet).
+    assert_eq!(sent[1].url, "https://rich.invalid/api/adult?cat[]=30&q=The+Show+S01E02&imdb=0944947&free=1&adult=1");
 }
 
 #[test]

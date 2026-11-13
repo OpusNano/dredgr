@@ -56,6 +56,17 @@ impl Tpl {
         Ok(out)
     }
 
+    /// Render into a buffer, appending, with what each action prints written through `print`.
+    pub fn render_printing(&self, ctx: &dyn crate::template::Context, out: &mut String, print: crate::template::Printer) -> Result<(), crate::template::RenderError> {
+        match &self.template {
+            Some(t) => t.render_printing(ctx, out, print),
+            None => {
+                out.push_str(&self.text);
+                Ok(())
+            }
+        }
+    }
+
     /// Render into a buffer, appending.
     pub fn render_into(&self, ctx: &dyn crate::template::Context, out: &mut String) -> Result<(), crate::template::RenderError> {
         match &self.template {
@@ -391,7 +402,9 @@ pub enum ResponseKind {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SearchPath {
     pub path: Tpl,
-    pub method: Option<Tpl>,
+    /// As written: not a template (observed 2026-11-13, `cargo xtask corpus`, bangumi-moe: a
+    /// templated method that renders `post` is sent as GET).
+    pub method: Option<String>,
     pub follow_redirect: bool,
     /// Tracker category ids that select this path; a leading `!` entry negates the list.
     pub categories: Vec<String>,
@@ -1114,7 +1127,7 @@ impl Loader {
             let Some(mut p) = self.reader(item, &path) else { continue };
             let mut sp = SearchPath {
                 path: self.required_tpl(&mut p, "path"),
-                method: self.opt_tpl(&mut p, "method"),
+                method: self.opt_text(&mut p, "method"),
                 follow_redirect: self.boolean(&mut p, "followredirect", false),
                 categories: self.opt_list(&mut p, "categories"),
                 inputs: self.opt_tpl_pairs(&mut p, "inputs"),

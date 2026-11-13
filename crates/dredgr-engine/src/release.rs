@@ -257,6 +257,16 @@ impl Releases {
         self.items.truncate(n);
     }
 
+    /// Keep only the first release of each guid (the download link, else the magnet, else the
+    /// details link, as the feed writes it); releases with none of them are all kept. Their text
+    /// stays in the buffer.
+    pub fn dedup_by_guid(&mut self) {
+        let mut seen: std::collections::HashSet<&str> = std::collections::HashSet::with_capacity(self.items.len());
+        let keep: Vec<bool> = self.iter().map(|r| r.download().or(r.magnet()).or(r.details()).is_none_or(|g| seen.insert(g))).collect();
+        let mut k = keep.into_iter();
+        self.items.retain(|_| k.next().unwrap_or(true));
+    }
+
     /// Room for `n` more releases, with a guess at their text.
     pub fn reserve(&mut self, n: usize, text_per_release: usize) {
         self.items.reserve(n);

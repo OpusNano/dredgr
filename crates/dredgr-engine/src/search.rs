@@ -247,6 +247,20 @@ pub(crate) fn uri_normalize(url: &str) -> String {
 }
 
 /// [`uri_normalize`] of the end of `buf` from `start`, in place.
+/// An `Accept` value as Prowlarr's HTTP client sends it: media types joined by `, `, parameters
+/// by `; ` (observed 2026-11-13, `cargo xtask corpus`, sexypics: `a,b;q=0.9` is sent as
+/// `a, b; q=0.9`). **Probe**: other headers the client parses (none in the corpus but
+/// `User-Agent`, which is sent as written).
+fn accept_as_sent(value: &str) -> String {
+    value
+        .split(',')
+        .map(str::trim)
+        .filter(|m| !m.is_empty())
+        .map(|m| m.split(';').map(str::trim).collect::<Vec<_>>().join("; "))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
 pub(crate) fn uri_normalize_tail(buf: &mut String, start: usize) {
     if uri_needs_change(&buf[start..]) {
         let fixed = uri_rewrite(&buf[start..]);
@@ -447,7 +461,7 @@ pub enum SearchError {
     Unsupported(String),
     /// A template could not be rendered (a regex inside it gave up).
     Template(String),
-    /// The definition asks for something invalid at run time (an unknown method, a templated
+    /// The definition asks for something invalid at run time (a templated
     /// selector that does not compile once rendered).
     Definition(String),
     /// The site answered with a status other than 200.
@@ -618,6 +632,8 @@ pub struct SearchRun<'a> {
     logged_in: bool,
     /// How many rows the last HTML page had, when it was read for rows.
     html_rows: Option<usize>,
+    /// Pages read for releases so far.
+    pages: usize,
     clock: Clock<'a>,
     vars: QueryVars<'a>,
     requests: Vec<Request>,
@@ -653,6 +669,7 @@ impl<'a> SearchRun<'a> {
             login_request: None,
             logged_in: false,
             html_rows: None,
+            pages: 0,
             clock,
             vars,
             requests: Vec::new(),
@@ -697,7 +714,13 @@ impl<'a> SearchRun<'a> {
                     self.state = State::Waiting(i);
                     let mut req = self.requests[i].clone();
                     if let Some(c) = self.session.header() {
-                        req.headers.push(("Cookie".into(), c));
+                        // A `Cookie` header of the definition's own goes after the session's
+                        // cookies in one header (observed 2026-11-13, `cargo xtask corpus`,
+                        // hdgalaktik: `<session>; torrentviewblock=1`).
+                        match req.headers.iter_mut().find(|(k, _)| k.eq_ignore_ascii_case("cookie")) {
+                            Some((_, v)) => *v = format!("{c}; {v}"),
+                            None => req.headers.push(("Cookie".into(), c)),
+                        }
                     }
                     return Step::Request(req);
                 }
@@ -706,6 +729,11 @@ impl<'a> SearchRun<'a> {
                     return Step::Request(self.login_request.take().expect("a pending login request"));
                 }
                 State::Next(_) => {
+                    // A release found by more than one path is kept once (observed: the same two
+                    // rows on three paths give two items). **Probe**: duplicates within one page.
+                    if self.pages > 1 {
+                        self.outcome.releases.dedup_by_guid();
+                    }
                     let result = match self.error.take() {
                         Some(e) => Err(e),
                         None => Ok(std::mem::take(&mut self.outcome)),
@@ -741,12 +769,21 @@ impl<'a> SearchRun<'a> {
                     }
                 } else {
                     self.html_rows = None;
+                    let before = self.outcome.releases.len();
                     match self.parse(&response) {
                         Ok(()) if self.empty_page_means_login(i, &response) => {
                             self.logged_in = true;
                             self.start_login(i)
                         }
-                        result => result.map(|()| State::Next(i + 1)),
+                        // A page that adds no releases ends the search: the paths after it are
+                        // not asked (observed 2026-11-13, `cargo xtask compare`, `dredgrprobepaths`:
+                        // rows, none, rows asks two paths; none, rows, rows one). **Probe**:
+                        // whether rows dropped by category or row filters count.
+                        Ok(()) => {
+                            self.pages += 1;
+                            Ok(if self.outcome.releases.len() == before { State::Next(self.requests.len()) } else { State::Next(i + 1) })
+                        }
+                        Err(e) => Err(e),
                     }
                 }
             }
@@ -858,7 +895,20 @@ impl<'a> SearchRun<'a> {
             if !self.path_selected(&path.categories) {
                 continue;
             }
-            out.push(self.request_for(path)?);
+            // A path with a category list sees only the search's tracker categories that the list
+            // selects in `.Categories` (observed 2026-11-13, `cargo xtask corpus`, daxiangjiao:
+            // a default category on no path's list is left out, and those of another path too).
+            // **Probe**: a negated list (no definition has one; left with every category).
+            if path.categories.is_empty() || path.categories[0] == "!" {
+                out.push(self.request_for(path)?);
+                continue;
+            }
+            let all = self.vars.tracker_categories.clone();
+            let own: Vec<String> = all.iter().filter(|c| path.categories.contains(c)).cloned().collect();
+            self.vars.tracker_categories = own;
+            let request = self.request_for(path);
+            self.vars.tracker_categories = all;
+            out.push(request?);
         }
         Ok(out)
     }
@@ -869,11 +919,15 @@ impl<'a> SearchRun<'a> {
         if list.is_empty() || self.vars.tracker_categories.is_empty() {
             return true;
         }
+        self.path_selected_by(list, &self.vars.tracker_categories)
+    }
+
+    /// Whether a non-empty category list selects any of `cats`.
+    fn path_selected_by(&self, list: &[String], cats: &[String]) -> bool {
         let (negate, ids) = match list.split_first() {
             Some((first, rest)) if first == "!" => (true, rest),
             _ => (false, list),
         };
-        let cats = &self.vars.tracker_categories;
         if negate { cats.iter().any(|c| !ids.contains(c)) } else { cats.iter().any(|c| ids.contains(c)) }
     }
 
@@ -891,49 +945,53 @@ impl<'a> SearchRun<'a> {
                 None => inputs.push((k.as_str(), v)),
             }
         }
-        // The query string as Prowlarr builds it (observed 2026-11-11, `verify/golden/`): `$raw`
-        // first and as written, then each other input as `name=value` with the value form-encoded
-        // and the name as written, each preceded by `&` unless the text so far is empty or ends
-        // with `&`. Inputs whose value renders empty are left out unless `allowEmptyInputs`.
-        // **Probe**: `$raw` written after other inputs (assumed: still first).
-        // `rest` holds the other inputs, joined as they would be after `$raw`; whether the first
-        // of them needs a `&` is known once `$raw` is complete.
+        // The query string as Prowlarr builds it (observed 2026-11-11, `verify/golden/`, and
+        // 2026-11-13, `cargo xtask corpus`: hebits, fappaizuri2fa, animebybelka): the inputs in
+        // the order written, joined by `&`; `$raw` as written but split at `&` with the empty
+        // pieces left out (`&c5=1&&c8=1&` gives `c5=1&c8=1`), every other input as `name=value`
+        // with the value form-encoded and the name as written. Inputs whose value renders empty
+        // are left out unless `allowEmptyInputs`.
         let mut query = String::new();
-        let mut rest = String::new();
         let mut rendered = String::new();
         for (name, value) in inputs {
             rendered.clear();
             self.render_into(value, &[], &mut rendered)?;
             if name == "$raw" {
-                query.push_str(&rendered);
+                for piece in rendered.split('&').filter(|p| !p.is_empty()) {
+                    if !query.is_empty() {
+                        query.push('&');
+                    }
+                    query.push_str(piece);
+                }
                 continue;
             }
             if rendered.is_empty() && !search.allow_empty_inputs {
                 continue;
             }
-            if !rest.is_empty() && !rest.ends_with('&') {
-                rest.push('&');
-            }
-            rest.push_str(name);
-            rest.push('=');
-            filter::push_url_encoded(&rendered, &mut rest);
-        }
-        if !rest.is_empty() {
-            if !query.is_empty() && !query.ends_with('&') {
+            if !query.is_empty() {
                 query.push('&');
             }
-            query.push_str(&rest);
+            query.push_str(name);
+            query.push('=');
+            filter::push_url_encoded(&rendered, &mut query);
         }
 
-        let method = match &path.method {
-            None => Method::Get,
-            Some(m) => match self.render(m, &[])?.trim().to_ascii_lowercase().as_str() {
-                "get" | "" => Method::Get,
-                "post" => Method::Post,
-                other => return Err(SearchError::Definition(format!("unknown method `{other}`"))),
-            },
+        // Not a template, and anything but `post` is GET (observed: a templated method that
+        // renders `post` is sent as GET). **Probe**: `POST` in capitals (no definition writes it).
+        let method = match path.method.as_deref() {
+            Some(m) if m.trim().eq_ignore_ascii_case("post") => Method::Post,
+            _ => Method::Get,
         };
-        let rendered_path = self.render(&path.path, &[])?;
+        // What the path's actions print is form-encoded (`filter::push_url_encoded`, as input
+        // values are), then every `+` in the path, the path's own text included, is sent as
+        // `%20` (observed 2026-11-13, `cargo xtask compare`, `dredgrprobepathenc`, and the corpus:
+        // `.Keywords`, `.Query.Keywords`, a setting and `re_replace` output alike; `,&'+$;:@=[]/?#%`
+        // escaped, `~!*()` kept). **Probe**: `join` and login and download paths.
+        let mut rendered_path = String::new();
+        path.path.render_printing(&self.ctx(&[]), &mut rendered_path, filter::push_url_encoded).map_err(|e| SearchError::Template(e.0))?;
+        if rendered_path.contains('+') {
+            rendered_path = rendered_path.replace('+', "%20");
+        }
         let mut url = release::resolve_url(&self.config.sitelink, &rendered_path);
         let mut body = None;
         match method {
@@ -948,7 +1006,11 @@ impl<'a> SearchRun<'a> {
         let mut headers = Vec::new();
         for (name, values) in &search.headers {
             for v in values {
-                headers.push((name.clone(), self.render(v, &[])?));
+                let mut value = self.render(v, &[])?;
+                if name.eq_ignore_ascii_case("accept") {
+                    value = accept_as_sent(&value);
+                }
+                headers.push((name.clone(), value));
             }
         }
         Ok(Request { method, url, headers, body })
@@ -1112,12 +1174,15 @@ impl<'a> SearchRun<'a> {
 
     /// Whether a release belongs in the answer to the categories the client asked for. Prowlarr
     /// drops the others (observed: `cat=5000` kept the 66 TV rows of 100 and dropped the movies).
-    /// A release in a child category matches a request for its parent. **Probe**: that parent
-    /// rule (the rig's rows only have top-level categories).
+    /// A release in a child category matches a request for its parent. A release in no category
+    /// (its tracker category is not mapped) is dropped from every answer (observed 2026-11-13,
+    /// `cargo xtask compare`, `dredgrprobepathenc`: an RSS search kept the 4 rows of 12 in the
+    /// one mapped category). **Probe**: that parent rule (the rig's rows only have top-level
+    /// categories); a definition whose rows carry no category at all.
     fn category_wanted(&self, categories: &[u32]) -> bool {
         let requested = &self.vars.query.categories;
-        requested.is_empty()
-            || categories.iter().any(|&c| requested.contains(&c) || (c < crate::categories::CUSTOM_BASE && requested.contains(&crate::categories::parent(c))))
+        !categories.is_empty()
+            && (requested.is_empty() || categories.iter().any(|&c| requested.contains(&c) || (c < crate::categories::CUSTOM_BASE && requested.contains(&crate::categories::parent(c)))))
     }
 
     /// Searches Prowlarr answers with no results without asking the site (observed 2026-11-11):

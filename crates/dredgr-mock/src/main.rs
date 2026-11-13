@@ -112,6 +112,9 @@ struct SiteConfig {
     /// path standing for the path under the site. Corpus definitions keep their own paths, which
     /// may start at the site's root (`/browse.php`), so their sites are told apart by host.
     host: Option<String>,
+    /// The answer to every request that no route matches, instead of the generated pages (the
+    /// corpus run serves each definition a page of its own shape without rows).
+    fallback: Option<Route>,
 }
 
 /// A fixed answer for one path of a site.
@@ -207,6 +210,7 @@ impl Default for SiteConfig {
             record: false,
             pages_of: None,
             host: None,
+            fallback: None,
         }
     }
 }
@@ -392,8 +396,9 @@ async fn control(state: &State, method: &Method, path: &str, query: &str, body: 
         ),
         (&Method::GET, "log") => {
             let since = query_param(query, "since").and_then(|v| v.parse::<u64>().ok()).unwrap_or(0);
+            let site = query_param(query, "site");
             let log = state.log.lock().unwrap();
-            let entries: Vec<&LogEntry> = log.iter().filter(|e| e.seq >= since).collect();
+            let entries: Vec<&LogEntry> = log.iter().filter(|e| e.seq >= since && site.is_none_or(|s| e.site == s)).collect();
             json_response(StatusCode::OK, &entries)
         }
         (&Method::DELETE, "log") => {
@@ -578,6 +583,9 @@ async fn handle(state: Arc<State>, conn: u64, conn_req: u64, req: Request<Incomi
     } else if let Some(route) = route {
         recorded_body = Some(Bytes::from(route.body.clone()));
         route_response(route, cfg.session.as_ref())
+    } else if let Some(route) = &cfg.fallback {
+        recorded_body = Some(Bytes::from(route.body.clone()));
+        route_response(route, None)
     } else if let Some(code) = cfg.status {
         let status = StatusCode::from_u16(code).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
         let mut resp = respond(status, "text/plain", format!("mock status {code}"));

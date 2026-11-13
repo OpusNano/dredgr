@@ -208,7 +208,17 @@ impl Template {
         for v in &self.eager {
             ctx.var(v)?;
         }
-        render_nodes(&self.nodes, ctx, None, out)
+        // `push_plain` as its own type, not a function pointer: no indirect call per action.
+        render_nodes(&self.nodes, ctx, None, out, push_plain)
+    }
+
+    /// Render into an existing buffer, writing the output of every action through `print`
+    /// (text outside actions is written as it is): a search path encodes what its actions print.
+    pub fn render_printing(&self, ctx: &dyn Context, out: &mut String, print: Printer) -> Result<(), RenderError> {
+        for v in &self.eager {
+            ctx.var(v)?;
+        }
+        render_nodes(&self.nodes, ctx, None, out, print)
     }
 }
 
@@ -246,6 +256,13 @@ fn collect_results(nodes: &[Node], out: &mut Vec<Var>) {
     }
 }
 
+/// Writes what an action prints into the output.
+pub type Printer = fn(&str, &mut String);
+
+fn push_plain(s: &str, out: &mut String) {
+    out.push_str(s);
+}
+
 /// The current `range` iteration: index and element.
 #[derive(Clone, Copy)]
 struct Frame<'a> {
@@ -253,29 +270,29 @@ struct Frame<'a> {
     element: &'a str,
 }
 
-fn render_nodes(nodes: &[Node], ctx: &dyn Context, frame: Option<Frame<'_>>, out: &mut String) -> Result<(), RenderError> {
+fn render_nodes<P: Fn(&str, &mut String) + Copy>(nodes: &[Node], ctx: &dyn Context, frame: Option<Frame<'_>>, out: &mut String, print: P) -> Result<(), RenderError> {
     for node in nodes {
         match node {
             Node::Text(t) => out.push_str(t),
             Node::Print(e) => match eval(e, ctx, frame)? {
                 Value::Null => {}
-                Value::Str(s) => out.push_str(&s),
+                Value::Str(s) => print(&s, out),
                 // Printing a list is outside the subset; the compiler refuses it.
                 Value::List(_) => unreachable!("lists are not printable; rejected at compile time"),
             },
             Node::If { cond, branches, split } => {
                 let (then, otherwise) = branches.split_at(*split as usize);
                 let branch = if eval(cond, ctx, frame)?.is_true() { then } else { otherwise };
-                render_nodes(branch, ctx, frame, out)?;
+                render_nodes(branch, ctx, frame, out, print)?;
             }
             Node::Range { list, body, .. } => match ctx.var(list)? {
                 Value::List(items) => {
                     for (index, element) in items.iter().enumerate() {
-                        render_nodes(body, ctx, Some(Frame { index, element }), out)?;
+                        render_nodes(body, ctx, Some(Frame { index, element }), out, print)?;
                     }
                 }
                 // A single string ranges as one element; null as none (**Probe**).
-                Value::Str(s) => render_nodes(body, ctx, Some(Frame { index: 0, element: &s }), out)?,
+                Value::Str(s) => render_nodes(body, ctx, Some(Frame { index: 0, element: &s }), out, print)?,
                 Value::Null => {}
             },
         }
