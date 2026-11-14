@@ -366,10 +366,11 @@ impl Arr {
     }
 }
 
-/// Start the pinned Sonarr (`"sonarr"`) or Radarr (`"radarr"`) on a fresh data directory at
-/// `data`, on its usual port, and wait until it answers. Their only outside traffic (metadata
-/// and update services) fails on DNS inside the namespace; the API is served regardless.
-pub fn start_arr(app: &'static str, data: &Path) -> Arr {
+/// Start the pinned Sonarr (`"sonarr"`) or Radarr (`"radarr"`) on its data directory at `data`
+/// (emptied first when `fresh`), on its usual port, and wait until it answers. Their only
+/// outside traffic (metadata and update services) fails on DNS inside the namespace; the API is
+/// served regardless.
+pub fn start_arr(app: &'static str, data: &Path, fresh: bool) -> Arr {
     let (dir, port, pin_key) = match app {
         "sonarr" => ("Sonarr", 8989, "SONARR_VERSION"),
         "radarr" => ("Radarr", 7878, "RADARR_VERSION"),
@@ -378,7 +379,9 @@ pub fn start_arr(app: &'static str, data: &Path) -> Arr {
     let version = pin(pin_key);
     let bin = root().join(format!("vendor/{app}/{version}/{dir}/{dir}"));
     assert!(bin.exists(), "{dir} {version} is not fetched: run rig/fetch.sh {app}");
-    let _ = std::fs::remove_dir_all(data);
+    if fresh {
+        let _ = std::fs::remove_dir_all(data);
+    }
     std::fs::create_dir_all(data).expect("app data dir");
     let started = Instant::now();
     let proc = spawn(app, Command::new(bin).arg("-nobrowser").arg(format!("-data={}", data.display())), &run_dir().join(format!("{app}.log")));

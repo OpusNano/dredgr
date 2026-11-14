@@ -18,11 +18,11 @@ use crate::http::{self, Reply};
 use crate::rig::{self, Arr, Sut};
 
 /// One mock site and the indexer both managers have for it (same id in both).
-struct Site {
-    kind: &'static str,
-    name: String,
-    url: String,
-    id: u64,
+pub(crate) struct Site {
+    pub kind: &'static str,
+    pub name: String,
+    pub url: String,
+    pub id: u64,
 }
 
 fn sites() -> Vec<Site> {
@@ -38,12 +38,12 @@ fn sites() -> Vec<Site> {
         .collect()
 }
 
-fn api(base: &str, key: &str, method: &str, path: &str, body: Option<&str>) -> Reply {
+pub(crate) fn api(base: &str, key: &str, method: &str, path: &str, body: Option<&str>) -> Reply {
     http::request(method, &format!("{base}{path}"), &[("X-Api-Key", key), ("Content-Type", "application/json")], body, 120)
         .unwrap_or_else(|e| panic!("{method} {base}{path}: {e}"))
 }
 
-fn start_dredgr(sites: &[Site]) -> Sut {
+pub(crate) fn start_dredgr(sites: &[Site]) -> Sut {
     let dir = rig::run_dir().join("arr/dredgr");
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("dredgr dir");
@@ -69,19 +69,22 @@ fn start_dredgr(sites: &[Site]) -> Sut {
     rig::start_dredgr_at(&rig::dredgr_bin(), &path, "arr-dredgr.log")
 }
 
-fn start_prowlarr(sites: &[Site]) -> Sut {
+pub(crate) fn start_prowlarr(sites: &[Site]) -> Sut {
     let data = rig::run_dir().join("arr/prowlarr");
     let _ = std::fs::remove_dir_all(&data);
     let defs = data.join("Definitions/Custom");
     std::fs::create_dir_all(&defs).expect("custom definitions dir");
-    for s in sites {
-        let name = format!("dredgrbench{}.yml", s.kind);
+    // Each bench definition with one link per site of its kind (Prowlarr's base URL setting
+    // must be one of them).
+    for kind in ["json", "html"] {
+        let links: String = sites.iter().filter(|s| s.kind == kind).map(|s| format!("  - {}\n", s.url)).collect();
+        if links.is_empty() {
+            continue;
+        }
+        let name = format!("dredgrbench{kind}.yml");
         let template = std::fs::read_to_string(rig::root().join("rig/defs").join(&name)).expect("bench definition");
-        let text: String = template
-            .lines()
-            .map(|l| if l.starts_with("  - http://127.0.0.1:") { format!("  - {}\n", s.url) } else { format!("{l}\n") })
-            .collect();
-        assert!(text.contains(&s.url), "{name}: no link line to replace");
+        let text: String = template.lines().map(|l| if l.starts_with("  - http://127.0.0.1:") { links.clone() } else { format!("{l}\n") }).collect();
+        assert!(text.contains(&links), "{name}: no link line to replace");
         std::fs::write(defs.join(&name), text).expect("write definition");
     }
     let sut: Sut = rig::start_prowlarr_at(&data).into();
@@ -153,7 +156,7 @@ fn add_to_app(app: &Arr, schema: &[Value], manager: &Sut, s: &Site, categories: 
 }
 
 /// Run an app command (`RssSync`) and wait for it to finish; its wall time and final status.
-fn command(app: &Arr, name: &str) -> (Duration, String) {
+pub(crate) fn command(app: &Arr, name: &str) -> (Duration, String) {
     let started = Instant::now();
     let r = api(&app.url(""), &app.key, "POST", "/api/v3/command", Some(&json!({"name": name}).to_string()));
     assert_eq!(r.status, 201, "{} {name}: {} {:.300}", app.name, r.status, r.body);
@@ -222,7 +225,7 @@ pub fn run() -> bool {
 
     let mut ok = true;
     for name in ["sonarr", "radarr"] {
-        let app = rig::start_arr(name, &rig::run_dir().join("arr").join(name));
+        let app = rig::start_arr(name, &rig::run_dir().join("arr").join(name), true);
         eprintln!("\n{name} {} answered /ping after {:.1} s", app.version, app.ready_after.as_secs_f64());
         let schema = api(&app.url(""), &app.key, "GET", "/api/v3/indexer/schema", None).json().as_array().cloned().expect("schema array");
         let defaults = schema.iter().find(|i| i["implementation"] == "Torznab").and_then(|i| {
