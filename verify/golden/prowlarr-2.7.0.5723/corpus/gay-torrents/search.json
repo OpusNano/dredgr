@@ -1,0 +1,2470 @@
+{
+  "cases": [
+    {
+      "case": "rss",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/login"
+            ]
+          ],
+          "status": 302,
+          "uri": "/GT_torrents/GT_ajax_search.php?page=0"
+        },
+        {
+          "body": "vb_login_username=dredgr&vb_login_password=dredgr&cookieuser=1&do=login",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "71"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/dredgr-welcome"
+            ],
+            [
+              "set-cookie",
+              "dredgrsess=s3ss10n; path=/"
+            ]
+          ],
+          "status": 302,
+          "uri": "/login.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p><a href=\"logout.php\">Logout</a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ]
+          ],
+          "status": 200,
+          "uri": "/dredgr-welcome"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/GT_torrents/GT_ajax_search.php?page=0"
+        }
+      ]
+    },
+    {
+      "case": "keyword",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "hello world"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/GT_torrents/GT_ajax_search.php?filename=%2Bhello+%2Bworld&page=0"
+        },
+        {
+          "body": "vb_login_username=dredgr&vb_login_password=dredgr&cookieuser=1&do=login",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "71"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/dredgr-welcome"
+            ],
+            [
+              "set-cookie",
+              "dredgrsess=s3ss10n; path=/"
+            ]
+          ],
+          "status": 302,
+          "uri": "/login.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p><a href=\"logout.php\">Logout</a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ]
+          ],
+          "status": 200,
+          "uri": "/dredgr-welcome"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/GT_torrents/GT_ajax_search.php?filename=%2Bhello+%2Bworld&page=0"
+        }
+      ]
+    },
+    {
+      "case": "punctuation",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "Hello, World! (2024) - Ünïcode & more's"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/GT_torrents/GT_ajax_search.php?filename=%2BHello%2C+%2BWorld!+(%2B2024)+-+%2B%C3%9Cn%C3%AFcode+%26+%2Bmore%27s&page=0"
+        },
+        {
+          "body": "vb_login_username=dredgr&vb_login_password=dredgr&cookieuser=1&do=login",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "71"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/dredgr-welcome"
+            ],
+            [
+              "set-cookie",
+              "dredgrsess=s3ss10n; path=/"
+            ]
+          ],
+          "status": 302,
+          "uri": "/login.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p><a href=\"logout.php\">Logout</a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ]
+          ],
+          "status": 200,
+          "uri": "/dredgr-welcome"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/GT_torrents/GT_ajax_search.php?filename=%2BHello%2C+%2BWorld!+(%2B2024)+-+%2B%C3%9Cn%C3%AFcode+%26+%2Bmore%27s&page=0"
+        }
+      ]
+    },
+    {
+      "case": "limit",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "limit",
+          "50"
+        ],
+        [
+          "offset",
+          "0"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/GT_torrents/GT_ajax_search.php?filename=x&page=0"
+        },
+        {
+          "body": "vb_login_username=dredgr&vb_login_password=dredgr&cookieuser=1&do=login",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "71"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/dredgr-welcome"
+            ],
+            [
+              "set-cookie",
+              "dredgrsess=s3ss10n; path=/"
+            ]
+          ],
+          "status": 302,
+          "uri": "/login.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p><a href=\"logout.php\">Logout</a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ]
+          ],
+          "status": 200,
+          "uri": "/dredgr-welcome"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/GT_torrents/GT_ajax_search.php?filename=x&page=0"
+        }
+      ]
+    },
+    {
+      "case": "cat-child",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "6050"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/GT_torrents/GT_ajax_search.php?filename=x&page=0"
+        },
+        {
+          "body": "vb_login_username=dredgr&vb_login_password=dredgr&cookieuser=1&do=login",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "71"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/dredgr-welcome"
+            ],
+            [
+              "set-cookie",
+              "dredgrsess=s3ss10n; path=/"
+            ]
+          ],
+          "status": 302,
+          "uri": "/login.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p><a href=\"logout.php\">Logout</a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ]
+          ],
+          "status": 200,
+          "uri": "/dredgr-welcome"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/GT_torrents/GT_ajax_search.php?filename=x&page=0"
+        }
+      ]
+    },
+    {
+      "case": "cat-parent",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "6000"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/GT_torrents/GT_ajax_search.php?filename=x&page=0"
+        },
+        {
+          "body": "vb_login_username=dredgr&vb_login_password=dredgr&cookieuser=1&do=login",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "71"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/dredgr-welcome"
+            ],
+            [
+              "set-cookie",
+              "dredgrsess=s3ss10n; path=/"
+            ]
+          ],
+          "status": 302,
+          "uri": "/login.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p><a href=\"logout.php\">Logout</a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ]
+          ],
+          "status": 200,
+          "uri": "/dredgr-welcome"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/GT_torrents/GT_ajax_search.php?filename=x&page=0"
+        }
+      ]
+    },
+    {
+      "case": "cat-child-of-mapped-parent",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "6040"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "cat-custom",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "111714"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/GT_torrents/GT_ajax_search.php?filename=x&page=0"
+        },
+        {
+          "body": "vb_login_username=dredgr&vb_login_password=dredgr&cookieuser=1&do=login",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "71"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/dredgr-welcome"
+            ],
+            [
+              "set-cookie",
+              "dredgrsess=s3ss10n; path=/"
+            ]
+          ],
+          "status": 302,
+          "uri": "/login.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p><a href=\"logout.php\">Logout</a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ]
+          ],
+          "status": 200,
+          "uri": "/dredgr-welcome"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/GT_torrents/GT_ajax_search.php?filename=x&page=0"
+        }
+      ]
+    },
+    {
+      "case": "cat-two-reversed",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "8010,6000"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/GT_torrents/GT_ajax_search.php?filename=x&page=0"
+        },
+        {
+          "body": "vb_login_username=dredgr&vb_login_password=dredgr&cookieuser=1&do=login",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "71"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/dredgr-welcome"
+            ],
+            [
+              "set-cookie",
+              "dredgrsess=s3ss10n; path=/"
+            ]
+          ],
+          "status": 302,
+          "uri": "/login.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p><a href=\"logout.php\">Logout</a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ]
+          ],
+          "status": 200,
+          "uri": "/dredgr-welcome"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/GT_torrents/GT_ajax_search.php?filename=x&page=0"
+        }
+      ]
+    },
+    {
+      "case": "cat-unmapped",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "3000"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "tv-episode",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ],
+        [
+          "imdbid",
+          "tt0944947"
+        ],
+        [
+          "tvdbid",
+          "121361"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/GT_torrents/GT_ajax_search.php?filename=The+%2BShow+%2BS01E02&page=0"
+        },
+        {
+          "body": "vb_login_username=dredgr&vb_login_password=dredgr&cookieuser=1&do=login",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "71"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/dredgr-welcome"
+            ],
+            [
+              "set-cookie",
+              "dredgrsess=s3ss10n; path=/"
+            ]
+          ],
+          "status": 302,
+          "uri": "/login.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p><a href=\"logout.php\">Logout</a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ]
+          ],
+          "status": 200,
+          "uri": "/dredgr-welcome"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/GT_torrents/GT_ajax_search.php?filename=The+%2BShow+%2BS01E02&page=0"
+        }
+      ]
+    },
+    {
+      "case": "tv-season",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "3"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/GT_torrents/GT_ajax_search.php?filename=The+%2BShow+S03&page=0"
+        },
+        {
+          "body": "vb_login_username=dredgr&vb_login_password=dredgr&cookieuser=1&do=login",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "71"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/dredgr-welcome"
+            ],
+            [
+              "set-cookie",
+              "dredgrsess=s3ss10n; path=/"
+            ]
+          ],
+          "status": 302,
+          "uri": "/login.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p><a href=\"logout.php\">Logout</a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ]
+          ],
+          "status": 200,
+          "uri": "/dredgr-welcome"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/GT_torrents/GT_ajax_search.php?filename=The+%2BShow+S03&page=0"
+        }
+      ]
+    },
+    {
+      "case": "tv-daily",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "Daily Show"
+        ],
+        [
+          "season",
+          "2024"
+        ],
+        [
+          "ep",
+          "01/15"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/GT_torrents/GT_ajax_search.php?filename=%2BDaily+%2BShow+%2B2024.01.15&page=0"
+        },
+        {
+          "body": "vb_login_username=dredgr&vb_login_password=dredgr&cookieuser=1&do=login",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "71"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/dredgr-welcome"
+            ],
+            [
+              "set-cookie",
+              "dredgrsess=s3ss10n; path=/"
+            ]
+          ],
+          "status": 302,
+          "uri": "/login.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p><a href=\"logout.php\">Logout</a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ]
+          ],
+          "status": 200,
+          "uri": "/dredgr-welcome"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/GT_torrents/GT_ajax_search.php?filename=%2BDaily+%2BShow+%2B2024.01.15&page=0"
+        }
+      ]
+    },
+    {
+      "case": "tv-ids-only",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "tvdbid",
+          "121361"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "tv-rss",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/GT_torrents/GT_ajax_search.php?page=0"
+        },
+        {
+          "body": "vb_login_username=dredgr&vb_login_password=dredgr&cookieuser=1&do=login",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "71"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/dredgr-welcome"
+            ],
+            [
+              "set-cookie",
+              "dredgrsess=s3ss10n; path=/"
+            ]
+          ],
+          "status": 302,
+          "uri": "/login.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p><a href=\"logout.php\">Logout</a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ]
+          ],
+          "status": 200,
+          "uri": "/dredgr-welcome"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/GT_torrents/GT_ajax_search.php?page=0"
+        }
+      ]
+    },
+    {
+      "case": "tv-partial-ids",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "imdbid",
+          "tt0944947"
+        ],
+        [
+          "tvmazeid",
+          "82"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "movie-ids",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "movie"
+        ],
+        [
+          "imdbid",
+          "0133093"
+        ],
+        [
+          "tmdbid",
+          "603"
+        ],
+        [
+          "year",
+          "1999"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "movie-keyword",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "movie"
+        ],
+        [
+          "q",
+          "The Matrix"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/GT_torrents/GT_ajax_search.php?filename=The+%2BMatrix&page=0"
+        },
+        {
+          "body": "vb_login_username=dredgr&vb_login_password=dredgr&cookieuser=1&do=login",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "71"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/dredgr-welcome"
+            ],
+            [
+              "set-cookie",
+              "dredgrsess=s3ss10n; path=/"
+            ]
+          ],
+          "status": 302,
+          "uri": "/login.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p><a href=\"logout.php\">Logout</a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ]
+          ],
+          "status": 200,
+          "uri": "/dredgr-welcome"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/GT_torrents/GT_ajax_search.php?filename=The+%2BMatrix&page=0"
+        }
+      ]
+    },
+    {
+      "case": "movie-year",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "movie"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "year",
+          "1999"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "movie-genre",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "movie"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "genre",
+          "Action"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "book-keyword",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "book"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "author",
+          "An Author"
+        ],
+        [
+          "title",
+          "A Title"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "book-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "book"
+        ],
+        [
+          "q",
+          "x"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/GT_torrents/GT_ajax_search.php?filename=x&page=0"
+        },
+        {
+          "body": "vb_login_username=dredgr&vb_login_password=dredgr&cookieuser=1&do=login",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "71"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/dredgr-welcome"
+            ],
+            [
+              "set-cookie",
+              "dredgrsess=s3ss10n; path=/"
+            ]
+          ],
+          "status": 302,
+          "uri": "/login.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p><a href=\"logout.php\">Logout</a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ]
+          ],
+          "status": 200,
+          "uri": "/dredgr-welcome"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/GT_torrents/GT_ajax_search.php?filename=x&page=0"
+        }
+      ]
+    }
+  ],
+  "cases_planned": 23,
+  "definition": "gay-torrents",
+  "file": "v11/gay-torrents.yml",
+  "now": 1794637167,
+  "page": {
+    "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
+    "content_type": "text/html; charset=utf-8"
+  },
+  "prowlarr": "2.7.0.5723",
+  "settings": [
+    [
+      "username",
+      "dredgr"
+    ],
+    [
+      "password",
+      "dredgr"
+    ]
+  ],
+  "sha1": "f3a74327d847bb284b61c3f14f38e287bfdd61ea",
+  "url": "http://127.10.0.175:18100/",
+  "zone": "the rig's local zone, Central European time"
+}

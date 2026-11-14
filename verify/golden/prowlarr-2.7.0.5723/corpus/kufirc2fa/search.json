@@ -33,6 +33,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?order_by=time&order_way=desc&action=advanced"
         },
         {
@@ -56,6 +57,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?order_by=time&order_way=desc&action=advanced"
         }
       ]
@@ -97,6 +99,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?title=hello+world&order_by=time&order_way=desc&action=advanced"
         },
         {
@@ -120,6 +123,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?title=hello+world&order_by=time&order_way=desc&action=advanced"
         }
       ]
@@ -161,6 +165,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?title=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&order_by=time&order_way=desc&action=advanced"
         },
         {
@@ -184,6 +189,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?title=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&order_by=time&order_way=desc&action=advanced"
         }
       ]
@@ -233,6 +239,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?title=x&order_by=time&order_way=desc&action=advanced"
         },
         {
@@ -256,6 +263,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?title=x&order_by=time&order_way=desc&action=advanced"
         }
       ]
@@ -301,6 +309,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?filter_cat[46]=1&title=x&order_by=time&order_way=desc&action=advanced"
         },
         {
@@ -324,6 +333,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?filter_cat[46]=1&title=x&order_by=time&order_way=desc&action=advanced"
         }
       ]
@@ -369,6 +379,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?filter_cat[30]=1&filter_cat[29]=1&filter_cat[5]=1&filter_cat[27]=1&filter_cat[26]=1&filter_cat[44]=1&filter_cat[25]=1&filter_cat[24]=1&filter_cat[34]=1&filter_cat[35]=1&filter_cat[23]=1&filter_cat[33]=1&filter_cat[22]=1&filter_cat[36]=1&filter_cat[21]=1&filter_cat[31]=1&filter_cat[46]=1&filter_cat[37]=1&filter_cat[19]=1&filter_cat[18]=1&filter_cat[32]=1&filter_cat[28]=1&filter_cat[17]=1&filter_cat[38]=1&filter_cat[11]=1&filter_cat[48]=1&filter_cat[16]=1&filter_cat[6]=1&filter_cat[15]=1&filter_cat[14]=1&filter_cat[13]=1&filter_cat[55]=1&filter_cat[49]=1&filter_cat[39]=1&filter_cat[12]=1&filter_cat[20]=1&filter_cat[42]=1&filter_cat[50]=1&filter_cat[41]=1&filter_cat[40]=1&filter_cat[43]=1&filter_cat[54]=1&filter_cat[45]=1&filter_cat[57]=1&filter_cat[10]=1&filter_cat[51]=1&filter_cat[52]=1&filter_cat[53]=1&filter_cat[9]=1&filter_cat[8]=1&filter_cat[47]=1&title=x&order_by=time&order_way=desc&action=advanced"
         },
         {
@@ -392,6 +403,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?filter_cat[30]=1&filter_cat[29]=1&filter_cat[5]=1&filter_cat[27]=1&filter_cat[26]=1&filter_cat[44]=1&filter_cat[25]=1&filter_cat[24]=1&filter_cat[34]=1&filter_cat[35]=1&filter_cat[23]=1&filter_cat[33]=1&filter_cat[22]=1&filter_cat[36]=1&filter_cat[21]=1&filter_cat[31]=1&filter_cat[46]=1&filter_cat[37]=1&filter_cat[19]=1&filter_cat[18]=1&filter_cat[32]=1&filter_cat[28]=1&filter_cat[17]=1&filter_cat[38]=1&filter_cat[11]=1&filter_cat[48]=1&filter_cat[16]=1&filter_cat[6]=1&filter_cat[15]=1&filter_cat[14]=1&filter_cat[13]=1&filter_cat[55]=1&filter_cat[49]=1&filter_cat[39]=1&filter_cat[12]=1&filter_cat[20]=1&filter_cat[42]=1&filter_cat[50]=1&filter_cat[41]=1&filter_cat[40]=1&filter_cat[43]=1&filter_cat[54]=1&filter_cat[45]=1&filter_cat[57]=1&filter_cat[10]=1&filter_cat[51]=1&filter_cat[52]=1&filter_cat[53]=1&filter_cat[9]=1&filter_cat[8]=1&filter_cat[47]=1&title=x&order_by=time&order_way=desc&action=advanced"
         }
       ]
@@ -458,6 +470,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?filter_cat[30]=1&title=x&order_by=time&order_way=desc&action=advanced"
         },
         {
@@ -481,6 +494,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?filter_cat[30]=1&title=x&order_by=time&order_way=desc&action=advanced"
         }
       ]
@@ -526,6 +540,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?filter_cat[30]=1&filter_cat[29]=1&filter_cat[5]=1&filter_cat[27]=1&filter_cat[26]=1&filter_cat[44]=1&filter_cat[25]=1&filter_cat[24]=1&filter_cat[34]=1&filter_cat[35]=1&filter_cat[23]=1&filter_cat[33]=1&filter_cat[22]=1&filter_cat[36]=1&filter_cat[21]=1&filter_cat[31]=1&filter_cat[46]=1&filter_cat[37]=1&filter_cat[19]=1&filter_cat[18]=1&filter_cat[32]=1&filter_cat[28]=1&filter_cat[17]=1&filter_cat[38]=1&filter_cat[11]=1&filter_cat[48]=1&filter_cat[16]=1&filter_cat[6]=1&filter_cat[15]=1&filter_cat[14]=1&filter_cat[13]=1&filter_cat[55]=1&filter_cat[49]=1&filter_cat[39]=1&filter_cat[12]=1&filter_cat[20]=1&filter_cat[42]=1&filter_cat[50]=1&filter_cat[41]=1&filter_cat[40]=1&filter_cat[43]=1&filter_cat[54]=1&filter_cat[45]=1&filter_cat[57]=1&filter_cat[10]=1&filter_cat[51]=1&filter_cat[52]=1&filter_cat[53]=1&filter_cat[9]=1&filter_cat[8]=1&filter_cat[47]=1&filter_cat[7]=1&title=x&order_by=time&order_way=desc&action=advanced"
         },
         {
@@ -549,6 +564,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?filter_cat[30]=1&filter_cat[29]=1&filter_cat[5]=1&filter_cat[27]=1&filter_cat[26]=1&filter_cat[44]=1&filter_cat[25]=1&filter_cat[24]=1&filter_cat[34]=1&filter_cat[35]=1&filter_cat[23]=1&filter_cat[33]=1&filter_cat[22]=1&filter_cat[36]=1&filter_cat[21]=1&filter_cat[31]=1&filter_cat[46]=1&filter_cat[37]=1&filter_cat[19]=1&filter_cat[18]=1&filter_cat[32]=1&filter_cat[28]=1&filter_cat[17]=1&filter_cat[38]=1&filter_cat[11]=1&filter_cat[48]=1&filter_cat[16]=1&filter_cat[6]=1&filter_cat[15]=1&filter_cat[14]=1&filter_cat[13]=1&filter_cat[55]=1&filter_cat[49]=1&filter_cat[39]=1&filter_cat[12]=1&filter_cat[20]=1&filter_cat[42]=1&filter_cat[50]=1&filter_cat[41]=1&filter_cat[40]=1&filter_cat[43]=1&filter_cat[54]=1&filter_cat[45]=1&filter_cat[57]=1&filter_cat[10]=1&filter_cat[51]=1&filter_cat[52]=1&filter_cat[53]=1&filter_cat[9]=1&filter_cat[8]=1&filter_cat[47]=1&filter_cat[7]=1&title=x&order_by=time&order_way=desc&action=advanced"
         }
       ]
@@ -636,6 +652,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?title=x&order_by=time&order_way=desc&action=advanced"
         },
         {
@@ -659,6 +676,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?title=x&order_by=time&order_way=desc&action=advanced"
         }
       ]
@@ -667,7 +685,7 @@
   "cases_planned": 12,
   "definition": "kufirc2fa",
   "file": "v11/kufirc2fa.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

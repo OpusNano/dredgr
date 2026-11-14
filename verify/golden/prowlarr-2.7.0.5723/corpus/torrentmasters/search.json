@@ -33,6 +33,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?incldead=1&sort=0&type=desc&viewMode=normal&sent=yes"
         },
         {
@@ -56,6 +57,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?incldead=1&sort=0&type=desc&viewMode=normal&sent=yes"
         }
       ]
@@ -97,6 +99,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?search=hello+world&incldead=1&sort=0&type=desc&viewMode=normal&sent=yes"
         },
         {
@@ -120,6 +123,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?search=hello+world&incldead=1&sort=0&type=desc&viewMode=normal&sent=yes"
         }
       ]
@@ -161,6 +165,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?search=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&incldead=1&sort=0&type=desc&viewMode=normal&sent=yes"
         },
         {
@@ -184,6 +189,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?search=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&incldead=1&sort=0&type=desc&viewMode=normal&sent=yes"
         }
       ]
@@ -233,6 +239,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?search=x&incldead=1&sort=0&type=desc&viewMode=normal&sent=yes"
         },
         {
@@ -256,6 +263,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?search=x&incldead=1&sort=0&type=desc&viewMode=normal&sent=yes"
         }
       ]
@@ -301,6 +309,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?categories[]=92&categories[]=78&search=x&incldead=1&sort=0&type=desc&viewMode=normal&sent=yes"
         },
         {
@@ -324,6 +333,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?categories[]=92&categories[]=78&search=x&incldead=1&sort=0&type=desc&viewMode=normal&sent=yes"
         }
       ]
@@ -369,6 +379,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?categories[]=92&categories[]=78&search=x&incldead=1&sort=0&type=desc&viewMode=normal&sent=yes"
         },
         {
@@ -392,6 +403,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?categories[]=92&categories[]=78&search=x&incldead=1&sort=0&type=desc&viewMode=normal&sent=yes"
         }
       ]
@@ -458,6 +470,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?categories[]=92&search=x&incldead=1&sort=0&type=desc&viewMode=normal&sent=yes"
         },
         {
@@ -481,6 +494,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?categories[]=92&search=x&incldead=1&sort=0&type=desc&viewMode=normal&sent=yes"
         }
       ]
@@ -526,6 +540,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?categories[]=92&categories[]=78&categories[]=70&categories[]=71&search=x&incldead=1&sort=0&type=desc&viewMode=normal&sent=yes"
         },
         {
@@ -549,6 +564,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?categories[]=92&categories[]=78&categories[]=70&categories[]=71&search=x&incldead=1&sort=0&type=desc&viewMode=normal&sent=yes"
         }
       ]
@@ -585,6 +601,80 @@
       ],
       "status": 200,
       "upstream": []
+    },
+    {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/browse/?search=The+Show+S01E02&incldead=1&sort=0&type=desc&viewMode=normal&sent=yes"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/browse/?search=The+Show+S01E02&incldead=1&sort=0&type=desc&viewMode=normal&sent=yes"
+        }
+      ]
     },
     {
       "case": "tv-season",
@@ -627,6 +717,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?search=The+Show+S03&incldead=1&sort=0&type=desc&viewMode=normal&sent=yes"
         },
         {
@@ -650,6 +741,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?search=The+Show+S03&incldead=1&sort=0&type=desc&viewMode=normal&sent=yes"
         }
       ]
@@ -699,6 +791,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?search=Daily+Show+2024.01.15&incldead=1&sort=0&type=desc&viewMode=normal&sent=yes"
         },
         {
@@ -722,6 +815,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?search=Daily+Show+2024.01.15&incldead=1&sort=0&type=desc&viewMode=normal&sent=yes"
         }
       ]
@@ -784,6 +878,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?incldead=1&sort=0&type=desc&viewMode=normal&sent=yes"
         },
         {
@@ -807,6 +902,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?incldead=1&sort=0&type=desc&viewMode=normal&sent=yes"
         }
       ]
@@ -898,6 +994,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?search=The+Matrix&incldead=1&sort=0&type=desc&viewMode=normal&sent=yes"
         },
         {
@@ -921,6 +1018,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?search=The+Matrix&incldead=1&sort=0&type=desc&viewMode=normal&sent=yes"
         }
       ]
@@ -1029,6 +1127,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?search=x&incldead=1&sort=0&type=desc&viewMode=normal&sent=yes"
         },
         {
@@ -1052,6 +1151,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?search=x&incldead=1&sort=0&type=desc&viewMode=normal&sent=yes"
         }
       ]
@@ -1118,6 +1218,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?search=x&incldead=1&sort=0&type=desc&viewMode=normal&sent=yes"
         },
         {
@@ -1141,15 +1242,16 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?search=x&incldead=1&sort=0&type=desc&viewMode=normal&sent=yes"
         }
       ]
     }
   ],
-  "cases_planned": 23,
+  "cases_planned": 24,
   "definition": "torrentmasters",
   "file": "v11/torrentmasters.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

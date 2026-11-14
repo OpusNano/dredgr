@@ -180,6 +180,8 @@ pub(crate) struct LoginFlow {
     referer: String,
     headers: Vec<(String, String)>,
     redirects: u32,
+    /// The `get` method: a redirect answering the login is its final answer, not followed.
+    keep_redirect: bool,
 }
 
 /// A request with the definition headers, the referer and the session's cookies.
@@ -187,7 +189,13 @@ fn request(method: Method, url: String, body: Option<String>, headers: &[(String
     let mut h = headers.to_vec();
     h.push(("Referer".into(), referer.to_string()));
     if let Some(c) = session.header() {
-        h.push(("Cookie".into(), c));
+        // As on search requests: a `Cookie` header of the definition's own goes after the
+        // session's cookies in one header (observed 2026-11-14, `cargo xtask corpus`, eztvl: the
+        // login's redirect carried `<session>; sort_no=100; ...`).
+        match h.iter_mut().find(|(k, _)| k.eq_ignore_ascii_case("cookie")) {
+            Some((_, v)) => *v = format!("{c}; {v}"),
+            None => h.push(("Cookie".into(), c)),
+        }
     }
     Request { method, url: uri_normalize(&url), headers: h, body }
 }
@@ -221,9 +229,15 @@ impl LoginFlow {
                 let pairs = render_inputs(env, &login.inputs)?;
                 let encoded = encode_pairs(&pairs);
                 let req = if method == "get" {
+                    // The inputs always follow a `?`, also when the path has a query of its own,
+                    // and a path with a query gets the `?` even without inputs (observed
+                    // 2026-11-14: `cargo xtask login`, `getq-inputs`, sent
+                    // `api/torrents?sort=new&dir=desc?per_page=1`; `cargo xtask corpus`,
+                    // abnormal-api, `Search?name=test&resultByPage=1?`; 0dayfiles-api,
+                    // `api/torrents` without inputs, no `?`).
                     let mut url = url;
-                    if !encoded.is_empty() {
-                        url.push(if url.contains('?') { '&' } else { '?' });
+                    if !encoded.is_empty() || url.contains('?') {
+                        url.push('?');
                         url.push_str(&encoded);
                     }
                     request(Method::Get, url, None, &headers, sitelink, session)
@@ -234,14 +248,24 @@ impl LoginFlow {
             }
             other => return Err(LoginError::Definition(format!("login method `{other}`"))),
         };
-        let flow = LoginFlow { phase, current: req.clone(), referer: sitelink.clone(), headers, redirects: 0 };
+        let flow = LoginFlow { phase, current: req.clone(), referer: sitelink.clone(), headers, redirects: 0, keep_redirect: method == "get" };
         Ok(Some((flow, req)))
     }
 
     /// Take the answer to the last request (its cookies already in `session`). `Ok(None)` means
     /// the login is done and the search can be sent again.
     pub(crate) fn feed(&mut self, env: &LoginEnv<'_>, session: &Session, resp: &Response) -> Result<Option<Request>, LoginError> {
-        if (300..400).contains(&resp.status) {
+        // A `get` login's redirect is not followed: its cookies are kept and its own body is what
+        // the `error` checks see (observed 2026-11-13, `cargo xtask corpus`: 13city-api and every
+        // other `get` login sent no request to the `Location` of a 302, searched again with the
+        // cookie it set, and polishtracker-api's `:root:not(:contains(...))` failed the login on
+        // the empty body). `post` and `form` logins follow (observed, `cargo xtask login`).
+        // **Probe**: a `get` login answered outside 2xx and 3xx.
+        let redirect = (300..400).contains(&resp.status);
+        if redirect && self.keep_redirect {
+            return self.finish(env, resp);
+        }
+        if redirect {
             let Some(location) = resp.header("location") else {
                 return Err(LoginError::Redirects(format!("HTTP {} without Location", resp.status)));
             };
@@ -260,24 +284,27 @@ impl LoginFlow {
         if !(200..300).contains(&resp.status) {
             return Err(LoginError::Status(resp.status));
         }
+        if self.phase == Phase::Submit {
+            return self.finish(env, resp);
+        }
+        // The `form` login's page: submit its form.
         let doc = Document::parse(&String::from_utf8_lossy(&resp.body));
-        match self.phase {
-            Phase::Landing => {
-                let landing = self.current.url.clone();
-                let req = self.form_submit(env, session, &doc, &landing)?;
-                self.phase = Phase::Submit;
-                self.referer = landing;
-                self.redirects = 0;
-                self.current = req.clone();
-                Ok(Some(req))
-            }
-            Phase::Submit => {
-                let login = env.def.login.as_ref().expect("login block");
-                match check_errors(env, &login.error, &doc)? {
-                    Some(message) => Err(LoginError::Rejected(message)),
-                    None => Ok(None),
-                }
-            }
+        let landing = self.current.url.clone();
+        let req = self.form_submit(env, session, &doc, &landing)?;
+        self.phase = Phase::Submit;
+        self.referer = landing;
+        self.redirects = 0;
+        self.current = req.clone();
+        Ok(Some(req))
+    }
+
+    /// The login's final answer: rejected when an `error` check matches it, else done.
+    fn finish(&self, env: &LoginEnv<'_>, resp: &Response) -> Result<Option<Request>, LoginError> {
+        let doc = Document::parse(&String::from_utf8_lossy(&resp.body));
+        let login = env.def.login.as_ref().expect("login block");
+        match check_errors(env, &login.error, &doc)? {
+            Some(message) => Err(LoginError::Rejected(message)),
+            None => Ok(None),
         }
     }
 

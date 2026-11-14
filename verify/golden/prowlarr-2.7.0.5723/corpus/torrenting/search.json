@@ -33,6 +33,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t?qf=ti"
         },
         {
@@ -56,6 +57,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t?qf=ti"
         }
       ]
@@ -97,6 +99,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t?q=hello+world&qf=ti"
         },
         {
@@ -120,6 +123,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t?q=hello+world&qf=ti"
         }
       ]
@@ -161,6 +165,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t?q=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&qf=ti"
         },
         {
@@ -184,6 +189,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t?q=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&qf=ti"
         }
       ]
@@ -233,6 +239,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t?q=x&qf=ti"
         },
         {
@@ -256,6 +263,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t?q=x&qf=ti"
         }
       ]
@@ -301,6 +309,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t?25=&103=&44=&1=&q=x&qf=ti"
         },
         {
@@ -324,6 +333,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t?25=&103=&44=&1=&q=x&qf=ti"
         }
       ]
@@ -369,6 +379,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t?25=&96=&11=&5=&103=&3=&21=&22=&13=&44=&48=&1=&q=x&qf=ti"
         },
         {
@@ -392,6 +403,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t?25=&96=&11=&5=&103=&3=&21=&22=&13=&44=&48=&1=&q=x&qf=ti"
         }
       ]
@@ -458,6 +470,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t?25=&q=x&qf=ti"
         },
         {
@@ -481,6 +494,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t?25=&q=x&qf=ti"
         }
       ]
@@ -526,6 +540,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t?25=&103=&44=&1=&15=&q=x&qf=ti"
         },
         {
@@ -549,6 +564,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t?25=&103=&44=&1=&15=&q=x&qf=ti"
         }
       ]
@@ -585,6 +601,80 @@
       ],
       "status": 200,
       "upstream": []
+    },
+    {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/t?q=The+Show+S01E02&qf=ti"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/t?q=The+Show+S01E02&qf=ti"
+        }
+      ]
     },
     {
       "case": "tv-season",
@@ -627,6 +717,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t?q=The+Show+S03&qf=ti"
         },
         {
@@ -650,6 +741,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t?q=The+Show+S03&qf=ti"
         }
       ]
@@ -699,6 +791,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t?q=Daily+Show+2024.01.15&qf=ti"
         },
         {
@@ -722,6 +815,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t?q=Daily+Show+2024.01.15&qf=ti"
         }
       ]
@@ -784,6 +878,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t?qf=ti"
         },
         {
@@ -807,6 +902,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t?qf=ti"
         }
       ]
@@ -898,6 +994,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t?q=The+Matrix&qf=ti"
         },
         {
@@ -921,6 +1018,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t?q=The+Matrix&qf=ti"
         }
       ]
@@ -1029,6 +1127,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t?q=x&qf=ti"
         },
         {
@@ -1052,6 +1151,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t?q=x&qf=ti"
         }
       ]
@@ -1118,6 +1218,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t?q=x&qf=ti"
         },
         {
@@ -1141,15 +1242,16 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t?q=x&qf=ti"
         }
       ]
     }
   ],
-  "cases_planned": 23,
+  "cases_planned": 24,
   "definition": "torrenting",
   "file": "v11/torrenting.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

@@ -1,0 +1,530 @@
+{
+  "cases": [
+    {
+      "case": "rss",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "authorization",
+              "Bearer dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/login"
+            ]
+          ],
+          "status": 302,
+          "uri": "/api/v1/torrents?sorts=-id&per_page=100"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "authorization",
+              "Bearer dredgr"
+            ],
+            [
+              "referer",
+              "http://127.10.1.123:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p><a href=\"logout.php\">Logout</a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "set-cookie",
+              "dredgrsess=s3ss10n; path=/"
+            ]
+          ],
+          "status": 200,
+          "uri": "/api/v1/torrents?per_page=1"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "authorization",
+              "Bearer dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/v1/torrents?sorts=-id&per_page=100"
+        }
+      ]
+    },
+    {
+      "case": "keyword",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "hello world"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "authorization",
+              "Bearer dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/v1/torrents?filter[title]=hello+world&sorts=-id&per_page=100"
+        }
+      ]
+    },
+    {
+      "case": "punctuation",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "Hello, World! (2024) - Ünïcode & more's"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "authorization",
+              "Bearer dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/v1/torrents?filter[title]=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&sorts=-id&per_page=100"
+        }
+      ]
+    },
+    {
+      "case": "limit",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "limit",
+          "50"
+        ],
+        [
+          "offset",
+          "0"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "authorization",
+              "Bearer dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/v1/torrents?filter[title]=x&sorts=-id&per_page=100"
+        }
+      ]
+    },
+    {
+      "case": "cat-child",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "6070"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "authorization",
+              "Bearer dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/v1/torrents?filter[category][in][]=403&filter[title]=x&sorts=-id&per_page=100"
+        }
+      ]
+    },
+    {
+      "case": "cat-parent",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "6000"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "authorization",
+              "Bearer dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/v1/torrents?filter[category][in][]=500&filter[category][in][]=401&filter[category][in][]=402&filter[category][in][]=501&filter[category][in][]=403&filter[category][in][]=503&filter[category][in][]=404&filter[category][in][]=504&filter[title]=x&sorts=-id&per_page=100"
+        }
+      ]
+    },
+    {
+      "case": "cat-child-of-mapped-parent",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "6040"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "cat-custom",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "100500"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "authorization",
+              "Bearer dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/v1/torrents?filter[category][in][]=500&filter[title]=x&sorts=-id&per_page=100"
+        }
+      ]
+    },
+    {
+      "case": "cat-two-reversed",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "6060,6000"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "authorization",
+              "Bearer dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/v1/torrents?filter[category][in][]=500&filter[category][in][]=401&filter[category][in][]=402&filter[category][in][]=501&filter[category][in][]=403&filter[category][in][]=503&filter[category][in][]=404&filter[category][in][]=504&filter[title]=x&sorts=-id&per_page=100"
+        }
+      ]
+    },
+    {
+      "case": "cat-unmapped",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "7000"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    }
+  ],
+  "cases_planned": 10,
+  "definition": "nicept-api",
+  "file": "v11/nicept-api.yml",
+  "now": 1794637167,
+  "page": {
+    "body": "{\"data\":{\"data\":[]}}",
+    "content_type": "application/json; charset=utf-8"
+  },
+  "prowlarr": "2.7.0.5723",
+  "settings": [
+    [
+      "apikey",
+      "dredgr"
+    ],
+    [
+      "passkey",
+      "dredgr"
+    ]
+  ],
+  "sha1": "3c13746ea997d5fde1d00d17aa5808ef3aaa537a",
+  "url": "http://127.10.1.123:18100/",
+  "zone": "the rig's local zone, Central European time"
+}

@@ -33,6 +33,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/ajax.php?order_by=time&order_way=desc&imdbgt=0&imdblt=10&action=browse&group_results=0"
         }
       ]
@@ -74,6 +75,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/ajax.php?searchstr=hello+world&order_by=time&order_way=desc&imdbgt=0&imdblt=10&action=browse&group_results=0"
         }
       ]
@@ -115,6 +117,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/ajax.php?searchstr=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&order_by=time&order_way=desc&imdbgt=0&imdblt=10&action=browse&group_results=0"
         }
       ]
@@ -164,6 +167,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/ajax.php?searchstr=x&order_by=time&order_way=desc&imdbgt=0&imdblt=10&action=browse&group_results=0"
         }
       ]
@@ -209,6 +213,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/ajax.php?searchstr=x&order_by=time&order_way=desc&imdbgt=0&imdblt=10&action=browse&group_results=0&filter_cat[3]=1"
         }
       ]
@@ -254,6 +259,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/ajax.php?searchstr=x&order_by=time&order_way=desc&imdbgt=0&imdblt=10&action=browse&group_results=0&filter_cat[2]=1&filter_cat[3]=1"
         }
       ]
@@ -320,6 +326,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/ajax.php?searchstr=x&order_by=time&order_way=desc&imdbgt=0&imdblt=10&action=browse&group_results=0&filter_cat[1]=1"
         }
       ]
@@ -365,6 +372,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/ajax.php?searchstr=x&order_by=time&order_way=desc&imdbgt=0&imdblt=10&action=browse&group_results=0&filter_cat[1]=1&filter_cat[8]=1&filter_cat[10]=1"
         }
       ]
@@ -424,6 +432,56 @@
       "upstream": []
     },
     {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/ajax.php?searchstr=The+Show+S01E02&order_by=time&order_way=desc&imdbgt=0&imdblt=10&action=browse&group_results=0"
+        }
+      ]
+    },
+    {
       "case": "tv-season",
       "error": null,
       "items": 0,
@@ -464,6 +522,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/ajax.php?searchstr=The+Show+S03&order_by=time&order_way=desc&imdbgt=0&imdblt=10&action=browse&group_results=0"
         }
       ]
@@ -513,6 +572,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/ajax.php?searchstr=Daily+Show+2024.01.15&order_by=time&order_way=desc&imdbgt=0&imdblt=10&action=browse&group_results=0"
         }
       ]
@@ -575,6 +635,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/ajax.php?order_by=time&order_way=desc&imdbgt=0&imdblt=10&action=browse&group_results=0"
         }
       ]
@@ -666,6 +727,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/ajax.php?searchstr=The+Matrix&order_by=time&order_way=desc&imdbgt=0&imdblt=10&action=browse&group_results=0"
         }
       ]
@@ -774,6 +836,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/ajax.php?searchstr=x&order_by=time&order_way=desc&imdbgt=0&imdblt=10&action=browse&group_results=0"
         }
       ]
@@ -840,15 +903,16 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/ajax.php?searchstr=x&order_by=time&order_way=desc&imdbgt=0&imdblt=10&action=browse&group_results=0"
         }
       ]
     }
   ],
-  "cases_planned": 24,
+  "cases_planned": 25,
   "definition": "hebits",
   "file": "v11/hebits.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "{\"response\":{\"results\":[]}}",
     "content_type": "application/json; charset=utf-8"

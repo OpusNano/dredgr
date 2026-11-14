@@ -29,6 +29,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/?sort=date&dir=Descending"
         }
       ]
@@ -66,6 +67,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/?title=hello+world&sort=date&dir=Descending"
         }
       ]
@@ -103,6 +105,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/?title=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&sort=date&dir=Descending"
         }
       ]
@@ -148,6 +151,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/?title=x&sort=date&dir=Descending"
         }
       ]
@@ -189,6 +193,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/?title=x&sort=date&dir=Descending"
         }
       ]
@@ -230,6 +235,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/?title=x&sort=date&dir=Descending"
         }
       ]
@@ -271,6 +277,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/?title=x&sort=date&dir=Descending"
         }
       ]
@@ -330,6 +337,52 @@
       "upstream": []
     },
     {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search/?title=The+Show&sort=date&dir=Descending"
+        }
+      ]
+    },
+    {
       "case": "tv-season",
       "error": null,
       "items": 0,
@@ -366,6 +419,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/?title=The+Show&sort=date&dir=Descending"
         }
       ]
@@ -411,6 +465,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/?title=Daily+Show+2024.01.&sort=date&dir=Descending"
         }
       ]
@@ -469,6 +524,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/?sort=date&dir=Descending"
         }
       ]
@@ -499,10 +555,10 @@
       "upstream": []
     }
   ],
-  "cases_planned": 14,
+  "cases_planned": 15,
   "definition": "shanaproject",
   "file": "v11/shanaproject.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

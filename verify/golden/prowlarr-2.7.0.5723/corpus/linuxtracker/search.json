@@ -29,6 +29,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents/"
         }
       ]
@@ -66,6 +67,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents/?q=hello+world"
         }
       ]
@@ -103,6 +105,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents/?q=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s"
         }
       ]
@@ -148,6 +151,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents/?q=x"
         }
       ]
@@ -189,6 +193,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents/?q=x"
         }
       ]
@@ -230,6 +235,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents/?q=x"
         }
       ]
@@ -271,6 +277,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents/?q=x"
         }
       ]
@@ -300,7 +307,7 @@
   "cases_planned": 8,
   "definition": "linuxtracker",
   "file": "v11/linuxtracker.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

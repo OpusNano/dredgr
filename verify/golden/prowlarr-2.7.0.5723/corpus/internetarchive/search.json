@@ -29,6 +29,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/advancedsearch.php?q=format%3A(%22Archive+BitTorrent%22)&fl[]=identifier%2Ctitle%2Cmediatype%2Citem_size%2Cdownloads%2Cbtih%2Cpublicdate&sort=-publicdate&rows=100&output=json"
         }
       ]
@@ -66,6 +67,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/advancedsearch.php?q=title%3A(hello+world)+AND+format%3A(%22Archive+BitTorrent%22)&fl[]=identifier%2Ctitle%2Cmediatype%2Citem_size%2Cdownloads%2Cbtih%2Cpublicdate&sort=-publicdate&rows=100&output=json"
         }
       ]
@@ -103,6 +105,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/advancedsearch.php?q=title%3A(Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s)+AND+format%3A(%22Archive+BitTorrent%22)&fl[]=identifier%2Ctitle%2Cmediatype%2Citem_size%2Cdownloads%2Cbtih%2Cpublicdate&sort=-publicdate&rows=100&output=json"
         }
       ]
@@ -148,6 +151,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/advancedsearch.php?q=title%3A(x)+AND+format%3A(%22Archive+BitTorrent%22)&fl[]=identifier%2Ctitle%2Cmediatype%2Citem_size%2Cdownloads%2Cbtih%2Cpublicdate&sort=-publicdate&rows=100&output=json"
         }
       ]
@@ -189,6 +193,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/advancedsearch.php?q=title%3A(x)+AND+format%3A(%22Archive+BitTorrent%22)+AND+mediatype%3A(image)&fl[]=identifier%2Ctitle%2Cmediatype%2Citem_size%2Cdownloads%2Cbtih%2Cpublicdate&sort=-publicdate&rows=100&output=json"
         }
       ]
@@ -230,6 +235,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/advancedsearch.php?q=title%3A(x)+AND+format%3A(%22Archive+BitTorrent%22)+AND+mediatype%3A(image+OR+web+OR+collection+OR+account+OR+data+OR+other)&fl[]=identifier%2Ctitle%2Cmediatype%2Citem_size%2Cdownloads%2Cbtih%2Cpublicdate&sort=-publicdate&rows=100&output=json"
         }
       ]
@@ -292,6 +298,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/advancedsearch.php?q=title%3A(x)+AND+format%3A(%22Archive+BitTorrent%22)+AND+mediatype%3A(audio)&fl[]=identifier%2Ctitle%2Cmediatype%2Citem_size%2Cdownloads%2Cbtih%2Cpublicdate&sort=-publicdate&rows=100&output=json"
         }
       ]
@@ -333,6 +340,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/advancedsearch.php?q=title%3A(x)+AND+format%3A(%22Archive+BitTorrent%22)+AND+mediatype%3A(audio+OR+etree+OR+image+OR+web+OR+collection+OR+account+OR+data+OR+other)&fl[]=identifier%2Ctitle%2Cmediatype%2Citem_size%2Cdownloads%2Cbtih%2Cpublicdate&sort=-publicdate&rows=100&output=json"
         }
       ]
@@ -392,6 +400,52 @@
       "upstream": []
     },
     {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/advancedsearch.php?q=title%3A(The+Show+S01E02)+AND+format%3A(%22Archive+BitTorrent%22)&fl[]=identifier%2Ctitle%2Cmediatype%2Citem_size%2Cdownloads%2Cbtih%2Cpublicdate&sort=-publicdate&rows=100&output=json"
+        }
+      ]
+    },
+    {
       "case": "tv-season",
       "error": null,
       "items": 0,
@@ -428,6 +482,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/advancedsearch.php?q=title%3A(The+Show+S03)+AND+format%3A(%22Archive+BitTorrent%22)&fl[]=identifier%2Ctitle%2Cmediatype%2Citem_size%2Cdownloads%2Cbtih%2Cpublicdate&sort=-publicdate&rows=100&output=json"
         }
       ]
@@ -473,6 +528,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/advancedsearch.php?q=title%3A(Daily+Show+2024.01.15)+AND+format%3A(%22Archive+BitTorrent%22)&fl[]=identifier%2Ctitle%2Cmediatype%2Citem_size%2Cdownloads%2Cbtih%2Cpublicdate&sort=-publicdate&rows=100&output=json"
         }
       ]
@@ -531,6 +587,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/advancedsearch.php?q=format%3A(%22Archive+BitTorrent%22)&fl[]=identifier%2Ctitle%2Cmediatype%2Citem_size%2Cdownloads%2Cbtih%2Cpublicdate&sort=-publicdate&rows=100&output=json"
         }
       ]
@@ -618,6 +675,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/advancedsearch.php?q=title%3A(The+Matrix)+AND+format%3A(%22Archive+BitTorrent%22)&fl[]=identifier%2Ctitle%2Cmediatype%2Citem_size%2Cdownloads%2Cbtih%2Cpublicdate&sort=-publicdate&rows=100&output=json"
         }
       ]
@@ -722,6 +780,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/advancedsearch.php?q=title%3A(x)+AND+format%3A(%22Archive+BitTorrent%22)&fl[]=identifier%2Ctitle%2Cmediatype%2Citem_size%2Cdownloads%2Cbtih%2Cpublicdate&sort=-publicdate&rows=100&output=json"
         }
       ]
@@ -784,15 +843,16 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/advancedsearch.php?q=title%3A(x)+AND+format%3A(%22Archive+BitTorrent%22)&fl[]=identifier%2Ctitle%2Cmediatype%2Citem_size%2Cdownloads%2Cbtih%2Cpublicdate&sort=-publicdate&rows=100&output=json"
         }
       ]
     }
   ],
-  "cases_planned": 24,
+  "cases_planned": 25,
   "definition": "internetarchive",
   "file": "v11/internetarchive.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "{\"response\":{\"docs\":[]}}",
     "content_type": "application/json; charset=utf-8"

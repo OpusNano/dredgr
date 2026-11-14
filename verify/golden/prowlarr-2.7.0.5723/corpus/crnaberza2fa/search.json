@@ -33,6 +33,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t/?sort=added&dir=desc"
         },
         {
@@ -56,6 +57,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t/?sort=added&dir=desc"
         }
       ]
@@ -97,6 +99,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t/?search=hello+world&sort=added&dir=desc"
         },
         {
@@ -120,6 +123,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t/?search=hello+world&sort=added&dir=desc"
         }
       ]
@@ -161,6 +165,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t/?search=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&sort=added&dir=desc"
         },
         {
@@ -184,6 +189,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t/?search=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&sort=added&dir=desc"
         }
       ]
@@ -233,6 +239,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t/?search=x&sort=added&dir=desc"
         },
         {
@@ -256,6 +263,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t/?search=x&sort=added&dir=desc"
         }
       ]
@@ -301,6 +309,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t/?category[]=64&category[]=73&category[]=61&category[]=48&search=x&sort=added&dir=desc"
         },
         {
@@ -324,6 +333,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t/?category[]=64&category[]=73&category[]=61&category[]=48&search=x&sort=added&dir=desc"
         }
       ]
@@ -369,6 +379,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t/?category[]=64&category[]=83&category[]=84&category[]=52&category[]=73&category[]=29&category[]=61&category[]=65&category[]=82&category[]=37&category[]=20&category[]=48&category[]=54&search=x&sort=added&dir=desc"
         },
         {
@@ -392,6 +403,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t/?category[]=64&category[]=83&category[]=84&category[]=52&category[]=73&category[]=29&category[]=61&category[]=65&category[]=82&category[]=37&category[]=20&category[]=48&category[]=54&search=x&sort=added&dir=desc"
         }
       ]
@@ -437,6 +449,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t/?category[]=75&category[]=77&search=x&sort=added&dir=desc"
         },
         {
@@ -460,6 +473,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t/?category[]=75&category[]=77&search=x&sort=added&dir=desc"
         }
       ]
@@ -505,6 +519,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t/?category[]=64&search=x&sort=added&dir=desc"
         },
         {
@@ -528,6 +543,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t/?category[]=64&search=x&sort=added&dir=desc"
         }
       ]
@@ -573,6 +589,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t/?category[]=64&category[]=73&category[]=61&category[]=48&category[]=60&category[]=63&search=x&sort=added&dir=desc"
         },
         {
@@ -596,6 +613,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t/?category[]=64&category[]=73&category[]=61&category[]=48&category[]=60&category[]=63&search=x&sort=added&dir=desc"
         }
       ]
@@ -655,6 +673,80 @@
       "upstream": []
     },
     {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/t/?search=The+Show+S01E02&sort=added&dir=desc"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/t/?search=The+Show+S01E02&sort=added&dir=desc"
+        }
+      ]
+    },
+    {
       "case": "tv-season",
       "error": null,
       "items": 0,
@@ -695,6 +787,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t/?search=The+Show+S03&sort=added&dir=desc"
         },
         {
@@ -718,6 +811,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t/?search=The+Show+S03&sort=added&dir=desc"
         }
       ]
@@ -767,6 +861,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t/?search=Daily+Show+2024.01.15&sort=added&dir=desc"
         },
         {
@@ -790,6 +885,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t/?search=Daily+Show+2024.01.15&sort=added&dir=desc"
         }
       ]
@@ -852,6 +948,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t/?sort=added&dir=desc"
         },
         {
@@ -875,6 +972,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t/?sort=added&dir=desc"
         }
       ]
@@ -966,6 +1064,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t/?search=The+Matrix&sort=added&dir=desc"
         },
         {
@@ -989,6 +1088,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t/?search=The+Matrix&sort=added&dir=desc"
         }
       ]
@@ -1097,6 +1197,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t/?search=x&sort=added&dir=desc"
         },
         {
@@ -1120,6 +1221,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t/?search=x&sort=added&dir=desc"
         }
       ]
@@ -1186,6 +1288,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t/?search=x&sort=added&dir=desc"
         },
         {
@@ -1209,15 +1312,16 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/t/?search=x&sort=added&dir=desc"
         }
       ]
     }
   ],
-  "cases_planned": 24,
+  "cases_planned": 25,
   "definition": "crnaberza2fa",
   "file": "v11/crnaberza2fa.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

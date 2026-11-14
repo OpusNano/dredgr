@@ -29,6 +29,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?tracker_search=torrent&keywords=2026&terms=all&fp=1&sc=1&sf=titleonly&sr=topics&sk=t&sd=d&st=0&ch=300&t=0&submit=Search"
         }
       ]
@@ -66,6 +67,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?tracker_search=torrent&keywords=hello+world&terms=all&fp=1&sc=1&sf=titleonly&sr=topics&sk=t&sd=d&st=0&ch=300&t=0&submit=Search"
         }
       ]
@@ -103,6 +105,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?tracker_search=torrent&keywords=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&terms=all&fp=1&sc=1&sf=titleonly&sr=topics&sk=t&sd=d&st=0&ch=300&t=0&submit=Search"
         }
       ]
@@ -148,6 +151,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?tracker_search=torrent&keywords=x&terms=all&fp=1&sc=1&sf=titleonly&sr=topics&sk=t&sd=d&st=0&ch=300&t=0&submit=Search"
         }
       ]
@@ -210,6 +214,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?tracker_search=torrent&keywords=x&terms=all&fp=1&sc=1&sf=titleonly&sr=topics&sk=t&sd=d&st=0&ch=300&t=0&submit=Search&fid[]=1"
         }
       ]
@@ -239,7 +244,7 @@
   "cases_planned": 7,
   "definition": "torrent-pirat",
   "file": "v11/torrent-pirat.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

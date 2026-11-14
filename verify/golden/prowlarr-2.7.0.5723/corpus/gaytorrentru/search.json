@@ -37,6 +37,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
         },
         {
@@ -64,6 +65,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
         }
       ]
@@ -109,6 +111,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?search=hello+world&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
         },
         {
@@ -136,6 +139,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?search=hello+world&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
         }
       ]
@@ -181,6 +185,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?search=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
         },
         {
@@ -208,6 +213,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?search=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
         }
       ]
@@ -261,6 +267,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?search=x&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
         },
         {
@@ -288,6 +295,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?search=x&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
         }
       ]
@@ -337,6 +345,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?c48=1&search=x&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
         },
         {
@@ -364,6 +373,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?c48=1&search=x&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
         }
       ]
@@ -413,6 +423,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?c50=1&c48=1&search=x&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
         },
         {
@@ -440,6 +451,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?c50=1&c48=1&search=x&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
         }
       ]
@@ -510,6 +522,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?c69=1&search=x&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
         },
         {
@@ -537,6 +550,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?c69=1&search=x&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
         }
       ]
@@ -586,6 +600,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?c69=1&c62=1&c29=1&c46=1&c30=1&c43=1&c19=1&c17=1&c59=1&c44=1&c9=1&c7=1&c5=1&c67=1&c66=1&c34=1&c68=1&c27=1&c32=1&c63=1&c12=1&c33=1&c53=1&c57=1&c35=1&c36=1&c37=1&c54=1&c38=1&c39=1&c64=1&c56=1&c40=1&c61=1&c60=1&c47=1&c70=1&c1=1&c41=1&c42=1&c51=1&c65=1&c28=1&search=x&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
         },
         {
@@ -613,6 +628,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?c69=1&c62=1&c29=1&c46=1&c30=1&c43=1&c19=1&c17=1&c59=1&c44=1&c9=1&c7=1&c5=1&c67=1&c66=1&c34=1&c68=1&c27=1&c32=1&c63=1&c12=1&c33=1&c53=1&c57=1&c35=1&c36=1&c37=1&c54=1&c38=1&c39=1&c64=1&c56=1&c40=1&c61=1&c60=1&c47=1&c70=1&c1=1&c41=1&c42=1&c51=1&c65=1&c28=1&search=x&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
         }
       ]
@@ -672,6 +688,88 @@
       "upstream": []
     },
     {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "referer",
+              "http://127.10.0.176:18100/search.php?view=legacy"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?search=The+Show+S01E02&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "referer",
+              "http://127.10.0.176:18100/search.php?view=legacy"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?search=The+Show+S01E02&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
+        }
+      ]
+    },
+    {
       "case": "tv-season",
       "error": null,
       "items": 0,
@@ -716,6 +814,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?search=The+Show+S03&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
         },
         {
@@ -743,6 +842,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?search=The+Show+S03&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
         }
       ]
@@ -796,6 +896,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?search=Daily+Show+2024.01.15&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
         },
         {
@@ -823,6 +924,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?search=Daily+Show+2024.01.15&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
         }
       ]
@@ -889,6 +991,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
         },
         {
@@ -916,6 +1019,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
         }
       ]
@@ -1011,6 +1115,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?search=The+Matrix&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
         },
         {
@@ -1038,6 +1143,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?search=The+Matrix&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
         }
       ]
@@ -1150,6 +1256,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?search=x&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
         },
         {
@@ -1177,15 +1284,16 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?search=x&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
         }
       ]
     }
   ],
-  "cases_planned": 22,
+  "cases_planned": 23,
   "definition": "gaytorrentru",
   "file": "v11/gaytorrentru.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

@@ -33,6 +33,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?ps=100"
         }
       ]
@@ -74,6 +75,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?ps=100&query=hello+world"
         }
       ]
@@ -115,6 +117,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?ps=100&query=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s"
         }
       ]
@@ -164,6 +167,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?ps=100&query=x"
         }
       ]
@@ -209,6 +213,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?ps=100&query=x&categories=4"
         }
       ]
@@ -254,6 +259,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?ps=100&query=x&categories=4%2C6"
         }
       ]
@@ -320,6 +326,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?ps=100&query=x&categories=1"
         }
       ]
@@ -365,6 +372,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?ps=100&query=x&categories=1%2C7"
         }
       ]
@@ -424,6 +432,56 @@
       "upstream": []
     },
     {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "x-milkie-auth",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/v1/torrents?ps=100&query=The+Show+S01E02"
+        }
+      ]
+    },
+    {
       "case": "tv-season",
       "error": null,
       "items": 0,
@@ -464,6 +522,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?ps=100&query=The+Show+S03"
         }
       ]
@@ -513,6 +572,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?ps=100&query=Daily+Show+2024.01.15"
         }
       ]
@@ -575,6 +635,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?ps=100"
         }
       ]
@@ -666,6 +727,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?ps=100&query=The+Matrix"
         }
       ]
@@ -774,6 +836,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?ps=100&query=x"
         }
       ]
@@ -840,15 +903,16 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?ps=100&query=x"
         }
       ]
     }
   ],
-  "cases_planned": 24,
+  "cases_planned": 25,
   "definition": "milkie",
   "file": "v11/milkie.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "{\"torrents\":[]}",
     "content_type": "application/json; charset=utf-8"

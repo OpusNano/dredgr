@@ -33,6 +33,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?sort=published_asc&limit=50"
         }
       ]
@@ -74,6 +75,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?query=hello+world&sort=published_asc&limit=50"
         }
       ]
@@ -115,6 +117,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?query=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&sort=published_asc&limit=50"
         }
       ]
@@ -164,6 +167,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?query=x&sort=published_asc&limit=50"
         }
       ]
@@ -209,6 +213,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?query=x&sort=published_asc&limit=50"
         }
       ]
@@ -254,6 +259,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?query=x&sort=published_asc&limit=50"
         }
       ]
@@ -320,6 +326,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?query=x&sort=published_asc&limit=50"
         }
       ]
@@ -365,6 +372,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?query=x&sort=published_asc&limit=50"
         }
       ]
@@ -424,6 +432,56 @@
       "upstream": []
     },
     {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/v1/torrents?query=The+Show+S01E02&sort=published_asc&limit=50"
+        }
+      ]
+    },
+    {
       "case": "tv-season",
       "error": null,
       "items": 0,
@@ -464,6 +522,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?query=The+Show+S03&sort=published_asc&limit=50"
         }
       ]
@@ -513,6 +572,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?query=Daily+Show+2024+01+15&sort=published_asc&limit=50"
         }
       ]
@@ -575,6 +635,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?sort=published_asc&limit=50"
         }
       ]
@@ -666,6 +727,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?query=The+Matrix&sort=published_asc&limit=50"
         }
       ]
@@ -774,6 +836,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?query=x&sort=published_asc&limit=50"
         }
       ]
@@ -840,15 +903,16 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?query=x&sort=published_asc&limit=50"
         }
       ]
     }
   ],
-  "cases_planned": 24,
+  "cases_planned": 25,
   "definition": "rousi-pro",
   "file": "v11/rousi-pro.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "{\"items\":[]}",
     "content_type": "application/json; charset=utf-8"

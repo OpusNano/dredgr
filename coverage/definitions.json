@@ -5,12 +5,12 @@
       "file": "v11/0dayfiles-api.yml",
       "id": "0dayfiles-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "3c421c7065c3fa27fb7ea30b095ad916927b2d1c",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -65,12 +65,12 @@
       "file": "v11/13city-api.yml",
       "id": "13city-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "d3a8220673caf95e55350f144f7cce07ab9ee45c",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -89,12 +89,12 @@
       "file": "v11/1ptbar-api.yml",
       "id": "1ptbar-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "44965468d999c76f356f8489c6a0ddf0bbebab92",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -113,24 +113,24 @@
       "file": "v11/3dvault-api.yml",
       "id": "3dvault-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "653fd471266ed74bb0164146bbafffe2f6c897cb",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/4thd.yml",
       "id": "4thd",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "f98c17216766039163ad6a90bb44a98db5d07e60",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -161,24 +161,24 @@
       "file": "v11/Bittorrentfiles.yml",
       "id": "Bittorrentfiles",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "557fd194f33748ed7769015dbf9e83996390a89c",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/abnormal-api.yml",
       "id": "abnormal-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "fa923d293f4ea9e20b7de31c0cca8cc2817bbabc",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -209,12 +209,12 @@
       "file": "v11/acrossthetasman.yml",
       "id": "acrossthetasman",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "815b7122b34cd449290cb28fa8f54b9f93220e0d",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [
@@ -259,24 +259,24 @@
       "file": "v11/aither-api.yml",
       "id": "aither-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "c6c0185a6ebff60ab4e24b50ee0931e2de7963e6",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/alabala-api.yml",
       "id": "alabala-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "f7c142fd9edb015d4627e3d81b75bad6e4c09922",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -295,12 +295,12 @@
       "file": "v11/alingpt-api.yml",
       "id": "alingpt-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "d4b46f4ec199459f19d9e18780ff0145813aa1f8",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [
@@ -345,24 +345,24 @@
       "file": "v11/animelayer.yml",
       "id": "animelayer",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "fc387946cc0ed12bd01eddc53d10e794621ae6f8",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/animetorrentsro.yml",
       "id": "animetorrentsro",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "418b642dc828a0e31bd28c545f1a629f2bd34ce6",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -381,12 +381,12 @@
       "file": "v11/animeworld-api.yml",
       "id": "animeworld-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "b01e5b9230e63333d05d27a53f0a8a1b78b0cc34",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -405,12 +405,12 @@
       "file": "v11/anthelion-api.yml",
       "id": "anthelion-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "9e9a931cd4c3aae49d2c27792b655daa740a4956",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [
@@ -419,48 +419,48 @@
       "file": "v11/arabafenice.yml",
       "id": "arabafenice",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "0d23baf198785faf879dcf81d52e934938593a5b",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/arabicsource-api.yml",
       "id": "arabicsource-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "e73bd805544c9fddb080ef2b2fce969644d4b0c7",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/arabp2p.yml",
       "id": "arabp2p",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "15d9699d3c082fa1b4b6eeda6cc59afb5570c82d",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/arabscene.yml",
       "id": "arabscene",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "e6585d2a334728b8ea0f6ce7fbc653d2094bead3",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -479,12 +479,12 @@
       "file": "v11/asiancinema.yml",
       "id": "asiancinema",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "950e484551fc56ab6be23d968586ce1dac259e86",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -527,24 +527,24 @@
       "file": "v11/audionews.yml",
       "id": "audionews",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "2138a6f6a1c35750cf71f1c4828230b907806b61",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/aussierules.yml",
       "id": "aussierules",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "91cb84f488463e884ea95a25b31a23bd42e49296",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -563,12 +563,12 @@
       "file": "v11/backups.yml",
       "id": "backups",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "86d781f314877d3edcbdde1c1126a6c8a3c0a570",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -599,12 +599,12 @@
       "file": "v11/baozipt-api.yml",
       "id": "baozipt-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "6d49966ccbebb24661a19fc834a329c4e8230bed",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -623,12 +623,12 @@
       "file": "v11/best-torrents.yml",
       "id": "best-torrents",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "e1f5fc0041b2c5815dbd0a62b40050fd2d869a97",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [
@@ -649,12 +649,12 @@
       "file": "v11/bibliotik.yml",
       "id": "bibliotik",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "8581331ef65e7d27c2371302ea8ff76661d7ba31",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -723,24 +723,24 @@
       "file": "v11/bitded.yml",
       "id": "bitded",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "ca4161fb5169ebbd62d9bf66f97305ad38b11079",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/bitgamer.yml",
       "id": "bitgamer",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "67ac527e7dd5e3c5a82a86a72195c6255f99971b",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -771,12 +771,12 @@
       "file": "v11/bitporn.yml",
       "id": "bitporn",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "02b5f824dc461616e5ad6931adfe1e83763e9ce5",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [
@@ -785,12 +785,12 @@
       "file": "v11/bitturk.yml",
       "id": "bitturk",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "acf7d90450a0764dd965bda735f154fc106464c6",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -833,60 +833,60 @@
       "file": "v11/bluraytracker.yml",
       "id": "bluraytracker",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "581692f000b8ed5e6a69a9e4618b06d8b65675d0",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/blutopia-api.yml",
       "id": "blutopia-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "d61e1d6da03c75e329c32154af5f972bce34c80d",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/booktracker.yml",
       "id": "booktracker",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "23f7dadaebfe428cbe91dabfb46ec3491b19b46f",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/bootytape.yml",
       "id": "bootytape",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "bf36151fe4ff8465502a372ed373f27c967da20b",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/borgzelle.yml",
       "id": "borgzelle",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "796cda67235b674aca0e45ebe7f8588ea69a9840",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -955,12 +955,12 @@
       "file": "v11/btnext.yml",
       "id": "btnext",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "d5cb89cd6b590b351e4e61da1d9fa12a90b78e72",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -979,12 +979,12 @@
       "file": "v11/bwtorrents.yml",
       "id": "bwtorrents",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "977fe4ca13f94f1fdf16aded49260558f87d7d4f",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -1043,24 +1043,24 @@
       "file": "v11/capybarabr.yml",
       "id": "capybarabr",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "068477c7ac4b03a485a169a6d63caaae1d0a6ef7",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/carpathians.yml",
       "id": "carpathians",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "dacb451a3a61a3c358238e364e93f78bd85451e0",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -1079,12 +1079,12 @@
       "file": "v11/cathoderaytube.yml",
       "id": "cathoderaytube",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "c41ce32be92e8656ee79ca87cb4b32553744f2b7",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -1103,12 +1103,12 @@
       "file": "v11/ceskeforum.yml",
       "id": "ceskeforum",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "e3886daa1836c9e8805f7221d6cb7dacc07af92e",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -1139,12 +1139,12 @@
       "file": "v11/cinemageddon.yml",
       "id": "cinemageddon",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "cd59e662a011f420f8751261aee812a96dcf805e",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -1163,24 +1163,24 @@
       "file": "v11/cinematik.yml",
       "id": "cinematik",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "3c85333d3f35817234718bda7753aca1a9471e85",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/clearjav-api.yml",
       "id": "clearjav-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "16992b5b08cc371d64a2a1dc68ae0d76d238a8ea",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -1199,24 +1199,24 @@
       "file": "v11/comicat.yml",
       "id": "comicat",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "e64e981bcd473f07c0c5956055646e84582ae18f",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/concertos.yml",
       "id": "concertos",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "6c4a3867bcc39bfac854ac59a4da72253fab244f",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -1235,12 +1235,12 @@
       "file": "v11/crabpt-api.yml",
       "id": "crabpt-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "333937158c16d2220c7f9198458ed376abce46f9",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -1271,12 +1271,12 @@
       "file": "v11/crnaberza.yml",
       "id": "crnaberza",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "918e8b3ea050f2113a0b270dcd5c64ac1a59b181",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -1331,24 +1331,24 @@
       "file": "v11/cyclingarchiveclub.yml",
       "id": "cyclingarchiveclub",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "9916897dad44af0ff772d071b6cb2bd1056a3104",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/czteam-api.yml",
       "id": "czteam-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "378403be2b230cf53711a4aefaf5a7b54919f01f",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -1367,36 +1367,36 @@
       "file": "v11/danishbits-api.yml",
       "id": "danishbits-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "e3c13e5c5a376ac203837cf1f625b952c33d3ba9",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/darkpeers.yml",
       "id": "darkpeers",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "a70c22d858ef10a4db50739ea03d59456a4230c5",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/dasunerwartete.yml",
       "id": "dasunerwartete",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "3999e6ccd11437ca05ff5dd857b6c67844567530",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -1415,12 +1415,12 @@
       "file": "v11/datascene-api.yml",
       "id": "datascene-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "0cea85a9315d7a92732e1e8485fa92336903eb71",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -1439,24 +1439,24 @@
       "file": "v11/daxiangjiao-api.yml",
       "id": "daxiangjiao-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "047ee9f4df372462935566707ff51b66016c46ab",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/deep-water-api.yml",
       "id": "deep-water-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "b538fb66c895920748104b14b576d2abe1f66d21",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -1487,24 +1487,24 @@
       "file": "v11/depthstudio-api.yml",
       "id": "depthstudio-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "6b032f452892de72f03ca5f8a6711c02cc03cf79",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/desitorrents-api.yml",
       "id": "desitorrents-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "5d6d1c23360a0d3b629b17134d02ec6bde3dcde2",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -1523,48 +1523,48 @@
       "file": "v11/diablotorrent.yml",
       "id": "diablotorrent",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "588a619720eeade73b2809289a6a9c9a9152fec4",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/digitalcore-api.yml",
       "id": "digitalcore-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "4312a59422a767877d836ec374d1eb53b054aee1",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/dimeadozen.yml",
       "id": "dimeadozen",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "1e68d4ffa25363515ad7dd2f151c8ad447ea54f4",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/dirtybytes-api.yml",
       "id": "dirtybytes-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "cc44a0e2cad3b4114f8d29bb0a664e647fc4e4c7",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -1583,12 +1583,12 @@
       "file": "v11/discfan-api.yml",
       "id": "discfan-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "f335b72260b9a0473153f1bad2bb4af0728dc43c",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [
@@ -1635,24 +1635,24 @@
       "file": "v11/dreadvault-api.yml",
       "id": "dreadvault-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "07febb1e175fec3e494939045b638af541ec3ee7",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/dreamingtree.yml",
       "id": "dreamingtree",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "3a5f8867c2c0a642e093e9a3c186f757e563f02b",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -1695,12 +1695,12 @@
       "file": "v11/dxp.yml",
       "id": "dxp",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "22d3ce0f68f5082e90661c4dc0e800e86e6d9135",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -1743,12 +1743,12 @@
       "file": "v11/empornium.yml",
       "id": "empornium",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "a8754e5a33b939ca73a8480be22d840f5c87293d",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -1767,12 +1767,12 @@
       "file": "v11/emuwarez.yml",
       "id": "emuwarez",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "63e288103d728b26c70d71677a3ec51733bde468",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [
@@ -1781,12 +1781,12 @@
       "file": "v11/estone.yml",
       "id": "estone",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "309bd02a230ec7a90df21381ef6779c68f081477",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -1817,24 +1817,24 @@
       "file": "v11/exkinoray.yml",
       "id": "exkinoray",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "3f8b46e77c1af073fad4b5d50d5b6800c3996fbc",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/explosiv-world.yml",
       "id": "explosiv-world",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "e8b6169367e12ca875b27ded75d2bdbaac648dcb",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -1877,48 +1877,48 @@
       "file": "v11/eztvl.yml",
       "id": "eztvl",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "f8a09201ad89af10f2fb432bdda3e6f72af8553e",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/f1carreras-api.yml",
       "id": "f1carreras-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "b827b448d2f662b08e63744e40fa4d90e0eeac07",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/fanoin.yml",
       "id": "fanoin",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "aeb263d285e097205a80c5fa8e4aaa420710ddea",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/fappaizuri.yml",
       "id": "fappaizuri",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "c280a880dd60c8efce424da8f0a77d014fb05d19",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -1937,24 +1937,24 @@
       "file": "v11/femdomcult.yml",
       "id": "femdomcult",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "dc5529d6be5a738a54e7e1bc34864f2e11024bdb",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/fenyarnyek-tracker.yml",
       "id": "fenyarnyek-tracker",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "c8335559e3eb0a3fbb242f848623ee1a6d44d135",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [
@@ -1999,24 +1999,24 @@
       "file": "v11/finelite.yml",
       "id": "finelite",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "c44447641fafbe3e832db5ac9401af15d2534354",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/flood.yml",
       "id": "flood",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "bde9ab3d6a0302083bf958cb2bae2d04cc3eb5f6",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -2035,12 +2035,12 @@
       "file": "v11/freefarm-api.yml",
       "id": "freefarm-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "f62b22d0c6982c604a64d53cebd118826e3eb591",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -2071,24 +2071,24 @@
       "file": "v11/funzone-api.yml",
       "id": "funzone-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "0df7bacee66ea889df4353fd73f853a700f1cf7c",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/futuretorrent.yml",
       "id": "futuretorrent",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "9d3d02454109648a0168a86d921747436c4a61b3",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -2109,24 +2109,24 @@
       "file": "v11/g3minitr4ck3r-api.yml",
       "id": "g3minitr4ck3r-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "bd9dd6f5381f4e8c732180cdfd2ac6261e829112",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/gay-torrents.yml",
       "id": "gay-torrents",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "f3a74327d847bb284b61c3f14f38e287bfdd61ea",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -2147,12 +2147,12 @@
       "file": "v11/generationfree-api.yml",
       "id": "generationfree-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "0315072192bfe4d22681616ddb97c7f8ca3c9e68",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -2173,24 +2173,24 @@
       "file": "v11/gigatorrents.yml",
       "id": "gigatorrents",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "57c94b4150c1425b5c28be3c2b02b969088c1ed7",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/girotorrent.yml",
       "id": "girotorrent",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "f1413a20a340f5fd69eb9327eac52a6061f5f890",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -2233,12 +2233,12 @@
       "file": "v11/happyfappy.yml",
       "id": "happyfappy",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "d6e5e383953d1895237fa2f89aad04266f837f5e",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -2271,24 +2271,24 @@
       "file": "v11/hd-club.yml",
       "id": "hd-club",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "37e159c71e6cc3de1d093045900fac53341c4a4b",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/hd-unit3d-api.yml",
       "id": "hd-unit3d-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "2144038e891546f4325b62af6715c96cebe77fcd",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -2319,24 +2319,24 @@
       "file": "v11/hdbao-api.yml",
       "id": "hdbao-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "92b93e9310703ea6e8adcf26d2872cd4e14b9ed4",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/hdc.yml",
       "id": "hdc",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "bc29d6383c453b276b47abe0ef8bc452e41950b5",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -2393,12 +2393,12 @@
       "file": "v11/hdforever-api.yml",
       "id": "hdforever-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "21fe225d03d89341be31653774d8544ff12d9773",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -2441,12 +2441,12 @@
       "file": "v11/hdolimpo-api.yml",
       "id": "hdolimpo-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "01ee2d8d653745622e3680dfbdf49341011712c5",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [
@@ -2455,24 +2455,24 @@
       "file": "v11/hdonly-api.yml",
       "id": "hdonly-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "093124720c534f3a259e5e02f9193cc0ff5adf6b",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/hdroute.yml",
       "id": "hdroute",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "822880851201e30da93b195ccce9bfe88951d34a",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -2491,12 +2491,12 @@
       "file": "v11/hdspace.yml",
       "id": "hdspace",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "3dff11f2fcb73c74069cbb51102edc26a157a180",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -2527,24 +2527,24 @@
       "file": "v11/hdtorrents.yml",
       "id": "hdtorrents",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "6a2d8ff0060cd692b2868a9b861f144b342dda26",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/hdtorrentsit.yml",
       "id": "hdtorrentsit",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "0d2b775a0c8b4f1c185d7d7fc7735dfb7f9e312e",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [
@@ -2589,24 +2589,24 @@
       "file": "v11/hdvideo-api.yml",
       "id": "hdvideo-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "e1dd897dae9c512d3939268a9d3e10d7eb95755f",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/hdzero.yml",
       "id": "hdzero",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "c208b35ed383886256d98c17a84f6175c994fd6a",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -2637,24 +2637,24 @@
       "file": "v11/hellashut-api.yml",
       "id": "hellashut-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "41d25c54432e9cc38db6f1ebca9d83fe5aeb2665",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/hellenic-hd-api.yml",
       "id": "hellenic-hd-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "73e0b04d31eb3b56f5a9e14fade183401f3eb011",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [
@@ -2699,24 +2699,24 @@
       "file": "v11/hhd-api.yml",
       "id": "hhd-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "ec9f0e54823da3ac00d496d5d29ed8aceed2753e",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/houseofdevil.yml",
       "id": "houseofdevil",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "f0a518718fec0bb7f4cae55c95176df539425e19",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -2761,72 +2761,72 @@
       "file": "v11/ilcorsaroblu.yml",
       "id": "ilcorsaroblu",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "b37ff3ee5e2a15c44046a4aa5f07f105914c7e35",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/immortuos.yml",
       "id": "immortuos",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "6db67cde550bd805fe8e859685e8222939b2e714",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/indietorrents.yml",
       "id": "indietorrents",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "9ba1ad1ed51ec5050fc631a9dad07764c88418ce",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/infinityhd-api.yml",
       "id": "infinityhd-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "19987670025bc08ed20578b14c8deec9a2d9e3a4",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/infire.yml",
       "id": "infire",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "bf0507c43787e3ec63c1d1d0972110b3843e71f4",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/insanetracker.yml",
       "id": "insanetracker",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "3bff8b3cfff7325687be91affbef2f39a0aa3c44",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -2845,48 +2845,48 @@
       "file": "v11/itatorrents.yml",
       "id": "itatorrents",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "aa7ff3b43cc5f92ae8e604e2d43fea46f304c5fb",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/jme-reunit3d-api.yml",
       "id": "jme-reunit3d-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "b81fe9ac8a408c1acd142e7e68283168e5330148",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/jpopsuki.yml",
       "id": "jpopsuki",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "93390bdcd75fa7b5853bb2ee124574363d77cda8",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/jptv4us-api.yml",
       "id": "jptv4us-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "e15050f3c9ba5f9a7ffffd6588d62a91bfe76fa9",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -3037,24 +3037,24 @@
       "file": "v11/kufei-api.yml",
       "id": "kufei-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "9a15e21f408d51a0bf7ffb9a435401d71c0b7a15",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/kufirc.yml",
       "id": "kufirc",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "6e2fd5d39c78304e796d6ee3a67ca2b6efd962d9",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -3085,12 +3085,12 @@
       "file": "v11/lajidui-api.yml",
       "id": "lajidui-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "3f859aab01ad9bf1f84a5b9c3ef1d5b3d5e4a12c",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [
@@ -3099,36 +3099,36 @@
       "file": "v11/lastdigitalunderground.yml",
       "id": "lastdigitalunderground",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "e7effae7d81f5ceceeb3e34afe638942b6939e49",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/lastfiles.yml",
       "id": "lastfiles",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "4e87c3d4743c8808f4246f0431fd518a596b4ef8",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/lat-team-api.yml",
       "id": "lat-team-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "fa9e49a9d4a64387e4fecdf4158a2454864b4305",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -3171,12 +3171,12 @@
       "file": "v11/lemonhd-net-api.yml",
       "id": "lemonhd-net-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "de201dbc6f6b27a1a9c5818b73236938565ee0e3",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [
@@ -3185,12 +3185,12 @@
       "file": "v11/lesaloon.yml",
       "id": "lesaloon",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "27bdb8060ea150ab67977b951760b68c9f67e8b2",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [
@@ -3235,12 +3235,12 @@
       "file": "v11/linkomanija.yml",
       "id": "linkomanija",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "d0297a53082674ed92698ed3e2f6041671f43d1a",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -3259,12 +3259,12 @@
       "file": "v11/locadora.yml",
       "id": "locadora",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "84908695df2023b96b05aba38b4eb95170ce7e39",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -3283,24 +3283,24 @@
       "file": "v11/longpt-api.yml",
       "id": "longpt-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "a901c15192a55cbc436dbdb43ed6baa4f041cd43",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/losslessclub.yml",
       "id": "losslessclub",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "4f9b910bc3cb038685e077ed3c97bcbb40b87a11",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -3319,12 +3319,12 @@
       "file": "v11/lst.yml",
       "id": "lst",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "7615b5596ee1c37c4bf0a41d064bf09755e334a2",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -3343,12 +3343,12 @@
       "file": "v11/luminarr-api.yml",
       "id": "luminarr-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "0291c9a5b621d1ee61c81b82ecfe2c2a36e13b37",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -3367,24 +3367,24 @@
       "file": "v11/madsrevolution.yml",
       "id": "madsrevolution",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "7a9728ac98b1b36e17a188ed911cd4c42fc21c36",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/magico.yml",
       "id": "magico",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "dae53023be8e4e97734c15505c5cf93e871b3099",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -3427,12 +3427,12 @@
       "file": "v11/malayabits-api.yml",
       "id": "malayabits-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "c2cc0ad88a38cdf778dab33c08c6a6d9504c2a55",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -3453,12 +3453,12 @@
       "file": "v11/marinetracker.yml",
       "id": "marinetracker",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "3c54b8151be94a851d4b04000fa4171dc0fc5d0a",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -3479,24 +3479,24 @@
       "file": "v11/mazepa.yml",
       "id": "mazepa",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "97685632be60b3fdce2c5a97675d9bbeaa8a781e",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/mdan.yml",
       "id": "mdan",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "dec47782e9978be90a4552dc518513f3516b20ad",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -3527,48 +3527,48 @@
       "file": "v11/mesevilag.yml",
       "id": "mesevilag",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "286df9e8c3afd27007e4962f27f0c929474f33f2",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/metalguru.yml",
       "id": "metalguru",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "ff0d0e4ada7172d81a6dd6ada1f0719aff114d85",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/metaltracker.yml",
       "id": "metaltracker",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "636f50d202544735c9eca8549d7292c3f6ff0f80",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/midnightscene.yml",
       "id": "midnightscene",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "3c6bebd26924bb03ecedaa2b7025af311841ddb0",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -3599,24 +3599,24 @@
       "file": "v11/milnueve-api.yml",
       "id": "milnueve-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "09d3b9e2d143521b47e3febce092ad46bb3e63ae",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/miobt.yml",
       "id": "miobt",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "b053070e37c58c3079404baeb7fc1c72665357f6",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -3647,24 +3647,24 @@
       "file": "v11/mnv.yml",
       "id": "mnv",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "14739d564a693b6b9f6551d181cb59025720e14e",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/mojblink.yml",
       "id": "mojblink",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "d2278a9fb2804953c6a89730c6a808af1f68ee15",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -3683,36 +3683,36 @@
       "file": "v11/monikadesign-api.yml",
       "id": "monikadesign-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "327d8c12d9311e863704ec28984010e7cd4678a5",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/mousebits.yml",
       "id": "mousebits",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "62360a1c8224d759eb20812d4f0b5fe1986f2dc4",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/musebootlegs.yml",
       "id": "musebootlegs",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "b365e9938c62b67bd8b14e129d1163e10f8a9571",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -3731,12 +3731,12 @@
       "file": "v11/musopia-api.yml",
       "id": "musopia-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "aff016e65cce208ea5ce7b38d0d1ce7e19e483f5",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -3755,24 +3755,24 @@
       "file": "v11/mvgroupforum.yml",
       "id": "mvgroupforum",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "4395ae44b0eabe5b51a69e586aea9acb89bf5aee",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/mvgroupmain.yml",
       "id": "mvgroupmain",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "8283723b0e51c02d736e8795e855aedbae058602",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -3815,12 +3815,12 @@
       "file": "v11/ncore.yml",
       "id": "ncore",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "b002477a3e7e902d196da291aafbf946432846f7",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -3839,24 +3839,24 @@
       "file": "v11/nethd.yml",
       "id": "nethd",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "dce5740f9d03d0d009ffd1a1c07245b9b4cf2a56",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/new-team.yml",
       "id": "new-team",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "8ec1be85372315b23cb4f031e431a2303d8277f9",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -3899,12 +3899,12 @@
       "file": "v11/newstudiol.yml",
       "id": "newstudiol",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "5b7fbaef75ca2d907cb2189c70312810af120c72",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -3923,12 +3923,12 @@
       "file": "v11/nicept-api.yml",
       "id": "nicept-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "3c13746ea997d5fde1d00d17aa5808ef3aaa537a",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -3947,12 +3947,12 @@
       "file": "v11/nirvana.yml",
       "id": "nirvana",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "0e0832d0edf6534ef24fe391fc19dfac18778113",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -3971,12 +3971,12 @@
       "file": "v11/nobs.yml",
       "id": "nobs",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "f2e4304795945ee2352fdd053410c662cf00a509",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [
@@ -4011,24 +4011,24 @@
       "file": "v11/nordicbytes.yml",
       "id": "nordicbytes",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "c3e396fe58c5c99ee1e4989554a62fbbea573a0a",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/nordicquality.yml",
       "id": "nordicquality",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "8217e20ac7916205c26b02f429f8ba7c395f6caa",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -4083,24 +4083,24 @@
       "file": "v11/oldgreektracker.yml",
       "id": "oldgreektracker",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "59e36cf2a214a8576ccd50daf895e0fdfa00f09c",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/oldtoonsworld.yml",
       "id": "oldtoonsworld",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "dc18446727a5c34bb7c1a217640e7a855ce0ea9e",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -4119,12 +4119,12 @@
       "file": "v11/onlyencodes-api.yml",
       "id": "onlyencodes-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "10d519e7fc43f92a8fadb20699e455c56b2e2cc3",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [
@@ -4181,12 +4181,12 @@
       "file": "v11/oshenpt-api.yml",
       "id": "oshenpt-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "e05d68e5f9ffcb59d02d3df1cde0f1b12b87ff19",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -4205,12 +4205,12 @@
       "file": "v11/p2pbg.yml",
       "id": "p2pbg",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "4bd0593df7d423b36a3fb4d5e09264234ab9817f",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -4241,12 +4241,12 @@
       "file": "v11/parabellumhd-api.yml",
       "id": "parabellumhd-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "e1afef1bab74f5c5cbe83f7752dd81a6a6401d6a",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [
@@ -4279,24 +4279,24 @@
       "file": "v11/peeratiko.yml",
       "id": "peeratiko",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "7721563ed9b3ecdaa4ee48fea61932c58ca235b7",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/peergarden.yml",
       "id": "peergarden",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "4f881fce4059c1dd71887bb205295b594386dea5",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -4327,12 +4327,12 @@
       "file": "v11/phoenixproject.yml",
       "id": "phoenixproject",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "5b501d5196014db5ae45160c54f0206d0c724806",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -4351,12 +4351,12 @@
       "file": "v11/phoenixpt-api.yml",
       "id": "phoenixpt-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "6754fd5d35915e79a85628b99b46435de0445ee0",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -4375,12 +4375,12 @@
       "file": "v11/pixelcove.yml",
       "id": "pixelcove",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "81fa788a4aabe1d8d090904388d2d7bb863a3ee1",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -4423,36 +4423,36 @@
       "file": "v11/podzemlje.yml",
       "id": "podzemlje",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "40163a2d035a86489084b112ae6d58903eb0008c",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/polishtorrent.yml",
       "id": "polishtorrent",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "319b860f1d9df90169adda1812d9fc2dfee6e9b4",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/polishtracker-api.yml",
       "id": "polishtracker-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "c14a22a6fd410095447c203d580f2e4ecd51e560",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [
@@ -4521,12 +4521,12 @@
       "file": "v11/portugas-api.yml",
       "id": "portugas-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "2e62cf0042f26d1e101201c2f698bee9c00e96b4",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -4545,12 +4545,12 @@
       "file": "v11/postman-api.yml",
       "id": "postman-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "cf290016e4a81382303972dd3dec41e284b231e8",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -4569,12 +4569,12 @@
       "file": "v11/proporno.yml",
       "id": "proporno",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "7d64590adee0689e540b3926c5d35114615fe64b",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -4593,12 +4593,12 @@
       "file": "v11/ptcafe-api.yml",
       "id": "ptcafe-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "c8427a17d2dbcb05bd1c1f69c51a4e1d6bfe24b9",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -4665,12 +4665,12 @@
       "file": "v11/ptgtk-api.yml",
       "id": "ptgtk-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "c01a42971b02ce68eceeded6588a5d47fe027a67",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -4737,12 +4737,12 @@
       "file": "v11/ptskit-api.yml",
       "id": "ptskit-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "321dfe2ee054e46609ce0d633a7ede7ba02512de",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -4761,12 +4761,12 @@
       "file": "v11/pttime.yml",
       "id": "pttime",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "2fac328a4263a65023189a8e4e9207497b0f5885",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -4785,12 +4785,12 @@
       "file": "v11/ptzone-api.yml",
       "id": "ptzone-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "6cde2f589274eef5759353762e2dabc55cef30d5",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -4821,36 +4821,36 @@
       "file": "v11/pussytorrents.yml",
       "id": "pussytorrents",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "9e881118497694d06c1c3f0f40af89a842a742e6",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/putao.yml",
       "id": "putao",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "fd4b457c9b0578350e5ae9577772d1fa5232af17",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/pwtorrents.yml",
       "id": "pwtorrents",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "dff76729c0987318e21131c962a3b1db114028b1",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -4881,48 +4881,48 @@
       "file": "v11/r3vwtf.yml",
       "id": "r3vwtf",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "f20b4bc030d626fa30d1bb14d86f342b67480639",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/racing4everyone-api.yml",
       "id": "racing4everyone-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "e50aca4e9aa7abf9bc33cbcb553d16a3c47583a9",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/racing4us.yml",
       "id": "racing4us",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "ed1056fd4fc343ebfe3de35fe8411885a8065656",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/racingforme.yml",
       "id": "racingforme",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "c51e9cd169188b645869f8368930669c0ea26eab",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -4953,24 +4953,24 @@
       "file": "v11/rastastugan-api.yml",
       "id": "rastastugan-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "f7d42d94f8e6c28a108b3ea7822415742770952c",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/redangel.yml",
       "id": "redangel",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "8bc0e196d22682df564258480b10b5222af483cc",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -4989,24 +4989,24 @@
       "file": "v11/reelflix-api.yml",
       "id": "reelflix-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "e524e2af056183ebb128d22f855a27de9d6b6ea7",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/retromoviesclub-api.yml",
       "id": "retromoviesclub-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "64050129be38d51bf9eaee9b3ff3132c87d526c6",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -5027,12 +5027,12 @@
       "file": "v11/rgfootball.yml",
       "id": "rgfootball",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "45e5b041879c2b330379cfeb0c0ee194db6fbe62",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [
@@ -5041,12 +5041,12 @@
       "file": "v11/rintor.yml",
       "id": "rintor",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "e4af4ed5606760234e8ab364378e97de84c147bf",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -5067,24 +5067,24 @@
       "file": "v11/riperam.yml",
       "id": "riperam",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "655369b96b790cc9a5670c9113483bfa71cc8770",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/rockethd.yml",
       "id": "rockethd",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "d4b6035671a6d18ab2e1c5eb2c4350fa013cfd67",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -5151,36 +5151,36 @@
       "file": "v11/sagmire.yml",
       "id": "sagmire",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "1dac36e00b651d9b5c9439f7e13a09a2c94a9bd4",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/samaritano.yml",
       "id": "samaritano",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "d784461e1f7c3e5a2953ab00b6eb2503e86d16b0",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/sapibr.yml",
       "id": "sapibr",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "cb8576ea8f9dd6da3eb1694e6d8fe373541d325c",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -5199,12 +5199,12 @@
       "file": "v11/scenerush.yml",
       "id": "scenerush",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "3bd4ea72bc6a9893bcc89b8613f8a4f0b66e940a",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -5223,72 +5223,72 @@
       "file": "v11/seedcore-api.yml",
       "id": "seedcore-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "2f61b3bcbe589ea7b648b58b0acaeb71c6a447c6",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/seedfile.yml",
       "id": "seedfile",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "c4c5a9ae71c528fdd82cd6c111871c2fcfb02e96",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/seedpool-api.yml",
       "id": "seedpool-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "fa226a29036a2369f2720054d4216e4e6518b0b3",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/selezen.yml",
       "id": "selezen",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "746ed9242d071be67f21a8fcdc33130afc608ff5",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/sewerpt.yml",
       "id": "sewerpt",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "872a4485b1bf96f40fa1fba3c8fca0b35c85a0d9",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/sextorrent-api.yml",
       "id": "sextorrent-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "02eca48b1953453cfc50246fe3d0abe6d07d5c3e",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -5307,12 +5307,12 @@
       "file": "v11/shadow-api.yml",
       "id": "shadow-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "b54037cbfeec47b285e2204d2e6b640d895777ad",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -5355,12 +5355,12 @@
       "file": "v11/shareisland-api.yml",
       "id": "shareisland-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "e577d58ee38a615700aa0d91937a5816afb153fb",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -5417,48 +5417,48 @@
       "file": "v11/skipthecommercials-api.yml",
       "id": "skipthecommercials-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "479747e96a279e653e7d0712e68c227fdb7fd43a",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/sktorrent.yml",
       "id": "sktorrent",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "c00f6cbc3a580de5b7e9737c8316b641f5e177de",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/sktorrent-org.yml",
       "id": "sktorrent-org",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "ef16d6174be507233243c9570dbadbf0db67e406",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/snowpt.yml",
       "id": "snowpt",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "d3533bc93ccabba6155058d32a099f4b6902bba7",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -5489,12 +5489,12 @@
       "file": "v11/soulvoice-api.yml",
       "id": "soulvoice-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "585c412a4b46d9bd32430dce28563b3cdfdd62cf",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -5525,24 +5525,24 @@
       "file": "v11/sportscora.yml",
       "id": "sportscora",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "626aca4d7cb9b7a37e2361a9c20fbba917b40c68",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/sportscult.yml",
       "id": "sportscult",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "81bd3fe915198a9cf4204a534b4cc32b37165d45",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -5599,12 +5599,12 @@
       "file": "v11/swarmazon-api.yml",
       "id": "swarmazon-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "b46028d73c74e87ff907102b6fc078d9e843802b",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -5637,12 +5637,12 @@
       "file": "v11/tasmanit.yml",
       "id": "tasmanit",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "e10daaf4cb65dea0ba5ec173eecb944d7cee0e2a",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -5661,12 +5661,12 @@
       "file": "v11/teamflix.yml",
       "id": "teamflix",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "d35c039dd0f02543f8a7dfccd20933dad9619b29",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -5757,36 +5757,36 @@
       "file": "v11/theleachzone-api.yml",
       "id": "theleachzone-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "c42360d962bea7a56c6d47370c2191187b3e7426",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/themixingbowl.yml",
       "id": "themixingbowl",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "8ecbb5e3eb8a78e5d57effa0c9e48518dd762fe4",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/thenewfun.yml",
       "id": "thenewfun",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "379bcfe0cefde19bb941ed9e5a204da303c601b6",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -5817,12 +5817,12 @@
       "file": "v11/theoldschool-api.yml",
       "id": "theoldschool-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "592d9cc3a6b1f7c3f82dd7fea79f53e470f98472",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -5889,12 +5889,12 @@
       "file": "v11/thorhub-api.yml",
       "id": "thorhub-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "651c4044e907399fdfdae58f360b4684f137d156",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -5925,12 +5925,12 @@
       "file": "v11/tmghub.yml",
       "id": "tmghub",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "7d0832a0243029d4f19a4d37367384fe1c87b254",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -5963,24 +5963,24 @@
       "file": "v11/tornado.yml",
       "id": "tornado",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "0274fe597fc206ceaa5f853f2a489f4cb4baa1fb",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/torrent-heaven.yml",
       "id": "torrent-heaven",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "f8bd04eee5cd99051f4ffcf60849215b328dd969",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -6097,12 +6097,12 @@
       "file": "v11/torrentdd.yml",
       "id": "torrentdd",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "bccdd5870324428064656ddab4fe389d592a2771",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -6133,36 +6133,36 @@
       "file": "v11/torrenteros-api.yml",
       "id": "torrenteros-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "2331435c7e7c343d4216e7455b511c8b858c3654",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/torrenthaven-api.yml",
       "id": "torrenthaven-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "37fffe93eaf6a9997b8ad0a4370ea72187d0c27b",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/torrenthr-api.yml",
       "id": "torrenthr-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "f5ac7c42bf325549f323f25a4b31a0195c322112",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -6193,24 +6193,24 @@
       "file": "v11/torrentleech.yml",
       "id": "torrentleech",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "55b50dabc74ae4905e33b0eccbb3522e90e98d5c",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/torrentlt.yml",
       "id": "torrentlt",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "5f9faf2e127e60918e3870b4d8a9c392e2542318",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -6277,12 +6277,12 @@
       "file": "v11/totheglory.yml",
       "id": "totheglory",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "819e5fe8301fc2267547fc891a88451c177a586d",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -6315,24 +6315,24 @@
       "file": "v11/trackermk.yml",
       "id": "trackermk",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "b9de86de59ddbe397f5a43ad3547bd641d0390f7",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/trackerzero.yml",
       "id": "trackerzero",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "3fcca56c92e40d9e433fc98e138c99f4ef39f6b5",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -6351,12 +6351,12 @@
       "file": "v11/trancetraffic.yml",
       "id": "trancetraffic",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "6e22c3243ba272aeb4ebd726669a3c9aad1081f8",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -6399,12 +6399,12 @@
       "file": "v11/turkseed-api.yml",
       "id": "turkseed-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "f6f197bf7798aa6944eb88dface1c7b97817abd1",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [
@@ -6449,12 +6449,12 @@
       "file": "v11/uatorrent.yml",
       "id": "uatorrent",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "709cc60464510a416461d99754bea5cc952dd9fb",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -6485,12 +6485,12 @@
       "file": "v11/ultrabits-api.yml",
       "id": "ultrabits-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "ff2fe010b286669a8ab4851dd975cb35449abfb4",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -6509,12 +6509,12 @@
       "file": "v11/ultrahd-api.yml",
       "id": "ultrahd-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "078d89948f7fb68b2a9d7185176100deef9ce24b",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -6533,12 +6533,12 @@
       "file": "v11/unionfansub.yml",
       "id": "unionfansub",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "c68fbe8e61de2f4686930d8c6659f2f2a72dad19",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [
@@ -6559,36 +6559,36 @@
       "file": "v11/uploadcx.yml",
       "id": "uploadcx",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "f96847b6358e652b15c9b43c61de4b7f313b265a",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/upscalevault.yml",
       "id": "upscalevault",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "2d3480fbba45e95024ca9a3605b8c8cc8fa8157b",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/utopia.yml",
       "id": "utopia",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "eea372f6c7a0b04cc81273aa15458c36ba186e6a",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [
@@ -6597,36 +6597,36 @@
       "file": "v11/uztracker.yml",
       "id": "uztracker",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "106729e02f3a550b5cf255fa4230bb2e36967225",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/v3x.yml",
       "id": "v3x",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "995d527407a5f4530303d0106f87738bc9366c44",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/vault-network.yml",
       "id": "vault-network",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "72729e68c6e6bdd1a6bb8e3f5c23b160fa878fb1",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [
@@ -6649,24 +6649,24 @@
       "file": "v11/vc-lib-api.yml",
       "id": "vc-lib-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "862a0cbec9f8f6aa086939f7cde81ee11efa5f7a",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/vietmediaf.yml",
       "id": "vietmediaf",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "c5ef08e850c88fc65c4064c13be53728f179a06d",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -6723,12 +6723,12 @@
       "file": "v11/wihd.yml",
       "id": "wihd",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "95486bfe1b47fa1d2c5ad049f306e16a0ac7ae0e",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -6789,12 +6789,12 @@
       "file": "v11/xdy-api.yml",
       "id": "xdy-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "d4af16a64622cae46ac9487d4495448a7278d57e",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -6849,36 +6849,36 @@
       "file": "v11/xloli-api.yml",
       "id": "xloli-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "89e60a5fe2bbc589d253b31b03782169509f6143",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/xtremebytes.yml",
       "id": "xtremebytes",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "661cdd2f4e78b3408d2d74a9bc165ccd9617413c",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/xwtclassics.yml",
       "id": "xwtclassics",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "b0b5a93026d30dce88ed3e9ec0acf4f09b91c743",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -6971,12 +6971,12 @@
       "file": "v11/yuscene-api.yml",
       "id": "yuscene-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "d6eabecb68ad90d9d54ac84521cc66e2531d0dc6",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -6995,24 +6995,24 @@
       "file": "v11/zappateers.yml",
       "id": "zappateers",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "7b75e08891fb738b19096934dcbd931caf2d8a3c",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/zenith.yml",
       "id": "zenith",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "0acb14a37a0dae603368fd6364276e01fe10f600",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -7031,24 +7031,24 @@
       "file": "v11/zmpt-api.yml",
       "id": "zmpt-api",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "87084cd3da38a261d90bce3bd16de8cf6ade7ed7",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/zootoons.yml",
       "id": "zootoons",
       "kind": "json",
-      "level": "L1",
+      "level": "L2",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "1a57f7e10bad96731acb40361bb31c39a9ffd827",
-      "stopped_by": "L2 not run yet for this login"
+      "stopped_by": null
     },
     {
       "declared": [],

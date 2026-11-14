@@ -33,6 +33,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?cat=0&sort=id&order=desc"
         },
         {
@@ -56,6 +57,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?cat=0&sort=id&order=desc"
         }
       ]
@@ -97,6 +99,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?search=hello%25world&cat=0&sort=id&order=desc"
         },
         {
@@ -120,6 +123,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?search=hello%25world&cat=0&sort=id&order=desc"
         }
       ]
@@ -161,6 +165,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?search=Hello%25World%252024%25%C3%9Cn%C3%AFcode%25more%25s&cat=0&sort=id&order=desc"
         },
         {
@@ -184,6 +189,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?search=Hello%25World%252024%25%C3%9Cn%C3%AFcode%25more%25s&cat=0&sort=id&order=desc"
         }
       ]
@@ -233,6 +239,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?search=x&cat=0&sort=id&order=desc"
         },
         {
@@ -256,6 +263,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?search=x&cat=0&sort=id&order=desc"
         }
       ]
@@ -301,6 +309,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?search=x&cat=0&sort=id&order=desc"
         },
         {
@@ -324,6 +333,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?search=x&cat=0&sort=id&order=desc"
         }
       ]
@@ -369,6 +379,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?search=x&cat=0&sort=id&order=desc"
         },
         {
@@ -392,6 +403,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?search=x&cat=0&sort=id&order=desc"
         }
       ]
@@ -458,6 +470,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?search=x&cat=0&sort=id&order=desc"
         },
         {
@@ -481,6 +494,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?search=x&cat=0&sort=id&order=desc"
         }
       ]
@@ -526,6 +540,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?search=x&cat=0&sort=id&order=desc"
         },
         {
@@ -549,6 +564,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?search=x&cat=0&sort=id&order=desc"
         }
       ]
@@ -608,6 +624,80 @@
       "upstream": []
     },
     {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/torrents.php?search=The%25Show%25S01E02&cat=0&sort=id&order=desc"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/torrents.php?search=The%25Show%25S01E02&cat=0&sort=id&order=desc"
+        }
+      ]
+    },
+    {
       "case": "tv-season",
       "error": null,
       "items": 0,
@@ -648,6 +738,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?search=The%25Show%25S03&cat=0&sort=id&order=desc"
         },
         {
@@ -671,6 +762,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?search=The%25Show%25S03&cat=0&sort=id&order=desc"
         }
       ]
@@ -720,6 +812,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?search=Daily%25Show%252024%2501%2515&cat=0&sort=id&order=desc"
         },
         {
@@ -743,6 +836,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?search=Daily%25Show%252024%2501%2515&cat=0&sort=id&order=desc"
         }
       ]
@@ -805,6 +899,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?cat=0&sort=id&order=desc"
         },
         {
@@ -828,6 +923,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?cat=0&sort=id&order=desc"
         }
       ]
@@ -919,6 +1015,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?search=The%25Matrix&cat=0&sort=id&order=desc"
         },
         {
@@ -942,6 +1039,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?search=The%25Matrix&cat=0&sort=id&order=desc"
         }
       ]
@@ -1050,6 +1148,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?search=x&cat=0&sort=id&order=desc"
         },
         {
@@ -1073,15 +1172,16 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?search=x&cat=0&sort=id&order=desc"
         }
       ]
     }
   ],
-  "cases_planned": 22,
+  "cases_planned": 23,
   "definition": "order66",
   "file": "v11/order66.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

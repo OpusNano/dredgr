@@ -33,6 +33,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?tracker_search=tracker&keywords=2026&terms=all&sc=1&sf=titleonly&sr=topics&sk=t&sd=d&st=0&ch=300&t=0"
         },
         {
@@ -56,6 +57,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?tracker_search=tracker&keywords=2026&terms=all&sc=1&sf=titleonly&sr=topics&sk=t&sd=d&st=0&ch=300&t=0"
         }
       ]
@@ -97,6 +99,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?tracker_search=torrent&keywords=hello+world&terms=all&sc=1&sf=titleonly&sr=topics&sk=t&sd=d&st=0&ch=300&t=0"
         },
         {
@@ -120,6 +123,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?tracker_search=torrent&keywords=hello+world&terms=all&sc=1&sf=titleonly&sr=topics&sk=t&sd=d&st=0&ch=300&t=0"
         }
       ]
@@ -161,6 +165,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?tracker_search=torrent&keywords=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&terms=all&sc=1&sf=titleonly&sr=topics&sk=t&sd=d&st=0&ch=300&t=0"
         },
         {
@@ -184,6 +189,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?tracker_search=torrent&keywords=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&terms=all&sc=1&sf=titleonly&sr=topics&sk=t&sd=d&st=0&ch=300&t=0"
         }
       ]
@@ -233,6 +239,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?tracker_search=torrent&keywords=x&terms=all&sc=1&sf=titleonly&sr=topics&sk=t&sd=d&st=0&ch=300&t=0"
         },
         {
@@ -256,6 +263,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?tracker_search=torrent&keywords=x&terms=all&sc=1&sf=titleonly&sr=topics&sk=t&sd=d&st=0&ch=300&t=0"
         }
       ]
@@ -301,6 +309,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?fid[]=32&fid[]=33&fid[]=34&fid[]=37&fid[]=39&fid[]=52&tracker_search=torrent&keywords=x&terms=all&sc=1&sf=titleonly&sr=topics&sk=t&sd=d&st=0&ch=300&t=0"
         },
         {
@@ -324,6 +333,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?fid[]=32&fid[]=33&fid[]=34&fid[]=37&fid[]=39&fid[]=52&tracker_search=torrent&keywords=x&terms=all&sc=1&sf=titleonly&sr=topics&sk=t&sd=d&st=0&ch=300&t=0"
         }
       ]
@@ -369,6 +379,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?fid[]=32&fid[]=33&fid[]=34&fid[]=37&fid[]=39&fid[]=52&tracker_search=torrent&keywords=x&terms=all&sc=1&sf=titleonly&sr=topics&sk=t&sd=d&st=0&ch=300&t=0"
         },
         {
@@ -392,6 +403,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?fid[]=32&fid[]=33&fid[]=34&fid[]=37&fid[]=39&fid[]=52&tracker_search=torrent&keywords=x&terms=all&sc=1&sf=titleonly&sr=topics&sk=t&sd=d&st=0&ch=300&t=0"
         }
       ]
@@ -458,6 +470,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?fid[]=32&tracker_search=torrent&keywords=x&terms=all&sc=1&sf=titleonly&sr=topics&sk=t&sd=d&st=0&ch=300&t=0"
         },
         {
@@ -481,6 +494,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?fid[]=32&tracker_search=torrent&keywords=x&terms=all&sc=1&sf=titleonly&sr=topics&sk=t&sd=d&st=0&ch=300&t=0"
         }
       ]
@@ -526,6 +540,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?fid[]=32&fid[]=33&fid[]=34&fid[]=37&fid[]=39&fid[]=21&fid[]=9&fid[]=52&tracker_search=torrent&keywords=x&terms=all&sc=1&sf=titleonly&sr=topics&sk=t&sd=d&st=0&ch=300&t=0"
         },
         {
@@ -549,6 +564,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?fid[]=32&fid[]=33&fid[]=34&fid[]=37&fid[]=39&fid[]=21&fid[]=9&fid[]=52&tracker_search=torrent&keywords=x&terms=all&sc=1&sf=titleonly&sr=topics&sk=t&sd=d&st=0&ch=300&t=0"
         }
       ]
@@ -608,6 +624,80 @@
       "upstream": []
     },
     {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?tracker_search=torrent&keywords=The+Show+&terms=all&sc=1&sf=titleonly&sr=topics&sk=t&sd=d&st=0&ch=300&t=0"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?tracker_search=torrent&keywords=The+Show+&terms=all&sc=1&sf=titleonly&sr=topics&sk=t&sd=d&st=0&ch=300&t=0"
+        }
+      ]
+    },
+    {
       "case": "tv-season",
       "error": null,
       "items": 0,
@@ -648,6 +738,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?tracker_search=torrent&keywords=The+Show+&terms=all&sc=1&sf=titleonly&sr=topics&sk=t&sd=d&st=0&ch=300&t=0"
         },
         {
@@ -671,6 +762,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?tracker_search=torrent&keywords=The+Show+&terms=all&sc=1&sf=titleonly&sr=topics&sk=t&sd=d&st=0&ch=300&t=0"
         }
       ]
@@ -720,6 +812,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?tracker_search=torrent&keywords=Daily+Show+2024.01.15&terms=all&sc=1&sf=titleonly&sr=topics&sk=t&sd=d&st=0&ch=300&t=0"
         },
         {
@@ -743,6 +836,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?tracker_search=torrent&keywords=Daily+Show+2024.01.15&terms=all&sc=1&sf=titleonly&sr=topics&sk=t&sd=d&st=0&ch=300&t=0"
         }
       ]
@@ -805,6 +899,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?tracker_search=tracker&keywords=2026&terms=all&sc=1&sf=titleonly&sr=topics&sk=t&sd=d&st=0&ch=300&t=0"
         },
         {
@@ -828,6 +923,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?tracker_search=tracker&keywords=2026&terms=all&sc=1&sf=titleonly&sr=topics&sk=t&sd=d&st=0&ch=300&t=0"
         }
       ]
@@ -919,6 +1015,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?tracker_search=torrent&keywords=The+Matrix&terms=all&sc=1&sf=titleonly&sr=topics&sk=t&sd=d&st=0&ch=300&t=0"
         },
         {
@@ -942,6 +1039,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?tracker_search=torrent&keywords=The+Matrix&terms=all&sc=1&sf=titleonly&sr=topics&sk=t&sd=d&st=0&ch=300&t=0"
         }
       ]
@@ -1050,6 +1148,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?tracker_search=torrent&keywords=x&terms=all&sc=1&sf=titleonly&sr=topics&sk=t&sd=d&st=0&ch=300&t=0"
         },
         {
@@ -1073,6 +1172,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?tracker_search=torrent&keywords=x&terms=all&sc=1&sf=titleonly&sr=topics&sk=t&sd=d&st=0&ch=300&t=0"
         }
       ]
@@ -1139,6 +1239,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?tracker_search=torrent&keywords=x&terms=all&sc=1&sf=titleonly&sr=topics&sk=t&sd=d&st=0&ch=300&t=0"
         },
         {
@@ -1162,15 +1263,16 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?tracker_search=torrent&keywords=x&terms=all&sc=1&sf=titleonly&sr=topics&sk=t&sd=d&st=0&ch=300&t=0"
         }
       ]
     }
   ],
-  "cases_planned": 24,
+  "cases_planned": 25,
   "definition": "animebybelka",
   "file": "v11/animebybelka.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

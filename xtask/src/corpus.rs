@@ -27,6 +27,7 @@ use dredgr_server::torznab;
 use serde_json::{Value, json};
 
 use crate::compare::{SystemZone, api, mock};
+use crate::corpus_login;
 use crate::corpus_search::{self, Job, Page};
 use crate::http;
 use crate::rig;
@@ -100,7 +101,7 @@ pub(crate) fn rewrite_links(text: &str, url: &str) -> Option<String> {
 /// text: rewritten to the mock site's URL as plain text, so these searches reach the mock too
 /// (thepiratebay and yts name their API host in a setting, polishtracker-api writes it out). Not
 /// `{{ .Config.sitelink }}`: what a path's actions print is encoded.
-const PATH_HOSTS: &[&str] = &["https://{{ .Config.apiurl }}/", "https://{{ .Config.api-url }}/", "https://api.pte.nu/"];
+const PATH_HOSTS: &[&str] = &["https://{{ .Config.apiurl }}/", "https://{{ .Config.api-url }}/", "https://api.pte.nu/", "https://foro.unionfansub.com/"];
 
 /// The definition text with every search or login `path:` that starts with one of [`PATH_HOSTS`]
 /// starting at `url` instead. Nothing else changes. dredgr's side of the corpus run reads its
@@ -144,6 +145,9 @@ struct Entry {
     page: Option<Page>,
     /// Settings Prowlarr's indexer was given beyond the definition's defaults (placeholders).
     settings: Vec<(String, String)>,
+    /// The mock site's session and login routes (`get`, `post` and `form` logins), or why they
+    /// could not be set up.
+    login_site: Option<Result<Value, String>>,
     /// L2's golden document, when the definition went through it.
     l2_golden: Option<Value>,
     /// Equal (`true` when every planned case ran), or the differences.
@@ -291,7 +295,7 @@ pub fn run() -> bool {
         .map(|(i, src)| {
             let host = host_of(i);
             let url = format!("http://{host}:{}/", rig::MOCK_PORT);
-            Entry { src, host, url, load_error: None, compiled: None, rewritten: None, prowlarr_id: None, prowlarr_error: None, caps: None, l1: None, page: None, settings: Vec::new(), l2_golden: None, l2: None }
+            Entry { src, host, url, load_error: None, compiled: None, rewritten: None, prowlarr_id: None, prowlarr_error: None, caps: None, l1: None, page: None, settings: Vec::new(), login_site: None, l2_golden: None, l2: None }
         })
         .collect();
 
@@ -322,9 +326,7 @@ pub fn run() -> bool {
     for e in entries.iter().filter(|e| e.compiled.is_some()) {
         let kind = if kind_of(&e.compiled.as_ref().unwrap().definition) == "json" { "json" } else { "html" };
         let page = e.page.as_ref().expect("page");
-        let cfg = json!({"kind": kind, "total": 0, "host": e.host, "fallback": {"content_type": page.content_type, "body": page.body}});
-        let r = mock("PUT", &format!("/__mock/sites/corpus-{}", e.src.id), Some(&cfg.to_string()));
-        assert_eq!(r.status, 200, "mock rejected the site of {}: {}", e.src.id, r.body);
+        put_site(e, kind, page, None);
     }
 
     let data = rig::run_dir().join("prowlarr-corpus");
@@ -382,16 +384,30 @@ pub fn run() -> bool {
         e.caps = Some((reply.status, reply.body.replace(&prowlarr.key, "{APIKEY}")));
     }
 
-    // L2: the requests, for definitions whose login (none, or a cookie) needs no login page.
+    // L2: the requests. Sites of definitions with a `get`, `post` or `form` login get a session
+    // and the login's routes first.
     let zone = SystemZone::new();
     let now = http::now_us() as i64 / 1_000_000;
+    for e in entries.iter_mut().filter(|e| e.prowlarr_id.is_some() && matches!(e.l1, Some(Ok(_)))) {
+        let c = e.compiled.as_ref().unwrap();
+        if c.unsupported().is_some() || !matches!(login_of(&c.definition).as_str(), "get" | "post" | "form") {
+            continue;
+        }
+        let page = e.page.as_ref().unwrap();
+        let site = corpus_login::site(c, &e.url, &e.settings, page, now, &zone);
+        if let Ok(extra) = &site {
+            let kind = if kind_of(&c.definition) == "json" { "json" } else { "html" };
+            put_site(e, kind, page, Some(extra));
+        }
+        e.login_site = Some(site);
+    }
     let in_l2: Vec<usize> = (0..entries.len()).filter(|&i| l2_scope(&entries[i])).collect();
     let jobs: Vec<Job<'_>> = in_l2
         .iter()
         .map(|&i| {
             let e = &entries[i];
             let c = e.compiled.as_ref().unwrap();
-            Job { id: &e.src.id, site: format!("corpus-{}", e.src.id), prowlarr_id: e.prowlarr_id.unwrap(), definition: &c.definition, categories: &c.categories }
+            Job { id: &e.src.id, site: format!("corpus-{}", e.src.id), prowlarr_id: e.prowlarr_id.unwrap(), definition: &c.definition, categories: &c.categories, page: e.page.as_ref().unwrap() }
         })
         .collect();
     let threads = std::env::var("CORPUS_THREADS").ok().and_then(|v| v.parse().ok()).unwrap_or(32);
@@ -405,6 +421,10 @@ pub fn run() -> bool {
         let mut g = corpus_search::golden(&version, &e.src, &e.url, &e.settings, e.page.as_ref().unwrap(), now, answers);
         g["cases_planned"] = json!(planned);
         e.l2 = Some(corpus_search::replay(&g, c, &zone));
+        if let Ok(dir) = std::env::var("CORPUS_DUMP") {
+            std::fs::create_dir_all(&dir).expect("dump dir");
+            std::fs::write(Path::new(&dir).join(format!("{}.search.json", e.src.id)), serde_json::to_string_pretty(&g).expect("json")).expect("dump");
+        }
         e.l2_golden = Some(g);
     }
 
@@ -424,7 +444,7 @@ pub fn run() -> bool {
     println!("  in Prowlarr: {}", entries.iter().filter(|e| e.prowlarr_id.is_some()).count());
     println!("  L1 (caps equal): {}", entries.iter().filter(|e| matches!(e.l1, Some(Ok(_)))).count());
     println!("    of them equal but for the order of custom categories (declared): {}", entries.iter().filter(|e| matches!(e.l1, Some(Ok(Some(_))))).count());
-    println!("  L2 run (login none or cookie, search flow runs it): {}", entries.iter().filter(|e| e.l2.is_some()).count());
+    println!("  L2 run (search flow runs it, login none, cookie, get, post or form): {}", entries.iter().filter(|e| e.l2.is_some()).count());
     println!("  L2 (requests equal, every case run): {}", entries.iter().filter(|e| matches!(e.l2, Some(Ok(true)))).count());
     println!("    requests equal, but Prowlarr failed a search and the rest was not run: {}", entries.iter().filter(|e| matches!(e.l2, Some(Ok(false)))).count());
     for e in &entries {
@@ -496,6 +516,7 @@ fn coverage(entries: &[Entry], version: &str) -> Value {
                 (Some(Err(why)), _) => Some(format!("caps differ: {why}")),
                 (_, Some(Err(d))) => Some(format!("requests differ: {}", d[0])),
                 (_, Some(Ok(false))) => Some(format!("Prowlarr failed: {}", prowlarr_failure(e.l2_golden.as_ref().unwrap()))),
+                (_, None) if matches!(e.login_site, Some(Err(_))) => Some(format!("login site not generated: {}", e.login_site.as_ref().unwrap().as_ref().unwrap_err())),
                 (Some(Ok(_)), None) if e.compiled.as_ref().is_some_and(|c| c.unsupported().is_none()) => Some("L2 not run yet for this login".into()),
                 _ => None,
             });
@@ -564,10 +585,27 @@ fn render(record: &Value) -> String {
 }
 
 /// Whether L2 runs a definition: in Prowlarr with equal caps, runnable by the search flow, and
-/// with no login or a cookie one (logins with a form or a request come in a later step).
+/// with no login, a cookie one, or a `get`, `post` or `form` one whose site could be set up.
 fn l2_scope(e: &Entry) -> bool {
     let Some(c) = &e.compiled else { return false };
-    e.prowlarr_id.is_some() && matches!(e.l1, Some(Ok(_))) && c.unsupported().is_none() && matches!(login_of(&c.definition).as_str(), "none" | "cookie")
+    let login = match login_of(&c.definition).as_str() {
+        "none" | "cookie" => true,
+        "get" | "post" | "form" => matches!(e.login_site, Some(Ok(_))),
+        _ => false,
+    };
+    e.prowlarr_id.is_some() && matches!(e.l1, Some(Ok(_))) && c.unsupported().is_none() && login
+}
+
+/// The definition's mock site: the page without rows for every request, answers recorded (the
+/// golden keeps those other than the page), plus a login's session and routes.
+fn put_site(e: &Entry, kind: &str, page: &Page, login: Option<&Value>) {
+    let mut cfg = json!({"kind": kind, "total": 0, "host": e.host, "record": true, "fallback": {"content_type": page.content_type, "body": page.body}});
+    if let Some(extra) = login {
+        cfg["session"] = extra["session"].clone();
+        cfg["routes"] = extra["routes"].clone();
+    }
+    let r = mock("PUT", &format!("/__mock/sites/corpus-{}", e.src.id), Some(&cfg.to_string()));
+    assert_eq!(r.status, 200, "mock rejected the site of {}: {}", e.src.id, r.body);
 }
 
 /// The answer of the search Prowlarr failed, shortened.

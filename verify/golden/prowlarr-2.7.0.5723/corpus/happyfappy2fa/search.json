@@ -33,6 +33,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?order_by=time&order_way=desc&action=advanced"
         },
         {
@@ -56,6 +57,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?order_by=time&order_way=desc&action=advanced"
         }
       ]
@@ -97,6 +99,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?title=hello+world&order_by=time&order_way=desc&action=advanced"
         },
         {
@@ -120,6 +123,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?title=hello+world&order_by=time&order_way=desc&action=advanced"
         }
       ]
@@ -161,6 +165,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?title=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&order_by=time&order_way=desc&action=advanced"
         },
         {
@@ -184,6 +189,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?title=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&order_by=time&order_way=desc&action=advanced"
         }
       ]
@@ -233,6 +239,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?title=x&order_by=time&order_way=desc&action=advanced"
         },
         {
@@ -256,6 +263,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?title=x&order_by=time&order_way=desc&action=advanced"
         }
       ]
@@ -322,6 +330,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?filter_cat[15]=1&title=x&order_by=time&order_way=desc&action=advanced"
         },
         {
@@ -345,6 +354,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?filter_cat[15]=1&title=x&order_by=time&order_way=desc&action=advanced"
         }
       ]
@@ -374,7 +384,7 @@
   "cases_planned": 7,
   "definition": "happyfappy2fa",
   "file": "v11/happyfappy2fa.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

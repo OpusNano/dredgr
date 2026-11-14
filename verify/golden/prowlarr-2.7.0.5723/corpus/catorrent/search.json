@@ -33,6 +33,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?do=search&subaction=search&search_start=0&result_from=1&story=2026"
         }
       ]
@@ -74,6 +75,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?do=search&subaction=search&search_start=0&result_from=1&story=hello+world"
         }
       ]
@@ -115,6 +117,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?do=search&subaction=search&search_start=0&result_from=1&story=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s"
         }
       ]
@@ -164,6 +167,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?do=search&subaction=search&search_start=0&result_from=1&story=x"
         }
       ]
@@ -209,6 +213,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?do=search&subaction=search&search_start=0&result_from=1&story=x"
         }
       ]
@@ -254,6 +259,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?do=search&subaction=search&search_start=0&result_from=1&story=x"
         }
       ]
@@ -299,6 +305,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?do=search&subaction=search&search_start=0&result_from=1&story=x"
         }
       ]
@@ -344,6 +351,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?do=search&subaction=search&search_start=0&result_from=1&story=x"
         }
       ]
@@ -373,7 +381,7 @@
   "cases_planned": 9,
   "definition": "catorrent",
   "file": "v11/catorrent.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

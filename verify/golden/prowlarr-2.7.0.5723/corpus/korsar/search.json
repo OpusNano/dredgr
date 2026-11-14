@@ -33,6 +33,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
         },
         {
@@ -56,6 +57,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
         }
       ]
@@ -97,6 +99,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=hello+world&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
         },
         {
@@ -120,6 +123,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=hello+world&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
         }
       ]
@@ -161,6 +165,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
         },
         {
@@ -184,6 +189,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
         }
       ]
@@ -233,6 +239,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=x&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
         },
         {
@@ -256,6 +263,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=x&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
         }
       ]
@@ -301,6 +309,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=x&cs_where=title&submit=Hand%2BSearch&fid[]=186&fid[]=657&fid[]=203&fid[]=205&fid[]=655&fid[]=662&fid[]=663&fid[]=664&fid[]=665&fid[]=666&fid[]=923&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
         },
         {
@@ -324,6 +333,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=x&cs_where=title&submit=Hand%2BSearch&fid[]=186&fid[]=657&fid[]=203&fid[]=205&fid[]=655&fid[]=662&fid[]=663&fid[]=664&fid[]=665&fid[]=666&fid[]=923&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
         }
       ]
@@ -369,6 +379,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=x&cs_where=title&submit=Hand%2BSearch&fid[]=1&fid[]=153&fid[]=656&fid[]=186&fid[]=657&fid[]=49&fid[]=203&fid[]=268&fid[]=654&fid[]=658&fid[]=659&fid[]=660&fid[]=661&fid[]=944&fid[]=676&fid[]=913&fid[]=205&fid[]=655&fid[]=662&fid[]=663&fid[]=664&fid[]=665&fid[]=943&fid[]=666&fid[]=922&fid[]=923&fid[]=838&fid[]=848&fid[]=837&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
         },
         {
@@ -392,6 +403,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=x&cs_where=title&submit=Hand%2BSearch&fid[]=1&fid[]=153&fid[]=656&fid[]=186&fid[]=657&fid[]=49&fid[]=203&fid[]=268&fid[]=654&fid[]=658&fid[]=659&fid[]=660&fid[]=661&fid[]=944&fid[]=676&fid[]=913&fid[]=205&fid[]=655&fid[]=662&fid[]=663&fid[]=664&fid[]=665&fid[]=943&fid[]=666&fid[]=922&fid[]=923&fid[]=838&fid[]=848&fid[]=837&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
         }
       ]
@@ -437,6 +449,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=x&cs_where=title&submit=Hand%2BSearch&fid[]=186&fid[]=657&fid[]=203&fid[]=205&fid[]=655&fid[]=662&fid[]=663&fid[]=664&fid[]=665&fid[]=666&fid[]=923&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
         },
         {
@@ -460,6 +473,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=x&cs_where=title&submit=Hand%2BSearch&fid[]=186&fid[]=657&fid[]=203&fid[]=205&fid[]=655&fid[]=662&fid[]=663&fid[]=664&fid[]=665&fid[]=666&fid[]=923&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
         }
       ]
@@ -505,6 +519,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=x&cs_where=title&submit=Hand%2BSearch&fid[]=1&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
         },
         {
@@ -528,6 +543,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=x&cs_where=title&submit=Hand%2BSearch&fid[]=1&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
         }
       ]
@@ -573,6 +589,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=x&cs_where=title&submit=Hand%2BSearch&fid[]=1&fid[]=153&fid[]=656&fid[]=186&fid[]=657&fid[]=49&fid[]=203&fid[]=268&fid[]=654&fid[]=658&fid[]=659&fid[]=660&fid[]=661&fid[]=944&fid[]=676&fid[]=913&fid[]=205&fid[]=655&fid[]=662&fid[]=663&fid[]=664&fid[]=665&fid[]=943&fid[]=666&fid[]=922&fid[]=923&fid[]=838&fid[]=848&fid[]=837&fid[]=30&fid[]=80&fid[]=81&fid[]=44&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
         },
         {
@@ -596,6 +613,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=x&cs_where=title&submit=Hand%2BSearch&fid[]=1&fid[]=153&fid[]=656&fid[]=186&fid[]=657&fid[]=49&fid[]=203&fid[]=268&fid[]=654&fid[]=658&fid[]=659&fid[]=660&fid[]=661&fid[]=944&fid[]=676&fid[]=913&fid[]=205&fid[]=655&fid[]=662&fid[]=663&fid[]=664&fid[]=665&fid[]=943&fid[]=666&fid[]=922&fid[]=923&fid[]=838&fid[]=848&fid[]=837&fid[]=30&fid[]=80&fid[]=81&fid[]=44&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
         }
       ]
@@ -655,6 +673,80 @@
       "upstream": []
     },
     {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=The+Show+S01E02&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=The+Show+S01E02&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
+        }
+      ]
+    },
+    {
       "case": "tv-season",
       "error": null,
       "items": 0,
@@ -695,6 +787,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=The+Show+S03&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
         },
         {
@@ -718,6 +811,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=The+Show+S03&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
         }
       ]
@@ -767,6 +861,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=Daily+Show+2024.01.15&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
         },
         {
@@ -790,6 +885,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=Daily+Show+2024.01.15&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
         }
       ]
@@ -852,6 +948,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
         },
         {
@@ -875,6 +972,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
         }
       ]
@@ -966,6 +1064,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=The+Matrix&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
         },
         {
@@ -989,6 +1088,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=The+Matrix&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
         }
       ]
@@ -1097,6 +1197,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=x&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
         },
         {
@@ -1120,6 +1221,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=x&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
         }
       ]
@@ -1186,6 +1288,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=x&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
         },
         {
@@ -1209,15 +1312,16 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=x&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
         }
       ]
     }
   ],
-  "cases_planned": 24,
+  "cases_planned": 25,
   "definition": "korsar",
   "file": "v11/korsar.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

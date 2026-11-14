@@ -33,6 +33,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?incldead=1&lang=0&freeleech=0&sort=created&order=desc"
         },
         {
@@ -56,6 +57,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?incldead=1&lang=0&freeleech=0&sort=created&order=desc"
         }
       ]
@@ -97,6 +99,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?incldead=1&lang=0&freeleech=0&search=hello+world&sort=created&order=desc"
         },
         {
@@ -120,6 +123,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?incldead=1&lang=0&freeleech=0&search=hello+world&sort=created&order=desc"
         }
       ]
@@ -161,6 +165,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?incldead=1&lang=0&freeleech=0&search=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&sort=created&order=desc"
         },
         {
@@ -184,6 +189,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?incldead=1&lang=0&freeleech=0&search=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&sort=created&order=desc"
         }
       ]
@@ -233,6 +239,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?incldead=1&lang=0&freeleech=0&search=x&sort=created&order=desc"
         },
         {
@@ -256,6 +263,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?incldead=1&lang=0&freeleech=0&search=x&sort=created&order=desc"
         }
       ]
@@ -301,6 +309,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?c92=1&c93=1&incldead=1&lang=0&freeleech=0&search=x&sort=created&order=desc"
         },
         {
@@ -324,6 +333,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?c92=1&c93=1&incldead=1&lang=0&freeleech=0&search=x&sort=created&order=desc"
         }
       ]
@@ -369,6 +379,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?c92=1&c93=1&incldead=1&lang=0&freeleech=0&search=x&sort=created&order=desc"
         },
         {
@@ -392,6 +403,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?c92=1&c93=1&incldead=1&lang=0&freeleech=0&search=x&sort=created&order=desc"
         }
       ]
@@ -437,6 +449,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?c92=1&incldead=1&lang=0&freeleech=0&search=x&sort=created&order=desc"
         },
         {
@@ -460,6 +473,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?c92=1&incldead=1&lang=0&freeleech=0&search=x&sort=created&order=desc"
         }
       ]
@@ -505,6 +519,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?c92=1&c93=1&c62=1&incldead=1&lang=0&freeleech=0&search=x&sort=created&order=desc"
         },
         {
@@ -528,6 +543,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?c92=1&c93=1&c62=1&incldead=1&lang=0&freeleech=0&search=x&sort=created&order=desc"
         }
       ]
@@ -587,6 +603,80 @@
       "upstream": []
     },
     {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/torrents.php?incldead=1&lang=0&freeleech=0&search=The+Show+S01E02&sort=created&order=desc"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/torrents.php?incldead=1&lang=0&freeleech=0&search=The+Show+S01E02&sort=created&order=desc"
+        }
+      ]
+    },
+    {
       "case": "tv-season",
       "error": null,
       "items": 0,
@@ -627,6 +717,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?incldead=1&lang=0&freeleech=0&search=The+Show+S03&sort=created&order=desc"
         },
         {
@@ -650,6 +741,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?incldead=1&lang=0&freeleech=0&search=The+Show+S03&sort=created&order=desc"
         }
       ]
@@ -699,6 +791,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?incldead=1&lang=0&freeleech=0&search=Daily+Show+2024.01.15&sort=created&order=desc"
         },
         {
@@ -722,6 +815,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?incldead=1&lang=0&freeleech=0&search=Daily+Show+2024.01.15&sort=created&order=desc"
         }
       ]
@@ -784,6 +878,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?incldead=1&lang=0&freeleech=0&sort=created&order=desc"
         },
         {
@@ -807,6 +902,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?incldead=1&lang=0&freeleech=0&sort=created&order=desc"
         }
       ]
@@ -898,6 +994,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?incldead=1&lang=0&freeleech=0&search=The+Matrix&sort=created&order=desc"
         },
         {
@@ -921,6 +1018,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?incldead=1&lang=0&freeleech=0&search=The+Matrix&sort=created&order=desc"
         }
       ]
@@ -1029,6 +1127,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?incldead=1&lang=0&freeleech=0&search=x&sort=created&order=desc"
         },
         {
@@ -1052,15 +1151,16 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?incldead=1&lang=0&freeleech=0&search=x&sort=created&order=desc"
         }
       ]
     }
   ],
-  "cases_planned": 21,
+  "cases_planned": 22,
   "definition": "mma-torrents",
   "file": "v11/mma-torrents.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

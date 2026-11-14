@@ -33,6 +33,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents/?action=search&incldead=1&categories[]=2&categories[]=1&categories[]=3&categories[]=4&categories[]=5&categories[]=6&categories[]=7&categories[]=8&categories[]=9&categories[]=10&categories[]=11&categories[]=12&categories[]=13&categories[]=14&categories[]=21&categories[]=24&categories[]=25&categories[]=26&categories[]=27&categories[]=28&categories[]=31&categories[]=32&categories[]=33&categories[]=20&categories[]=19&categories[]=17&categories[]=18&categories[]=15&categories[]=16&categories[]=29&categories[]=30&sort=0&order_by=0"
         },
         {
@@ -56,6 +57,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents/?action=search&incldead=1&categories[]=2&categories[]=1&categories[]=3&categories[]=4&categories[]=5&categories[]=6&categories[]=7&categories[]=8&categories[]=9&categories[]=10&categories[]=11&categories[]=12&categories[]=13&categories[]=14&categories[]=21&categories[]=24&categories[]=25&categories[]=26&categories[]=27&categories[]=28&categories[]=31&categories[]=32&categories[]=33&categories[]=20&categories[]=19&categories[]=17&categories[]=18&categories[]=15&categories[]=16&categories[]=29&categories[]=30&sort=0&order_by=0"
         }
       ]
@@ -97,6 +99,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents/?action=search&search_text=hello+world&incldead=1&categories[]=2&categories[]=1&categories[]=3&categories[]=4&categories[]=5&categories[]=6&categories[]=7&categories[]=8&categories[]=9&categories[]=10&categories[]=11&categories[]=12&categories[]=13&categories[]=14&categories[]=21&categories[]=24&categories[]=25&categories[]=26&categories[]=27&categories[]=28&categories[]=31&categories[]=32&categories[]=33&categories[]=20&categories[]=19&categories[]=17&categories[]=18&categories[]=15&categories[]=16&categories[]=29&categories[]=30&sort=0&order_by=0"
         },
         {
@@ -120,6 +123,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents/?action=search&search_text=hello+world&incldead=1&categories[]=2&categories[]=1&categories[]=3&categories[]=4&categories[]=5&categories[]=6&categories[]=7&categories[]=8&categories[]=9&categories[]=10&categories[]=11&categories[]=12&categories[]=13&categories[]=14&categories[]=21&categories[]=24&categories[]=25&categories[]=26&categories[]=27&categories[]=28&categories[]=31&categories[]=32&categories[]=33&categories[]=20&categories[]=19&categories[]=17&categories[]=18&categories[]=15&categories[]=16&categories[]=29&categories[]=30&sort=0&order_by=0"
         }
       ]
@@ -161,6 +165,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents/?action=search&search_text=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&incldead=1&categories[]=2&categories[]=1&categories[]=3&categories[]=4&categories[]=5&categories[]=6&categories[]=7&categories[]=8&categories[]=9&categories[]=10&categories[]=11&categories[]=12&categories[]=13&categories[]=14&categories[]=21&categories[]=24&categories[]=25&categories[]=26&categories[]=27&categories[]=28&categories[]=31&categories[]=32&categories[]=33&categories[]=20&categories[]=19&categories[]=17&categories[]=18&categories[]=15&categories[]=16&categories[]=29&categories[]=30&sort=0&order_by=0"
         },
         {
@@ -184,6 +189,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents/?action=search&search_text=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&incldead=1&categories[]=2&categories[]=1&categories[]=3&categories[]=4&categories[]=5&categories[]=6&categories[]=7&categories[]=8&categories[]=9&categories[]=10&categories[]=11&categories[]=12&categories[]=13&categories[]=14&categories[]=21&categories[]=24&categories[]=25&categories[]=26&categories[]=27&categories[]=28&categories[]=31&categories[]=32&categories[]=33&categories[]=20&categories[]=19&categories[]=17&categories[]=18&categories[]=15&categories[]=16&categories[]=29&categories[]=30&sort=0&order_by=0"
         }
       ]
@@ -233,6 +239,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents/?action=search&search_text=x&incldead=1&categories[]=2&categories[]=1&categories[]=3&categories[]=4&categories[]=5&categories[]=6&categories[]=7&categories[]=8&categories[]=9&categories[]=10&categories[]=11&categories[]=12&categories[]=13&categories[]=14&categories[]=21&categories[]=24&categories[]=25&categories[]=26&categories[]=27&categories[]=28&categories[]=31&categories[]=32&categories[]=33&categories[]=20&categories[]=19&categories[]=17&categories[]=18&categories[]=15&categories[]=16&categories[]=29&categories[]=30&sort=0&order_by=0"
         },
         {
@@ -256,6 +263,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents/?action=search&search_text=x&incldead=1&categories[]=2&categories[]=1&categories[]=3&categories[]=4&categories[]=5&categories[]=6&categories[]=7&categories[]=8&categories[]=9&categories[]=10&categories[]=11&categories[]=12&categories[]=13&categories[]=14&categories[]=21&categories[]=24&categories[]=25&categories[]=26&categories[]=27&categories[]=28&categories[]=31&categories[]=32&categories[]=33&categories[]=20&categories[]=19&categories[]=17&categories[]=18&categories[]=15&categories[]=16&categories[]=29&categories[]=30&sort=0&order_by=0"
         }
       ]
@@ -301,6 +309,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents/?action=search&search_text=x&incldead=1&categories[]=2&categories[]=1&sort=0&order_by=0"
         },
         {
@@ -324,6 +333,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents/?action=search&search_text=x&incldead=1&categories[]=2&categories[]=1&sort=0&order_by=0"
         }
       ]
@@ -369,6 +379,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents/?action=search&search_text=x&incldead=1&categories[]=2&categories[]=1&categories[]=3&categories[]=4&categories[]=5&categories[]=6&categories[]=7&categories[]=8&categories[]=9&categories[]=10&categories[]=11&categories[]=12&categories[]=13&categories[]=14&sort=0&order_by=0"
         },
         {
@@ -392,6 +403,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents/?action=search&search_text=x&incldead=1&categories[]=2&categories[]=1&categories[]=3&categories[]=4&categories[]=5&categories[]=6&categories[]=7&categories[]=8&categories[]=9&categories[]=10&categories[]=11&categories[]=12&categories[]=13&categories[]=14&sort=0&order_by=0"
         }
       ]
@@ -458,6 +470,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents/?action=search&search_text=x&incldead=1&categories[]=2&sort=0&order_by=0"
         },
         {
@@ -481,6 +494,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents/?action=search&search_text=x&incldead=1&categories[]=2&sort=0&order_by=0"
         }
       ]
@@ -526,6 +540,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents/?action=search&search_text=x&incldead=1&categories[]=2&categories[]=1&sort=0&order_by=0"
         },
         {
@@ -549,6 +564,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents/?action=search&search_text=x&incldead=1&categories[]=2&categories[]=1&sort=0&order_by=0"
         }
       ]
@@ -608,6 +624,80 @@
       "upstream": []
     },
     {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/torrents/?action=search&search_text=The+Show+S01E02&incldead=1&categories[]=2&categories[]=1&categories[]=3&categories[]=4&categories[]=5&categories[]=6&categories[]=7&categories[]=8&categories[]=9&categories[]=10&categories[]=11&categories[]=12&categories[]=13&categories[]=14&categories[]=21&categories[]=24&categories[]=25&categories[]=26&categories[]=27&categories[]=28&categories[]=31&categories[]=32&categories[]=33&categories[]=20&categories[]=19&categories[]=17&categories[]=18&categories[]=15&categories[]=16&categories[]=29&categories[]=30&sort=0&order_by=0"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/torrents/?action=search&search_text=The+Show+S01E02&incldead=1&categories[]=2&categories[]=1&categories[]=3&categories[]=4&categories[]=5&categories[]=6&categories[]=7&categories[]=8&categories[]=9&categories[]=10&categories[]=11&categories[]=12&categories[]=13&categories[]=14&categories[]=21&categories[]=24&categories[]=25&categories[]=26&categories[]=27&categories[]=28&categories[]=31&categories[]=32&categories[]=33&categories[]=20&categories[]=19&categories[]=17&categories[]=18&categories[]=15&categories[]=16&categories[]=29&categories[]=30&sort=0&order_by=0"
+        }
+      ]
+    },
+    {
       "case": "tv-season",
       "error": null,
       "items": 0,
@@ -648,6 +738,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents/?action=search&search_text=The+Show+S03&incldead=1&categories[]=2&categories[]=1&categories[]=3&categories[]=4&categories[]=5&categories[]=6&categories[]=7&categories[]=8&categories[]=9&categories[]=10&categories[]=11&categories[]=12&categories[]=13&categories[]=14&categories[]=21&categories[]=24&categories[]=25&categories[]=26&categories[]=27&categories[]=28&categories[]=31&categories[]=32&categories[]=33&categories[]=20&categories[]=19&categories[]=17&categories[]=18&categories[]=15&categories[]=16&categories[]=29&categories[]=30&sort=0&order_by=0"
         },
         {
@@ -671,6 +762,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents/?action=search&search_text=The+Show+S03&incldead=1&categories[]=2&categories[]=1&categories[]=3&categories[]=4&categories[]=5&categories[]=6&categories[]=7&categories[]=8&categories[]=9&categories[]=10&categories[]=11&categories[]=12&categories[]=13&categories[]=14&categories[]=21&categories[]=24&categories[]=25&categories[]=26&categories[]=27&categories[]=28&categories[]=31&categories[]=32&categories[]=33&categories[]=20&categories[]=19&categories[]=17&categories[]=18&categories[]=15&categories[]=16&categories[]=29&categories[]=30&sort=0&order_by=0"
         }
       ]
@@ -720,6 +812,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents/?action=search&search_text=Daily+Show+2024.01.15&incldead=1&categories[]=2&categories[]=1&categories[]=3&categories[]=4&categories[]=5&categories[]=6&categories[]=7&categories[]=8&categories[]=9&categories[]=10&categories[]=11&categories[]=12&categories[]=13&categories[]=14&categories[]=21&categories[]=24&categories[]=25&categories[]=26&categories[]=27&categories[]=28&categories[]=31&categories[]=32&categories[]=33&categories[]=20&categories[]=19&categories[]=17&categories[]=18&categories[]=15&categories[]=16&categories[]=29&categories[]=30&sort=0&order_by=0"
         },
         {
@@ -743,6 +836,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents/?action=search&search_text=Daily+Show+2024.01.15&incldead=1&categories[]=2&categories[]=1&categories[]=3&categories[]=4&categories[]=5&categories[]=6&categories[]=7&categories[]=8&categories[]=9&categories[]=10&categories[]=11&categories[]=12&categories[]=13&categories[]=14&categories[]=21&categories[]=24&categories[]=25&categories[]=26&categories[]=27&categories[]=28&categories[]=31&categories[]=32&categories[]=33&categories[]=20&categories[]=19&categories[]=17&categories[]=18&categories[]=15&categories[]=16&categories[]=29&categories[]=30&sort=0&order_by=0"
         }
       ]
@@ -805,6 +899,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents/?action=search&incldead=1&categories[]=2&categories[]=1&categories[]=3&categories[]=4&categories[]=5&categories[]=6&categories[]=7&categories[]=8&categories[]=9&categories[]=10&categories[]=11&categories[]=12&categories[]=13&categories[]=14&categories[]=21&categories[]=24&categories[]=25&categories[]=26&categories[]=27&categories[]=28&categories[]=31&categories[]=32&categories[]=33&categories[]=20&categories[]=19&categories[]=17&categories[]=18&categories[]=15&categories[]=16&categories[]=29&categories[]=30&sort=0&order_by=0"
         },
         {
@@ -828,6 +923,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents/?action=search&incldead=1&categories[]=2&categories[]=1&categories[]=3&categories[]=4&categories[]=5&categories[]=6&categories[]=7&categories[]=8&categories[]=9&categories[]=10&categories[]=11&categories[]=12&categories[]=13&categories[]=14&categories[]=21&categories[]=24&categories[]=25&categories[]=26&categories[]=27&categories[]=28&categories[]=31&categories[]=32&categories[]=33&categories[]=20&categories[]=19&categories[]=17&categories[]=18&categories[]=15&categories[]=16&categories[]=29&categories[]=30&sort=0&order_by=0"
         }
       ]
@@ -919,6 +1015,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents/?action=search&search_text=The+Matrix&incldead=1&categories[]=2&categories[]=1&categories[]=3&categories[]=4&categories[]=5&categories[]=6&categories[]=7&categories[]=8&categories[]=9&categories[]=10&categories[]=11&categories[]=12&categories[]=13&categories[]=14&categories[]=21&categories[]=24&categories[]=25&categories[]=26&categories[]=27&categories[]=28&categories[]=31&categories[]=32&categories[]=33&categories[]=20&categories[]=19&categories[]=17&categories[]=18&categories[]=15&categories[]=16&categories[]=29&categories[]=30&sort=0&order_by=0"
         },
         {
@@ -942,6 +1039,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents/?action=search&search_text=The+Matrix&incldead=1&categories[]=2&categories[]=1&categories[]=3&categories[]=4&categories[]=5&categories[]=6&categories[]=7&categories[]=8&categories[]=9&categories[]=10&categories[]=11&categories[]=12&categories[]=13&categories[]=14&categories[]=21&categories[]=24&categories[]=25&categories[]=26&categories[]=27&categories[]=28&categories[]=31&categories[]=32&categories[]=33&categories[]=20&categories[]=19&categories[]=17&categories[]=18&categories[]=15&categories[]=16&categories[]=29&categories[]=30&sort=0&order_by=0"
         }
       ]
@@ -1050,6 +1148,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents/?action=search&search_text=x&incldead=1&categories[]=2&categories[]=1&categories[]=3&categories[]=4&categories[]=5&categories[]=6&categories[]=7&categories[]=8&categories[]=9&categories[]=10&categories[]=11&categories[]=12&categories[]=13&categories[]=14&categories[]=21&categories[]=24&categories[]=25&categories[]=26&categories[]=27&categories[]=28&categories[]=31&categories[]=32&categories[]=33&categories[]=20&categories[]=19&categories[]=17&categories[]=18&categories[]=15&categories[]=16&categories[]=29&categories[]=30&sort=0&order_by=0"
         },
         {
@@ -1073,6 +1172,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents/?action=search&search_text=x&incldead=1&categories[]=2&categories[]=1&categories[]=3&categories[]=4&categories[]=5&categories[]=6&categories[]=7&categories[]=8&categories[]=9&categories[]=10&categories[]=11&categories[]=12&categories[]=13&categories[]=14&categories[]=21&categories[]=24&categories[]=25&categories[]=26&categories[]=27&categories[]=28&categories[]=31&categories[]=32&categories[]=33&categories[]=20&categories[]=19&categories[]=17&categories[]=18&categories[]=15&categories[]=16&categories[]=29&categories[]=30&sort=0&order_by=0"
         }
       ]
@@ -1139,6 +1239,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents/?action=search&search_text=x&incldead=1&categories[]=2&categories[]=1&categories[]=3&categories[]=4&categories[]=5&categories[]=6&categories[]=7&categories[]=8&categories[]=9&categories[]=10&categories[]=11&categories[]=12&categories[]=13&categories[]=14&categories[]=21&categories[]=24&categories[]=25&categories[]=26&categories[]=27&categories[]=28&categories[]=31&categories[]=32&categories[]=33&categories[]=20&categories[]=19&categories[]=17&categories[]=18&categories[]=15&categories[]=16&categories[]=29&categories[]=30&sort=0&order_by=0"
         },
         {
@@ -1162,15 +1263,16 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents/?action=search&search_text=x&incldead=1&categories[]=2&categories[]=1&categories[]=3&categories[]=4&categories[]=5&categories[]=6&categories[]=7&categories[]=8&categories[]=9&categories[]=10&categories[]=11&categories[]=12&categories[]=13&categories[]=14&categories[]=21&categories[]=24&categories[]=25&categories[]=26&categories[]=27&categories[]=28&categories[]=31&categories[]=32&categories[]=33&categories[]=20&categories[]=19&categories[]=17&categories[]=18&categories[]=15&categories[]=16&categories[]=29&categories[]=30&sort=0&order_by=0"
         }
       ]
     }
   ],
-  "cases_planned": 24,
+  "cases_planned": 25,
   "definition": "majomparade",
   "file": "v11/majomparade.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

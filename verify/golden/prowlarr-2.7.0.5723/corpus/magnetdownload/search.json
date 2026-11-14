@@ -29,6 +29,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/2026/"
         }
       ]
@@ -66,6 +67,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/hello%20world/"
         }
       ]
@@ -103,6 +105,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/Hello%2C%20World!%20(2024)%20-%20%C3%9Cn%C3%AFcode%20%26%20more%27s/"
         }
       ]
@@ -148,6 +151,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/x/"
         }
       ]
@@ -210,6 +214,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/x/"
         }
       ]
@@ -269,6 +274,52 @@
       "upstream": []
     },
     {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search/The%20Show%20S01E02/"
+        }
+      ]
+    },
+    {
       "case": "tv-season",
       "error": null,
       "items": 0,
@@ -305,6 +356,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/The%20Show%20S03/"
         }
       ]
@@ -350,6 +402,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/Daily%20Show%202024.01.15/"
         }
       ]
@@ -408,6 +461,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/2026/"
         }
       ]
@@ -495,6 +549,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/The%20Matrix/"
         }
       ]
@@ -599,6 +654,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/x/"
         }
       ]
@@ -661,15 +717,16 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/x/"
         }
       ]
     }
   ],
-  "cases_planned": 21,
+  "cases_planned": 22,
   "definition": "magnetdownload",
   "file": "v11/magnetdownload.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

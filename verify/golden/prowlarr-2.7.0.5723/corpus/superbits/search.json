@@ -33,6 +33,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?dkaudio=false&dksub=false&enaudio=false&ensub=false&extendedSearch=false&fiaudio=false&fisub=false&freeleech=false&index=0&limit=100&noaudio=false&nosub=false&order=desc&page=search&section=all&sort=d&stereoscopic=false&sweaudio=false&swesub=false&watchview=false"
         }
       ]
@@ -74,6 +75,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?dkaudio=false&dksub=false&enaudio=false&ensub=false&extendedSearch=false&fiaudio=false&fisub=false&freeleech=false&index=0&limit=100&noaudio=false&nosub=false&order=desc&page=search&searchText=hello+world&section=all&sort=d&stereoscopic=false&sweaudio=false&swesub=false&watchview=false"
         }
       ]
@@ -115,6 +117,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?dkaudio=false&dksub=false&enaudio=false&ensub=false&extendedSearch=false&fiaudio=false&fisub=false&freeleech=false&index=0&limit=100&noaudio=false&nosub=false&order=desc&page=search&searchText=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&section=all&sort=d&stereoscopic=false&sweaudio=false&swesub=false&watchview=false"
         }
       ]
@@ -164,6 +167,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?dkaudio=false&dksub=false&enaudio=false&ensub=false&extendedSearch=false&fiaudio=false&fisub=false&freeleech=false&index=0&limit=100&noaudio=false&nosub=false&order=desc&page=search&searchText=x&section=all&sort=d&stereoscopic=false&sweaudio=false&swesub=false&watchview=false"
         }
       ]
@@ -209,6 +213,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?categories[]=1&dkaudio=false&dksub=false&enaudio=false&ensub=false&extendedSearch=false&fiaudio=false&fisub=false&freeleech=false&index=0&limit=100&noaudio=false&nosub=false&order=desc&page=search&searchText=x&section=all&sort=d&stereoscopic=false&sweaudio=false&swesub=false&watchview=false"
         }
       ]
@@ -254,6 +259,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?categories[]=1&categories[]=4&categories[]=5&categories[]=6&categories[]=7&categories[]=24&categories[]=21&categories[]=25&dkaudio=false&dksub=false&enaudio=false&ensub=false&extendedSearch=false&fiaudio=false&fisub=false&freeleech=false&index=0&limit=100&noaudio=false&nosub=false&order=desc&page=search&searchText=x&section=all&sort=d&stereoscopic=false&sweaudio=false&swesub=false&watchview=false"
         }
       ]
@@ -320,6 +326,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?categories[]=1&dkaudio=false&dksub=false&enaudio=false&ensub=false&extendedSearch=false&fiaudio=false&fisub=false&freeleech=false&index=0&limit=100&noaudio=false&nosub=false&order=desc&page=search&searchText=x&section=all&sort=d&stereoscopic=false&sweaudio=false&swesub=false&watchview=false"
         }
       ]
@@ -365,6 +372,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?categories[]=1&categories[]=23&dkaudio=false&dksub=false&enaudio=false&ensub=false&extendedSearch=false&fiaudio=false&fisub=false&freeleech=false&index=0&limit=100&noaudio=false&nosub=false&order=desc&page=search&searchText=x&section=all&sort=d&stereoscopic=false&sweaudio=false&swesub=false&watchview=false"
         }
       ]
@@ -401,6 +409,56 @@
       ],
       "status": 200,
       "upstream": []
+    },
+    {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/v1/torrents?dkaudio=false&dksub=false&enaudio=false&ensub=false&extendedSearch=false&fiaudio=false&fisub=false&freeleech=false&index=0&limit=100&noaudio=false&nosub=false&order=desc&page=search&searchText=The+Show+S01E02&section=all&sort=d&stereoscopic=false&sweaudio=false&swesub=false&watchview=false"
+        }
+      ]
     },
     {
       "case": "tv-season",
@@ -443,6 +501,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?dkaudio=false&dksub=false&enaudio=false&ensub=false&extendedSearch=false&fiaudio=false&fisub=false&freeleech=false&index=0&limit=100&noaudio=false&nosub=false&order=desc&page=search&searchText=The+Show+S03&section=all&sort=d&stereoscopic=false&sweaudio=false&swesub=false&watchview=false"
         }
       ]
@@ -492,6 +551,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?dkaudio=false&dksub=false&enaudio=false&ensub=false&extendedSearch=false&fiaudio=false&fisub=false&freeleech=false&index=0&limit=100&noaudio=false&nosub=false&order=desc&page=search&searchText=Daily+Show+2024.01.15&section=all&sort=d&stereoscopic=false&sweaudio=false&swesub=false&watchview=false"
         }
       ]
@@ -554,6 +614,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?dkaudio=false&dksub=false&enaudio=false&ensub=false&extendedSearch=false&fiaudio=false&fisub=false&freeleech=false&index=0&limit=100&noaudio=false&nosub=false&order=desc&page=search&section=all&sort=d&stereoscopic=false&sweaudio=false&swesub=false&watchview=false"
         }
       ]
@@ -645,6 +706,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?dkaudio=false&dksub=false&enaudio=false&ensub=false&extendedSearch=false&fiaudio=false&fisub=false&freeleech=false&index=0&limit=100&noaudio=false&nosub=false&order=desc&page=search&searchText=The+Matrix&section=all&sort=d&stereoscopic=false&sweaudio=false&swesub=false&watchview=false"
         }
       ]
@@ -753,6 +815,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?dkaudio=false&dksub=false&enaudio=false&ensub=false&extendedSearch=false&fiaudio=false&fisub=false&freeleech=false&index=0&limit=100&noaudio=false&nosub=false&order=desc&page=search&searchText=x&section=all&sort=d&stereoscopic=false&sweaudio=false&swesub=false&watchview=false"
         }
       ]
@@ -819,15 +882,16 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v1/torrents?dkaudio=false&dksub=false&enaudio=false&ensub=false&extendedSearch=false&fiaudio=false&fisub=false&freeleech=false&index=0&limit=100&noaudio=false&nosub=false&order=desc&page=search&searchText=x&section=all&sort=d&stereoscopic=false&sweaudio=false&swesub=false&watchview=false"
         }
       ]
     }
   ],
-  "cases_planned": 23,
+  "cases_planned": 24,
   "definition": "superbits",
   "file": "v11/superbits.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "[]",
     "content_type": "application/json; charset=utf-8"

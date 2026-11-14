@@ -29,6 +29,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/torrent/latest"
         }
       ]
@@ -66,6 +67,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v2/torrent/search?query=hello+world"
         }
       ]
@@ -103,6 +105,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v2/torrent/search?query=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s"
         }
       ]
@@ -148,6 +151,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v2/torrent/search?query=x"
         }
       ]
@@ -189,6 +193,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v2/torrent/search?query=x"
         }
       ]
@@ -230,6 +235,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v2/torrent/search?query=x"
         }
       ]
@@ -292,6 +298,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v2/torrent/search?query=x"
         }
       ]
@@ -333,6 +340,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v2/torrent/search?query=x"
         }
       ]
@@ -392,6 +400,52 @@
       "upstream": []
     },
     {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/v2/torrent/search?query=The+Show+S01E02"
+        }
+      ]
+    },
+    {
       "case": "tv-season",
       "error": null,
       "items": 0,
@@ -428,6 +482,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v2/torrent/search?query=The+Show+S03"
         }
       ]
@@ -473,6 +528,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v2/torrent/search?query=Daily+Show+2024.01.15"
         }
       ]
@@ -531,6 +587,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/torrent/latest"
         }
       ]
@@ -618,6 +675,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v2/torrent/search?query=The+Matrix"
         }
       ]
@@ -722,6 +780,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v2/torrent/search?query=x"
         }
       ]
@@ -784,15 +843,16 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v2/torrent/search?query=x"
         }
       ]
     }
   ],
-  "cases_planned": 24,
+  "cases_planned": 25,
   "definition": "bangumi-moe",
   "file": "v11/bangumi-moe.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "{\"torrents\":[]}",
     "content_type": "application/json; charset=utf-8"

@@ -29,6 +29,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/cat/Movies/1/"
         }
       ]
@@ -66,6 +67,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/sort-search/hello%20world/time/desc/1/"
         }
       ]
@@ -103,6 +105,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/sort-search/Hello%2C%20World!%20(2024)%20-%20%C3%9Cn%C3%AFcode%20%26%20more%27s/time/desc/1/"
         }
       ]
@@ -148,6 +151,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/sort-search/x/time/desc/1/"
         }
       ]
@@ -189,6 +193,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/sort-search/x/time/desc/1/"
         }
       ]
@@ -230,6 +235,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/sort-search/x/time/desc/1/"
         }
       ]
@@ -271,6 +277,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/sort-search/x/time/desc/1/"
         }
       ]
@@ -312,6 +319,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/sort-search/x/time/desc/1/"
         }
       ]
@@ -353,6 +361,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/sort-search/x/time/desc/1/"
         }
       ]
@@ -391,6 +400,52 @@
       "upstream": []
     },
     {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/sort-search/The%20Show%20S01E02/time/desc/1/"
+        }
+      ]
+    },
+    {
       "case": "tv-season",
       "error": null,
       "items": 0,
@@ -427,6 +482,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/sort-search/The%20Show%20S03/time/desc/1/"
         }
       ]
@@ -472,6 +528,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/sort-search/Daily%20Show%202024.01.15/time/desc/1/"
         }
       ]
@@ -530,6 +587,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/cat/Movies/1/"
         }
       ]
@@ -617,6 +675,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/sort-search/The%20Matrix/time/desc/1/"
         }
       ]
@@ -721,6 +780,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/sort-search/x/time/desc/1/"
         }
       ]
@@ -783,15 +843,16 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/sort-search/x/time/desc/1/"
         }
       ]
     }
   ],
-  "cases_planned": 23,
+  "cases_planned": 24,
   "definition": "1337x",
   "file": "v11/1337x.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

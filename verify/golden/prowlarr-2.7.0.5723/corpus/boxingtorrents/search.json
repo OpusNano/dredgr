@@ -33,6 +33,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?cat=0&incldead=1"
         },
         {
@@ -56,6 +57,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?cat=0&incldead=1"
         }
       ]
@@ -97,6 +99,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?cat=0&incldead=1&search=hello+world"
         },
         {
@@ -120,6 +123,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?cat=0&incldead=1&search=hello+world"
         }
       ]
@@ -161,6 +165,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?cat=0&incldead=1&search=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s"
         },
         {
@@ -184,6 +189,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?cat=0&incldead=1&search=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s"
         }
       ]
@@ -233,6 +239,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?cat=0&incldead=1&search=x"
         },
         {
@@ -256,6 +263,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?cat=0&incldead=1&search=x"
         }
       ]
@@ -301,6 +309,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?c17=1&c16=1&c14=1&c8=1&c1=1&c3=1&c2=1&c4=1&c10=1&c11=1&c6=1&c12=1&c13=1&c9=1&c18=1&c7=1&incldead=1&search=x"
         },
         {
@@ -324,6 +333,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?c17=1&c16=1&c14=1&c8=1&c1=1&c3=1&c2=1&c4=1&c10=1&c11=1&c6=1&c12=1&c13=1&c9=1&c18=1&c7=1&incldead=1&search=x"
         }
       ]
@@ -369,6 +379,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?c17=1&c16=1&c14=1&c8=1&c1=1&c3=1&c2=1&c4=1&c10=1&c11=1&c6=1&c12=1&c13=1&c19=1&c9=1&c18=1&c7=1&incldead=1&search=x"
         },
         {
@@ -392,6 +403,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?c17=1&c16=1&c14=1&c8=1&c1=1&c3=1&c2=1&c4=1&c10=1&c11=1&c6=1&c12=1&c13=1&c19=1&c9=1&c18=1&c7=1&incldead=1&search=x"
         }
       ]
@@ -437,6 +449,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?c17=1&incldead=1&search=x"
         },
         {
@@ -460,6 +473,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?c17=1&incldead=1&search=x"
         }
       ]
@@ -505,6 +519,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?c17=1&c16=1&c14=1&c8=1&c1=1&c3=1&c2=1&c4=1&c10=1&c11=1&c6=1&c12=1&c13=1&c19=1&c9=1&c18=1&c7=1&incldead=1&search=x"
         },
         {
@@ -528,6 +543,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?c17=1&c16=1&c14=1&c8=1&c1=1&c3=1&c2=1&c4=1&c10=1&c11=1&c6=1&c12=1&c13=1&c19=1&c9=1&c18=1&c7=1&incldead=1&search=x"
         }
       ]
@@ -587,6 +603,80 @@
       "upstream": []
     },
     {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/browse.php?cat=0&incldead=1&search=The+Show+S01E02"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/browse.php?cat=0&incldead=1&search=The+Show+S01E02"
+        }
+      ]
+    },
+    {
       "case": "tv-season",
       "error": null,
       "items": 0,
@@ -627,6 +717,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?cat=0&incldead=1&search=The+Show+S03"
         },
         {
@@ -650,6 +741,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?cat=0&incldead=1&search=The+Show+S03"
         }
       ]
@@ -699,6 +791,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?cat=0&incldead=1&search=Daily+Show+2024.01.15"
         },
         {
@@ -722,6 +815,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?cat=0&incldead=1&search=Daily+Show+2024.01.15"
         }
       ]
@@ -784,6 +878,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?cat=0&incldead=1"
         },
         {
@@ -807,6 +902,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?cat=0&incldead=1"
         }
       ]
@@ -837,10 +933,10 @@
       "upstream": []
     }
   ],
-  "cases_planned": 15,
+  "cases_planned": 16,
   "definition": "boxingtorrents",
   "file": "v11/boxingtorrents.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

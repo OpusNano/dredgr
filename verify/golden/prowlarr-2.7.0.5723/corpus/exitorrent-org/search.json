@@ -33,6 +33,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?blah=0&podkat=0&hashTag=0&incldead=0&polish=0&sort=4&type=desc"
         },
         {
@@ -56,6 +57,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?blah=0&podkat=0&hashTag=0&incldead=0&polish=0&sort=4&type=desc"
         }
       ]
@@ -97,6 +99,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=hello+world&blah=0&podkat=0&hashTag=0&incldead=0&polish=0&sort=4&type=desc"
         },
         {
@@ -120,6 +123,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=hello+world&blah=0&podkat=0&hashTag=0&incldead=0&polish=0&sort=4&type=desc"
         }
       ]
@@ -161,6 +165,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&blah=0&podkat=0&hashTag=0&incldead=0&polish=0&sort=4&type=desc"
         },
         {
@@ -184,6 +189,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&blah=0&podkat=0&hashTag=0&incldead=0&polish=0&sort=4&type=desc"
         }
       ]
@@ -233,6 +239,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=x&blah=0&podkat=0&hashTag=0&incldead=0&polish=0&sort=4&type=desc"
         },
         {
@@ -256,6 +263,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=x&blah=0&podkat=0&hashTag=0&incldead=0&polish=0&sort=4&type=desc"
         }
       ]
@@ -301,6 +309,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?c33=1&search=x&blah=0&podkat=0&hashTag=0&incldead=0&polish=0&sort=4&type=desc"
         },
         {
@@ -324,6 +333,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?c33=1&search=x&blah=0&podkat=0&hashTag=0&incldead=0&polish=0&sort=4&type=desc"
         }
       ]
@@ -369,6 +379,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?c33=1&c28=1&c20=1&c37=1&c30=1&c38=1&c35=1&c45=1&c44=1&c42=1&c23=1&c19=1&c39=1&c49=1&search=x&blah=0&podkat=0&hashTag=0&incldead=0&polish=0&sort=4&type=desc"
         },
         {
@@ -392,6 +403,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?c33=1&c28=1&c20=1&c37=1&c30=1&c38=1&c35=1&c45=1&c44=1&c42=1&c23=1&c19=1&c39=1&c49=1&search=x&blah=0&podkat=0&hashTag=0&incldead=0&polish=0&sort=4&type=desc"
         }
       ]
@@ -437,6 +449,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?c35=1&c45=1&c39=1&search=x&blah=0&podkat=0&hashTag=0&incldead=0&polish=0&sort=4&type=desc"
         },
         {
@@ -460,6 +473,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?c35=1&c45=1&c39=1&search=x&blah=0&podkat=0&hashTag=0&incldead=0&polish=0&sort=4&type=desc"
         }
       ]
@@ -505,6 +519,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?c33=1&search=x&blah=0&podkat=0&hashTag=0&incldead=0&polish=0&sort=4&type=desc"
         },
         {
@@ -528,6 +543,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?c33=1&search=x&blah=0&podkat=0&hashTag=0&incldead=0&polish=0&sort=4&type=desc"
         }
       ]
@@ -573,6 +589,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?c33=1&c9=1&search=x&blah=0&podkat=0&hashTag=0&incldead=0&polish=0&sort=4&type=desc"
         },
         {
@@ -596,6 +613,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?c33=1&c9=1&search=x&blah=0&podkat=0&hashTag=0&incldead=0&polish=0&sort=4&type=desc"
         }
       ]
@@ -655,6 +673,80 @@
       "upstream": []
     },
     {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/browse.php?search=The+Show+S01E02&blah=0&podkat=0&hashTag=0&incldead=0&polish=0&sort=4&type=desc"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/browse.php?search=The+Show+S01E02&blah=0&podkat=0&hashTag=0&incldead=0&polish=0&sort=4&type=desc"
+        }
+      ]
+    },
+    {
       "case": "tv-season",
       "error": null,
       "items": 0,
@@ -695,6 +787,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=The+Show+S03&blah=0&podkat=0&hashTag=0&incldead=0&polish=0&sort=4&type=desc"
         },
         {
@@ -718,6 +811,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=The+Show+S03&blah=0&podkat=0&hashTag=0&incldead=0&polish=0&sort=4&type=desc"
         }
       ]
@@ -767,6 +861,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=Daily+Show+2024.01.15&blah=0&podkat=0&hashTag=0&incldead=0&polish=0&sort=4&type=desc"
         },
         {
@@ -790,6 +885,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=Daily+Show+2024.01.15&blah=0&podkat=0&hashTag=0&incldead=0&polish=0&sort=4&type=desc"
         }
       ]
@@ -852,6 +948,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?blah=0&podkat=0&hashTag=0&incldead=0&polish=0&sort=4&type=desc"
         },
         {
@@ -875,6 +972,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?blah=0&podkat=0&hashTag=0&incldead=0&polish=0&sort=4&type=desc"
         }
       ]
@@ -966,6 +1064,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=The+Matrix&blah=0&podkat=0&hashTag=0&incldead=0&polish=0&sort=4&type=desc"
         },
         {
@@ -989,6 +1088,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=The+Matrix&blah=0&podkat=0&hashTag=0&incldead=0&polish=0&sort=4&type=desc"
         }
       ]
@@ -1097,6 +1197,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=x&blah=0&podkat=0&hashTag=0&incldead=0&polish=0&sort=4&type=desc"
         },
         {
@@ -1120,6 +1221,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=x&blah=0&podkat=0&hashTag=0&incldead=0&polish=0&sort=4&type=desc"
         }
       ]
@@ -1186,6 +1288,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=x&blah=0&podkat=0&hashTag=0&incldead=0&polish=0&sort=4&type=desc"
         },
         {
@@ -1209,15 +1312,16 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=x&blah=0&podkat=0&hashTag=0&incldead=0&polish=0&sort=4&type=desc"
         }
       ]
     }
   ],
-  "cases_planned": 24,
+  "cases_planned": 25,
   "definition": "exitorrent-org",
   "file": "v11/exitorrent-org.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

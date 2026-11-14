@@ -33,6 +33,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?incldead=0&spstate=0&search_area=0&search_mode=0&sort=4&type=desc&notnewword=1"
         },
         {
@@ -56,6 +57,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?incldead=0&spstate=0&search_area=0&search_mode=0&sort=4&type=desc&notnewword=1"
         }
       ]
@@ -97,6 +99,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?search=hello+world&incldead=0&spstate=0&search_area=0&search_mode=0&sort=4&type=desc&notnewword=1"
         },
         {
@@ -120,6 +123,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?search=hello+world&incldead=0&spstate=0&search_area=0&search_mode=0&sort=4&type=desc&notnewword=1"
         }
       ]
@@ -161,6 +165,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?search=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&incldead=0&spstate=0&search_area=0&search_mode=0&sort=4&type=desc&notnewword=1"
         },
         {
@@ -184,6 +189,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?search=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&incldead=0&spstate=0&search_area=0&search_mode=0&sort=4&type=desc&notnewword=1"
         }
       ]
@@ -233,6 +239,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?search=x&incldead=0&spstate=0&search_area=0&search_mode=0&sort=4&type=desc&notnewword=1"
         },
         {
@@ -256,6 +263,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?search=x&incldead=0&spstate=0&search_area=0&search_mode=0&sort=4&type=desc&notnewword=1"
         }
       ]
@@ -301,6 +309,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?cat404=1&search=x&incldead=0&spstate=0&search_area=0&search_mode=0&sort=4&type=desc&notnewword=1"
         },
         {
@@ -324,6 +333,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?cat404=1&search=x&incldead=0&spstate=0&search_area=0&search_mode=0&sort=4&type=desc&notnewword=1"
         }
       ]
@@ -369,6 +379,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?cat402=1&cat404=1&cat403=1&cat405=1&cat407=1&search=x&incldead=0&spstate=0&search_area=0&search_mode=0&sort=4&type=desc&notnewword=1"
         },
         {
@@ -392,6 +403,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?cat402=1&cat404=1&cat403=1&cat405=1&cat407=1&search=x&incldead=0&spstate=0&search_area=0&search_mode=0&sort=4&type=desc&notnewword=1"
         }
       ]
@@ -458,6 +470,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?cat401=1&search=x&incldead=0&spstate=0&search_area=0&search_mode=0&sort=4&type=desc&notnewword=1"
         },
         {
@@ -481,6 +494,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?cat401=1&search=x&incldead=0&spstate=0&search_area=0&search_mode=0&sort=4&type=desc&notnewword=1"
         }
       ]
@@ -526,6 +540,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?cat401=1&cat409=1&search=x&incldead=0&spstate=0&search_area=0&search_mode=0&sort=4&type=desc&notnewword=1"
         },
         {
@@ -549,6 +564,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?cat401=1&cat409=1&search=x&incldead=0&spstate=0&search_area=0&search_mode=0&sort=4&type=desc&notnewword=1"
         }
       ]
@@ -608,6 +624,80 @@
       "upstream": []
     },
     {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/torrents.php?search=The+Show+S01E02&incldead=0&spstate=0&search_area=0&search_mode=0&sort=4&type=desc&notnewword=1"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/torrents.php?search=The+Show+S01E02&incldead=0&spstate=0&search_area=0&search_mode=0&sort=4&type=desc&notnewword=1"
+        }
+      ]
+    },
+    {
       "case": "tv-season",
       "error": null,
       "items": 0,
@@ -648,6 +738,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?search=The+Show+S03&incldead=0&spstate=0&search_area=0&search_mode=0&sort=4&type=desc&notnewword=1"
         },
         {
@@ -671,6 +762,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?search=The+Show+S03&incldead=0&spstate=0&search_area=0&search_mode=0&sort=4&type=desc&notnewword=1"
         }
       ]
@@ -720,6 +812,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?search=Daily+Show+2024.01.15&incldead=0&spstate=0&search_area=0&search_mode=0&sort=4&type=desc&notnewword=1"
         },
         {
@@ -743,6 +836,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?search=Daily+Show+2024.01.15&incldead=0&spstate=0&search_area=0&search_mode=0&sort=4&type=desc&notnewword=1"
         }
       ]
@@ -805,6 +899,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?incldead=0&spstate=0&search_area=0&search_mode=0&sort=4&type=desc&notnewword=1"
         },
         {
@@ -828,6 +923,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?incldead=0&spstate=0&search_area=0&search_mode=0&sort=4&type=desc&notnewword=1"
         }
       ]
@@ -919,6 +1015,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?search=The+Matrix&incldead=0&spstate=0&search_area=0&search_mode=0&sort=4&type=desc&notnewword=1"
         },
         {
@@ -942,6 +1039,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?search=The+Matrix&incldead=0&spstate=0&search_area=0&search_mode=0&sort=4&type=desc&notnewword=1"
         }
       ]
@@ -1050,6 +1148,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?search=x&incldead=0&spstate=0&search_area=0&search_mode=0&sort=4&type=desc&notnewword=1"
         },
         {
@@ -1073,15 +1172,16 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/torrents.php?search=x&incldead=0&spstate=0&search_area=0&search_mode=0&sort=4&type=desc&notnewword=1"
         }
       ]
     }
   ],
-  "cases_planned": 22,
+  "cases_planned": 23,
   "definition": "pttey",
   "file": "v11/pttey.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

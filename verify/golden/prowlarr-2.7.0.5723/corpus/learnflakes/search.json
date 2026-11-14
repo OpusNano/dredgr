@@ -33,6 +33,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=10&search_type=name&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc&page=1"
         },
         {
@@ -56,6 +57,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=10&search_type=name&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc&page=1"
         }
       ]
@@ -97,6 +99,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=10&keywords=hello+world&search_type=name&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc&page=1"
         },
         {
@@ -120,6 +123,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=10&keywords=hello+world&search_type=name&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc&page=1"
         }
       ]
@@ -161,6 +165,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=10&keywords=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&search_type=name&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc&page=1"
         },
         {
@@ -184,6 +189,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=10&keywords=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&search_type=name&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc&page=1"
         }
       ]
@@ -233,6 +239,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=10&keywords=x&search_type=name&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc&page=1"
         },
         {
@@ -256,6 +263,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=10&keywords=x&search_type=name&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc&page=1"
         }
       ]
@@ -301,6 +309,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=10&cid[]=39&keywords=x&search_type=name&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc&page=1"
         },
         {
@@ -324,6 +333,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=10&cid[]=39&keywords=x&search_type=name&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc&page=1"
         }
       ]
@@ -369,6 +379,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=10&cid[]=1&cid[]=14&cid[]=16&cid[]=17&cid[]=31&cid[]=32&cid[]=33&cid[]=34&cid[]=35&cid[]=36&cid[]=37&cid[]=38&cid[]=39&cid[]=40&cid[]=41&cid[]=42&cid[]=43&cid[]=44&cid[]=50&cid[]=47&cid[]=48&cid[]=49&cid[]=51&cid[]=52&cid[]=53&cid[]=45&cid[]=54&cid[]=46&cid[]=55&keywords=x&search_type=name&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc&page=1"
         },
         {
@@ -392,6 +403,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=10&cid[]=1&cid[]=14&cid[]=16&cid[]=17&cid[]=31&cid[]=32&cid[]=33&cid[]=34&cid[]=35&cid[]=36&cid[]=37&cid[]=38&cid[]=39&cid[]=40&cid[]=41&cid[]=42&cid[]=43&cid[]=44&cid[]=50&cid[]=47&cid[]=48&cid[]=49&cid[]=51&cid[]=52&cid[]=53&cid[]=45&cid[]=54&cid[]=46&cid[]=55&keywords=x&search_type=name&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc&page=1"
         }
       ]
@@ -458,6 +470,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=10&cid[]=1&keywords=x&search_type=name&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc&page=1"
         },
         {
@@ -481,6 +494,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=10&cid[]=1&keywords=x&search_type=name&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc&page=1"
         }
       ]
@@ -526,6 +540,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=10&cid[]=1&cid[]=14&cid[]=16&cid[]=17&cid[]=31&cid[]=32&cid[]=33&cid[]=34&cid[]=35&cid[]=36&cid[]=37&cid[]=38&cid[]=39&cid[]=40&cid[]=41&cid[]=42&cid[]=43&cid[]=44&cid[]=50&cid[]=47&cid[]=48&cid[]=49&cid[]=51&cid[]=52&cid[]=53&cid[]=45&cid[]=54&cid[]=46&cid[]=55&keywords=x&search_type=name&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc&page=1"
         },
         {
@@ -549,6 +564,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=10&cid[]=1&cid[]=14&cid[]=16&cid[]=17&cid[]=31&cid[]=32&cid[]=33&cid[]=34&cid[]=35&cid[]=36&cid[]=37&cid[]=38&cid[]=39&cid[]=40&cid[]=41&cid[]=42&cid[]=43&cid[]=44&cid[]=50&cid[]=47&cid[]=48&cid[]=49&cid[]=51&cid[]=52&cid[]=53&cid[]=45&cid[]=54&cid[]=46&cid[]=55&keywords=x&search_type=name&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc&page=1"
         }
       ]
@@ -636,6 +652,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=10&keywords=x&search_type=name&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc&page=1"
         },
         {
@@ -659,6 +676,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=10&keywords=x&search_type=name&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc&page=1"
         }
       ]
@@ -667,7 +685,7 @@
   "cases_planned": 12,
   "definition": "learnflakes",
   "file": "v11/learnflakes.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

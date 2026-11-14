@@ -29,6 +29,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/new/?field=time_add&sorder=desc"
         }
       ]
@@ -66,6 +67,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/usearch/hello%20world/?field=time_add&sorder=desc"
         }
       ]
@@ -103,6 +105,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/usearch/Hello%2C%20World!%20(2024)%20-%20%C3%9Cn%C3%AFcode%20%26%20more%27s/?field=time_add&sorder=desc"
         }
       ]
@@ -148,6 +151,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/usearch/x/?field=time_add&sorder=desc"
         }
       ]
@@ -210,6 +214,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/usearch/x/?field=time_add&sorder=desc"
         }
       ]
@@ -251,6 +256,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/usearch/x/?field=time_add&sorder=desc"
         }
       ]
@@ -289,6 +295,52 @@
       "upstream": []
     },
     {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/usearch/The%20Show%20S01E02/?field=time_add&sorder=desc"
+        }
+      ]
+    },
+    {
       "case": "tv-season",
       "error": null,
       "items": 0,
@@ -325,6 +377,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/usearch/The%20Show%20S03/?field=time_add&sorder=desc"
         }
       ]
@@ -370,6 +423,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/usearch/Daily%20Show%202024.01.15/?field=time_add&sorder=desc"
         }
       ]
@@ -428,6 +482,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/new/?field=time_add&sorder=desc"
         }
       ]
@@ -515,6 +570,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/usearch/The%20Matrix/?field=time_add&sorder=desc"
         }
       ]
@@ -619,6 +675,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/usearch/x/?field=time_add&sorder=desc"
         }
       ]
@@ -681,15 +738,16 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/usearch/x/?field=time_add&sorder=desc"
         }
       ]
     }
   ],
-  "cases_planned": 21,
+  "cases_planned": 22,
   "definition": "kickasstorrents-ws",
   "file": "v11/kickasstorrents-ws.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

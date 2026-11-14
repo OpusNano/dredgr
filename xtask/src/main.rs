@@ -3,6 +3,7 @@
 mod baseline;
 mod compare;
 mod corpus;
+mod corpus_login;
 mod corpus_search;
 mod defs;
 mod entities;

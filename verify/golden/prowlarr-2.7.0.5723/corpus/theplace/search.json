@@ -33,6 +33,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?incldead=1&titleonly=1&nonboolean=0&sort=added&d=DESC"
         },
         {
@@ -56,6 +57,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?incldead=1&titleonly=1&nonboolean=0&sort=added&d=DESC"
         }
       ]
@@ -97,6 +99,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=hello+world&incldead=1&titleonly=1&nonboolean=0&sort=added&d=DESC"
         },
         {
@@ -120,6 +123,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=hello+world&incldead=1&titleonly=1&nonboolean=0&sort=added&d=DESC"
         }
       ]
@@ -161,6 +165,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&incldead=1&titleonly=1&nonboolean=0&sort=added&d=DESC"
         },
         {
@@ -184,6 +189,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&incldead=1&titleonly=1&nonboolean=0&sort=added&d=DESC"
         }
       ]
@@ -233,6 +239,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=x&incldead=1&titleonly=1&nonboolean=0&sort=added&d=DESC"
         },
         {
@@ -256,6 +263,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=x&incldead=1&titleonly=1&nonboolean=0&sort=added&d=DESC"
         }
       ]
@@ -322,6 +330,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?filter_cat[41]=1&search=x&incldead=1&titleonly=1&nonboolean=0&sort=added&d=DESC"
         },
         {
@@ -345,6 +354,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?filter_cat[41]=1&search=x&incldead=1&titleonly=1&nonboolean=0&sort=added&d=DESC"
         }
       ]
@@ -374,7 +384,7 @@
   "cases_planned": 7,
   "definition": "theplace",
   "file": "v11/theplace.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

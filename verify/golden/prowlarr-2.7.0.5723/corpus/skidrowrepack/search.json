@@ -33,6 +33,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?do=search&subaction=search&search_start=0&full_search=1&result_from=1&showposts=1&titleonly=0&searchdate=0&story=game&sortby=date&resorder=desc"
         }
       ]
@@ -74,6 +75,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?do=search&subaction=search&search_start=0&full_search=1&result_from=1&showposts=1&titleonly=3&searchdate=0&story=hello+world&sortby=date&resorder=desc"
         }
       ]
@@ -115,6 +117,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?do=search&subaction=search&search_start=0&full_search=1&result_from=1&showposts=1&titleonly=3&searchdate=0&story=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&sortby=date&resorder=desc"
         }
       ]
@@ -164,6 +167,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?do=search&subaction=search&search_start=0&full_search=1&result_from=1&showposts=1&titleonly=3&searchdate=0&story=x&sortby=date&resorder=desc"
         }
       ]
@@ -209,6 +213,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?catlist[]=9&catlist[]=10&catlist[]=21&catlist[]=11&catlist[]=12&catlist[]=13&catlist[]=14&catlist[]=15&catlist[]=16&catlist[]=17&catlist[]=18&catlist[]=19&catlist[]=20&do=search&subaction=search&search_start=0&full_search=1&result_from=1&showposts=1&titleonly=3&searchdate=0&story=x&sortby=date&resorder=desc"
         }
       ]
@@ -254,6 +259,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?catlist[]=9&catlist[]=10&catlist[]=21&catlist[]=11&catlist[]=12&catlist[]=13&catlist[]=14&catlist[]=15&catlist[]=16&catlist[]=17&catlist[]=18&catlist[]=19&catlist[]=20&do=search&subaction=search&search_start=0&full_search=1&result_from=1&showposts=1&titleonly=3&searchdate=0&story=x&sortby=date&resorder=desc"
         }
       ]
@@ -299,6 +305,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?catlist[]=9&do=search&subaction=search&search_start=0&full_search=1&result_from=1&showposts=1&titleonly=3&searchdate=0&story=x&sortby=date&resorder=desc"
         }
       ]
@@ -328,7 +335,7 @@
   "cases_planned": 8,
   "definition": "skidrowrepack",
   "file": "v11/skidrowrepack.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

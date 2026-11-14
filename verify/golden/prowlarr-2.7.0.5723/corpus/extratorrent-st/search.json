@@ -33,6 +33,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/"
         }
       ]
@@ -74,6 +75,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/?srt=added&order=desc&search=hello.world&new=1&x=0&y=0"
         }
       ]
@@ -115,6 +117,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/?srt=added&order=desc&search=Hello%2C.World!.(2024).-.%C3%9Cn%C3%AFcode.%26.more%27s&new=1&x=0&y=0"
         }
       ]
@@ -164,6 +167,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/?srt=added&order=desc&search=x&new=1&x=0&y=0"
         }
       ]
@@ -209,6 +213,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/?srt=added&order=desc&search=x&new=1&x=0&y=0"
         }
       ]
@@ -254,6 +259,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/?srt=added&order=desc&search=x&new=1&x=0&y=0"
         }
       ]
@@ -299,6 +305,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/?srt=added&order=desc&search=x&new=1&x=0&y=0"
         }
       ]
@@ -344,6 +351,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/?srt=added&order=desc&search=x&new=1&x=0&y=0"
         }
       ]
@@ -389,6 +397,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/?srt=added&order=desc&search=x&new=1&x=0&y=0"
         }
       ]
@@ -425,6 +434,56 @@
       ],
       "status": 200,
       "upstream": []
+    },
+    {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept",
+              "*/*"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search/?srt=added&order=desc&search=The.Show.S01E02&new=1&x=0&y=0"
+        }
+      ]
     },
     {
       "case": "tv-season",
@@ -467,6 +526,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/?srt=added&order=desc&search=The.Show.S03&new=1&x=0&y=0"
         }
       ]
@@ -516,6 +576,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/?srt=added&order=desc&search=Daily.Show.2024.01.15&new=1&x=0&y=0"
         }
       ]
@@ -578,6 +639,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/"
         }
       ]
@@ -669,6 +731,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/?srt=added&order=desc&search=The.Matrix&new=1&x=0&y=0"
         }
       ]
@@ -777,6 +840,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/?srt=added&order=desc&search=x&new=1&x=0&y=0"
         }
       ]
@@ -843,15 +907,16 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/?srt=added&order=desc&search=x&new=1&x=0&y=0"
         }
       ]
     }
   ],
-  "cases_planned": 23,
+  "cases_planned": 24,
   "definition": "extratorrent-st",
   "file": "v11/extratorrent-st.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

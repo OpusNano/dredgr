@@ -29,6 +29,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v2/list_movies.json?limit=50&sort_by=date_added&order_by=desc"
         }
       ]
@@ -66,6 +67,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v2/list_movies.json?query_term=hello+world&limit=50&sort_by=date_added&order_by=desc"
         }
       ]
@@ -103,6 +105,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v2/list_movies.json?query_term=Hello+World+2024+%C3%9Cn%C3%AFcode+more+s&limit=50&sort_by=date_added&order_by=desc"
         }
       ]
@@ -148,6 +151,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v2/list_movies.json?query_term=x&limit=50&sort_by=date_added&order_by=desc"
         }
       ]
@@ -189,6 +193,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v2/list_movies.json?query_term=x&limit=50&sort_by=date_added&order_by=desc"
         }
       ]
@@ -230,6 +235,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v2/list_movies.json?query_term=x&limit=50&sort_by=date_added&order_by=desc"
         }
       ]
@@ -271,6 +277,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v2/list_movies.json?query_term=x&limit=50&sort_by=date_added&order_by=desc"
         }
       ]
@@ -312,6 +319,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v2/list_movies.json?query_term=x&limit=50&sort_by=date_added&order_by=desc"
         }
       ]
@@ -395,6 +403,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/api/v2/list_movies.json?query_term=The+Matrix&limit=50&sort_by=date_added&order_by=desc"
         }
       ]
@@ -445,7 +454,7 @@
   "cases_planned": 13,
   "definition": "yts",
   "file": "v11/yts.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "{\"data\":{\"movies\":[]}}",
     "content_type": "application/json; charset=utf-8"

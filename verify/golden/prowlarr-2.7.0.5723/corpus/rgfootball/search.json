@@ -1,0 +1,2438 @@
+{
+  "cases": [
+    {
+      "case": "rss",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/login"
+            ]
+          ],
+          "status": 302,
+          "uri": "/tracker.php?f[]=-1&prev_allw=1&prev_a=0&prev_not_checked=0&prev_closed=0&prev_d=0&prev_not_perfect=0&prev_part_perfect=0&prev_fishily=0&prev_copy=0&prev_dla=0&prev_dlc=0&prev_dld=0&prev_dlw=0&prev_my=0&prev_new=0&prev_sd=0&prev_da=1&prev_dc=0&prev_df=1&prev_ds=0&o=1&s=2&tm=-1"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.2.14:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Login</title></head><body>\n<form id=\"dredgrsearch\" action=\"browse.php\" method=\"get\"><input name=\"search\" value=\"\"></form>\n<form action=\"./login.php\" method=\"post\">\n<input type=\"hidden\" name=\"dredgrhidden\" value=\"h1\">\n<input name=\"cookie_test\" value=\"si-cookie_test\">\n<input type=\"text\" name=\"login_username\" value=\"\">\n<input type=\"text\" name=\"login_password\" value=\"\">\n<input type=\"text\" name=\"autologin\" value=\"\">\n<input type=\"text\" name=\"redirect\" value=\"\">\n<input type=\"text\" name=\"login\" value=\"\">\n<input type=\"checkbox\" name=\"dredgrunchecked\" value=\"1\">\n<input type=\"checkbox\" name=\"dredgrremember\" value=\"yes\" checked>\n<select name=\"dredgrlang\"><option value=\"en\" selected>English</option></select>\n<input type=\"submit\" name=\"dredgrsubmit\" value=\"Log in\">\n</form>\n</body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "set-cookie",
+              "dredgrpre=1; path=/"
+            ]
+          ],
+          "status": 200,
+          "uri": "/login.php"
+        },
+        {
+          "body": "dredgrhidden=h1&cookie_test=si-cookie_test&login_username=dredgr&login_password=dredgr&autologin=1&redirect=index.php&login=%D0%92%D1%85%D0%BE%D0%B4&dredgrremember=yes&dredgrsubmit=Log+in",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.2.14:18100/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "187"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/dredgr-welcome"
+            ],
+            [
+              "set-cookie",
+              "dredgrsess=s3ss10n; path=/"
+            ]
+          ],
+          "status": 302,
+          "uri": "/login.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.2.14:18100/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p><a href=\"logout.php\">Logout</a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ]
+          ],
+          "status": 200,
+          "uri": "/dredgr-welcome"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker.php?f[]=-1&prev_allw=1&prev_a=0&prev_not_checked=0&prev_closed=0&prev_d=0&prev_not_perfect=0&prev_part_perfect=0&prev_fishily=0&prev_copy=0&prev_dla=0&prev_dlc=0&prev_dld=0&prev_dlw=0&prev_my=0&prev_new=0&prev_sd=0&prev_da=1&prev_dc=0&prev_df=1&prev_ds=0&o=1&s=2&tm=-1"
+        }
+      ]
+    },
+    {
+      "case": "keyword",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "hello world"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker.php?f[]=-1&prev_allw=1&prev_a=0&prev_not_checked=0&prev_closed=0&prev_d=0&prev_not_perfect=0&prev_part_perfect=0&prev_fishily=0&prev_copy=0&prev_dla=0&prev_dlc=0&prev_dld=0&prev_dlw=0&prev_my=0&prev_new=0&prev_sd=0&prev_da=1&prev_dc=0&prev_df=1&prev_ds=0&o=1&s=2&tm=-1&nm=hello+world"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.2.14:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Login</title></head><body>\n<form id=\"dredgrsearch\" action=\"browse.php\" method=\"get\"><input name=\"search\" value=\"\"></form>\n<form action=\"./login.php\" method=\"post\">\n<input type=\"hidden\" name=\"dredgrhidden\" value=\"h1\">\n<input name=\"cookie_test\" value=\"si-cookie_test\">\n<input type=\"text\" name=\"login_username\" value=\"\">\n<input type=\"text\" name=\"login_password\" value=\"\">\n<input type=\"text\" name=\"autologin\" value=\"\">\n<input type=\"text\" name=\"redirect\" value=\"\">\n<input type=\"text\" name=\"login\" value=\"\">\n<input type=\"checkbox\" name=\"dredgrunchecked\" value=\"1\">\n<input type=\"checkbox\" name=\"dredgrremember\" value=\"yes\" checked>\n<select name=\"dredgrlang\"><option value=\"en\" selected>English</option></select>\n<input type=\"submit\" name=\"dredgrsubmit\" value=\"Log in\">\n</form>\n</body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "set-cookie",
+              "dredgrpre=1; path=/"
+            ]
+          ],
+          "status": 200,
+          "uri": "/login.php"
+        },
+        {
+          "body": "dredgrhidden=h1&cookie_test=si-cookie_test&login_username=dredgr&login_password=dredgr&autologin=1&redirect=index.php&login=%D0%92%D1%85%D0%BE%D0%B4&dredgrremember=yes&dredgrsubmit=Log+in",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.2.14:18100/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "187"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/dredgr-welcome"
+            ],
+            [
+              "set-cookie",
+              "dredgrsess=s3ss10n; path=/"
+            ]
+          ],
+          "status": 302,
+          "uri": "/login.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.2.14:18100/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p><a href=\"logout.php\">Logout</a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ]
+          ],
+          "status": 200,
+          "uri": "/dredgr-welcome"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker.php?f[]=-1&prev_allw=1&prev_a=0&prev_not_checked=0&prev_closed=0&prev_d=0&prev_not_perfect=0&prev_part_perfect=0&prev_fishily=0&prev_copy=0&prev_dla=0&prev_dlc=0&prev_dld=0&prev_dlw=0&prev_my=0&prev_new=0&prev_sd=0&prev_da=1&prev_dc=0&prev_df=1&prev_ds=0&o=1&s=2&tm=-1&nm=hello+world"
+        }
+      ]
+    },
+    {
+      "case": "punctuation",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "Hello, World! (2024) - Ünïcode & more's"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker.php?f[]=-1&prev_allw=1&prev_a=0&prev_not_checked=0&prev_closed=0&prev_d=0&prev_not_perfect=0&prev_part_perfect=0&prev_fishily=0&prev_copy=0&prev_dla=0&prev_dlc=0&prev_dld=0&prev_dlw=0&prev_my=0&prev_new=0&prev_sd=0&prev_da=1&prev_dc=0&prev_df=1&prev_ds=0&o=1&s=2&tm=-1&nm=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.2.14:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Login</title></head><body>\n<form id=\"dredgrsearch\" action=\"browse.php\" method=\"get\"><input name=\"search\" value=\"\"></form>\n<form action=\"./login.php\" method=\"post\">\n<input type=\"hidden\" name=\"dredgrhidden\" value=\"h1\">\n<input name=\"cookie_test\" value=\"si-cookie_test\">\n<input type=\"text\" name=\"login_username\" value=\"\">\n<input type=\"text\" name=\"login_password\" value=\"\">\n<input type=\"text\" name=\"autologin\" value=\"\">\n<input type=\"text\" name=\"redirect\" value=\"\">\n<input type=\"text\" name=\"login\" value=\"\">\n<input type=\"checkbox\" name=\"dredgrunchecked\" value=\"1\">\n<input type=\"checkbox\" name=\"dredgrremember\" value=\"yes\" checked>\n<select name=\"dredgrlang\"><option value=\"en\" selected>English</option></select>\n<input type=\"submit\" name=\"dredgrsubmit\" value=\"Log in\">\n</form>\n</body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "set-cookie",
+              "dredgrpre=1; path=/"
+            ]
+          ],
+          "status": 200,
+          "uri": "/login.php"
+        },
+        {
+          "body": "dredgrhidden=h1&cookie_test=si-cookie_test&login_username=dredgr&login_password=dredgr&autologin=1&redirect=index.php&login=%D0%92%D1%85%D0%BE%D0%B4&dredgrremember=yes&dredgrsubmit=Log+in",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.2.14:18100/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "187"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/dredgr-welcome"
+            ],
+            [
+              "set-cookie",
+              "dredgrsess=s3ss10n; path=/"
+            ]
+          ],
+          "status": 302,
+          "uri": "/login.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.2.14:18100/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p><a href=\"logout.php\">Logout</a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ]
+          ],
+          "status": 200,
+          "uri": "/dredgr-welcome"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker.php?f[]=-1&prev_allw=1&prev_a=0&prev_not_checked=0&prev_closed=0&prev_d=0&prev_not_perfect=0&prev_part_perfect=0&prev_fishily=0&prev_copy=0&prev_dla=0&prev_dlc=0&prev_dld=0&prev_dlw=0&prev_my=0&prev_new=0&prev_sd=0&prev_da=1&prev_dc=0&prev_df=1&prev_ds=0&o=1&s=2&tm=-1&nm=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s"
+        }
+      ]
+    },
+    {
+      "case": "limit",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "limit",
+          "50"
+        ],
+        [
+          "offset",
+          "0"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker.php?f[]=-1&prev_allw=1&prev_a=0&prev_not_checked=0&prev_closed=0&prev_d=0&prev_not_perfect=0&prev_part_perfect=0&prev_fishily=0&prev_copy=0&prev_dla=0&prev_dlc=0&prev_dld=0&prev_dlw=0&prev_my=0&prev_new=0&prev_sd=0&prev_da=1&prev_dc=0&prev_df=1&prev_ds=0&o=1&s=2&tm=-1&nm=x"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.2.14:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Login</title></head><body>\n<form id=\"dredgrsearch\" action=\"browse.php\" method=\"get\"><input name=\"search\" value=\"\"></form>\n<form action=\"./login.php\" method=\"post\">\n<input type=\"hidden\" name=\"dredgrhidden\" value=\"h1\">\n<input name=\"cookie_test\" value=\"si-cookie_test\">\n<input type=\"text\" name=\"login_username\" value=\"\">\n<input type=\"text\" name=\"login_password\" value=\"\">\n<input type=\"text\" name=\"autologin\" value=\"\">\n<input type=\"text\" name=\"redirect\" value=\"\">\n<input type=\"text\" name=\"login\" value=\"\">\n<input type=\"checkbox\" name=\"dredgrunchecked\" value=\"1\">\n<input type=\"checkbox\" name=\"dredgrremember\" value=\"yes\" checked>\n<select name=\"dredgrlang\"><option value=\"en\" selected>English</option></select>\n<input type=\"submit\" name=\"dredgrsubmit\" value=\"Log in\">\n</form>\n</body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "set-cookie",
+              "dredgrpre=1; path=/"
+            ]
+          ],
+          "status": 200,
+          "uri": "/login.php"
+        },
+        {
+          "body": "dredgrhidden=h1&cookie_test=si-cookie_test&login_username=dredgr&login_password=dredgr&autologin=1&redirect=index.php&login=%D0%92%D1%85%D0%BE%D0%B4&dredgrremember=yes&dredgrsubmit=Log+in",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.2.14:18100/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "187"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/dredgr-welcome"
+            ],
+            [
+              "set-cookie",
+              "dredgrsess=s3ss10n; path=/"
+            ]
+          ],
+          "status": 302,
+          "uri": "/login.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.2.14:18100/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p><a href=\"logout.php\">Logout</a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ]
+          ],
+          "status": 200,
+          "uri": "/dredgr-welcome"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker.php?f[]=-1&prev_allw=1&prev_a=0&prev_not_checked=0&prev_closed=0&prev_d=0&prev_not_perfect=0&prev_part_perfect=0&prev_fishily=0&prev_copy=0&prev_dla=0&prev_dlc=0&prev_dld=0&prev_dlw=0&prev_my=0&prev_new=0&prev_sd=0&prev_da=1&prev_dc=0&prev_df=1&prev_ds=0&o=1&s=2&tm=-1&nm=x"
+        }
+      ]
+    },
+    {
+      "case": "cat-child",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "5060"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker.php?f[]=224&f[]=225&f[]=402&f[]=403&f[]=408&f[]=409&f[]=436&f[]=438&f[]=448&f[]=449&f[]=450&f[]=451&f[]=235&f[]=247&f[]=250&f[]=252&f[]=273&f[]=275&f[]=375&f[]=378&f[]=382&f[]=384&f[]=385&f[]=386&f[]=464&f[]=440&f[]=486&f[]=487&f[]=489&f[]=491&f[]=500&f[]=488&f[]=490&f[]=331&f[]=330&f[]=329&f[]=323&f[]=324&f[]=327&f[]=292&f[]=304&f[]=431&f[]=465&f[]=473&f[]=483&f[]=485&f[]=467&f[]=474&f[]=475&f[]=484&f[]=481&f[]=482&f[]=476&f[]=141&f[]=556&f[]=557&f[]=525&f[]=157&f[]=579&f[]=106&f[]=554&f[]=205&f[]=92&f[]=163&f[]=132&f[]=508&f[]=513&f[]=198&f[]=195&f[]=580&f[]=515&f[]=234&f[]=583&f[]=581&f[]=582&f[]=432&f[]=535&f[]=559&f[]=574&f[]=185&f[]=136&f[]=217&f[]=458&f[]=578&f[]=13&f[]=511&f[]=425&f[]=416&f[]=340&f[]=342&f[]=344&f[]=339&f[]=12&f[]=343&f[]=341&f[]=345&f[]=315&f[]=419&f[]=114&f[]=165&f[]=164&f[]=452&f[]=558&f[]=346&f[]=415&f[]=569&f[]=158&f[]=159&f[]=232&f[]=160&f[]=347&f[]=512&f[]=570&f[]=161&f[]=162&f[]=231&f[]=48&f[]=521&f[]=442&f[]=517&f[]=405&f[]=536&f[]=249&f[]=3&f[]=407&f[]=561&f[]=223&f[]=553&f[]=538&f[]=412&f[]=418&f[]=54&f[]=351&f[]=53&f[]=55&f[]=2&f[]=381&f[]=562&f[]=251&f[]=423&f[]=496&f[]=57&f[]=56&f[]=46&f[]=8&f[]=563&f[]=410&f[]=152&f[]=72&f[]=71&f[]=348&f[]=70&f[]=4&f[]=516&f[]=173&f[]=506&f[]=208&f[]=564&f[]=194&f[]=424&f[]=58&f[]=59&f[]=353&f[]=60&f[]=6&f[]=555&f[]=210&f[]=565&f[]=175&f[]=352&f[]=66&f[]=355&f[]=65&f[]=427&f[]=64&f[]=5&f[]=529&f[]=209&f[]=566&f[]=174&f[]=196&f[]=63&f[]=354&f[]=62&f[]=540&f[]=61&f[]=7&f[]=184&f[]=211&f[]=567&f[]=69&f[]=133&f[]=176&f[]=428&f[]=68&f[]=67&f[]=188&f[]=189&f[]=568&f[]=356&f[]=190&f[]=191&f[]=9&f[]=233&f[]=240&f[]=531&f[]=551&f[]=214&f[]=549&f[]=537&f[]=573&f[]=394&f[]=441&f[]=87&f[]=91&f[]=90&f[]=89&f[]=88&f[]=179&f[]=11&f[]=523&f[]=514&f[]=376&f[]=212&f[]=421&f[]=377&f[]=74&f[]=75&f[]=411&f[]=434&f[]=76&f[]=78&f[]=79&f[]=80&f[]=328&f[]=530&f[]=201&f[]=572&f[]=193&f[]=544&f[]=543&f[]=542&f[]=117&f[]=15&f[]=461&f[]=443&f[]=456&f[]=168&f[]=495&f[]=178&f[]=153&f[]=218&f[]=14&f[]=242&f[]=546&f[]=528&f[]=216&f[]=380&f[]=395&f[]=447&f[]=552&f[]=494&f[]=350&f[]=118&f[]=200&f[]=337&f[]=255&f[]=426&f[]=414&f[]=533&f[]=243&f[]=539&f[]=534&f[]=401&f[]=526&f[]=399&f[]=550&f[]=524&f[]=463&f[]=433&f[]=457&f[]=472&f[]=241&f[]=367&f[]=390&f[]=417&f[]=10&f[]=466&f[]=213&f[]=527&f[]=560&f[]=202&f[]=575&f[]=532&f[]=422&f[]=155&f[]=435&f[]=406&f[]=239&f[]=507&f[]=393&f[]=462&f[]=16&f[]=387&f[]=219&f[]=571&f[]=18&f[]=19&f[]=499&f[]=17&f[]=37&f[]=199&f[]=86&f[]=43&f[]=23&f[]=131&f[]=492&f[]=400&f[]=21&f[]=501&f[]=420&f[]=207&f[]=391&f[]=445&f[]=444&f[]=151&f[]=47&f[]=460&f[]=206&f[]=222&f[]=49&f[]=468&f[]=20&f[]=50&f[]=453&f[]=204&f[]=150&f[]=51&f[]=197&f[]=379&f[]=446&f[]=171&f[]=203&f[]=22&f[]=274&f[]=227&f[]=248&f[]=388&f[]=459&f[]=505&f[]=502&f[]=504&f[]=503&f[]=128&f[]=127&f[]=125&f[]=126&f[]=130&f[]=129&f[]=44&f[]=498&f[]=455&f[]=82&f[]=548&f[]=469&f[]=547&f[]=397&f[]=398&f[]=38&f[]=261&f[]=262&f[]=170&f[]=169&f[]=25&f[]=98&f[]=101&f[]=100&f[]=99&f[]=97&f[]=137&f[]=139&f[]=122&f[]=123&f[]=140&f[]=24&f[]=142&f[]=105&f[]=104&f[]=149&f[]=103&f[]=148&f[]=96&f[]=192&f[]=143&f[]=144&f[]=147&f[]=439&f[]=138&f[]=121&f[]=145&f[]=541&f[]=26&f[]=146&f[]=95&f[]=180&f[]=182&f[]=181&f[]=183&f[]=276&f[]=277&f[]=359&f[]=360&f[]=301&f[]=522&f[]=362&f[]=361&f[]=308&f[]=245&f[]=366&f[]=365&f[]=305&f[]=368&f[]=364&f[]=363&f[]=306&f[]=325&f[]=520&f[]=326&f[]=316&f[]=291&f[]=285&f[]=286&f[]=318&f[]=298&f[]=288&f[]=289&f[]=278&f[]=290&f[]=280&f[]=281&f[]=282&f[]=279&f[]=284&f[]=303&f[]=518&f[]=310&f[]=312&f[]=311&f[]=313&f[]=294&f[]=519&f[]=296&f[]=297&f[]=299&f[]=287&f[]=322&f[]=254&f[]=333&f[]=371&f[]=335&f[]=358&f[]=320&f[]=283&f[]=319&f[]=336&f[]=349&f[]=166&f[]=229&f[]=497&f[]=383&f[]=509&f[]=230&f[]=510&f[]=429&f[]=369&prev_allw=1&prev_a=0&prev_not_checked=0&prev_closed=0&prev_d=0&prev_not_perfect=0&prev_part_perfect=0&prev_fishily=0&prev_copy=0&prev_dla=0&prev_dlc=0&prev_dld=0&prev_dlw=0&prev_my=0&prev_new=0&prev_sd=0&prev_da=1&prev_dc=0&prev_df=1&prev_ds=0&o=1&s=2&tm=-1&nm=x"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.2.14:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Login</title></head><body>\n<form id=\"dredgrsearch\" action=\"browse.php\" method=\"get\"><input name=\"search\" value=\"\"></form>\n<form action=\"./login.php\" method=\"post\">\n<input type=\"hidden\" name=\"dredgrhidden\" value=\"h1\">\n<input name=\"cookie_test\" value=\"si-cookie_test\">\n<input type=\"text\" name=\"login_username\" value=\"\">\n<input type=\"text\" name=\"login_password\" value=\"\">\n<input type=\"text\" name=\"autologin\" value=\"\">\n<input type=\"text\" name=\"redirect\" value=\"\">\n<input type=\"text\" name=\"login\" value=\"\">\n<input type=\"checkbox\" name=\"dredgrunchecked\" value=\"1\">\n<input type=\"checkbox\" name=\"dredgrremember\" value=\"yes\" checked>\n<select name=\"dredgrlang\"><option value=\"en\" selected>English</option></select>\n<input type=\"submit\" name=\"dredgrsubmit\" value=\"Log in\">\n</form>\n</body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "set-cookie",
+              "dredgrpre=1; path=/"
+            ]
+          ],
+          "status": 200,
+          "uri": "/login.php"
+        },
+        {
+          "body": "dredgrhidden=h1&cookie_test=si-cookie_test&login_username=dredgr&login_password=dredgr&autologin=1&redirect=index.php&login=%D0%92%D1%85%D0%BE%D0%B4&dredgrremember=yes&dredgrsubmit=Log+in",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.2.14:18100/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "187"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/dredgr-welcome"
+            ],
+            [
+              "set-cookie",
+              "dredgrsess=s3ss10n; path=/"
+            ]
+          ],
+          "status": 302,
+          "uri": "/login.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.2.14:18100/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p><a href=\"logout.php\">Logout</a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ]
+          ],
+          "status": 200,
+          "uri": "/dredgr-welcome"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker.php?f[]=224&f[]=225&f[]=402&f[]=403&f[]=408&f[]=409&f[]=436&f[]=438&f[]=448&f[]=449&f[]=450&f[]=451&f[]=235&f[]=247&f[]=250&f[]=252&f[]=273&f[]=275&f[]=375&f[]=378&f[]=382&f[]=384&f[]=385&f[]=386&f[]=464&f[]=440&f[]=486&f[]=487&f[]=489&f[]=491&f[]=500&f[]=488&f[]=490&f[]=331&f[]=330&f[]=329&f[]=323&f[]=324&f[]=327&f[]=292&f[]=304&f[]=431&f[]=465&f[]=473&f[]=483&f[]=485&f[]=467&f[]=474&f[]=475&f[]=484&f[]=481&f[]=482&f[]=476&f[]=141&f[]=556&f[]=557&f[]=525&f[]=157&f[]=579&f[]=106&f[]=554&f[]=205&f[]=92&f[]=163&f[]=132&f[]=508&f[]=513&f[]=198&f[]=195&f[]=580&f[]=515&f[]=234&f[]=583&f[]=581&f[]=582&f[]=432&f[]=535&f[]=559&f[]=574&f[]=185&f[]=136&f[]=217&f[]=458&f[]=578&f[]=13&f[]=511&f[]=425&f[]=416&f[]=340&f[]=342&f[]=344&f[]=339&f[]=12&f[]=343&f[]=341&f[]=345&f[]=315&f[]=419&f[]=114&f[]=165&f[]=164&f[]=452&f[]=558&f[]=346&f[]=415&f[]=569&f[]=158&f[]=159&f[]=232&f[]=160&f[]=347&f[]=512&f[]=570&f[]=161&f[]=162&f[]=231&f[]=48&f[]=521&f[]=442&f[]=517&f[]=405&f[]=536&f[]=249&f[]=3&f[]=407&f[]=561&f[]=223&f[]=553&f[]=538&f[]=412&f[]=418&f[]=54&f[]=351&f[]=53&f[]=55&f[]=2&f[]=381&f[]=562&f[]=251&f[]=423&f[]=496&f[]=57&f[]=56&f[]=46&f[]=8&f[]=563&f[]=410&f[]=152&f[]=72&f[]=71&f[]=348&f[]=70&f[]=4&f[]=516&f[]=173&f[]=506&f[]=208&f[]=564&f[]=194&f[]=424&f[]=58&f[]=59&f[]=353&f[]=60&f[]=6&f[]=555&f[]=210&f[]=565&f[]=175&f[]=352&f[]=66&f[]=355&f[]=65&f[]=427&f[]=64&f[]=5&f[]=529&f[]=209&f[]=566&f[]=174&f[]=196&f[]=63&f[]=354&f[]=62&f[]=540&f[]=61&f[]=7&f[]=184&f[]=211&f[]=567&f[]=69&f[]=133&f[]=176&f[]=428&f[]=68&f[]=67&f[]=188&f[]=189&f[]=568&f[]=356&f[]=190&f[]=191&f[]=9&f[]=233&f[]=240&f[]=531&f[]=551&f[]=214&f[]=549&f[]=537&f[]=573&f[]=394&f[]=441&f[]=87&f[]=91&f[]=90&f[]=89&f[]=88&f[]=179&f[]=11&f[]=523&f[]=514&f[]=376&f[]=212&f[]=421&f[]=377&f[]=74&f[]=75&f[]=411&f[]=434&f[]=76&f[]=78&f[]=79&f[]=80&f[]=328&f[]=530&f[]=201&f[]=572&f[]=193&f[]=544&f[]=543&f[]=542&f[]=117&f[]=15&f[]=461&f[]=443&f[]=456&f[]=168&f[]=495&f[]=178&f[]=153&f[]=218&f[]=14&f[]=242&f[]=546&f[]=528&f[]=216&f[]=380&f[]=395&f[]=447&f[]=552&f[]=494&f[]=350&f[]=118&f[]=200&f[]=337&f[]=255&f[]=426&f[]=414&f[]=533&f[]=243&f[]=539&f[]=534&f[]=401&f[]=526&f[]=399&f[]=550&f[]=524&f[]=463&f[]=433&f[]=457&f[]=472&f[]=241&f[]=367&f[]=390&f[]=417&f[]=10&f[]=466&f[]=213&f[]=527&f[]=560&f[]=202&f[]=575&f[]=532&f[]=422&f[]=155&f[]=435&f[]=406&f[]=239&f[]=507&f[]=393&f[]=462&f[]=16&f[]=387&f[]=219&f[]=571&f[]=18&f[]=19&f[]=499&f[]=17&f[]=37&f[]=199&f[]=86&f[]=43&f[]=23&f[]=131&f[]=492&f[]=400&f[]=21&f[]=501&f[]=420&f[]=207&f[]=391&f[]=445&f[]=444&f[]=151&f[]=47&f[]=460&f[]=206&f[]=222&f[]=49&f[]=468&f[]=20&f[]=50&f[]=453&f[]=204&f[]=150&f[]=51&f[]=197&f[]=379&f[]=446&f[]=171&f[]=203&f[]=22&f[]=274&f[]=227&f[]=248&f[]=388&f[]=459&f[]=505&f[]=502&f[]=504&f[]=503&f[]=128&f[]=127&f[]=125&f[]=126&f[]=130&f[]=129&f[]=44&f[]=498&f[]=455&f[]=82&f[]=548&f[]=469&f[]=547&f[]=397&f[]=398&f[]=38&f[]=261&f[]=262&f[]=170&f[]=169&f[]=25&f[]=98&f[]=101&f[]=100&f[]=99&f[]=97&f[]=137&f[]=139&f[]=122&f[]=123&f[]=140&f[]=24&f[]=142&f[]=105&f[]=104&f[]=149&f[]=103&f[]=148&f[]=96&f[]=192&f[]=143&f[]=144&f[]=147&f[]=439&f[]=138&f[]=121&f[]=145&f[]=541&f[]=26&f[]=146&f[]=95&f[]=180&f[]=182&f[]=181&f[]=183&f[]=276&f[]=277&f[]=359&f[]=360&f[]=301&f[]=522&f[]=362&f[]=361&f[]=308&f[]=245&f[]=366&f[]=365&f[]=305&f[]=368&f[]=364&f[]=363&f[]=306&f[]=325&f[]=520&f[]=326&f[]=316&f[]=291&f[]=285&f[]=286&f[]=318&f[]=298&f[]=288&f[]=289&f[]=278&f[]=290&f[]=280&f[]=281&f[]=282&f[]=279&f[]=284&f[]=303&f[]=518&f[]=310&f[]=312&f[]=311&f[]=313&f[]=294&f[]=519&f[]=296&f[]=297&f[]=299&f[]=287&f[]=322&f[]=254&f[]=333&f[]=371&f[]=335&f[]=358&f[]=320&f[]=283&f[]=319&f[]=336&f[]=349&f[]=166&f[]=229&f[]=497&f[]=383&f[]=509&f[]=230&f[]=510&f[]=429&f[]=369&prev_allw=1&prev_a=0&prev_not_checked=0&prev_closed=0&prev_d=0&prev_not_perfect=0&prev_part_perfect=0&prev_fishily=0&prev_copy=0&prev_dla=0&prev_dlc=0&prev_dld=0&prev_dlw=0&prev_my=0&prev_new=0&prev_sd=0&prev_da=1&prev_dc=0&prev_df=1&prev_ds=0&o=1&s=2&tm=-1&nm=x"
+        }
+      ]
+    },
+    {
+      "case": "cat-parent",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "5000"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker.php?f[]=224&f[]=225&f[]=402&f[]=403&f[]=408&f[]=409&f[]=436&f[]=438&f[]=448&f[]=449&f[]=450&f[]=451&f[]=235&f[]=247&f[]=250&f[]=252&f[]=273&f[]=275&f[]=375&f[]=378&f[]=382&f[]=384&f[]=385&f[]=386&f[]=464&f[]=440&f[]=486&f[]=487&f[]=489&f[]=491&f[]=500&f[]=488&f[]=490&f[]=331&f[]=330&f[]=329&f[]=323&f[]=324&f[]=327&f[]=292&f[]=304&f[]=431&f[]=465&f[]=473&f[]=483&f[]=485&f[]=467&f[]=474&f[]=475&f[]=484&f[]=481&f[]=482&f[]=476&f[]=141&f[]=556&f[]=557&f[]=525&f[]=157&f[]=579&f[]=106&f[]=554&f[]=205&f[]=92&f[]=163&f[]=132&f[]=508&f[]=513&f[]=198&f[]=195&f[]=580&f[]=515&f[]=234&f[]=583&f[]=581&f[]=582&f[]=432&f[]=535&f[]=559&f[]=574&f[]=185&f[]=136&f[]=217&f[]=458&f[]=578&f[]=13&f[]=511&f[]=425&f[]=416&f[]=340&f[]=342&f[]=344&f[]=339&f[]=12&f[]=343&f[]=341&f[]=345&f[]=315&f[]=419&f[]=114&f[]=165&f[]=164&f[]=452&f[]=558&f[]=346&f[]=415&f[]=569&f[]=158&f[]=159&f[]=232&f[]=160&f[]=347&f[]=512&f[]=570&f[]=161&f[]=162&f[]=231&f[]=48&f[]=521&f[]=442&f[]=517&f[]=405&f[]=536&f[]=249&f[]=3&f[]=407&f[]=561&f[]=223&f[]=553&f[]=538&f[]=412&f[]=418&f[]=54&f[]=351&f[]=53&f[]=55&f[]=2&f[]=381&f[]=562&f[]=251&f[]=423&f[]=496&f[]=57&f[]=56&f[]=46&f[]=8&f[]=563&f[]=410&f[]=152&f[]=72&f[]=71&f[]=348&f[]=70&f[]=4&f[]=516&f[]=173&f[]=506&f[]=208&f[]=564&f[]=194&f[]=424&f[]=58&f[]=59&f[]=353&f[]=60&f[]=6&f[]=555&f[]=210&f[]=565&f[]=175&f[]=352&f[]=66&f[]=355&f[]=65&f[]=427&f[]=64&f[]=5&f[]=529&f[]=209&f[]=566&f[]=174&f[]=196&f[]=63&f[]=354&f[]=62&f[]=540&f[]=61&f[]=7&f[]=184&f[]=211&f[]=567&f[]=69&f[]=133&f[]=176&f[]=428&f[]=68&f[]=67&f[]=188&f[]=189&f[]=568&f[]=356&f[]=190&f[]=191&f[]=9&f[]=233&f[]=240&f[]=531&f[]=551&f[]=214&f[]=549&f[]=537&f[]=573&f[]=394&f[]=441&f[]=87&f[]=91&f[]=90&f[]=89&f[]=88&f[]=179&f[]=11&f[]=523&f[]=514&f[]=376&f[]=212&f[]=421&f[]=377&f[]=74&f[]=75&f[]=411&f[]=434&f[]=76&f[]=78&f[]=79&f[]=80&f[]=328&f[]=530&f[]=201&f[]=572&f[]=193&f[]=544&f[]=543&f[]=542&f[]=117&f[]=15&f[]=461&f[]=443&f[]=456&f[]=168&f[]=495&f[]=178&f[]=153&f[]=218&f[]=14&f[]=242&f[]=546&f[]=528&f[]=216&f[]=380&f[]=395&f[]=447&f[]=552&f[]=494&f[]=350&f[]=118&f[]=200&f[]=337&f[]=255&f[]=426&f[]=414&f[]=533&f[]=243&f[]=539&f[]=534&f[]=401&f[]=526&f[]=399&f[]=550&f[]=524&f[]=463&f[]=433&f[]=457&f[]=472&f[]=241&f[]=367&f[]=390&f[]=417&f[]=10&f[]=466&f[]=213&f[]=527&f[]=560&f[]=202&f[]=575&f[]=532&f[]=422&f[]=155&f[]=435&f[]=406&f[]=239&f[]=507&f[]=393&f[]=462&f[]=16&f[]=387&f[]=219&f[]=571&f[]=18&f[]=19&f[]=499&f[]=17&f[]=37&f[]=199&f[]=86&f[]=43&f[]=23&f[]=131&f[]=492&f[]=400&f[]=21&f[]=501&f[]=420&f[]=207&f[]=391&f[]=445&f[]=444&f[]=151&f[]=47&f[]=460&f[]=206&f[]=222&f[]=49&f[]=468&f[]=20&f[]=50&f[]=453&f[]=204&f[]=150&f[]=51&f[]=197&f[]=379&f[]=446&f[]=171&f[]=203&f[]=22&f[]=274&f[]=227&f[]=248&f[]=388&f[]=459&f[]=505&f[]=502&f[]=504&f[]=503&f[]=128&f[]=127&f[]=125&f[]=126&f[]=130&f[]=129&f[]=44&f[]=498&f[]=455&f[]=82&f[]=548&f[]=469&f[]=547&f[]=397&f[]=398&f[]=38&f[]=261&f[]=262&f[]=170&f[]=169&f[]=25&f[]=98&f[]=101&f[]=100&f[]=99&f[]=97&f[]=137&f[]=139&f[]=122&f[]=123&f[]=140&f[]=24&f[]=142&f[]=105&f[]=104&f[]=149&f[]=103&f[]=148&f[]=96&f[]=192&f[]=143&f[]=144&f[]=147&f[]=439&f[]=138&f[]=121&f[]=145&f[]=541&f[]=26&f[]=146&f[]=95&f[]=180&f[]=182&f[]=181&f[]=183&f[]=276&f[]=277&f[]=359&f[]=360&f[]=301&f[]=522&f[]=362&f[]=361&f[]=308&f[]=245&f[]=366&f[]=365&f[]=305&f[]=368&f[]=364&f[]=363&f[]=306&f[]=325&f[]=520&f[]=326&f[]=316&f[]=291&f[]=285&f[]=286&f[]=318&f[]=298&f[]=288&f[]=289&f[]=278&f[]=290&f[]=280&f[]=281&f[]=282&f[]=279&f[]=284&f[]=303&f[]=518&f[]=310&f[]=312&f[]=311&f[]=313&f[]=294&f[]=519&f[]=296&f[]=297&f[]=299&f[]=287&f[]=322&f[]=254&f[]=333&f[]=371&f[]=335&f[]=358&f[]=320&f[]=283&f[]=319&f[]=336&f[]=349&f[]=166&f[]=229&f[]=497&f[]=383&f[]=509&f[]=230&f[]=510&f[]=429&f[]=369&prev_allw=1&prev_a=0&prev_not_checked=0&prev_closed=0&prev_d=0&prev_not_perfect=0&prev_part_perfect=0&prev_fishily=0&prev_copy=0&prev_dla=0&prev_dlc=0&prev_dld=0&prev_dlw=0&prev_my=0&prev_new=0&prev_sd=0&prev_da=1&prev_dc=0&prev_df=1&prev_ds=0&o=1&s=2&tm=-1&nm=x"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.2.14:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Login</title></head><body>\n<form id=\"dredgrsearch\" action=\"browse.php\" method=\"get\"><input name=\"search\" value=\"\"></form>\n<form action=\"./login.php\" method=\"post\">\n<input type=\"hidden\" name=\"dredgrhidden\" value=\"h1\">\n<input name=\"cookie_test\" value=\"si-cookie_test\">\n<input type=\"text\" name=\"login_username\" value=\"\">\n<input type=\"text\" name=\"login_password\" value=\"\">\n<input type=\"text\" name=\"autologin\" value=\"\">\n<input type=\"text\" name=\"redirect\" value=\"\">\n<input type=\"text\" name=\"login\" value=\"\">\n<input type=\"checkbox\" name=\"dredgrunchecked\" value=\"1\">\n<input type=\"checkbox\" name=\"dredgrremember\" value=\"yes\" checked>\n<select name=\"dredgrlang\"><option value=\"en\" selected>English</option></select>\n<input type=\"submit\" name=\"dredgrsubmit\" value=\"Log in\">\n</form>\n</body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "set-cookie",
+              "dredgrpre=1; path=/"
+            ]
+          ],
+          "status": 200,
+          "uri": "/login.php"
+        },
+        {
+          "body": "dredgrhidden=h1&cookie_test=si-cookie_test&login_username=dredgr&login_password=dredgr&autologin=1&redirect=index.php&login=%D0%92%D1%85%D0%BE%D0%B4&dredgrremember=yes&dredgrsubmit=Log+in",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.2.14:18100/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "187"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/dredgr-welcome"
+            ],
+            [
+              "set-cookie",
+              "dredgrsess=s3ss10n; path=/"
+            ]
+          ],
+          "status": 302,
+          "uri": "/login.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.2.14:18100/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p><a href=\"logout.php\">Logout</a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ]
+          ],
+          "status": 200,
+          "uri": "/dredgr-welcome"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker.php?f[]=224&f[]=225&f[]=402&f[]=403&f[]=408&f[]=409&f[]=436&f[]=438&f[]=448&f[]=449&f[]=450&f[]=451&f[]=235&f[]=247&f[]=250&f[]=252&f[]=273&f[]=275&f[]=375&f[]=378&f[]=382&f[]=384&f[]=385&f[]=386&f[]=464&f[]=440&f[]=486&f[]=487&f[]=489&f[]=491&f[]=500&f[]=488&f[]=490&f[]=331&f[]=330&f[]=329&f[]=323&f[]=324&f[]=327&f[]=292&f[]=304&f[]=431&f[]=465&f[]=473&f[]=483&f[]=485&f[]=467&f[]=474&f[]=475&f[]=484&f[]=481&f[]=482&f[]=476&f[]=141&f[]=556&f[]=557&f[]=525&f[]=157&f[]=579&f[]=106&f[]=554&f[]=205&f[]=92&f[]=163&f[]=132&f[]=508&f[]=513&f[]=198&f[]=195&f[]=580&f[]=515&f[]=234&f[]=583&f[]=581&f[]=582&f[]=432&f[]=535&f[]=559&f[]=574&f[]=185&f[]=136&f[]=217&f[]=458&f[]=578&f[]=13&f[]=511&f[]=425&f[]=416&f[]=340&f[]=342&f[]=344&f[]=339&f[]=12&f[]=343&f[]=341&f[]=345&f[]=315&f[]=419&f[]=114&f[]=165&f[]=164&f[]=452&f[]=558&f[]=346&f[]=415&f[]=569&f[]=158&f[]=159&f[]=232&f[]=160&f[]=347&f[]=512&f[]=570&f[]=161&f[]=162&f[]=231&f[]=48&f[]=521&f[]=442&f[]=517&f[]=405&f[]=536&f[]=249&f[]=3&f[]=407&f[]=561&f[]=223&f[]=553&f[]=538&f[]=412&f[]=418&f[]=54&f[]=351&f[]=53&f[]=55&f[]=2&f[]=381&f[]=562&f[]=251&f[]=423&f[]=496&f[]=57&f[]=56&f[]=46&f[]=8&f[]=563&f[]=410&f[]=152&f[]=72&f[]=71&f[]=348&f[]=70&f[]=4&f[]=516&f[]=173&f[]=506&f[]=208&f[]=564&f[]=194&f[]=424&f[]=58&f[]=59&f[]=353&f[]=60&f[]=6&f[]=555&f[]=210&f[]=565&f[]=175&f[]=352&f[]=66&f[]=355&f[]=65&f[]=427&f[]=64&f[]=5&f[]=529&f[]=209&f[]=566&f[]=174&f[]=196&f[]=63&f[]=354&f[]=62&f[]=540&f[]=61&f[]=7&f[]=184&f[]=211&f[]=567&f[]=69&f[]=133&f[]=176&f[]=428&f[]=68&f[]=67&f[]=188&f[]=189&f[]=568&f[]=356&f[]=190&f[]=191&f[]=9&f[]=233&f[]=240&f[]=531&f[]=551&f[]=214&f[]=549&f[]=537&f[]=573&f[]=394&f[]=441&f[]=87&f[]=91&f[]=90&f[]=89&f[]=88&f[]=179&f[]=11&f[]=523&f[]=514&f[]=376&f[]=212&f[]=421&f[]=377&f[]=74&f[]=75&f[]=411&f[]=434&f[]=76&f[]=78&f[]=79&f[]=80&f[]=328&f[]=530&f[]=201&f[]=572&f[]=193&f[]=544&f[]=543&f[]=542&f[]=117&f[]=15&f[]=461&f[]=443&f[]=456&f[]=168&f[]=495&f[]=178&f[]=153&f[]=218&f[]=14&f[]=242&f[]=546&f[]=528&f[]=216&f[]=380&f[]=395&f[]=447&f[]=552&f[]=494&f[]=350&f[]=118&f[]=200&f[]=337&f[]=255&f[]=426&f[]=414&f[]=533&f[]=243&f[]=539&f[]=534&f[]=401&f[]=526&f[]=399&f[]=550&f[]=524&f[]=463&f[]=433&f[]=457&f[]=472&f[]=241&f[]=367&f[]=390&f[]=417&f[]=10&f[]=466&f[]=213&f[]=527&f[]=560&f[]=202&f[]=575&f[]=532&f[]=422&f[]=155&f[]=435&f[]=406&f[]=239&f[]=507&f[]=393&f[]=462&f[]=16&f[]=387&f[]=219&f[]=571&f[]=18&f[]=19&f[]=499&f[]=17&f[]=37&f[]=199&f[]=86&f[]=43&f[]=23&f[]=131&f[]=492&f[]=400&f[]=21&f[]=501&f[]=420&f[]=207&f[]=391&f[]=445&f[]=444&f[]=151&f[]=47&f[]=460&f[]=206&f[]=222&f[]=49&f[]=468&f[]=20&f[]=50&f[]=453&f[]=204&f[]=150&f[]=51&f[]=197&f[]=379&f[]=446&f[]=171&f[]=203&f[]=22&f[]=274&f[]=227&f[]=248&f[]=388&f[]=459&f[]=505&f[]=502&f[]=504&f[]=503&f[]=128&f[]=127&f[]=125&f[]=126&f[]=130&f[]=129&f[]=44&f[]=498&f[]=455&f[]=82&f[]=548&f[]=469&f[]=547&f[]=397&f[]=398&f[]=38&f[]=261&f[]=262&f[]=170&f[]=169&f[]=25&f[]=98&f[]=101&f[]=100&f[]=99&f[]=97&f[]=137&f[]=139&f[]=122&f[]=123&f[]=140&f[]=24&f[]=142&f[]=105&f[]=104&f[]=149&f[]=103&f[]=148&f[]=96&f[]=192&f[]=143&f[]=144&f[]=147&f[]=439&f[]=138&f[]=121&f[]=145&f[]=541&f[]=26&f[]=146&f[]=95&f[]=180&f[]=182&f[]=181&f[]=183&f[]=276&f[]=277&f[]=359&f[]=360&f[]=301&f[]=522&f[]=362&f[]=361&f[]=308&f[]=245&f[]=366&f[]=365&f[]=305&f[]=368&f[]=364&f[]=363&f[]=306&f[]=325&f[]=520&f[]=326&f[]=316&f[]=291&f[]=285&f[]=286&f[]=318&f[]=298&f[]=288&f[]=289&f[]=278&f[]=290&f[]=280&f[]=281&f[]=282&f[]=279&f[]=284&f[]=303&f[]=518&f[]=310&f[]=312&f[]=311&f[]=313&f[]=294&f[]=519&f[]=296&f[]=297&f[]=299&f[]=287&f[]=322&f[]=254&f[]=333&f[]=371&f[]=335&f[]=358&f[]=320&f[]=283&f[]=319&f[]=336&f[]=349&f[]=166&f[]=229&f[]=497&f[]=383&f[]=509&f[]=230&f[]=510&f[]=429&f[]=369&prev_allw=1&prev_a=0&prev_not_checked=0&prev_closed=0&prev_d=0&prev_not_perfect=0&prev_part_perfect=0&prev_fishily=0&prev_copy=0&prev_dla=0&prev_dlc=0&prev_dld=0&prev_dlw=0&prev_my=0&prev_new=0&prev_sd=0&prev_da=1&prev_dc=0&prev_df=1&prev_ds=0&o=1&s=2&tm=-1&nm=x"
+        }
+      ]
+    },
+    {
+      "case": "cat-custom",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "100224"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker.php?f[]=224&prev_allw=1&prev_a=0&prev_not_checked=0&prev_closed=0&prev_d=0&prev_not_perfect=0&prev_part_perfect=0&prev_fishily=0&prev_copy=0&prev_dla=0&prev_dlc=0&prev_dld=0&prev_dlw=0&prev_my=0&prev_new=0&prev_sd=0&prev_da=1&prev_dc=0&prev_df=1&prev_ds=0&o=1&s=2&tm=-1&nm=x"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.2.14:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Login</title></head><body>\n<form id=\"dredgrsearch\" action=\"browse.php\" method=\"get\"><input name=\"search\" value=\"\"></form>\n<form action=\"./login.php\" method=\"post\">\n<input type=\"hidden\" name=\"dredgrhidden\" value=\"h1\">\n<input name=\"cookie_test\" value=\"si-cookie_test\">\n<input type=\"text\" name=\"login_username\" value=\"\">\n<input type=\"text\" name=\"login_password\" value=\"\">\n<input type=\"text\" name=\"autologin\" value=\"\">\n<input type=\"text\" name=\"redirect\" value=\"\">\n<input type=\"text\" name=\"login\" value=\"\">\n<input type=\"checkbox\" name=\"dredgrunchecked\" value=\"1\">\n<input type=\"checkbox\" name=\"dredgrremember\" value=\"yes\" checked>\n<select name=\"dredgrlang\"><option value=\"en\" selected>English</option></select>\n<input type=\"submit\" name=\"dredgrsubmit\" value=\"Log in\">\n</form>\n</body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "set-cookie",
+              "dredgrpre=1; path=/"
+            ]
+          ],
+          "status": 200,
+          "uri": "/login.php"
+        },
+        {
+          "body": "dredgrhidden=h1&cookie_test=si-cookie_test&login_username=dredgr&login_password=dredgr&autologin=1&redirect=index.php&login=%D0%92%D1%85%D0%BE%D0%B4&dredgrremember=yes&dredgrsubmit=Log+in",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.2.14:18100/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "187"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/dredgr-welcome"
+            ],
+            [
+              "set-cookie",
+              "dredgrsess=s3ss10n; path=/"
+            ]
+          ],
+          "status": 302,
+          "uri": "/login.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.2.14:18100/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p><a href=\"logout.php\">Logout</a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ]
+          ],
+          "status": 200,
+          "uri": "/dredgr-welcome"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker.php?f[]=224&prev_allw=1&prev_a=0&prev_not_checked=0&prev_closed=0&prev_d=0&prev_not_perfect=0&prev_part_perfect=0&prev_fishily=0&prev_copy=0&prev_dla=0&prev_dlc=0&prev_dld=0&prev_dlw=0&prev_my=0&prev_new=0&prev_sd=0&prev_da=1&prev_dc=0&prev_df=1&prev_ds=0&o=1&s=2&tm=-1&nm=x"
+        }
+      ]
+    },
+    {
+      "case": "cat-unmapped",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "7000"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "tv-episode",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ],
+        [
+          "imdbid",
+          "tt0944947"
+        ],
+        [
+          "tvdbid",
+          "121361"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker.php?f[]=-1&prev_allw=1&prev_a=0&prev_not_checked=0&prev_closed=0&prev_d=0&prev_not_perfect=0&prev_part_perfect=0&prev_fishily=0&prev_copy=0&prev_dla=0&prev_dlc=0&prev_dld=0&prev_dlw=0&prev_my=0&prev_new=0&prev_sd=0&prev_da=1&prev_dc=0&prev_df=1&prev_ds=0&o=1&s=2&tm=-1&nm=The+Show+S01E02"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.2.14:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Login</title></head><body>\n<form id=\"dredgrsearch\" action=\"browse.php\" method=\"get\"><input name=\"search\" value=\"\"></form>\n<form action=\"./login.php\" method=\"post\">\n<input type=\"hidden\" name=\"dredgrhidden\" value=\"h1\">\n<input name=\"cookie_test\" value=\"si-cookie_test\">\n<input type=\"text\" name=\"login_username\" value=\"\">\n<input type=\"text\" name=\"login_password\" value=\"\">\n<input type=\"text\" name=\"autologin\" value=\"\">\n<input type=\"text\" name=\"redirect\" value=\"\">\n<input type=\"text\" name=\"login\" value=\"\">\n<input type=\"checkbox\" name=\"dredgrunchecked\" value=\"1\">\n<input type=\"checkbox\" name=\"dredgrremember\" value=\"yes\" checked>\n<select name=\"dredgrlang\"><option value=\"en\" selected>English</option></select>\n<input type=\"submit\" name=\"dredgrsubmit\" value=\"Log in\">\n</form>\n</body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "set-cookie",
+              "dredgrpre=1; path=/"
+            ]
+          ],
+          "status": 200,
+          "uri": "/login.php"
+        },
+        {
+          "body": "dredgrhidden=h1&cookie_test=si-cookie_test&login_username=dredgr&login_password=dredgr&autologin=1&redirect=index.php&login=%D0%92%D1%85%D0%BE%D0%B4&dredgrremember=yes&dredgrsubmit=Log+in",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.2.14:18100/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "187"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/dredgr-welcome"
+            ],
+            [
+              "set-cookie",
+              "dredgrsess=s3ss10n; path=/"
+            ]
+          ],
+          "status": 302,
+          "uri": "/login.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.2.14:18100/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p><a href=\"logout.php\">Logout</a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ]
+          ],
+          "status": 200,
+          "uri": "/dredgr-welcome"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker.php?f[]=-1&prev_allw=1&prev_a=0&prev_not_checked=0&prev_closed=0&prev_d=0&prev_not_perfect=0&prev_part_perfect=0&prev_fishily=0&prev_copy=0&prev_dla=0&prev_dlc=0&prev_dld=0&prev_dlw=0&prev_my=0&prev_new=0&prev_sd=0&prev_da=1&prev_dc=0&prev_df=1&prev_ds=0&o=1&s=2&tm=-1&nm=The+Show+S01E02"
+        }
+      ]
+    },
+    {
+      "case": "tv-season",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "3"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker.php?f[]=-1&prev_allw=1&prev_a=0&prev_not_checked=0&prev_closed=0&prev_d=0&prev_not_perfect=0&prev_part_perfect=0&prev_fishily=0&prev_copy=0&prev_dla=0&prev_dlc=0&prev_dld=0&prev_dlw=0&prev_my=0&prev_new=0&prev_sd=0&prev_da=1&prev_dc=0&prev_df=1&prev_ds=0&o=1&s=2&tm=-1&nm=The+Show+S03"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.2.14:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Login</title></head><body>\n<form id=\"dredgrsearch\" action=\"browse.php\" method=\"get\"><input name=\"search\" value=\"\"></form>\n<form action=\"./login.php\" method=\"post\">\n<input type=\"hidden\" name=\"dredgrhidden\" value=\"h1\">\n<input name=\"cookie_test\" value=\"si-cookie_test\">\n<input type=\"text\" name=\"login_username\" value=\"\">\n<input type=\"text\" name=\"login_password\" value=\"\">\n<input type=\"text\" name=\"autologin\" value=\"\">\n<input type=\"text\" name=\"redirect\" value=\"\">\n<input type=\"text\" name=\"login\" value=\"\">\n<input type=\"checkbox\" name=\"dredgrunchecked\" value=\"1\">\n<input type=\"checkbox\" name=\"dredgrremember\" value=\"yes\" checked>\n<select name=\"dredgrlang\"><option value=\"en\" selected>English</option></select>\n<input type=\"submit\" name=\"dredgrsubmit\" value=\"Log in\">\n</form>\n</body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "set-cookie",
+              "dredgrpre=1; path=/"
+            ]
+          ],
+          "status": 200,
+          "uri": "/login.php"
+        },
+        {
+          "body": "dredgrhidden=h1&cookie_test=si-cookie_test&login_username=dredgr&login_password=dredgr&autologin=1&redirect=index.php&login=%D0%92%D1%85%D0%BE%D0%B4&dredgrremember=yes&dredgrsubmit=Log+in",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.2.14:18100/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "187"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/dredgr-welcome"
+            ],
+            [
+              "set-cookie",
+              "dredgrsess=s3ss10n; path=/"
+            ]
+          ],
+          "status": 302,
+          "uri": "/login.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.2.14:18100/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p><a href=\"logout.php\">Logout</a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ]
+          ],
+          "status": 200,
+          "uri": "/dredgr-welcome"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker.php?f[]=-1&prev_allw=1&prev_a=0&prev_not_checked=0&prev_closed=0&prev_d=0&prev_not_perfect=0&prev_part_perfect=0&prev_fishily=0&prev_copy=0&prev_dla=0&prev_dlc=0&prev_dld=0&prev_dlw=0&prev_my=0&prev_new=0&prev_sd=0&prev_da=1&prev_dc=0&prev_df=1&prev_ds=0&o=1&s=2&tm=-1&nm=The+Show+S03"
+        }
+      ]
+    },
+    {
+      "case": "tv-daily",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "Daily Show"
+        ],
+        [
+          "season",
+          "2024"
+        ],
+        [
+          "ep",
+          "01/15"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker.php?f[]=-1&prev_allw=1&prev_a=0&prev_not_checked=0&prev_closed=0&prev_d=0&prev_not_perfect=0&prev_part_perfect=0&prev_fishily=0&prev_copy=0&prev_dla=0&prev_dlc=0&prev_dld=0&prev_dlw=0&prev_my=0&prev_new=0&prev_sd=0&prev_da=1&prev_dc=0&prev_df=1&prev_ds=0&o=1&s=2&tm=-1&nm=Daily+Show+2024.01.15"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.2.14:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Login</title></head><body>\n<form id=\"dredgrsearch\" action=\"browse.php\" method=\"get\"><input name=\"search\" value=\"\"></form>\n<form action=\"./login.php\" method=\"post\">\n<input type=\"hidden\" name=\"dredgrhidden\" value=\"h1\">\n<input name=\"cookie_test\" value=\"si-cookie_test\">\n<input type=\"text\" name=\"login_username\" value=\"\">\n<input type=\"text\" name=\"login_password\" value=\"\">\n<input type=\"text\" name=\"autologin\" value=\"\">\n<input type=\"text\" name=\"redirect\" value=\"\">\n<input type=\"text\" name=\"login\" value=\"\">\n<input type=\"checkbox\" name=\"dredgrunchecked\" value=\"1\">\n<input type=\"checkbox\" name=\"dredgrremember\" value=\"yes\" checked>\n<select name=\"dredgrlang\"><option value=\"en\" selected>English</option></select>\n<input type=\"submit\" name=\"dredgrsubmit\" value=\"Log in\">\n</form>\n</body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "set-cookie",
+              "dredgrpre=1; path=/"
+            ]
+          ],
+          "status": 200,
+          "uri": "/login.php"
+        },
+        {
+          "body": "dredgrhidden=h1&cookie_test=si-cookie_test&login_username=dredgr&login_password=dredgr&autologin=1&redirect=index.php&login=%D0%92%D1%85%D0%BE%D0%B4&dredgrremember=yes&dredgrsubmit=Log+in",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.2.14:18100/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "187"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/dredgr-welcome"
+            ],
+            [
+              "set-cookie",
+              "dredgrsess=s3ss10n; path=/"
+            ]
+          ],
+          "status": 302,
+          "uri": "/login.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.2.14:18100/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p><a href=\"logout.php\">Logout</a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ]
+          ],
+          "status": 200,
+          "uri": "/dredgr-welcome"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker.php?f[]=-1&prev_allw=1&prev_a=0&prev_not_checked=0&prev_closed=0&prev_d=0&prev_not_perfect=0&prev_part_perfect=0&prev_fishily=0&prev_copy=0&prev_dla=0&prev_dlc=0&prev_dld=0&prev_dlw=0&prev_my=0&prev_new=0&prev_sd=0&prev_da=1&prev_dc=0&prev_df=1&prev_ds=0&o=1&s=2&tm=-1&nm=Daily+Show+2024.01.15"
+        }
+      ]
+    },
+    {
+      "case": "tv-ids-only",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "tvdbid",
+          "121361"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "tv-rss",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker.php?f[]=-1&prev_allw=1&prev_a=0&prev_not_checked=0&prev_closed=0&prev_d=0&prev_not_perfect=0&prev_part_perfect=0&prev_fishily=0&prev_copy=0&prev_dla=0&prev_dlc=0&prev_dld=0&prev_dlw=0&prev_my=0&prev_new=0&prev_sd=0&prev_da=1&prev_dc=0&prev_df=1&prev_ds=0&o=1&s=2&tm=-1"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.2.14:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Login</title></head><body>\n<form id=\"dredgrsearch\" action=\"browse.php\" method=\"get\"><input name=\"search\" value=\"\"></form>\n<form action=\"./login.php\" method=\"post\">\n<input type=\"hidden\" name=\"dredgrhidden\" value=\"h1\">\n<input name=\"cookie_test\" value=\"si-cookie_test\">\n<input type=\"text\" name=\"login_username\" value=\"\">\n<input type=\"text\" name=\"login_password\" value=\"\">\n<input type=\"text\" name=\"autologin\" value=\"\">\n<input type=\"text\" name=\"redirect\" value=\"\">\n<input type=\"text\" name=\"login\" value=\"\">\n<input type=\"checkbox\" name=\"dredgrunchecked\" value=\"1\">\n<input type=\"checkbox\" name=\"dredgrremember\" value=\"yes\" checked>\n<select name=\"dredgrlang\"><option value=\"en\" selected>English</option></select>\n<input type=\"submit\" name=\"dredgrsubmit\" value=\"Log in\">\n</form>\n</body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "set-cookie",
+              "dredgrpre=1; path=/"
+            ]
+          ],
+          "status": 200,
+          "uri": "/login.php"
+        },
+        {
+          "body": "dredgrhidden=h1&cookie_test=si-cookie_test&login_username=dredgr&login_password=dredgr&autologin=1&redirect=index.php&login=%D0%92%D1%85%D0%BE%D0%B4&dredgrremember=yes&dredgrsubmit=Log+in",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.2.14:18100/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "187"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/dredgr-welcome"
+            ],
+            [
+              "set-cookie",
+              "dredgrsess=s3ss10n; path=/"
+            ]
+          ],
+          "status": 302,
+          "uri": "/login.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.2.14:18100/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p><a href=\"logout.php\">Logout</a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ]
+          ],
+          "status": 200,
+          "uri": "/dredgr-welcome"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker.php?f[]=-1&prev_allw=1&prev_a=0&prev_not_checked=0&prev_closed=0&prev_d=0&prev_not_perfect=0&prev_part_perfect=0&prev_fishily=0&prev_copy=0&prev_dla=0&prev_dlc=0&prev_dld=0&prev_dlw=0&prev_my=0&prev_new=0&prev_sd=0&prev_da=1&prev_dc=0&prev_df=1&prev_ds=0&o=1&s=2&tm=-1"
+        }
+      ]
+    },
+    {
+      "case": "tv-partial-ids",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "imdbid",
+          "tt0944947"
+        ],
+        [
+          "tvmazeid",
+          "82"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "book-keyword",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "book"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "author",
+          "An Author"
+        ],
+        [
+          "title",
+          "A Title"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "book-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "book"
+        ],
+        [
+          "q",
+          "x"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker.php?f[]=-1&prev_allw=1&prev_a=0&prev_not_checked=0&prev_closed=0&prev_d=0&prev_not_perfect=0&prev_part_perfect=0&prev_fishily=0&prev_copy=0&prev_dla=0&prev_dlc=0&prev_dld=0&prev_dlw=0&prev_my=0&prev_new=0&prev_sd=0&prev_da=1&prev_dc=0&prev_df=1&prev_ds=0&o=1&s=2&tm=-1&nm=x"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.2.14:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Login</title></head><body>\n<form id=\"dredgrsearch\" action=\"browse.php\" method=\"get\"><input name=\"search\" value=\"\"></form>\n<form action=\"./login.php\" method=\"post\">\n<input type=\"hidden\" name=\"dredgrhidden\" value=\"h1\">\n<input name=\"cookie_test\" value=\"si-cookie_test\">\n<input type=\"text\" name=\"login_username\" value=\"\">\n<input type=\"text\" name=\"login_password\" value=\"\">\n<input type=\"text\" name=\"autologin\" value=\"\">\n<input type=\"text\" name=\"redirect\" value=\"\">\n<input type=\"text\" name=\"login\" value=\"\">\n<input type=\"checkbox\" name=\"dredgrunchecked\" value=\"1\">\n<input type=\"checkbox\" name=\"dredgrremember\" value=\"yes\" checked>\n<select name=\"dredgrlang\"><option value=\"en\" selected>English</option></select>\n<input type=\"submit\" name=\"dredgrsubmit\" value=\"Log in\">\n</form>\n</body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "set-cookie",
+              "dredgrpre=1; path=/"
+            ]
+          ],
+          "status": 200,
+          "uri": "/login.php"
+        },
+        {
+          "body": "dredgrhidden=h1&cookie_test=si-cookie_test&login_username=dredgr&login_password=dredgr&autologin=1&redirect=index.php&login=%D0%92%D1%85%D0%BE%D0%B4&dredgrremember=yes&dredgrsubmit=Log+in",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.2.14:18100/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "187"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/dredgr-welcome"
+            ],
+            [
+              "set-cookie",
+              "dredgrsess=s3ss10n; path=/"
+            ]
+          ],
+          "status": 302,
+          "uri": "/login.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.2.14:18100/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p><a href=\"logout.php\">Logout</a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ]
+          ],
+          "status": 200,
+          "uri": "/dredgr-welcome"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker.php?f[]=-1&prev_allw=1&prev_a=0&prev_not_checked=0&prev_closed=0&prev_d=0&prev_not_perfect=0&prev_part_perfect=0&prev_fishily=0&prev_copy=0&prev_dla=0&prev_dlc=0&prev_dld=0&prev_dlw=0&prev_my=0&prev_new=0&prev_sd=0&prev_da=1&prev_dc=0&prev_df=1&prev_ds=0&o=1&s=2&tm=-1&nm=x"
+        }
+      ]
+    }
+  ],
+  "cases_planned": 17,
+  "definition": "rgfootball",
+  "file": "v11/rgfootball.yml",
+  "now": 1794637167,
+  "page": {
+    "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
+    "content_type": "text/html; charset=utf-8"
+  },
+  "prowlarr": "2.7.0.5723",
+  "settings": [
+    [
+      "username",
+      "dredgr"
+    ],
+    [
+      "password",
+      "dredgr"
+    ]
+  ],
+  "sha1": "45e5b041879c2b330379cfeb0c0ee194db6fbe62",
+  "url": "http://127.10.2.14:18100/",
+  "zone": "the rig's local zone, Central European time"
+}

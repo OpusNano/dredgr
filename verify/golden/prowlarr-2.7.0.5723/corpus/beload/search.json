@@ -33,6 +33,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?incldead=1&sort=4&order=desc"
         },
         {
@@ -56,6 +57,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?incldead=1&sort=4&order=desc"
         }
       ]
@@ -97,6 +99,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=hello+world&incldead=1&sort=4&order=desc"
         },
         {
@@ -120,6 +123,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=hello+world&incldead=1&sort=4&order=desc"
         }
       ]
@@ -161,6 +165,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&incldead=1&sort=4&order=desc"
         },
         {
@@ -184,6 +189,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&incldead=1&sort=4&order=desc"
         }
       ]
@@ -233,6 +239,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=x&incldead=1&sort=4&order=desc"
         },
         {
@@ -256,6 +263,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=x&incldead=1&sort=4&order=desc"
         }
       ]
@@ -301,6 +309,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?c27=1&c26=1&c4=1&c3=1&c6=1&c5=1&search=x&incldead=1&sort=4&order=desc"
         },
         {
@@ -324,6 +333,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?c27=1&c26=1&c4=1&c3=1&c6=1&c5=1&search=x&incldead=1&sort=4&order=desc"
         }
       ]
@@ -369,6 +379,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?c27=1&c26=1&c25=1&c24=1&c28=1&c12=1&c11=1&c4=1&c3=1&c6=1&c5=1&c2=1&c1=1&c8=1&c7=1&c47=1&c46=1&search=x&incldead=1&sort=4&order=desc"
         },
         {
@@ -392,6 +403,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?c27=1&c26=1&c25=1&c24=1&c28=1&c12=1&c11=1&c4=1&c3=1&c6=1&c5=1&c2=1&c1=1&c8=1&c7=1&c47=1&c46=1&search=x&incldead=1&sort=4&order=desc"
         }
       ]
@@ -458,6 +470,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?c27=1&search=x&incldead=1&sort=4&order=desc"
         },
         {
@@ -481,6 +494,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?c27=1&search=x&incldead=1&sort=4&order=desc"
         }
       ]
@@ -526,6 +540,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?c27=1&c26=1&c4=1&c3=1&c6=1&c5=1&c41=1&search=x&incldead=1&sort=4&order=desc"
         },
         {
@@ -549,6 +564,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?c27=1&c26=1&c4=1&c3=1&c6=1&c5=1&c41=1&search=x&incldead=1&sort=4&order=desc"
         }
       ]
@@ -608,6 +624,80 @@
       "upstream": []
     },
     {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/browse.php?search=The+Show+S01E02&incldead=1&sort=4&order=desc"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/browse.php?search=The+Show+S01E02&incldead=1&sort=4&order=desc"
+        }
+      ]
+    },
+    {
       "case": "tv-season",
       "error": null,
       "items": 0,
@@ -648,6 +738,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=The+Show+S03&incldead=1&sort=4&order=desc"
         },
         {
@@ -671,6 +762,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=The+Show+S03&incldead=1&sort=4&order=desc"
         }
       ]
@@ -720,6 +812,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=Daily+Show+2024.01.15&incldead=1&sort=4&order=desc"
         },
         {
@@ -743,6 +836,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=Daily+Show+2024.01.15&incldead=1&sort=4&order=desc"
         }
       ]
@@ -805,6 +899,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?incldead=1&sort=4&order=desc"
         },
         {
@@ -828,6 +923,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?incldead=1&sort=4&order=desc"
         }
       ]
@@ -919,6 +1015,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=The+Matrix&incldead=1&sort=4&order=desc"
         },
         {
@@ -942,6 +1039,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=The+Matrix&incldead=1&sort=4&order=desc"
         }
       ]
@@ -1050,6 +1148,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=x&incldead=1&sort=4&order=desc"
         },
         {
@@ -1073,6 +1172,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=x&incldead=1&sort=4&order=desc"
         }
       ]
@@ -1139,6 +1239,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=x&incldead=1&sort=4&order=desc"
         },
         {
@@ -1162,15 +1263,16 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=x&incldead=1&sort=4&order=desc"
         }
       ]
     }
   ],
-  "cases_planned": 24,
+  "cases_planned": 25,
   "definition": "beload",
   "file": "v11/beload.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

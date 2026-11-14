@@ -29,6 +29,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/"
         }
       ]
@@ -66,6 +67,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?s=hello+world"
         }
       ]
@@ -103,6 +105,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?s=hello%2C+world!+(2024)+-+%C3%BCn%C3%AFcode+%26+more%27s"
         }
       ]
@@ -148,6 +151,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?s=x"
         }
       ]
@@ -189,6 +193,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?s=x"
         }
       ]
@@ -230,6 +235,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?s=x"
         }
       ]
@@ -271,6 +277,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?s=x"
         }
       ]
@@ -312,6 +319,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?s=x"
         }
       ]
@@ -395,6 +403,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?s=x"
         }
       ]
@@ -403,7 +412,7 @@
   "cases_planned": 11,
   "definition": "ebookbay",
   "file": "v11/ebookbay.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

@@ -115,6 +115,7 @@ pub(crate) fn cases(def: &Definition, cats: &CategoryMap) -> Vec<(String, Vec<(S
     let modes = &def.caps.modes;
     if modes.tv_search.is_some() {
         out.push(("tv-episode".into(), s(&[("t", "tvsearch"), ("q", "The Show"), ("season", "1"), ("ep", "2"), ("imdbid", "tt0944947"), ("tvdbid", "121361")])));
+        out.push(("tv-episode-q".into(), s(&[("t", "tvsearch"), ("q", "The Show"), ("season", "1"), ("ep", "2")])));
         out.push(("tv-season".into(), s(&[("t", "tvsearch"), ("q", "The Show"), ("season", "3")])));
         out.push(("tv-daily".into(), s(&[("t", "tvsearch"), ("q", "Daily Show"), ("season", "2024"), ("ep", "01/15")])));
         out.push(("tv-ids-only".into(), s(&[("t", "tvsearch"), ("tvdbid", "121361"), ("season", "1"), ("ep", "2")])));
@@ -138,9 +139,22 @@ pub(crate) fn cases(def: &Definition, cats: &CategoryMap) -> Vec<(String, Vec<(S
     out
 }
 
-/// dredgr's engine on one case: the requests it sends and how the search ends, every request
-/// answered with the page.
-pub(crate) fn dredgr_case(compiled: &CompiledDefinition, url: &str, settings: &[(String, String)], params: &[(String, String)], page: &Page, now: i64, zone: &dyn Zone) -> (Vec<Request>, Result<Outcome, SearchError>) {
+/// dredgr's engine on one case: the requests it sends and how the search ends. Each request is
+/// given the answer the site gave Prowlarr's request at the same place (`upstream`), the page
+/// where the record holds no other answer, and the page with status 200 past its end. The
+/// session is the indexer's, kept from case to case as Prowlarr keeps it.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn dredgr_case(
+    compiled: &CompiledDefinition,
+    url: &str,
+    settings: &[(String, String)],
+    params: &[(String, String)],
+    page: &Page,
+    now: i64,
+    zone: &dyn Zone,
+    session: &mut Session,
+    upstream: &[Value],
+) -> (Vec<Request>, Result<Outcome, SearchError>) {
     let mut config = Config::new(&compiled.definition, url);
     for (k, v) in settings {
         config.set(k, v);
@@ -149,13 +163,30 @@ pub(crate) fn dredgr_case(compiled: &CompiledDefinition, url: &str, settings: &[
     let query = query_from(&params);
     let clock = Clock { now: Timestamp(now), zone };
     let mut sent = Vec::new();
-    let mut session = Session::new();
-    let outcome = run_blocking(compiled.search(&config, &mut session, &query, clock), |req| {
+    let outcome = run_blocking(compiled.search(&config, session, &query, clock), |req| {
         sent.push(req.clone());
-        Response { status: 200, headers: vec![("Content-Type".into(), page.content_type.clone())], body: page.body.clone().into_bytes() }
+        answer_of(upstream.get(sent.len() - 1), page)
     });
     (sent, outcome)
 }
+
+/// The site's answer to a recorded request: its status, and its headers and body when the record
+/// holds them (anything but the page), otherwise the page's.
+fn answer_of(recorded: Option<&Value>, page: &Page) -> Response {
+    let status = recorded.and_then(|r| r["status"].as_u64()).unwrap_or(200) as u16;
+    match recorded.filter(|r| r.get("resp_body").is_some()) {
+        Some(r) => Response {
+            status,
+            headers: r["resp_headers"].as_array().map(|h| h.iter().filter_map(|kv| Some((kv[0].as_str()?.to_string(), kv[1].as_str()?.to_string()))).collect()).unwrap_or_default(),
+            body: r["resp_body"].as_str().unwrap_or("").as_bytes().to_vec(),
+        },
+        None => Response { status, headers: vec![("Content-Type".into(), page.content_type.clone())], body: page.body.clone().into_bytes() },
+    }
+}
+
+/// Headers the session and the login put on requests: compared both ways, so one Prowlarr sends
+/// and dredgr does not is a difference too (other headers of Prowlarr's own are not compared).
+const BOTH_WAYS: &[&str] = &["cookie", "referer"];
 
 /// The differences between the requests Prowlarr sent (as the mock logged them) and dredgr's.
 pub(crate) fn diff_requests(prowlarr: &[Value], dredgr: &[Request]) -> Vec<String> {
@@ -190,6 +221,13 @@ pub(crate) fn diff_requests(prowlarr: &[Value], dredgr: &[Request]) -> Vec<Strin
                 out.push(format!("request {n}: header {name}: prowlarr {found:?} | dredgr {value:?}"));
             }
         }
+        for name in BOTH_WAYS {
+            if let Some((_, v)) = p_headers.iter().find(|(k, _)| k == name)
+                && !d.headers.iter().any(|(k, _)| k.eq_ignore_ascii_case(name))
+            {
+                out.push(format!("request {n}: header {name}: prowlarr {v:?} | dredgr none"));
+            }
+        }
     }
     out
 }
@@ -216,6 +254,8 @@ pub(crate) struct Job<'a> {
     pub prowlarr_id: u64,
     pub definition: &'a Definition,
     pub categories: &'a CategoryMap,
+    /// The page the site answers searches with; answers other than it are recorded.
+    pub page: &'a Page,
 }
 
 /// Prowlarr's side of one case.
@@ -281,7 +321,18 @@ fn run_job(job: &Job<'_>, key: &str) -> Vec<Answer> {
             .iter()
             .map(|e| {
                 let headers: Vec<Value> = e["headers"].as_array().map(|h| h.iter().filter(|kv| !matches!(kv[0].as_str(), Some("traceparent" | "host"))).cloned().collect()).unwrap_or_default();
-                json!({"method": e["method"], "uri": e["uri"], "body": e["body"], "headers": headers})
+                let mut entry = json!({"method": e["method"], "uri": e["uri"], "body": e["body"], "headers": headers, "status": e["status"]});
+                // Answers other than the page (logged out, the login's pages) are kept, with the
+                // headers a client acts on.
+                if e["status"] != 200 || e["resp_body"].as_str() != Some(job.page.body.as_str()) {
+                    let kept: Vec<Value> = e["resp_headers"]
+                        .as_array()
+                        .map(|h| h.iter().filter(|kv| kv[0].as_str().is_some_and(|k| matches!(k.to_ascii_lowercase().as_str(), "content-type" | "location" | "set-cookie"))).cloned().collect())
+                        .unwrap_or_default();
+                    entry["resp_headers"] = json!(kept);
+                    entry["resp_body"] = e["resp_body"].clone();
+                }
+                entry
             })
             .collect();
         seen = log.len();
@@ -331,10 +382,11 @@ pub(crate) fn replay(g: &Value, compiled: &CompiledDefinition, zone: &dyn Zone) 
     let now = g["now"].as_i64().expect("now");
     let mut failures = Vec::new();
     let cases = g["cases"].as_array().expect("cases");
+    let mut session = Session::new();
     for c in cases {
         let case = c["case"].as_str().expect("case");
-        let (sent, outcome) = dredgr_case(compiled, url, &settings, &pairs(&c["params"]), &page, now, zone);
         let upstream = c["upstream"].as_array().expect("upstream");
+        let (sent, outcome) = dredgr_case(compiled, url, &settings, &pairs(&c["params"]), &page, now, zone, &mut session, upstream);
         for d in diff_requests(upstream, &sent) {
             failures.push(format!("{case}: {d}"));
         }

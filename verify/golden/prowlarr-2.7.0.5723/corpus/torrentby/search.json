@@ -29,6 +29,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/today/"
         }
       ]
@@ -66,6 +67,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/?search=hello%20world&category=0"
         }
       ]
@@ -103,6 +105,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/?search=Hello%2C%20World!%20(2024)%20-%20%C3%9Cn%C3%AFcode%20%26%20more%27s&category=0"
         }
       ]
@@ -148,6 +151,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/?search=x&category=0"
         }
       ]
@@ -228,6 +232,52 @@
       "upstream": []
     },
     {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search/?search=The%20Show%20&category=0"
+        }
+      ]
+    },
+    {
       "case": "tv-season",
       "error": null,
       "items": 0,
@@ -264,6 +314,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/?search=The%20Show%20&category=0"
         }
       ]
@@ -309,6 +360,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/?search=Daily%20Show%202024.01.15&category=0"
         }
       ]
@@ -367,6 +419,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/today/"
         }
       ]
@@ -454,6 +507,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/?search=The%20Matrix&category=0"
         }
       ]
@@ -558,6 +612,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/?search=x&category=0"
         }
       ]
@@ -620,15 +675,16 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/?search=x&category=0"
         }
       ]
     }
   ],
-  "cases_planned": 20,
+  "cases_planned": 21,
   "definition": "torrentby",
   "file": "v11/torrentby.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

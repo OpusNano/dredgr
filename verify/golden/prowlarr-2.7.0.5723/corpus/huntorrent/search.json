@@ -33,6 +33,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?c28=1&c27=1&c4=1&c3=1&c6=1&c5=1&c2=1&c1=1&c17=1&c18=1&c19=1&c25=1&c24=1&c23=1&c38=1&c26=1&c20=1&c21=1&c31=1&c9=1&c8=1&c7=1&c13=1&c12=1&c11=1&c10=1&xyz=yes&korhatar=0&incldead=1&sort=4&type=desc"
         },
         {
@@ -56,6 +57,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?c28=1&c27=1&c4=1&c3=1&c6=1&c5=1&c2=1&c1=1&c17=1&c18=1&c19=1&c25=1&c24=1&c23=1&c38=1&c26=1&c20=1&c21=1&c31=1&c9=1&c8=1&c7=1&c13=1&c12=1&c11=1&c10=1&xyz=yes&korhatar=0&incldead=1&sort=4&type=desc"
         }
       ]
@@ -97,6 +99,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?c28=1&c27=1&c4=1&c3=1&c6=1&c5=1&c2=1&c1=1&c17=1&c18=1&c19=1&c25=1&c24=1&c23=1&c38=1&c26=1&c20=1&c21=1&c31=1&c9=1&c8=1&c7=1&c13=1&c12=1&c11=1&c10=1&xyz=yes&korhatar=0&incldead=1&sort=4&type=desc&search=hello+world"
         },
         {
@@ -120,6 +123,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?c28=1&c27=1&c4=1&c3=1&c6=1&c5=1&c2=1&c1=1&c17=1&c18=1&c19=1&c25=1&c24=1&c23=1&c38=1&c26=1&c20=1&c21=1&c31=1&c9=1&c8=1&c7=1&c13=1&c12=1&c11=1&c10=1&xyz=yes&korhatar=0&incldead=1&sort=4&type=desc&search=hello+world"
         }
       ]
@@ -161,6 +165,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?c28=1&c27=1&c4=1&c3=1&c6=1&c5=1&c2=1&c1=1&c17=1&c18=1&c19=1&c25=1&c24=1&c23=1&c38=1&c26=1&c20=1&c21=1&c31=1&c9=1&c8=1&c7=1&c13=1&c12=1&c11=1&c10=1&xyz=yes&korhatar=0&incldead=1&sort=4&type=desc&search=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s"
         },
         {
@@ -184,6 +189,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?c28=1&c27=1&c4=1&c3=1&c6=1&c5=1&c2=1&c1=1&c17=1&c18=1&c19=1&c25=1&c24=1&c23=1&c38=1&c26=1&c20=1&c21=1&c31=1&c9=1&c8=1&c7=1&c13=1&c12=1&c11=1&c10=1&xyz=yes&korhatar=0&incldead=1&sort=4&type=desc&search=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s"
         }
       ]
@@ -233,6 +239,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?c28=1&c27=1&c4=1&c3=1&c6=1&c5=1&c2=1&c1=1&c17=1&c18=1&c19=1&c25=1&c24=1&c23=1&c38=1&c26=1&c20=1&c21=1&c31=1&c9=1&c8=1&c7=1&c13=1&c12=1&c11=1&c10=1&xyz=yes&korhatar=0&incldead=1&sort=4&type=desc&search=x"
         },
         {
@@ -256,6 +263,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?c28=1&c27=1&c4=1&c3=1&c6=1&c5=1&c2=1&c1=1&c17=1&c18=1&c19=1&c25=1&c24=1&c23=1&c38=1&c26=1&c20=1&c21=1&c31=1&c9=1&c8=1&c7=1&c13=1&c12=1&c11=1&c10=1&xyz=yes&korhatar=0&incldead=1&sort=4&type=desc&search=x"
         }
       ]
@@ -301,6 +309,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?c28=1&c27=1&c2=1&c1=1&xyz=yes&korhatar=0&incldead=1&sort=4&type=desc&search=x"
         },
         {
@@ -324,6 +333,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?c28=1&c27=1&c2=1&c1=1&xyz=yes&korhatar=0&incldead=1&sort=4&type=desc&search=x"
         }
       ]
@@ -369,6 +379,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?c28=1&c27=1&c4=1&c3=1&c6=1&c5=1&c2=1&c1=1&xyz=yes&korhatar=0&incldead=1&sort=4&type=desc&search=x"
         },
         {
@@ -392,6 +403,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?c28=1&c27=1&c4=1&c3=1&c6=1&c5=1&c2=1&c1=1&xyz=yes&korhatar=0&incldead=1&sort=4&type=desc&search=x"
         }
       ]
@@ -458,6 +470,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?c28=1&xyz=yes&korhatar=0&incldead=1&sort=4&type=desc&search=x"
         },
         {
@@ -481,6 +494,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?c28=1&xyz=yes&korhatar=0&incldead=1&sort=4&type=desc&search=x"
         }
       ]
@@ -526,6 +540,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?c28=1&c27=1&c2=1&c1=1&xyz=yes&korhatar=0&incldead=1&sort=4&type=desc&search=x"
         },
         {
@@ -549,6 +564,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?c28=1&c27=1&c2=1&c1=1&xyz=yes&korhatar=0&incldead=1&sort=4&type=desc&search=x"
         }
       ]
@@ -585,6 +601,80 @@
       ],
       "status": 200,
       "upstream": []
+    },
+    {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/browse/?c28=1&c27=1&c4=1&c3=1&c6=1&c5=1&c2=1&c1=1&c17=1&c18=1&c19=1&c25=1&c24=1&c23=1&c38=1&c26=1&c20=1&c21=1&c31=1&c9=1&c8=1&c7=1&c13=1&c12=1&c11=1&c10=1&xyz=yes&korhatar=0&incldead=1&sort=4&type=desc&search=The+Show+S01E02"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/browse/?c28=1&c27=1&c4=1&c3=1&c6=1&c5=1&c2=1&c1=1&c17=1&c18=1&c19=1&c25=1&c24=1&c23=1&c38=1&c26=1&c20=1&c21=1&c31=1&c9=1&c8=1&c7=1&c13=1&c12=1&c11=1&c10=1&xyz=yes&korhatar=0&incldead=1&sort=4&type=desc&search=The+Show+S01E02"
+        }
+      ]
     },
     {
       "case": "tv-season",
@@ -627,6 +717,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?c28=1&c27=1&c4=1&c3=1&c6=1&c5=1&c2=1&c1=1&c17=1&c18=1&c19=1&c25=1&c24=1&c23=1&c38=1&c26=1&c20=1&c21=1&c31=1&c9=1&c8=1&c7=1&c13=1&c12=1&c11=1&c10=1&xyz=yes&korhatar=0&incldead=1&sort=4&type=desc&search=The+Show+S03"
         },
         {
@@ -650,6 +741,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?c28=1&c27=1&c4=1&c3=1&c6=1&c5=1&c2=1&c1=1&c17=1&c18=1&c19=1&c25=1&c24=1&c23=1&c38=1&c26=1&c20=1&c21=1&c31=1&c9=1&c8=1&c7=1&c13=1&c12=1&c11=1&c10=1&xyz=yes&korhatar=0&incldead=1&sort=4&type=desc&search=The+Show+S03"
         }
       ]
@@ -699,6 +791,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?c28=1&c27=1&c4=1&c3=1&c6=1&c5=1&c2=1&c1=1&c17=1&c18=1&c19=1&c25=1&c24=1&c23=1&c38=1&c26=1&c20=1&c21=1&c31=1&c9=1&c8=1&c7=1&c13=1&c12=1&c11=1&c10=1&xyz=yes&korhatar=0&incldead=1&sort=4&type=desc&search=Daily+Show+2024.01.15"
         },
         {
@@ -722,6 +815,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?c28=1&c27=1&c4=1&c3=1&c6=1&c5=1&c2=1&c1=1&c17=1&c18=1&c19=1&c25=1&c24=1&c23=1&c38=1&c26=1&c20=1&c21=1&c31=1&c9=1&c8=1&c7=1&c13=1&c12=1&c11=1&c10=1&xyz=yes&korhatar=0&incldead=1&sort=4&type=desc&search=Daily+Show+2024.01.15"
         }
       ]
@@ -784,6 +878,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?c28=1&c27=1&c4=1&c3=1&c6=1&c5=1&c2=1&c1=1&c17=1&c18=1&c19=1&c25=1&c24=1&c23=1&c38=1&c26=1&c20=1&c21=1&c31=1&c9=1&c8=1&c7=1&c13=1&c12=1&c11=1&c10=1&xyz=yes&korhatar=0&incldead=1&sort=4&type=desc"
         },
         {
@@ -807,6 +902,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?c28=1&c27=1&c4=1&c3=1&c6=1&c5=1&c2=1&c1=1&c17=1&c18=1&c19=1&c25=1&c24=1&c23=1&c38=1&c26=1&c20=1&c21=1&c31=1&c9=1&c8=1&c7=1&c13=1&c12=1&c11=1&c10=1&xyz=yes&korhatar=0&incldead=1&sort=4&type=desc"
         }
       ]
@@ -898,6 +994,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?c28=1&c27=1&c4=1&c3=1&c6=1&c5=1&c2=1&c1=1&c17=1&c18=1&c19=1&c25=1&c24=1&c23=1&c38=1&c26=1&c20=1&c21=1&c31=1&c9=1&c8=1&c7=1&c13=1&c12=1&c11=1&c10=1&xyz=yes&korhatar=0&incldead=1&sort=4&type=desc&search=The+Matrix"
         },
         {
@@ -921,6 +1018,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?c28=1&c27=1&c4=1&c3=1&c6=1&c5=1&c2=1&c1=1&c17=1&c18=1&c19=1&c25=1&c24=1&c23=1&c38=1&c26=1&c20=1&c21=1&c31=1&c9=1&c8=1&c7=1&c13=1&c12=1&c11=1&c10=1&xyz=yes&korhatar=0&incldead=1&sort=4&type=desc&search=The+Matrix"
         }
       ]
@@ -1029,6 +1127,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?c28=1&c27=1&c4=1&c3=1&c6=1&c5=1&c2=1&c1=1&c17=1&c18=1&c19=1&c25=1&c24=1&c23=1&c38=1&c26=1&c20=1&c21=1&c31=1&c9=1&c8=1&c7=1&c13=1&c12=1&c11=1&c10=1&xyz=yes&korhatar=0&incldead=1&sort=4&type=desc&search=x"
         },
         {
@@ -1052,6 +1151,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?c28=1&c27=1&c4=1&c3=1&c6=1&c5=1&c2=1&c1=1&c17=1&c18=1&c19=1&c25=1&c24=1&c23=1&c38=1&c26=1&c20=1&c21=1&c31=1&c9=1&c8=1&c7=1&c13=1&c12=1&c11=1&c10=1&xyz=yes&korhatar=0&incldead=1&sort=4&type=desc&search=x"
         }
       ]
@@ -1118,6 +1218,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?c28=1&c27=1&c4=1&c3=1&c6=1&c5=1&c2=1&c1=1&c17=1&c18=1&c19=1&c25=1&c24=1&c23=1&c38=1&c26=1&c20=1&c21=1&c31=1&c9=1&c8=1&c7=1&c13=1&c12=1&c11=1&c10=1&xyz=yes&korhatar=0&incldead=1&sort=4&type=desc&search=x"
         },
         {
@@ -1141,15 +1242,16 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse/?c28=1&c27=1&c4=1&c3=1&c6=1&c5=1&c2=1&c1=1&c17=1&c18=1&c19=1&c25=1&c24=1&c23=1&c38=1&c26=1&c20=1&c21=1&c31=1&c9=1&c8=1&c7=1&c13=1&c12=1&c11=1&c10=1&xyz=yes&korhatar=0&incldead=1&sort=4&type=desc&search=x"
         }
       ]
     }
   ],
-  "cases_planned": 23,
+  "cases_planned": 24,
   "definition": "huntorrent",
   "file": "v11/huntorrent.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

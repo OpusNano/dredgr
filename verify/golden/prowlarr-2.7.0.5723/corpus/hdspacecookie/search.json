@@ -33,6 +33,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?page=torrents&category=0&options=0&active=0&order=3&by=2"
         },
         {
@@ -56,6 +57,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?page=torrents&category=0&options=0&active=0&order=3&by=2"
         }
       ]
@@ -97,6 +99,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?page=torrents&search=hello+world&category=0&options=0&active=0&order=3&by=2"
         },
         {
@@ -120,6 +123,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?page=torrents&search=hello+world&category=0&options=0&active=0&order=3&by=2"
         }
       ]
@@ -161,6 +165,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?page=torrents&search=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&category=0&options=0&active=0&order=3&by=2"
         },
         {
@@ -184,6 +189,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?page=torrents&search=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&category=0&options=0&active=0&order=3&by=2"
         }
       ]
@@ -233,6 +239,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?page=torrents&search=x&category=0&options=0&active=0&order=3&by=2"
         },
         {
@@ -256,6 +263,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?page=torrents&search=x&category=0&options=0&active=0&order=3&by=2"
         }
       ]
@@ -301,6 +309,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?page=torrents&search=x&category=15%3B&options=0&active=0&order=3&by=2"
         },
         {
@@ -324,6 +333,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?page=torrents&search=x&category=15%3B&options=0&active=0&order=3&by=2"
         }
       ]
@@ -369,6 +379,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?page=torrents&search=x&category=15%3B40%3B18%3B19%3B46%3B36%3B41%3B&options=0&active=0&order=3&by=2"
         },
         {
@@ -392,6 +403,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?page=torrents&search=x&category=15%3B40%3B18%3B19%3B46%3B36%3B41%3B&options=0&active=0&order=3&by=2"
         }
       ]
@@ -458,6 +470,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?page=torrents&search=x&category=15%3B&options=0&active=0&order=3&by=2"
         },
         {
@@ -481,6 +494,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?page=torrents&search=x&category=15%3B&options=0&active=0&order=3&by=2"
         }
       ]
@@ -526,6 +540,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?page=torrents&search=x&category=15%3B38%3B&options=0&active=0&order=3&by=2"
         },
         {
@@ -549,6 +564,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?page=torrents&search=x&category=15%3B38%3B&options=0&active=0&order=3&by=2"
         }
       ]
@@ -608,6 +624,80 @@
       "upstream": []
     },
     {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/index.php?page=torrents&search=The+Show+S01E02&category=0&options=0&active=0&order=3&by=2"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/index.php?page=torrents&search=The+Show+S01E02&category=0&options=0&active=0&order=3&by=2"
+        }
+      ]
+    },
+    {
       "case": "tv-season",
       "error": null,
       "items": 0,
@@ -648,6 +738,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?page=torrents&search=The+Show+S03&category=0&options=0&active=0&order=3&by=2"
         },
         {
@@ -671,6 +762,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?page=torrents&search=The+Show+S03&category=0&options=0&active=0&order=3&by=2"
         }
       ]
@@ -720,6 +812,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?page=torrents&search=Daily+Show+2024.01.15&category=0&options=0&active=0&order=3&by=2"
         },
         {
@@ -743,6 +836,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?page=torrents&search=Daily+Show+2024.01.15&category=0&options=0&active=0&order=3&by=2"
         }
       ]
@@ -805,6 +899,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?page=torrents&category=0&options=0&active=0&order=3&by=2"
         },
         {
@@ -828,6 +923,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?page=torrents&category=0&options=0&active=0&order=3&by=2"
         }
       ]
@@ -919,6 +1015,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?page=torrents&search=The+Matrix&category=0&options=0&active=0&order=3&by=2"
         },
         {
@@ -942,6 +1039,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?page=torrents&search=The+Matrix&category=0&options=0&active=0&order=3&by=2"
         }
       ]
@@ -1050,6 +1148,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?page=torrents&search=x&category=0&options=0&active=0&order=3&by=2"
         },
         {
@@ -1073,15 +1172,16 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?page=torrents&search=x&category=0&options=0&active=0&order=3&by=2"
         }
       ]
     }
   ],
-  "cases_planned": 22,
+  "cases_planned": 23,
   "definition": "hdspacecookie",
   "file": "v11/hdspacecookie.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

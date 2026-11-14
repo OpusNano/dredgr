@@ -29,6 +29,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?do=search&subaction=search&story=2026&titleonly=3&sortby=date&resorder=desc&showposts=0"
         }
       ]
@@ -66,6 +67,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?do=search&subaction=search&story=hello+world&titleonly=3&sortby=date&resorder=desc&showposts=0"
         }
       ]
@@ -103,6 +105,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?do=search&subaction=search&story=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&titleonly=3&sortby=date&resorder=desc&showposts=0"
         }
       ]
@@ -148,6 +151,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?do=search&subaction=search&story=x&titleonly=3&sortby=date&resorder=desc&showposts=0"
         }
       ]
@@ -210,6 +214,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/index.php?do=search&subaction=search&story=x&titleonly=3&sortby=date&resorder=desc&showposts=0&catlist[]=27"
         }
       ]
@@ -239,7 +244,7 @@
   "cases_planned": 7,
   "definition": "rintornet",
   "file": "v11/rintornet.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

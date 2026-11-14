@@ -477,6 +477,8 @@ pub enum SearchError {
     /// value could not be read. Prowlarr fails the whole search then, and so does dredgr
     /// (observed 2026-11-11: "Error while parsing field=..." on a selector that matched nothing).
     Row(String),
+    /// A `followredirect` path was redirected too often, or without a `Location`.
+    Redirects(String),
 }
 
 impl fmt::Display for SearchError {
@@ -490,6 +492,7 @@ impl fmt::Display for SearchError {
             SearchError::LoggedOut(s) => write!(f, "the site turned the search away after logging in (HTTP {s})"),
             SearchError::Response(m) => write!(f, "response: {m}"),
             SearchError::Row(m) => write!(f, "row: {m}"),
+            SearchError::Redirects(m) => write!(f, "redirects: {m}"),
         }
     }
 }
@@ -607,6 +610,10 @@ impl Ctx<'_> {
     }
 }
 
+/// Redirects followed for one search request on a `followredirect` path (see
+/// [`SearchRun::follow_redirect`]).
+const MAX_SEARCH_REDIRECTS: u32 = 4;
+
 enum State {
     /// Not started: the requests are built on the first step.
     Start,
@@ -618,6 +625,9 @@ enum State {
     LoginSend(usize),
     /// Waiting for the answer to a login request; request `index` is sent again afterwards.
     LoginWaiting(usize),
+    /// Following a redirect that answered request `index` (its path has `followredirect`): the
+    /// request to the `Location` is pending; its answer is taken as request `index`'s.
+    Follow(usize),
     Finished,
 }
 
@@ -632,6 +642,10 @@ pub struct SearchRun<'a> {
     logged_in: bool,
     /// How many rows the last HTML page had, when it was read for rows.
     html_rows: Option<usize>,
+    /// The request to a redirect's `Location` (`followredirect`), and the redirects followed for
+    /// the current request so far.
+    follow: Option<Request>,
+    hops: u32,
     /// Pages read for releases so far.
     pages: usize,
     clock: Clock<'a>,
@@ -669,6 +683,8 @@ impl<'a> SearchRun<'a> {
             login_request: None,
             logged_in: false,
             html_rows: None,
+            follow: None,
+            hops: 0,
             pages: 0,
             clock,
             vars,
@@ -712,17 +728,14 @@ impl<'a> SearchRun<'a> {
                 }
                 State::Next(i) if i < self.requests.len() => {
                     self.state = State::Waiting(i);
-                    let mut req = self.requests[i].clone();
-                    if let Some(c) = self.session.header() {
-                        // A `Cookie` header of the definition's own goes after the session's
-                        // cookies in one header (observed 2026-11-13, `cargo xtask corpus`,
-                        // hdgalaktik: `<session>; torrentviewblock=1`).
-                        match req.headers.iter_mut().find(|(k, _)| k.eq_ignore_ascii_case("cookie")) {
-                            Some((_, v)) => *v = format!("{c}; {v}"),
-                            None => req.headers.push(("Cookie".into(), c)),
-                        }
-                    }
-                    return Step::Request(req);
+                    self.hops = 0;
+                    let req = self.requests[i].clone();
+                    return Step::Request(self.with_cookies(req));
+                }
+                State::Follow(i) => {
+                    self.state = State::Waiting(i);
+                    let req = self.follow.take().expect("a pending redirect");
+                    return Step::Request(self.with_cookies(req));
                 }
                 State::LoginSend(i) => {
                     self.state = State::LoginWaiting(i);
@@ -746,6 +759,20 @@ impl<'a> SearchRun<'a> {
         }
     }
 
+    /// A search request with the session's cookies.
+    fn with_cookies(&self, mut req: Request) -> Request {
+                    if let Some(c) = self.session.header() {
+                        // A `Cookie` header of the definition's own goes after the session's
+                        // cookies in one header (observed 2026-11-13, `cargo xtask corpus`,
+                        // hdgalaktik: `<session>; torrentviewblock=1`).
+                        match req.headers.iter_mut().find(|(k, _)| k.eq_ignore_ascii_case("cookie")) {
+                            Some((_, v)) => *v = format!("{c}; {v}"),
+                            None => req.headers.push(("Cookie".into(), c)),
+                        }
+                    }
+                    req
+    }
+
     fn finish(&mut self, result: Result<Outcome, SearchError>) -> Step {
         self.state = State::Finished;
         Step::Done(result)
@@ -759,6 +786,7 @@ impl<'a> SearchRun<'a> {
         // **Probe**: cookies set by search answers are kept, as a browser would.
         self.session.absorb(&response.headers);
         let result = match self.state {
+            State::Waiting(i) if self.follows(i, &response) => self.follow_redirect(i, &response),
             State::Waiting(i) => {
                 if self.turned_away(i, &response) {
                     if self.logged_in {
@@ -801,6 +829,33 @@ impl<'a> SearchRun<'a> {
         }
     }
 
+    /// Whether the answer to search request `i` is a redirect to follow: its path has
+    /// `followredirect` (observed 2026-11-14, `cargo xtask corpus`, selezen: the search's 302 to
+    /// `/login` was followed before any login was tried).
+    fn follows(&self, i: usize, resp: &Response) -> bool {
+        (300..400).contains(&resp.status) && self.selected_paths().get(i).is_some_and(|p| p.follow_redirect)
+    }
+
+    /// Ask for the redirect's `Location`, with the request's own headers. More than
+    /// [`MAX_SEARCH_REDIRECTS`] redirects fail the search, without a login (observed 2026-11-14,
+    /// `cargo xtask corpus`, selezen: `/login` redirecting to itself was asked four times, then
+    /// the search failed). **Probe**: the method after a 307 or 308 answering a POST; a redirect
+    /// without `Location`.
+    fn follow_redirect(&mut self, i: usize, resp: &Response) -> Result<State, SearchError> {
+        self.hops += 1;
+        if self.hops > MAX_SEARCH_REDIRECTS {
+            return Err(SearchError::Redirects(format!("more than {MAX_SEARCH_REDIRECTS} redirects")));
+        }
+        let Some(location) = resp.header("location") else {
+            return Err(SearchError::Redirects(format!("HTTP {} without Location", resp.status)));
+        };
+        let base = self.requests[i].url.clone();
+        let url = uri_normalize(&release::resolve_url(&base, location));
+        let headers = self.requests[i].headers.clone();
+        self.follow = Some(Request { method: Method::Get, url, headers, body: None });
+        Ok(State::Follow(i))
+    }
+
     /// Whether the site turned search request `i` away so that a login is due (observed with
     /// JSON and HTML paths): any status outside 2xx (3xx, 401, 403, 404, 429, and 5xx once the
     /// transport has given up), or an HTML page where JSON was expected. Only for definitions with
@@ -822,9 +877,11 @@ impl<'a> SearchRun<'a> {
     /// `text/html` page without rows (a login form, a maintenance notice, or a genuinely empty
     /// result alike) makes Prowlarr log in and ask again, once per search. The same page sent as
     /// `application/json` does not. **Probe**: a page without a content type; a page answered by
-    /// `noResultsMessage`.
+    /// `noResultsMessage`. Only for a login with a `test` block: comicat, miobt, immortuos and
+    /// zappateers, `form` logins without one, searched again after an empty page without logging
+    /// in (observed 2026-11-14, `cargo xtask corpus`), while every login with one logged in.
     fn empty_page_means_login(&self, i: usize, resp: &Response) -> bool {
-        self.compiled.definition.login.is_some()
+        self.compiled.definition.login.as_ref().is_some_and(|l| l.test.is_some())
             && !self.logged_in
             && self.html_rows == Some(0)
             && self.selected_paths().get(i).is_some_and(|p| p.response == ResponseKind::Html)
@@ -950,7 +1007,10 @@ impl<'a> SearchRun<'a> {
         // the order written, joined by `&`; `$raw` as written but split at `&` with the empty
         // pieces left out (`&c5=1&&c8=1&` gives `c5=1&c8=1`), every other input as `name=value`
         // with the value form-encoded and the name as written. Inputs whose value renders empty
-        // are left out unless `allowEmptyInputs`.
+        // or only whitespace are left out unless `allowEmptyInputs` (observed 2026-11-14, `cargo
+        // xtask corpus`, backups: its `keywordsfilters` made `x` into ` ` and `keywords` was not
+        // sent, while ` Show S01E02` went out with its leading space). **Probe**: whitespace with
+        // `allowEmptyInputs`.
         let mut query = String::new();
         let mut rendered = String::new();
         for (name, value) in inputs {
@@ -965,7 +1025,7 @@ impl<'a> SearchRun<'a> {
                 }
                 continue;
             }
-            if rendered.is_empty() && !search.allow_empty_inputs {
+            if rendered.trim().is_empty() && !search.allow_empty_inputs {
                 continue;
             }
             if !query.is_empty() {
@@ -1187,11 +1247,15 @@ impl<'a> SearchRun<'a> {
 
     /// Searches Prowlarr answers with no results without asking the site (observed 2026-11-11):
     /// the client asked for categories none of which the definition maps, or sent a parameter
-    /// the search mode does not take. Every non-empty parameter counts (ids, `season`, `ep`,
-    /// `year`, `genre`, music and book fields): `t=movie&q=x&year=1999` is answered empty by a
-    /// definition whose movie mode lacks `year`, and `imdbid` plus `tvmazeid` is answered empty
-    /// when only `imdbid` is supported. A mode the definition does not declare takes only `q`
-    /// (as its caps say), so `t=music&q=x` is searched and `t=music&artist=a` is not.
+    /// the search mode does not take. Every non-empty parameter counts (ids, `year`, `genre`,
+    /// music and book fields) but `season` and `ep`: `t=movie&q=x&year=1999` is answered empty
+    /// by a definition whose movie mode lacks `year`, and `imdbid` plus `tvmazeid` is answered
+    /// empty when only `imdbid` is supported. A mode the definition does not declare takes only
+    /// `q` (as its caps say), so `t=music&q=x` is searched and `t=music&artist=a` is not.
+    /// `season` and `ep` are searched by a mode without them, as part of the keywords (observed
+    /// 2026-11-13 and 2026-11-14, `cargo xtask corpus`: hdforever-api asked for `season=1&ep=2`
+    /// and `season=2024&ep=01/15` as `S01E02` and `2024.01.15`; new-team and oldgreektracker,
+    /// `tv-search: [q]`, for `season=3` as `S03`).
     fn answered_without_asking(&self) -> bool {
         let q = &self.vars.query;
         if !q.categories.is_empty() && self.vars.tracker_categories.is_empty() {
@@ -1211,8 +1275,6 @@ impl<'a> SearchRun<'a> {
         };
         let sent = [
             ("q", &q.q),
-            ("season", &q.season),
-            ("ep", &q.ep),
             ("imdbid", &q.imdbid),
             ("tvdbid", &q.tvdbid),
             ("tmdbid", &q.tmdbid),

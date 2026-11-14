@@ -45,6 +45,7 @@
             ]
           ],
           "method": "POST",
+          "status": 200,
           "uri": "/ajgettorrents.php"
         },
         {
@@ -80,6 +81,7 @@
             ]
           ],
           "method": "POST",
+          "status": 200,
           "uri": "/ajgettorrents.php"
         }
       ]
@@ -133,6 +135,7 @@
             ]
           ],
           "method": "POST",
+          "status": 200,
           "uri": "/ajgettorrents.php"
         },
         {
@@ -168,6 +171,7 @@
             ]
           ],
           "method": "POST",
+          "status": 200,
           "uri": "/ajgettorrents.php"
         }
       ]
@@ -221,6 +225,7 @@
             ]
           ],
           "method": "POST",
+          "status": 200,
           "uri": "/ajgettorrents.php"
         },
         {
@@ -256,6 +261,7 @@
             ]
           ],
           "method": "POST",
+          "status": 200,
           "uri": "/ajgettorrents.php"
         }
       ]
@@ -317,6 +323,7 @@
             ]
           ],
           "method": "POST",
+          "status": 200,
           "uri": "/ajgettorrents.php"
         },
         {
@@ -352,6 +359,7 @@
             ]
           ],
           "method": "POST",
+          "status": 200,
           "uri": "/ajgettorrents.php"
         }
       ]
@@ -409,6 +417,7 @@
             ]
           ],
           "method": "POST",
+          "status": 200,
           "uri": "/ajgettorrents.php"
         },
         {
@@ -444,6 +453,7 @@
             ]
           ],
           "method": "POST",
+          "status": 200,
           "uri": "/ajgettorrents.php"
         }
       ]
@@ -501,6 +511,7 @@
             ]
           ],
           "method": "POST",
+          "status": 200,
           "uri": "/ajgettorrents.php"
         },
         {
@@ -536,6 +547,7 @@
             ]
           ],
           "method": "POST",
+          "status": 200,
           "uri": "/ajgettorrents.php"
         }
       ]
@@ -593,6 +605,7 @@
             ]
           ],
           "method": "POST",
+          "status": 200,
           "uri": "/ajgettorrents.php"
         },
         {
@@ -628,6 +641,7 @@
             ]
           ],
           "method": "POST",
+          "status": 200,
           "uri": "/ajgettorrents.php"
         }
       ]
@@ -685,6 +699,7 @@
             ]
           ],
           "method": "POST",
+          "status": 200,
           "uri": "/ajgettorrents.php"
         },
         {
@@ -720,6 +735,7 @@
             ]
           ],
           "method": "POST",
+          "status": 200,
           "uri": "/ajgettorrents.php"
         }
       ]
@@ -777,6 +793,7 @@
             ]
           ],
           "method": "POST",
+          "status": 200,
           "uri": "/ajgettorrents.php"
         },
         {
@@ -812,6 +829,7 @@
             ]
           ],
           "method": "POST",
+          "status": 200,
           "uri": "/ajgettorrents.php"
         }
       ]
@@ -871,6 +889,104 @@
       "upstream": []
     },
     {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "page=1&origin=home&query=The+Show+S01E02&fl=false&intrls=false&active=false",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "referer",
+              "http://127.10.2.96:18100/index.php?initK&all"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "75"
+            ]
+          ],
+          "method": "POST",
+          "status": 200,
+          "uri": "/ajgettorrents.php"
+        },
+        {
+          "body": "page=1&origin=home&query=The+Show+S01E02&fl=false&intrls=false&active=false",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "referer",
+              "http://127.10.2.96:18100/index.php?initK&all"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "75"
+            ]
+          ],
+          "method": "POST",
+          "status": 200,
+          "uri": "/ajgettorrents.php"
+        }
+      ]
+    },
+    {
       "case": "tv-season",
       "error": null,
       "items": 0,
@@ -923,6 +1039,7 @@
             ]
           ],
           "method": "POST",
+          "status": 200,
           "uri": "/ajgettorrents.php"
         },
         {
@@ -958,6 +1075,7 @@
             ]
           ],
           "method": "POST",
+          "status": 200,
           "uri": "/ajgettorrents.php"
         }
       ]
@@ -1019,6 +1137,7 @@
             ]
           ],
           "method": "POST",
+          "status": 200,
           "uri": "/ajgettorrents.php"
         },
         {
@@ -1054,6 +1173,7 @@
             ]
           ],
           "method": "POST",
+          "status": 200,
           "uri": "/ajgettorrents.php"
         }
       ]
@@ -1128,6 +1248,7 @@
             ]
           ],
           "method": "POST",
+          "status": 200,
           "uri": "/ajgettorrents.php"
         },
         {
@@ -1163,6 +1284,7 @@
             ]
           ],
           "method": "POST",
+          "status": 200,
           "uri": "/ajgettorrents.php"
         }
       ]
@@ -1266,6 +1388,7 @@
             ]
           ],
           "method": "POST",
+          "status": 200,
           "uri": "/ajgettorrents.php"
         },
         {
@@ -1301,6 +1424,7 @@
             ]
           ],
           "method": "POST",
+          "status": 200,
           "uri": "/ajgettorrents.php"
         }
       ]
@@ -1421,6 +1545,7 @@
             ]
           ],
           "method": "POST",
+          "status": 200,
           "uri": "/ajgettorrents.php"
         },
         {
@@ -1456,6 +1581,7 @@
             ]
           ],
           "method": "POST",
+          "status": 200,
           "uri": "/ajgettorrents.php"
         }
       ]
@@ -1534,6 +1660,7 @@
             ]
           ],
           "method": "POST",
+          "status": 200,
           "uri": "/ajgettorrents.php"
         },
         {
@@ -1569,15 +1696,16 @@
             ]
           ],
           "method": "POST",
+          "status": 200,
           "uri": "/ajgettorrents.php"
         }
       ]
     }
   ],
-  "cases_planned": 24,
+  "cases_planned": 25,
   "definition": "torrentbd",
   "file": "v11/torrentbd.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

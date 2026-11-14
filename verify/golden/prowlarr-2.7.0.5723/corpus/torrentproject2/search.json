@@ -29,6 +29,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse"
         }
       ]
@@ -66,6 +67,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?t=hello+world&orderby=latest"
         }
       ]
@@ -103,6 +105,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?t=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&orderby=latest"
         }
       ]
@@ -148,6 +151,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?t=x&orderby=latest"
         }
       ]
@@ -210,6 +214,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?t=x&orderby=latest"
         }
       ]
@@ -269,6 +274,52 @@
       "upstream": []
     },
     {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/?t=The+Show+S01E02&orderby=latest"
+        }
+      ]
+    },
+    {
       "case": "tv-season",
       "error": null,
       "items": 0,
@@ -305,6 +356,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?t=The+Show+S03&orderby=latest"
         }
       ]
@@ -350,6 +402,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?t=Daily+Show+2024.01.15&orderby=latest"
         }
       ]
@@ -408,6 +461,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse"
         }
       ]
@@ -495,6 +549,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?t=The+Matrix&orderby=latest"
         }
       ]
@@ -599,6 +654,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?t=x&orderby=latest"
         }
       ]
@@ -661,15 +717,16 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?t=x&orderby=latest"
         }
       ]
     }
   ],
-  "cases_planned": 21,
+  "cases_planned": 22,
   "definition": "torrentproject2",
   "file": "v11/torrentproject2.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

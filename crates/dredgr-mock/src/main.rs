@@ -125,6 +125,9 @@ struct Route {
     method: Option<String>,
     /// Path under the site, without the query (`login.php`, `` for the site root).
     path: String,
+    /// When set, the request's query (without `?`, empty when there is none) must be exactly
+    /// this: a login request and a search may share a path (`index.php`, `api/v1/torrents`).
+    query: Option<String>,
     status: u16,
     content_type: String,
     headers: Vec<(String, String)>,
@@ -140,6 +143,7 @@ impl Default for Route {
         Self {
             method: None,
             path: String::new(),
+            query: None,
             status: 200,
             content_type: "text/html; charset=utf-8".into(),
             headers: Vec::new(),
@@ -574,7 +578,7 @@ async fn handle(state: Arc<State>, conn: u64, conn_req: u64, req: Request<Incomi
     }
 
     let host = parts.headers.get(HOST).and_then(|h| h.to_str().ok()).unwrap_or("127.0.0.1");
-    let route = cfg.routes.iter().find(|r| r.path == rest && r.method.as_deref().is_none_or(|m| m.eq_ignore_ascii_case(parts.method.as_str())));
+    let route = cfg.routes.iter().find(|r| r.path == rest && r.query.as_deref().is_none_or(|q| q == query) && r.method.as_deref().is_none_or(|m| m.eq_ignore_ascii_case(parts.method.as_str())));
     let logged_out = cfg.session.as_ref().filter(|s| route.is_none_or(|r| r.needs_session) && !s.holds(&parts.headers));
     let mut recorded_body: Option<Bytes> = None;
     let mut resp = if let Some(session) = logged_out {

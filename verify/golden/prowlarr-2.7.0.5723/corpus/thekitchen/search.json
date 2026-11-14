@@ -33,6 +33,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?incldead=1&titleonly=1&nonboolean=0&sort=added&d=DESC"
         },
         {
@@ -56,6 +57,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?incldead=1&titleonly=1&nonboolean=0&sort=added&d=DESC"
         }
       ]
@@ -97,6 +99,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=hello+world&incldead=1&titleonly=1&nonboolean=0&sort=added&d=DESC"
         },
         {
@@ -120,6 +123,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=hello+world&incldead=1&titleonly=1&nonboolean=0&sort=added&d=DESC"
         }
       ]
@@ -161,6 +165,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&incldead=1&titleonly=1&nonboolean=0&sort=added&d=DESC"
         },
         {
@@ -184,6 +189,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&incldead=1&titleonly=1&nonboolean=0&sort=added&d=DESC"
         }
       ]
@@ -233,6 +239,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=x&incldead=1&titleonly=1&nonboolean=0&sort=added&d=DESC"
         },
         {
@@ -256,6 +263,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=x&incldead=1&titleonly=1&nonboolean=0&sort=added&d=DESC"
         }
       ]
@@ -322,6 +330,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?filter_cat[240]=1&search=x&incldead=1&titleonly=1&nonboolean=0&sort=added&d=DESC"
         },
         {
@@ -345,6 +354,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?filter_cat[240]=1&search=x&incldead=1&titleonly=1&nonboolean=0&sort=added&d=DESC"
         }
       ]
@@ -390,6 +400,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?filter_cat[240]=1&filter_cat[221]=1&filter_cat[215]=1&filter_cat[232]=1&filter_cat[257]=1&filter_cat[241]=1&filter_cat[222]=1&filter_cat[251]=1&filter_cat[234]=1&filter_cat[255]=1&filter_cat[243]=1&filter_cat[223]=1&filter_cat[225]=1&filter_cat[235]=1&filter_cat[254]=1&filter_cat[216]=1&filter_cat[224]=1&filter_cat[228]=1&filter_cat[238]=1&filter_cat[253]=1&filter_cat[217]=1&filter_cat[214]=1&filter_cat[230]=1&filter_cat[236]=1&filter_cat[256]=1&filter_cat[249]=1&filter_cat[226]=1&filter_cat[231]=1&filter_cat[229]=1&filter_cat[252]=1&filter_cat[218]=1&filter_cat[227]=1&filter_cat[246]=1&filter_cat[233]=1&filter_cat[242]=1&filter_cat[219]=1&filter_cat[239]=1&filter_cat[250]=1&filter_cat[248]=1&filter_cat[245]=1&filter_cat[220]=1&filter_cat[247]=1&filter_cat[259]=1&filter_cat[244]=1&filter_cat[237]=1&search=x&incldead=1&titleonly=1&nonboolean=0&sort=added&d=DESC"
         },
         {
@@ -413,6 +424,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?filter_cat[240]=1&filter_cat[221]=1&filter_cat[215]=1&filter_cat[232]=1&filter_cat[257]=1&filter_cat[241]=1&filter_cat[222]=1&filter_cat[251]=1&filter_cat[234]=1&filter_cat[255]=1&filter_cat[243]=1&filter_cat[223]=1&filter_cat[225]=1&filter_cat[235]=1&filter_cat[254]=1&filter_cat[216]=1&filter_cat[224]=1&filter_cat[228]=1&filter_cat[238]=1&filter_cat[253]=1&filter_cat[217]=1&filter_cat[214]=1&filter_cat[230]=1&filter_cat[236]=1&filter_cat[256]=1&filter_cat[249]=1&filter_cat[226]=1&filter_cat[231]=1&filter_cat[229]=1&filter_cat[252]=1&filter_cat[218]=1&filter_cat[227]=1&filter_cat[246]=1&filter_cat[233]=1&filter_cat[242]=1&filter_cat[219]=1&filter_cat[239]=1&filter_cat[250]=1&filter_cat[248]=1&filter_cat[245]=1&filter_cat[220]=1&filter_cat[247]=1&filter_cat[259]=1&filter_cat[244]=1&filter_cat[237]=1&search=x&incldead=1&titleonly=1&nonboolean=0&sort=added&d=DESC"
         }
       ]
@@ -472,6 +484,80 @@
       "upstream": []
     },
     {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/browse.php?search=The+Show+S01E02&incldead=1&titleonly=1&nonboolean=0&sort=added&d=DESC"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/browse.php?search=The+Show+S01E02&incldead=1&titleonly=1&nonboolean=0&sort=added&d=DESC"
+        }
+      ]
+    },
+    {
       "case": "tv-season",
       "error": null,
       "items": 0,
@@ -512,6 +598,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=The+Show+S03&incldead=1&titleonly=1&nonboolean=0&sort=added&d=DESC"
         },
         {
@@ -535,6 +622,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=The+Show+S03&incldead=1&titleonly=1&nonboolean=0&sort=added&d=DESC"
         }
       ]
@@ -584,6 +672,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=Daily+Show+2024.01.15&incldead=1&titleonly=1&nonboolean=0&sort=added&d=DESC"
         },
         {
@@ -607,6 +696,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search=Daily+Show+2024.01.15&incldead=1&titleonly=1&nonboolean=0&sort=added&d=DESC"
         }
       ]
@@ -669,6 +759,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?incldead=1&titleonly=1&nonboolean=0&sort=added&d=DESC"
         },
         {
@@ -692,6 +783,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?incldead=1&titleonly=1&nonboolean=0&sort=added&d=DESC"
         }
       ]
@@ -722,10 +814,10 @@
       "upstream": []
     }
   ],
-  "cases_planned": 14,
+  "cases_planned": 15,
   "definition": "thekitchen",
   "file": "v11/thekitchen.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

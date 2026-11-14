@@ -29,6 +29,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/en/hash-new.html"
         }
       ]
@@ -66,6 +67,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/en/search.html?name=hello%2Bworld"
         }
       ]
@@ -103,6 +105,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/en/search.html?name=Hello%2C%2BWorld!%2B(2024)%2B-%2B%C3%9Cn%C3%AFcode%2B%26%2Bmore%27s"
         }
       ]
@@ -148,6 +151,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/en/search.html?name=x"
         }
       ]
@@ -210,6 +214,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/en/search.html?name=x"
         }
       ]
@@ -269,6 +274,52 @@
       "upstream": []
     },
     {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/en/search.html?name=The%2BShow%2BS01E02"
+        }
+      ]
+    },
+    {
       "case": "tv-season",
       "error": null,
       "items": 0,
@@ -305,6 +356,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/en/search.html?name=The%2BShow%2BS03"
         }
       ]
@@ -350,6 +402,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/en/search.html?name=Daily%2BShow%2B2024.01.15"
         }
       ]
@@ -408,6 +461,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/en/hash-new.html"
         }
       ]
@@ -495,6 +549,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/en/search.html?name=The%2BMatrix"
         }
       ]
@@ -599,6 +654,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/en/search.html?name=x"
         }
       ]
@@ -661,15 +717,16 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/en/search.html?name=x"
         }
       ]
     }
   ],
-  "cases_planned": 21,
+  "cases_planned": 22,
   "definition": "btdirectory",
   "file": "v11/btdirectory.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

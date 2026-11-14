@@ -29,6 +29,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/tracker.php?o=1&s=2"
         }
       ]
@@ -66,6 +67,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/tracker.php?nm=hello+world&o=1&s=2"
         }
       ]
@@ -103,6 +105,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/tracker.php?nm=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&o=1&s=2"
         }
       ]
@@ -148,6 +151,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/tracker.php?nm=x&o=1&s=2"
         }
       ]
@@ -210,6 +214,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/tracker.php?nm=x&o=1&s=2"
         }
       ]
@@ -269,6 +274,52 @@
       "upstream": []
     },
     {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker.php?nm=The+Show+&o=1&s=2"
+        }
+      ]
+    },
+    {
       "case": "tv-season",
       "error": null,
       "items": 0,
@@ -305,6 +356,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/tracker.php?nm=The+Show+&o=1&s=2"
         }
       ]
@@ -350,6 +402,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/tracker.php?nm=Daily+Show+2024.01.15&o=1&s=2"
         }
       ]
@@ -408,6 +461,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/tracker.php?o=1&s=2"
         }
       ]
@@ -438,10 +492,10 @@
       "upstream": []
     }
   ],
-  "cases_planned": 13,
+  "cases_planned": 14,
   "definition": "newstudio",
   "file": "v11/newstudio.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

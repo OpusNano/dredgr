@@ -223,6 +223,15 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
             site: api_site("KEY123"),
             steps: vec![Add, Search(""), Search("hello world"), Test, Site(api_site("KEY456")), Search("after revoke"), Search("again")],
         },
+        // A login path with a query of its own, and inputs (D-105: abnormal-api's login path
+        // with a query and no inputs went out with a trailing `?`).
+        Scenario {
+            name: "getq-inputs",
+            def: "dredgrlogingetq",
+            settings: vec![("apikey", "KEY123")],
+            site: api_cookie_site("{\"data\":[]}", true),
+            steps: vec![Add, Search("x")],
+        },
         Scenario { name: "get-badkey", def: "dredgrloginget", settings: vec![("apikey", "WRONG")], site: api_site("KEY123"), steps: vec![Add] },
         Scenario {
             name: "get-relogin",
@@ -269,7 +278,7 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
     ]
 }
 
-pub(crate) const DEFS: &[&str] = &["dredgrloginpost", "dredgrloginget", "dredgrloginform", "dredgrlogincookie", "dredgrloginhtml"];
+pub(crate) const DEFS: &[&str] = &["dredgrloginpost", "dredgrloginget", "dredgrloginform", "dredgrlogincookie", "dredgrloginhtml", "dredgrlogingetq"];
 
 fn site_name(s: &Scenario) -> String {
     s.name.replace('-', "")

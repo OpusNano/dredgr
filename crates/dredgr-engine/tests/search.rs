@@ -297,3 +297,35 @@ fn unsupported_definitions_make_no_request() {
         other => panic!("expected an unsupported error first, got {other:?}"),
     }
 }
+
+/// A search path with `followredirect`: the redirect is followed with the request's headers,
+/// relative to the request's URL, before the answer is read; a fifth redirect fails the search
+/// (D-105: Prowlarr asked a self-redirecting `/login` four times, then failed).
+#[test]
+fn followredirect_paths_follow_up_to_four_redirects() {
+    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchjson.yml"))
+        .expect("bench definition")
+        .replace("    - path: api/torrents\n", "    - path: api/torrents\n      followredirect: true\n");
+    let def = CompiledDefinition::compile(&text).expect("compiles");
+    assert!(def.definition.search.paths[0].follow_redirect, "the edit reached the path");
+    let config = Config::new(&def.definition, SITE);
+    let redirect = |to: &str| Response { status: 302, headers: vec![("Location".into(), to.into())], body: Vec::new() };
+
+    let mut sent = Vec::new();
+    let outcome = run_blocking(def.search(&config, &mut Session::new(), &q("x"), clock()), |req| {
+        sent.push(req.clone());
+        if sent.len() == 1 { redirect("moved?q=x") } else { ok(BENCH_PAGE) }
+    });
+    assert_eq!(outcome.expect("search succeeds").releases.to_vec().len(), 2);
+    assert_eq!(sent.len(), 2);
+    assert_eq!(sent[1].url, format!("{SITE}api/moved?q=x"));
+    assert_eq!((sent[1].method, &sent[1].headers), (Method::Get, &sent[0].headers));
+
+    let mut asked = 0;
+    let outcome = run_blocking(def.search(&config, &mut Session::new(), &q("x"), clock()), |_| {
+        asked += 1;
+        redirect("/login")
+    });
+    assert!(matches!(outcome, Err(SearchError::Redirects(_))), "{outcome:?}");
+    assert_eq!(asked, 5, "the request and four redirects");
+}

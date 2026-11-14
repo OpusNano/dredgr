@@ -33,6 +33,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/get_ttable.php?pcat=Show%2BAll&p=0&deadlive=1&sortcol=id&sortorder=desc"
         },
         {
@@ -56,6 +57,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/get_ttable.php?pcat=Show%2BAll&p=0&deadlive=1&sortcol=id&sortorder=desc"
         }
       ]
@@ -97,6 +99,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/get_ttable.php?pcat=Show%2BAll&p=0&searchstr=hello+world&deadlive=1&sortcol=id&sortorder=desc"
         },
         {
@@ -120,6 +123,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/get_ttable.php?pcat=Show%2BAll&p=0&searchstr=hello+world&deadlive=1&sortcol=id&sortorder=desc"
         }
       ]
@@ -161,6 +165,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/get_ttable.php?pcat=Show%2BAll&p=0&searchstr=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&deadlive=1&sortcol=id&sortorder=desc"
         },
         {
@@ -184,6 +189,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/get_ttable.php?pcat=Show%2BAll&p=0&searchstr=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&deadlive=1&sortcol=id&sortorder=desc"
         }
       ]
@@ -233,6 +239,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/get_ttable.php?pcat=Show%2BAll&p=0&searchstr=x&deadlive=1&sortcol=id&sortorder=desc"
         },
         {
@@ -256,6 +263,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/get_ttable.php?pcat=Show%2BAll&p=0&searchstr=x&deadlive=1&sortcol=id&sortorder=desc"
         }
       ]
@@ -322,6 +330,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/get_ttable.php?pcat=Show%2BAll&scat=1&p=0&searchstr=x&deadlive=1&sortcol=id&sortorder=desc"
         },
         {
@@ -345,6 +354,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/get_ttable.php?pcat=Show%2BAll&scat=1&p=0&searchstr=x&deadlive=1&sortcol=id&sortorder=desc"
         }
       ]
@@ -390,6 +400,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/get_ttable.php?pcat=Show%2BAll&scat=1%2C2%2C8%2C9%2C10%2C11&p=0&searchstr=x&deadlive=1&sortcol=id&sortorder=desc"
         },
         {
@@ -413,6 +424,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/get_ttable.php?pcat=Show%2BAll&scat=1%2C2%2C8%2C9%2C10%2C11&p=0&searchstr=x&deadlive=1&sortcol=id&sortorder=desc"
         }
       ]
@@ -472,6 +484,80 @@
       "upstream": []
     },
     {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/get_ttable.php?pcat=Show%2BAll&p=0&searchstr=The+Show+S01E02&deadlive=1&sortcol=id&sortorder=desc"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/get_ttable.php?pcat=Show%2BAll&p=0&searchstr=The+Show+S01E02&deadlive=1&sortcol=id&sortorder=desc"
+        }
+      ]
+    },
+    {
       "case": "tv-season",
       "error": null,
       "items": 0,
@@ -512,6 +598,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/get_ttable.php?pcat=Show%2BAll&p=0&searchstr=The+Show+S03&deadlive=1&sortcol=id&sortorder=desc"
         },
         {
@@ -535,6 +622,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/get_ttable.php?pcat=Show%2BAll&p=0&searchstr=The+Show+S03&deadlive=1&sortcol=id&sortorder=desc"
         }
       ]
@@ -584,6 +672,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/get_ttable.php?pcat=Show%2BAll&p=0&searchstr=Daily+Show+2024.01.15&deadlive=1&sortcol=id&sortorder=desc"
         },
         {
@@ -607,6 +696,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/get_ttable.php?pcat=Show%2BAll&p=0&searchstr=Daily+Show+2024.01.15&deadlive=1&sortcol=id&sortorder=desc"
         }
       ]
@@ -669,6 +759,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/get_ttable.php?pcat=Show%2BAll&p=0&deadlive=1&sortcol=id&sortorder=desc"
         },
         {
@@ -692,6 +783,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/get_ttable.php?pcat=Show%2BAll&p=0&deadlive=1&sortcol=id&sortorder=desc"
         }
       ]
@@ -783,6 +875,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/get_ttable.php?pcat=Show%2BAll&p=0&searchstr=The+Matrix&deadlive=1&sortcol=id&sortorder=desc"
         },
         {
@@ -806,6 +899,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/get_ttable.php?pcat=Show%2BAll&p=0&searchstr=The+Matrix&deadlive=1&sortcol=id&sortorder=desc"
         }
       ]
@@ -914,6 +1008,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/get_ttable.php?pcat=Show%2BAll&p=0&searchstr=x&deadlive=1&sortcol=id&sortorder=desc"
         },
         {
@@ -937,15 +1032,16 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/get_ttable.php?pcat=Show%2BAll&p=0&searchstr=x&deadlive=1&sortcol=id&sortorder=desc"
         }
       ]
     }
   ],
-  "cases_planned": 20,
+  "cases_planned": 21,
   "definition": "aidoruonline",
   "file": "v11/aidoruonline.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

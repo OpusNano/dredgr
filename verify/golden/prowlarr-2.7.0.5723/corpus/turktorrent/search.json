@@ -33,6 +33,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=32&search_type=names&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc"
         },
         {
@@ -56,6 +57,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=32&search_type=names&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc"
         }
       ]
@@ -97,6 +99,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=32&keywords=hello%2525world&search_type=names&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc"
         },
         {
@@ -120,6 +123,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=32&keywords=hello%2525world&search_type=names&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc"
         }
       ]
@@ -161,6 +165,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=32&keywords=Hello%2C%2525World!%2525(2024)%2525-%2525%C3%9Cn%C3%AFcode%2525%26%2525more%27s&search_type=names&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc"
         },
         {
@@ -184,6 +189,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=32&keywords=Hello%2C%2525World!%2525(2024)%2525-%2525%C3%9Cn%C3%AFcode%2525%26%2525more%27s&search_type=names&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc"
         }
       ]
@@ -233,6 +239,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=32&keywords=x&search_type=names&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc"
         },
         {
@@ -256,6 +263,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=32&keywords=x&search_type=names&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc"
         }
       ]
@@ -301,6 +309,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=32&cid[]=30&cid[]=28&keywords=x&search_type=names&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc"
         },
         {
@@ -324,6 +333,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=32&cid[]=30&cid[]=28&keywords=x&search_type=names&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc"
         }
       ]
@@ -369,6 +379,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=32&cid[]=36&cid[]=59&cid[]=30&cid[]=28&cid[]=69&cid[]=18&cid[]=76&cid[]=20&cid[]=24&cid[]=63&cid[]=35&cid[]=41&cid[]=39&cid[]=40&cid[]=83&cid[]=86&cid[]=102&cid[]=85&cid[]=84&cid[]=98&cid[]=77&cid[]=87&cid[]=105&cid[]=101&cid[]=103&cid[]=88&cid[]=89&cid[]=57&cid[]=66&cid[]=93&keywords=x&search_type=names&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc"
         },
         {
@@ -392,6 +403,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=32&cid[]=36&cid[]=59&cid[]=30&cid[]=28&cid[]=69&cid[]=18&cid[]=76&cid[]=20&cid[]=24&cid[]=63&cid[]=35&cid[]=41&cid[]=39&cid[]=40&cid[]=83&cid[]=86&cid[]=102&cid[]=85&cid[]=84&cid[]=98&cid[]=77&cid[]=87&cid[]=105&cid[]=101&cid[]=103&cid[]=88&cid[]=89&cid[]=57&cid[]=66&cid[]=93&keywords=x&search_type=names&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc"
         }
       ]
@@ -437,6 +449,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=32&cid[]=30&cid[]=28&keywords=x&search_type=names&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc"
         },
         {
@@ -460,6 +473,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=32&cid[]=30&cid[]=28&keywords=x&search_type=names&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc"
         }
       ]
@@ -505,6 +519,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=32&cid[]=36&keywords=x&search_type=names&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc"
         },
         {
@@ -528,6 +543,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=32&cid[]=36&keywords=x&search_type=names&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc"
         }
       ]
@@ -573,6 +589,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=32&cid[]=36&cid[]=59&cid[]=30&cid[]=28&cid[]=69&cid[]=18&cid[]=76&cid[]=20&cid[]=24&cid[]=63&cid[]=35&cid[]=41&cid[]=39&cid[]=40&cid[]=83&cid[]=86&cid[]=102&cid[]=85&cid[]=84&cid[]=98&cid[]=77&cid[]=87&cid[]=105&cid[]=101&cid[]=103&cid[]=88&cid[]=89&cid[]=2&cid[]=46&cid[]=16&cid[]=57&cid[]=66&cid[]=93&keywords=x&search_type=names&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc"
         },
         {
@@ -596,6 +613,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=32&cid[]=36&cid[]=59&cid[]=30&cid[]=28&cid[]=69&cid[]=18&cid[]=76&cid[]=20&cid[]=24&cid[]=63&cid[]=35&cid[]=41&cid[]=39&cid[]=40&cid[]=83&cid[]=86&cid[]=102&cid[]=85&cid[]=84&cid[]=98&cid[]=77&cid[]=87&cid[]=105&cid[]=101&cid[]=103&cid[]=88&cid[]=89&cid[]=2&cid[]=46&cid[]=16&cid[]=57&cid[]=66&cid[]=93&keywords=x&search_type=names&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc"
         }
       ]
@@ -655,6 +673,80 @@
       "upstream": []
     },
     {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/?p=torrents&pid=32&keywords=The%2525Show%2525S01E02&search_type=names&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/?p=torrents&pid=32&keywords=The%2525Show%2525S01E02&search_type=names&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc"
+        }
+      ]
+    },
+    {
       "case": "tv-season",
       "error": null,
       "items": 0,
@@ -695,6 +787,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=32&keywords=The%2525Show%2525S03&search_type=names&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc"
         },
         {
@@ -718,6 +811,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=32&keywords=The%2525Show%2525S03&search_type=names&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc"
         }
       ]
@@ -767,6 +861,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=32&keywords=Daily%2525Show%252515.01.2024&search_type=names&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc"
         },
         {
@@ -790,6 +885,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=32&keywords=Daily%2525Show%252515.01.2024&search_type=names&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc"
         }
       ]
@@ -852,6 +948,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=32&search_type=names&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc"
         },
         {
@@ -875,6 +972,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=32&search_type=names&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc"
         }
       ]
@@ -966,6 +1064,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=32&keywords=The%2525Matrix&search_type=names&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc"
         },
         {
@@ -989,6 +1088,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=32&keywords=The%2525Matrix&search_type=names&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc"
         }
       ]
@@ -1097,6 +1197,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=32&keywords=x&search_type=names&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc"
         },
         {
@@ -1120,6 +1221,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=32&keywords=x&search_type=names&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc"
         }
       ]
@@ -1186,6 +1288,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=32&keywords=x&search_type=names&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc"
         },
         {
@@ -1209,15 +1312,16 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/?p=torrents&pid=32&keywords=x&search_type=names&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc"
         }
       ]
     }
   ],
-  "cases_planned": 24,
+  "cases_planned": 25,
   "definition": "turktorrent",
   "file": "v11/turktorrent.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

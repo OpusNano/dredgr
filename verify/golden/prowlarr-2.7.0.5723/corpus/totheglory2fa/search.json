@@ -33,6 +33,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?c=M"
         },
         {
@@ -56,6 +57,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?c=M"
         }
       ]
@@ -97,6 +99,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search_field=hello+world&c=M"
         },
         {
@@ -120,6 +123,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search_field=hello+world&c=M"
         }
       ]
@@ -161,6 +165,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search_field=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&c=M"
         },
         {
@@ -184,6 +189,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search_field=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&c=M"
         }
       ]
@@ -233,6 +239,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search_field=x&c=M"
         },
         {
@@ -256,6 +263,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search_field=x&c=M"
         }
       ]
@@ -301,6 +309,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search_field=%E5%88%86%E7%B1%BB%3A%60%E7%94%B5%E5%BD%B1DVDRip%60+x&c=M"
         },
         {
@@ -324,6 +333,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search_field=%E5%88%86%E7%B1%BB%3A%60%E7%94%B5%E5%BD%B1DVDRip%60+x&c=M"
         }
       ]
@@ -369,6 +379,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search_field=%E5%88%86%E7%B1%BB%3A%60%E7%94%B5%E5%BD%B1DVDRip%60+%E5%88%86%E7%B1%BB%3A%60%E7%94%B5%E5%BD%B1720p%60+%E5%88%86%E7%B1%BB%3A%60%E7%94%B5%E5%BD%B11080i%2Fp%60+%E5%88%86%E7%B1%BB%3A%60BluRay%E5%8E%9F%E7%9B%98%60+%E5%88%86%E7%B1%BB%3A%60%E5%BD%B1%E8%A7%862160p%60+%E5%88%86%E7%B1%BB%3A%60UHD%E5%8E%9F%E7%9B%98%60+%E5%88%86%E7%B1%BB%3A%60%E7%BA%AA%E5%BD%95%E7%89%87720p%60+%E5%88%86%E7%B1%BB%3A%60%E7%BA%AA%E5%BD%95%E7%89%871080i%2Fp%60+%E5%88%86%E7%B1%BB%3A%60%E7%BA%AA%E5%BD%95%E7%89%87BluRay%E5%8E%9F%E7%9B%98%60+%E5%88%86%E7%B1%BB%3A%60%E5%8A%A8%E6%BC%AB%E5%8E%9F%E7%9B%98%60+x&c=M"
         },
         {
@@ -392,6 +403,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search_field=%E5%88%86%E7%B1%BB%3A%60%E7%94%B5%E5%BD%B1DVDRip%60+%E5%88%86%E7%B1%BB%3A%60%E7%94%B5%E5%BD%B1720p%60+%E5%88%86%E7%B1%BB%3A%60%E7%94%B5%E5%BD%B11080i%2Fp%60+%E5%88%86%E7%B1%BB%3A%60BluRay%E5%8E%9F%E7%9B%98%60+%E5%88%86%E7%B1%BB%3A%60%E5%BD%B1%E8%A7%862160p%60+%E5%88%86%E7%B1%BB%3A%60UHD%E5%8E%9F%E7%9B%98%60+%E5%88%86%E7%B1%BB%3A%60%E7%BA%AA%E5%BD%95%E7%89%87720p%60+%E5%88%86%E7%B1%BB%3A%60%E7%BA%AA%E5%BD%95%E7%89%871080i%2Fp%60+%E5%88%86%E7%B1%BB%3A%60%E7%BA%AA%E5%BD%95%E7%89%87BluRay%E5%8E%9F%E7%9B%98%60+%E5%88%86%E7%B1%BB%3A%60%E5%8A%A8%E6%BC%AB%E5%8E%9F%E7%9B%98%60+x&c=M"
         }
       ]
@@ -437,6 +449,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search_field=%E5%88%86%E7%B1%BB%3A%60%E6%97%A0%E6%8D%9F%E9%9F%B3%E4%B9%90FLAC%26APE%60+x&c=M"
         },
         {
@@ -460,6 +473,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search_field=%E5%88%86%E7%B1%BB%3A%60%E6%97%A0%E6%8D%9F%E9%9F%B3%E4%B9%90FLAC%26APE%60+x&c=M"
         }
       ]
@@ -505,6 +519,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search_field=%E5%88%86%E7%B1%BB%3A%60%E7%94%B5%E5%BD%B1DVDRip%60+%E5%88%86%E7%B1%BB%3A%60iPhone%2FiPad%E6%B8%B8%E6%88%8F%60+%E5%88%86%E7%B1%BB%3A%60iPhone%2FiPad%E8%BD%AF%E4%BB%B6%60+x&c=M"
         },
         {
@@ -528,6 +543,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search_field=%E5%88%86%E7%B1%BB%3A%60%E7%94%B5%E5%BD%B1DVDRip%60+%E5%88%86%E7%B1%BB%3A%60iPhone%2FiPad%E6%B8%B8%E6%88%8F%60+%E5%88%86%E7%B1%BB%3A%60iPhone%2FiPad%E8%BD%AF%E4%BB%B6%60+x&c=M"
         }
       ]
@@ -587,6 +603,80 @@
       "upstream": []
     },
     {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/browse.php?search_field=The+Show+S01E02&c=M"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/browse.php?search_field=The+Show+S01E02&c=M"
+        }
+      ]
+    },
+    {
       "case": "tv-season",
       "error": null,
       "items": 0,
@@ -627,6 +717,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search_field=The+Show+S03&c=M"
         },
         {
@@ -650,6 +741,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search_field=The+Show+S03&c=M"
         }
       ]
@@ -699,6 +791,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search_field=Daily+Show+2024.01.15&c=M"
         },
         {
@@ -722,6 +815,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search_field=Daily+Show+2024.01.15&c=M"
         }
       ]
@@ -784,6 +878,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?c=M"
         },
         {
@@ -807,6 +902,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?c=M"
         }
       ]
@@ -898,6 +994,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search_field=The+Matrix&c=M"
         },
         {
@@ -921,6 +1018,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search_field=The+Matrix&c=M"
         }
       ]
@@ -1029,6 +1127,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search_field=x&c=M"
         },
         {
@@ -1052,6 +1151,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search_field=x&c=M"
         }
       ]
@@ -1118,6 +1218,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search_field=x&c=M"
         },
         {
@@ -1141,15 +1242,16 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/browse.php?search_field=x&c=M"
         }
       ]
     }
   ],
-  "cases_planned": 23,
+  "cases_planned": 24,
   "definition": "totheglory2fa",
   "file": "v11/totheglory2fa.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

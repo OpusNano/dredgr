@@ -33,6 +33,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/home"
         }
       ]
@@ -74,6 +75,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/hello-world"
         }
       ]
@@ -115,6 +117,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/Hello%2C-World!-(2024)--%C3%9Cn%C3%AFcode--more%27s"
         }
       ]
@@ -164,6 +167,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/x"
         }
       ]
@@ -244,6 +248,56 @@
       "upstream": []
     },
     {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "sort_no=100; q_filter=all; q_filter_web=on; q_filter_reality=on; q_filter_x265=on; layout=def_wlinks"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search/The-Show-S01E02"
+        }
+      ]
+    },
+    {
       "case": "tv-season",
       "error": null,
       "items": 0,
@@ -284,6 +338,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/The-Show"
         }
       ]
@@ -333,6 +388,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/search/Daily-Show-2024.01.15"
         }
       ]
@@ -395,6 +451,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/home"
         }
       ]
@@ -425,10 +482,10 @@
       "upstream": []
     }
   ],
-  "cases_planned": 12,
+  "cases_planned": 13,
   "definition": "eztv",
   "file": "v11/eztv.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

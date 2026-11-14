@@ -29,6 +29,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/precompiled/data_top100_recent.json"
         }
       ]
@@ -66,6 +67,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/q.php?q=hello.world&cat="
         }
       ]
@@ -103,6 +105,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/q.php?q=hello.world.2024.%C3%BCn%C3%AFcode.more.s&cat="
         }
       ]
@@ -148,6 +151,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/q.php?q=x&cat="
         }
       ]
@@ -189,6 +193,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/q.php?q=x&cat=102"
         }
       ]
@@ -230,6 +235,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/q.php?q=x&cat=100%2C101%2C102%2C103%2C104%2C199%2C203"
         }
       ]
@@ -271,6 +277,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/q.php?q=x&cat=104"
         }
       ]
@@ -312,6 +319,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/q.php?q=x&cat=100"
         }
       ]
@@ -353,6 +361,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/q.php?q=x&cat=100%2C101%2C102%2C103%2C104%2C199%2C203%2C699"
         }
       ]
@@ -391,6 +400,52 @@
       "upstream": []
     },
     {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/q.php?q=the.show.s01e02&cat="
+        }
+      ]
+    },
+    {
       "case": "tv-season",
       "error": null,
       "items": 0,
@@ -427,6 +482,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/q.php?q=the.show.s03&cat="
         }
       ]
@@ -472,6 +528,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/q.php?q=daily.show.2024.01.15&cat="
         }
       ]
@@ -530,6 +587,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/precompiled/data_top100_recent.json"
         }
       ]
@@ -617,6 +675,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/q.php?q=the.matrix&cat="
         }
       ]
@@ -721,6 +780,7 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/q.php?q=x&cat="
         }
       ]
@@ -783,15 +843,16 @@
             ]
           ],
           "method": "GET",
+          "status": 200,
           "uri": "/q.php?q=x&cat="
         }
       ]
     }
   ],
-  "cases_planned": 23,
+  "cases_planned": 24,
   "definition": "thepiratebay",
   "file": "v11/thepiratebay.yml",
-  "now": 1794600587,
+  "now": 1794637167,
   "page": {
     "body": "[]",
     "content_type": "application/json; charset=utf-8"
