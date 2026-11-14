@@ -166,6 +166,37 @@ const NUMBER_PROBES: &[&[&str]] = &[
     &["100000000000000000000"],
 ];
 
+/// Rows of `dredgrprobefilter`, one per page: date filters and readers on text that HTML corpus
+/// pages give them, and a tracker category id in another case (D-108).
+const FILTER_PROBES: &[&str] = &[
+    r#"{"fz": "Today 22:30 +08:00"}"#,
+    r#"{"fz": "Yesterday 22:30 +08:00"}"#,
+    r#"{"fz": "Today 22:30:05 +08:00"}"#,
+    r#"{"fz": "Today 22:30"}"#,
+    r#"{"fz": "Yesterday 22:30"}"#,
+    r#"{"fz": "Today, 22:30"}"#,
+    r#"{"fz": "Today at 22:30"}"#,
+    r#"{"fz": "today 08:05 -07:00"}"#,
+    r#"{"fz": "yesterday"}"#,
+    r#"{"fz": "today"}"#,
+    r#"{"fz": "Tomorrow"}"#,
+    r#"{"tp": "X 08:05"}"#,
+    r#"{"tp": "X08:05"}"#,
+    r#"{"tp": "X 8:05"}"#,
+    r#"{"dt": "Today 22:30+01:00"}"#,
+    r#"{"dt": "Today 13:30:04+01:00"}"#,
+    r#"{"dt": "Yesterday 09:10:10+01:00"}"#,
+    r#"{"dt": "Today 22:30"}"#,
+    r#"{"dt": "Yesterday 22:30 +01:00"}"#,
+    r#"{"dp": "X 08:05"}"#,
+    r#"{"dp": "X 8:05"}"#,
+    r#"{"dt": "Today 22:30+08:00"}"#,
+    r#"{"dt": "Yesterday 10:00 -05:00"}"#,
+    r#"{"ct": "other"}"#,
+    r#"{"ct": "OTHER"}"#,
+    r#"{"ct": "Other"}"#,
+];
+
 /// HTML probe definitions and their modes, each with the page it is served
 /// (`rig/pages/<probe>-<page>.html`). While Prowlarr adds the indexers, every mode is served the
 /// first page of its definition, because Prowlarr refuses an indexer whose add-time search fails
@@ -187,6 +218,7 @@ const HTML_PROBES: &[(&str, &[(&str, &str)])] = &[
     ("dredgrprobeafter", &[("even", "even"), ("odd", "odd")]),
     ("dredgrprobedh", &[("plain", "plain"), ("orphan", "orphan"), ("both", "both"), ("nonsib", "nonsib")]),
     ("dredgrprobedate", &[("iso", "iso"), ("rfc", "rfc"), ("other", "other")]),
+    ("dredgrprobeselres", &[("main", "main")]),
 ];
 
 /// The multi-path probe (`dredgrprobepaths`): per mode, the page each of its three paths is served
@@ -309,7 +341,7 @@ fn install(data: &Path, targets: &[Target]) {
     let links: Vec<(&str, &str)> = targets.iter().map(|t| (t.def_name, t.url.as_str())).collect();
     install_defs(
         data,
-        &["dredgrbenchjson", "dredgrprobejson", "dredgrfeedfull", "dredgrfeedmagnet", "dredgrfeedbare", "dredgrfeedhash", "dredgrproberesult", "dredgrprobefwd", "dredgrprobenum", "dredgrbenchhtml", "dredgrprobehtml", "dredgrprobeafter", "dredgrprobedh", "dredgrprobedate", "dredgrprobepaths", "dredgrprobepathenc", "dredgrprobemagnet", "dredgrprobenolink", "dredgrprobenolinkreq", "dredgrprobedefault", "dredgrprobepeers"],
+        &["dredgrbenchjson", "dredgrprobejson", "dredgrfeedfull", "dredgrfeedmagnet", "dredgrfeedbare", "dredgrfeedhash", "dredgrproberesult", "dredgrprobefwd", "dredgrprobenum", "dredgrbenchhtml", "dredgrprobehtml", "dredgrprobeafter", "dredgrprobedh", "dredgrprobedate", "dredgrprobepaths", "dredgrprobepathenc", "dredgrprobemagnet", "dredgrprobenolink", "dredgrprobenolinkreq", "dredgrprobedefault", "dredgrprobepeers", "dredgrprobefilter", "dredgrprobeselres"],
         &links,
     );
 }
@@ -552,8 +584,9 @@ pub(crate) fn dredgr_items(releases: &Releases, site: &str, indexer_id: u64, pri
 }
 
 /// Differences between Prowlarr's item and dredgr's, as `key: prowlarr | dredgr` lines. Dates are
-/// compared as instants (Prowlarr writes `now` in UTC and parsed dates in local time).
-pub(crate) fn diff_items(p: &Item, d: &Item, clock: &Clock<'_>) -> Vec<(String, String)> {
+/// compared as instants (Prowlarr writes `now` in UTC and parsed dates in local time), `slack`
+/// seconds apart at most (relative dates depend on each side's clock).
+pub(crate) fn diff_items(p: &Item, d: &Item, clock: &Clock<'_>, slack: i64) -> Vec<(String, String)> {
     let mut out = Vec::new();
     let mut keys: Vec<&String> = p.keys().chain(d.keys()).collect();
     keys.sort();
@@ -570,7 +603,7 @@ pub(crate) fn diff_items(p: &Item, d: &Item, clock: &Clock<'_>) -> Vec<(String, 
     // Relative dates (`2 hours ago`, `now`) depend on each side's clock: a few seconds apart.
     let instant = |i: &Item| i.get("pubDate").and_then(|t| date::parse_loose(t, clock).ok());
     let (pd, dd) = (instant(p), instant(d));
-    let close = matches!((pd, dd), (Some(a), Some(b)) if (a.0 - b.0).abs() <= 5);
+    let close = matches!((pd, dd), (Some(a), Some(b)) if (a.0 - b.0).abs() <= slack);
     if !close {
         out.push(("pubDate".into(), format!("prowlarr {:?} ({:?}) | dredgr {:?} ({:?})", p.get("pubDate"), pd.map(|t| t.0), d.get("pubDate"), dd.map(|t| t.0))));
     }
@@ -754,6 +787,28 @@ pub fn run() -> bool {
             add_error: None,
             compiled: load("dredgrprobedefault"),
             mock: json!({"kind": "json", "total": 0, "routes": [{"path": "api/default", "content_type": "application/json", "body": page.to_string()}]}),
+            add_mock: None,
+        });
+    }
+    // Date filters and readers, category id case: one indexer per row.
+    for (i, extra) in FILTER_PROBES.iter().enumerate() {
+        let site = format!("probefilter{}", i + 1);
+        let mut row: Value = serde_json::from_str(extra).expect("row");
+        row["id"] = json!(1);
+        if row.get("ct").is_none() {
+            row["ct"] = json!(1);
+        }
+        let page = json!({"data": [row]});
+        targets.push(Target {
+            def_name: "dredgrprobefilter",
+            url: format!("http://127.0.8.{}:{}/site/{site}/", 1 + i, rig::MOCK_PORT),
+            site,
+            settings: Vec::new(),
+            probe: None,
+            prowlarr_id: 0,
+            add_error: None,
+            compiled: load("dredgrprobefilter"),
+            mock: json!({"kind": "json", "total": 0, "routes": [{"path": "api/filter", "content_type": "application/json", "body": page.to_string()}]}),
             add_mock: None,
         });
     }
@@ -955,7 +1010,7 @@ pub fn run() -> bool {
             if t.site == "cmpfail" {
                 continue;
             }
-            if matches!(t.def_name, "dredgrprobefwd" | "dredgrprobenum" | "dredgrprobemagnet" | "dredgrprobenolink" | "dredgrprobenolinkreq" | "dredgrprobedefault" | "dredgrprobepeers") && case != "rss" {
+            if matches!(t.def_name, "dredgrprobefwd" | "dredgrprobenum" | "dredgrprobemagnet" | "dredgrprobenolink" | "dredgrprobenolinkreq" | "dredgrprobedefault" | "dredgrprobepeers" | "dredgrprobefilter") && case != "rss" {
                 continue;
             }
             // HTML probes: every mode answers RSS; the main page a keyword search too.
@@ -1103,7 +1158,7 @@ pub fn run() -> bool {
                         let d = d_items.iter().find(|d| key(d) == key(p)).or_else(|| d_items.get(i));
                         let Some(d) = d else { continue };
                         items_compared += 1;
-                        for (k, what) in diff_items(p, d, &clock) {
+                        for (k, what) in diff_items(p, d, &clock, 5) {
                             let e = field_diffs.entry(format!("{}: {k}", t.def_name)).or_insert((0, String::new()));
                             e.0 += 1;
                             if e.1.is_empty() {
@@ -1262,7 +1317,7 @@ mod replay {
                     let site = feed["site"].as_str().expect("site");
                     let ours = dredgr_items(&o.releases, site, feed["indexer_id"].as_u64().expect("indexer id"), compiled.definition.privacy, &CentralEurope);
                     for (p, d) in items.iter().zip(&ours) {
-                        for (k, what) in diff_items(p, d, &clock) {
+                        for (k, what) in diff_items(p, d, &clock, 5) {
                             failures.push(format!("{label}: {k}: {what}"));
                         }
                     }

@@ -249,7 +249,7 @@ pub(crate) fn diff_outcome(status: u64, items: Option<usize>, error: &str, d: &R
 
 /// Prowlarr's feed items against the ones dredgr's feed writer makes of the same releases, in
 /// order (`compare`'s item diff: every element and attribute but the download links).
-fn diff_feed(feed: &str, o: &Outcome, g: &Value, compiled: &CompiledDefinition, clock: &Clock<'_>) -> Vec<String> {
+fn diff_feed(feed: &str, o: &Outcome, g: &Value, compiled: &CompiledDefinition, clock: &Clock<'_>, slack: i64) -> Vec<String> {
     let theirs = feed_items(feed);
     let name = g["indexer"]["name"].as_str().expect("indexer name");
     let id = g["indexer"]["id"].as_u64().expect("indexer id");
@@ -259,7 +259,7 @@ fn diff_feed(feed: &str, o: &Outcome, g: &Value, compiled: &CompiledDefinition, 
         out.push(format!("Prowlarr {} items, dredgr {}", theirs.len(), ours.len()));
     }
     for (i, (p, d)) in theirs.iter().zip(&ours).enumerate() {
-        for (k, what) in crate::compare::diff_items(p, d, clock) {
+        for (k, what) in crate::compare::diff_items(p, d, clock, slack) {
             out.push(format!("item {i}: {k}: {what}"));
         }
     }
@@ -487,7 +487,10 @@ pub(crate) fn replay(g: &Value, compiled: &CompiledDefinition, zone: &dyn Zone) 
         }
         if let (Some(feed), Ok(o)) = (c["feed"].as_str(), &outcome) {
             let clock = Clock { now: Timestamp(case_now), zone };
-            for d in diff_feed(feed, o, g, compiled, &clock) {
+            // Prowlarr read `now` some time between asking and answering (an ask can wait out
+            // its spacing, or a loaded machine), dredgr at the answer.
+            let slack = 5 + c["asked"].as_i64().map_or(0, |asked| (case_now - asked).max(0));
+            for d in diff_feed(feed, o, g, compiled, &clock, slack) {
                 failures.push(format!("{case}: {d}"));
             }
         }

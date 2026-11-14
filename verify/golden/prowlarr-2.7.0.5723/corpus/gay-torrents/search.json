@@ -2443,12 +2443,182 @@
           "uri": "/GT_torrents/GT_ajax_search.php?filename=x&page=0"
         }
       ]
+    },
+    {
+      "asked": 1794672623,
+      "case": "l3-rss",
+      "error": null,
+      "feed": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</title>\n      <description />\n      <guid>http://127.10.0.175:18100/torrentdetails.php?torrentid=1001&amp;do=download</guid>\n      <prowlarrindexer id=\"175\" type=\"semi-private\">corpus gay-torrents</prowlarrindexer>\n      <comments>http://127.10.0.175:18100/torrentdetails.php?torrentid=1001</comments>\n      <pubDate>Wed, 15 Jul 2026 22:30:00 +0200</pubDate>\n      <size>1288490189</size>\n      <link>http://127.0.0.1:9696/175/download?apikey={APIKEY}&amp;link=Y29LR1F0TnVjWUozYlN2aGo3WHFuem01b0ZLbldhRW5IYVdXR29tc0dnMTIzSG1PUk1RNnNZYTB5ZUZteVovMkZQa0VybzhWQytwdWIxUWRGdy8zdkV4bERaeWNoWWlmYUFXK01uNUw2Mmtaa2xuaXpvUjVIS29rbzkwbUdMU2w&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</link>\n      <category>6000</category>\n      <category>111714</category>\n      <enclosure url=\"http://127.0.0.1:9696/175/download?apikey={APIKEY}&amp;link=Y29LR1F0TnVjWUozYlN2aGo3WHFuem01b0ZLbldhRW5IYVdXR29tc0dnMTIzSG1PUk1RNnNZYTB5ZUZteVovMkZQa0VybzhWQytwdWIxUWRGdy8zdkV4bERaeWNoWWlmYUFXK01uNUw2Mmtaa2xuaXpvUjVIS29rbzkwbUdMU2w&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP\" length=\"1288490189\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6000\" />\n      <torznab:attr name=\"category\" value=\"111714\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"28\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>A Movie (1999) 2160p UHD BluRay x265 HDR</title>\n      <description />\n      <guid>http://127.10.0.175:18100/torrentdetails.php?torrentid=1002&amp;do=download</guid>\n      <prowlarrindexer id=\"175\" type=\"semi-private\">corpus gay-torrents</prowlarrindexer>\n      <comments>http://127.10.0.175:18100/torrentdetails.php?torrentid=1002</comments>\n      <pubDate>Sat, 03 Jan 2026 07:05:00 +0100</pubDate>\n      <size>734003200</size>\n      <link>http://127.0.0.1:9696/175/download?apikey={APIKEY}&amp;link=VklKcjE3eFJmVnRaZWV5SjhsUjZZelNyWGs0RUFqYStteDZ5MmV6UWpGMFdWOUx4a3NlMlp4VzJ6eldxcDRkZ0tCZ01rbnFndHQzR0VjYTJHTmRRTkpVR1NmQ2ZzYmdQQVRSVm5vSi9SWmdPRUg5MzM1NmpkbDRTMnlRSFMvS04&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR</link>\n      <category>6000</category>\n      <category>125421</category>\n      <enclosure url=\"http://127.0.0.1:9696/175/download?apikey={APIKEY}&amp;link=VklKcjE3eFJmVnRaZWV5SjhsUjZZelNyWGs0RUFqYStteDZ5MmV6UWpGMFdWOUx4a3NlMlp4VzJ6eldxcDRkZ0tCZ01rbnFndHQzR0VjYTJHTmRRTkpVR1NmQ2ZzYmdQQVRSVm5vSi9SWmdPRUg5MzM1NmpkbDRTMnlRSFMvS04&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR\" length=\"734003200\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6000\" />\n      <torznab:attr name=\"category\" value=\"125421\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"27\" />\n      <torznab:attr name=\"peers\" value=\"10026\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>Artist Name - Album Title (2024) [FLAC 24-96]</title>\n      <description />\n      <guid>http://127.10.0.175:18100/torrentdetails.php?torrentid=1003&amp;do=download</guid>\n      <prowlarrindexer id=\"175\" type=\"semi-private\">corpus gay-torrents</prowlarrindexer>\n      <comments>http://127.10.0.175:18100/torrentdetails.php?torrentid=1003</comments>\n      <pubDate>Tue, 10 Nov 2026 22:59:00 +0100</pubDate>\n      <size>52428800000</size>\n      <link>http://127.0.0.1:9696/175/download?apikey={APIKEY}&amp;link=S0YvSG1ZSmNQQnZidlZZNi9DVm1KZC9nc2RsaWJFZXNDVytlNm9DWGd5aExnV0czNXBDdkw3VUFhTzdFc1NRUlUwSVFySWJmL2J3MFRLaWhETzkzeDhkNnNFTVl1SjFTbENRYmwyM0xCQ282VUpNZEk0b09NbnhVMGRPZC9rYWQ&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D</link>\n      <category>6000</category>\n      <category>115097</category>\n      <enclosure url=\"http://127.0.0.1:9696/175/download?apikey={APIKEY}&amp;link=S0YvSG1ZSmNQQnZidlZZNi9DVm1KZC9nc2RsaWJFZXNDVytlNm9DWGd5aExnV0czNXBDdkw3VUFhTzdFc1NRUlUwSVFySWJmL2J3MFRLaWhETzkzeDhkNnNFTVl1SjFTbENRYmwyM0xCQ282VUpNZEk0b09NbnhVMGRPZC9rYWQ&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D\" length=\"52428800000\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6000\" />\n      <torznab:attr name=\"category\" value=\"115097\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"9999\" />\n      <torznab:attr name=\"peers\" value=\"10004\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>Ünïcode &amp; Co's Show S03 Complete 720p</title>\n      <description />\n      <guid>http://127.10.0.175:18100/torrentdetails.php?torrentid=1004&amp;do=download</guid>\n      <prowlarrindexer id=\"175\" type=\"semi-private\">corpus gay-torrents</prowlarrindexer>\n      <comments>http://127.10.0.175:18100/torrentdetails.php?torrentid=1004</comments>\n      <pubDate>Sun, 29 Mar 2026 00:30:00 +0100</pubDate>\n      <size>1048576</size>\n      <link>http://127.0.0.1:9696/175/download?apikey={APIKEY}&amp;link=bG9YRzZ4L0hyTnd3RTJtWFBzSnpRYWp0T3VDYThIWm1TRllMcjVoTlkvRUY0NUZJTlpwcndUbUZNNFBja091Z2Znc2poMW5mc2JOb2dlT3g0WUVxeUxBOFJ3SGJmeGpLaFNjWWpQQVYwYk1wTUpGZStWdUw0Y3F2Q1cxQ0dlU1E&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p</link>\n      <category>6000</category>\n      <category>135525</category>\n      <enclosure url=\"http://127.0.0.1:9696/175/download?apikey={APIKEY}&amp;link=bG9YRzZ4L0hyTnd3RTJtWFBzSnpRYWp0T3VDYThIWm1TRllMcjVoTlkvRUY0NUZJTlpwcndUbUZNNFBja091Z2Znc2poMW5mc2JOb2dlT3g0WUVxeUxBOFJ3SGJmeGpLaFNjWWpQQVYwYk1wTUpGZStWdUw0Y3F2Q1cxQ0dlU1E&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p\" length=\"1048576\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6000\" />\n      <torznab:attr name=\"category\" value=\"135525\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"5\" />\n      <torznab:attr name=\"peers\" value=\"17\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n  </channel>\n</rss>",
+      "generated": {
+        "pages_tried": 1,
+        "rows_on_page": 4,
+        "rows_read_by_dredgr": 4
+      },
+      "items": 4,
+      "now": 1794672633,
+      "page": {
+        "body": "<!DOCTYPE html>\n<html><head><title>Torrents</title></head><body><torrent><a href=\"torrentslist.php?type=porn\"></a><a href=\"torrentdetails.php?torrentid=1001\">The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</a><li class=\"Torrent-List-Size\">1288490189</li><li class=\"Torrent-List-Seeds\">1</li><li class=\"Torrent-List-Peers\">27</li><li class=\"Torrent-List-Date\">22:30 15-Jul-2026</li><torrentdata>[FL] </torrentdata></torrent>\n<torrent><a href=\"torrentslist.php?type=porn/Amateur\"></a><a href=\"torrentdetails.php?torrentid=1002\">A Movie (1999) 2160p UHD BluRay x265 HDR</a><li class=\"Torrent-List-Size\">734003200</li><li class=\"Torrent-List-Seeds\">27</li><li class=\"Torrent-List-Peers\">9999</li><li class=\"Torrent-List-Date\">08:05 03-Jan-2026</li><torrentdata>[FFL] </torrentdata></torrent>\n<torrent><a href=\"torrentslist.php?type=porn/Anal\"></a><a href=\"torrentdetails.php?torrentid=1003\">Artist Name - Album Title (2024) [FLAC 24-96]</a><li class=\"Torrent-List-Size\">52428800000</li><li class=\"Torrent-List-Seeds\">9999</li><li class=\"Torrent-List-Peers\">5</li><li class=\"Torrent-List-Date\">23:59 10-Nov-2026</li></torrent>\n<torrent><a href=\"torrentslist.php?type=porn/Asian\"></a><a href=\"torrentdetails.php?torrentid=1004\">Ünïcode &amp; Co's Show S03 Complete 720p</a><li class=\"Torrent-List-Size\">1048576</li><li class=\"Torrent-List-Seeds\">5</li><li class=\"Torrent-List-Peers\">12</li><li class=\"Torrent-List-Date\">01:30 29-Mar-2026</li><torrentdata>[FFL] </torrentdata></torrent>\n<ul class=\"isuser\"></ul></body></html>\n",
+        "content_type": "text/html; charset=utf-8"
+      },
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/GT_torrents/GT_ajax_search.php?page=0"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/GT_torrents/GT_ajax_search.php?page=1"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/GT_torrents/GT_ajax_search.php?page=2"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/GT_torrents/GT_ajax_search.php?page=3"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "user-agent",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.203"
+            ],
+            [
+              "referer",
+              "http://127.10.0.175:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/GT_torrents/GT_ajax_search.php?page=4"
+        }
+      ]
     }
   ],
-  "cases_planned": 23,
+  "cases_planned": 24,
   "definition": "gay-torrents",
   "file": "v11/gay-torrents.yml",
-  "now": 1794659156,
+  "indexer": {
+    "id": 175,
+    "name": "corpus gay-torrents"
+  },
+  "now": 1794671445,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

@@ -1,0 +1,28 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Filter probe 1</title>\n      <description>z=|p=|d=</description>\n      <guid>http://127.0.8.25:18100/site/probefilter25/api/dl.php?id=1</guid>\n      <prowlarrindexer id=\"76\" type=\"private\">probefilter25</prowlarrindexer>\n      <comments>http://127.0.8.25:18100/site/probefilter25/api/details.php?id=1</comments>\n      <pubDate>Thu, 07 Nov 2024 10:00:00 +0100</pubDate>\n      <size>1073741824</size>\n      <link>http://127.0.0.1:9696/76/download?apikey={APIKEY}&amp;link=QnFKbEZEVUJ5MzFjc0sxbEtFZk5VaGpTUFloc1V2RElXZlBXTzdzS2hnZWFIakw0YXRTMDMzQ0lZRkFNLzVBWjJaNHRMbXNmMlZQZmtVdVFuZitPSnRPcVVhZmMwcjc2T3J6L3kwWDh1clE9&amp;file=Filter+probe+1</link>\n      <category>8000</category>\n      <enclosure url=\"http://127.0.0.1:9696/76/download?apikey={APIKEY}&amp;link=QnFKbEZEVUJ5MzFjc0sxbEtFZk5VaGpTUFloc1V2RElXZlBXTzdzS2hnZWFIakw0YXRTMDMzQ0lZRkFNLzVBWjJaNHRMbXNmMlZQZmtVdVFuZitPSnRPcVVhZmMwcjc2T3J6L3kwWDh1clE9&amp;file=Filter+probe+1\" length=\"1073741824\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"8000\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"3\" />\n      <torznab:attr name=\"peers\" value=\"3\" />\n    </item>\n  </channel>\n</rss>",
+  "case": "rss",
+  "definition": "dredgrprobefilter",
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Mon, 26 Oct 2026 18:06:59 GMT"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "indexer_id": 76,
+  "prowlarr": "2.7.0.5723",
+  "query": "/76/api?t=search&extended=1&apikey={APIKEY}",
+  "site": "probefilter25",
+  "status": 200
+}

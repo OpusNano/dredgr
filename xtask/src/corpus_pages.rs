@@ -359,7 +359,9 @@ pub(crate) fn role(field: &str, member: &str) -> (Role, bool) {
     let by = |name: &str| -> Option<Role> {
         let n = name.trim_start_matches('_').to_ascii_lowercase();
         let has = |w: &str| n.contains(w);
-        Some(if n == "category" || n.starts_with("category_") || n == "categoryid" || n == "category_id" || n == "cat" || n == "catid" {
+        Some(if n == "categorydesc" || n == "category_desc" || n == "cat_name" {
+            Role::CategoryDesc
+        } else if n == "category" || n.starts_with("category_") || n == "categoryid" || n == "category_id" || n == "cat" || n == "catid" {
             Role::Category
         } else if n == "categorydesc" || n == "cat_name" {
             Role::CategoryDesc
@@ -438,6 +440,12 @@ pub(crate) fn candidates(fields: &[&Field], member: &str, cats: &CategoryMap, si
     let roles: Vec<(Role, bool)> = fields.iter().map(|f| role(&f.name, member)).collect();
     let role = roles.iter().find(|(_, by_name)| *by_name).or(roles.first()).map_or(Role::Other, |r| r.0);
     let layout = fields.iter().flat_map(|f| &f.selector.filters).find(|f| f.name == "dateparse").and_then(|f| f.args.first().cloned());
+    // What the date's field appends before it parses the date (` 00:00:00 +03:00`).
+    let appended: String = fields
+        .iter()
+        .find(|f| f.selector.filters.iter().any(|x| x.name == "dateparse"))
+        .map(|f| f.selector.filters.iter().take_while(|x| x.name != "dateparse").filter(|x| x.name == "append").filter_map(|x| x.args.first().map(String::as_str)).collect())
+        .unwrap_or_default();
     let role = if layout.is_some() { Role::Date } else { role };
 
     let mut c: Vec<Vec<Value>> = Vec::new();
@@ -486,11 +494,21 @@ pub(crate) fn candidates(fields: &[&Field], member: &str, cats: &CategoryMap, si
             let unix = member.contains("unix") || member.contains("timestamp");
             let first = if unix { DateShape::Unix } else { DateShape::Iso };
             let then = if unix { DateShape::Iso } else { DateShape::Unix };
-            for shape in [first, DateShape::Layout(false), DateShape::Layout(true), then, DateShape::Plain, DateShape::Rfc, DateShape::Ago, DateShape::Time] {
+            // With a `dateparse` layout its own form first: text it does not read passes through
+            // (D-108), and another reader may then take it without the layout being tried.
+            let order = if layout.is_some() {
+                [DateShape::Layout(false), DateShape::Layout(true), first, then, DateShape::Plain, DateShape::Rfc, DateShape::Ago, DateShape::Time]
+            } else {
+                [first, DateShape::Layout(false), DateShape::Layout(true), then, DateShape::Plain, DateShape::Rfc, DateShape::Ago, DateShape::Time]
+            };
+            for shape in order {
                 if matches!(shape, DateShape::Layout(_)) && layout.is_none() {
                     continue;
                 }
                 c.push(per_row(&|i| date_value(shape, i, layout.as_deref().unwrap_or(""))));
+            }
+            if let Some(layout) = layout.as_deref().and_then(|l| layout_head(l, &appended)) {
+                c.push(per_row(&|i| date_value(DateShape::Layout(true), i, &layout)));
             }
         }
         Role::Imdb => {
@@ -608,6 +626,24 @@ fn date_value(shape: DateShape, i: usize, layout: &str) -> Value {
             json!(dotnet_format(&layout, (y, mo, d, h, mi, s)))
         }
     }
+}
+
+/// The part of a date layout that is left for the page when a filter appends `appended`: the
+/// layout cut where the rest, written out, has the appended text's shape (digits, letters, the
+/// rest as they are: ` 00:00:00 +03:00` covers ` HH:mm:ss zzz`, `:00 +03:00` covers `:ss zzz`,
+/// `+01:00` covers `zzz` and leaves the space before it). `None` when nothing is appended or
+/// no cut fits.
+fn layout_head(layout: &str, appended: &str) -> Option<String> {
+    let shape = |s: &str| -> String { s.chars().map(|c| if c.is_ascii_digit() { '9' } else if c.is_alphabetic() { 'a' } else if c == '-' { '+' } else { c }).collect() };
+    let want = shape(appended);
+    if appended.is_empty() {
+        return None;
+    }
+    let chars: Vec<char> = layout.chars().collect();
+    (1..chars.len()).filter(|&i| chars[i] != chars[i - 1]).find_map(|i| {
+        let rest: String = chars[i..].iter().collect();
+        (shape(&dotnet_format(&rest, INSTANTS[0])) == want).then(|| chars[..i].iter().collect())
+    })
 }
 
 /// A .NET custom date layout written out in the invariant culture (`yyyy`, `MMM`, `dddd`,

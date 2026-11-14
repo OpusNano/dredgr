@@ -1487,12 +1487,90 @@
       ],
       "status": 200,
       "upstream": []
+    },
+    {
+      "asked": 1794672630,
+      "case": "l3-rss",
+      "error": null,
+      "feed": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP-NewStudio</title>\n      <description>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</description>\n      <guid>http://127.10.1.121:18100/download.php?id=1001</guid>\n      <prowlarrindexer id=\"320\" type=\"semi-private\">corpus newstudiol</prowlarrindexer>\n      <comments>http://127.10.1.121:18100/viewtopic.php?t=1001</comments>\n      <pubDate>Sat, 14 Nov 2026 22:30:00 +0100</pubDate>\n      <size>1288490189</size>\n      <link>http://127.0.0.1:9696/320/download?apikey={APIKEY}&amp;link=K040V3N4OGQxV0JVU3kxTTY5TGNTQXg1Mk1YdFhaajV1M3E4K0ZpZGdEWEt1SEdiQkgzT2lRSVV3d3l6QmlNL2Y5NSs3eHdXSDRlOW1XbS9JTTdRY3c9PQ&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP-NewStudio</link>\n      <category>5000</category>\n      <category>100006</category>\n      <enclosure url=\"http://127.0.0.1:9696/320/download?apikey={APIKEY}&amp;link=K040V3N4OGQxV0JVU3kxTTY5TGNTQXg1Mk1YdFhaajV1M3E4K0ZpZGdEWEt1SEdiQkgzT2lRSVV3d3l6QmlNL2Y5NSs3eHdXSDRlOW1XbS9JTTdRY3c9PQ&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP-NewStudio\" length=\"1288490189\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"5000\" />\n      <torznab:attr name=\"category\" value=\"100006\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"2\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1001.jpg\" />\n    </item>\n    <item>\n      <title>A Movie (1999) 2160p UHD BluRay x265 HDR-NewStudio</title>\n      <description>A Movie (1999) 2160p UHD BluRay x265 HDR</description>\n      <guid>http://127.10.1.121:18100/download.php?id=1002</guid>\n      <prowlarrindexer id=\"320\" type=\"semi-private\">corpus newstudiol</prowlarrindexer>\n      <comments>http://127.10.1.121:18100/viewtopic.php?t=1002</comments>\n      <pubDate>Sat, 14 Nov 2026 08:05:00 +0100</pubDate>\n      <size>734003200</size>\n      <link>http://127.0.0.1:9696/320/download?apikey={APIKEY}&amp;link=WXhiMXgzTmpGUnBJWU1LQnZxVnlxZkhxMVhjNWpSOExJTDVXakJDeDFDVUFpb0c1Q014R1NoV0NIQW5nMjkrSUlWenVmWGJJSUtjZTZmNUpzVS91V0E9PQ&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR-NewStudio</link>\n      <category>5000</category>\n      <category>100006</category>\n      <enclosure url=\"http://127.0.0.1:9696/320/download?apikey={APIKEY}&amp;link=WXhiMXgzTmpGUnBJWU1LQnZxVnlxZkhxMVhjNWpSOExJTDVXakJDeDFDVUFpb0c1Q014R1NoV0NIQW5nMjkrSUlWenVmWGJJSUtjZTZmNUpzVS91V0E9PQ&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR-NewStudio\" length=\"734003200\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"5000\" />\n      <torznab:attr name=\"category\" value=\"100006\" />\n      <torznab:attr name=\"tag\" value=\"halfleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"2\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0.5\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1002.jpg\" />\n    </item>\n    <item>\n      <title>Artist Name - Album Title (2024) [FLAC 24-96]-NewStudio</title>\n      <description>Artist Name - Album Title (2024) [FLAC 24-96]</description>\n      <guid>http://127.10.1.121:18100/download.php?id=1003</guid>\n      <prowlarrindexer id=\"320\" type=\"semi-private\">corpus newstudiol</prowlarrindexer>\n      <comments>http://127.10.1.121:18100/viewtopic.php?t=1003</comments>\n      <pubDate>Sat, 14 Nov 2026 23:59:00 +0100</pubDate>\n      <size>52428800000</size>\n      <link>http://127.0.0.1:9696/320/download?apikey={APIKEY}&amp;link=QjMwVjFWY2tPL1oxL09xR1hNTXBhbkdoM1krbSt0eHg2NWZxeEZyRldzdnYvOWxBejlBUmNjcDNQbitxU2tHQzhYaHJGYit2UnIxVVEyb2hyZDVVMnc9PQ&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D-NewStudio</link>\n      <category>5000</category>\n      <category>100006</category>\n      <enclosure url=\"http://127.0.0.1:9696/320/download?apikey={APIKEY}&amp;link=QjMwVjFWY2tPL1oxL09xR1hNTXBhbkdoM1krbSt0eHg2NWZxeEZyRldzdnYvOWxBejlBUmNjcDNQbitxU2tHQzhYaHJGYit2UnIxVVEyb2hyZDVVMnc9PQ&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D-NewStudio\" length=\"52428800000\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"5000\" />\n      <torznab:attr name=\"category\" value=\"100006\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"2\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1003.jpg\" />\n    </item>\n    <item>\n      <title>Ünïcode &amp; Co's Show S03 Complete 720p-NewStudio</title>\n      <description>Ünïcode &amp; Co's Show S03 Complete 720p</description>\n      <guid>http://127.10.1.121:18100/download.php?id=1004</guid>\n      <prowlarrindexer id=\"320\" type=\"semi-private\">corpus newstudiol</prowlarrindexer>\n      <comments>http://127.10.1.121:18100/viewtopic.php?t=1004</comments>\n      <pubDate>Sat, 14 Nov 2026 01:30:00 +0100</pubDate>\n      <size>1048576</size>\n      <link>http://127.0.0.1:9696/320/download?apikey={APIKEY}&amp;link=NU52aHlMdmtKVFZxUkJvSFNjV21uK3NyWk5vUkV4VGpqbFd0aWdpQi9qcCtmeTBPcEdaMThRUmI2eHRmTUMzMER5OWk2cGU3LzR2THFCSDEzWXRwUlE9PQ&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p-NewStudio</link>\n      <category>5000</category>\n      <category>100006</category>\n      <enclosure url=\"http://127.0.0.1:9696/320/download?apikey={APIKEY}&amp;link=NU52aHlMdmtKVFZxUkJvSFNjV21uK3NyWk5vUkV4VGpqbFd0aWdpQi9qcCtmeTBPcEdaMThRUmI2eHRmTUMzMER5OWk2cGU3LzR2THFCSDEzWXRwUlE9PQ&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p-NewStudio\" length=\"1048576\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"5000\" />\n      <torznab:attr name=\"category\" value=\"100006\" />\n      <torznab:attr name=\"tag\" value=\"halfleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"2\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0.5\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1004.jpg\" />\n    </item>\n  </channel>\n</rss>",
+      "generated": {
+        "pages_tried": 9,
+        "rows_on_page": 4,
+        "rows_read_by_dredgr": 4
+      },
+      "items": 4,
+      "now": 1794672635,
+      "page": {
+        "body": "<!DOCTYPE html>\n<html><head><title>Torrents</title></head><body><table class=\"well\"><tbody><tr><td><a href=\"./viewtopic.php?t=1001\"><b>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</b></a></td><td><a href=\"./download.php?id=1001\"></a></td><td><a><img src=\"http://127.0.0.1:9/posters/1001.jpg\"></a></td><td></td><td><a>1288490189</a></td><td>22:30</td><td><img src=\"images/tor_gold.gif\"></td></tr>\n<tr><td><a href=\"./viewtopic.php?t=1002\"><b>A Movie (1999) 2160p UHD BluRay x265 HDR</b></a></td><td><a href=\"./download.php?id=1002\"></a></td><td><a><img src=\"http://127.0.0.1:9/posters/1002.jpg\"></a></td><td></td><td><a>734003200</a></td><td>08:05</td><td><img src=\"images/tor_silver.gif\"></td></tr>\n<tr><td><a href=\"./viewtopic.php?t=1003\"><b>Artist Name - Album Title (2024) [FLAC 24-96]</b></a></td><td><a href=\"./download.php?id=1003\"></a></td><td><a><img src=\"http://127.0.0.1:9/posters/1003.jpg\"></a></td><td></td><td><a>52428800000</a></td><td>23:59</td></tr>\n<tr><td><a href=\"./viewtopic.php?t=1004\"><b>Ünïcode &amp; Co's Show S03 Complete 720p</b></a></td><td><a href=\"./download.php?id=1004\"></a></td><td><a><img src=\"http://127.0.0.1:9/posters/1004.jpg\"></a></td><td></td><td><a>1048576</a></td><td>01:30</td><td><img src=\"images/tor_silver.gif\"></td></tr>\n</tbody></table><a href=\"/login.php?logout=1\"></a></body></html>\n",
+        "content_type": "text/html; charset=utf-8"
+      },
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker.php?o=1&s=2"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker.php?o=1&s=2&start=50"
+        }
+      ]
     }
   ],
-  "cases_planned": 14,
+  "cases_planned": 15,
   "definition": "newstudiol",
   "file": "v11/newstudiol.yml",
-  "now": 1794659156,
+  "indexer": {
+    "id": 320,
+    "name": "corpus newstudiol"
+  },
+  "now": 1794671445,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

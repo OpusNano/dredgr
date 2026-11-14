@@ -3429,12 +3429,66 @@
           "uri": "/browse.php?search=x&searchin=title&incldead=1&sort=4&type=desc"
         }
       ]
+    },
+    {
+      "asked": 1794672631,
+      "case": "l3-rss",
+      "error": null,
+      "feed": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</title>\n      <description>verified: Action, Science, Fiction</description>\n      <guid>http://127.10.1.152:18100/download.php?torrent=1001</guid>\n      <prowlarrindexer id=\"351\" type=\"private\">corpus peeratiko</prowlarrindexer>\n      <comments>http://127.10.1.152:18100/details.php?id=1001</comments>\n      <pubDate>Sat, 14 Nov 2026 22:30:00 +0100</pubDate>\n      <size>1288490189</size>\n      <link>http://127.0.0.1:9696/351/download?apikey={APIKEY}&amp;link=b2c3Y01Ta3ZGVWtJRTY5MHFlK1E3NXVxSDFxKzBhbzNJOGJZbllheHg3QzVwVWUrU3BHd2tDRzdjVklOVUF4M3RTVG84akpZMHdNUEpCSDBDc3FGUzV4UHRKTjhGVUhjdWRJZVYycnJZdmM9&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</link>\n      <category>4000</category>\n      <category>100058</category>\n      <enclosure url=\"http://127.0.0.1:9696/351/download?apikey={APIKEY}&amp;link=b2c3Y01Ta3ZGVWtJRTY5MHFlK1E3NXVxSDFxKzBhbzNJOGJZbllheHg3QzVwVWUrU3BHd2tDRzdjVklOVUF4M3RTVG84akpZMHdNUEpCSDBDc3FGUzV4UHRKTjhGVUhjdWRJZVYycnJZdmM9&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP\" length=\"1288490189\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"4000\" />\n      <torznab:attr name=\"category\" value=\"100058\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"Action, Science, Fiction\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"files\" value=\"12\" />\n      <torznab:attr name=\"grabs\" value=\"3\" />\n      <torznab:attr name=\"peers\" value=\"28\" />\n      <torznab:attr name=\"minimumratio\" value=\"1\" />\n      <torznab:attr name=\"minimumseedtime\" value=\"604800\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.10.1.152:18100/https1\" />\n    </item>\n    <item>\n      <title>A Movie (1999) 2160p UHD BluRay x265 HDR</title>\n      <description>Unverified: Drama</description>\n      <guid>http://127.10.1.152:18100/download.php?torrent=1002</guid>\n      <prowlarrindexer id=\"351\" type=\"private\">corpus peeratiko</prowlarrindexer>\n      <comments>http://127.10.1.152:18100/details.php?id=1002</comments>\n      <pubDate>Sat, 03 Jan 2026 08:05:00 +0100</pubDate>\n      <size>734003200</size>\n      <link>http://127.0.0.1:9696/351/download?apikey={APIKEY}&amp;link=cFAvTDZNSGdCUzNVQ1B0MEVIb2VtQlRPa1ZFTW5RRWt1ZUo1MHdtYXlISVNHSmJMN05pcHVXcHArWWFETXBGWTRCSlpudkdaaVh5d2l1MmZ5TVR1aUZvS1hBV041STIzcVZPN2lYbkNTeG89&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR</link>\n      <category>4030</category>\n      <category>100004</category>\n      <enclosure url=\"http://127.0.0.1:9696/351/download?apikey={APIKEY}&amp;link=cFAvTDZNSGdCUzNVQ1B0MEVIb2VtQlRPa1ZFTW5RRWt1ZUo1MHdtYXlISVNHSmJMN05pcHVXcHArWWFETXBGWTRCSlpudkdaaVh5d2l1MmZ5TVR1aUZvS1hBV041STIzcVZPN2lYbkNTeG89&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR\" length=\"734003200\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"4030\" />\n      <torznab:attr name=\"category\" value=\"100004\" />\n      <torznab:attr name=\"genre\" value=\"Drama\" />\n      <torznab:attr name=\"seeders\" value=\"27\" />\n      <torznab:attr name=\"files\" value=\"0\" />\n      <torznab:attr name=\"grabs\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"10026\" />\n      <torznab:attr name=\"minimumratio\" value=\"1\" />\n      <torznab:attr name=\"minimumseedtime\" value=\"604800\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.10.1.152:18100/https1\" />\n    </item>\n    <item>\n      <title>Artist Name - Album Title (2024) [FLAC 24-96]</title>\n      <description>verified: Action, Science, Fiction</description>\n      <guid>http://127.10.1.152:18100/download.php?torrent=1003</guid>\n      <prowlarrindexer id=\"351\" type=\"private\">corpus peeratiko</prowlarrindexer>\n      <comments>http://127.10.1.152:18100/details.php?id=1003</comments>\n      <pubDate>Sat, 14 Nov 2026 23:59:00 +0100</pubDate>\n      <size>52428800000</size>\n      <link>http://127.0.0.1:9696/351/download?apikey={APIKEY}&amp;link=U1E0MmhWSlZwZ0JhU0pFMVhLZnAwRE1nQVRaQ2RjTHBVNWsvL2pFME16dWs5QWRmbUswUEd5UHJmbjV6WEQ1N1hpcjZRNW41bXIrdEQ4N040U21qMVl6K0ZRQVFja09YUktyYUZxWDE4Y3M9&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D</link>\n      <category>4040</category>\n      <category>100054</category>\n      <enclosure url=\"http://127.0.0.1:9696/351/download?apikey={APIKEY}&amp;link=U1E0MmhWSlZwZ0JhU0pFMVhLZnAwRE1nQVRaQ2RjTHBVNWsvL2pFME16dWs5QWRmbUswUEd5UHJmbjV6WEQ1N1hpcjZRNW41bXIrdEQ4N040U21qMVl6K0ZRQVFja09YUktyYUZxWDE4Y3M9&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D\" length=\"52428800000\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"4040\" />\n      <torznab:attr name=\"category\" value=\"100054\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"Action, Science, Fiction\" />\n      <torznab:attr name=\"seeders\" value=\"9999\" />\n      <torznab:attr name=\"files\" value=\"345\" />\n      <torznab:attr name=\"grabs\" value=\"27\" />\n      <torznab:attr name=\"peers\" value=\"10004\" />\n      <torznab:attr name=\"minimumratio\" value=\"1\" />\n      <torznab:attr name=\"minimumseedtime\" value=\"604800\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.10.1.152:18100/https1\" />\n    </item>\n    <item>\n      <title>Ünïcode &amp; Co's Show S03 Complete 720p</title>\n      <description>verified: Drama</description>\n      <guid>http://127.10.1.152:18100/download.php?torrent=1004</guid>\n      <prowlarrindexer id=\"351\" type=\"private\">corpus peeratiko</prowlarrindexer>\n      <comments>http://127.10.1.152:18100/details.php?id=1004</comments>\n      <pubDate>Sun, 29 Mar 2026 01:30:00 +0100</pubDate>\n      <size>1048576</size>\n      <link>http://127.0.0.1:9696/351/download?apikey={APIKEY}&amp;link=ZnlHamp3MUd2WVlVeG9zWFcrQzN5d0xwQ0c5VWlmZGR3SGV1a3lDMGJ2ZWZVN3ZHNCtIVi9tRitGSkZvK0RiL0V2MnhYQkREbGlUTThwc1FZZlpZM3lPT0Z6b0p2RWx3ZFV4cysva0crV2M9&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p</link>\n      <category>4000</category>\n      <category>100002</category>\n      <enclosure url=\"http://127.0.0.1:9696/351/download?apikey={APIKEY}&amp;link=ZnlHamp3MUd2WVlVeG9zWFcrQzN5d0xwQ0c5VWlmZGR3SGV1a3lDMGJ2ZWZVN3ZHNCtIVi9tRitGSkZvK0RiL0V2MnhYQkREbGlUTThwc1FZZlpZM3lPT0Z6b0p2RWx3ZFV4cysva0crV2M9&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p\" length=\"1048576\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"4000\" />\n      <torznab:attr name=\"category\" value=\"100002\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"Drama\" />\n      <torznab:attr name=\"seeders\" value=\"5\" />\n      <torznab:attr name=\"files\" value=\"3\" />\n      <torznab:attr name=\"grabs\" value=\"9999\" />\n      <torznab:attr name=\"peers\" value=\"17\" />\n      <torznab:attr name=\"minimumratio\" value=\"1\" />\n      <torznab:attr name=\"minimumseedtime\" value=\"604800\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.10.1.152:18100/https1\" />\n    </item>\n  </channel>\n</rss>",
+      "generated": {
+        "pages_tried": 7,
+        "rows_on_page": 4,
+        "rows_read_by_dredgr": 4
+      },
+      "items": 4,
+      "now": 1794672632,
+      "page": {
+        "body": "<!DOCTYPE html>\n<html><head><title>Torrents</title></head><body><table width=\"90%\"><tbody><tr><td><a href=\"download.php?torrent=1001\"></a></td><td><a href=\"browse.php?cat=58\"></a></td><td><a href=\"details.php?id=1001\" onmouseover=\"src=11https111 width >The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP<\"></a></td><td><strong><i>Action, Science Fiction</i></strong></td><td><img src=\"/pic/mod.gif\"></td><td><b>[FREE] </b></td><td>12</td><td></td><td>Today 22:30</td><td>1288490189</td><td>3</td><td>1</td><td>27</td><td></td></tr>\n<tr><td><a href=\"download.php?torrent=1002\"></a></td><td><a href=\"browse.php?cat=4\"></a></td><td><a href=\"details.php?id=1002\" onmouseover=\"src=11https111 width >A Movie (1999) 2160p UHD BluRay x265 HDR<\"></a></td><td><strong><i>Drama</i></strong></td><td>0</td><td></td><td>Jan 3 2026 08:05 AM</td><td>734003200</td><td>1</td><td>27</td><td>9999</td><td></td></tr>\n<tr><td><a href=\"download.php?torrent=1003\"></a></td><td><a href=\"browse.php?cat=54\"></a></td><td><a href=\"details.php?id=1003\" onmouseover=\"src=11https111 width >Artist Name - Album Title (2024) [FLAC 24-96]<\"></a></td><td><strong><i>Action, Science Fiction</i></strong></td><td><img src=\"/pic/mod.gif\"></td><td><b>[FREE] </b></td><td>345</td><td></td><td>Today 23:59</td><td>52428800000</td><td>27</td><td>9999</td><td>5</td><td></td></tr>\n<tr><td><a href=\"download.php?torrent=1004\"></a></td><td><a href=\"browse.php?cat=2\"></a></td><td><a href=\"details.php?id=1004\" onmouseover=\"src=11https111 width >Ünïcode &amp; Co's Show S03 Complete 720p<\"></a></td><td><strong><i>Drama</i></strong></td><td><img src=\"/pic/mod.gif\"></td><td><b>[FREE] </b></td><td>3</td><td></td><td>Mar 29 2026 01:30 AM</td><td>1048576</td><td>9999</td><td>5</td><td>12</td><td></td></tr>\n</tbody></table><a href=\"/logout.php?auth=1001\"></a></body></html>\n",
+        "content_type": "text/html; charset=utf-8"
+      },
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/browse.php?searchin=title&incldead=1&sort=4&type=desc"
+        }
+      ]
     }
   ],
-  "cases_planned": 25,
+  "cases_planned": 26,
   "definition": "peeratiko",
   "file": "v11/peeratiko.yml",
-  "now": 1794659156,
+  "indexer": {
+    "id": 351,
+    "name": "corpus peeratiko"
+  },
+  "now": 1794671445,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

@@ -1,0 +1,89 @@
+---
+# Probe for the dredgr rig: how Prowlarr's date filters and readers take text that HTML corpus
+# pages give them (found by `cargo xtask corpus`, L3): `fuzzytime` of a day word, a time and a
+# zone (miobt: `Today 22:30 +08:00`), `timeparse` after a `replace` left a leading space
+# (comicat: ` 08:05 +08:00`), the general date reader of a day word glued to a zone
+# (Bittorrentfiles: `Today 13:30:04+01:00`), and the case of a tracker category id (torrentby:
+# `other` against the mapping `Other`). One row per page, each value optional (`fz`, `tp`, `dt`,
+# `ct`, and `dp`: `dateparse` as `tp` has it); `.Result` of the filtered fields shows in the
+# description.
+# Served by dredgr-mock; never points at a real site.
+id: dredgrprobefilter
+name: dredgr probe filter
+description: "Probe for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probefilter/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies}
+    - {id: Other, cat: Other}
+
+  modes:
+    search: [q]
+
+settings: []
+
+search:
+  paths:
+    - path: api/filter
+      response:
+        type: json
+
+  inputs:
+    q: "{{ .Keywords }}"
+
+  rows:
+    selector: data
+
+  fields:
+    _id:
+      selector: id
+    category:
+      selector: ct
+    title:
+      text: "Filter probe {{ .Result._id }}"
+    download:
+      text: "dl.php?id={{ .Result._id }}"
+    details:
+      text: "details.php?id={{ .Result._id }}"
+    _fz:
+      selector: fz
+      optional: true
+      filters:
+        - name: fuzzytime
+    _tp:
+      selector: tp
+      optional: true
+      filters:
+        - name: replace
+          args: ["X", ""]
+        - name: append
+          args: " +08:00"
+        - name: timeparse
+          args: "HH:mm zzz"
+    _dp:
+      selector: dp
+      optional: true
+      filters:
+        - name: replace
+          args: ["X", ""]
+        - name: append
+          args: " +08:00"
+        - name: dateparse
+          args: "HH:mm zzz"
+    _dt:
+      selector: dt
+      optional: true
+    date:
+      text: "{{ if .Result._dt }}{{ .Result._dt }}{{ else }}2024-11-07 10:00:00{{ end }}"
+    size:
+      text: "1 GB"
+    seeders:
+      text: 3
+    description:
+      text: "z={{ .Result._fz }}|p={{ .Result._tp }}|d={{ .Result._dp }}"
+# JSON mock

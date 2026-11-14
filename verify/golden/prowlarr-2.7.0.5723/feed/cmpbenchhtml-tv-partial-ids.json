@@ -20,9 +20,9 @@
       "Kestrel"
     ]
   ],
-  "indexer_id": 277,
+  "indexer_id": 303,
   "prowlarr": "2.7.0.5723",
-  "query": "/277/api?t=tvsearch&q=x&imdbid=tt0944947&tvmazeid=82&extended=1&apikey={APIKEY}",
+  "query": "/303/api?t=tvsearch&q=x&imdbid=tt0944947&tvmazeid=82&extended=1&apikey={APIKEY}",
   "site": "cmpbenchhtml",
   "status": 200
 }

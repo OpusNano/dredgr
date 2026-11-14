@@ -41,12 +41,12 @@
       "file": "v11/1337x.yml",
       "id": "1337x",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "none",
       "privacy": "public",
       "search_flow": true,
       "sha1": "4e92f80274e857a197f7e517026611a93261f75c",
-      "stopped_by": "L3 page not generated: no candidate left: row 0: field date_years: filter `dateparse`: ` 22:30` does not match the date format `MMM. d yy`"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -161,12 +161,12 @@
       "file": "v11/Bittorrentfiles.yml",
       "id": "Bittorrentfiles",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "557fd194f33748ed7769015dbf9e83996390a89c",
-      "stopped_by": "L3 page not generated: no candidate left: row 0: field date_year: filter `dateparse`: `. 22:30+01:00` does not match the date format `dd.MM.yyyy HH:mm:ss zzz`"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -333,12 +333,12 @@
       "file": "v11/animebybelka.yml",
       "id": "animebybelka",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "cookie",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "7562c5aa0f267424c61b47e4ed273aed5f62048d",
-      "stopped_by": "L3 page not generated: no candidate left: row 0: field date_today: filter `fuzzytime`: `Today 22:301288490189`: unreadable time"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -611,12 +611,12 @@
       "file": "v11/beload.yml",
       "id": "beload",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "cookie",
       "privacy": "private",
       "search_flow": true,
       "sha1": "06741edc7f70b9fb70347ff862dd4daf2e904488",
-      "stopped_by": "L3 page not generated: rows.after is not generated yet"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -661,12 +661,12 @@
       "file": "v11/bigcore.yml",
       "id": "bigcore",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "cookie",
       "privacy": "private",
       "search_flow": true,
       "sha1": "33cccff2c03b7930ae9a8382e3ea8f2bc3f182c6",
-      "stopped_by": "L3 page not generated: rows.after is not generated yet"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -833,12 +833,12 @@
       "file": "v11/bluraytracker.yml",
       "id": "bluraytracker",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "581692f000b8ed5e6a69a9e4618b06d8b65675d0",
-      "stopped_by": "L3 page not generated: no candidate left: row 0: field date_year: filter `dateparse`: `2026-07-15T22:30:05.000000Z` does not match the date format `dd-MM-yyyy HH:mm`"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -857,12 +857,12 @@
       "file": "v11/booktracker.yml",
       "id": "booktracker",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "form",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "23f7dadaebfe428cbe91dabfb46ec3491b19b46f",
-      "stopped_by": "L3 page not generated: no candidate left: row 0: field grabs: a count beyond 2147483647"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -893,12 +893,12 @@
       "file": "v11/boxingtorrents.yml",
       "id": "boxingtorrents",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "cookie",
       "privacy": "private",
       "search_flow": true,
       "sha1": "044d6f1a8b55aa1dd3d3f4bee4196a795e8fb1cf",
-      "stopped_by": "L3 page not generated: rows.dateheaders is not generated yet"
+      "stopped_by": null
     },
     {
       "declared": [
@@ -1271,24 +1271,24 @@
       "file": "v11/crnaberza.yml",
       "id": "crnaberza",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "918e8b3ea050f2113a0b270dcd5c64ac1a59b181",
-      "stopped_by": "L3 page not generated: no candidate left: no release came out"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/crnaberza2fa.yml",
       "id": "crnaberza2fa",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "cookie",
       "privacy": "private",
       "search_flow": true,
       "sha1": "cf4a5d93b3fcbdbbcfccb82bd5613ec8fd691bc4",
-      "stopped_by": "L3 page not generated: no candidate left: no release came out"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -1331,12 +1331,12 @@
       "file": "v11/cyclingarchiveclub.yml",
       "id": "cyclingarchiveclub",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "9916897dad44af0ff772d071b6cb2bd1056a3104",
-      "stopped_by": "L3 page not generated: rows.dateheaders is not generated yet"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -1523,12 +1523,12 @@
       "file": "v11/diablotorrent.yml",
       "id": "diablotorrent",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "588a619720eeade73b2809289a6a9c9a9152fec4",
-      "stopped_by": "L3 page not generated: rows.after is not generated yet"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -1712,7 +1712,7 @@
       "privacy": "public",
       "search_flow": true,
       "sha1": "87252aa54b04e0255bec7018d51556930b681989",
-      "stopped_by": "L3 page not generated: rows.after is not generated yet"
+      "stopped_by": "L3 page not generated: the rows selector `div#content > div.poststuff:has(~ div.entry a.download), div#content > div.poststuff ~ div.entry:has(a.download)` does not find the 4 rows made for it"
     },
     {
       "declared": [],
@@ -1781,12 +1781,12 @@
       "file": "v11/estone.yml",
       "id": "estone",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "309bd02a230ec7a90df21381ef6779c68f081477",
-      "stopped_by": "L3 page not generated: no candidate left: row 0: field date: filter `dateparse`: `22:30+01:00` does not match the date format `yyyy-MM-dd HH:mm:ss zzz`"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -1949,12 +1949,12 @@
       "file": "v11/fenyarnyek-tracker.yml",
       "id": "fenyarnyek-tracker",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "post",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "c8335559e3eb0a3fbb242f848623ee1a6d44d135",
-      "stopped_by": "L3 page not generated: no candidate left: row 0: field date: filter `dateparse`: `345` does not match the date format `dd/MM/yyyy`"
+      "stopped_by": null
     },
     {
       "declared": [
@@ -2121,12 +2121,12 @@
       "file": "v11/gay-torrents.yml",
       "id": "gay-torrents",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "post",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "f3a74327d847bb284b61c3f14f38e287bfdd61ea",
-      "stopped_by": "L3 page not generated: no candidate left: no release came out"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -2491,24 +2491,24 @@
       "file": "v11/hdspace.yml",
       "id": "hdspace",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "3dff11f2fcb73c74069cbb51102edc26a157a180",
-      "stopped_by": "L3 page not generated: no candidate left: row 0: no title"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/hdspacecookie.yml",
       "id": "hdspacecookie",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "cookie",
       "privacy": "private",
       "search_flow": true,
       "sha1": "dd15398091e943ad5d9b4217c812a155ed195029",
-      "stopped_by": "L3 page not generated: no candidate left: row 0: no title"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -2527,12 +2527,12 @@
       "file": "v11/hdtorrents.yml",
       "id": "hdtorrents",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "6a2d8ff0060cd692b2868a9b861f144b342dda26",
-      "stopped_by": "L3 page not generated: no candidate left: row 0: field date: filter `dateparse`: `` does not match the date format `HH:mm:ss  dd/MM/yyyy`"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -2761,12 +2761,12 @@
       "file": "v11/ilcorsaroblu.yml",
       "id": "ilcorsaroblu",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "form",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "b37ff3ee5e2a15c44046a4aa5f07f105914c7e35",
-      "stopped_by": "L3 page not generated: no candidate left: row 0: no title"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -2785,12 +2785,12 @@
       "file": "v11/indietorrents.yml",
       "id": "indietorrents",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "9ba1ad1ed51ec5050fc631a9dad07764c88418ce",
-      "stopped_by": "L3 page not generated: rows.after is not generated yet"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -2809,12 +2809,12 @@
       "file": "v11/infire.yml",
       "id": "infire",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "bf0507c43787e3ec63c1d1d0972110b3843e71f4",
-      "stopped_by": "L3 page not generated: no candidate left: row 0: field genre: selector `td:nth-child(2) > span:nth-child(5)` found nothing"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -2917,12 +2917,12 @@
       "file": "v11/keepfriends.yml",
       "id": "keepfriends",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "cookie",
       "privacy": "private",
       "search_flow": true,
       "sha1": "0de341bd9f4160674771978bf59201bfe27b5ac5",
-      "stopped_by": "L3 page not generated: no candidate left: row 0: field date_elapsed: template: the given key '.Result._staff_edit' was not present"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -3111,12 +3111,12 @@
       "file": "v11/lastfiles.yml",
       "id": "lastfiles",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "4e87c3d4743c8808f4246f0431fd518a596b4ef8",
-      "stopped_by": "L3 page not generated: no candidate left: no release came out"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -3135,12 +3135,12 @@
       "file": "v11/learnflakes.yml",
       "id": "learnflakes",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "cookie",
       "privacy": "private",
       "search_flow": true,
       "sha1": "cc948d60ab849c69de5a21cb871372ed27fc9295",
-      "stopped_by": "L3 page not generated: no candidate left: row 0: field date_year: filter `dateparse`: `2026-07-15T22:30:05.000000Z` does not match the date format `dd-MM-yyyy HH:mm`"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -3223,12 +3223,12 @@
       "file": "v11/limetorrents.yml",
       "id": "limetorrents",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "none",
       "privacy": "public",
       "search_flow": true,
       "sha1": "c139b3144846da125af105aacf36e4192831798e",
-      "stopped_by": "L3 page not generated: no candidate left: no release came out"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -3247,12 +3247,12 @@
       "file": "v11/linuxtracker.yml",
       "id": "linuxtracker",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "none",
       "privacy": "public",
       "search_flow": true,
       "sha1": "8dff2dd460b18217439731321fde48bd01acfaf7",
-      "stopped_by": "L3 page not generated: no candidate left: no release came out"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -3484,19 +3484,19 @@
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "97685632be60b3fdce2c5a97675d9bbeaa8a781e",
-      "stopped_by": "L3 page not generated: no candidate left: row 0: field date: filter `dateparse`: ` +02:00` does not match the date format `HH:mmd-MMM-yy zzz`"
+      "stopped_by": "L3 page not generated: no candidate left: row 0: field date: DateTime parsing failed for `+02:00`"
     },
     {
       "declared": [],
       "file": "v11/mdan.yml",
       "id": "mdan",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "dec47782e9978be90a4552dc518513f3516b20ad",
-      "stopped_by": "L3 page not generated: rows.after is not generated yet"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -3623,12 +3623,12 @@
       "file": "v11/mixtapetorrent.yml",
       "id": "mixtapetorrent",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "none",
       "privacy": "public",
       "search_flow": true,
       "sha1": "e26158d78a4676b5fa365302326153b30b85fe6f",
-      "stopped_by": "L3 page not generated: rows.after is not generated yet"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -3664,7 +3664,7 @@
       "privacy": "private",
       "search_flow": true,
       "sha1": "d2278a9fb2804953c6a89730c6a808af1f68ee15",
-      "stopped_by": "L3 page not generated: no candidate left: row 0: field date_day: filter `fuzzytime`: `Včeraj 22:30` is not a date"
+      "stopped_by": "L3 page not generated: no candidate left: row 0: field date_day: filter `fuzzytime`: `Včeraj 9999Yesterday 22:30` is not a date"
     },
     {
       "declared": [],
@@ -3707,12 +3707,12 @@
       "file": "v11/musebootlegs.yml",
       "id": "musebootlegs",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "form",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "b365e9938c62b67bd8b14e129d1163e10f8a9571",
-      "stopped_by": "L3 page not generated: no candidate left: row 0: field date_year: filter `dateparse`: `2026-07-15T22:30:05.000000Z` does not match the date format `dd-MM-yyyy HH:mm`"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -3839,24 +3839,24 @@
       "file": "v11/nethd.yml",
       "id": "nethd",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "post",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "dce5740f9d03d0d009ffd1a1c07245b9b4cf2a56",
-      "stopped_by": "L3 page not generated: no candidate left: row 0: field date_year: filter `dateparse`: `2026-07-15T22:30:05.000000Z` does not match the date format `yyyy-MM-ddHH:mm:ss`"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/new-team.yml",
       "id": "new-team",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "form",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "8ec1be85372315b23cb4f031e431a2303d8277f9",
-      "stopped_by": "L3 page not generated: no candidate left: row 0: field grabs: a count beyond 2147483647"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -3887,24 +3887,24 @@
       "file": "v11/newstudio.yml",
       "id": "newstudio",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "none",
       "privacy": "public",
       "search_flow": true,
       "sha1": "ec289b25ebd8d4830a82ba8b8331a4f23f477fee",
-      "stopped_by": "L3 page not generated: no candidate left: row 0: field date: filter `dateparse`: `Wed 15 Jul 2026 22:30:05 +0000:00 +03:00` does not match the date format `d MMM yy HH:mm:ss zzz`"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/newstudiol.yml",
       "id": "newstudiol",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "post",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "5b7fbaef75ca2d907cb2189c70312810af120c72",
-      "stopped_by": "L3 page not generated: no candidate left: row 0: field date: filter `dateparse`: `Wed 15 Jul 2026 22:30:05 +0000:00 +03:00` does not match the date format `d MMM yy HH:mm:ss zzz`"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -4133,12 +4133,12 @@
       "file": "v11/opencd.yml",
       "id": "opencd",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "cookie",
       "privacy": "private",
       "search_flow": true,
       "sha1": "3506c65e40ccca9c270bfca05694e8ff4209ce7d",
-      "stopped_by": "L3 page not generated: no candidate left: no release came out"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -4279,12 +4279,12 @@
       "file": "v11/peeratiko.yml",
       "id": "peeratiko",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "7721563ed9b3ecdaa4ee48fea61932c58ca235b7",
-      "stopped_by": "L3 page not generated: no candidate left: row 0: no title"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -4473,12 +4473,12 @@
       "file": "v11/pornorip.yml",
       "id": "pornorip",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "cookie",
       "privacy": "private",
       "search_flow": true,
       "sha1": "ee4d61acaf6aed8dcfc2aa02c2d9d64ba079adc7",
-      "stopped_by": "L3 page not generated: no candidate left: row 0: field date_year: filter `dateparse`: `2026-07-15T22:30:05.000000Z` does not match the date format `dd-MM-yyyy HH:mm`"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -4569,12 +4569,12 @@
       "file": "v11/proporno.yml",
       "id": "proporno",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "form",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "7d64590adee0689e540b3926c5d35114615fe64b",
-      "stopped_by": "L3 page not generated: rows.after is not generated yet"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -4622,7 +4622,7 @@
       "privacy": "private",
       "search_flow": true,
       "sha1": "6c74db79591383077bdfb19a45de7bb3a39a53d8",
-      "stopped_by": "L3 page not generated: no candidate left: row 0: field date_elapsed: template: the given key '.Result._anchor1' was not present"
+      "stopped_by": "L3 page not generated: no candidate left: row 0: field grabs: a count beyond 2147483647"
     },
     {
       "declared": [],
@@ -5027,12 +5027,12 @@
       "file": "v11/rgfootball.yml",
       "id": "rgfootball",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "form",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "45e5b041879c2b330379cfeb0c0ee194db6fbe62",
-      "stopped_by": "L3 page not generated: no candidate left: row 1: field grabs: a count beyond 2147483647"
+      "stopped_by": null
     },
     {
       "declared": [
@@ -5139,12 +5139,12 @@
       "file": "v11/rutor.yml",
       "id": "rutor",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "none",
       "privacy": "public",
       "search_flow": true,
       "sha1": "10982bd6c541b387922fe4b915ffcfadb7796d1d",
-      "stopped_by": "L3 page not generated: no candidate left: row 0: field date: filter `dateparse`: `Wed, 15 Jul 2026 22:30:05 +000099995 00:00:00 +03:00` does not match the date format `dd MMM yy HH:mm:ss zzz`"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -5348,7 +5348,7 @@
       "privacy": "public",
       "search_flow": true,
       "sha1": "5cd33b3f33ac12c9a4695eab4e2cf06fc0e0611a",
-      "stopped_by": "L3 page not generated: no candidate left: row 0: field date_full: filter `dateparse`: `m Wed, 15 Jul 2026 22:30:05 +0000 +00:00` does not match the date format `MMM d, yyyy, h:mm tt zzz`"
+      "stopped_by": "L3 page not generated: no candidate left: row 0: field date: DateTime parsing failed for `m Wed, 15 Jul 2026 22:30:05 +0000 +00:00`"
     },
     {
       "declared": [],
@@ -5937,12 +5937,12 @@
       "file": "v11/tokyotosho.yml",
       "id": "tokyotosho",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "none",
       "privacy": "public",
       "search_flow": true,
       "sha1": "a7174cad6c07f79af640e218ee278da042e5d036",
-      "stopped_by": "L3 page not generated: rows.after is not generated yet"
+      "stopped_by": null
     },
     {
       "declared": [
@@ -5963,12 +5963,12 @@
       "file": "v11/tornado.yml",
       "id": "tornado",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "0274fe597fc206ceaa5f853f2a489f4cb4baa1fb",
-      "stopped_by": "L3 page not generated: no candidate left: row 0: field date_year: filter `dateparse`: `2026-07-15T22:30:05.000000Z` does not match the date format `dd-MM-yyyy HH:mm`"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -6035,12 +6035,12 @@
       "file": "v11/torrentby.yml",
       "id": "torrentby",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "none",
       "privacy": "public",
       "search_flow": true,
       "sha1": "609f9136e2deae6db9fb0959e0e042ee9a4b0168",
-      "stopped_by": "L3 page not generated: no candidate left: no release came out"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -6083,12 +6083,12 @@
       "file": "v11/torrentcore.yml",
       "id": "torrentcore",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "none",
       "privacy": "public",
       "search_flow": true,
       "sha1": "180dfbed7988435600530ab00a7e3584c0eacde5",
-      "stopped_by": "L3 page not generated: rows.after is not generated yet"
+      "stopped_by": null
     },
     {
       "declared": [
@@ -6205,36 +6205,36 @@
       "file": "v11/torrentlt.yml",
       "id": "torrentlt",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "5f9faf2e127e60918e3870b4d8a9c392e2542318",
-      "stopped_by": "L3 page not generated: rows.after is not generated yet"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/torrentmasters.yml",
       "id": "torrentmasters",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "cookie",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "89cc979430b3cb573ffcf0de1c3f4d37abca418d",
-      "stopped_by": "L3 page not generated: no candidate left: row 0: no title"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/torrentproject2.yml",
       "id": "torrentproject2",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "none",
       "privacy": "public",
       "search_flow": true,
       "sha1": "6c7c75a1e07248999f6f499d63779e5e52ec757c",
-      "stopped_by": "L3 page not generated: no candidate left: row 0: field seeders: a count beyond 2147483647"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -6246,7 +6246,7 @@
       "privacy": "public",
       "search_flow": true,
       "sha1": "4e819d0e0c1e1a47ea37c740010b55cb8c18cd59",
-      "stopped_by": "L3 page not generated: the rows selector finds 0 rows of 4"
+      "stopped_by": "L3 page not generated: no candidate left: row 3: field date: DateTime parsing failed for `한국드라마1 MB01:30`"
     },
     {
       "declared": [],
@@ -6861,36 +6861,36 @@
       "file": "v11/xtremebytes.yml",
       "id": "xtremebytes",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "661cdd2f4e78b3408d2d74a9bc165ccd9617413c",
-      "stopped_by": "L3 page not generated: no candidate left: row 0: field date: filter `dateparse`: ` -07:00` does not match the date format `yyyy-MM-ddHH:mm:ss zzz`"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/xwtclassics.yml",
       "id": "xwtclassics",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "b0b5a93026d30dce88ed3e9ec0acf4f09b91c743",
-      "stopped_by": "L3 page not generated: no candidate left: row 0: field date: filter `dateparse`: ` -02:00` does not match the date format `yyyy-MM-ddHH:mm:ss zzz`"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/xwtclassics2fa.yml",
       "id": "xwtclassics2fa",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "cookie",
       "privacy": "private",
       "search_flow": true,
       "sha1": "4e21f5fdb91d3460121e649ca1cf5599cc05c58f",
-      "stopped_by": "L3 page not generated: no candidate left: row 0: field date: filter `dateparse`: ` -02:00` does not match the date format `yyyy-MM-ddHH:mm:ss zzz`"
+      "stopped_by": null
     },
     {
       "declared": [],

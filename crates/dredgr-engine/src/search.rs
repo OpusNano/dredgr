@@ -1205,21 +1205,21 @@ impl<'a> SearchRun<'a> {
         if let Some(count) = &rows_def.count
             && let Some(sel) = &count.selector
         {
-            let sel = self.json_selector(sel)?;
+            let sel = self.json_selector(sel, &[])?;
             // **Probe**: a count that is missing or not a number is ignored (assumed).
             if sel.select(root).is_some_and(|n| n.text().trim() == "0") {
                 return Ok(());
             }
         }
         let rows_sel = rows_def.selector.as_ref().ok_or_else(|| SearchError::Definition("search.rows.selector is missing".into()))?;
-        let rows_sel = self.json_selector(rows_sel)?;
+        let rows_sel = self.json_selector(rows_sel, &[])?;
         // The reference: a rows selector that finds nothing is an error in Prowlarr, unless a count
         // of 0 or a `noResultsMessage` said "no results" first. An empty array is no results.
         let Some(outer_rows) = rows_sel.find_rows(root) else {
             return Err(SearchError::Response(format!("rows selector `{}` found nothing", rows_def.selector.as_deref().unwrap_or(""))));
         };
         let attribute = match &rows_def.attribute {
-            Some(a) => Some(self.json_selector(a)?),
+            Some(a) => Some(self.json_selector(a, &[])?),
             None => None,
         };
         let mut rows: Vec<Scope<'_>> = Vec::new();
@@ -1265,13 +1265,13 @@ impl<'a> SearchRun<'a> {
         let mut doc = Document::parse(text);
         // The login's test, on the page as it came (`after` and `remove` change it).
         if let Some(test) = def.login.as_ref().and_then(|l| l.test.as_ref()).and_then(|t| t.selector.as_ref()) {
-            self.html_test_failed = Some(self.css_selector(test)?.select_first(&doc, DOCUMENT).is_none());
+            self.html_test_failed = Some(self.css_selector(test, &[])?.select_first(&doc, DOCUMENT).is_none());
         }
         let rows_def = &def.search.rows;
         let rows_sel = rows_def.selector.as_ref().ok_or_else(|| SearchError::Definition("search.rows.selector is missing".into()))?;
         // **Probe**: a rows selector that finds nothing on an HTML page is no results (observed
         // for a garbage page in the baseline: zero results, no failure).
-        let mut rows = self.css_selector(rows_sel)?.select_all(&doc, DOCUMENT);
+        let mut rows = self.css_selector(rows_sel, &[])?.select_all(&doc, DOCUMENT);
         if let Some(after) = rows_def.after.filter(|&n| n > 0) {
             rows = merge_rows(&mut doc, &rows, after as usize)?;
         }
@@ -1280,7 +1280,7 @@ impl<'a> SearchRun<'a> {
         // Each row's date header, found before any field can change the page.
         let headers: Vec<Option<NodeId>> = match &rows_def.date_headers {
             Some(dh) => match &dh.selector {
-                Some(sel) => header_elements(&doc, &rows, &*self.css_selector(sel)?),
+                Some(sel) => header_elements(&doc, &rows, &*self.css_selector(sel, &[])?),
                 None => vec![None; rows.len()],
             },
             None => Vec::new(),
@@ -1379,20 +1379,23 @@ impl<'a> SearchRun<'a> {
     }
 
     /// The compiled CSS form of a selector: compiled by the loader, or rendered and compiled now.
-    fn css_selector<'s>(&self, sel: &'s Sel) -> Result<Cow<'s, css::Selector>, SearchError> {
+    /// A selector template sees `.Result` of the row's fields read so far (`result`; observed
+    /// 2026-11-14, `cargo xtask compare`, `dredgrprobeselres`: `{{ if .Result._staff }}td.b{{ else
+    /// }}td.a{{ end }}` picked `td.b` in the row with the link, `td.a` in the other).
+    fn css_selector<'s>(&self, sel: &'s Sel, result: &[(&str, Option<String>)]) -> Result<Cow<'s, css::Selector>, SearchError> {
         if let Some(c) = sel.css() {
             return Ok(Cow::Borrowed(c));
         }
-        let text = self.render(&sel.text, &[])?;
+        let text = self.render(&sel.text, result)?;
         css::Selector::new(&text).map(Cow::Owned).map_err(|e| SearchError::Definition(format!("selector `{text}` does not compile: {e}")))
     }
 
     /// The compiled form of a selector: compiled by the loader, or rendered and compiled now.
-    fn json_selector<'s>(&self, sel: &'s Sel) -> Result<Cow<'s, json::Selector>, SearchError> {
+    fn json_selector<'s>(&self, sel: &'s Sel, result: &[(&str, Option<String>)]) -> Result<Cow<'s, json::Selector>, SearchError> {
         if let Some(c) = sel.json() {
             return Ok(Cow::Borrowed(c));
         }
-        let text = self.render(&sel.text, &[])?;
+        let text = self.render(&sel.text, result)?;
         json::Selector::new(&text).map(Cow::Owned).map_err(|e| SearchError::Definition(format!("selector `{text}` does not compile: {e}")))
     }
 
@@ -1501,7 +1504,7 @@ impl<'a> SearchRun<'a> {
             match src {
                 RowSrc::Json(row) => match &sel.selector {
                     Some(s) => {
-                        let compiled = self.json_selector(s).map_err(|e| fail(e.to_string()))?;
+                        let compiled = self.json_selector(s, result).map_err(|e| fail(e.to_string()))?;
                         match compiled.select(*row) {
                             // Prowlarr fails the field (D-092). **Probe**: an optional field.
                             Some(n) if n.is_big_integer() => return Err(fail("a JSON integer outside the 64-bit range".into())),
@@ -1520,8 +1523,8 @@ impl<'a> SearchRun<'a> {
                 RowSrc::Html { doc, row } => {
                     let found = match (&sel.selector, pre) {
                         (Some(_), Some(found)) => found,
-                        (Some(s), None) if on_document(s) => self.css_selector(s).map_err(|e| fail(e.to_string()))?.select_first(doc, DOCUMENT),
-                        (Some(s), None) => select_first_inclusive(&*self.css_selector(s).map_err(|e| fail(e.to_string()))?, doc, *row),
+                        (Some(s), None) if on_document(s) => self.css_selector(s, result).map_err(|e| fail(e.to_string()))?.select_first(doc, DOCUMENT),
+                        (Some(s), None) => select_first_inclusive(&*self.css_selector(s, result).map_err(|e| fail(e.to_string()))?, doc, *row),
                         (None, _) => Some(*row),
                     };
                     match found {
@@ -1529,7 +1532,7 @@ impl<'a> SearchRun<'a> {
                         Some(el) => {
                             element = Some(el);
                             if let Some(rm) = sel.remove() {
-                                let rm = self.css_selector(rm).map_err(|e| fail(e.to_string()))?;
+                                let rm = self.css_selector(rm, result).map_err(|e| fail(e.to_string()))?;
                                 // **Probe**: whether the selected element itself can be removed.
                                 // All are found before any is taken out (later matches are
                                 // judged on the row as it was).
@@ -1623,7 +1626,34 @@ impl<'a> SearchRun<'a> {
             let env = Env { ctx: &self.ctx(result), clock: self.clock };
             for f in &sel.filters {
                 let compiled = f.compiled.as_ref().ok_or_else(|| fail(format!("filter {} did not compile", f.name)))?;
+                // A `querystring` whose key the link lacks leaves no value: no `default` stands
+                // in, whatever filters follow (observed 2026-11-14, `cargo xtask compare`,
+                // `dredgrprobeselres`: `_d6`, `_d13`, `_d14`; hdspace's title in the corpus, L3,
+                // was "No title provided" in Prowlarr's log). **Probe**: whether the later
+                // filters run on it (`append` after it), and whether it counts as empty text or
+                // as absent for a size or a count (taken as absent).
+                if compiled.misses(&value) {
+                    spare.push(value);
+                    return Ok(None);
+                }
                 value = compiled.apply(value, &env).map_err(|e| fail(e.to_string()))?;
+            }
+        }
+        // An optional field whose filters leave nothing but white space takes its `default`,
+        // unfiltered; a required one keeps the empty value (observed 2026-11-14, `cargo xtask
+        // compare`, `dredgrprobeselres`: a `regexp` that matched nothing, a `re_replace` to
+        // nothing and a value of spaces all gave the default when optional, `""` when not;
+        // limetorrents' category in the corpus, L3). **Probe**: `text` fields.
+        if sel.optional
+            && sel.text.is_none()
+            && let Some(default) = sel.default()
+            && value.trim().is_empty()
+        {
+            value.clear();
+            self.render_into(default, result, &mut value).map_err(|e| fail(e.to_string()))?;
+            if value.is_empty() {
+                spare.push(value);
+                return Ok(None);
             }
         }
         Ok(Some(value))
@@ -1740,7 +1770,10 @@ impl<'a> SearchRun<'a> {
             })
         };
         let text = |out: &mut Releases, k: usize| get(k).map(|v| out.push_text(v));
-        let title = as_given(slot!("title")).ok_or("no title")?;
+        // A release without a title is dropped, the search goes on (observed 2026-11-14, `cargo
+        // xtask corpus`, L3: hdspace's titles from a `querystring` that found nothing gave 200
+        // with no items, "Invalid Release ... No title provided" in Prowlarr's log).
+        let Some(title) = as_given(slot!("title")) else { return Ok(()) };
         let mark = out.mark();
         let mut r = ReleaseValues::new(out.push_text(title));
         r.download = url(out, slot!("download"));
@@ -1785,9 +1818,7 @@ impl<'a> SearchRun<'a> {
             map.add_release_categories(c, out.categories_mut(), from);
         }
         for d in descs.iter() {
-            if let Some(tracker) = map.tracker_for_desc(d) {
-                map.add_release_categories(tracker, out.categories_mut(), from);
-            }
+            map.add_desc_categories(d, out.categories_mut(), from);
         }
         r.categories = out.categories_since(mark);
         if !self.category_wanted(out.categories_at(r.categories)) {

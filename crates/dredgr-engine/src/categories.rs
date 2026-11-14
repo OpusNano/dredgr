@@ -197,8 +197,12 @@ impl CategoryMap {
     ///
     /// `out[from..]` is the release's list so far (the list before `from` belongs to other
     /// releases, D-077); an id already in it is not added again.
+    ///
+    /// The tracker category is matched without regard to case (observed 2026-11-14, `cargo xtask
+    /// compare`, `dredgrprobefilter`: `other` and `OTHER` both found the mapping `Other`, as
+    /// torrentby's `text: other` does). **Probe**: letters outside ASCII.
     pub fn add_release_categories(&self, tracker: &str, out: &mut Vec<u32>, from: usize) {
-        for m in self.mappings.iter().filter(|m| m.tracker == tracker) {
+        for m in self.mappings.iter().filter(|m| m.tracker.eq_ignore_ascii_case(tracker)) {
             if !out[from..].contains(&m.standard) {
                 out.push(m.standard);
             }
@@ -210,10 +214,22 @@ impl CategoryMap {
         }
     }
 
-    /// The tracker category whose description is `desc` (for `categorydesc` fields).
-    /// **Probe**: case sensitivity (assumed: exact).
-    pub fn tracker_for_desc(&self, desc: &str) -> Option<&str> {
-        self.mappings.iter().find(|m| m.desc.as_deref() == Some(desc)).map(|m| m.tracker.as_str())
+    /// The categories of a release whose `categorydesc` is `desc`: of the mapping (or mappings)
+    /// with that description only, its standard category then its custom one, not every mapping
+    /// of the same tracker id (observed 2026-11-14, `cargo xtask corpus`, L3: nethd's `Movie` and
+    /// `TV` both map id 401; `Movie` gave 2000, 100401 and `TV` 5000, 100401). **Probe**: case
+    /// sensitivity (assumed: exact).
+    pub fn add_desc_categories(&self, desc: &str, out: &mut Vec<u32>, from: usize) {
+        for m in self.mappings.iter().filter(|m| m.desc.as_deref() == Some(desc)) {
+            if !out[from..].contains(&m.standard) {
+                out.push(m.standard);
+            }
+            if let Some(c) = m.custom
+                && !out[from..].contains(&c)
+            {
+                out.push(c);
+            }
+        }
     }
 }
 
@@ -293,6 +309,9 @@ mod tests {
         map.add_release_categories("1", &mut shared, second);
         map.add_release_categories("1", &mut shared, second);
         assert_eq!(shared, [2000, 100_001, 2000, 100_001]);
-        assert_eq!(map.tracker_for_desc("TV HD"), Some("2"));
+        let mut by_desc = Vec::new();
+        map.add_desc_categories("TV HD", &mut by_desc, 0);
+        assert_eq!(by_desc, [5040, 100_002]);
+        assert_eq!(map.release_categories("X"), [3000, 162_993], "the tracker id's case does not matter (D-108)");
     }
 }

@@ -1,0 +1,179 @@
+---
+# Probe for the dredgr rig: whether a field's selector template reads `.Result` of the fields
+# before it (keepfriends and pterclub pick their cells by `{{ if .Result._staff_edit }}`; found
+# by `cargo xtask corpus`, L3). Row 1 has the optional link, row 2 does not; the picked cell's
+# text shows in the description. Also: when a field's `default` stands in for a value its
+# filters emptied (limetorrents' category: a `regexp` that matched nothing gave the default).
+# Served by dredgr-mock; never points at a real site.
+id: dredgrprobeselres
+name: dredgr probe selres
+description: "Probe for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probeselres/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: mode
+    type: select
+    label: Which page
+    default: main
+    options:
+      main: main
+
+search:
+  paths:
+    - path: "probe/{{ .Config.mode }}.php"
+
+  rows:
+    selector: "table#t tr.r"
+
+  fields:
+    title:
+      selector: a.t
+    category:
+      text: 1
+    details:
+      selector: a.t
+      attribute: href
+    download:
+      selector: a.dl
+      attribute: href
+    _staff:
+      selector: a.edit
+      attribute: href
+      optional: true
+    _pick:
+      selector: "{{ if .Result._staff }}td.b{{ else }}td.a{{ end }}"
+    _d1:
+      selector: td.a
+      optional: true
+      default: "DEF"
+      filters:
+        - name: regexp
+          args: "zzz(.+)"
+    _d2:
+      selector: td.a
+      optional: true
+      default: "DEF"
+      filters:
+        - name: re_replace
+          args: [".+", ""]
+    _d3:
+      selector: td.a
+      default: "DEF"
+      filters:
+        - name: regexp
+          args: "zzz(.+)"
+    _d4:
+      selector: td.a
+      optional: true
+      filters:
+        - name: regexp
+          args: "zzz(.+)"
+    _d5:
+      selector: td.a
+      optional: true
+      default: "DEF"
+      filters:
+        - name: replace
+          args: ["cell", "  "]
+        - name: re_replace
+          args: ["[a-z0-9]", ""]
+    # hdspace's title, which Prowlarr left empty (no `f` in the link), piece by piece.
+    _d6:
+      selector: a.dl
+      attribute: href
+      optional: true
+      default: "DEF"
+      filters:
+        - name: querystring
+          args: f
+    _d7:
+      selector: a.dl
+      attribute: href
+      optional: true
+      default: "DEF"
+      filters:
+        - name: querystring
+          args: f
+        - name: htmldecode
+        - name: htmldecode
+        - name: replace
+          args: [".torrent", ""]
+        - name: trim
+    _d8:
+      selector: td.a
+      optional: true
+      default: "DEF"
+      filters:
+        - name: re_replace
+          args: [".+", ""]
+        - name: trim
+    _d9:
+      selector: td.a
+      optional: true
+      default: "DEF"
+      filters:
+        - name: re_replace
+          args: [".+", ""]
+        - name: htmldecode
+    _d10:
+      selector: td.a
+      optional: true
+      default: "{{ .Result._d1 }}"
+      filters:
+        - name: re_replace
+          args: [".+", ""]
+    _d11:
+      selector: td.a
+      optional: true
+      default: "DEF"
+      filters:
+        - name: re_replace
+          args: ["^.*$", "x"]
+        - name: replace
+          args: ["x", ""]
+    _d12:
+      selector: td.a
+      optional: true
+      default: "DEF"
+      filters:
+        - name: regexp
+          args: "cell(z*)"
+    _d13:
+      selector: a.dl
+      attribute: href
+      optional: true
+      default: "DEF"
+      filters:
+        - name: querystring
+          args: f
+        - name: re_replace
+          args: ["^$", ""]
+    _d14:
+      selector: a.dl
+      attribute: href
+      optional: true
+      default: "DEF"
+      filters:
+        - name: querystring
+          args: f
+        - name: regexp
+          args: "(.*)"
+    description:
+      text: "pick={{ .Result._pick }}|d1={{ .Result._d1 }}|d2={{ .Result._d2 }}|d3={{ .Result._d3 }}|d4={{ .Result._d4 }}|d5={{ .Result._d5 }}|d6={{ .Result._d6 }}|d7={{ .Result._d7 }}|d8={{ .Result._d8 }}|d9={{ .Result._d9 }}|d10={{ .Result._d10 }}|d11={{ .Result._d11 }}|d12={{ .Result._d12 }}|d13={{ .Result._d13 }}|d14={{ .Result._d14 }}|"
+    size:
+      text: "1 GB"
+    seeders:
+      text: 1
+    date:
+      text: "2024-11-07 10:00:00"

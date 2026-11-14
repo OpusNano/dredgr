@@ -1246,12 +1246,66 @@
           "uri": "/browse/?search=x&incldead=1&sort=0&type=desc&viewMode=normal&sent=yes"
         }
       ]
+    },
+    {
+      "asked": 1794672638,
+      "case": "l3-rss",
+      "error": null,
+      "feed": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</title>\n      <description>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP&lt;br&gt;Action, Science, Fiction</description>\n      <guid>http://127.10.2.112:18100/download/1001/</guid>\n      <prowlarrindexer id=\"510\" type=\"semi-private\">corpus torrentmasters</prowlarrindexer>\n      <comments>http://127.10.2.112:18100/details/1001</comments>\n      <pubDate>Wed, 15 Jul 2026 23:30:05 +0200</pubDate>\n      <size>1</size>\n      <link>http://127.0.0.1:9696/510/download?apikey={APIKEY}&amp;link=dmM2NThJUWRlR25XMkFhM2RBWGxDbVl3UFRkcnBPK2x5SXQySTd1ZFcxb3FLNFNMMGgwNDNUYmpUMWdjenF5UE1JdElWT2lUUjhDNG40Ny9KSG9LSFE9PQ&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</link>\n      <category>7020</category>\n      <category>100092</category>\n      <enclosure url=\"http://127.0.0.1:9696/510/download?apikey={APIKEY}&amp;link=dmM2NThJUWRlR25XMkFhM2RBWGxDbVl3UFRkcnBPK2x5SXQySTd1ZFcxb3FLNFNMMGgwNDNUYmpUMWdjenF5UE1JdElWT2lUUjhDNG40Ny9KSG9LSFE9PQ&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP\" length=\"1\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"7020\" />\n      <torznab:attr name=\"category\" value=\"100092\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"Action, Science, Fiction\" />\n      <torznab:attr name=\"seeders\" value=\"3\" />\n      <torznab:attr name=\"grabs\" value=\"345\" />\n      <torznab:attr name=\"peers\" value=\"4\" />\n      <torznab:attr name=\"minimumseedtime\" value=\"86400\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1001.jpg\" />\n    </item>\n    <item>\n      <title>A Movie (1999) 2160p UHD BluRay x265 HDR</title>\n      <description>A Movie (1999) 2160p UHD BluRay x265 HDR&lt;br&gt;Drama</description>\n      <guid>http://127.10.2.112:18100/download/1002/</guid>\n      <prowlarrindexer id=\"510\" type=\"semi-private\">corpus torrentmasters</prowlarrindexer>\n      <comments>http://127.10.2.112:18100/details/1002</comments>\n      <pubDate>Sat, 03 Jan 2026 08:05:09 +0100</pubDate>\n      <size>0</size>\n      <link>http://127.0.0.1:9696/510/download?apikey={APIKEY}&amp;link=Q2xTME9kcjFKdTFRT0ZFd2JmNWJ0VkFEa010d3ZrczFnT21SUFV2MktPb3JKcEV1Rk5vdzMrOGlwYkRLMEhYc0kydVArQWhiMkl2UEw2RXdFQndkc0E9PQ&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR</link>\n      <category>7020</category>\n      <category>100078</category>\n      <enclosure url=\"http://127.0.0.1:9696/510/download?apikey={APIKEY}&amp;link=Q2xTME9kcjFKdTFRT0ZFd2JmNWJ0VkFEa010d3ZrczFnT21SUFV2MktPb3JKcEV1Rk5vdzMrOGlwYkRLMEhYc0kydVArQWhiMkl2UEw2RXdFQndkc0E9PQ&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR\" length=\"0\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"7020\" />\n      <torznab:attr name=\"category\" value=\"100078\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"Drama\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"grabs\" value=\"3\" />\n      <torznab:attr name=\"peers\" value=\"28\" />\n      <torznab:attr name=\"minimumseedtime\" value=\"86400\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1002.jpg\" />\n    </item>\n    <item>\n      <title>Artist Name - Album Title (2024) [FLAC 24-96]</title>\n      <description>Artist Name - Album Title (2024) [FLAC 24-96]&lt;br&gt;Action, Science, Fiction</description>\n      <guid>http://127.10.2.112:18100/download/1003/</guid>\n      <prowlarrindexer id=\"510\" type=\"semi-private\">corpus torrentmasters</prowlarrindexer>\n      <comments>http://127.10.2.112:18100/details/1003</comments>\n      <pubDate>Tue, 10 Nov 2026 23:59:59 +0100</pubDate>\n      <size>0</size>\n      <link>http://127.0.0.1:9696/510/download?apikey={APIKEY}&amp;link=K0lSd21hNzNlcENKaTQrb01WSGd0MVhzRW9SSGRrcnFzQWRqV3lhWW94UUIwMlpvZDlWOTFLWG1zdlAzSmp4MEl6ZVMrMVpVYzBzb09lQ1JSM3hRR2c9PQ&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D</link>\n      <category>8000</category>\n      <category>100080</category>\n      <enclosure url=\"http://127.0.0.1:9696/510/download?apikey={APIKEY}&amp;link=K0lSd21hNzNlcENKaTQrb01WSGd0MVhzRW9SSGRrcnFzQWRqV3lhWW94UUIwMlpvZDlWOTFLWG1zdlAzSmp4MEl6ZVMrMVpVYzBzb09lQ1JSM3hRR2c9PQ&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D\" length=\"0\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"8000\" />\n      <torznab:attr name=\"category\" value=\"100080\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"tag\" value=\"neutralleech\" />\n      <torznab:attr name=\"genre\" value=\"Action, Science, Fiction\" />\n      <torznab:attr name=\"seeders\" value=\"27\" />\n      <torznab:attr name=\"grabs\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"10026\" />\n      <torznab:attr name=\"minimumseedtime\" value=\"86400\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1003.jpg\" />\n    </item>\n    <item>\n      <title>Ünïcode &amp; Co's Show S03 Complete 720p</title>\n      <description>Ünïcode &amp; Co's Show S03 Complete 720p&lt;br&gt;Drama</description>\n      <guid>http://127.10.2.112:18100/download/1004/</guid>\n      <prowlarrindexer id=\"510\" type=\"semi-private\">corpus torrentmasters</prowlarrindexer>\n      <comments>http://127.10.2.112:18100/details/1004</comments>\n      <pubDate>Sun, 29 Mar 2026 01:30:00 +0100</pubDate>\n      <size>0</size>\n      <link>http://127.0.0.1:9696/510/download?apikey={APIKEY}&amp;link=Vld0WXQxOHJrQkZ4bFdNQ3Y2eEZvc3JDZE55aVM2RGYvaCt6UnN1MnpzelhDYnFBZ3NPMyswZS9BdGlRQ0tqMC9hcFNia1BNTXE4SU9mU3FKTHpBakE9PQ&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p</link>\n      <category>2030</category>\n      <category>100111</category>\n      <enclosure url=\"http://127.0.0.1:9696/510/download?apikey={APIKEY}&amp;link=Vld0WXQxOHJrQkZ4bFdNQ3Y2eEZvc3JDZE55aVM2RGYvaCt6UnN1MnpzelhDYnFBZ3NPMyswZS9BdGlRQ0tqMC9hcFNia1BNTXE4SU9mU3FKTHpBakE9PQ&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p\" length=\"0\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2030\" />\n      <torznab:attr name=\"category\" value=\"100111\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"tag\" value=\"neutralleech\" />\n      <torznab:attr name=\"genre\" value=\"Drama\" />\n      <torznab:attr name=\"seeders\" value=\"1048576\" />\n      <torznab:attr name=\"grabs\" value=\"5\" />\n      <torznab:attr name=\"peers\" value=\"1058575\" />\n      <torznab:attr name=\"minimumseedtime\" value=\"86400\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1004.jpg\" />\n    </item>\n  </channel>\n</rss>",
+      "generated": {
+        "pages_tried": 1,
+        "rows_on_page": 4,
+        "rows_read_by_dredgr": 4
+      },
+      "items": 4,
+      "now": 1794672639,
+      "page": {
+        "body": "<!DOCTYPE html>\n<html><head><title>Torrents</title></head><body><table class=\"table\"><tbody><tr><td><a href=\"?categories[]=92\"></a></td><td><small>Action, Science Fiction</small></td><td>2026-07-1522:30:05</td><td><a href=\"/details/1001\" title=\"src='http://127.0.0.1:9/posters/1001.jpg' Torrent név: The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP<br> Magyar/Külföldi cím: The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP<br>\"></a></td><td><i class=\"fa-arrow-up\"></i></td><td>1288490189</td><td><small>1</small></td><td>3</td><td>1</td><td>345</td><td></td></tr>\n<tr><td><a href=\"?categories[]=78\"></a></td><td><small>Drama</small></td><td>2026-01-0308:05:09</td><td><a href=\"/details/1002\" title=\"src='http://127.0.0.1:9/posters/1002.jpg' Torrent név: A Movie (1999) 2160p UHD BluRay x265 HDR<br> Magyar/Külföldi cím: A Movie (1999) 2160p UHD BluRay x265 HDR<br>\"></a></td><td>734003200</td><td><small>0.5</small></td><td>1</td><td>27</td><td>3</td><td></td></tr>\n<tr><td><a href=\"?categories[]=80\"></a></td><td><small>Action, Science Fiction</small></td><td>2026-11-1023:59:59</td><td><a href=\"/details/1003\" title=\"src='http://127.0.0.1:9/posters/1003.jpg' Torrent név: Artist Name - Album Title (2024) [FLAC 24-96]<br> Magyar/Külföldi cím: Artist Name - Album Title (2024) [FLAC 24-96]<br>\"></a></td><td><i class=\"fa-arrow-up\"></i></td><td>52428800000</td><td><small>0</small></td><td>27</td><td>9999</td><td>1</td><td></td></tr>\n<tr><td><a href=\"?categories[]=111\"></a></td><td><small>Drama</small></td><td>2026-03-2901:30:00</td><td><a href=\"/details/1004\" title=\"src='http://127.0.0.1:9/posters/1004.jpg' Torrent név: Ünïcode &amp; Co's Show S03 Complete 720p<br> Magyar/Külföldi cím: Ünïcode &amp; Co's Show S03 Complete 720p<br>\"></a></td><td><i class=\"fa-arrow-up\"></i></td><td>1048576</td><td>9999</td><td>5</td><td>27</td></tr>\n</tbody></table><a href=\"/logout/\"></a></body></html>\n",
+        "content_type": "text/html; charset=utf-8"
+      },
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/browse/?incldead=1&sort=0&type=desc&viewMode=normal&sent=yes"
+        }
+      ]
     }
   ],
-  "cases_planned": 24,
+  "cases_planned": 25,
   "definition": "torrentmasters",
   "file": "v11/torrentmasters.yml",
-  "now": 1794659156,
+  "indexer": {
+    "id": 510,
+    "name": "corpus torrentmasters"
+  },
+  "now": 1794671445,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

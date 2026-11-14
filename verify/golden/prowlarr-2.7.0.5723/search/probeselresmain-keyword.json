@@ -1,0 +1,77 @@
+{
+  "case": "keyword",
+  "definition": "dredgrprobeselres",
+  "items": [
+    {
+      "attr:genre": "",
+      "attr:peers": "1",
+      "attr:seeders": "1",
+      "category": "2000",
+      "comments": "http://127.0.5.28:18100/site/probeselresmain/probe/details.php?id=1",
+      "description": "pick=cell b 1|d1=DEF|d2=DEF|d3=|d4=|d5=DEF|d6=|d7=|d8=DEF|d9=DEF|d10=DEF|d11=DEF|d12=DEF|d13=|d14=|",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.5.28:18100/site/probeselresmain/probe/dl.php?id=1",
+      "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=private probeselresmain",
+      "pubDate": "Thu, 07 Nov 2024 10:00:00 +0100",
+      "size": "1073741824",
+      "title": "With the link"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "1",
+      "attr:seeders": "1",
+      "category": "2000",
+      "comments": "http://127.0.5.28:18100/site/probeselresmain/probe/details.php?id=2",
+      "description": "pick=cell a 2|d1=DEF|d2=DEF|d3=|d4=|d5=DEF|d6=|d7=|d8=DEF|d9=DEF|d10=DEF|d11=DEF|d12=DEF|d13=|d14=|",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.5.28:18100/site/probeselresmain/probe/dl.php?id=2",
+      "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=private probeselresmain",
+      "pubDate": "Thu, 07 Nov 2024 10:00:00 +0100",
+      "size": "1073741824",
+      "title": "Without the link"
+    }
+  ],
+  "now": 1794670777,
+  "params": [
+    [
+      "t",
+      "search"
+    ],
+    [
+      "q",
+      "hello world"
+    ]
+  ],
+  "prowlarr": "2.7.0.5723",
+  "responses": [
+    "<!DOCTYPE html>\n<html><head><title>Picks</title></head><body>\n<table id=\"t\">\n<tr class=\"r\"><td><a class=\"t\" href=\"details.php?id=1\">With the link</a><a class=\"edit\" href=\"edit.php?id=1\">edit</a></td><td class=\"a\">cell a 1</td><td class=\"b\">cell b 1</td><td><a class=\"dl\" href=\"dl.php?id=1\">get</a></td></tr>\n<tr class=\"r\"><td><a class=\"t\" href=\"details.php?id=2\">Without the link</a></td><td class=\"a\">cell a 2</td><td class=\"b\">cell b 2</td><td><a class=\"dl\" href=\"dl.php?id=2\">get</a></td></tr>\n</table>\n</body></html>\n"
+  ],
+  "settings": [
+    [
+      "mode",
+      "main"
+    ]
+  ],
+  "status": 200,
+  "upstream": [
+    {
+      "body": "",
+      "headers": [
+        [
+          "connection",
+          "close"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "uri": "/site/probeselresmain/probe/main.php"
+    }
+  ],
+  "url": "http://127.0.5.28:18100/site/probeselresmain/",
+  "zone": "the rig's local zone, Central European time"
+}

@@ -65,7 +65,10 @@ pub enum Filter {
     ReReplace { regex: Regex, replacement: Substitution },
     /// `validate`: the allowed words, lowercased.
     Validate(Vec<String>),
-    /// `dateparse` and `timeparse`.
+    /// `dateparse` and `timeparse`: white space around the text is allowed, and text the layout
+    /// does not match passes through unchanged (observed 2026-11-14, `cargo xtask compare`,
+    /// `dredgrprobefilter`: ` 08:05 +08:00` through `HH:mm zzz` was 01:05 local today with
+    /// either filter, ` 8:05 +08:00` came out as it went in; a `date` field then fails on it).
     DateParse(DateFormat),
     /// `timeago` and `reltime`.
     TimeAgo,
@@ -412,10 +415,10 @@ impl Filter {
                 kept.join(", ")
             }
             // The date is written into the input's own buffer: one allocation fewer per row.
-            Filter::DateParse(format) => {
-                let t = format.parse(&input, &env.clock).or_else(|e| err(name, e.0))?;
-                reuse_for_date(input, t, env.clock.zone)
-            }
+            Filter::DateParse(format) => match format.parse(input.trim(), &env.clock) {
+                Ok(t) => reuse_for_date(input, t, env.clock.zone),
+                Err(_) => input,
+            },
             Filter::TimeAgo => {
                 let t = date::timeago(&input, &env.clock).or_else(|e| err(name, e.0))?;
                 reuse_for_date(input, t, env.clock.zone)
@@ -487,6 +490,27 @@ fn simple_case(input: &str, upper: bool) -> String {
             }
         })
         .collect()
+}
+
+impl Filter {
+    /// Whether this is a `querystring` filter whose key `input` lacks. Its value is then no
+    /// value at all rather than empty text: an optional field's `default` does not stand in for
+    /// it (observed 2026-11-14, `cargo xtask compare`, `dredgrprobeselres`; D-108).
+    pub fn misses(&self, input: &str) -> bool {
+        let Filter::QueryString(key) = self else { return false };
+        let Some((_, query)) = input.split_once('?') else { return true };
+        let query = query.split('#').next().unwrap_or("");
+        // The key as written, the usual case, before any decoding.
+        if query.split('&').any(|pair| query_key(pair).eq_ignore_ascii_case(key)) {
+            return false;
+        }
+        !query.split('&').any(|pair| url_decode(query_key(pair)).eq_ignore_ascii_case(key))
+    }
+}
+
+/// The key of a `key=value` pair of a query.
+fn query_key(pair: &str) -> &str {
+    pair.split_once('=').map_or(pair, |(k, _)| k)
 }
 
 /// The value of `key` in the query part of a URL or relative link. Keys compare without regard to
@@ -845,7 +869,7 @@ mod tests {
         );
         assert_eq!(run("dateparse", &["yyyy-MM-dd HH:mm:ss zzz"], "2017-09-18 19:17:24 +00:00"), "Mon, 18 Sep 2017 19:17:24 +0");
         assert_eq!(run("timeago", &[], "2 hours and 1 day"), "Sun, 17 Sep 2017 17:17:24 +0");
-        assert_eq!(run("fuzzytime", &[], "Yesterday"), "Sun, 17 Sep 2017 19:17:24 +0");
+        assert_eq!(run("fuzzytime", &[], "Yesterday"), "Sun, 17 Sep 2017 00:00:00 +0");
         assert_eq!(run("htmldecode", &[], "Anne Rice&#039;s &amp; &eacute;&#x41;&bogus; &amp"), "Anne Rice's & éA&bogus; &amp");
         assert_eq!(run("htmlencode", &[], "Anne Rice's <é>"), "Anne Rice&#39;s &lt;&#233;&gt;");
         assert_eq!(run("urldecode", &[], "https://z.com/search?q=preacher+s01e10%21%zz"), "https://z.com/search?q=preacher s01e10!%zz");
@@ -942,7 +966,10 @@ mod tests {
     #[test]
     fn date_filters_fail_on_unreadable_values() {
         let none = Vars(Vec::new());
-        assert!(run_with("dateparse", &["yyyy-MM-dd"], "yesterday", &none).is_err());
+        // `dateparse` and `timeparse` pass what they cannot read through (D-108).
+        assert_eq!(run_with("dateparse", &["yyyy-MM-dd"], "yesterday", &none).unwrap(), "yesterday");
+        assert_eq!(run_with("timeparse", &["HH:mm zzz"], " 8:05 +08:00", &none).unwrap(), " 8:05 +08:00");
+        assert_eq!(run("timeparse", &["yyyy-MM-dd HH:mm:ss zzz"], " 2017-09-18 19:17:24 +00:00 "), "Mon, 18 Sep 2017 19:17:24 +0");
         assert!(run_with("timeago", &[], "", &none).is_err());
         assert!(run_with("fuzzytime", &[], "soon", &none).is_err());
     }

@@ -1,0 +1,28 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>With the link</title>\n      <description>pick=cell b 1|d1=DEF|d2=DEF|d3=|d4=|d5=DEF|d6=|d7=|d8=DEF|d9=DEF|d10=DEF|d11=DEF|d12=DEF|d13=|d14=|</description>\n      <guid>http://127.0.5.28:18100/site/probeselresmain/probe/dl.php?id=1</guid>\n      <prowlarrindexer id=\"321\" type=\"private\">probeselresmain</prowlarrindexer>\n      <comments>http://127.0.5.28:18100/site/probeselresmain/probe/details.php?id=1</comments>\n      <pubDate>Thu, 07 Nov 2024 10:00:00 +0100</pubDate>\n      <size>1073741824</size>\n      <link>http://127.0.0.1:9696/321/download?apikey={APIKEY}&amp;link=SkNYNzFpOEZ5ZnoyWng0aUhmdGppUXBQUlZEWmQ0NnRva01TREVONkFPOHhhdUh5YmszL1NGaG0wYWRKOWJrQXZ2cFFqVkJUQktMWkdxOWl0Y2p5d05ObzY3TFhEc1ZwNE4rYXcrd0xPdmc9&amp;file=With+the+link</link>\n      <category>2000</category>\n      <enclosure url=\"http://127.0.0.1:9696/321/download?apikey={APIKEY}&amp;link=SkNYNzFpOEZ5ZnoyWng0aUhmdGppUXBQUlZEWmQ0NnRva01TREVONkFPOHhhdUh5YmszL1NGaG0wYWRKOWJrQXZ2cFFqVkJUQktMWkdxOWl0Y2p5d05ObzY3TFhEc1ZwNE4rYXcrd0xPdmc9&amp;file=With+the+link\" length=\"1073741824\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"1\" />\n    </item>\n    <item>\n      <title>Without the link</title>\n      <description>pick=cell a 2|d1=DEF|d2=DEF|d3=|d4=|d5=DEF|d6=|d7=|d8=DEF|d9=DEF|d10=DEF|d11=DEF|d12=DEF|d13=|d14=|</description>\n      <guid>http://127.0.5.28:18100/site/probeselresmain/probe/dl.php?id=2</guid>\n      <prowlarrindexer id=\"321\" type=\"private\">probeselresmain</prowlarrindexer>\n      <comments>http://127.0.5.28:18100/site/probeselresmain/probe/details.php?id=2</comments>\n      <pubDate>Thu, 07 Nov 2024 10:00:00 +0100</pubDate>\n      <size>1073741824</size>\n      <link>http://127.0.0.1:9696/321/download?apikey={APIKEY}&amp;link=QVRSRlBUcHFNN0ViR29OcjhDd3FHT3JkaTJWU1Y3a3J6WC90MGwwTXA5b00wZk5neWsrLzZmbWtEdWYxeS9XQkdlVnR0RzMyTC9qblZwRkR0OGJHRnFraUNsNzVtZC9kYS93OXBoTzc5MUU9&amp;file=Without+the+link</link>\n      <category>2000</category>\n      <enclosure url=\"http://127.0.0.1:9696/321/download?apikey={APIKEY}&amp;link=QVRSRlBUcHFNN0ViR29OcjhDd3FHT3JkaTJWU1Y3a3J6WC90MGwwTXA5b00wZk5neWsrLzZmbWtEdWYxeS9XQkdlVnR0RzMyTC9qblZwRkR0OGJHRnFraUNsNzVtZC9kYS93OXBoTzc5MUU9&amp;file=Without+the+link\" length=\"1073741824\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"1\" />\n    </item>\n  </channel>\n</rss>",
+  "case": "rss",
+  "definition": "dredgrprobeselres",
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Mon, 26 Oct 2026 18:06:59 GMT"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "indexer_id": 321,
+  "prowlarr": "2.7.0.5723",
+  "query": "/321/api?t=search&extended=1&apikey={APIKEY}",
+  "site": "probeselresmain",
+  "status": 200
+}

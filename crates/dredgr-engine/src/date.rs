@@ -853,8 +853,8 @@ fn timeago_in(input: &str, clock: &Clock<'_>, explain: bool) -> Result<Timestamp
 
 /// A fuzzy date text, tried in this order:
 /// 1. A time-ago text ([`timeago`]).
-/// 2. `today`, `yesterday` or `tomorrow`, optionally followed by a time (with or without `at`);
-///    without a time the current time of day is kept.
+/// 2. `today`, `yesterday` or `tomorrow` (`Today,` too), optionally followed by a time (with or
+///    without `at`) and a zone; without a time, midnight.
 /// 3. A day name followed by a time (`Wednesday at 15:30`): the most recent such day, today
 ///    included.
 /// 4. Only digits: Unix seconds.
@@ -872,6 +872,8 @@ pub fn fuzzytime(input: &str, clock: &Clock<'_>) -> Result<Timestamp, DateError>
     }
     let lower = text.to_lowercase();
     let (first, rest) = lower.split_once(char::is_whitespace).unwrap_or((&lower, ""));
+    // `Today, 22:30` (observed 2026-11-14, `dredgrprobefilter`).
+    let first = first.strip_suffix(',').unwrap_or(first);
     let rest = rest.trim();
     let rest = rest.strip_prefix("at ").unwrap_or(rest).trim();
     let shift = match first {
@@ -883,8 +885,20 @@ pub fn fuzzytime(input: &str, clock: &Clock<'_>) -> Result<Timestamp, DateError>
     let local_now = clock.local_now();
     if let Some(shift) = shift {
         let day = local_now.div_euclid(86_400) + shift;
-        let tod = if rest.is_empty() { local_now.rem_euclid(86_400) } else { time_of_day(rest).ok_or_else(|| DateError(format!("`{input}`: unreadable time")))? };
-        return Ok(Timestamp(clock.local_to_utc(day * 86_400 + tod)));
+        // A day word alone is that day's midnight, local time (observed 2026-11-14, `cargo xtask
+        // corpus`, L3: comicat's `yesterday` was 00:00 the day before; the format reference
+        // says the time of day is kept). **Probe**: `today` and `tomorrow` (assumed alike).
+        if rest.is_empty() {
+            return Ok(Timestamp(clock.local_to_utc(day * 86_400)));
+        }
+        // A zone after the time is honoured (observed 2026-11-14, `cargo xtask compare`,
+        // `dredgrprobefilter`: `Today 22:30 +08:00` was 15:30 local, `today 08:05 -07:00` 16:05),
+        // unlike a zone in a full date below. **Probe**: whether the day is today in the local
+        // zone or in the text's (they differ only near midnight).
+        return match time_and_offset(rest).ok_or_else(|| DateError(format!("`{input}`: unreadable time")))? {
+            (tod, Some(offset)) => Ok(Timestamp(day * 86_400 + tod - offset)),
+            (tod, None) => Ok(Timestamp(clock.local_to_utc(day * 86_400 + tod))),
+        };
     }
     if let Some(wd) = DAYS.iter().position(|d| first == d.to_lowercase() || first == d[..3].to_lowercase())
         && let Some(tod) = time_of_day(rest)
@@ -897,6 +911,34 @@ pub fn fuzzytime(input: &str, clock: &Clock<'_>) -> Result<Timestamp, DateError>
     // xtask corpus`, L3: bitturk's `2026-07-15T22:30:05.000000Z` through `fuzzytime` was 22:30
     // local).
     parse_loose_local(text, clock)
+}
+
+/// A time of day as [`time_of_day`] reads it, optionally followed by an offset, spaced or not
+/// (`22:30 +08:00`, `13:30:04+01:00`, `08:05 -0700`): seconds into the day, and the offset in
+/// seconds east of UTC.
+pub(crate) fn time_and_offset(text: &str) -> Option<(i64, Option<i64>)> {
+    let t = text.trim();
+    if let Some(i) = t.rfind(['+', '-'])
+        && i > 0
+        && let Some(tod) = time_of_day(&t[..i])
+    {
+        let sign = if t.as_bytes()[i] == b'+' { 1 } else { -1 };
+        let digits: Vec<i64> = t[i + 1..].bytes().filter(|&b| b != b':').map(|b| if b.is_ascii_digit() { i64::from(b - b'0') } else { 99 }).collect();
+        if t[i + 1..].matches(':').count() > 1 || digits.iter().any(|&d| d > 9) {
+            return None;
+        }
+        let (h, m) = match digits.as_slice() {
+            [h] => (*h, 0),
+            [a, b] => (a * 10 + b, 0),
+            [a, b, c, d] => (a * 10 + b, c * 10 + d),
+            _ => return None,
+        };
+        if h > 14 || m > 59 {
+            return None;
+        }
+        return Some((tod, Some(sign * (h * 3600 + m * 60))));
+    }
+    time_of_day(t).map(|tod| (tod, None))
 }
 
 /// `HH:mm`, `HH:mm:ss`, optionally with `am`/`pm`, as seconds into the day.
@@ -1253,7 +1295,11 @@ mod tests {
     #[test]
     fn fuzzytime_forms_from_the_reference() {
         let c = clock(&UTC);
-        assert_eq!(fuzzytime("Yesterday", &c), Ok(ts(2017, 9, 17, 19, 17, 24)));
+        // Midnight, as Prowlarr gives it (D-108); the reference keeps the time of day.
+        assert_eq!(fuzzytime("Yesterday", &c), Ok(ts(2017, 9, 17, 0, 0, 0)));
+        assert_eq!(fuzzytime("Today, 22:30", &c), Ok(ts(2017, 9, 18, 22, 30, 0)));
+        assert_eq!(fuzzytime("Today 22:30 +08:00", &c), Ok(ts(2017, 9, 18, 14, 30, 0)));
+        assert_eq!(fuzzytime("today 08:05 -0700", &c), Ok(ts(2017, 9, 18, 15, 5, 0)));
         assert_eq!(fuzzytime("Today 10:30", &c), Ok(ts(2017, 9, 18, 10, 30, 0)));
         assert_eq!(fuzzytime("yesterday at 11:30 pm", &c), Ok(ts(2017, 9, 17, 23, 30, 0)));
         assert_eq!(fuzzytime("1505788002", &c), Ok(Timestamp(1_505_788_002)));

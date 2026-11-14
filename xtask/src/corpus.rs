@@ -469,12 +469,14 @@ pub fn run() -> bool {
         let page = &e.l3_page.as_ref().unwrap().as_ref().unwrap().page;
         let g = e.l2_golden.as_ref().unwrap();
         let params = corpus_search::pairs(&g["cases"][0]["params"]);
+        let start = http::now_us() as i64 / 1_000_000;
         let answer = corpus_search::ask(&site, e.prowlarr_id.unwrap(), &prowlarr.key, "l3-rss".into(), params, &page.body, &mut seen);
         // The clock when the answer came: `now` and `2 hours ago` on the page are read then (an
-        // ask can first wait out Prowlarr's spacing of requests, seconds before it reads them).
-        (http::now_us() as i64 / 1_000_000, answer)
+        // ask can first wait out Prowlarr's spacing of requests, seconds before it reads them);
+        // Prowlarr read them at some time since `start`.
+        (start, http::now_us() as i64 / 1_000_000, answer)
     });
-    for (&i, (now, answer)) in asked.iter().zip(answers) {
+    for (&i, (start, now, answer)) in asked.iter().zip(answers) {
         let e = &mut entries[i];
         let c = e.compiled.as_ref().unwrap();
         let generated = e.l3_page.as_ref().unwrap().as_ref().unwrap();
@@ -484,6 +486,7 @@ pub fn run() -> bool {
         case["page"] = json!({"content_type": page.content_type, "body": page.body});
         case["generated"] = json!({"rows_on_page": generated.planned, "rows_read_by_dredgr": generated.rows, "pages_tried": generated.tries});
         case["now"] = json!(now);
+        case["asked"] = json!(start);
         if answer.status == 200 {
             case["feed"] = json!(answer.body);
         }
@@ -594,9 +597,12 @@ fn coverage(entries: &[Entry], version: &str) -> Value {
         .iter()
         .map(|e| {
             let def = e.compiled.as_ref().map(|c| &c.definition);
+            // A page on which dredgr keeps no row: equal items say only that Prowlarr kept none
+            // either, so it does not count as L3.
+            let empty = matches!(&e.l3_page, Some(Ok(p)) if p.rows == 0);
             let level = match (&e.compiled, &e.l1, &e.l2) {
                 (None, _, _) => "none",
-                (Some(_), Some(Ok(_)), Some(Ok(true))) if matches!(e.l3, Some(Ok(true))) => "L3",
+                (Some(_), Some(Ok(_)), Some(Ok(true))) if matches!(e.l3, Some(Ok(true))) && !empty => "L3",
                 (Some(_), Some(Ok(_)), Some(Ok(true))) => "L2",
                 (Some(_), Some(Ok(_)), _) => "L1",
                 (Some(_), _, _) => "L0",
@@ -609,6 +615,7 @@ fn coverage(entries: &[Entry], version: &str) -> Value {
                     (Some(Err(why)), _) => Some(format!("L3 page not generated: {why}")),
                     (_, Some(Err(d))) => Some(format!("items differ: {}", d[0])),
                     (_, Some(Ok(false))) => Some(format!("Prowlarr failed: {}", prowlarr_failure(e.l2_golden.as_ref().unwrap()))),
+                    (_, Some(Ok(true))) if empty => Some("L3 page generated, but neither dredgr nor Prowlarr keeps a row of it".into()),
                     _ => None,
                 },
                 (_, None) if matches!(e.login_site, Some(Err(_))) => Some(format!("login site not generated: {}", e.login_site.as_ref().unwrap().as_ref().unwrap_err())),

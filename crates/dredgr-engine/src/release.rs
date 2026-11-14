@@ -616,21 +616,27 @@ pub fn parse_date(text: &str, clock: &Clock<'_>) -> Result<Timestamp, date::Date
             continue;
         }
         let rest = &t[word.len()..];
-        let time = if rest.is_empty() {
-            Some(0)
-        } else if rest.starts_with(char::is_whitespace) {
+        let time = if rest.starts_with(char::is_whitespace) {
             let rest = rest.trim_start();
             // **Probe**: other words between the day and the time (`yesterday, 10:00`).
             let rest = match rest.get(..3) {
                 Some(at) if at.eq_ignore_ascii_case("at ") => &rest[3..],
                 _ => rest,
             };
-            date::time_of_day(rest)
+            // A zone after the time (observed 2026-11-14, `cargo xtask compare`,
+            // `dredgrprobefilter`: `Today 13:30:04+01:00`, `Yesterday 22:30 +01:00`, as
+            // Bittorrentfiles writes them). **Probe**: an offset other than the local one
+            // (assumed honoured, as `fuzzytime` does).
+            date::time_and_offset(rest)
+        } else if rest.is_empty() {
+            Some((0, None))
         } else {
             None
         };
-        if let Some(time) = time {
-            return Ok(Timestamp(clock.local_to_utc((utc_today + shift) * 86_400 + time)));
+        match time {
+            Some((time, Some(offset))) => return Ok(Timestamp((utc_today + shift) * 86_400 + time - offset)),
+            Some((time, None)) => return Ok(Timestamp(clock.local_to_utc((utc_today + shift) * 86_400 + time))),
+            None => {}
         }
     }
     if t.eq_ignore_ascii_case("now") {
