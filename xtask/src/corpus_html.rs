@@ -26,6 +26,12 @@
 //! start; `rows.after` rows are built as the merged row the engine sees, split on the page where
 //! the next row of the release starts.
 //!
+//! And (D-109): selectors are rendered with the earlier fields' `.Result` values set; optional
+//! fields that would take one position show in alternate rows; a `split` value holds a piece per
+//! field reading it; text a filter removes or rewrites is put back where a pattern or a
+//! `:contains(...)` needs it (`10:30 p.m.`, `noon`); `rows.after` with a list of selectors opens
+//! the split part as the list's second element.
+//!
 //! The page is checked locally first, as JSON pages are: the rows selector must find exactly the
 //! rows made, and dredgr's engine must read every row. A failing field moves its values to the
 //! next candidate. Which candidate wins says nothing about correctness: Prowlarr's reading of the
@@ -37,6 +43,7 @@ use dredgr_engine::css::Selector;
 use dredgr_engine::definition::{Definition, Field};
 use dredgr_engine::html::{DOCUMENT, Document};
 use dredgr_engine::search::{Config, Outcome, SearchError};
+use dredgr_engine::template::{Context, RenderError, Value as TplValue, Var};
 use regex_syntax::hir::{Class, Hir, HirKind};
 
 use crate::corpus_pages::{Generated, Role, Settings, advance_by, candidates, field_of, reads_of, role, text_of};
@@ -140,6 +147,12 @@ struct Model {
     split: bool,
     /// `rows.dateheaders`: an element rendered before each row, holding its date.
     header: Option<usize>,
+    /// `rows.after` with a list of selectors (ebookbay: `div.poststuff` then `div.entry`): the
+    /// element whose start tag opens the row's part after a split mark.
+    split_as: Option<usize>,
+    /// An empty element of the row's tag after the last row (so a field's `div:last-child` does
+    /// not find the last row itself, as it would not on a site).
+    trail: bool,
 }
 
 const HTML: usize = 0;
@@ -153,7 +166,7 @@ impl Model {
         title.kids = vec![Kid::Text("Torrents".into())];
         nodes.push(title);
         nodes[1].kids = vec![Kid::El(3)];
-        Model { nodes, slots: Vec::new(), row: BODY, lead: 0, rows, omit: false, conditional: false, split: false, header: None }
+        Model { nodes, slots: Vec::new(), row: BODY, lead: 0, rows, omit: false, conditional: false, split: false, header: None, trail: false, split_as: None }
     }
 
     fn add(&mut self, node: Node) -> usize {
@@ -227,12 +240,16 @@ impl Model {
                 self.render_node(n, Some(r), marks, out);
                 out.push('\n');
             }
+            if self.trail {
+                out.push_str(&format!("<{0}></{0}>", node.tag));
+            }
             return;
         }
         self.open_tag(n, row, marks, out);
         if VOID.contains(&node.tag.as_str()) {
             return;
         }
+        let mut open = &node.tag;
         for k in &node.kids {
             match k {
                 Kid::El(e) => self.render_node(*e, row, marks, out),
@@ -246,14 +263,16 @@ impl Model {
                     }
                 }
                 Kid::Split if self.split => {
-                    out.push_str(&format!("</{}>\n", node.tag));
-                    self.open_tag(n, row, marks, out);
+                    out.push_str(&format!("</{open}>\n"));
+                    let as_ = self.split_as.unwrap_or(n);
+                    self.open_tag(as_, row, marks, out);
+                    open = &self.nodes[as_].tag;
                 }
                 Kid::Split => {}
             }
         }
         out.push_str("</");
-        out.push_str(&node.tag);
+        out.push_str(open);
         out.push('>');
     }
 
@@ -584,6 +603,8 @@ struct Builder<'a> {
     rows_sel: &'a Selector,
     /// Nodes made by the realization in progress (to mark `only` or `required`).
     made: Vec<usize>,
+    /// The field being realized reads its element's text (not an attribute).
+    for_text: bool,
 }
 
 impl Builder<'_> {
@@ -673,7 +694,43 @@ impl Builder<'_> {
                 _ => {}
             }
         }
-        // Fixed attribute values pass their operators.
+        self.refit(n);
+        let _ = tag;
+        for p in &c.parts {
+            if let Part::Has(rels) = p
+                && let Some(rel) = rels.first()
+            {
+                self.make_chain(n, &rel.compounds[1..]);
+            }
+        }
+    }
+
+    /// The attribute operators of compound `c` on node `n`, found by it on the page as it
+    /// stands: they hold in every row, not only in the first (an `a` made for `[href*=...]`
+    /// that a field finds by `[href^=...]` keeps a relative link in every row).
+    fn add_ops(&mut self, n: usize, c: &Compound) {
+        let node = &mut self.m.nodes[n];
+        let mut added = false;
+        for p in &c.parts {
+            if let Part::Attr { name, op, value, .. } = p
+                && name != "id"
+                && name != "class"
+                && !node.ops.iter().any(|(a, o, v)| a == name && o == op && v == value)
+            {
+                node.ops.push((name.clone(), *op, value.clone()));
+                if !node.attrs.iter().any(|(a, _)| a == name) {
+                    node.attrs.push((name.clone(), AttrVal::Fixed(String::new())));
+                }
+                added = true;
+            }
+        }
+        if added {
+            self.refit(n);
+        }
+    }
+
+    /// Fixed attribute values made to pass their operators.
+    fn refit(&mut self, n: usize) {
         let node = &mut self.m.nodes[n];
         for i in 0..node.attrs.len() {
             if matches!(node.attrs[i].1, AttrVal::Slot(_)) {
@@ -683,14 +740,6 @@ impl Builder<'_> {
             let ops: Vec<(AttrOp, &str)> = node.ops.iter().filter(|(n, _, _)| *n == name).map(|(_, o, v)| (*o, v.as_str())).collect();
             let start = if ops.iter().any(|(o, _)| *o == AttrOp::Prefix || *o == AttrOp::Substring) { "1001" } else { "" };
             node.attrs[i].1 = AttrVal::Fixed(fit(start, ops.into_iter()));
-        }
-        let _ = tag;
-        for p in &c.parts {
-            if let Part::Has(rels) = p
-                && let Some(rel) = rels.first()
-            {
-                self.make_chain(n, &rel.compounds[1..]);
-            }
         }
     }
 
@@ -767,7 +816,8 @@ impl Builder<'_> {
                 self.m.nodes[parent].kids.insert(at, Kid::El(f));
             }
         }
-        let counts = |m: &Model, e: usize| !of_type || m.nodes[e].tag == tag;
+        // An alternative absent from the first row shares its position with the one present.
+        let counts = |m: &Model, e: usize| (!of_type || m.nodes[e].tag == tag) && m.nodes[e].only.as_ref().is_none_or(|o| o[0]);
         loop {
             let kids: Vec<usize> = self.m.element_kids(parent).into_iter().filter(|&e| counts(&self.m, e) && !self.m.nodes[e].tail).collect();
             if kids.len() >= pos {
@@ -854,6 +904,9 @@ impl Builder<'_> {
             // An element at a position only by chance gives its place up instead.
             && (self.m.nodes[n].pinned || !last.parts.iter().any(|p| matches!(p, Part::Nth { .. })))
             && !self.reads_text(n)
+            // Its text would hold another field's value (mojblink's files `span` in the date's
+            // `div`).
+            && !(self.for_text && self.text_below(n))
         {
             let texts = Compound { tag: None, parts: last.parts.iter().filter(|p| matches!(p, Part::Contains(_))).cloned().collect() };
             self.apply(n, &texts);
@@ -868,12 +921,7 @@ impl Builder<'_> {
                 // A position counted from the end found among the elements counted from the
                 // start (or the other way round) holds only by chance: a later element moves it.
                 let last = comps[k - 1].1.parts.iter().find_map(|p| if let Part::Nth { last, .. } = p { Some(*last) } else { None });
-                if last.is_some_and(|l| l != self.m.nodes[n].tail) && k == comps.len() {
-                    continue;
-                }
-                // So does any position on an element that was put there without one (a cell
-                // `:has(...)` made for the rows selector): it moves aside for the one made now.
-                if last.is_some() && !self.m.nodes[n].pinned && !self.m.nodes[n].filler {
+                if last.is_some_and(|l| l != self.m.nodes[n].tail) {
                     continue;
                 }
                 // So does any position on an element that was put there without one (a cell
@@ -889,10 +937,12 @@ impl Builder<'_> {
                     self.m.nodes[n].pinned = true;
                 }
                 if k == comps.len() {
+                    self.add_ops(n, &comps[k - 1].1);
                     return n;
                 }
-                // Elements made below one whose whole text a field reads would add to it.
-                if self.reads_text(n) {
+                // Elements made below one whose whole text a field reads would add to it (its
+                // siblings would not).
+                if self.reads_text(n) && matches!(comps[k].0, Combinator::Descendant | Combinator::Child) {
                     continue;
                 }
                 return self.make_chain(n, &comps[k..]);
@@ -904,6 +954,46 @@ impl Builder<'_> {
 }
 
 impl Builder<'_> {
+    /// After an optional field's elements were made: when the new element took the position of
+    /// one an earlier optional field reads (hdhome's `td:nth-child(4) > span[title]` and
+    /// `td:nth-child(4):not(:has(span))`), the two are alternatives, as a site writes one form
+    /// or the other: the earlier one in even rows, the new one in odd rows.
+    fn alternate(&mut self, placed: &[(Selector, usize)]) {
+        let parsed = Parsed::of(&self.m, self.rows_sel);
+        if placed.iter().all(|(s, x)| parsed.find(s) == Some(*x)) {
+            return;
+        }
+        let Some(&top) = self.made.iter().find(|&&x| self.m.nodes[x].parent.is_none_or(|p| !self.made.contains(&p))) else { return };
+        let Some(parent) = self.m.nodes[top].parent else { return };
+        let kids = self.m.element_kids(parent);
+        let Some(&next) = kids.iter().skip_while(|&&k| k != top).nth(1) else { return };
+        let (t, x) = (&self.m.nodes[top], &self.m.nodes[next]);
+        if !t.pinned || !x.pinned || x.filler || x.required || t.tag != x.tag || x.only.is_some() {
+            return;
+        }
+        let saved = self.m.nodes.clone();
+        let rows = self.m.rows;
+        self.m.nodes[next].only = Some((0..rows).map(|r| r % 2 == 0).collect());
+        self.m.nodes[top].only = Some((0..rows).map(|r| r % 2 == 1).collect());
+        let parsed = Parsed::of(&self.m, self.rows_sel);
+        if !placed.iter().all(|(s, x)| parsed.find(s) == Some(*x)) {
+            self.m.nodes = saved;
+        }
+    }
+
+    /// Whether some field reads the text of an element below node `n`.
+    fn text_below(&self, n: usize) -> bool {
+        self.m.slots.iter().any(|s| {
+            let mut x = s.node;
+            s.attr.is_none()
+                && std::iter::from_fn(|| {
+                    x = self.m.nodes[x].parent?;
+                    Some(x)
+                })
+                .any(|p| p == n)
+        })
+    }
+
     /// Whether some field reads the whole text of node `n`.
     fn reads_text(&self, n: usize) -> bool {
         self.m.slots.iter().any(|s| s.attr.is_none() && s.node == n)
@@ -931,6 +1021,13 @@ impl Builder<'_> {
     }
 }
 
+/// A field's name up to its first `_` after the start (`size` of `size_gb`): fields that are not
+/// dates are alternatives of one another only when they read the same thing (ebookbay's seeders
+/// and leechers, `p:contains("Seeds")` and `p:contains("Peers")`, are separate elements).
+fn stem(name: &str) -> &str {
+    name.trim_start_matches('_').split('_').next().unwrap_or(name)
+}
+
 /// What a field's values are, for telling apart fields that may share one element.
 fn kind(f: &Field) -> Role {
     if f.selector.filters.iter().any(|fl| matches!(fl.name.as_str(), "dateparse" | "timeago" | "fuzzytime" | "timeparse")) { Role::Date } else { role(&f.name, "").0 }
@@ -952,8 +1049,8 @@ fn without_contains(compounds: &[(Combinator, Compound)]) -> String {
 }
 
 /// The texts a field's selector asks of its element with `:contains(...)`.
-fn contains_texts(f: &Field, settings: &Settings) -> Vec<String> {
-    let Some(text) = f.selector.selector.as_ref().and_then(|s| s.text.render(settings).ok()) else { return Vec::new() };
+fn contains_texts(def: &Definition, f: &Field, config: &Config) -> Vec<String> {
+    let Some(text) = f.selector.selector.as_ref().and_then(|s| field_selector(def, f, config, s).ok()) else { return Vec::new() };
     let Ok(css) = Selector::new(&text) else { return Vec::new() };
     let shape = css.shape();
     let Some((_, last)) = shape[0].compounds.last() else { return Vec::new() };
@@ -966,6 +1063,29 @@ fn day_word(t: &str) -> &str {
         return "Today at";
     }
     ["Today", "Yesterday"].into_iter().find(|w| t.len() >= 3 && w.contains(t)).unwrap_or(t)
+}
+
+/// The settings, with `.Result.<name>` set for the fields evaluated before the one rendered: the
+/// page gives every selector field a value, so a selector template (`{{ if .Result._anchor1 }}`)
+/// takes the branch the engine will on that page (D-108 (1)).
+struct Earlier<'a> {
+    settings: Settings<'a>,
+    before: Vec<&'a str>,
+}
+
+impl Context for Earlier<'_> {
+    fn var(&self, var: &Var) -> Result<TplValue<'_>, RenderError> {
+        match var {
+            Var::Result(name) if self.before.contains(&&**name) => Ok(TplValue::Str("1".into())),
+            v => self.settings.var(v),
+        }
+    }
+}
+
+/// Field `f`'s selector `s` as the engine renders it on a generated page (see [`Earlier`]).
+fn field_selector(def: &Definition, f: &Field, config: &Config, s: &dredgr_engine::definition::Sel) -> Result<String, RenderError> {
+    let before = def.search.fields.iter().take_while(|g| g.name != f.name).filter(|g| g.selector.selector.is_some()).map(|g| g.name.as_str()).collect();
+    s.text.render(&Earlier { settings: Settings(config), before })
 }
 
 fn is_scope(c: &Compound) -> bool {
@@ -984,11 +1104,20 @@ pub(crate) fn html_page(def: &Definition, cats: &CategoryMap, config: &Config, s
     let header_field: Option<Field> = def.search.rows.date_headers.clone().map(|selector| Field { name: "date".into(), modifiers: Vec::new(), selector });
     let case_rows = def.search.fields.iter().map(|f| f.selector.case().len() + 1).max().unwrap_or(0);
     let n = case_rows.clamp(MIN_ROWS, MAX_ROWS);
-    let mut b = Builder { m: Model::new(n), rows_sel: &rows_sel, made: Vec::new() };
-
-    // The rows: the first complex selector of the list, from the document down.
+    // The rows: the first complex selector of the list, from the document down. With `after`
+    // and a list, the later parts of a release are the list's next selector (ebookbay's
+    // `div.poststuff:has(~ div.entry a.download), div.poststuff ~ div.entry:has(a.download)`):
+    // the merged row is built without the sibling `:has(...)` the split part stands for, and the
+    // page is built against that selector (the full one finds nothing on a merged row).
     let shape = rows_sel.shape();
-    let rows_chain = &shape[0].compounds;
+    let parts_listed = after > 0 && shape.len() >= 2;
+    let mut rows_chain = shape[0].compounds.clone();
+    if parts_listed && let Some((_, last)) = rows_chain.last_mut() {
+        last.parts.retain(|p| !matches!(p, Part::Has(rels) if rels.iter().all(|r| matches!(r.compounds.get(1), Some((Combinator::Sibling | Combinator::Adjacent, _))))));
+    }
+    let build_sel = if parts_listed { Selector::new(&css_of(&rows_chain)).map_err(|e| format!("rows selector: {e}"))? } else { rows_sel.clone() };
+    let mut b = Builder { m: Model::new(n), rows_sel: &build_sel, made: Vec::new(), for_text: false };
+    let rows_chain = &rows_chain;
     let mut cur = HTML;
     for (i, (comb, c)) in rows_chain.iter().enumerate() {
         if c.parts.iter().any(|p| matches!(p, Part::Root)) && c.tag.is_none() {
@@ -1002,9 +1131,17 @@ pub(crate) fn html_page(def: &Definition, cats: &CategoryMap, config: &Config, s
     b.m.row = cur;
     // `rows.after`: each further row of a release starts at a split mark, with what the rows
     // selector asks of a row (`:has(...)`) made again after it, so it is a row of its own too.
+    if parts_listed && let Some((_, second)) = shape[1].compounds.last() {
+        let mut x = Node::new(second.tag.as_deref().unwrap_or(&b.m.nodes[cur].tag.clone()), b.m.nodes[cur].parent);
+        x.required = true;
+        let x = b.m.add(x);
+        b.apply(x, &Compound { tag: None, parts: second.parts.iter().filter(|p| matches!(p, Part::Id(_) | Part::Class(_) | Part::Attr { .. })).cloned().collect() });
+        b.m.split_as = Some(x);
+    }
+    let split_chain = if parts_listed { &shape[1].compounds } else { rows_chain };
     for _ in 0..after {
         b.m.nodes[cur].kids.push(Kid::Split);
-        if let Some((_, last)) = rows_chain.last() {
+        if let Some((_, last)) = split_chain.last() {
             for p in &last.parts {
                 if let Part::Has(rels) = p
                     && let Some(rel) = rels.first()
@@ -1033,7 +1170,7 @@ pub(crate) fn html_page(def: &Definition, cats: &CategoryMap, config: &Config, s
     // Enough empty rows before the first one for its position to fit (`:not(:first-child)`).
     let lead = (0..=3).find(|&lead| {
         b.m.lead = lead;
-        Parsed::of(&b.m, &rows_sel).rows.len() == n
+        Parsed::of(&b.m, &build_sel).rows.len() == n
     });
     b.m.lead = match lead {
         Some(l) => l,
@@ -1050,8 +1187,8 @@ pub(crate) fn html_page(def: &Definition, cats: &CategoryMap, config: &Config, s
     // The field selectors realized so far and the node each finds.
     let mut placed: Vec<(Selector, usize)> = Vec::new();
     // Optional fields told apart by `:contains(...)` alone: the selector without those, its
-    // field's kind, and the node.
-    let mut bases: Vec<(String, Role, usize)> = Vec::new();
+    // field's kind, the node, and the field's name.
+    let mut bases: Vec<(String, Role, usize, &str)> = Vec::new();
     let positional = |f: &&Field| f.selector.selector.as_ref().is_some_and(|s| ["nth-", "first-", "last-", "only-"].iter().any(|p| s.text.as_str().contains(p)));
     let mut order: Vec<&Field> = def.search.fields.iter().collect();
     order.sort_by_key(|f| !positional(f));
@@ -1065,15 +1202,16 @@ pub(crate) fn html_page(def: &Definition, cats: &CategoryMap, config: &Config, s
         let node = match &sel.selector {
             None => b.m.row,
             Some(s) => {
-                let Ok(text) = render(&s.text) else { continue };
+                let Ok(text) = field_selector(def, f, config, s) else { continue };
                 let Ok(css) = Selector::new(&text) else { continue };
                 b.made.clear();
+                b.for_text = sel.attribute.is_none();
                 let complex = &css.shape()[0];
                 // An alternative of an earlier field (same element, other text): that element,
                 // its text in this field's form in some rows.
                 let base = (sel.optional && text.contains(":contains(")).then(|| without_contains(&complex.compounds));
                 if let Some(base) = &base
-                    && let Some(&(_, _, n)) = bases.iter().find(|(b, k, _)| b == base && *k == kind(f))
+                    && let Some(&(_, _, n, _)) = bases.iter().find(|(b, k, _, name)| b == base && *k == kind(f) && (*k == Role::Date || stem(name) == stem(&f.name)))
                 {
                     if b.m.nodes[n].alts == 1 {
                         // The first alternative's own texts show in its rows only.
@@ -1098,7 +1236,7 @@ pub(crate) fn html_page(def: &Definition, cats: &CategoryMap, config: &Config, s
                         let (saved, made) = (b.m.nodes.clone(), b.made.clone());
                         b.made.clear();
                         let fresh = b.realize(complex, Some(n));
-                        let parsed = Parsed::of(&b.m, &rows_sel);
+                        let parsed = Parsed::of(&b.m, &build_sel);
                         let kept = parsed.rows.len() == b.m.rows && placed.iter().all(|(s, x)| parsed.find(s) == Some(*x)) && parsed.find(&css) == Some(fresh);
                         if fresh != n && kept {
                             n = fresh;
@@ -1107,8 +1245,11 @@ pub(crate) fn html_page(def: &Definition, cats: &CategoryMap, config: &Config, s
                             b.made = made;
                         }
                     }
+                    if sel.optional {
+                        b.alternate(&placed);
+                    }
                     if let Some(base) = base {
-                        bases.push((base, kind(f), n));
+                        bases.push((base, kind(f), n, &f.name));
                     }
                     placed.push((css, n));
                     n
@@ -1271,7 +1412,7 @@ pub(crate) fn html_page(def: &Definition, cats: &CategoryMap, config: &Config, s
         let per_alt: Vec<Vec<Vec<String>>> = (0..alts)
             .map(|a| {
                 let group: Vec<&Field> = fields.iter().zip(&b.m.slots[i].alt).filter(|(_, x)| **x == a).map(|(f, _)| *f).collect();
-                let texts = group.first().map(|f| contains_texts(f, &settings)).unwrap_or_default();
+                let texts = group.first().map(|f| contains_texts(def, f, config)).unwrap_or_default();
                 slot_candidates(def, &group, &attr, cats, site, n, i, &texts)
             })
             .collect();
@@ -1279,6 +1420,19 @@ pub(crate) fn html_page(def: &Definition, cats: &CategoryMap, config: &Config, s
         b.m.slots[i].alt_candidates = per_alt;
     }
     let mut m = b.m;
+    // A field selector that finds the last row itself, and not the first: an element after it.
+    {
+        let doc = Document::parse(&m.render(false));
+        let rows = build_sel.select_all(&doc, DOCUMENT);
+        if let (Some(&first), Some(&last)) = (rows.first(), rows.last())
+            && placed.iter().any(|(s, _)| s.matches(&doc, last, last) && !s.matches(&doc, first, first))
+        {
+            m.trail = true;
+            if build_sel.select_all(&Document::parse(&m.render(false)), DOCUMENT).len() != rows.len() {
+                m.trail = false;
+            }
+        }
+    }
     m.omit = n >= 2;
     m.split = true;
     let rows_served = n * (after + 1);
@@ -1400,7 +1554,39 @@ fn slot_candidates(def: &Definition, fields: &[&Field], attr: &str, cats: &Categ
                 .map_or_else(|| t.clone(), |x| x.args[1].clone())
         })
         .collect();
+    // A text holding what a filter rewrites (`, noon` through `re_replace(" noon", " 12 pm")`):
+    // the value takes the rewritten text in place of its part of the same shape (`, 11 PM`), and
+    // shaping writes the site's word back.
+    let rewritten: Vec<Option<String>> = texts
+        .iter()
+        .map(|t| {
+            fields.iter().flat_map(|f| &f.selector.filters).find_map(|x| {
+                let from = x.args.first()?.trim_start_matches("(?i)");
+                let to = x.args.get(1)?;
+                (matches!(x.name.as_str(), "replace" | "re_replace") && is_literal(from) && !to.trim().is_empty() && t.contains(from)).then(|| t.replace(from, to))
+            })
+        })
+        .collect();
+    // Texts a `replace` removes (`.`), which a `:contains(...)` text may hold (`.m.`).
+    let removed: Vec<&str> = fields.iter().flat_map(|f| &f.selector.filters).filter(|x| x.name == "replace" && x.args.len() == 2 && x.args[1].is_empty() && !x.args[0].is_empty()).map(|x| x.args[0].as_str()).collect();
     let with_texts = |v: String| -> String {
+        let mut v = v;
+        for t in rewritten.iter().flatten() {
+            if !v.contains(t.as_str())
+                && let Some(w) = same_shape(&v, t)
+            {
+                v = w;
+            }
+        }
+        // A rewritten text the value now holds stands for its text.
+        let texts: Vec<String> = texts.iter().zip(&rewritten).map(|(t, r)| r.as_ref().filter(|r| v.contains(r.as_str())).unwrap_or(t).clone()).collect();
+        for t in &texts {
+            if !v.contains(t.as_str())
+                && let Some(w) = weave(&v, t, &removed)
+            {
+                v = w;
+            }
+        }
         let lead: Vec<&str> = texts.iter().map(String::as_str).filter(|t| !v.contains(t)).collect();
         if lead.is_empty() { v } else { format!("{} {v}", lead.join(" ")) }
     };
@@ -1440,6 +1626,43 @@ fn slot_candidates(def: &Definition, fields: &[&Field], attr: &str, cats: &Categ
             }
         }
     }
+    // Fields of other kinds that read pieces of the value by `split` (animelayer's `div.info`:
+    // seeders, leechers and size as pieces 0 to 2): each piece holds its field's own value, and
+    // the value itself goes after them, as a piece of its own.
+    if let Some(first) = fields.first()
+        && first.selector.filters.first().is_none_or(|x| x.name != "split")
+    {
+        let pieces: Vec<(&Field, &str, usize)> = fields
+            .iter()
+            .skip(1)
+            .filter(|g| kind(g) != kind(first))
+            .filter_map(|g| {
+                let x = g.selector.filters.first().filter(|x| x.name == "split")?;
+                Some((*g, x.args.first()?.as_str(), x.args.get(1)?.parse::<usize>().ok()?))
+            })
+            .collect();
+        if let Some(&(_, sep, _)) = pieces.first() {
+            let pieces: Vec<_> = pieces.into_iter().filter(|p| p.1 == sep).collect();
+            let count = pieces.iter().map(|p| p.2).max().unwrap_or(0) + 1;
+            let mut own: Vec<Option<Vec<String>>> = vec![None; count];
+            for (g, _, i) in &pieces {
+                if own[*i].is_some() {
+                    continue;
+                }
+                let mut rest = (*g).clone();
+                rest.selector.filters.remove(0);
+                let Some(values) = candidates(&[*g], attr, cats, site, n, k).into_iter().next() else { continue };
+                own[*i] = Some(values.iter().map(|v| shape_value(&text_of(v), &[&rest]).0).collect());
+            }
+            for c in &mut all {
+                for (r, v) in c.iter_mut().enumerate() {
+                    let mut out: Vec<String> = own.iter().map(|o| o.as_ref().map_or(String::new(), |o| o[r].clone())).collect();
+                    out.push(std::mem::take(v));
+                    *v = out.join(sep);
+                }
+            }
+        }
+    }
     // Another field of the value that reads a parameter of it (hdspace's title is `f` of the
     // download link): the parameter is added with that field's own value.
     for g in fields.iter().skip(1) {
@@ -1463,6 +1686,42 @@ fn slot_candidates(def: &Definition, fields: &[&Field], attr: &str, cats: &Categ
         }
     }
     all
+}
+
+/// `v` with its last part of `t`'s shape (digits for digits, letters for letters in any case,
+/// the rest as written) replaced by `t`.
+fn same_shape(v: &str, t: &str) -> Option<String> {
+    let shape = |c: char| if c.is_ascii_digit() { '9' } else if c.is_alphabetic() { 'a' } else { c };
+    let want: Vec<char> = t.chars().map(shape).collect();
+    let chars: Vec<(usize, char)> = v.char_indices().collect();
+    (0..=chars.len().checked_sub(want.len())?).rev().find_map(|i| {
+        chars[i..i + want.len()].iter().map(|(_, c)| shape(*c)).eq(want.iter().copied()).then(|| {
+            let end = chars.get(i + want.len()).map_or(v.len(), |(b, _)| *b);
+            format!("{}{t}{}", &v[..chars[i].0], &v[end..])
+        })
+    })
+}
+
+/// `v` with text `t` in one of its words, where removing one of the `removed` texts gives `v`
+/// back but for case (shanaproject's `10:30 PM` written `10:30 p.m.` for `:contains(".m.")`,
+/// read after `replace(".", "")`).
+fn weave(v: &str, t: &str, removed: &[&str]) -> Option<String> {
+    let lower = v.to_ascii_lowercase();
+    for x in removed.iter().filter(|x| t.contains(**x)) {
+        let core = t.replace(x, "").to_ascii_lowercase();
+        if core.is_empty() {
+            continue;
+        }
+        for (i, _) in lower.rmatch_indices(core.as_str()) {
+            let start = lower[..i].rfind(|c: char| !c.is_alphanumeric()).map_or(0, |j| j + 1);
+            let end = i + core.len() + lower[i + core.len()..].find(|c: char| !c.is_alphanumeric()).unwrap_or(lower.len() - i - core.len());
+            let out = format!("{}{}{t}{}{}", &v[..start], &lower[start..i], &lower[i + core.len()..end], &v[end..]);
+            if out.replace(x, "").eq_ignore_ascii_case(v) {
+                return Some(out);
+            }
+        }
+    }
+    None
 }
 
 /// `CORPUS_DEBUG=1`: each try's error and the last page tried, when none is accepted;
@@ -1525,6 +1784,9 @@ fn shape_value(candidate: &str, fields: &[&Field]) -> (String, bool) {
     };
     let mut v = candidate.to_string();
     let mut whole = true;
+    // Patterns a later `re_replace` removes (`\s` to nothing), undone so far: their text can be
+    // put back where an earlier `regexp` needs it (mazepa's `22:30 15-Jul-26`).
+    let mut removed: Vec<&str> = Vec::new();
     for fl in f.selector.filters.iter().rev() {
         let arg = |i: usize| fl.args.get(i).map(String::as_str).unwrap_or("");
         v = match fl.name.as_str() {
@@ -1538,7 +1800,13 @@ fn shape_value(candidate: &str, fields: &[&Field]) -> (String, bool) {
                 let k = if v.ends_with(char::is_whitespace) { k.max(1) } else { k };
                 vec![v; k + 1].join(arg(0))
             }
-            "regexp" => match sample(arg(0), &v) {
+            // A literal pattern swapped back (mazepa's `(?i)Лип` for `Jul`).
+            "re_replace" if !arg(1).is_empty() && v.contains(arg(1)) && is_literal(arg(0).trim_start_matches("(?i)")) => v.replace(arg(1), arg(0).trim_start_matches("(?i)")),
+            "re_replace" if arg(1).is_empty() && !arg(0).is_empty() => {
+                removed.push(arg(0));
+                v
+            }
+            "regexp" => match sample(arg(0), &v).filter(|(_, placed)| *placed).or_else(|| put_back(arg(0), &v, &removed)).or_else(|| sample(arg(0), &v)) {
                 Some((out, placed)) => {
                     whole &= placed;
                     out
@@ -1557,6 +1825,34 @@ fn shape_value(candidate: &str, fields: &[&Field]) -> (String, bool) {
         };
     }
     (v, whole)
+}
+
+/// Whether a pattern matches only its own text.
+fn is_literal(p: &str) -> bool {
+    !p.is_empty() && !p.contains(|c: char| "\\.^$|?*+()[]{}".contains(c))
+}
+
+/// `fill` with the text of one of the `removed` patterns put in at one place, so that `pattern`
+/// takes it whole and removing that pattern again gives `fill` back.
+fn put_back(pattern: &str, fill: &str, removed: &[&str]) -> Option<(String, bool)> {
+    use dredgr_engine::regex::{Regex, Replacement};
+    for r in removed {
+        let Ok(re) = Regex::new(r) else { continue };
+        let Some((text, _)) = sample(r, "") else { continue };
+        if text.is_empty() {
+            continue;
+        }
+        let none = Replacement::new("", &re);
+        for at in (1..fill.len()).filter(|&i| fill.is_char_boundary(i)) {
+            let v = format!("{}{text}{}", &fill[..at], &fill[at..]);
+            if let Some((out, true)) = sample(pattern, &v)
+                && re.replace_all(&v, &none).ok().as_deref() == Some(fill)
+            {
+                return Some((out, true));
+            }
+        }
+    }
+    None
 }
 
 /// A text the .NET pattern matches, with `fill` in its first group when the group can hold it.

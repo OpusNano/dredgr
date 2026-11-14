@@ -345,12 +345,12 @@
       "file": "v11/animelayer.yml",
       "id": "animelayer",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "form",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "fc387946cc0ed12bd01eddc53d10e794621ae6f8",
-      "stopped_by": "L3 page not generated: no candidate left: row 0: field size: filter `split`: no piece 2 in `22:30`"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -1707,12 +1707,12 @@
       "file": "v11/ebookbay.yml",
       "id": "ebookbay",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "none",
       "privacy": "public",
       "search_flow": true,
       "sha1": "87252aa54b04e0255bec7018d51556930b681989",
-      "stopped_by": "L3 page not generated: the rows selector `div#content > div.poststuff:has(~ div.entry a.download), div#content > div.poststuff ~ div.entry:has(a.download)` does not find the 4 rows made for it"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -2417,12 +2417,12 @@
       "file": "v11/hdhome.yml",
       "id": "hdhome",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "cookie",
       "privacy": "private",
       "search_flow": true,
       "sha1": "c71ad889a43dbe5c921a5bb7b736c148412ad613",
-      "stopped_by": "L3 page not generated: no candidate left: row 2: field seeders: a count beyond 2147483647"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -3479,12 +3479,12 @@
       "file": "v11/mazepa.yml",
       "id": "mazepa",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "post",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "97685632be60b3fdce2c5a97675d9bbeaa8a781e",
-      "stopped_by": "L3 page not generated: no candidate left: row 0: field date: DateTime parsing failed for `+02:00`"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -3659,12 +3659,12 @@
       "file": "v11/mojblink.yml",
       "id": "mojblink",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "d2278a9fb2804953c6a89730c6a808af1f68ee15",
-      "stopped_by": "L3 page not generated: no candidate left: row 0: field date_day: filter `fuzzytime`: `Včeraj 9999Yesterday 22:30` is not a date"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -4617,12 +4617,12 @@
       "file": "v11/pterclub.yml",
       "id": "pterclub",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "cookie",
       "privacy": "private",
       "search_flow": true,
       "sha1": "6c74db79591383077bdfb19a45de7bb3a39a53d8",
-      "stopped_by": "L3 page not generated: no candidate left: row 0: field grabs: a count beyond 2147483647"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -5199,12 +5199,12 @@
       "file": "v11/scenerush.yml",
       "id": "scenerush",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "post",
       "privacy": "private",
       "search_flow": true,
       "sha1": "3bd4ea72bc6a9893bcc89b8613f8a4f0b66e940a",
-      "stopped_by": "L3 page not generated: no candidate left: row 1: field title: selector `a[href^=\"details.php?id=\"]` found nothing"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -5343,12 +5343,12 @@
       "file": "v11/shanaproject.yml",
       "id": "shanaproject",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "none",
       "privacy": "public",
       "search_flow": true,
       "sha1": "5cd33b3f33ac12c9a4695eab4e2cf06fc0e0611a",
-      "stopped_by": "L3 page not generated: no candidate left: row 0: field date: DateTime parsing failed for `m Wed, 15 Jul 2026 22:30:05 +0000 +00:00`"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -6241,12 +6241,12 @@
       "file": "v11/torrentsome.yml",
       "id": "torrentsome",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "none",
       "privacy": "public",
       "search_flow": true,
       "sha1": "4e819d0e0c1e1a47ea37c740010b55cb8c18cd59",
-      "stopped_by": "L3 page not generated: no candidate left: row 3: field date: DateTime parsing failed for `한국드라마1 MB01:30`"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -6597,12 +6597,12 @@
       "file": "v11/uztracker.yml",
       "id": "uztracker",
       "kind": "html",
-      "level": "L2",
+      "level": "L3",
       "login": "form",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "106729e02f3a550b5cf255fa4230bb2e36967225",
-      "stopped_by": "L3 page not generated: no candidate left: row 0: field grabs: selector `td:nth-child(9) p.med` found nothing"
+      "stopped_by": null
     },
     {
       "declared": [],
