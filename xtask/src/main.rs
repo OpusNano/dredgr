@@ -1,5 +1,6 @@
 //! Developer tasks for dredgr. Run as `cargo xtask <task>`.
 
+mod arr;
 mod baseline;
 mod compare;
 mod corpus;
@@ -39,6 +40,9 @@ fn main() -> std::process::ExitCode {
         "ab" => {
             if baseline::ab(&std::env::args().skip(2).collect::<Vec<_>>()) { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::from(2) }
         }
+        "arr" => {
+            if arr::run() { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
+        }
         "compare" => {
             if compare::run() { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
         }
@@ -75,6 +79,7 @@ fn main() -> std::process::ExitCode {
                             `bench b` only the B rows (about 90 s); `bench prowlarr` or `bench both` measures Prowlarr\n                            again (after a pin or rig change)\n  \
                  ab         two dredgr builds side by side, every scenario alternating between them (about 3 min);\n  \
                             `ab A B b` only G1 and the B rows (about 90 s)\n  \
+                 arr        real Sonarr and Radarr against dredgr and Prowlarr in the rig: Test and RSS sync\n  \
                  compare    compare dredgr's engine with the pinned Prowlarr on the rig's JSON definitions\n  \
                  corpus     run every upstream definition through Prowlarr and dredgr (caps so far), write coverage\n  \
                  login      observe and compare how Prowlarr and dredgr log in, on the rig's login probes\n  \

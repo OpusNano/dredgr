@@ -346,3 +346,50 @@ impl Load {
         (others, if wall > 0.0 { others as f64 / wall } else { 0.0 })
     }
 }
+
+/// A real *arr client (Sonarr or Radarr) of the pinned release, started inside the rig.
+pub struct Arr {
+    pub name: &'static str,
+    pub version: String,
+    /// Stopped when dropped.
+    _proc: Proc,
+    pub key: String,
+    pub port: u16,
+    pub data: PathBuf,
+    /// Time from process start to the first successful answer on `/ping`.
+    pub ready_after: Duration,
+}
+
+impl Arr {
+    pub fn url(&self, path: &str) -> String {
+        format!("http://127.0.0.1:{}{path}", self.port)
+    }
+}
+
+/// Start the pinned Sonarr (`"sonarr"`) or Radarr (`"radarr"`) on a fresh data directory at
+/// `data`, on its usual port, and wait until it answers. Their only outside traffic (metadata
+/// and update services) fails on DNS inside the namespace; the API is served regardless.
+pub fn start_arr(app: &'static str, data: &Path) -> Arr {
+    let (dir, port, pin_key) = match app {
+        "sonarr" => ("Sonarr", 8989, "SONARR_VERSION"),
+        "radarr" => ("Radarr", 7878, "RADARR_VERSION"),
+        _ => panic!("unknown *arr app {app}"),
+    };
+    let version = pin(pin_key);
+    let bin = root().join(format!("vendor/{app}/{version}/{dir}/{dir}"));
+    assert!(bin.exists(), "{dir} {version} is not fetched: run rig/fetch.sh {app}");
+    let _ = std::fs::remove_dir_all(data);
+    std::fs::create_dir_all(data).expect("app data dir");
+    let started = Instant::now();
+    let proc = spawn(app, Command::new(bin).arg("-nobrowser").arg(format!("-data={}", data.display())), &run_dir().join(format!("{app}.log")));
+    let ping = format!("http://127.0.0.1:{port}/ping");
+    wait_until(dir, Duration::from_secs(120), || http::get(&ping, 1).is_ok_and(|r| r.status == 200));
+    let ready_after = started.elapsed();
+    let config = std::fs::read_to_string(data.join("config.xml")).expect("app config.xml");
+    let key = config
+        .split_once("<ApiKey>")
+        .and_then(|(_, rest)| rest.split_once("</ApiKey>"))
+        .map(|(k, _)| k.to_string())
+        .expect("ApiKey in config.xml");
+    Arr { name: app, version, _proc: proc, key, port, data: data.to_path_buf(), ready_after }
+}

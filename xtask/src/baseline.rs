@@ -105,7 +105,7 @@ fn mock(method: &str, path: &str, body: Option<&str>) -> Reply {
     http::request(method, &rig::mock_url(path), &[], body, 10).unwrap_or_else(|e| panic!("mock {method} {path}: {e}"))
 }
 
-fn set_site(site: &str, config: Value) {
+pub(crate) fn set_site(site: &str, config: Value) {
     let r = mock("PUT", &format!("/__mock/sites/{site}"), Some(&config.to_string()));
     assert_eq!(r.status, 200, "mock rejected site config for {site}: {}", r.body);
 }
@@ -123,11 +123,11 @@ fn configure(ix: &Indexer, mut config: Value) {
 
 /// A position in the mock's log: what arrives later is read with `mock_log_since`. The log is
 /// never cleared during a run, so that probes running in the background keep their entries.
-fn log_mark() -> u64 {
+pub(crate) fn log_mark() -> u64 {
     mock("GET", "/__mock/stats", None).json()["requests"].as_u64().expect("requests")
 }
 
-fn mock_log_since(mark: u64) -> Vec<Value> {
+pub(crate) fn mock_log_since(mark: u64) -> Vec<Value> {
     mock("GET", &format!("/__mock/log?since={mark}"), None).json().as_array().cloned().expect("log is an array")
 }
 

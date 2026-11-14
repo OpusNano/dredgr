@@ -3,7 +3,7 @@
 # Talks to GitHub only. Nothing here contacts a tracker or indexer.
 #
 #   rig/fetch.sh            # everything
-#   rig/fetch.sh prowlarr   # one item: prowlarr | definitions | html5lib-tests
+#   rig/fetch.sh prowlarr   # one item: prowlarr | sonarr | radarr | definitions | html5lib-tests
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=rig/pins.env
@@ -21,6 +21,30 @@ fetch_prowlarr() {
     || { echo "prowlarr: checksum mismatch (got $(sha256sum "$dir/$name" | cut -d' ' -f1))" >&2; exit 1; }
   tar -xzf "$dir/$name" -C "$dir"
   echo "prowlarr $PROWLARR_VERSION: fetched"
+}
+
+# An *arr release archive from GitHub: <app> <Repo> <version> <sha256> <asset name>.
+# Extracted into vendor/<app>/<version>/, checked against the pinned sha256 first.
+fetch_arr() {
+  local app="$1" repo="$2" version="$3" sum="$4" name="$5"
+  local dir="$root/vendor/$app/$version" bin
+  bin="$dir/${repo}/${repo}"
+  if [ -x "$bin" ]; then echo "$app $version: present"; return; fi
+  mkdir -p "$dir"
+  curl -fsSL --http1.1 --retry 5 --retry-all-errors -C - -o "$dir/$name" \
+    "https://github.com/$repo/$repo/releases/download/v$version/$name"
+  echo "$sum  $dir/$name" | sha256sum -c - >/dev/null \
+    || { echo "$app: checksum mismatch (got $(sha256sum "$dir/$name" | cut -d' ' -f1))" >&2; exit 1; }
+  tar -xzf "$dir/$name" -C "$dir"
+  echo "$app $version: fetched"
+}
+
+fetch_sonarr() {
+  fetch_arr sonarr Sonarr "$SONARR_VERSION" "$SONARR_SHA256" "Sonarr.$SONARR_BRANCH.$SONARR_VERSION.linux-x64.tar.gz"
+}
+
+fetch_radarr() {
+  fetch_arr radarr Radarr "$RADARR_VERSION" "$RADARR_SHA256" "Radarr.$RADARR_BRANCH.$RADARR_VERSION.linux-core-x64.tar.gz"
 }
 
 fetch_definitions() {
@@ -41,8 +65,11 @@ fetch_html5lib_tests() {
 
 case "${1:-all}" in
   prowlarr) fetch_prowlarr ;;
+  sonarr) fetch_sonarr ;;
+  radarr) fetch_radarr ;;
+  arr) fetch_sonarr; fetch_radarr ;;
   definitions) fetch_definitions ;;
   html5lib-tests) fetch_html5lib_tests ;;
-  all) fetch_prowlarr; fetch_definitions; fetch_html5lib_tests ;;
+  all) fetch_prowlarr; fetch_sonarr; fetch_radarr; fetch_definitions; fetch_html5lib_tests ;;
   *) echo "unknown item: $1" >&2; exit 2 ;;
 esac
