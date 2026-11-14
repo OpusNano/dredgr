@@ -20,9 +20,9 @@
       "Kestrel"
     ]
   ],
-  "indexer_id": 303,
+  "indexer_id": 410,
   "prowlarr": "2.7.0.5723",
-  "query": "/303/api?t=book&q=x&author=An+Author&title=A+Title&extended=1&apikey={APIKEY}",
+  "query": "/410/api?t=book&q=x&author=An+Author&title=A+Title&extended=1&apikey={APIKEY}",
   "site": "cmpbenchhtml",
   "status": 200
 }

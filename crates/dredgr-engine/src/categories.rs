@@ -200,9 +200,10 @@ impl CategoryMap {
     ///
     /// The tracker category is matched without regard to case (observed 2026-11-14, `cargo xtask
     /// compare`, `dredgrprobefilter`: `other` and `OTHER` both found the mapping `Other`, as
-    /// torrentby's `text: other` does). **Probe**: letters outside ASCII.
+    /// torrentby's `text: other` does), letters outside ASCII too (`ärger` and `ÄRGER` found
+    /// `Ärger`; D-110).
     pub fn add_release_categories(&self, tracker: &str, out: &mut Vec<u32>, from: usize) {
-        for m in self.mappings.iter().filter(|m| m.tracker.eq_ignore_ascii_case(tracker)) {
+        for m in self.mappings.iter().filter(|m| eq_ignore_case(&m.tracker, tracker)) {
             if !out[from..].contains(&m.standard) {
                 out.push(m.standard);
             }
@@ -217,10 +218,12 @@ impl CategoryMap {
     /// The categories of a release whose `categorydesc` is `desc`: of the mapping (or mappings)
     /// with that description only, its standard category then its custom one, not every mapping
     /// of the same tracker id (observed 2026-11-14, `cargo xtask corpus`, L3: nethd's `Movie` and
-    /// `TV` both map id 401; `Movie` gave 2000, 100401 and `TV` 5000, 100401). **Probe**: case
-    /// sensitivity (assumed: exact).
+    /// `TV` both map id 401; `Movie` gave 2000, 100401 and `TV` 5000, 100401). The description
+    /// is matched without regard to case, as the id is (observed 2026-11-14, `cargo xtask
+    /// compare`, `dredgrprobefilter`: `séries hd`, `SéRIES HD` and `SÉRIES HD` all found
+    /// `Séries HD`; D-110).
     pub fn add_desc_categories(&self, desc: &str, out: &mut Vec<u32>, from: usize) {
-        for m in self.mappings.iter().filter(|m| m.desc.as_deref() == Some(desc)) {
+        for m in self.mappings.iter().filter(|m| m.desc.as_deref().is_some_and(|d| eq_ignore_case(d, desc))) {
             if !out[from..].contains(&m.standard) {
                 out.push(m.standard);
             }
@@ -233,10 +236,40 @@ impl CategoryMap {
     }
 }
 
+/// Whether two names are equal without regard to case, one character against one by their
+/// simple upper-case forms (`ß` stays itself, as in .NET's `ToUpperInvariant`). **Probe**: which
+/// fold Prowlarr uses beyond the letters probed (`Ä`, `É`; D-110).
+fn eq_ignore_case(a: &str, b: &str) -> bool {
+    if a.eq_ignore_ascii_case(b) {
+        return true;
+    }
+    if a.is_ascii() && b.is_ascii() {
+        return false;
+    }
+    let up = |c: char| {
+        let mut u = c.to_uppercase();
+        match (u.next(), u.next()) {
+            (Some(one), None) => one,
+            _ => c,
+        }
+    };
+    a.chars().map(up).eq(b.chars().map(up))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::definition::CategoryMapping;
+
+    #[test]
+    fn names_match_without_regard_to_case() {
+        assert!(eq_ignore_case("Other", "oTHER"));
+        assert!(eq_ignore_case("Ärger", "äRGER"));
+        assert!(eq_ignore_case("Séries HD", "SÉRIES hd"));
+        assert!(!eq_ignore_case("Ärger", "Arger"));
+        assert!(!eq_ignore_case("ß", "SS"));
+        assert!(!eq_ignore_case("Ärger", "Ärge"));
+    }
 
     fn caps() -> Caps {
         let m = |id: &str, cat: &str, desc: Option<&str>, default: bool| CategoryMapping {

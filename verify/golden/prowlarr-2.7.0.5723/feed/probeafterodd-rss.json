@@ -1,5 +1,5 @@
 {
-  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/14/2026 16:40:25 due to recent failures.\" />",
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/14/2026 19:41:23 due to recent failures.\" />",
   "case": "rss",
   "definition": "dredgrprobeafter",
   "headers": [
@@ -24,9 +24,9 @@
       "Kestrel"
     ]
   ],
-  "indexer_id": 313,
+  "indexer_id": 420,
   "prowlarr": "2.7.0.5723",
-  "query": "/313/api?t=search&extended=1&apikey={APIKEY}",
+  "query": "/420/api?t=search&extended=1&apikey={APIKEY}",
   "site": "probeafterodd",
   "status": 429
 }

@@ -1,0 +1,62 @@
+---
+# Probe for the dredgr rig: which link values Prowlarr writes and which it refuses, given as the
+# poster (`po`), download link (`dl`), details page (`dt`) or comments page (`cm`) of the page's
+# one row (found by `cargo xtask corpus`, L3: a poster `https:http://...` was dropped). One
+# indexer per page (D-110). Served by dredgr-mock; never points at a real site.
+id: dredgrprobelinks
+name: dredgr probe links
+description: "Probe for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probelinks/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies}
+    - {id: 2, cat: TV}
+
+  modes:
+    search: [q]
+
+settings: []
+
+search:
+  paths:
+    - path: api/links
+      response:
+        type: json
+
+  inputs:
+    q: "{{ .Keywords }}"
+
+  rows:
+    selector: data
+
+  fields:
+    _id:
+      selector: id
+    category:
+      selector: category_id
+    title:
+      text: "Links probe {{ .Result._id }}"
+    download:
+      selector: dl
+      optional: true
+    details:
+      selector: dt
+      optional: true
+    comments:
+      selector: cm
+      optional: true
+    poster:
+      selector: po
+      optional: true
+    date:
+      text: "2024-11-07 10:00:00"
+    size:
+      text: "1 GB"
+    seeders:
+      text: 3
+# JSON mock

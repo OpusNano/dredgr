@@ -1,8 +1,8 @@
 {
   "case": "rss",
   "definition": "dredgrfeedhash",
-  "items": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/14/2026 16:40:05 due to recent failures.\" />",
-  "now": 1794670745,
+  "items": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/14/2026 19:40:51 due to recent failures.\" />",
+  "now": 1794681591,
   "params": [
     [
       "t",

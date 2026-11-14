@@ -1,0 +1,64 @@
+---
+# Probe for the dredgr rig: which rows without a download link Prowlarr keeps (found by `cargo
+# xtask corpus`, L3: a row with a details page and no download link was dropped, while D-106 kept
+# a row with an empty download text and an empty info hash). One row per page, with or without a
+# download link (`dl`), magnet (`mg`), info hash (`ih`) and details page (`dt`), each optional.
+# The same as `dredgrprobenolink` but `type: semi-private`: whether Prowlarr makes a magnet link of an
+# info hash depends on it (D-110). Served by dredgr-mock; never points at a real site.
+id: dredgrprobenolinksemi
+name: dredgr probe nolink semi
+description: "Probe for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: semi-private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probenolinksemi/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies}
+    - {id: 2, cat: TV}
+
+  modes:
+    search: [q]
+
+settings: []
+
+search:
+  paths:
+    - path: api/nolink
+      response:
+        type: json
+
+  inputs:
+    q: "{{ .Keywords }}"
+
+  rows:
+    selector: data
+
+  fields:
+    _id:
+      selector: id
+    category:
+      selector: category_id
+    title:
+      text: "No link probe {{ .Result._id }}"
+    download:
+      selector: dl
+      optional: true
+    magnet:
+      selector: mg
+      optional: true
+    infohash:
+      selector: ih
+      optional: true
+    details:
+      selector: dt
+      optional: true
+    date:
+      text: "2024-11-07 10:00:00"
+    size:
+      text: "1 GB"
+    seeders:
+      text: 3
+# JSON mock

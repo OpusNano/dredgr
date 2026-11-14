@@ -820,6 +820,10 @@ pub struct UrlBase<'a> {
     /// Scheme, authority, everything after the authority, its path, and the path's directory
     /// (up to its last `/`); `None` for a base without `://`.
     parts: Option<(&'a str, &'a str, &'a str, &'a str, &'a str)>,
+    /// `scheme://authority` of the base when [`UrlBase::resolve_link_into`] would write it as it
+    /// stands (lower case, no user, no default or empty port): a link that starts with it and a
+    /// `/` needs no check of its own authority (most links are the site link and a path).
+    plain_origin: Option<&'a str>,
 }
 
 impl<'a> UrlBase<'a> {
@@ -837,7 +841,10 @@ impl<'a> UrlBase<'a> {
             };
             (scheme, &rest[..authority_end], path_and_more, base_path, dir)
         });
-        UrlBase { base, parts }
+        let plain_origin = parts.and_then(|(scheme, authority, ..)| {
+            (scheme.len() > 1 && plain_authority(scheme, authority)).then(|| &base[..scheme.len() + 3 + authority.len()])
+        });
+        UrlBase { base, parts, plain_origin }
     }
 
     /// [`resolve_url`] against this base.
@@ -845,6 +852,140 @@ impl<'a> UrlBase<'a> {
         let mut out = String::with_capacity(self.base.len() + link.len() + 4);
         self.resolve_into(link, &mut out);
         out
+    }
+
+    /// A release's link (download, details, comments, poster) resolved as Prowlarr resolves it
+    /// with .NET's `Uri`, appended to `out`. Returns where, in what was appended, the part to
+    /// encode as a request address begins (after the host, which keeps letters outside ASCII), or
+    /// `None`, with nothing appended, for a link Prowlarr refuses: the release then has no such
+    /// link. All observed 2026-11-14, `cargo xtask compare`, `dredgrprobelinks` (D-110):
+    /// - a link in the base's own scheme (any case) without `//` is relative (`http:/a.jpg` is
+    ///   `/a.jpg`, `HTTP:a.jpg` is `a.jpg`, against an `http` page); `\` in a relative link reads
+    ///   as `/` (`\a.jpg` is `/a.jpg`);
+    /// - `http`, `https` and `ftp` links in another scheme need `//` (`https:/a.jpg`,
+    ///   `https:http://...` and `ftp:a.jpg` against an `http` page were refused);
+    /// - after `//`: an `http`, `https` or `ftp` host must not be empty (`http://`, `http:///a`);
+    ///   a host holds letters (any script), digits, `-`, `.` and `_` only (`img!`, `img%20x`, a
+    ///   space were refused; `[...]` holds an IPv6 address), and ends at `/`, `?` or `#` (a `\`
+    ///   there was refused); a port is digits up to 65535 (`:99999` was refused), an empty one
+    ///   or the scheme's default (`:80` for `http`, `:443` for `https`) is left out; the scheme
+    ///   and host are written in lower case (`ws://IMG.invalid` too), an empty path becomes `/`
+    ///   (`http://h?x=1` gave `http://h/?x=1`), and `.` and `..` segments are removed;
+    /// - a one-letter scheme is a drive letter: `c:\a.jpg` is `file:///c:/a.jpg`, `x:y` is refused;
+    /// - other schemes are kept as written (`javascript:void(0)`, `mailto:...`, `data:...`, `xy:z`).
+    ///
+    /// **Probe** (D-110): default ports of `ftp`, `ws` and `wss` (assumed 21, 80, 443); `\` in an
+    /// absolute link's path, in the middle of a relative one, and after a drive letter (assumed
+    /// all `/`); the case of letters outside ASCII in a host and of a drive letter.
+    pub fn resolve_link_into(&self, link: &str, out: &mut String) -> Option<usize> {
+        let link = link.trim();
+        if let Some(origin) = self.plain_origin
+            && link.len() > origin.len()
+            && link.as_bytes()[origin.len()] == b'/'
+            && link.as_bytes().starts_with(origin.as_bytes())
+            && !path_has_dot_segment(&link.as_bytes()[origin.len()..])
+        {
+            out.push_str(link);
+            return Some(origin.len());
+        }
+        let Some((scheme, rest)) = split_scheme(link) else {
+            self.resolve_relative_link(link, out);
+            return Some(0);
+        };
+        let start = out.len();
+        if scheme.len() == 1 {
+            let path = rest.strip_prefix(['\\', '/'])?;
+            out.push_str("file:///");
+            out.push_str(scheme);
+            out.push_str(":/");
+            out.extend(path.chars().map(|c| if c == '\\' { '/' } else { c }));
+            return Some(0);
+        }
+        let net = rest.strip_prefix("//");
+        if net.is_none()
+            && let Some((base_scheme, ..)) = self.parts
+            && base_scheme.eq_ignore_ascii_case(scheme)
+        {
+            self.resolve_relative_link(rest, out);
+            return Some(0);
+        }
+        let lower = |s: &str| s.eq_ignore_ascii_case(scheme);
+        let needs_host = lower("http") || lower("https") || lower("ftp");
+        let Some(net) = net else {
+            if needs_host {
+                return None;
+            }
+            out.extend(scheme.chars().map(|c| c.to_ascii_lowercase()));
+            out.push(':');
+            out.push_str(rest);
+            return Some(0);
+        };
+        let authority_end = find_authority_end(net.as_bytes()).unwrap_or(net.len());
+        let (authority, tail) = net.split_at(authority_end);
+        // The usual link, written as it is.
+        if tail.starts_with('/') && plain_authority(scheme, authority) && !path_has_dot_segment(tail.as_bytes()) {
+            out.push_str(link);
+            return Some(scheme.len() + 3 + authority_end);
+        }
+        if tail.starts_with('\\') {
+            return None;
+        }
+        let (userinfo, host_port) = match authority.rfind('@') {
+            Some(i) => authority.split_at(i + 1),
+            None => ("", authority),
+        };
+        let (host, port) = if host_port.starts_with('[') {
+            let close = host_port.find(']')?;
+            host_port.split_at(close + 1)
+        } else {
+            host_port.split_at(host_port.find(':').unwrap_or(host_port.len()))
+        };
+        if (needs_host && host.is_empty())
+            || (!host.starts_with('[') && !host.chars().all(|c| c.is_alphanumeric() || matches!(c, '-' | '.' | '_')))
+        {
+            return None;
+        }
+        let port = match port.strip_prefix(':') {
+            None if port.is_empty() => "",
+            Some("") => "",
+            Some(digits) if digits.bytes().all(|b| b.is_ascii_digit()) => {
+                let n = digits.parse::<u32>().ok().filter(|&n| n <= 65_535)?;
+                if n == default_port(scheme) { "" } else { port }
+            }
+            _ => return None,
+        };
+        out.extend(scheme.chars().map(|c| c.to_ascii_lowercase()));
+        out.push_str("://");
+        out.push_str(userinfo);
+        out.extend(host.chars().map(|c| {
+            let mut l = c.to_lowercase();
+            match (l.next(), l.next()) {
+                (Some(one), None) => one,
+                _ => c,
+            }
+        }));
+        out.push_str(port);
+        let path_at = out.len() - start;
+        if !tail.starts_with('/') {
+            out.push('/');
+        }
+        push_without_dots(out, "", tail);
+        Some(path_at)
+    }
+
+    /// A relative release link, `\` read as `/` in its path (see [`UrlBase::resolve_link_into`]).
+    fn resolve_relative_link(&self, link: &str, out: &mut String) {
+        if link.is_empty() {
+            out.push_str(self.base);
+            return;
+        }
+        if memchr::memchr(b'\\', link.as_bytes()).is_some() {
+            let path_end = memchr::memchr2(b'?', b'#', link.as_bytes()).unwrap_or(link.len());
+            let fixed = link[..path_end].replace('\\', "/") + &link[path_end..];
+            self.resolve_reference(&fixed, out);
+        } else {
+            self.resolve_reference(link, out);
+        }
     }
 
     /// [`UrlBase::resolve`], appended to `out`.
@@ -869,6 +1010,11 @@ impl<'a> UrlBase<'a> {
                 return;
             }
         }
+        self.resolve_reference(link, out);
+    }
+
+    /// A relative reference (trimmed, not empty, no scheme) against this base, appended to `out`.
+    fn resolve_reference(&self, link: &str, out: &mut String) {
         let Some((scheme, authority, path_and_more, base_path, dir)) = self.parts else {
             out.push_str(link);
             return;
@@ -893,6 +1039,63 @@ impl<'a> UrlBase<'a> {
             push_without_dots(out, dir, link);
         }
     }
+}
+
+/// Where an authority ends: the first `/`, `?`, `#` or `\\`.
+fn find_authority_end(b: &[u8]) -> Option<usize> {
+    b.iter().position(|&c| matches!(c, b'/' | b'?' | b'#' | b'\\'))
+}
+
+/// Whether [`UrlBase::resolve_link_into`] writes `scheme://authority` as it stands: a lower-case
+/// scheme, a host of lower-case letters, digits, `-`, `.` and `_` only, no user, and no port or
+/// one that is neither empty, too large nor the scheme's default.
+fn plain_authority(scheme: &str, authority: &str) -> bool {
+    if scheme.bytes().any(|b| b.is_ascii_uppercase()) {
+        return false;
+    }
+    let (host, port) = match memchr::memchr(b':', authority.as_bytes()) {
+        Some(i) => (&authority.as_bytes()[..i], Some(&authority.as_bytes()[i + 1..])),
+        None => (authority.as_bytes(), None),
+    };
+    let host_ok = !host.is_empty() && host.iter().all(|&b| matches!(b, b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_'));
+    host_ok
+        && port.is_none_or(|digits| {
+            !digits.is_empty()
+                && digits.len() <= 5
+                && digits.iter().all(u8::is_ascii_digit)
+                && digits.iter().fold(0u32, |n, &d| n * 10 + u32::from(d - b'0')) <= 65_535
+                && default_port(scheme) != digits.iter().fold(0u32, |n, &d| n * 10 + u32::from(d - b'0'))
+        })
+}
+
+/// The port a scheme's links leave out (0 for none known). **Probe**: `ftp`, `ws`, `wss`.
+fn default_port(scheme: &str) -> u32 {
+    let is = |s: &str| s.eq_ignore_ascii_case(scheme);
+    if is("http") || is("ws") {
+        80
+    } else if is("https") || is("wss") {
+        443
+    } else if is("ftp") {
+        21
+    } else {
+        0
+    }
+}
+
+/// A link's scheme (RFC 3986: a letter, then letters, digits, `+`, `-` and `.`) and what follows
+/// its `:`.
+fn split_scheme(link: &str) -> Option<(&str, &str)> {
+    // Most relative links have no `:` at all: one search, then the bytes before it.
+    let colon = memchr::memchr(b':', link.as_bytes())?;
+    let scheme = &link.as_bytes()[..colon];
+    (scheme.first()?.is_ascii_alphabetic() && scheme.iter().all(|&c| c.is_ascii_alphanumeric() || matches!(c, b'+' | b'-' | b'.')))
+        .then(|| (&link[..colon], &link[colon + 1..]))
+}
+
+/// Whether the path of a link (up to its `?` or `#`) holds `/.`, where a dot segment may start.
+fn path_has_dot_segment(link: &[u8]) -> bool {
+    // Dots are few (`17.torrent`), so look at each and the byte before it.
+    memchr::memchr_iter(b'.', link).any(|i| i > 0 && link[i - 1] == b'/' && memchr::memchr2(b'?', b'#', &link[..i]).is_none())
 }
 
 /// Whether a path holds `/.` (a dot segment may start there), without a substring searcher.
@@ -1237,6 +1440,60 @@ mod tests {
         assert_eq!(resolve_url("https://h.invalid/a/b.php?q=1", "c.php"), "https://h.invalid/a/c.php");
         assert_eq!(resolve_url("https://h.invalid/a/b.php?q=1", "?p=2"), "https://h.invalid/a/b.php?p=2");
         assert_eq!(resolve_url(base, "magnet:?xt=urn:btih:abc"), "magnet:?xt=urn:btih:abc");
+    }
+
+    /// Release links as Prowlarr resolves or refuses them (`dredgrprobelinks`, D-110).
+    #[test]
+    fn release_links_resolve_like_dotnet() {
+        let base = UrlBase::new("http://127.0.9.1:18100/site/p/api/links");
+        let link = |l: &str| {
+            let mut out = String::new();
+            base.resolve_link_into(l, &mut out).map(|at| (out, at))
+        };
+        for (given, want) in [
+            ("http:/img.invalid/a.jpg", "http://127.0.9.1:18100/img.invalid/a.jpg"),
+            ("HTTP:/img.invalid/a.jpg", "http://127.0.9.1:18100/img.invalid/a.jpg"),
+            ("http:img.invalid/a.jpg", "http://127.0.9.1:18100/site/p/api/img.invalid/a.jpg"),
+            ("//img.invalid/a.jpg", "http://img.invalid/a.jpg"),
+            ("\\a.jpg", "http://127.0.9.1:18100/a.jpg"),
+            ("HTTP://IMG.INVALID/A.jpg", "http://img.invalid/A.jpg"),
+            ("http://[::1]/a.jpg", "http://[::1]/a.jpg"),
+            ("http://u:p@H:8080/a", "http://u:p@h:8080/a"),
+            ("http://img.invalid:80/a.jpg", "http://img.invalid/a.jpg"),
+            ("http://img.invalid:/a.jpg", "http://img.invalid/a.jpg"),
+            ("https://img.invalid:443/a.jpg", "https://img.invalid/a.jpg"),
+            ("http://img_1.invalid./a.jpg", "http://img_1.invalid./a.jpg"),
+            ("http://Bücher.invalid/a.jpg", "http://bücher.invalid/a.jpg"),
+            ("ws://IMG.invalid/a", "ws://img.invalid/a"),
+            ("http://img.invalid/b/./c/../a.jpg?x=1#f", "http://img.invalid/b/a.jpg?x=1#f"),
+            ("http://img.invalid/../a.jpg", "http://img.invalid/a.jpg"),
+            ("http://img.invalid?x=1", "http://img.invalid/?x=1"),
+            ("c:\\a.jpg", "file:///c:/a.jpg"),
+            ("javascript:void(0)", "javascript:void(0)"),
+            ("mailto:a@img.invalid", "mailto:a@img.invalid"),
+            ("xy:z", "xy:z"),
+            ("ftp://img.invalid/a.jpg", "ftp://img.invalid/a.jpg"),
+            ("#", "http://127.0.9.1:18100/site/p/api/links#"),
+        ] {
+            assert_eq!(link(given).map(|(out, _)| out).as_deref(), Some(want), "{given}");
+        }
+        assert_eq!(link("http://Bücher.invalid/a b").map(|(out, at)| out[at..].to_string()).as_deref(), Some("/a b"));
+        for refused in [
+            "https:http://img.invalid/a.jpg",
+            "https:/img.invalid/a.jpg",
+            "ftp:img.invalid/a.jpg",
+            "http://",
+            "http:///a.jpg",
+            "http://img .invalid/a.jpg",
+            "http://img!.invalid/a.jpg",
+            "http://img%20x.invalid/a.jpg",
+            "http://img.invalid\\a.jpg",
+            "http://img.invalid:99999/a.jpg",
+            "x:y",
+            "http://[::1/a",
+        ] {
+            assert_eq!(link(refused), None, "{refused}");
+        }
     }
 
     /// The direct reading of the date filters' output gives what the general reader gives, for

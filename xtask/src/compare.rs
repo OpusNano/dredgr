@@ -140,6 +140,80 @@ const NOLINK_PROBES: &[&str] = &[
     r#"{"dt": ""}"#,
     r#"{"dl": "dl.php?id=1", "ih": "", "dt": "details.php?id=1"}"#,
     r#"{"dl": "", "ih": "", "dt": "details.php?id=1"}"#,
+    r#"{"ih": "9e3779b99e3779b99e3779b99e3779b99e3779b9"}"#,
+    r#"{"ih": "9e3779b99e3779b99e3779b99e3779b99e3779b9", "dt": "details.php?id=1"}"#,
+    r#"{"dl": "", "ih": "9e3779b99e3779b99e3779b99e3779b99e3779b9", "dt": "details.php?id=1"}"#,
+];
+
+/// The rows of [`NOLINK_PROBES`] again on twins of `dredgrprobenolink` (`type: private`) that
+/// differ only in `type`: whether Prowlarr makes a magnet link of an info hash depends on it
+/// (D-110), and the rest should not.
+const NOLINK_TWINS: &[(&str, u8)] = &[("dredgrprobenolinkpub", 1), ("dredgrprobenolinksemi", 30)];
+
+/// Link values on `dredgrprobelinks`' one row, as the poster (`po`), download link (`dl`),
+/// details page (`dt`) or comments page (`cm`): which ones Prowlarr writes, refuses or fails the
+/// search on (D-110). One indexer per page.
+const LINK_PROBES: &[(&str, &str)] = &[
+    ("po", "https:http://img.invalid/a.jpg"),
+    ("po", "http:/img.invalid/a.jpg"),
+    ("po", "http:img.invalid/a.jpg"),
+    ("po", "//img.invalid/a.jpg"),
+    ("po", "/a.jpg"),
+    ("po", "a.jpg"),
+    ("po", "ftp://img.invalid/a.jpg"),
+    ("po", "javascript:void(0)"),
+    ("po", "data:image/png;base64,AAAA"),
+    ("po", "mailto:a@img.invalid"),
+    ("po", "http://"),
+    ("po", "http://img .invalid/a.jpg"),
+    ("po", "http://img.invalid/a b.jpg"),
+    ("po", "http://img.invalid:99999/a.jpg"),
+    ("po", "HTTP://IMG.INVALID/A.jpg"),
+    ("po", "x:y"),
+    ("po", "#"),
+    ("po", "http://[::1]/a.jpg"),
+    ("dl", "https:http://dl.invalid/a.torrent"),
+    ("dl", "http:/dl.invalid/a.torrent"),
+    ("dl", "javascript:void(0)"),
+    ("dl", "http://"),
+    ("dl", "http://dl .invalid/a.torrent"),
+    ("dl", "HTTP://DL.INVALID/A.torrent"),
+    ("dl", "x:y"),
+    ("dt", "https:http://dt.invalid/a"),
+    ("dt", "javascript:void(0)"),
+    ("dt", "http://"),
+    ("dt", "x:y"),
+    ("cm", "https:http://cm.invalid/a"),
+    ("cm", "javascript:void(0)"),
+    ("cm", "x:y"),
+    // Round 2: the edges of the model built from the values above.
+    ("po", "https:/img.invalid/a.jpg"),
+    ("po", "https:img.invalid/a.jpg"),
+    ("po", "HTTP:/img.invalid/a.jpg"),
+    ("po", "xy:z"),
+    ("po", "c:\\a.jpg"),
+    ("po", "http://img.invalid:80/a.jpg"),
+    ("po", "http://img.invalid:/a.jpg"),
+    ("po", "http://img.invalid:8080/a.jpg"),
+    ("po", "https://img.invalid:443/a.jpg"),
+    ("po", "http://img_1.invalid/a.jpg"),
+    ("po", "http://img!.invalid/a.jpg"),
+    ("po", "http://img.invalid\\a.jpg"),
+    ("po", "\\a.jpg"),
+    ("po", "http://Bücher.invalid/a.jpg"),
+    ("po", "http://user:pw@IMG.invalid/a.jpg"),
+    ("po", "http:///a.jpg"),
+    ("po", "ftp:img.invalid/a.jpg"),
+    ("po", "ws://IMG.invalid/a"),
+    ("po", "http://img%20x.invalid/a.jpg"),
+    ("po", "http://img.invalid./a.jpg"),
+    ("po", "http://img.invalid/../a.jpg"),
+    ("po", "http://img.invalid/b/./c/../a.jpg?x=1#f"),
+    ("po", "http://1.2.3.4/a.jpg"),
+    ("po", "http://img.invalid?x=1"),
+    ("dl", "http://dl.invalid:80/a.torrent"),
+    ("dl", "https:/dl.invalid/a.torrent"),
+    ("dt", "HTTP:/dt.invalid/a"),
 ];
 
 /// Rows of `dredgrprobenolinkreq` (a required `infohash`), one per page: an empty hash is written
@@ -195,6 +269,27 @@ const FILTER_PROBES: &[&str] = &[
     r#"{"ct": "other"}"#,
     r#"{"ct": "OTHER"}"#,
     r#"{"ct": "Other"}"#,
+    r#"{"cd": "Séries HD"}"#,
+    r#"{"cd": "séries hd"}"#,
+    r#"{"cd": "SéRIES HD"}"#,
+    r#"{"cd": "SÉRIES HD"}"#,
+    r#"{"ct": "Ärger"}"#,
+    r#"{"ct": "ärger"}"#,
+    r#"{"ct": "ÄRGER"}"#,
+];
+
+/// Rows of `dredgrprobeqs`, one per page: a `querystring` whose key the link lacks (D-110).
+const QS_PROBES: &[&str] = &[
+    r#"{}"#,
+    r#"{"q1": "x.php?b=1"}"#,
+    r#"{"q1": "x.php"}"#,
+    r#"{"q1": "x.php?a="}"#,
+    r#"{"q2": "x.php?b=1"}"#,
+    r#"{"q2": "x.php?b=1&a=5"}"#,
+    r#"{"sz": "x.php?t=1"}"#,
+    r#"{"sz": "x.php?s=2%20GB"}"#,
+    r#"{"se": "x.php?t=1"}"#,
+    r#"{"se": "x.php?s="}"#,
 ];
 
 /// HTML probe definitions and their modes, each with the page it is served
@@ -341,7 +436,7 @@ fn install(data: &Path, targets: &[Target]) {
     let links: Vec<(&str, &str)> = targets.iter().map(|t| (t.def_name, t.url.as_str())).collect();
     install_defs(
         data,
-        &["dredgrbenchjson", "dredgrprobejson", "dredgrfeedfull", "dredgrfeedmagnet", "dredgrfeedbare", "dredgrfeedhash", "dredgrproberesult", "dredgrprobefwd", "dredgrprobenum", "dredgrbenchhtml", "dredgrprobehtml", "dredgrprobeafter", "dredgrprobedh", "dredgrprobedate", "dredgrprobepaths", "dredgrprobepathenc", "dredgrprobemagnet", "dredgrprobenolink", "dredgrprobenolinkreq", "dredgrprobedefault", "dredgrprobepeers", "dredgrprobefilter", "dredgrprobeselres"],
+        &["dredgrbenchjson", "dredgrprobejson", "dredgrfeedfull", "dredgrfeedmagnet", "dredgrfeedbare", "dredgrfeedhash", "dredgrproberesult", "dredgrprobefwd", "dredgrprobenum", "dredgrbenchhtml", "dredgrprobehtml", "dredgrprobeafter", "dredgrprobedh", "dredgrprobedate", "dredgrprobepaths", "dredgrprobepathenc", "dredgrprobemagnet", "dredgrprobenolink", "dredgrprobenolinkreq", "dredgrprobenolinkpub", "dredgrprobenolinksemi", "dredgrprobelinks", "dredgrprobeqs", "dredgrprobedefault", "dredgrprobepeers", "dredgrprobefilter", "dredgrprobeselres"],
         &links,
     );
 }
@@ -750,6 +845,68 @@ pub fn run() -> bool {
             add_mock: None,
         });
     }
+    // The same rows on twins that differ only in `type`.
+    for (def_name, base) in NOLINK_TWINS {
+        for (i, extra) in NOLINK_PROBES.iter().enumerate() {
+            let site = format!("{}{}", def_name.trim_start_matches("dredgr"), i + 1);
+            let mut row: Value = serde_json::from_str(extra).expect("row");
+            row["id"] = json!(1);
+            row["category_id"] = json!(1);
+            let page = json!({"data": [row]});
+            targets.push(Target {
+                def_name,
+                url: format!("http://127.0.9.{}:{}/site/{site}/", *base as usize + i, rig::MOCK_PORT),
+                site,
+                settings: Vec::new(),
+                probe: None,
+                prowlarr_id: 0,
+                add_error: None,
+                compiled: load(def_name),
+                mock: json!({"kind": "json", "total": 0, "routes": [{"path": "api/nolink", "content_type": "application/json", "body": page.to_string()}]}),
+                add_mock: None,
+            });
+        }
+    }
+    // `querystring` misses: one indexer per row.
+    for (i, extra) in QS_PROBES.iter().enumerate() {
+        let site = format!("probeqs{}", i + 1);
+        let mut row: Value = serde_json::from_str(extra).expect("row");
+        row["id"] = json!(1);
+        row["category_id"] = json!(1);
+        let page = json!({"data": [row]});
+        targets.push(Target {
+            def_name: "dredgrprobeqs",
+            url: format!("http://127.0.9.{}:{}/site/{site}/", 60 + i, rig::MOCK_PORT),
+            site,
+            settings: Vec::new(),
+            probe: None,
+            prowlarr_id: 0,
+            add_error: None,
+            compiled: load("dredgrprobeqs"),
+            mock: json!({"kind": "json", "total": 0, "routes": [{"path": "api/qs", "content_type": "application/json", "body": page.to_string()}]}),
+            add_mock: None,
+        });
+    }
+    // Link values Prowlarr may refuse: one indexer per value.
+    for (i, (member, link)) in LINK_PROBES.iter().enumerate() {
+        let site = format!("probelinks{}", i + 1);
+        let mut row = json!({"id": 1, "category_id": 1, *member: link});
+        if *member != "dt" {
+            row["dt"] = json!("details.php?id=1");
+        }
+        targets.push(Target {
+            def_name: "dredgrprobelinks",
+            url: format!("http://127.0.9.{}:{}/site/{site}/", 100 + i, rig::MOCK_PORT),
+            site,
+            settings: Vec::new(),
+            probe: None,
+            prowlarr_id: 0,
+            add_error: None,
+            compiled: load("dredgrprobelinks"),
+            mock: json!({"kind": "json", "total": 0, "routes": [{"path": "api/links", "content_type": "application/json", "body": json!({"data": [row]}).to_string()}]}),
+            add_mock: None,
+        });
+    }
     // The same with a required `infohash` field.
     for (i, extra) in NOLINK_REQ_PROBES.iter().enumerate() {
         let site = format!("probenolinkreq{}", i + 1);
@@ -1010,7 +1167,7 @@ pub fn run() -> bool {
             if t.site == "cmpfail" {
                 continue;
             }
-            if matches!(t.def_name, "dredgrprobefwd" | "dredgrprobenum" | "dredgrprobemagnet" | "dredgrprobenolink" | "dredgrprobenolinkreq" | "dredgrprobedefault" | "dredgrprobepeers" | "dredgrprobefilter") && case != "rss" {
+            if matches!(t.def_name, "dredgrprobefwd" | "dredgrprobenum" | "dredgrprobemagnet" | "dredgrprobenolink" | "dredgrprobenolinkreq" | "dredgrprobenolinkpub" | "dredgrprobenolinksemi" | "dredgrprobelinks" | "dredgrprobeqs" | "dredgrprobedefault" | "dredgrprobepeers" | "dredgrprobefilter") && case != "rss" {
                 continue;
             }
             // HTML probes: every mode answers RSS; the main page a keyword search too.

@@ -1,0 +1,28 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>No link probe 1</title>\n      <description />\n      <guid>http://127.0.9.34:18100/site/probenolinksemi5/api/dl.php?id=1</guid>\n      <prowlarrindexer id=\"67\" type=\"semi-private\">probenolinksemi5</prowlarrindexer>\n      <pubDate>Thu, 07 Nov 2024 10:00:00 +0100</pubDate>\n      <size>1073741824</size>\n      <link>http://127.0.0.1:9696/67/download?apikey={APIKEY}&amp;link=Z1B6cnFMS0g2c0RieUNxc1RaNmdGeWpmaGxlT3cwMDJIWjk2UkxTTVZIY1dWK0QrS3QvMDJpanJJYk5kWXJJb29yYjJ1QTFocGE3Ly9JOWhIYUlwbEw5ak1NNENRU0xhRGdrdnlHTStoTDQ9&amp;file=No+link+probe+1</link>\n      <category>2000</category>\n      <enclosure url=\"http://127.0.0.1:9696/67/download?apikey={APIKEY}&amp;link=Z1B6cnFMS0g2c0RieUNxc1RaNmdGeWpmaGxlT3cwMDJIWjk2UkxTTVZIY1dWK0QrS3QvMDJpanJJYk5kWXJJb29yYjJ1QTFocGE3Ly9JOWhIYUlwbEw5ak1NNENRU0xhRGdrdnlHTStoTDQ9&amp;file=No+link+probe+1\" length=\"1073741824\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"3\" />\n      <torznab:attr name=\"peers\" value=\"3\" />\n    </item>\n  </channel>\n</rss>",
+  "case": "rss",
+  "definition": "dredgrprobenolinksemi",
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Mon, 26 Oct 2026 18:06:59 GMT"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "indexer_id": 67,
+  "prowlarr": "2.7.0.5723",
+  "query": "/67/api?t=search&extended=1&apikey={APIKEY}",
+  "site": "probenolinksemi5",
+  "status": 200
+}

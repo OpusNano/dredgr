@@ -29,7 +29,7 @@ use std::fmt;
 use crate::categories::CategoryMap;
 use crate::css;
 use crate::date::{self, Clock, Zone};
-use crate::definition::{self, Definition, Diagnostic, Field, ResponseKind, Sel, Severity, Tpl};
+use crate::definition::{self, Definition, Diagnostic, Field, Privacy, ResponseKind, Sel, Severity, Tpl};
 use crate::filter::{self, Env};
 use crate::html::{DOCUMENT, Document, NodeId};
 use crate::json::{self, Scope};
@@ -1629,9 +1629,9 @@ impl<'a> SearchRun<'a> {
                 // A `querystring` whose key the link lacks leaves no value: no `default` stands
                 // in, whatever filters follow (observed 2026-11-14, `cargo xtask compare`,
                 // `dredgrprobeselres`: `_d6`, `_d13`, `_d14`; hdspace's title in the corpus, L3,
-                // was "No title provided" in Prowlarr's log). **Probe**: whether the later
-                // filters run on it (`append` after it), and whether it counts as empty text or
-                // as absent for a size or a count (taken as absent).
+                // was "No title provided" in Prowlarr's log). The filters after it do not run, a
+                // miss after another filter is one too, and a size or count through it is absent
+                // (observed 2026-11-14, `dredgrprobeqs`, D-110 (5)).
                 if compiled.misses(&value) {
                     spare.push(value);
                     return Ok(None);
@@ -1761,12 +1761,13 @@ impl<'a> SearchRun<'a> {
         let kept = |out: &mut Releases, k: usize| as_given(k).map(|v| out.push_text(v));
         // Links pass through .NET `Uri` as in requests (observed: a download link holding
         // `Full 1 é` came out as `Full%201%20%C3%A9`). **Probe**: magnet links are kept as written.
+        // A link Prowlarr's `Uri` refuses is no link (D-110, [`release::UrlBase::resolve_link_into`]).
         let url = |out: &mut Releases, k: usize| {
-            get(k).map(|v| {
+            get(k).and_then(|v| {
                 let start = out.text_mut().len();
-                page_url.resolve_into(v, out.text_mut());
-                uri_normalize_tail(out.text_mut(), start);
-                out.span_from(start)
+                let path_at = page_url.resolve_link_into(v, out.text_mut())?;
+                uri_normalize_tail(out.text_mut(), start + path_at);
+                Some(out.span_from(start))
             })
         };
         let text = |out: &mut Releases, k: usize| get(k).map(|v| out.push_text(v));
@@ -1799,10 +1800,14 @@ impl<'a> SearchRun<'a> {
             release::magnet_infohash_str(magnet).map(|h| out.push_text(&h))
         });
         // A release with an info hash and no link gets the magnet link Prowlarr makes of it
-        // (observed, D-106: it is the item's guid and what its download link leads to). With a
-        // download link it would be seen nowhere, so it is not made.
+        // (observed, D-106: it is the item's guid and what its download link leads to), unless
+        // the definition is `type: private` (observed 2026-11-14, `cargo xtask compare`: the same
+        // rows gave a magnet on `dredgrprobenolinkpub` and `dredgrprobenolinksemi`, none on
+        // `dredgrprobenolink`; D-110). With a download link it would be seen nowhere, so it is
+        // not made.
         if r.download.is_none()
             && r.magnet.is_none()
+            && self.compiled.definition.privacy != Some(Privacy::Private)
             && let Some(h) = hash
         {
             let start = out.text_mut().len();

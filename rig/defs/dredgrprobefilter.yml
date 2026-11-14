@@ -6,7 +6,7 @@
 # (Bittorrentfiles: `Today 13:30:04+01:00`), and the case of a tracker category id (torrentby:
 # `other` against the mapping `Other`). One row per page, each value optional (`fz`, `tp`, `dt`,
 # `ct`, and `dp`: `dateparse` as `tp` has it); `.Result` of the filtered fields shows in the
-# description.
+# description. D-110: the case of a `categorydesc` (`cd`) and of an id with letters outside ASCII.
 # Served by dredgr-mock; never points at a real site.
 id: dredgrprobefilter
 name: dredgr probe filter
@@ -21,6 +21,8 @@ caps:
   categorymappings:
     - {id: 1, cat: Movies}
     - {id: Other, cat: Other}
+    - {id: 3, cat: TV, desc: "Séries HD"}
+    - {id: Ärger, cat: Books}
 
   modes:
     search: [q]
@@ -44,6 +46,9 @@ search:
       selector: id
     category:
       selector: ct
+    categorydesc:
+      selector: cd
+      optional: true
     title:
       text: "Filter probe {{ .Result._id }}"
     download:

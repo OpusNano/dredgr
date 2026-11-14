@@ -21,8 +21,11 @@
 //! - A space in the format matches exactly one space; any other character must match itself.
 //!   Text left over at the end is an error.
 //! - A date without year, month and day is today; with only some of them, a missing year is the
-//!   current year and a missing month or day is 1. "Today" is taken in the parsed offset when
-//!   there is one, else in the local zone.
+//!   current year and a missing month or day is 1. "Today" is the local date, also when the text
+//!   has an offset (observed 2026-11-14 at 19:18 local, `cargo xtask compare`,
+//!   `dredgrprobefilter`: `08:05 +08:00` through `HH:mm zzz` gave the 14th, when it was already
+//!   the 15th at +08:00). **Probe**: the local date or the UTC date (they differ only between
+//!   local midnight and 01:00 in the rig's zone).
 //! - Without an offset the time is local time in the [`Clock`]'s zone.
 //!
 //! **Probe**: whether Prowlarr parses with `ParseExact`, the invariant culture and no style flags;
@@ -654,11 +657,8 @@ impl Fields {
 
     fn resolve(&self, clock: &Clock<'_>) -> Option<Timestamp> {
         let offset = self.get(Slot::Offset);
-        // "Today" in the parsed offset if there is one, else in the local zone.
-        let today = Civil::from_secs(match offset {
-            Some(o) => clock.now.0 + o,
-            None => clock.local_now(),
-        });
+        // "Today" is the local date, whatever the offset (see the module notes).
+        let today = Civil::from_secs(clock.local_now());
         let (year, month, day) = match (self.get(Slot::Year), self.get(Slot::Month), self.get(Slot::Day)) {
             (None, None, None) => (today.year, i64::from(today.month), i64::from(today.day)),
             (y, None, None) => (y?, 1, 1),
@@ -893,8 +893,9 @@ pub fn fuzzytime(input: &str, clock: &Clock<'_>) -> Result<Timestamp, DateError>
         }
         // A zone after the time is honoured (observed 2026-11-14, `cargo xtask compare`,
         // `dredgrprobefilter`: `Today 22:30 +08:00` was 15:30 local, `today 08:05 -07:00` 16:05),
-        // unlike a zone in a full date below. **Probe**: whether the day is today in the local
-        // zone or in the text's (they differ only near midnight).
+        // unlike a zone in a full date below. The day is the local one, not the text's (observed
+        // the same way at 19:18 local, when it was already the next day at +08:00: `Today 22:30
+        // +08:00` was 15:30 local that day). **Probe**: the local day or the UTC day.
         return match time_and_offset(rest).ok_or_else(|| DateError(format!("`{input}`: unreadable time")))? {
             (tod, Some(offset)) => Ok(Timestamp(day * 86_400 + tod - offset)),
             (tod, None) => Ok(Timestamp(clock.local_to_utc(day * 86_400 + tod))),
@@ -1137,10 +1138,9 @@ fn loose_chars(chars: &[char], input: &str, clock: &Clock<'_>, zones_ignored: bo
         }
         tod = Some(t - h * 3600 + (h % 12 + if pm { 12 } else { 0 }) * 3600);
     }
-    let today = Civil::from_secs(match offset {
-        Some(o) => clock.now.0 + o,
-        None => clock.local_now(),
-    });
+    // "Today" is the local date, whatever the offset, as for formats (assumed alike; observed for
+    // `dateparse`, see the module notes).
+    let today = Civil::from_secs(clock.local_now());
     let year_of = |(v, n): (i64, usize)| if n <= 2 { two_digit_year(v) } else { v };
     let (year, month, day) = match (month_name, numbers) {
         (Some(m), [d]) => (today.year, i64::from(m), d.0),
@@ -1251,9 +1251,9 @@ mod tests {
 
     #[test]
     fn dateparse_fills_missing_parts_like_dotnet() {
-        // Time only: today in the parsed offset, where at 19:17 UTC it is already the 19th.
-        assert_eq!(parse("HH:mm zzz", "23:30 +05:00"), Ok(ts(2017, 9, 19, 18, 30, 0)));
-        assert_eq!(parse("HH:mm zzz", "01:00 +05:00"), Ok(ts(2017, 9, 18, 20, 0, 0)));
+        // Time only: the local date (the 18th in UTC), though at +05:00 it is already the 19th.
+        assert_eq!(parse("HH:mm zzz", "23:30 +05:00"), Ok(ts(2017, 9, 18, 18, 30, 0)));
+        assert_eq!(parse("HH:mm zzz", "01:00 +05:00"), Ok(ts(2017, 9, 17, 20, 0, 0)));
         assert_eq!(parse("HH:mm zzz", "10:00 -05:00"), Ok(ts(2017, 9, 18, 15, 0, 0)));
         // No year: this year.
         assert_eq!(parse("MM/dd HH:mm", "01/31 10:00"), Ok(ts(2017, 1, 31, 10, 0, 0)));
