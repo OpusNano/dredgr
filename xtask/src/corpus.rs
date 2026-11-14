@@ -263,7 +263,7 @@ pub(crate) fn first_difference(p: &str, d: &str) -> String {
     }
 }
 
-fn kind_of(def: &Definition) -> &'static str {
+pub(crate) fn kind_of(def: &Definition) -> &'static str {
     let mut kinds: Vec<&str> = def
         .search
         .paths
@@ -284,7 +284,7 @@ fn kind_of(def: &Definition) -> &'static str {
     }
 }
 
-fn login_of(def: &Definition) -> String {
+pub(crate) fn login_of(def: &Definition) -> String {
     match &def.login {
         None => "none".into(),
         Some(l) => l.method.clone().unwrap_or_else(|| "(none)".into()),

@@ -9,6 +9,10 @@
 //! kinds of search, with downloads. `all` runs both. Training `shapes` alone and benching the
 //! result shows how much of the gain is specific to the bench pages.
 //!
+//! A third set, `corpus`, runs every corpus definition with an L3 page through the server (D-111).
+//! Measured, it is not in `all`: no gain on definitions it was not trained on, a larger binary.
+//! Sets combine with `+` (`shapes+bench+corpus`).
+//!
 //! Failure paths are left out on purpose: what training never runs is laid out as cold code.
 
 use std::time::{Duration, Instant};
@@ -195,17 +199,179 @@ pub fn shapes() {
     // Dropping `sut` stops dredgr with SIGTERM; it exits through `exit`, which writes the profile.
 }
 
-/// `cargo xtask pgo train <set>`: `all` (the default), `bench` or `shapes`.
-pub fn run(set: &str) -> bool {
-    match set {
-        "all" => {
-            shapes();
-            crate::baseline::train();
+/// One definition of the corpus with its L3 page, as its golden document records it.
+pub(crate) struct CorpusPage {
+    pub id: String,
+    pub golden: Value,
+    /// The L3 case (`l3-rss`): its params, page and Prowlarr's item count.
+    pub case: Value,
+}
+
+/// The corpus definitions that have an L3 page, in the order of their golden directories; with
+/// `part` `even` or `odd` every other one (by that order), so a build can be trained on one half
+/// and measured on the other (`floor`'s `FLOOR_CORPUS`, the same rule).
+pub(crate) fn corpus_pages(part: &str) -> Vec<CorpusPage> {
+    let dir = crate::corpus::golden_dir();
+    let mut names: Vec<String> = std::fs::read_dir(&dir)
+        .unwrap_or_else(|e| panic!("{}: {e}", dir.display()))
+        .filter_map(|e| e.ok().map(|e| e.file_name().to_string_lossy().into_owned()))
+        .collect();
+    names.sort();
+    names
+        .into_iter()
+        .filter_map(|id| {
+            let text = std::fs::read_to_string(dir.join(&id).join("search.json")).ok()?;
+            let golden: Value = serde_json::from_str(&text).expect("golden json");
+            let case = golden["cases"].as_array()?.iter().find(|c| c["case"] == "l3-rss")?.clone();
+            Some(CorpusPage { id, golden, case })
+        })
+        .enumerate()
+        .filter(|(i, _)| match part {
+            "even" => i.is_multiple_of(2),
+            "odd" => !i.is_multiple_of(2),
+            _ => true,
+        })
+        .map(|(_, p)| p)
+        .collect()
+}
+
+/// The `corpus` set: every upstream definition that reached L3 (`cargo xtask corpus`), each on
+/// its generated page and behind its generated login, as the server meets them: the definition
+/// as the corpus run loads it (links on its own mock host), the golden's settings. All indexers
+/// at once, as an app's fan-out, each through the kinds of search of the query matrix in turn
+/// for 30 s; the first search is the L3 case itself and must give Prowlarr's item count. A
+/// definition whose selectors read the query (nipponsei's columns move when there are keywords)
+/// gets the L3 case's query every round: its page was generated for that query alone.
+/// `TRAIN_CORPUS=even|odd`: every other definition only (a hold-out for `floor`'s
+/// `FLOOR_CORPUS`).
+pub fn corpus() -> bool {
+    use dredgr_engine::definition::load;
+    use dredgr_engine::search::CompiledDefinition;
+
+    rig::ensure_contained();
+    let part = std::env::var("TRAIN_CORPUS").unwrap_or_else(|_| "all".into());
+    let pages = corpus_pages(&part);
+    let sources: std::collections::HashMap<String, crate::corpus::Source> = crate::corpus::sources().into_iter().map(|s| (s.id.clone(), s)).collect();
+    let _mock = rig::start_mock();
+    let dir = rig::run_dir().join("train-corpus");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("defs")).expect("training dir");
+    let zone = crate::compare::SystemZone::new();
+    let now = http::now_us() as i64 / 1_000_000;
+    let mut query_shaped = vec![false; pages.len()];
+    let indexers: Vec<Value> = pages
+        .iter()
+        .enumerate()
+        .map(|(n, p)| {
+            let g = &p.golden;
+            let url = g["url"].as_str().expect("url");
+            let host = url.trim_start_matches("http://").split(':').next().expect("host");
+            let src = sources.get(&p.id).unwrap_or_else(|| panic!("{}: no upstream definition (rig/fetch.sh definitions)", p.id));
+            assert_eq!(src.sha1, g["sha1"].as_str().unwrap_or(""), "{}: the upstream definition changed since the corpus run", p.id);
+            query_shaped[n] = src.text.lines().any(|l| l.trim_start().trim_start_matches("- ").starts_with("selector:") && (l.contains(".Keywords") || l.contains(".Query.")));
+            let text = crate::corpus::rewrite_links(&crate::corpus::rewrite_hosts(&src.text, url), url).expect("links");
+            let loaded = load(&text);
+            let compiled = CompiledDefinition::new(loaded.definition.expect("the corpus copy loads"), loaded.diagnostics);
+            let settings = crate::corpus_search::pairs(&g["settings"]);
+            let kind = if crate::corpus::kind_of(&compiled.definition) == "json" { "json" } else { "html" };
+            let page = &p.case["page"];
+            let mut site = json!({"kind": kind, "total": 0, "host": host, "fallback": {"content_type": page["content_type"], "body": page["body"]}});
+            if matches!(crate::corpus::login_of(&compiled.definition).as_str(), "get" | "post" | "form") {
+                let empty = crate::corpus_search::empty_page(&compiled.definition);
+                let login = crate::corpus_login::site(&compiled, url, &settings, &empty, now, &zone).unwrap_or_else(|e| panic!("{}: login site: {e}", p.id));
+                site["session"] = login["session"].clone();
+                site["routes"] = login["routes"].clone();
+            }
+            let r = mock("PUT", &format!("/__mock/sites/corpus-{}", p.id), Some(&site.to_string()));
+            assert_eq!(r.status, 200, "mock rejected the site of {}: {}", p.id, r.body);
+            let path = dir.join("defs").join(format!("{}.yml", p.id));
+            std::fs::write(&path, &text).expect("write definition");
+            json!({"id": n + 1, "name": format!("corpus {}", p.id), "definition": path, "base_url": url, "settings": g["settings"]})
+        })
+        .collect();
+    let config = json!({
+        "listen": format!("127.0.0.1:{}", rig::DREDGR_PORT),
+        "api_key": "trainkey0123456789abcdef",
+        "data_dir": dir.join("data"),
+        "indexers": indexers,
+    });
+    let path = dir.join("dredgr.json");
+    std::fs::write(&path, serde_json::to_string_pretty(&config).expect("json")).expect("write config");
+    let sut = rig::start_dredgr_at(&rig::dredgr_bin(), &path, "train-corpus.log");
+
+    let start = Instant::now();
+    let failures = std::sync::Mutex::new(Vec::new());
+    let searches = std::sync::atomic::AtomicUsize::new(0);
+    // Each indexer on its own thread, its searches one after another (the server spaces them on
+    // the site); no new search after this long, so the few definitions whose searches fetch a
+    // page per row (1337x: 12 s each, 2 s apart) do fewer instead of holding up the rest.
+    let budget = Duration::from_secs(30);
+    std::thread::scope(|scope| {
+        for (n, p) in pages.iter().enumerate() {
+            let (failures, searches, sut, query_shaped) = (&failures, &searches, &sut, &query_shaped);
+            scope.spawn(move || {
+                for round in 0..=QUERIES.len() {
+                    if round > 0 && start.elapsed() > budget {
+                        break;
+                    }
+                    let own = round == 0 || query_shaped[n];
+                    let params = if own { crate::corpus_search::pairs(&p.case["params"]) } else { QUERIES[round - 1].iter().map(|(k, v)| (k.to_string(), v.to_string())).collect() };
+                    let pairs: Vec<(&str, &str)> = params.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+                    let url = format!("{}/{}/api?{}&apikey={}", sut.base, n + 1, encode(&pairs), sut.key);
+                    let failed = match http::get(&url, 60) {
+                        Err(e) => Some(e.to_string()),
+                        Ok(r) if r.status != 200 => Some(format!("status {}: {:.200}", r.status, r.body)),
+                        Ok(r) => {
+                            let items = r.body.matches("<item>").count() as u64;
+                            let want = p.case["items"].as_u64().unwrap_or(0);
+                            (own && items != want).then(|| format!("{items} items, Prowlarr {want}"))
+                        }
+                    };
+                    searches.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    if let Some(why) = failed {
+                        failures.lock().unwrap().push(format!("{} ({:?}): {why}", p.id, pairs));
+                    }
+                }
+            });
         }
-        "bench" => crate::baseline::train(),
-        "shapes" => shapes(),
-        other => {
-            eprintln!("unknown training set {other:?}: all, bench or shapes");
+    });
+    let searches = searches.into_inner();
+    let failures = failures.into_inner().unwrap();
+    eprintln!("training corpus ({part}): {searches} searches on {} indexers in {:.0} s, {} failed", pages.len(), start.elapsed().as_secs_f64(), failures.len());
+    for f in &failures {
+        eprintln!("  {f}");
+    }
+    // Dropping `sut` stops dredgr with SIGTERM; it exits through `exit`, which writes the profile.
+    failures.is_empty()
+}
+
+/// The training sets a set name stands for: `all` (the default), or sets joined by `+`
+/// (`shapes+bench+corpus`); `None` for an unknown name.
+pub fn parts(set: &str) -> Option<Vec<&str>> {
+    let parts: Vec<&str> = if set == "all" { vec!["shapes", "bench"] } else { set.split('+').collect() };
+    parts.iter().all(|p| matches!(*p, "bench" | "shapes" | "corpus")).then_some(parts)
+}
+
+/// `cargo xtask pgo train <set>`, each part in turn (each with its own server process, whose
+/// counts are merged).
+pub fn run(set: &str) -> bool {
+    let Some(parts) = parts(set) else {
+        eprintln!("unknown training set {set:?}: all, or bench, shapes and corpus joined by +");
+        return false;
+    };
+    for part in parts {
+        let ok = match part {
+            "bench" => {
+                crate::baseline::train();
+                true
+            }
+            "shapes" => {
+                shapes();
+                true
+            }
+            _ => corpus(),
+        };
+        if !ok {
             return false;
         }
     }

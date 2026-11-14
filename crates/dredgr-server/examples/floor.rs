@@ -20,6 +20,9 @@
 //! `FLOOR_STACK=1 floor 10` instead prints the stack lines the search and the feed each write
 //! (D-101).
 //!
+//! `FLOOR_CORPUS=all|even|odd` also times the corpus definitions on their L3 pages (D-111);
+//! `FLOOR_PAGES=none` leaves the other pages out.
+//!
 //! `FLOOR_PAGES=bench FLOOR_PROFILE=<html|json>-touch floor 10` instead lists which lines of the
 //! heap, the anonymous mappings, the stack and the writable data one cold search touches, credits
 //! them to the blocks that hold them (the search's own, by allocation site, and older ones such
@@ -497,6 +500,7 @@ fn main() {
         match std::env::var("FLOOR_PAGES").as_deref() {
             Ok("bench") if !name.starts_with("dredgrbench") => continue,
             Ok("train") if !name.starts_with("dredgrtrain") => continue,
+            Ok("none") => continue,
             _ => {}
         }
         let text = std::fs::read_to_string(format!("{root}{name}.yml")).expect("definition");
@@ -820,6 +824,165 @@ fn main() {
             print_sites(&format!("{name} feed"), || drop(black_box(feed(&releases))));
         }
     }
+    // `FLOOR_CORPUS=all|even|odd`: the corpus's L3 pages too (D-111).
+    if let Ok(part) = std::env::var("FLOOR_CORPUS") {
+        corpus_floor(&part, iters, &key);
+    }
+}
+
+/// One corpus definition on its L3 page, ready to search: the golden's settings, the session
+/// its `rss` case logged in with, the L3 query, and the site's answers to it.
+struct CorpusCase {
+    def: CompiledDefinition,
+    config: Config,
+    session: Session,
+    query: Query,
+    /// The answers in the order the requests are sent (status, headers, body); past the end, the
+    /// page with status 200.
+    upstream: Vec<Response>,
+    page: Response,
+    now: i64,
+    items: usize,
+}
+
+/// `FLOOR_CORPUS`: every upstream definition that reached L3 in `cargo xtask corpus`, on its
+/// generated page (`verify/golden/prowlarr-<v>/corpus/<id>/search.json`), as the replay test
+/// runs it. `even` and `odd` take every other definition in the order of their directories,
+/// the same rule as `TRAIN_CORPUS` of `cargo xtask pgo train corpus`, so a build trained on one
+/// half is measured on the other. One sample is one pass over all the part's HTML (or JSON)
+/// definitions: the search, and the search with its feed. The rig's zone (Europe/Amsterdam) is
+/// the host's here: run it on this machine.
+fn corpus_floor(part: &str, iters: usize, key: &LinkKey) {
+    use serde_json::Value;
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../");
+    let pins = std::fs::read_to_string(format!("{root}rig/pins.env")).expect("rig/pins.env");
+    let version = pins.lines().find_map(|l| l.strip_prefix("PROWLARR_VERSION=")).expect("PROWLARR_VERSION").trim_matches('"');
+    let dir = format!("{root}verify/golden/prowlarr-{version}/corpus");
+    let mut names: Vec<String> = std::fs::read_dir(&dir).expect("corpus goldens").filter_map(|e| e.ok().map(|e| e.file_name().to_string_lossy().into_owned())).collect();
+    names.sort();
+    let zone = LocalZone::from_host().expect("host zone");
+    let pairs = |v: &Value| -> Vec<(String, String)> { v.as_array().expect("pairs").iter().map(|kv| (kv[0].as_str().unwrap().to_string(), kv[1].as_str().unwrap().to_string())).collect() };
+    let answer = |r: &Value, page: &Response| -> Response {
+        let status = r["status"].as_u64().unwrap_or(200) as u16;
+        match r.get("resp_body") {
+            Some(body) => Response {
+                status,
+                headers: r["resp_headers"].as_array().map(|h| h.iter().filter_map(|kv| Some((kv[0].as_str()?.to_string(), kv[1].as_str()?.to_string()))).collect()).unwrap_or_default(),
+                body: body.as_str().unwrap_or("").as_bytes().to_vec(),
+            },
+            None => Response { status, headers: page.headers.clone(), body: page.body.clone() },
+        }
+    };
+    // As `compare::query_from` of xtask, which the replay test uses.
+    let query_of = |params: &[(String, String)]| -> Query {
+        let get = |k: &str| params.iter().find(|(n, _)| n == k).map(|(_, v)| v.clone());
+        Query {
+            kind: match get("t").as_deref() {
+                Some("tvsearch") => SearchType::Tv,
+                Some("movie") => SearchType::Movie,
+                Some("music") => SearchType::Music,
+                Some("book") => SearchType::Book,
+                _ => SearchType::Search,
+            },
+            q: get("q"),
+            artist: get("artist"),
+            album: get("album"),
+            author: get("author"),
+            title: get("title"),
+            categories: get("cat").map(|c| c.split(',').filter_map(|x| x.parse().ok()).collect()).unwrap_or_default(),
+            season: get("season"),
+            ep: get("ep"),
+            imdbid: get("imdbid"),
+            tvdbid: get("tvdbid"),
+            tmdbid: get("tmdbid"),
+            year: get("year"),
+            genre: get("genre"),
+            tvmazeid: get("tvmazeid"),
+            limit: get("limit").and_then(|v| v.parse().ok()),
+            offset: get("offset").and_then(|v| v.parse().ok()),
+            ..Query::default()
+        }
+    };
+    let mut html = Vec::new();
+    let mut json = Vec::new();
+    let mut l3 = 0usize;
+    for id in names {
+        let Ok(text) = std::fs::read_to_string(format!("{dir}/{id}/search.json")) else { continue };
+        let g: Value = serde_json::from_str(&text).expect("golden");
+        let Some(case) = g["cases"].as_array().and_then(|c| c.iter().find(|c| c["case"] == "l3-rss")) else { continue };
+        l3 += 1;
+        let take = match part {
+            "even" => (l3 - 1).is_multiple_of(2),
+            "odd" => !(l3 - 1).is_multiple_of(2),
+            _ => true,
+        };
+        if !take {
+            continue;
+        }
+        let file = g["file"].as_str().expect("file");
+        let source = std::fs::read_to_string(format!("{root}vendor/indexers/definitions/{file}")).expect("upstream definition (rig/fetch.sh definitions)");
+        let def = CompiledDefinition::compile(&source).expect("compiles");
+        let mut config = Config::new(&def.definition, g["url"].as_str().expect("url"));
+        for (k, v) in pairs(&g["settings"]) {
+            config.set(&k, &v);
+        }
+        let l2_page = Response { status: 200, headers: vec![("Content-Type".into(), g["page"]["content_type"].as_str().expect("type").into())], body: g["page"]["body"].as_str().expect("body").as_bytes().to_vec() };
+        let page = Response { status: 200, headers: vec![("Content-Type".into(), case["page"]["content_type"].as_str().expect("type").into())], body: case["page"]["body"].as_str().expect("body").as_bytes().to_vec() };
+        // The first case logs in where the definition does, on the recorded answers.
+        let first = &g["cases"][0];
+        let rec: Vec<Response> = first["upstream"].as_array().expect("upstream").iter().map(|r| answer(r, &l2_page)).collect();
+        let mut session = Session::new();
+        let clock = Clock { now: Timestamp(first["now"].as_i64().unwrap_or_else(|| g["now"].as_i64().expect("now"))), zone: &zone };
+        let mut n = 0;
+        let _ = run_blocking(def.search(&config, &mut session, &query_of(&pairs(&first["params"])), clock), |_| {
+            n += 1;
+            rec.get(n - 1).cloned().unwrap_or_else(|| l2_page.clone())
+        });
+        let upstream = case["upstream"].as_array().expect("upstream").iter().map(|r| answer(r, &page)).collect();
+        let c = CorpusCase { query: query_of(&pairs(&case["params"])), def, config, session, upstream, page, now: case["now"].as_i64().expect("now"), items: case["items"].as_u64().unwrap_or(0) as usize };
+        let releases = corpus_search(&c, &zone).len();
+        assert_eq!(releases, c.items, "{id}: dredgr read {releases} releases, Prowlarr {}", c.items);
+        if c.def.definition.search.paths.iter().all(|p| p.response == dredgr_engine::definition::ResponseKind::Json) {
+            json.push((id, c));
+        } else {
+            html.push((id, c));
+        }
+    }
+    let n = (iters / 20).max(20);
+    for (kind, cases) in [("html", &html), ("json", &json)] {
+        PAGE.with(|p| *p.borrow_mut() = format!("corpus-{part}-{kind}"));
+        if !json_mode() {
+            println!("\ncorpus ({part}), {kind}: {} definitions on their L3 pages, one pass per sample, {n} samples", cases.len());
+        }
+        measure("search", n, || {
+            for (_, c) in cases.iter() {
+                drop(black_box(corpus_search(c, &zone)));
+            }
+        });
+        measure("search+feed", n, || {
+            for (_, c) in cases.iter() {
+                let releases = corpus_search(c, &zone);
+                let indexer = FeedIndexer { id: 1, name: "corpus", privacy: c.def.definition.privacy };
+                let mut links = dredgr_server::links::FeedLinks::new(key, "http://127.0.0.1:9696/1/download", 1, &c.config.sitelink);
+                let mut body = String::new();
+                torznab::write_feed(&mut body, &indexer, &releases, &mut |r, l| links.write(r, l), &zone);
+                black_box(body);
+            }
+        });
+    }
+}
+
+/// One search of a corpus case, on a copy of its logged-in session.
+fn corpus_search(c: &CorpusCase, zone: &LocalZone) -> dredgr_engine::release::Releases {
+    let mut session = c.session.clone();
+    let clock = Clock { now: Timestamp(c.now), zone };
+    let mut n = 0;
+    run_blocking(c.def.search(&c.config, &mut session, &c.query, clock), |_| {
+        n += 1;
+        c.upstream.get(n - 1).cloned().unwrap_or_else(|| c.page.clone())
+    })
+    .expect("search succeeds")
+    .releases
 }
 
 /// `FLOOR_PROFILE=<kind>-touch`: see the `touch` module.

@@ -3,8 +3,8 @@
 //! 1. Build an instrumented `dredgr` (`-Cprofile-generate`) into `target/pgo/gen`.
 //! 2. Train it inside the rig against `dredgr-mock` (`train.rs`): the bench's searches and
 //!    bursts and pages of other shapes read by definitions in the corpus's patterns (`all`, the
-//!    default), or one set alone (`cargo xtask pgo bench`, `cargo xtask pgo shapes`, D-088); it
-//!    writes its counts when it exits on SIGTERM.
+//!    default), or sets joined by `+` (`cargo xtask pgo bench`, `shapes`, `shapes+bench+corpus`;
+//!    D-088, D-111); it writes its counts when it exits on SIGTERM.
 //! 3. Merge them with `llvm-profdata` (`rustup component add llvm-tools`) into
 //!    `target/pgo/dredgr.profdata`.
 //! 4. Build `dredgr` and the `floor` example with `-Cprofile-use` into `target/pgo/use`.
@@ -25,8 +25,8 @@ pub fn run(args: &[String]) -> bool {
         return crate::train::run(args.get(1).map_or("all", String::as_str));
     }
     let set = args.first().map_or("all", String::as_str);
-    if !matches!(set, "all" | "bench" | "shapes") {
-        eprintln!("usage: cargo xtask pgo [all|bench|shapes]");
+    if crate::train::parts(set).is_none() {
+        eprintln!("usage: cargo xtask pgo [all|<sets joined by +: bench, shapes, corpus>]");
         return false;
     }
     let root = rig::root();
