@@ -87,6 +87,13 @@ const VALUE_PROBES: &[(&str, &str, &[&str])] = &[
             ".5", "5.", "x.y", "1,000,000.5", "0.5.", "100000000000000000", "12345678901234567", "123456789012345678", "0.000123456789012345678", "٥", "５", ".", "1..5", ",5",
         ],
     ),
+    // How Prowlarr splits, cleans and joins a genre (D-106); `.Result.genre` shows in the
+    // description.
+    ("genrestr", "attr:genre", &["Action, Science Fiction", "Action,Drama", "Science_Fiction", "Action|Drama", "Action/Drama", "Action; Drama", "Action  Drama", "action, Action, ACTION", "Sci-Fi & Fantasy", " Action ", "", "Action,,Drama", "Ação, Ficção_científica", "Action\tDrama", "Action.Drama", "_Action_", "Action, Drama, Action", "Комедия, драма", "Action - Drama", "Action+Drama", "a_b__c", "Action\nDrama", "Drama, Action", "Action,Drama|Comedy/Horror"]),
+    // Tags from the upload factor.
+    ("upfactorstr", "attr:tag", &["0", "0.5", "1", "1.5", "2", "3", "0.0", "2.0", "-1", "free"]),
+    // Tags from the description (`internal` seen on "Internal | ..." descriptions).
+    ("descstr", "attr:tag", &["Internal", "internal", "INTERNAL", "Internal | x", "x | Internal", "x Internal y", "Internals", "not-internal", "Scene", "Exclusive", "Freeleech", "Golden Popcorn", "Approved", "Nuked", "DoubleUpload"]),
 ];
 
 /// JSON numbers as a site writes them, read by `dredgrprobenum` into the title and the download
@@ -123,6 +130,7 @@ const HTML_PROBES: &[(&str, &[(&str, &str)])] = &[
     ),
     ("dredgrprobeafter", &[("even", "even"), ("odd", "odd")]),
     ("dredgrprobedh", &[("plain", "plain"), ("orphan", "orphan"), ("both", "both"), ("nonsib", "nonsib")]),
+    ("dredgrprobedate", &[("iso", "iso"), ("rfc", "rfc"), ("other", "other")]),
 ];
 
 /// The multi-path probe (`dredgrprobepaths`): per mode, the page each of its three paths is served
@@ -243,7 +251,7 @@ fn install(data: &Path, targets: &[Target]) {
     let links: Vec<(&str, &str)> = targets.iter().map(|t| (t.def_name, t.url.as_str())).collect();
     install_defs(
         data,
-        &["dredgrbenchjson", "dredgrprobejson", "dredgrfeedfull", "dredgrfeedmagnet", "dredgrfeedbare", "dredgrprobefwd", "dredgrprobenum", "dredgrbenchhtml", "dredgrprobehtml", "dredgrprobeafter", "dredgrprobedh", "dredgrprobepaths", "dredgrprobepathenc"],
+        &["dredgrbenchjson", "dredgrprobejson", "dredgrfeedfull", "dredgrfeedmagnet", "dredgrfeedbare", "dredgrfeedhash", "dredgrproberesult", "dredgrprobefwd", "dredgrprobenum", "dredgrbenchhtml", "dredgrprobehtml", "dredgrprobeafter", "dredgrprobedh", "dredgrprobedate", "dredgrprobepaths", "dredgrprobepathenc"],
         &links,
     );
 }
@@ -433,7 +441,7 @@ fn item_elements(chunk: &str) -> Vec<(&str, &str, &str)> {
 /// A feed item as comparable key/value text: every element and attribute value, and `order`, the
 /// sequence of element and attribute names as written. Repeated attributes (`tag`) are joined
 /// with `,`; the download link and enclosure URL are left out (each system mints its own).
-type Item = BTreeMap<String, String>;
+pub(crate) type Item = BTreeMap<String, String>;
 
 pub(crate) fn feed_items(body: &str) -> Vec<Item> {
     let mut items = Vec::new();
@@ -478,7 +486,7 @@ pub(crate) fn feed_items(body: &str) -> Vec<Item> {
 }
 
 /// dredgr's feed for the releases, written by the server's Torznab writer, as items.
-fn dredgr_items(releases: &Releases, site: &str, indexer_id: u64, privacy: Option<dredgr_engine::definition::Privacy>, zone: &dyn Zone) -> Vec<Item> {
+pub(crate) fn dredgr_items(releases: &Releases, site: &str, indexer_id: u64, privacy: Option<dredgr_engine::definition::Privacy>, zone: &dyn Zone) -> Vec<Item> {
     let indexer = torznab::FeedIndexer { id: indexer_id as u32, name: site, privacy };
     let mut out = String::new();
     torznab::write_feed(&mut out, &indexer, releases, &mut |_, l| l.push_str("http://dredgr.invalid/download"), zone);
@@ -487,7 +495,7 @@ fn dredgr_items(releases: &Releases, site: &str, indexer_id: u64, privacy: Optio
 
 /// Differences between Prowlarr's item and dredgr's, as `key: prowlarr | dredgr` lines. Dates are
 /// compared as instants (Prowlarr writes `now` in UTC and parsed dates in local time).
-fn diff_items(p: &Item, d: &Item, clock: &Clock<'_>) -> Vec<(String, String)> {
+pub(crate) fn diff_items(p: &Item, d: &Item, clock: &Clock<'_>) -> Vec<(String, String)> {
     let mut out = Vec::new();
     let mut keys: Vec<&String> = p.keys().chain(d.keys()).collect();
     keys.sort();
@@ -575,6 +583,42 @@ pub fn run() -> bool {
             add_error: None,
             compiled: load(def_name),
             mock: json!({"kind": "json", "total": 12}),
+            add_mock: None,
+        });
+    }
+    // Rows with an info hash and no link: fixed pages, one indexer per page (D-106).
+    let hash_page = |mode: &str| std::fs::read_to_string(rig::root().join(format!("rig/pages/feedhash-{mode}.json"))).expect("feedhash page");
+    const HASH_MODES: [&str; 7] = ["main", "b32", "short", "nothex", "spaces", "empty", "dlshort"];
+    let hash_routes: Vec<Value> = HASH_MODES.iter().map(|m| json!({"path": format!("api/hash/{m}"), "content_type": "application/json", "body": hash_page(m)})).collect();
+    let hash_add_routes: Vec<Value> = HASH_MODES.iter().map(|m| json!({"path": format!("api/hash/{m}"), "content_type": "application/json", "body": hash_page("main")})).collect();
+    for (i, mode) in HASH_MODES.into_iter().enumerate() {
+        let site = format!("feedhash{mode}");
+        targets.push(Target {
+            def_name: "dredgrfeedhash",
+            url: format!("http://127.0.3.{}:{}/site/{site}/", 60 + i, rig::MOCK_PORT),
+            site,
+            settings: vec![("mode", mode.to_string())],
+            probe: None,
+            prowlarr_id: 0,
+            add_error: None,
+            compiled: load("dredgrfeedhash"),
+            mock: json!({"kind": "json", "total": 0, "routes": hash_routes}),
+            add_mock: Some(json!({"kind": "json", "total": 0, "routes": hash_add_routes})),
+        });
+    }
+    // What `.Result` holds after each release field, plain and awkward values (D-106).
+    for (i, mode) in ["plain", "odd"].into_iter().enumerate() {
+        let site = format!("result{mode}");
+        targets.push(Target {
+            def_name: "dredgrproberesult",
+            url: format!("http://127.0.3.{}:{}/site/{site}/", 70 + i, rig::MOCK_PORT),
+            site,
+            settings: vec![("mode", mode.to_string())],
+            probe: None,
+            prowlarr_id: 0,
+            add_error: None,
+            compiled: load("dredgrproberesult"),
+            mock: json!({"kind": "json", "total": 0, "routes": [{"path": "api/result", "content_type": "application/json", "body": "{\"data\":[{\"id\":1,\"category_id\":1}]}"}]}),
             add_mock: None,
         });
     }
@@ -775,6 +819,10 @@ pub fn run() -> bool {
                 continue;
             }
             if t.def_name.starts_with("dredgrfeed") && !matches!(case, "rss" | "keyword" | "punctuation") {
+                continue;
+            }
+            // The odd hashes fail the search, and Prowlarr's back-off answers what follows.
+            if ((t.def_name == "dredgrfeedhash" && !main) || t.def_name == "dredgrproberesult") && case != "rss" {
                 continue;
             }
             if let Some(last) = last_hit.get(&t.prowlarr_id)
@@ -980,13 +1028,19 @@ pub(crate) struct CentralEurope;
 #[cfg(test)]
 impl Zone for CentralEurope {
     fn offset_at(&self, utc: i64) -> i32 {
+        // The rig's zone, Europe/Amsterdam: summer time since 1977, from the first Sunday of April
+        // until 1980 and the last of March since, to the last Sunday of September until 1995 and
+        // of October since, changing at 01:00 UTC (a value probe dates a row in July 1970).
         let (year, _, _) = date::civil_from_days(utc.div_euclid(86_400));
-        let last_sunday = |month: u32| {
-            let last = date::days_from_civil(year, month, 31);
+        if year < 1977 {
+            return 3600;
+        }
+        let last_sunday = |month: u32, days: u32| {
+            let last = date::days_from_civil(year, month, days);
             last - (last + 4).rem_euclid(7) // 1970-01-01 was a Thursday
         };
-        let start = last_sunday(3) * 86_400 + 3600;
-        let end = last_sunday(10) * 86_400 + 3600;
+        let start = if year <= 1980 { last_sunday(4, 7) } else { last_sunday(3, 31) } * 86_400 + 3600;
+        let end = if year <= 1995 { last_sunday(9, 30) } else { last_sunday(10, 31) } * 86_400 + 3600;
         if (start..end).contains(&utc) { 7200 } else { 3600 }
     }
 }
@@ -1104,5 +1158,8 @@ mod replay {
         assert_eq!(z.offset_at(1_711_846_800), 7200, "2024-03-31 01:00:00 UTC");
         assert_eq!(z.offset_at(1_729_990_799), 7200, "2024-10-27 00:59:59 UTC");
         assert_eq!(z.offset_at(1_729_990_800), 3600, "2024-10-27 01:00:00 UTC");
+        assert_eq!(z.offset_at(17_309_736), 3600, "July 1970, before summer time");
+        assert_eq!(z.offset_at(811_000_000), 7200, "13 September 1995");
+        assert_eq!(z.offset_at(812_000_000), 3600, "25 September 1995: summer time had ended");
     }
 }

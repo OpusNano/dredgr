@@ -1,0 +1,42 @@
+{
+  "case": "rss",
+  "definition": "dredgrfeedhash",
+  "items": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/14/2026 08:56:07 due to recent failures.\" />",
+  "now": 1794642907,
+  "params": [
+    [
+      "t",
+      "search"
+    ]
+  ],
+  "prowlarr": "2.7.0.5723",
+  "responses": [
+    "{\n \"data\": [\n  {\n   \"id\": 1,\n   \"category_id\": 1,\n   \"name\": \"Base32 hash\",\n   \"info_hash\": \"CY32LVNTOMZQKVA4F2IXVDPYMIESKVPN\",\n   \"created_unix\": 1730973600,\n   \"size\": 1000000,\n   \"seeders\": 5,\n   \"leechers\": 0\n  }\n ]\n}\n"
+  ],
+  "settings": [
+    [
+      "mode",
+      "b32"
+    ]
+  ],
+  "status": 429,
+  "upstream": [
+    {
+      "body": "",
+      "headers": [
+        [
+          "connection",
+          "close"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "uri": "/site/feedhashb32/api/hash/b32"
+    }
+  ],
+  "url": "http://127.0.3.61:18100/site/feedhashb32/",
+  "zone": "the rig's local zone, Central European time"
+}

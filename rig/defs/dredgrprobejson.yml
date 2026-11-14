@@ -75,6 +75,18 @@ settings:
     type: text
     label: Download factor text for every row
     default: "1"
+  - name: upfactorstr
+    type: text
+    label: Upload factor text for every row
+    default: "1.5"
+  - name: genrestr
+    type: text
+    label: Genre text for every row
+    default: "Action"
+  - name: descstr
+    type: text
+    label: Description text for every row, before the echo of the fields
+    default: ""
 
 search:
   paths:
@@ -183,10 +195,15 @@ search:
     downloadvolumefactor:
       text: "{{ .Config.factorstr }}"
     uploadvolumefactor:
-      text: "1.5"
+      text: "{{ .Config.upfactorstr }}"
+    genre:
+      text: "{{ .Config.genrestr }}"
     imdbid:
       text: "https://www.imdb.com/title/tt0133093/"
     minimumratio:
       text: "0.8"
     minimumseedtime:
       text: "3600"
+    # Last, so every field before it can be read: what `.Result` holds once a field is read.
+    description:
+      text: "{{ .Config.descstr }}|g={{ .Result.genre }}|s={{ .Result.size }}|n={{ .Result.seeders }}|d={{ .Result.date }}|f={{ .Result.downloadvolumefactor }}|u={{ .Result.uploadvolumefactor }}|i={{ .Result.imdbid }}|c={{ .Result.category }}|h={{ .Result.infohash }}|t={{ .Result.title }}"

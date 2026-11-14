@@ -805,12 +805,61 @@
           "uri": "/api/torrents?q=x&limit=50"
         }
       ]
+    },
+    {
+      "case": "l3-rss",
+      "error": null,
+      "feed": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</title>\n      <description>A generated description, row 0</description>\n      <guid>magnet:?xt=urn:btih:9e3779b99e3779b99e3779b99e3779b99e3779b9&amp;dn=Release+0&amp;tr=udp%3A%2F%2F127.0.0.1%3A9%2Fannounce</guid>\n      <prowlarrindexer id=\"572\" type=\"public\">corpus zamundalife</prowlarrindexer>\n      <comments>http://127.10.2.174:18100/</comments>\n      <pubDate>Sat, 14 Nov 2026 09:14:47 +0000</pubDate>\n      <size>1288490189</size>\n      <link>http://127.0.0.1:9696/572/download?apikey={APIKEY}&amp;link=NEYvQTF1YmMzQW1zelhPbzk4ZnowYzl1UkhxeE5qZE14RUUzNUtmREdUT0ZweXJDeGJJSndsSWdMZ3Zjano1MGs2Q0VmaWJ4QWE3OFIxRWRsdVZJeEdOTDcvTWdTOEp4Q2V3STMxNVU4NTlSYUdzTmZ3TXdmUmlLa2FsNmdaemlkdzR4d0ZGNTdMYzZsd1JBOW5mZWhMcERMTVZqbzBsTWFBVW1ibnZQaXpuaUVCVklmVkFDcDl1dXFBeWRHNFQ5&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</link>\n      <category>1000</category>\n      <enclosure url=\"http://127.0.0.1:9696/572/download?apikey={APIKEY}&amp;link=NEYvQTF1YmMzQW1zelhPbzk4ZnowYzl1UkhxeE5qZE14RUUzNUtmREdUT0ZweXJDeGJJSndsSWdMZ3Zjano1MGs2Q0VmaWJ4QWE3OFIxRWRsdVZJeEdOTDcvTWdTOEp4Q2V3STMxNVU4NTlSYUdzTmZ3TXdmUmlLa2FsNmdaemlkdzR4d0ZGNTdMYzZsd1JBOW5mZWhMcERMTVZqbzBsTWFBVW1ibnZQaXpuaUVCVklmVkFDcDl1dXFBeWRHNFQ5&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP\" length=\"1288490189\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"1000\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"2\" />\n      <torznab:attr name=\"infohash\" value=\"9e3779b99e3779b99e3779b99e3779b99e3779b9\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>A Movie (1999) 2160p UHD BluRay x265 HDR</title>\n      <description>A generated description, row 1</description>\n      <guid>magnet:?xt=urn:btih:3c6ef3723c6ef3723c6ef3723c6ef3723c6ef372&amp;dn=Release+1&amp;tr=udp%3A%2F%2F127.0.0.1%3A9%2Fannounce</guid>\n      <prowlarrindexer id=\"572\" type=\"public\">corpus zamundalife</prowlarrindexer>\n      <comments>http://127.10.2.174:18100/</comments>\n      <pubDate>Sat, 14 Nov 2026 09:14:47 +0000</pubDate>\n      <size>734003200</size>\n      <link>http://127.0.0.1:9696/572/download?apikey={APIKEY}&amp;link=bUlWYkFqMjQrTmFVQjFzT2V4dU56OXNWSXdHREtvUTdtd3g2RW54QmM5UXlxUHFjc3FNcFk0UlNNRDdkUmt2OHVsczlsdXdxSGp6S25KUmZkOGRFRmNlZ040NE5KVUZNZUw5YUpNdTFyaEJuVnJsR3FnUzM1K2lBMVJMMWxwaGJNRkV2S3NkWmJHQ2RESDNjRmR2bklMaVFpQmFZd1NWOGdTREF0WjUyZldZajcwampaQ1BPL0hMSzA5M1RBdmdL&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR</link>\n      <category>1000</category>\n      <enclosure url=\"http://127.0.0.1:9696/572/download?apikey={APIKEY}&amp;link=bUlWYkFqMjQrTmFVQjFzT2V4dU56OXNWSXdHREtvUTdtd3g2RW54QmM5UXlxUHFjc3FNcFk0UlNNRDdkUmt2OHVsczlsdXdxSGp6S25KUmZkOGRFRmNlZ040NE5KVUZNZUw5YUpNdTFyaEJuVnJsR3FnUzM1K2lBMVJMMWxwaGJNRkV2S3NkWmJHQ2RESDNjRmR2bklMaVFpQmFZd1NWOGdTREF0WjUyZldZajcwampaQ1BPL0hMSzA5M1RBdmdL&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR\" length=\"734003200\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"1000\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"2\" />\n      <torznab:attr name=\"infohash\" value=\"3c6ef3723c6ef3723c6ef3723c6ef3723c6ef372\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>Artist Name - Album Title (2024) [FLAC 24-96]</title>\n      <description>A generated description, row 2</description>\n      <guid>magnet:?xt=urn:btih:daa66d2bdaa66d2bdaa66d2bdaa66d2bdaa66d2b&amp;dn=Release+2&amp;tr=udp%3A%2F%2F127.0.0.1%3A9%2Fannounce</guid>\n      <prowlarrindexer id=\"572\" type=\"public\">corpus zamundalife</prowlarrindexer>\n      <comments>http://127.10.2.174:18100/</comments>\n      <pubDate>Sat, 14 Nov 2026 09:14:47 +0000</pubDate>\n      <size>52428800000</size>\n      <link>http://127.0.0.1:9696/572/download?apikey={APIKEY}&amp;link=OUVnU3RZa25obDhPeVdLc2owVVJFNkpUQUN5YmVEdGtLOFBRTzVXUnhtT244bkNsZzFhb0dKMkJsV2hmWXptQi9teENsSTQ1cC9kUzcvbFZySGFGSjlWelo4Vmk1VzJOR2NHMmUzVzFhc1pvQ3krOGlqYVBvdjJLTUY2Ty9uSHg2ZXVOeGZsT0JJUnFPMUxlbnIyQzNIc2ZYMVZFa1BxWTMrLzVWdVJmNlBGUTBXUDJsR3VmajNoYVhNbGJPZHAr&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D</link>\n      <category>1040</category>\n      <enclosure url=\"http://127.0.0.1:9696/572/download?apikey={APIKEY}&amp;link=OUVnU3RZa25obDhPeVdLc2owVVJFNkpUQUN5YmVEdGtLOFBRTzVXUnhtT244bkNsZzFhb0dKMkJsV2hmWXptQi9teENsSTQ1cC9kUzcvbFZySGFGSjlWelo4Vmk1VzJOR2NHMmUzVzFhc1pvQ3krOGlqYVBvdjJLTUY2Ty9uSHg2ZXVOeGZsT0JJUnFPMUxlbnIyQzNIc2ZYMVZFa1BxWTMrLzVWdVJmNlBGUTBXUDJsR3VmajNoYVhNbGJPZHAr&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D\" length=\"52428800000\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"1040\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"2\" />\n      <torznab:attr name=\"infohash\" value=\"daa66d2bdaa66d2bdaa66d2bdaa66d2bdaa66d2b\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>Ünïcode &amp; Co's Show S03 Complete 720p</title>\n      <description>A generated description, row 3</description>\n      <guid>magnet:?xt=urn:btih:78dde6e478dde6e478dde6e478dde6e478dde6e4&amp;dn=Release+3&amp;tr=udp%3A%2F%2F127.0.0.1%3A9%2Fannounce</guid>\n      <prowlarrindexer id=\"572\" type=\"public\">corpus zamundalife</prowlarrindexer>\n      <comments>http://127.10.2.174:18100/</comments>\n      <pubDate>Sat, 14 Nov 2026 09:14:47 +0000</pubDate>\n      <size>1048576</size>\n      <link>http://127.0.0.1:9696/572/download?apikey={APIKEY}&amp;link=WXZDelRIbzZyaGgwYzRpK2hrelBkbEtIRTJkeDJ0aXlZcnJFN0djdGlsaFlRWGFyWU1qc2Z1RHd2ZTY2M04xWHJTbFhlQlFJeEYxMDM0VjVKMFl6em83NllMWGFmMko4Y2NBV1M2ZlV0c3VRUFNTUWtIZURDWDBPMnh5UnN6MldGZ2pmQVdaenFtL0xGMys5TEsyWHBCYmVhYnBZUmtHamFlSmZRbmFiWU8wOHZsTm1QUGtZTldueXlIR1BoT0w5&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p</link>\n      <category>2000</category>\n      <enclosure url=\"http://127.0.0.1:9696/572/download?apikey={APIKEY}&amp;link=WXZDelRIbzZyaGgwYzRpK2hrelBkbEtIRTJkeDJ0aXlZcnJFN0djdGlsaFlRWGFyWU1qc2Z1RHd2ZTY2M04xWHJTbFhlQlFJeEYxMDM0VjVKMFl6em83NllMWGFmMko4Y2NBV1M2ZlV0c3VRUFNTUWtIZURDWDBPMnh5UnN6MldGZ2pmQVdaenFtL0xGMys5TEsyWHBCYmVhYnBZUmtHamFlSmZRbmFiWU8wOHZsTm1QUGtZTldueXlIR1BoT0w5&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p\" length=\"1048576\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"2\" />\n      <torznab:attr name=\"infohash\" value=\"78dde6e478dde6e478dde6e478dde6e478dde6e4\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n  </channel>\n</rss>",
+      "generated": {
+        "pages_tried": 1,
+        "rows_on_page": 4,
+        "rows_read_by_dredgr": 4
+      },
+      "items": 4,
+      "now": 1794647687,
+      "page": {
+        "body": "[{\"category\":\"Игри\",\"description\":\"A generated description, row 0\",\"link\":\"magnet:?xt=urn:btih:9e3779b99e3779b99e3779b99e3779b99e3779b9&dn=Release+0&tr=udp%3A%2F%2F127.0.0.1%3A9%2Fannounce\",\"size\":1288490189,\"title\":\"The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP\"},{\"category\":\"Игри/конзоли\",\"description\":\"A generated description, row 1\",\"link\":\"magnet:?xt=urn:btih:3c6ef3723c6ef3723c6ef3723c6ef3723c6ef372&dn=Release+1&tr=udp%3A%2F%2F127.0.0.1%3A9%2Fannounce\",\"size\":734003200,\"title\":\"A Movie (1999) 2160p UHD BluRay x265 HDR\"},{\"category\":\"Игри/Xbox\",\"description\":\"A generated description, row 2\",\"link\":\"magnet:?xt=urn:btih:daa66d2bdaa66d2bdaa66d2bdaa66d2bdaa66d2b&dn=Release+2&tr=udp%3A%2F%2F127.0.0.1%3A9%2Fannounce\",\"size\":52428800000,\"title\":\"Artist Name - Album Title (2024) [FLAC 24-96]\"},{\"category\":\"Филми\",\"description\":\"A generated description, row 3\",\"link\":\"magnet:?xt=urn:btih:78dde6e478dde6e478dde6e478dde6e478dde6e4&dn=Release+3&tr=udp%3A%2F%2F127.0.0.1%3A9%2Fannounce\",\"size\":1048576,\"title\":\"Ünïcode & Co's Show S03 Complete 720p\"}]",
+        "content_type": "application/json; charset=utf-8"
+      },
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/torrents?limit=50"
+        }
+      ]
     }
   ],
-  "cases_planned": 23,
+  "cases_planned": 24,
   "definition": "zamundalife",
   "file": "v11/zamundalife.yml",
-  "now": 1794637167,
+  "indexer": {
+    "id": 572,
+    "name": "corpus zamundalife"
+  },
+  "now": 1794646513,
   "page": {
     "body": "[]",
     "content_type": "application/json; charset=utf-8"

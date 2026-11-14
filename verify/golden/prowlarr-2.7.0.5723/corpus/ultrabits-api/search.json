@@ -998,12 +998,65 @@
           "uri": "/v1/jackett/search?q=x&apikey=dredgr&sort=added&order=desc&limit=100"
         }
       ]
+    },
+    {
+      "case": "l3-rss",
+      "error": null,
+      "feed": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</title>\n      <description />\n      <guid>http://127.10.2.134:18100/v1/jackett/download.php?id=1001</guid>\n      <prowlarrindexer id=\"532\" type=\"private\">corpus ultrabits-api</prowlarrindexer>\n      <comments>http://127.10.2.134:18100/v1/jackett/details.php?id=1001</comments>\n      <pubDate>Thu, 16 Jul 2026 00:30:05 +0200</pubDate>\n      <size>1288490189</size>\n      <link>http://127.0.0.1:9696/532/download?apikey={APIKEY}&amp;link=YjMzd1AvOE05WEd5bUI4YVJyK1R0eFNaTTkxanROckxFTmpsSDNFcHdlVmlXT3FrOXg5QjJIcm02SnpHeFhtY2hVSXpTQVV6QXU5VS9sdklJb0tPQURZZXhFVTB1c3JHZzlFMDFxeExMKzg9&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</link>\n      <category>2040</category>\n      <category>112400</category>\n      <enclosure url=\"http://127.0.0.1:9696/532/download?apikey={APIKEY}&amp;link=YjMzd1AvOE05WEd5bUI4YVJyK1R0eFNaTTkxanROckxFTmpsSDNFcHdlVmlXT3FrOXg5QjJIcm02SnpHeFhtY2hVSXpTQVV6QXU5VS9sdklJb0tPQURZZXhFVTB1c3JHZzlFMDFxeExMKzg9&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP\" length=\"1288490189\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2040\" />\n      <torznab:attr name=\"category\" value=\"112400\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"imdb\" value=\"0133093\" />\n      <torznab:attr name=\"tmdbid\" value=\"121361\" />\n      <torznab:attr name=\"seeders\" value=\"27\" />\n      <torznab:attr name=\"grabs\" value=\"5\" />\n      <torznab:attr name=\"peers\" value=\"10026\" />\n      <torznab:attr name=\"infohash\" value=\"9e3779b99e3779b99e3779b99e3779b99e3779b9\" />\n      <torznab:attr name=\"minimumratio\" value=\"1\" />\n      <torznab:attr name=\"minimumseedtime\" value=\"5\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>A Movie (1999) 2160p UHD BluRay x265 HDR</title>\n      <description />\n      <guid>http://127.10.2.134:18100/download.php?id=1002</guid>\n      <prowlarrindexer id=\"532\" type=\"private\">corpus ultrabits-api</prowlarrindexer>\n      <comments>http://127.10.2.134:18100/details.php?id=1002</comments>\n      <pubDate>Sat, 03 Jan 2026 09:05:09 +0100</pubDate>\n      <size>734003200</size>\n      <link>http://127.0.0.1:9696/532/download?apikey={APIKEY}&amp;link=aTM1ZjhUcUxZdHEycG40ekVDcldlUjkvWkxwejJWOVZhNldNYTI1Tzc0M0ZGWmN3bzk3cjNOWG14NCs5a2JVelZ0anAwc0hQakVOWi9jYlBiQkV3V0E9PQ&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR</link>\n      <category>2040</category>\n      <category>133681</category>\n      <enclosure url=\"http://127.0.0.1:9696/532/download?apikey={APIKEY}&amp;link=aTM1ZjhUcUxZdHEycG40ekVDcldlUjkvWkxwejJWOVZhNldNYTI1Tzc0M0ZGWmN3bzk3cjNOWG14NCs5a2JVelZ0anAwc0hQakVOWi9jYlBiQkV3V0E9PQ&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR\" length=\"734003200\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2040\" />\n      <torznab:attr name=\"category\" value=\"133681\" />\n      <torznab:attr name=\"tag\" value=\"halfleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"imdb\" value=\"0944947\" />\n      <torznab:attr name=\"tmdbid\" value=\"603\" />\n      <torznab:attr name=\"seeders\" value=\"9999\" />\n      <torznab:attr name=\"grabs\" value=\"12\" />\n      <torznab:attr name=\"peers\" value=\"10004\" />\n      <torznab:attr name=\"infohash\" value=\"3c6ef3723c6ef3723c6ef3723c6ef3723c6ef372\" />\n      <torznab:attr name=\"minimumratio\" value=\"0.5\" />\n      <torznab:attr name=\"minimumseedtime\" value=\"12\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0.5\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"0.5\" />\n    </item>\n    <item>\n      <title>Artist Name - Album Title (2024) [FLAC 24-96]</title>\n      <description />\n      <guid>http://127.10.2.134:18100/download.php?id=1003</guid>\n      <prowlarrindexer id=\"532\" type=\"private\">corpus ultrabits-api</prowlarrindexer>\n      <comments>http://127.10.2.134:18100/details.php?id=1003</comments>\n      <pubDate>Wed, 11 Nov 2026 00:59:59 +0100</pubDate>\n      <size>52428800000</size>\n      <link>http://127.0.0.1:9696/532/download?apikey={APIKEY}&amp;link=UnlySnlXbk9qU0ZJNU1MZkNLUDRXT0hXRlA3b1dmQTA0SU9USWJYK1VQMDlFL29qalJIRlVzMTlrUHpKQ0E3THV3Z3R6cGxacTZ4RG00dzhXa1FJd1E9PQ&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D</link>\n      <category>2045</category>\n      <category>115668</category>\n      <enclosure url=\"http://127.0.0.1:9696/532/download?apikey={APIKEY}&amp;link=UnlySnlXbk9qU0ZJNU1MZkNLUDRXT0hXRlA3b1dmQTA0SU9USWJYK1VQMDlFL29qalJIRlVzMTlrUHpKQ0E3THV3Z3R6cGxacTZ4RG00dzhXa1FJd1E9PQ&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D\" length=\"52428800000\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2045\" />\n      <torznab:attr name=\"category\" value=\"115668\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"tag\" value=\"neutralleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"imdb\" value=\"10872600\" />\n      <torznab:attr name=\"tmdbid\" value=\"1399\" />\n      <torznab:attr name=\"seeders\" value=\"5\" />\n      <torznab:attr name=\"grabs\" value=\"0\" />\n      <torznab:attr name=\"peers\" value=\"17\" />\n      <torznab:attr name=\"infohash\" value=\"daa66d2bdaa66d2bdaa66d2bdaa66d2bdaa66d2b\" />\n      <torznab:attr name=\"minimumratio\" value=\"0\" />\n      <torznab:attr name=\"minimumseedtime\" value=\"0\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"0\" />\n    </item>\n    <item>\n      <title>Ünïcode &amp; Co's Show S03 Complete 720p</title>\n      <description />\n      <guid>http://127.10.2.134:18100/download.php?id=1004</guid>\n      <prowlarrindexer id=\"532\" type=\"private\">corpus ultrabits-api</prowlarrindexer>\n      <comments>http://127.10.2.134:18100/details.php?id=1004</comments>\n      <pubDate>Sun, 29 Mar 2026 03:30:00 +0200</pubDate>\n      <size>1048576</size>\n      <link>http://127.0.0.1:9696/532/download?apikey={APIKEY}&amp;link=S1VLYUVUNG1vZHRscnJzM3FsOGlKUzM4bU8zY25NWjRSSlJvcG0zLzB6SHo5WThaZTNnVUhiWU9sVytrS3V1YW1jNVltdHRqcjhvREhiejBQdkI4OXc9PQ&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p</link>\n      <category>2045</category>\n      <category>147257</category>\n      <enclosure url=\"http://127.0.0.1:9696/532/download?apikey={APIKEY}&amp;link=S1VLYUVUNG1vZHRscnJzM3FsOGlKUzM4bU8zY25NWjRSSlJvcG0zLzB6SHo5WThaZTNnVUhiWU9sVytrS3V1YW1jNVltdHRqcjhvREhiejBQdkI4OXc9PQ&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p\" length=\"1048576\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2045\" />\n      <torznab:attr name=\"category\" value=\"147257\" />\n      <torznab:attr name=\"tag\" value=\"doubleupload\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"imdb\" value=\"0111161\" />\n      <torznab:attr name=\"tmdbid\" value=\"82\" />\n      <torznab:attr name=\"seeders\" value=\"12\" />\n      <torznab:attr name=\"grabs\" value=\"345\" />\n      <torznab:attr name=\"peers\" value=\"12\" />\n      <torznab:attr name=\"minimumratio\" value=\"2\" />\n      <torznab:attr name=\"minimumseedtime\" value=\"345\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"2\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"2\" />\n    </item>\n  </channel>\n</rss>",
+      "generated": {
+        "pages_tried": 1,
+        "rows_on_page": 4,
+        "rows_read_by_dredgr": 4
+      },
+      "items": 4,
+      "now": 1794647686,
+      "page": {
+        "body": "{\"data\":[{\"addedAt\":\"2026-07-15T22:30:05.000000Z\",\"categorySlug\":\"Movie-x264\",\"detailsUrl\":\"details.php?id=1001\",\"downloadUrl\":\"download.php?id=1001\",\"downloadvolumefactor\":1,\"grabs\":5,\"imdbId\":\"tt0133093\",\"infoHash\":\"9e3779b99e3779b99e3779b99e3779b99e3779b9\",\"leechers\":9999,\"minimumratio\":1,\"minimumseedtime\":5,\"name\":\"The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP\",\"seeders\":27,\"size\":1288490189,\"tmdbId\":121361,\"uploadvolumefactor\":1},{\"addedAt\":\"2026-01-03T08:05:09.000000Z\",\"categorySlug\":\"Movie-x265\",\"detailsUrl\":\"http://127.10.2.134:18100/details.php?id=1002\",\"downloadUrl\":\"http://127.10.2.134:18100/download.php?id=1002\",\"downloadvolumefactor\":0.5,\"grabs\":12,\"imdbId\":\"tt0944947\",\"infoHash\":\"3c6ef3723c6ef3723c6ef3723c6ef3723c6ef372\",\"leechers\":5,\"minimumratio\":0.5,\"minimumseedtime\":12,\"name\":\"A Movie (1999) 2160p UHD BluRay x265 HDR\",\"seeders\":9999,\"size\":734003200,\"tmdbId\":603,\"uploadvolumefactor\":0.5},{\"addedAt\":\"2026-11-10T23:59:59.000000Z\",\"categorySlug\":\"Movie-UHD\",\"detailsUrl\":\"http://127.10.2.134:18100/details.php?id=1003\",\"downloadUrl\":\"http://127.10.2.134:18100/download.php?id=1003\",\"downloadvolumefactor\":0,\"grabs\":0,\"imdbId\":\"tt10872600\",\"infoHash\":\"daa66d2bdaa66d2bdaa66d2bdaa66d2bdaa66d2b\",\"leechers\":12,\"minimumratio\":0,\"minimumseedtime\":0,\"name\":\"Artist Name - Album Title (2024) [FLAC 24-96]\",\"seeders\":5,\"size\":52428800000,\"tmdbId\":1399,\"uploadvolumefactor\":0},{\"addedAt\":\"2026-03-29T01:30:00.000000Z\",\"categorySlug\":\"Movie-Remux\",\"detailsUrl\":\"http://127.10.2.134:18100/details.php?id=1004\",\"downloadUrl\":\"http://127.10.2.134:18100/download.php?id=1004\",\"downloadvolumefactor\":2,\"grabs\":345,\"imdbId\":\"tt0111161\",\"leechers\":0,\"minimumratio\":2,\"minimumseedtime\":345,\"name\":\"Ünïcode & Co's Show S03 Complete 720p\",\"seeders\":12,\"size\":1048576,\"tmdbId\":82,\"uploadvolumefactor\":2}],\"total\":4}",
+        "content_type": "application/json; charset=utf-8"
+      },
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/v1/jackett/search?apikey=dredgr&sort=added&order=desc&limit=100"
+        }
+      ]
     }
   ],
-  "cases_planned": 25,
+  "cases_planned": 26,
   "definition": "ultrabits-api",
   "file": "v11/ultrabits-api.yml",
-  "now": 1794637167,
+  "indexer": {
+    "id": 532,
+    "name": "corpus ultrabits-api"
+  },
+  "now": 1794646513,
   "page": {
     "body": "{\"data\":[]}",
     "content_type": "application/json; charset=utf-8"

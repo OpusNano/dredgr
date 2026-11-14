@@ -181,9 +181,10 @@ impl CategoryMap {
         out
     }
 
-    /// The categories a release in tracker category `tracker` is reported with: the standard
-    /// categories of every mapping for it, then their custom categories. **Probe**: the order and
-    /// whether parents are added (assumed not).
+    /// The categories a release in tracker category `tracker` is reported with: for every mapping
+    /// of it in order, its standard category, then its custom one, each once (observed, D-106:
+    /// seedpool-api's id 6, mapped to TV/Anime and Movies/Other with one description, gave 5070,
+    /// 100006, 2020). **Probe**: whether parents are added (assumed not).
     pub fn release_categories(&self, tracker: &str) -> Vec<u32> {
         let mut out: Vec<u32> = Vec::new();
         self.add_release_categories(tracker, &mut out, 0);
@@ -201,8 +202,6 @@ impl CategoryMap {
             if !out[from..].contains(&m.standard) {
                 out.push(m.standard);
             }
-        }
-        for m in self.mappings.iter().filter(|m| m.tracker == tracker) {
             if let Some(c) = m.custom
                 && !out[from..].contains(&c)
             {

@@ -33,7 +33,7 @@
       "title": "Paths 2"
     }
   ],
-  "now": 1794598680,
+  "now": 1794642936,
   "params": [
     [
       "t",
@@ -47,8 +47,7 @@
   "prowlarr": "2.7.0.5723",
   "responses": [
     "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><title>Probe</title></head><body>\n<table id=\"t\"><tbody>\n<tr><td><a class=\"t\" href=\"details.php?id=1\">Paths 1</a></td><td class=\"size\">1 GB</td><td class=\"dl\"><a href=\"/dl/1.torrent\">DL</a></td></tr>\n<tr><td><a class=\"t\" href=\"details.php?id=2\">Paths 2</a></td><td class=\"size\">2 GB</td><td class=\"dl\"><a href=\"/dl/2.torrent\">DL</a></td></tr>\n</tbody></table></body></html>\n",
-    "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><title>Probe</title></head><body>\n<table id=\"t\"><tbody>\n</tbody></table><p>No torrents found.</p></body></html>\n",
-    "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><title>Probe</title></head><body>\n<table id=\"t\"><tbody>\n<tr><td><a class=\"t\" href=\"details.php?id=5\">Paths 5</a></td><td class=\"size\">1 GB</td><td class=\"dl\"><a href=\"/dl/5.torrent\">DL</a></td></tr>\n<tr><td><a class=\"t\" href=\"details.php?id=6\">Paths 6</a></td><td class=\"size\">2 GB</td><td class=\"dl\"><a href=\"/dl/6.torrent\">DL</a></td></tr>\n</tbody></table></body></html>\n"
+    "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><title>Probe</title></head><body>\n<table id=\"t\"><tbody>\n</tbody></table><p>No torrents found.</p></body></html>\n"
   ],
   "settings": [
     [

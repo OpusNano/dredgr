@@ -381,6 +381,22 @@ impl<'a> Reader<'a, '_> {
     }
 }
 
+/// A setting's value as Prowlarr's templates read it, when that differs from the text: Prowlarr
+/// keeps an indexer's settings as JSON, and its reader turns a string that looks like an ISO date
+/// into a date, which a template then reads as `MM/dd/yyyy HH:mm:ss` in local time (observed,
+/// D-106: the setting `2024-11-07T10:00:00+02:00` was read as 09:00 local, while the same text on
+/// a page is read as 10:00). `None` for every other text.
+pub fn setting_text(s: &str, zone: &dyn crate::date::Zone) -> Option<String> {
+    let b = s.as_bytes();
+    if b.len() < 19 || b[10] != b'T' {
+        return None;
+    }
+    let wall = newtonsoft_date(s, &Clock { now: crate::date::Timestamp(0), zone })?;
+    let mut out = String::with_capacity(19);
+    push_newtonsoft_date(wall, &mut out);
+    Some(out)
+}
+
 /// Newtonsoft's ISO date detection, as its text form `MM/dd/yyyy HH:mm:ss`.
 fn newtonsoft_date(s: &str, clock: &Clock<'_>) -> Option<i64> {
     let b = s.as_bytes();

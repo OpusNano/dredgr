@@ -28,7 +28,7 @@ use std::fmt;
 
 use crate::categories::CategoryMap;
 use crate::css;
-use crate::date::{self, Clock};
+use crate::date::{self, Clock, Zone};
 use crate::definition::{self, Definition, Diagnostic, Field, ResponseKind, Sel, Severity, Tpl};
 use crate::filter::{self, Env};
 use crate::html::{DOCUMENT, Document, NodeId};
@@ -216,7 +216,8 @@ impl Config {
         }
     }
 
-    fn get(&self, name: &str) -> Value<'_> {
+    /// What `.Config.<name>` reads: a setting's value, or the base address for `sitelink`.
+    pub fn get(&self, name: &str) -> Value<'_> {
         if name == "sitelink" {
             return Value::Str(Cow::Borrowed(&self.sitelink));
         }
@@ -322,6 +323,9 @@ pub struct CompiledDefinition {
     unsupported: Option<String>,
     /// Per field, its release slot ([`release_slot`]).
     slot_of: Vec<Option<usize>>,
+    /// Per field, what `.Result.<name>` holds once it is read, when that is not the field's text
+    /// and a template of the definition reads it ([`Shown`]).
+    shown: Vec<Option<Shown>>,
     /// How an HTML page's rows are read: one walk per row answers the field selectors.
     row_plan: RowPlan,
 }
@@ -344,8 +348,9 @@ impl CompiledDefinition {
         let unsupported = find_unsupported(&definition);
         let fields = &definition.search.fields;
         let slot_of = fields.iter().map(|f| release_slot(&f.name)).collect();
+        let shown = fields.iter().map(|f| Shown::of(&f.name).filter(|_| reads_result(fields, &f.name))).collect();
         let row_plan = RowPlan::for_fields(fields);
-        CompiledDefinition { categories: CategoryMap::new(&definition.caps), definition, warnings, unsupported, slot_of, row_plan }
+        CompiledDefinition { categories: CategoryMap::new(&definition.caps), definition, warnings, unsupported, slot_of, shown, row_plan }
     }
 
     /// What this definition needs that the search flow cannot do yet, if anything. A search of
@@ -359,6 +364,67 @@ impl CompiledDefinition {
     pub fn search<'a>(&'a self, config: &'a Config, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> SearchRun<'a> {
         SearchRun::new(self, config, session, query, clock)
     }
+}
+
+/// What `.Result.<name>` holds once a release field has been read: Prowlarr puts the value it
+/// read back (observed, D-106, `dredgrproberesult` and the value probes): sizes and counts as
+/// numbers, dates as [`date::format_local`] gives them (`now` in UTC), factors as .NET writes a
+/// double, ids as numbers, the genre as [`release::push_genre`] keeps it, links resolved, and
+/// for `category` and `categorydesc` the name of the .NET list type Prowlarr keeps them in. Title,
+/// description, magnet, info hash and the book and music fields keep their text.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Shown {
+    Categories,
+    Size,
+    Count,
+    Seeders,
+    Date,
+    Factor,
+    Id { imdb: bool },
+    Year,
+    Genre,
+    /// Resolved against the page; `normalized` as a request's address is (`comments` is not:
+    /// `comments.php?id=1 x` read `.../comments.php?id=1 x`).
+    Link { normalized: bool },
+}
+
+/// The text `.Result.category` and `.Result.categorydesc` read (observed).
+const CATEGORY_LIST_TEXT: &str = "System.Collections.Generic.List`1[NzbDrone.Core.Indexers.IndexerCategory]";
+
+impl Shown {
+    fn of(name: &str) -> Option<Shown> {
+        Some(match name {
+            "category" | "categorydesc" => Shown::Categories,
+            "size" => Shown::Size,
+            "leechers" | "grabs" | "files" | "minimumseedtime" => Shown::Count,
+            "seeders" => Shown::Seeders,
+            "date" => Shown::Date,
+            "downloadvolumefactor" | "uploadvolumefactor" | "minimumratio" => Shown::Factor,
+            "imdbid" => Shown::Id { imdb: true },
+            "tmdbid" | "tvdbid" | "rageid" | "tvmazeid" | "traktid" | "doubanid" => Shown::Id { imdb: false },
+            "year" => Shown::Year,
+            "genre" => Shown::Genre,
+            "download" | "details" | "poster" => Shown::Link { normalized: true },
+            "comments" => Shown::Link { normalized: false },
+            _ => return None,
+        })
+    }
+}
+
+/// Whether any text of the fields (templates, `case` values, defaults, filter arguments,
+/// selectors) reads `.Result.<name>`. Only then is the value Prowlarr would show computed: a
+/// search of a definition that never reads it back does no work for it.
+fn reads_result(fields: &[Field], name: &str) -> bool {
+    let needle = format!(".Result.{name}");
+    let hit = |t: &str| t.match_indices(needle.as_str()).any(|(i, _)| !t[i + needle.len()..].starts_with(|c: char| c.is_alphanumeric() || c == '_'));
+    fields.iter().any(|f| {
+        let s = &f.selector;
+        s.text.as_ref().is_some_and(|t| hit(t.as_str()))
+            || s.default().is_some_and(|t| hit(t.as_str()))
+            || s.case().iter().any(|(_, v)| hit(v.as_str()))
+            || s.filters.iter().any(|fl| fl.args.iter().any(|a| hit(a)))
+            || s.selector.as_deref().is_some_and(hit)
+    })
 }
 
 /// What a definition needs that the search flow cannot do yet, if anything.
@@ -535,6 +601,8 @@ struct Ctx<'a> {
     config: &'a Config,
     vars: &'a QueryVars<'a>,
     result: &'a [(&'a str, Option<String>)],
+    /// The local zone, for settings that read as dates ([`crate::json::setting_text`]).
+    zone: &'a dyn Zone,
 }
 
 impl Context for Ctx<'_> {
@@ -564,7 +632,13 @@ impl Ctx<'_> {
         }
         let q = &self.vars.query;
         match var {
-            Var::Config(name) => self.config.get(name),
+            Var::Config(name) => match self.config.get(name) {
+                Value::Str(v) => match crate::json::setting_text(&v, self.zone) {
+                    Some(date) => Value::Str(Cow::Owned(date)),
+                    None => Value::Str(v),
+                },
+                other => other,
+            },
             Var::Result(_) => unreachable!("read by `var`"),
             Var::Keywords => Value::Str(Cow::Borrowed(&self.vars.keywords)),
             Var::Categories => Value::List(Cow::Borrowed(&self.vars.tracker_categories)),
@@ -719,7 +793,7 @@ impl<'a> SearchRun<'a> {
                     }
                     // Observed: the `cookie` method's cookie goes with the very first request.
                     if self.compiled.definition.login.as_ref().is_some_and(|l| l.method.as_deref() == Some("cookie")) && self.session.is_empty() {
-                        let ctx = Ctx { config: self.config, vars: &self.vars, result: &[] };
+                        let ctx = Ctx { config: self.config, vars: &self.vars, result: &[], zone: self.clock.zone };
                         let env = LoginEnv { def: &self.compiled.definition, config: self.config, ctx: &ctx, clock: self.clock };
                         if let Err(e) = LoginFlow::start(&env, self.session) {
                             return self.finish(Err(SearchError::Login(e)));
@@ -894,7 +968,7 @@ impl<'a> SearchRun<'a> {
     }
 
     fn start_login(&mut self, i: usize) -> Result<State, SearchError> {
-        let ctx = Ctx { config: self.config, vars: &self.vars, result: &[] };
+        let ctx = Ctx { config: self.config, vars: &self.vars, result: &[], zone: self.clock.zone };
         let env = LoginEnv { def: &self.compiled.definition, config: self.config, ctx: &ctx, clock: self.clock };
         match LoginFlow::start(&env, self.session).map_err(SearchError::Login)? {
             None => Ok(State::Next(i)),
@@ -907,7 +981,7 @@ impl<'a> SearchRun<'a> {
     }
 
     fn continue_login(&mut self, i: usize, resp: &Response) -> Result<State, SearchError> {
-        let ctx = Ctx { config: self.config, vars: &self.vars, result: &[] };
+        let ctx = Ctx { config: self.config, vars: &self.vars, result: &[], zone: self.clock.zone };
         let env = LoginEnv { def: &self.compiled.definition, config: self.config, ctx: &ctx, clock: self.clock };
         let flow = self.login.as_mut().expect("a login in progress");
         match flow.feed(&env, self.session, resp).map_err(SearchError::Login)? {
@@ -923,7 +997,7 @@ impl<'a> SearchRun<'a> {
     }
 
     fn ctx<'c>(&'c self, result: &'c [(&'c str, Option<String>)]) -> Ctx<'c> {
-        Ctx { config: self.config, vars: &self.vars, result }
+        Ctx { config: self.config, vars: &self.vars, result, zone: self.clock.zone }
     }
 
     fn render(&self, t: &Tpl, result: &[(&str, Option<String>)]) -> Result<String, SearchError> {
@@ -1355,13 +1429,33 @@ impl<'a> SearchRun<'a> {
                 }
                 continue;
             }
+            let mut value = value;
+            // Written into the row's scratch buffer first: most values read the same (`3` files),
+            // and then nothing moves.
+            if let (Some(kind), Some(v)) = (compiled.shown[i], value.as_mut()) {
+                if kind == Shown::Genre {
+                    s.genre_done = Some(s.fields.len());
+                }
+                s.shown.clear();
+                self.shown(kind, v, page_url, &mut s.shown).map_err(|e| format!("field {}: {e}", field.name))?;
+                // Copied, not swapped: each buffer keeps its role from row to row, so none grows
+                // again (swapping cost about one allocation a row).
+                if s.shown != *v {
+                    let mut kept = s.raw_spare.pop().unwrap_or_default();
+                    kept.clear();
+                    kept.push_str(v);
+                    v.clear();
+                    v.push_str(&s.shown);
+                    s.raw.push((s.fields.len(), kept));
+                }
+            }
             s.fields.push((field.name.as_str(), value));
             s.field_slots.push(s.slot_of[i]);
         }
         if !self.row_filters_pass(&s.fields) {
             return Ok(());
         }
-        self.release(out, &s.fields, &s.field_slots, &s.categories, &s.descs, date_header, page_url)
+        self.release(out, &s.fields, &s.field_slots, (&s.raw, s.genre_done), &s.categories, &s.descs, date_header, page_url)
     }
 
     /// One field: `text` or the selected value, then `case`, then filters. A missing value takes
@@ -1402,8 +1496,11 @@ impl<'a> SearchRun<'a> {
                         match compiled.select(*row) {
                             // Prowlarr fails the field (D-092). **Probe**: an optional field.
                             Some(n) if n.is_big_integer() => return Err(fail("a JSON integer outside the 64-bit range".into())),
+                            // Trimmed as it is read (observed, D-106: `  spaced   out  ` gave the
+                            // title `spaced   out`, while a template's spaces are kept).
                             Some(n) => {
                                 n.push_text(&mut value);
+                                trim_in_place(&mut value);
                                 true
                             }
                             None => false,
@@ -1434,8 +1531,10 @@ impl<'a> SearchRun<'a> {
                             }
                             // Observed: the attribute name is not a template (a templated one is
                             // looked up as written, and the corpus has none).
+                            // **Probe**: an attribute value is trimmed as it is read, as an
+                            // element's text and a JSON value are (assumed).
                             match &sel.attribute {
-                                Some(a) => doc.attr(el, a).map(|v| value.push_str(v)).is_some(),
+                                Some(a) => doc.attr(el, a).map(|v| value.push_str(v.trim())).is_some(),
                                 None => {
                                     push_element_text(doc, el, &mut value);
                                     true
@@ -1496,6 +1595,53 @@ impl<'a> SearchRun<'a> {
         Ok(Some(value))
     }
 
+    /// What `.Result.<name>` reads once a release field has been read ([`Shown`]); a value that
+    /// cannot be read fails the field, as the release would fail later.
+    /// The text is written into `out` (a row buffer, so a row allocates nothing for it).
+    fn shown(&self, kind: Shown, v: &str, page_url: &release::UrlBase<'_>, out: &mut String) -> Result<(), String> {
+        use std::fmt::Write as _;
+        let t = trim(v);
+        match kind {
+            Shown::Categories => out.push_str(CATEGORY_LIST_TEXT),
+            Shown::Size => _ = write!(out, "{}", release::parse_size(t).map_err(|e| e.to_string())?),
+            Shown::Count => _ = write!(out, "{}", release::parse_count(t).map_err(|e| e.to_string())?),
+            Shown::Seeders => {
+                let n = release::parse_count(t).map_err(|e| e.to_string())?;
+                _ = write!(out, "{}", if n >= release::SEEDERS_CAP { 0 } else { n });
+            }
+            Shown::Date => {
+                let d = release::parse_date(t, &self.clock).map_err(|e| e.to_string())?;
+                if t.eq_ignore_ascii_case("now") {
+                    date::push_utc(d, out);
+                } else {
+                    date::push_local(d, self.clock.zone, out);
+                }
+            }
+            Shown::Factor => json::push_dotnet_double(release::parse_factor(t).map_err(|e| e.to_string())?, out),
+            // **Probe**: what an id that cannot be read shows (kept as written here).
+            Shown::Id { imdb } => match release::parse_id(t, imdb) {
+                Some(n) => _ = write!(out, "{n}"),
+                None => out.push_str(v),
+            },
+            Shown::Year => match t.parse::<i64>() {
+                Ok(n) => _ = write!(out, "{n}"),
+                Err(_) => out.push_str(v),
+            },
+            Shown::Genre => release::push_genre(v, out),
+            Shown::Link { normalized } => {
+                if t.is_empty() {
+                    out.push_str(v);
+                    return Ok(());
+                }
+                page_url.resolve_into(t, out);
+                if normalized {
+                    uri_normalize_tail(out, 0);
+                }
+            }
+        }
+        Ok(())
+    }
+
     /// `andmatch`: keep a row only if its title holds every word of the keywords, ignoring case.
     /// The argument limits how many characters of the keywords are compared. **Probe**: the word
     /// split, which keywords (after filters here), and what happens with no keywords (pass).
@@ -1522,19 +1668,32 @@ impl<'a> SearchRun<'a> {
     /// `.../api/probe/details.php?id=1`). Its text goes straight into the search's one buffer
     /// (D-077).
     #[allow(clippy::too_many_arguments)]
-    fn release(&self, out: &mut Releases, result: &[(&str, Option<String>)], result_slots: &[Option<usize>], categories: &TextList, descs: &TextList, date_header: Option<String>, page_url: &release::UrlBase<'_>) -> Result<(), String> {
+    fn release(&self, out: &mut Releases, result: &[(&str, Option<String>)], result_slots: &[Option<usize>], (raw, genre_done): (&[(usize, String)], Option<usize>), categories: &TextList, descs: &TextList, date_header: Option<String>, page_url: &release::UrlBase<'_>) -> Result<(), String> {
         // A field that is present: its value, possibly empty. A null value (an optional field that
         // found nothing) counts as absent. The last field of a name wins. One pass files every
         // field under its release field (`result_slots`: each entry's slot, found once per
-        // search), instead of a scan of all fields per lookup.
+        // search), instead of a scan of all fields per lookup. A field whose `.Result` shows
+        // another text is read from the text it had (`raw`).
         let mut slots: [Option<Option<&str>>; RELEASE_FIELDS] = [None; RELEASE_FIELDS];
-        for ((_, v), k) in result.iter().zip(result_slots) {
+        // The genre the row's write-back already put in Prowlarr's form, when it is the one used.
+        let mut genre_kept: Option<&str> = None;
+        for (j, ((_, v), k)) in result.iter().zip(result_slots).enumerate() {
+            if *k == Some(slot!("genre")) {
+                genre_kept = (genre_done == Some(j)).then_some(v.as_deref()).flatten();
+            }
             if let Some(k) = *k {
-                slots[k] = Some(v.as_deref());
+                let kept = if raw.is_empty() { None } else { raw.iter().find(|(i, _)| *i == j).map(|(_, r)| r.as_str()) };
+                slots[k] = Some(kept.or(v.as_deref()));
             }
         }
-        let present = |k: usize| -> Option<&str> { slots[k].flatten().map(str::trim) };
+        let present = |k: usize| -> Option<&str> { slots[k].flatten().map(trim) };
         let get = |k: usize| present(k).filter(|v| !v.is_empty());
+        // Text Prowlarr keeps as the field gave it: it trims a value a selector read, when it
+        // reads it, but not what a template wrote (observed, D-106: a title, description, info hash,
+        // author, book title, album, artist, label and track of `  An  Author  `). Present when it holds
+        // more than white space. **Probe**: a title of white space only.
+        let as_given = |k: usize| -> Option<&str> { slots[k].flatten().filter(|v| !trim(v).is_empty()) };
+        let kept = |out: &mut Releases, k: usize| as_given(k).map(|v| out.push_text(v));
         // Links pass through .NET `Uri` as in requests (observed: a download link holding
         // `Full 1 é` came out as `Full%201%20%C3%A9`). **Probe**: magnet links are kept as written.
         let url = |out: &mut Releases, k: usize| {
@@ -1546,22 +1705,42 @@ impl<'a> SearchRun<'a> {
             })
         };
         let text = |out: &mut Releases, k: usize| get(k).map(|v| out.push_text(v));
-        let title = get(slot!("title")).ok_or("no title")?;
+        let title = as_given(slot!("title")).ok_or("no title")?;
         let mark = out.mark();
         let mut r = ReleaseValues::new(out.push_text(title));
         r.download = url(out, slot!("download"));
         r.magnet = text(out, slot!("magnet"));
+        // Without a magnet link, an info hash must be one Prowlarr can make a link of (observed,
+        // D-106: a base32, short or non-hexadecimal hash failed the search, a download link
+        // present or not). **Probe**: an odd hash next to a magnet link (accepted here).
+        let hash = as_given(slot!("infohash"));
+        if r.magnet.is_none()
+            && let Some(h) = hash
+            && !release::is_info_hash(trim(h))
+        {
+            return Err(format!("field infohash: `{h}` is not an info hash"));
+        }
         // Without an `infohash` field, the hash of a magnet link is the release's (observed:
         // magnet-only rows got the `xt=urn:btih:` value). **Probe**: base32 hashes, upper case.
-        r.infohash = text(out, slot!("infohash")).or_else(|| {
+        // An info hash that is present but empty is written as such (observed: `infohash=""`).
+        r.infohash = slots[slot!("infohash")].flatten().map(|v| out.push_text(v)).or_else(|| {
             let magnet = get(slot!("magnet"))?;
             release::magnet_infohash_str(magnet).map(|h| out.push_text(h))
         });
-        r.details = url(out, slot!("details")).or_else(|| url(out, slot!("comments")));
-        // **Probe**: a row without any link; assumed to fail like a field error.
-        if r.download.is_none() && r.magnet.is_none() && r.infohash.is_none() {
-            return Err("no download link, magnet or infohash".into());
+        // A release with an info hash and no link gets the magnet link Prowlarr makes of it
+        // (observed, D-106: it is the item's guid and what its download link leads to). With a
+        // download link it would be seen nowhere, so it is not made.
+        if r.download.is_none()
+            && r.magnet.is_none()
+            && let Some(h) = hash
+        {
+            let start = out.text_mut().len();
+            release::push_magnet(trim(h), title, out.text_mut());
+            r.magnet = Some(out.span_from(start));
         }
+        r.details = url(out, slot!("details")).or_else(|| url(out, slot!("comments")));
+        // A row without any link is kept (observed, D-106: an empty info hash and a details page
+        // gave an item with an empty `link` and the details page as its guid).
         let map = &self.compiled.categories;
         let from = out.categories_mut().len();
         for c in categories.iter() {
@@ -1609,16 +1788,24 @@ impl<'a> SearchRun<'a> {
         r.trakt = get(slot!("traktid")).and_then(|v| release::parse_id(v, false));
         r.douban = get(slot!("doubanid")).and_then(|v| release::parse_id(v, false));
         r.poster = url(out, slot!("poster"));
-        r.description = text(out, slot!("description"));
-        r.genre = text(out, slot!("genre"));
+        r.description = kept(out, slot!("description"));
+        r.genre = if let Some(g) = genre_kept {
+            (!g.is_empty()).then(|| out.push_text(g))
+        } else {
+            get(slot!("genre")).and_then(|g| {
+            let start = out.text_mut().len();
+            release::push_genre(g, out.text_mut());
+            (out.text_mut().len() > start).then(|| out.span_from(start))
+            })
+        };
         r.year = get(slot!("year")).and_then(|y| y.parse().ok());
-        r.author = text(out, slot!("author"));
-        r.book_title = text(out, slot!("booktitle"));
-        r.publisher = text(out, slot!("publisher"));
-        r.album = text(out, slot!("album"));
-        r.artist = text(out, slot!("artist"));
-        r.label = text(out, slot!("label"));
-        r.track = text(out, slot!("track"));
+        r.author = kept(out, slot!("author"));
+        r.book_title = kept(out, slot!("booktitle"));
+        r.publisher = kept(out, slot!("publisher"));
+        r.album = kept(out, slot!("album"));
+        r.artist = kept(out, slot!("artist"));
+        r.label = kept(out, slot!("label"));
+        r.track = kept(out, slot!("track"));
         out.push_values(r);
         Ok(())
     }
@@ -1705,6 +1892,29 @@ fn element_text(doc: &Document, el: NodeId) -> String {
 }
 
 /// [`element_text`] into an empty buffer.
+/// `v.trim()`, without decoding characters when both ends are visible ASCII, as nearly every
+/// value's are (`str::trim` decodes from both ends: 4.5% of a JSON search's time once values
+/// were trimmed as read, D-106).
+#[inline]
+fn trim(v: &str) -> &str {
+    match (v.as_bytes().first(), v.as_bytes().last()) {
+        (Some(&f), Some(&l)) if (0x21..0x7f).contains(&f) && (0x21..0x7f).contains(&l) => v,
+        _ => v.trim(),
+    }
+}
+
+/// `s` without the white space around it, in its own buffer.
+fn trim_in_place(s: &mut String) {
+    if trim(s).len() == s.len() {
+        return;
+    }
+    s.truncate(s.trim_end().len());
+    let start = s.len() - s.trim_start().len();
+    if start > 0 {
+        s.drain(..start);
+    }
+}
+
 fn push_element_text(doc: &Document, el: NodeId, out: &mut String) {
     debug_assert!(out.is_empty());
     doc.push_text(el, out);
@@ -1785,6 +1995,15 @@ struct RowScratch<'d> {
     field_slots: Vec<Option<usize>>,
     /// Per field of the definition, its release slot (the definition's).
     slot_of: &'d [Option<usize>],
+    /// The text a field had before `.Result` was given Prowlarr's form of it, by its index in
+    /// `fields` (only for fields the definition reads back, [`Shown`]).
+    raw: Vec<(usize, String)>,
+    /// Where a field's `.Result` text is written before it replaces the value.
+    shown: String,
+    /// Buffers for `raw`, kept apart from `spare` so that each keeps its role.
+    raw_spare: Vec<String>,
+    /// The entry of `fields` whose genre the write-back put in Prowlarr's form already.
+    genre_done: Option<usize>,
     /// Value buffers no longer in use, for the next values (emptied when taken).
     spare: Vec<String>,
     /// What a field's `remove` takes out of the row.
@@ -1806,6 +2025,10 @@ impl<'d> RowScratch<'d> {
 
     fn start_row(&mut self) {
         self.field_slots.clear();
+        self.genre_done = None;
+        for (_, v) in self.raw.drain(..).rev() {
+            self.raw_spare.push(v);
+        }
         // Last field first, so the next row's first field takes this row's first value's
         // buffer: a field's values are of like length row after row, so buffers rarely grow.
         for (_, v) in self.fields.drain(..).rev() {

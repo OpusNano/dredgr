@@ -573,10 +573,10 @@ pub fn parse_date(text: &str, clock: &Clock<'_>) -> Result<Timestamp, date::Date
         return date::timeago(t, clock).map_err(|_| fail());
     }
     // What the date filters leave, read directly; the general reader agrees on it.
-    if let Some(ts) = date::parse_rfc1123_utc(t) {
+    if let Some(ts) = date::parse_local_form(t, clock) {
         return Ok(ts);
     }
-    date::parse_loose_named_zones_local(t, clock).map_err(|_| fail())
+    date::parse_loose_local(t, clock).map_err(|_| fail())
 }
 
 /// An id from a value or a link: for IMDb the digits after `tt`, otherwise the first run of
@@ -591,6 +591,104 @@ pub fn parse_id(text: &str, imdb: bool) -> Option<u64> {
     };
     let digits = &from[..from.bytes().position(|b| !b.is_ascii_digit()).unwrap_or(from.len())];
     digits.parse().ok().filter(|&v| v > 0)
+}
+
+/// A genre as Prowlarr keeps it (observed, D-106): split at `,`, `|`, `/`, `;`, `.` and spaces,
+/// empty pieces dropped, each piece's `_` made a space, a piece equal to an earlier one dropped
+/// (case counts), joined with `, `. Tabs and line breaks are not separators.
+pub fn push_genre(raw: &str, out: &mut String) {
+    // Bytes, not chars: every separator and `_` is ASCII, so the pieces end on character
+    // boundaries (2,400 instructions a genre with the `char` pattern split, D-106).
+    let is_sep = |c: u8| matches!(c, b',' | b'|' | b'/' | b';' | b'.' | b' ');
+    let b = raw.as_bytes();
+    let start = out.len();
+    let mut i = 0;
+    while i < b.len() {
+        if is_sep(b[i]) {
+            i += 1;
+            continue;
+        }
+        let from_raw = i;
+        while i < b.len() && !is_sep(b[i]) {
+            i += 1;
+        }
+        let piece = &raw[from_raw..i];
+        let at = out.len();
+        if at > start {
+            out.push_str(", ");
+        }
+        let from = out.len();
+        if piece.as_bytes().contains(&b'_') {
+            for (k, part) in piece.split('_').enumerate() {
+                if k > 0 {
+                    out.push(' ');
+                }
+                out.push_str(part);
+            }
+        } else {
+            out.push_str(piece);
+        }
+        // The pieces written so far are what lies between the `, ` (a piece holds no comma).
+        let (before, new) = out.split_at(from);
+        if at > start && before[start..at].split(", ").any(|p| p == new) {
+            out.truncate(at);
+        }
+    }
+}
+
+/// A BitTorrent v1 info hash as Prowlarr accepts it: 40 hexadecimal digits, any case (observed,
+/// D-106: a base32 hash, a short one and one with other letters each failed the whole search).
+pub fn is_info_hash(hash: &str) -> bool {
+    // Without early exits, so the 40 checks run side by side (one per row of most searches:
+    // the short-circuiting form cost 840 instructions a row).
+    let b = hash.as_bytes();
+    b.len() == 40 && b.iter().fold(true, |ok, &c| ok & ((c.wrapping_sub(b'0') < 10) | ((c | 0x20).wrapping_sub(b'a') < 6)))
+}
+
+/// The trackers Prowlarr 2.7.0 puts on the magnet link it makes from an info hash, in its order
+/// and as it encodes them (observed, D-106).
+const MAGNET_TRACKERS: &str = concat!(
+    "&tr=http%3a%2f%2ftracker.opentrackr.org%3a1337%2fannounce",
+    "&tr=udp%3a%2f%2ftracker.auctor.tv%3a6969%2fannounce",
+    "&tr=udp%3a%2f%2fopentracker.i2p.rocks%3a6969%2fannounce",
+    "&tr=https%3a%2f%2fopentracker.i2p.rocks%3a443%2fannounce",
+    "&tr=udp%3a%2f%2fopen.demonii.com%3a1337%2fannounce",
+    "&tr=udp%3a%2f%2ftracker.openbittorrent.com%3a6969%2fannounce",
+    "&tr=http%3a%2f%2ftracker.openbittorrent.com%3a80%2fannounce",
+    "&tr=udp%3a%2f%2fopen.stealth.si%3a80%2fannounce",
+    "&tr=udp%3a%2f%2ftracker.torrent.eu.org%3a451%2fannounce",
+    "&tr=udp%3a%2f%2ftracker.moeking.me%3a6969%2fannounce",
+    "&tr=udp%3a%2f%2fexplodie.org%3a6969%2fannounce",
+    "&tr=udp%3a%2f%2fexodus.desync.com%3a6969%2fannounce",
+    "&tr=udp%3a%2f%2fuploads.gamecoast.net%3a6969%2fannounce",
+    "&tr=udp%3a%2f%2ftracker1.bt.moack.co.kr%3a80%2fannounce",
+    "&tr=udp%3a%2f%2ftracker.tiny-vps.com%3a6969%2fannounce",
+    "&tr=udp%3a%2f%2ftracker.theoks.net%3a6969%2fannounce",
+    "&tr=udp%3a%2f%2ftracker.skyts.net%3a6969%2fannounce",
+    "&tr=udp%3a%2f%2ftracker-udp.gbitt.info%3a80%2fannounce",
+    "&tr=udp%3a%2f%2fopen.tracker.ink%3a6969%2fannounce",
+    "&tr=udp%3a%2f%2fmovies.zsw.ca%3a6969%2fannounce",
+);
+
+/// The magnet link Prowlarr makes for a release with an info hash and no link of its own
+/// (observed, D-106, thepiratebay's API): the hash in upper case, the title form-encoded with
+/// lower-case escapes and spaces as `%20` (`!*()-._` and ASCII letters and digits kept), then
+/// its trackers. `hash` must pass [`is_info_hash`].
+pub fn push_magnet(hash: &str, title: &str, out: &mut String) {
+    out.push_str("magnet:?xt=urn:btih:");
+    out.extend(hash.chars().map(|c| c.to_ascii_uppercase()));
+    out.push_str("&dn=");
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    for &b in title.as_bytes() {
+        if b.is_ascii_alphanumeric() || b"!*()-._".contains(&b) {
+            out.push(b as char);
+        } else {
+            out.push('%');
+            out.push(HEX[usize::from(b >> 4)] as char);
+            out.push(HEX[usize::from(b & 15)] as char);
+        }
+    }
+    out.push_str(MAGNET_TRACKERS);
 }
 
 /// The BitTorrent info hash of a magnet link: the value of its `xt=urn:btih:` parameter.
@@ -939,6 +1037,37 @@ mod tests {
     }
 
     #[test]
+    fn genres_as_prowlarr_keeps_them() {
+        let g = |raw: &str| {
+            let mut out = String::new();
+            push_genre(raw, &mut out);
+            out
+        };
+        assert_eq!(g("Action, Science Fiction"), "Action, Science, Fiction");
+        assert_eq!(g("Action,Drama|Comedy/Horror"), "Action, Drama, Comedy, Horror");
+        assert_eq!(g("Ação, Ficção_científica"), "Ação, Ficção científica");
+        assert_eq!(g("action, Action, ACTION"), "action, Action, ACTION");
+        assert_eq!(g("Action, Drama, Action"), "Action, Drama");
+        assert_eq!(g("Sci-Fi & Fantasy"), "Sci-Fi, &, Fantasy");
+        assert_eq!(g("_Action_"), " Action ");
+        assert_eq!(g("a_b__c"), "a b  c");
+        assert_eq!(g("Action\tDrama"), "Action\tDrama");
+        assert_eq!(g("Action+Drama"), "Action+Drama");
+        assert_eq!(g(" ,; "), "");
+    }
+
+    #[test]
+    fn magnets_made_from_hashes() {
+        assert!(is_info_hash("DaA66d2bdAA66D2Bdaa66d2bdaa66d2bdaa66d2b"));
+        assert!(!is_info_hash("CY32LVNTOMZQKVA4F2IXVDPYMIESKVPN"));
+        assert!(!is_info_hash("zz3779b99e3779b99e3779b99e3779b99e3779b9"));
+        let mut m = String::new();
+        push_magnet("3c6ef3723c6ef3723c6ef3723c6ef3723c6ef372", "A b (c) [d] & f's ~q !r *s Ü", &mut m);
+        assert_eq!(m.split("&tr=").next().unwrap(), "magnet:?xt=urn:btih:3C6EF3723C6EF3723C6EF3723C6EF3723C6EF372&dn=A%20b%20(c)%20%5bd%5d%20%26%20f%27s%20%7eq%20!r%20*s%20%c3%9c");
+        assert_eq!(m.matches("&tr=").count(), 20);
+    }
+
+    #[test]
     fn magnet_hashes() {
         assert_eq!(magnet_infohash("magnet:?xt=urn:btih:0afdaedb&dn=x").as_deref(), Some("0afdaedb"));
         assert_eq!(magnet_infohash("magnet:?dn=x&xt=URN:BTIH:ABC").as_deref(), Some("ABC"));
@@ -978,10 +1107,10 @@ mod tests {
                                 continue;
                             }
                             let ts = crate::date::days_from_civil(year, month, day) * 86_400 + i64::from(h * 3600 + m * 60 + sec);
-                            let right = crate::date::format_rfc1123(Timestamp(ts));
+                            let right = crate::date::format_local(Timestamp(ts), zone);
                             for text in [right.clone(), format!("Xyz{}", &right[3..]), format!("{}{}", if right.starts_with("Mon") { "Tue" } else { "Mon" }, &right[3..])] {
-                                let general = crate::date::parse_loose_named_zones_local(&text, &clock).ok();
-                                if let Some(fast) = crate::date::parse_rfc1123_utc(&text) {
+                                let general = crate::date::parse_loose_local(&text, &clock).ok();
+                                if let Some(fast) = crate::date::parse_local_form(&text, &clock) {
                                     assert_eq!(Some(fast), general, "{text}");
                                     direct += 1;
                                 }
@@ -1007,7 +1136,11 @@ mod tests {
         assert_eq!(read("11/07/2024 10:00:00"), Some(1_730_970_000));
         assert_eq!(read("Thu, 07 Nov 2024 10:00:00 GMT"), Some(1_730_970_000), "GMT is ignored");
         assert_eq!(read("2024-11-07T10:00:00Z"), Some(1_730_970_000), "Z is ignored");
-        assert_eq!(read("2024-11-07T10:00:00+02:00"), Some(1_730_966_400));
+        // Read from a page, an offset is ignored too (D-106). Session 12 saw 09:00 local here
+        // because its text came through a setting, which Prowlarr's JSON layer had turned into
+        // `11/07/2024 09:00:00` first.
+        assert_eq!(read("2024-11-07T10:00:00+02:00"), Some(1_730_970_000), "+02:00 is ignored");
+        assert_eq!(read("Thu, 07 Nov 2024 10:00:00 -0500"), Some(1_730_970_000), "-0500 is ignored");
         assert_eq!(read("7 Nov 2024"), Some(1_730_934_000));
         // In July the rig's zone was at +0200 (summer time).
         let summer = crate::date::FixedZone(7200);
@@ -1021,7 +1154,8 @@ mod tests {
         assert_eq!(read("2 hours ago"), Some(now.0 - 7200));
         assert_eq!(read("now"), Some(now.0));
         assert_eq!(read(""), None);
-        assert_eq!(read("Mon, 18 Sep 2017 19:17:24 +0000"), Some(1_505_762_244), "what the date filters leave");
+        assert_eq!(read("Mon, 18 Sep 2017 20:17:24 +1"), Some(1_505_762_244), "what the date filters leave");
+        assert_eq!(read("Mon, 18 Sep 2017 19:17:24 +0000"), Some(1_505_758_644), "an RFC 1123 offset is ignored too");
     }
 
     /// Day words between local midnight and UTC midnight, from Prowlarr's answers at 2026-11-11

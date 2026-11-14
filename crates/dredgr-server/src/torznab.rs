@@ -395,15 +395,22 @@ fn write_item(out: &mut String, source: &str, r: &ReleaseRef<'_>, link: &str, zo
         push_u64(out, u64::from(c));
         out.push_str(ATTR_END);
     }
-    // Tags from the volume factors (observed: 0 freeleech, 0.5 halfleech, 2 doubleupload).
-    // **Probe**: other values (0.25, 0.75, upload factors above 2).
+    // Tags, in Prowlarr's order (observed, D-106): `internal` for a description that starts with
+    // `Internal` (case counts: `Internals` too, `internal` and `x | Internal` not), then from the
+    // download factor 0 freeleech and 0.5 halfleech (0.25 and 0.75 none), from the upload factor
+    // 0 neutralleech and 2 doubleupload (1.5 and 3 none).
+    if r.description().is_some_and(|d| d.starts_with("Internal")) {
+        out.push_str(concat!(attr!("tag"), "internal\" />\n"));
+    }
     match r.download_volume_factor {
         Some(0.0) => out.push_str(concat!(attr!("tag"), "freeleech\" />\n")),
         Some(0.5) => out.push_str(concat!(attr!("tag"), "halfleech\" />\n")),
         _ => {}
     }
-    if r.upload_volume_factor == Some(2.0) {
-        out.push_str(concat!(attr!("tag"), "doubleupload\" />\n"));
+    match r.upload_volume_factor {
+        Some(0.0) => out.push_str(concat!(attr!("tag"), "neutralleech\" />\n")),
+        Some(2.0) => out.push_str(concat!(attr!("tag"), "doubleupload\" />\n")),
+        _ => {}
     }
     // Always written, empty when the release has none (observed).
     out.push_str(attr!("genre"));

@@ -411,15 +411,15 @@ impl Filter {
             // The date is written into the input's own buffer: one allocation fewer per row.
             Filter::DateParse(format) => {
                 let t = format.parse(&input, &env.clock).or_else(|e| err(name, e.0))?;
-                reuse_for_date(input, t)
+                reuse_for_date(input, t, env.clock.zone)
             }
             Filter::TimeAgo => {
                 let t = date::timeago(&input, &env.clock).or_else(|e| err(name, e.0))?;
-                reuse_for_date(input, t)
+                reuse_for_date(input, t, env.clock.zone)
             }
             Filter::FuzzyTime => {
                 let t = date::fuzzytime(&input, &env.clock).or_else(|e| err(name, e.0))?;
-                reuse_for_date(input, t)
+                reuse_for_date(input, t, env.clock.zone)
             }
             Filter::HtmlDecode => html_decode(&input),
             Filter::HtmlEncode => html_encode(&input),
@@ -759,10 +759,12 @@ const HTML4_ENTITIES: &[(&str, u32)] = &[
     ("spades", 9824), ("clubs", 9827), ("hearts", 9829), ("diams", 9830),
 ];
 
-/// A date filter's output in the buffer its input came in.
-fn reuse_for_date(mut buf: String, t: date::Timestamp) -> String {
+/// A date filter's output in the buffer its input came in, in Prowlarr's text form for a date
+/// it has read (local time, observed, D-106). **Probe**: `fuzzytime` of `now`, which Prowlarr may
+/// keep in UTC as it does a `date` field's `now`.
+fn reuse_for_date(mut buf: String, t: date::Timestamp, zone: &dyn date::Zone) -> String {
     buf.clear();
-    date::push_rfc1123(t, &mut buf);
+    date::push_local(t, zone, &mut buf);
     buf
 }
 
@@ -839,9 +841,9 @@ mod tests {
             run("validate", &["Action, Adventure, Crime, Comedy, Science_Fiction, War"], "crime, x264, 1080p, (music), pack, comedy, Science_Fiction, dd5.1, Hip/Hop"),
             "crime, comedy, science fiction"
         );
-        assert_eq!(run("dateparse", &["yyyy-MM-dd HH:mm:ss zzz"], "2017-09-18 19:17:24 +00:00"), "Mon, 18 Sep 2017 19:17:24 +0000");
-        assert_eq!(run("timeago", &[], "2 hours and 1 day"), "Sun, 17 Sep 2017 17:17:24 +0000");
-        assert_eq!(run("fuzzytime", &[], "Yesterday"), "Sun, 17 Sep 2017 19:17:24 +0000");
+        assert_eq!(run("dateparse", &["yyyy-MM-dd HH:mm:ss zzz"], "2017-09-18 19:17:24 +00:00"), "Mon, 18 Sep 2017 19:17:24 +0");
+        assert_eq!(run("timeago", &[], "2 hours and 1 day"), "Sun, 17 Sep 2017 17:17:24 +0");
+        assert_eq!(run("fuzzytime", &[], "Yesterday"), "Sun, 17 Sep 2017 19:17:24 +0");
         assert_eq!(run("htmldecode", &[], "Anne Rice&#039;s &amp; &eacute;&#x41;&bogus; &amp"), "Anne Rice's & éA&bogus; &amp");
         assert_eq!(run("htmlencode", &[], "Anne Rice's <é>"), "Anne Rice&#39;s &lt;&#233;&gt;");
         assert_eq!(run("urldecode", &[], "https://z.com/search?q=preacher+s01e10%21%zz"), "https://z.com/search?q=preacher s01e10!%zz");

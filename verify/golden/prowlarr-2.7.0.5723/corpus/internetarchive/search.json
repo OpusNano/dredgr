@@ -847,12 +847,61 @@
           "uri": "/advancedsearch.php?q=title%3A(x)+AND+format%3A(%22Archive+BitTorrent%22)&fl[]=identifier%2Ctitle%2Cmediatype%2Citem_size%2Cdownloads%2Cbtih%2Cpublicdate&sort=-publicdate&rows=100&output=json"
         }
       ]
+    },
+    {
+      "case": "l3-rss",
+      "error": null,
+      "feed": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</title>\n      <description />\n      <guid>http://127.10.1.33:18100/download/1001/1001_archive.torrent</guid>\n      <prowlarrindexer id=\"232\" type=\"public\">corpus internetarchive</prowlarrindexer>\n      <comments>http://127.10.1.33:18100/details/1001</comments>\n      <pubDate>Wed, 15 Jul 2026 22:30:05 +0200</pubDate>\n      <size>1288490189</size>\n      <link>http://127.0.0.1:9696/232/download?apikey={APIKEY}&amp;link=RGxLa0hyc3RBaDY5NTViRlN6Z0Y5M3h3NVArcTJmcXVBbWUwczFrSGlacWE3ZDJTQ0U3MTNjMERhaGIrYnRWR3llYU1xM0gwdzdDZ3RGSk9SUS9VblZ4NkxGakFsQUcyazFOOUJwbTk3U0E9&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</link>\n      <category>3000</category>\n      <category>127296</category>\n      <enclosure url=\"http://127.0.0.1:9696/232/download?apikey={APIKEY}&amp;link=RGxLa0hyc3RBaDY5NTViRlN6Z0Y5M3h3NVArcTJmcXVBbWUwczFrSGlacWE3ZDJTQ0U3MTNjMERhaGIrYnRWR3llYU1xM0gwdzdDZ3RGSk9SUS9VblZ4NkxGakFsQUcyazFOOUJwbTk3U0E9&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP\" length=\"1288490189\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"3000\" />\n      <torznab:attr name=\"category\" value=\"127296\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"grabs\" value=\"9999\" />\n      <torznab:attr name=\"peers\" value=\"2\" />\n      <torznab:attr name=\"infohash\" value=\"9e3779b99e3779b99e3779b99e3779b99e3779b9\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>A Movie (1999) 2160p UHD BluRay x265 HDR</title>\n      <description />\n      <guid>http://127.10.1.33:18100/download/1002/1002_archive.torrent</guid>\n      <prowlarrindexer id=\"232\" type=\"public\">corpus internetarchive</prowlarrindexer>\n      <comments>http://127.10.1.33:18100/details/1002</comments>\n      <pubDate>Sat, 03 Jan 2026 08:05:09 +0100</pubDate>\n      <size>734003200</size>\n      <link>http://127.0.0.1:9696/232/download?apikey={APIKEY}&amp;link=NkNLeHc2R2lRNWF0K2JOVmRYSnJmR2JhQ1hwWlNINVluRDcxTThLeENXbkVaM2tMZzV3MVZYVHdmaUZ0UUZjUWtWQVRvTDdINzJ6djl1S0xkVlBRNmRHVHZ5NDBNQ0tyQWRmVFBtS3M1bGc9&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR</link>\n      <category>3000</category>\n      <category>154563</category>\n      <enclosure url=\"http://127.0.0.1:9696/232/download?apikey={APIKEY}&amp;link=NkNLeHc2R2lRNWF0K2JOVmRYSnJmR2JhQ1hwWlNINVluRDcxTThLeENXbkVaM2tMZzV3MVZYVHdmaUZ0UUZjUWtWQVRvTDdINzJ6djl1S0xkVlBRNmRHVHZ5NDBNQ0tyQWRmVFBtS3M1bGc9&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR\" length=\"734003200\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"3000\" />\n      <torznab:attr name=\"category\" value=\"154563\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"grabs\" value=\"5\" />\n      <torznab:attr name=\"peers\" value=\"2\" />\n      <torznab:attr name=\"infohash\" value=\"3c6ef3723c6ef3723c6ef3723c6ef3723c6ef372\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>Artist Name - Album Title (2024) [FLAC 24-96]</title>\n      <description />\n      <guid>http://127.10.1.33:18100/download/1003/1003_archive.torrent</guid>\n      <prowlarrindexer id=\"232\" type=\"public\">corpus internetarchive</prowlarrindexer>\n      <comments>http://127.10.1.33:18100/details/1003</comments>\n      <pubDate>Tue, 10 Nov 2026 23:59:59 +0100</pubDate>\n      <size>52428800000</size>\n      <link>http://127.0.0.1:9696/232/download?apikey={APIKEY}&amp;link=cmpNZG1vdXJEWnFlUHdYM3VCV294by9MOGlVa1lGbXcvWjdma3JJbFlscmxvMjZkRHNWUk8vQ3RRaTRwZVIzSkMxN2t6RW9kaGhsQzdMaStNaHFkQUVSY1Uzc0h0UFY1Smt3RVBEVVE4UzA9&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D</link>\n      <category>2000</category>\n      <category>112696</category>\n      <category>5000</category>\n      <enclosure url=\"http://127.0.0.1:9696/232/download?apikey={APIKEY}&amp;link=cmpNZG1vdXJEWnFlUHdYM3VCV294by9MOGlVa1lGbXcvWjdma3JJbFlscmxvMjZkRHNWUk8vQ3RRaTRwZVIzSkMxN2t6RW9kaGhsQzdMaStNaHFkQUVSY1Uzc0h0UFY1Smt3RVBEVVE4UzA9&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D\" length=\"52428800000\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"category\" value=\"112696\" />\n      <torznab:attr name=\"category\" value=\"5000\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"grabs\" value=\"12\" />\n      <torznab:attr name=\"peers\" value=\"2\" />\n      <torznab:attr name=\"infohash\" value=\"daa66d2bdaa66d2bdaa66d2bdaa66d2bdaa66d2b\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>Missing title for 1004</title>\n      <description />\n      <guid>http://127.10.1.33:18100/download/1004/1004_archive.torrent</guid>\n      <prowlarrindexer id=\"232\" type=\"public\">corpus internetarchive</prowlarrindexer>\n      <comments>http://127.10.1.33:18100/details/1004</comments>\n      <pubDate>Sun, 29 Mar 2026 01:30:00 +0100</pubDate>\n      <size>1048576</size>\n      <link>http://127.0.0.1:9696/232/download?apikey={APIKEY}&amp;link=Q3REL0k3clQrcEk1QXIya0JLZHJSbVI0SmNsSXZUeWZ5ZTV3R1pvUm5QVTJzNGdBR0VtckY3bEl1Nm9CbEROS1E2aXdQRFBLZzRvTklsc09CN2E2S2dhb2VtWmdkMkkveG9QVDMzSmZJQVk9&amp;file=Missing+title+for+1004</link>\n      <category>8010</category>\n      <category>130222</category>\n      <enclosure url=\"http://127.0.0.1:9696/232/download?apikey={APIKEY}&amp;link=Q3REL0k3clQrcEk1QXIya0JLZHJSbVI0SmNsSXZUeWZ5ZTV3R1pvUm5QVTJzNGdBR0VtckY3bEl1Nm9CbEROS1E2aXdQRFBLZzRvTklsc09CN2E2S2dhb2VtWmdkMkkveG9QVDMzSmZJQVk9&amp;file=Missing+title+for+1004\" length=\"1048576\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"8010\" />\n      <torznab:attr name=\"category\" value=\"130222\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"2\" />\n      <torznab:attr name=\"infohash\" value=\"\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n  </channel>\n</rss>",
+      "generated": {
+        "pages_tried": 1,
+        "rows_on_page": 4,
+        "rows_read_by_dredgr": 4
+      },
+      "items": 4,
+      "now": 1794647682,
+      "page": {
+        "body": "{\"response\":{\"docs\":[{\"btih\":\"9e3779b99e3779b99e3779b99e3779b99e3779b9\",\"downloads\":9999,\"identifier\":1001,\"item_size\":1288490189,\"mediatype\":\"audio\",\"publicdate\":\"2026-07-15T22:30:05.000000Z\",\"title\":\"The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP\"},{\"btih\":\"3c6ef3723c6ef3723c6ef3723c6ef3723c6ef372\",\"downloads\":5,\"identifier\":1002,\"item_size\":734003200,\"mediatype\":\"etree\",\"publicdate\":\"2026-01-03T08:05:09.000000Z\",\"title\":\"A Movie (1999) 2160p UHD BluRay x265 HDR\"},{\"btih\":\"daa66d2bdaa66d2bdaa66d2bdaa66d2bdaa66d2b\",\"downloads\":12,\"identifier\":1003,\"item_size\":52428800000,\"mediatype\":\"movies\",\"publicdate\":\"2026-11-10T23:59:59.000000Z\",\"title\":\"Artist Name - Album Title (2024) [FLAC 24-96]\"},{\"identifier\":1004,\"item_size\":1048576,\"mediatype\":\"image\",\"publicdate\":\"2026-03-29T01:30:00.000000Z\"}],\"numFound\":4}}",
+        "content_type": "application/json; charset=utf-8"
+      },
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/advancedsearch.php?q=format%3A(%22Archive+BitTorrent%22)&fl[]=identifier%2Ctitle%2Cmediatype%2Citem_size%2Cdownloads%2Cbtih%2Cpublicdate&sort=-publicdate&rows=100&output=json"
+        }
+      ]
     }
   ],
-  "cases_planned": 25,
+  "cases_planned": 26,
   "definition": "internetarchive",
   "file": "v11/internetarchive.yml",
-  "now": 1794637167,
+  "indexer": {
+    "id": 232,
+    "name": "corpus internetarchive"
+  },
+  "now": 1794646513,
   "page": {
     "body": "{\"response\":{\"docs\":[]}}",
     "content_type": "application/json; charset=utf-8"

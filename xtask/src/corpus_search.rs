@@ -247,9 +247,27 @@ pub(crate) fn diff_outcome(status: u64, items: Option<usize>, error: &str, d: &R
     }
 }
 
+/// Prowlarr's feed items against the ones dredgr's feed writer makes of the same releases, in
+/// order (`compare`'s item diff: every element and attribute but the download links).
+fn diff_feed(feed: &str, o: &Outcome, g: &Value, compiled: &CompiledDefinition, clock: &Clock<'_>) -> Vec<String> {
+    let theirs = feed_items(feed);
+    let name = g["indexer"]["name"].as_str().expect("indexer name");
+    let id = g["indexer"]["id"].as_u64().expect("indexer id");
+    let ours = crate::compare::dredgr_items(&o.releases, name, id, compiled.definition.privacy, clock.zone);
+    let mut out = Vec::new();
+    if theirs.len() != ours.len() {
+        out.push(format!("Prowlarr {} items, dredgr {}", theirs.len(), ours.len()));
+    }
+    for (i, (p, d)) in theirs.iter().zip(&ours).enumerate() {
+        for (k, what) in crate::compare::diff_items(p, d, clock) {
+            out.push(format!("item {i}: {k}: {what}"));
+        }
+    }
+    out
+}
+
 /// One definition in L2.
 pub(crate) struct Job<'a> {
-    pub id: &'a str,
     pub site: String,
     pub prowlarr_id: u64,
     pub definition: &'a Definition,
@@ -312,32 +330,10 @@ fn run_job(job: &Job<'_>, key: &str) -> Vec<Answer> {
         {
             std::thread::sleep(SPACING - t.elapsed());
         }
-        let p: Vec<(&str, &str)> = params.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
-        let url = rig::prowlarr_url(&format!("/{}/api?{}&extended=1&apikey={key}", job.prowlarr_id, crate::compare::encode(&p)));
-        let reply = http::get(&url, 180).unwrap_or_else(|e| panic!("{} {case}: Prowlarr feed: {e}", job.id));
+        let answer = ask(&job.site, job.prowlarr_id, key, case, params, &job.page.body, &mut seen);
         last = Some(Instant::now());
-        let log = site_log(&job.site);
-        let upstream: Vec<Value> = log[seen.min(log.len())..]
-            .iter()
-            .map(|e| {
-                let headers: Vec<Value> = e["headers"].as_array().map(|h| h.iter().filter(|kv| !matches!(kv[0].as_str(), Some("traceparent" | "host"))).cloned().collect()).unwrap_or_default();
-                let mut entry = json!({"method": e["method"], "uri": e["uri"], "body": e["body"], "headers": headers, "status": e["status"]});
-                // Answers other than the page (logged out, the login's pages) are kept, with the
-                // headers a client acts on.
-                if e["status"] != 200 || e["resp_body"].as_str() != Some(job.page.body.as_str()) {
-                    let kept: Vec<Value> = e["resp_headers"]
-                        .as_array()
-                        .map(|h| h.iter().filter(|kv| kv[0].as_str().is_some_and(|k| matches!(k.to_ascii_lowercase().as_str(), "content-type" | "location" | "set-cookie"))).cloned().collect())
-                        .unwrap_or_default();
-                    entry["resp_headers"] = json!(kept);
-                    entry["resp_body"] = e["resp_body"].clone();
-                }
-                entry
-            })
-            .collect();
-        seen = log.len();
-        let failed = reply.status != 200;
-        answers.push(Answer { case, params, status: reply.status, body: reply.body.replace(key, "{APIKEY}"), upstream });
+        let failed = answer.status != 200;
+        answers.push(answer);
         if failed {
             break;
         }
@@ -345,8 +341,64 @@ fn run_job(job: &Job<'_>, key: &str) -> Vec<Answer> {
     answers
 }
 
-fn site_log(site: &str) -> Vec<Value> {
+/// One case through Prowlarr's feed, with the requests its site logged meanwhile (`seen`: the
+/// log entries already taken). Answers other than `page` are kept with the headers a client acts
+/// on.
+pub(crate) fn ask(site: &str, prowlarr_id: u64, key: &str, case: String, params: Vec<(String, String)>, page: &str, seen: &mut usize) -> Answer {
+    let p: Vec<(&str, &str)> = params.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+    let url = rig::prowlarr_url(&format!("/{prowlarr_id}/api?{}&extended=1&apikey={key}", crate::compare::encode(&p)));
+    let mut reply = http::get(&url, 180).unwrap_or_else(|e| panic!("{site} {case}: Prowlarr feed: {e}"));
+    // Prowlarr's own database races when several searches first write a config key at once
+    // (seen once, session 41: HTTP 500 "UNIQUE constraint failed: Config.Key"); that search is
+    // asked again, and only the second one's requests are kept.
+    if reply.status == 500 && reply.body.contains("UNIQUE constraint failed: Config.Key") {
+        eprintln!("{site} {case}: Prowlarr's config table raced (HTTP 500); asking again");
+        std::thread::sleep(SPACING);
+        *seen = site_log(site).len();
+        reply = http::get(&url, 180).unwrap_or_else(|e| panic!("{site} {case}: Prowlarr feed: {e}"));
+    }
+    let log = site_log(site);
+    let upstream: Vec<Value> = log[(*seen).min(log.len())..]
+        .iter()
+        .map(|e| {
+            let headers: Vec<Value> = e["headers"].as_array().map(|h| h.iter().filter(|kv| !matches!(kv[0].as_str(), Some("traceparent" | "host"))).cloned().collect()).unwrap_or_default();
+            let mut entry = json!({"method": e["method"], "uri": e["uri"], "body": e["body"], "headers": headers, "status": e["status"]});
+            // Answers other than the page (logged out, the login's pages) are kept, with the
+            // headers a client acts on.
+            if e["status"] != 200 || e["resp_body"].as_str() != Some(page) {
+                let kept: Vec<Value> = e["resp_headers"]
+                    .as_array()
+                    .map(|h| h.iter().filter(|kv| kv[0].as_str().is_some_and(|k| matches!(k.to_ascii_lowercase().as_str(), "content-type" | "location" | "set-cookie"))).cloned().collect())
+                    .unwrap_or_default();
+                entry["resp_headers"] = json!(kept);
+                entry["resp_body"] = e["resp_body"].clone();
+            }
+            entry
+        })
+        .collect();
+    *seen = log.len();
+    Answer { case, params, status: reply.status, body: reply.body.replace(key, "{APIKEY}"), upstream }
+}
+
+pub(crate) fn site_log(site: &str) -> Vec<Value> {
     crate::compare::mock("GET", &format!("/__mock/log?site={site}"), None).json().as_array().cloned().unwrap_or_default()
+}
+
+/// A setting or parameter list as a golden document writes it (`[["k", "v"], ...]`).
+pub(crate) fn pairs(v: &Value) -> Vec<(String, String)> {
+    v.as_array().expect("pairs").iter().map(|kv| (kv[0].as_str().unwrap().to_string(), kv[1].as_str().unwrap().to_string())).collect()
+}
+
+/// One case of a golden document.
+pub(crate) fn case_json(a: &Answer) -> Value {
+    json!({
+        "case": a.case,
+        "params": a.params.iter().map(|(k, v)| json!([k, v])).collect::<Vec<_>>(),
+        "status": a.status,
+        "items": (a.status == 200).then(|| feed_items(&a.body).len()),
+        "error": if a.status == 200 { Value::Null } else { json!(a.body) },
+        "upstream": a.upstream,
+    })
 }
 
 /// The golden document of one definition's L2 run, without `cases_planned` (the caller's).
@@ -361,15 +413,51 @@ pub(crate) fn golden(version: &str, src: &crate::corpus::Source, url: &str, sett
         "page": {"content_type": page.content_type, "body": page.body},
         "now": now,
         "zone": "the rig's local zone, Central European time",
-        "cases": answers.iter().map(|a| json!({
-            "case": a.case,
-            "params": a.params.iter().map(|(k, v)| json!([k, v])).collect::<Vec<_>>(),
-            "status": a.status,
-            "items": (a.status == 200).then(|| feed_items(&a.body).len()),
-            "error": if a.status == 200 { Value::Null } else { json!(a.body) },
-            "upstream": a.upstream,
-        })).collect::<Vec<_>>(),
+        "cases": answers.iter().map(case_json).collect::<Vec<_>>(),
     })
+}
+
+/// dredgr's engine on a golden document's first case (`rss`, which logs in where the definition
+/// does) with `page` answering every request the record holds no other answer for: how the
+/// generated pages of L3 are checked before Prowlarr sees them.
+pub(crate) fn first_case_on(g: &Value, compiled: &CompiledDefinition, page: &Page, zone: &dyn Zone) -> Result<Outcome, SearchError> {
+    let pairs = |v: &Value| -> Vec<(String, String)> { v.as_array().expect("pairs").iter().map(|kv| (kv[0].as_str().unwrap().to_string(), kv[1].as_str().unwrap().to_string())).collect() };
+    let first = &g["cases"][0];
+    let upstream = first["upstream"].as_array().expect("upstream");
+    let now = g["now"].as_i64().expect("now");
+    dredgr_case(compiled, g["url"].as_str().expect("url"), &pairs(&g["settings"]), &pairs(&first["params"]), page, now, zone, &mut Session::new(), upstream).1
+}
+
+/// The indexer's settings as a golden document records them.
+pub(crate) fn config_of(g: &Value, compiled: &CompiledDefinition) -> Config {
+    let mut config = Config::new(&compiled.definition, g["url"].as_str().expect("url"));
+    for kv in g["settings"].as_array().expect("settings") {
+        config.set(kv[0].as_str().expect("name"), kv[1].as_str().expect("value"));
+    }
+    config
+}
+
+/// Runs `f` on every item, `threads` at a time; the results in the items' order.
+pub(crate) fn par_map<T: Sync, R: Send>(items: &[T], threads: usize, f: impl Fn(&T) -> R + Sync) -> Vec<R> {
+    let next = Mutex::new(0usize);
+    let results: Mutex<Vec<Option<R>>> = Mutex::new((0..items.len()).map(|_| None).collect());
+    std::thread::scope(|scope| {
+        for _ in 0..threads.max(1) {
+            scope.spawn(|| {
+                loop {
+                    let i = {
+                        let mut n = next.lock().unwrap();
+                        *n += 1;
+                        *n - 1
+                    };
+                    let Some(item) = items.get(i) else { break };
+                    let r = f(item);
+                    results.lock().unwrap()[i] = Some(r);
+                }
+            });
+        }
+    });
+    results.into_inner().unwrap().into_iter().map(|r| r.expect("every item ran")).collect()
 }
 
 /// Replays a golden document against dredgr's engine; the differences, as `case: what` lines.
@@ -386,13 +474,22 @@ pub(crate) fn replay(g: &Value, compiled: &CompiledDefinition, zone: &dyn Zone) 
     for c in cases {
         let case = c["case"].as_str().expect("case");
         let upstream = c["upstream"].as_array().expect("upstream");
-        let (sent, outcome) = dredgr_case(compiled, url, &settings, &pairs(&c["params"]), &page, now, zone, &mut session, upstream);
+        // An L3 case carries its own page and clock, and Prowlarr's feed.
+        let case_page = c.get("page").map(|p| Page { content_type: p["content_type"].as_str().expect("content type").into(), body: p["body"].as_str().expect("page body").into() });
+        let case_now = c["now"].as_i64().unwrap_or(now);
+        let (sent, outcome) = dredgr_case(compiled, url, &settings, &pairs(&c["params"]), case_page.as_ref().unwrap_or(&page), case_now, zone, &mut session, upstream);
         for d in diff_requests(upstream, &sent) {
             failures.push(format!("{case}: {d}"));
         }
         let items = c["items"].as_u64().map(|n| n as usize);
         if let Some(d) = diff_outcome(c["status"].as_u64().unwrap_or(0), items, c["error"].as_str().unwrap_or(""), &outcome) {
             failures.push(format!("{case}: {d}"));
+        }
+        if let (Some(feed), Ok(o)) = (c["feed"].as_str(), &outcome) {
+            let clock = Clock { now: Timestamp(case_now), zone };
+            for d in diff_feed(feed, o, g, compiled, &clock) {
+                failures.push(format!("{case}: {d}"));
+            }
         }
     }
     if failures.is_empty() { Ok(cases.len() == g["cases_planned"].as_u64().unwrap_or(0) as usize) } else { Err(failures) }

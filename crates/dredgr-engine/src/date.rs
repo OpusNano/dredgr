@@ -176,20 +176,33 @@ fn add_months(secs: i64, months: i64) -> i64 {
 const MONTHS: [&str; 12] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const DAYS: [&str; 7] = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-/// The text form the date filters produce: RFC 1123 in UTC, e.g. `Mon, 18 Sep 2017 19:17:24 +0000`.
-/// The search flow reads it back with [`parse_loose`]. **Probe**: Prowlarr's own intermediate text
-/// form is only visible if a definition copies a parsed date into another field.
-pub fn format_rfc1123(t: Timestamp) -> String {
-    let mut out = String::with_capacity(31);
-    push_rfc1123(t, &mut out);
+/// The text Prowlarr gives a date it has read wherever a template or a later filter sees it: the
+/// output of the date filters and `.Result.date` (observed, D-106). It is .NET's
+/// `ddd, dd MMM yyyy HH:mm:ss z`: local wall-clock time and the zone's offset in signed whole
+/// hours, e.g. `Thu, 07 Nov 2024 09:00:00 +1`. Read back, the offset is ignored (as Prowlarr's
+/// date reader ignores every zone), which gives the same instant.
+pub fn format_local(t: Timestamp, zone: &dyn Zone) -> String {
+    let mut out = String::with_capacity(28);
+    push_local(t, zone, &mut out);
     out
 }
 
-/// [`format_rfc1123`] appended to a buffer, written digit by digit (no formatter, no
-/// allocation once the buffer has room): every row of a search with a date filter does this.
-pub fn push_rfc1123(t: Timestamp, out: &mut String) {
-    let c = Civil::from_secs(t.0);
-    let wd = weekday(t.0.div_euclid(86_400)) as usize;
+/// [`format_local`] appended to a buffer, written digit by digit (no formatter, no allocation
+/// once the buffer has room): every row of a search with a date filter does this.
+pub fn push_local(t: Timestamp, zone: &dyn Zone, out: &mut String) {
+    let offset = zone.offset_at(t.0);
+    push_wall(t.0 + i64::from(offset), offset, out);
+}
+
+/// The same form for an instant Prowlarr keeps in UTC (`now`): UTC wall-clock time and `+0`
+/// (observed: `.Result.date` of `now` read `Sat, 14 Nov 2026 07:25:10 +0` at 08:25 local).
+pub fn push_utc(t: Timestamp, out: &mut String) {
+    push_wall(t.0, 0, out);
+}
+
+fn push_wall(wall: i64, offset: i32, out: &mut String) {
+    let c = Civil::from_secs(wall);
+    let wd = weekday(wall.div_euclid(86_400)) as usize;
     let two = |out: &mut String, v: u32| {
         out.push((b'0' + (v / 10 % 10) as u8) as char);
         out.push((b'0' + (v % 10) as u8) as char);
@@ -215,23 +228,32 @@ pub fn push_rfc1123(t: Timestamp, out: &mut String) {
     two(out, c.minute);
     out.push(':');
     two(out, c.second);
-    out.push_str(" +0000");
+    out.push_str(if offset < 0 { " -" } else { " +" });
+    let h = offset.unsigned_abs() / 3600;
+    if h >= 10 {
+        out.push((b'0' + (h / 10) as u8) as char);
+    }
+    out.push((b'0' + (h % 10) as u8) as char);
 }
 
-/// The instant of a text exactly as [`format_rfc1123`] writes it (names as it capitalises
-/// them, a weekday that fits the date, `+0000`), without the general reader: the search flow
-/// reads every date filter's output back, and this is that output's shape. `None` for any
-/// other text, which then goes through the general reader. The general reader gives the same
-/// instant for every text this accepts (checked over generated dates in the tests).
-pub fn parse_rfc1123_utc(text: &str) -> Option<Timestamp> {
+/// The instant of a text exactly as [`format_local`] writes it (names as it capitalises them, a
+/// weekday that fits the date, an offset of one or two digits up to 14, which is ignored), read
+/// as local time without the general reader: the search flow reads every date filter's output
+/// back, and this is that output's shape. `None` for any other text, which then goes through
+/// the general reader; that reader gives the same instant for every text this accepts (checked
+/// over generated dates in the tests).
+pub fn parse_local_form(text: &str, clock: &Clock<'_>) -> Option<Timestamp> {
     let b = text.as_bytes();
-    if b.len() != 31 || &b[3..5] != b", " || b[7] != b' ' || b[11] != b' ' || b[16] != b' ' || b[19] != b':' || b[22] != b':' || &b[25..] != b" +0000" {
+    if !(27..=28).contains(&b.len()) || &b[3..5] != b", " || b[7] != b' ' || b[11] != b' ' || b[16] != b' ' || b[19] != b':' || b[22] != b':' || b[25] != b' ' || !matches!(b[26], b'+' | b'-') {
         return None;
     }
     let num = |r: std::ops::Range<usize>| -> Option<u32> {
         let t = &b[r];
         t.iter().all(u8::is_ascii_digit).then(|| t.iter().fold(0, |n, d| n * 10 + u32::from(d - b'0')))
     };
+    if num(27..b.len())? > 14 {
+        return None;
+    }
     let (day, year) = (num(5..7)?, num(12..16)?);
     let (hour, minute, second) = (num(17..19)?, num(20..22)?, num(23..25)?);
     let month = MONTHS.iter().position(|m| m.as_bytes()[..3] == b[8..11])? as u32 + 1;
@@ -242,7 +264,7 @@ pub fn parse_rfc1123_utc(text: &str) -> Option<Timestamp> {
     if DAYS[weekday(days) as usize].as_bytes()[..3] != b[..3] {
         return None;
     }
-    Some(Timestamp(days * 86_400 + i64::from(hour * 3600 + minute * 60 + second)))
+    Some(Timestamp(clock.local_to_utc(days * 86_400 + i64::from(hour * 3600 + minute * 60 + second))))
 }
 
 // ----- .NET custom date formats -----
@@ -913,11 +935,13 @@ pub fn parse_loose(input: &str, clock: &Clock<'_>) -> Result<Timestamp, DateErro
     loose(input, clock, false)
 }
 
-/// [`parse_loose`], except that the zone names `Z`, `GMT`, `UTC` and `UT` are ignored and the time
-/// is read as local time; numeric offsets are still honoured. This is how Prowlarr reads the `date`
-/// field (observed 2026-11-11: `2024-11-07T10:00:00Z` and `... 10:00:00 GMT` came out as 10:00
-/// local, `+02:00` as 08:00 UTC).
-pub fn parse_loose_named_zones_local(input: &str, clock: &Clock<'_>) -> Result<Timestamp, DateError> {
+/// [`parse_loose`], except that every zone is ignored, named (`Z`, `GMT`, `UTC`, `UT`) or numeric
+/// (`+02:00`, `-0500`, `+1`), and the time is read as local time. This is how Prowlarr reads the
+/// `date` field (observed on HTML pages, D-106: `2024-11-07T10:00:00+02:00`,
+/// `Thu, 07 Nov 2024 10:00:00 -0500` and `... GMT` all came out as 10:00 local). An offset
+/// seemed to be honoured in session 12's probes only because they passed the text through a
+/// setting, which Prowlarr's JSON layer turns into local time first ([`crate::json::setting_text`]).
+pub fn parse_loose_local(input: &str, clock: &Clock<'_>) -> Result<Timestamp, DateError> {
     loose(input, clock, true)
 }
 
@@ -935,13 +959,13 @@ fn digits_value(chars: &[char]) -> Option<i64> {
     chars.iter().try_fold(0i64, |acc, c| acc.checked_mul(10)?.checked_add(i64::from(c.to_digit(10)?)))
 }
 
-fn loose(input: &str, clock: &Clock<'_>, named_zones_local: bool) -> Result<Timestamp, DateError> {
+fn loose(input: &str, clock: &Clock<'_>, zones_ignored: bool) -> Result<Timestamp, DateError> {
     // The lower-cased characters, on the stack for a date of usual length; no other memory is
     // needed on the way to a result.
-    with_chars(input.trim().chars().flat_map(char::to_lowercase), |chars| loose_chars(chars, input, clock, named_zones_local))
+    with_chars(input.trim().chars().flat_map(char::to_lowercase), |chars| loose_chars(chars, input, clock, zones_ignored))
 }
 
-fn loose_chars(chars: &[char], input: &str, clock: &Clock<'_>, named_zones_local: bool) -> Result<Timestamp, DateError> {
+fn loose_chars(chars: &[char], input: &str, clock: &Clock<'_>, zones_ignored: bool) -> Result<Timestamp, DateError> {
     let bad = || DateError(format!("`{input}` is not a date"));
     let mut i = 0;
     // Value and digit count of up to three numbers; a fourth makes the text no date.
@@ -1045,9 +1069,7 @@ fn loose_chars(chars: &[char], input: &str, clock: &Clock<'_>, named_zones_local
             } else if is_word(word, "am") || is_word(word, "pm") {
                 pm = Some(is_word(word, "pm"));
             } else if ["z", "gmt", "utc", "ut"].iter().any(|w| is_word(word, w)) {
-                if !named_zones_local {
-                    offset = Some(offset.unwrap_or(0));
-                }
+                offset = Some(offset.unwrap_or(0));
             } else {
                 return Err(bad());
             }
@@ -1061,6 +1083,8 @@ fn loose_chars(chars: &[char], input: &str, clock: &Clock<'_>, named_zones_local
         return Err(bad());
     }
     let numbers = &numbers[..n_numbers];
+    // Read, so that the text must still be well formed, but not applied.
+    let offset = if zones_ignored { None } else { offset };
     if let (Some(pm), Some(t)) = (pm, tod) {
         let h = t / 3600;
         if !(1..=12).contains(&h) {
@@ -1121,14 +1145,20 @@ mod tests {
         }
         assert_eq!(civil_from_days(0), (1970, 1, 1));
         assert_eq!(weekday(0), 4);
-        assert_eq!(format_rfc1123(Timestamp(NOW)), "Mon, 18 Sep 2017 19:17:24 +0000");
+        assert_eq!(format_local(Timestamp(NOW), &UTC), "Mon, 18 Sep 2017 19:17:24 +0");
+        assert_eq!(format_local(Timestamp(NOW), &FixedZone(7200)), "Mon, 18 Sep 2017 21:17:24 +2");
+        assert_eq!(format_local(Timestamp(NOW), &FixedZone(-36_000)), "Mon, 18 Sep 2017 09:17:24 -10");
+        let mut utc = String::new();
+        push_utc(Timestamp(NOW), &mut utc);
+        assert_eq!(utc, "Mon, 18 Sep 2017 19:17:24 +0");
         // Written digit by digit as the formatter wrote it, across the years and edges.
         let mut t = -70_000_000_000i64;
         while t < 300_000_000_000 {
-            let c = Civil::from_secs(t);
-            let wd = weekday(t.div_euclid(86_400)) as usize;
+            let local = t + 3600;
+            let c = Civil::from_secs(local);
+            let wd = weekday(local.div_euclid(86_400)) as usize;
             let want = format!(
-                "{}, {:02} {} {:04} {:02}:{:02}:{:02} +0000",
+                "{}, {:02} {} {:04} {:02}:{:02}:{:02} +1",
                 &DAYS[wd][..3],
                 c.day,
                 &MONTHS[c.month as usize - 1][..3],
@@ -1137,7 +1167,7 @@ mod tests {
                 c.minute,
                 c.second
             );
-            assert_eq!(format_rfc1123(Timestamp(t)), want, "{t}");
+            assert_eq!(format_local(Timestamp(t), &FixedZone(3600)), want, "{t}");
             t += 7_777_777;
         }
     }
@@ -1236,7 +1266,7 @@ mod tests {
     fn loose_reads_common_shapes_and_its_own_output() {
         let c = clock(&UTC);
         let t = ts(2017, 9, 18, 19, 17, 24);
-        assert_eq!(parse_loose(&format_rfc1123(t), &c), Ok(t));
+        assert_eq!(parse_loose_local(&format_local(t, c.zone), &c), Ok(t));
         assert_eq!(parse_loose("2017-09-18T19:17:24Z", &c), Ok(t));
         assert_eq!(parse_loose("2017-09-18 21:17:24 +02:00", &c), Ok(t));
         assert_eq!(parse_loose("Mon, 18 Sep 2017 19:17:24 GMT", &c), Ok(t));
@@ -1245,5 +1275,13 @@ mod tests {
         assert_eq!(parse_loose("18 Sep 17", &c), Ok(ts(2017, 9, 18, 0, 0, 0)));
         assert!(parse_loose("31/31/2017", &c).is_err());
         assert!(parse_loose("hello", &c).is_err());
+        // Every zone ignored, the time read as local (D-106).
+        let cet = FixedZone(3600);
+        let c = clock(&cet);
+        let ten_local = ts(2024, 11, 7, 9, 0, 0);
+        for text in ["2024-11-07T10:00:00+02:00", "2024-11-07T10:00:00Z", "Thu, 07 Nov 2024 10:00:00 -0500", "Thu, 07 Nov 2024 10:00:00 GMT", "2024-11-07 10:00:00 +1", "10:00 07 Nov 2024 +02:00"] {
+            assert_eq!(parse_loose_local(text, &c), Ok(ten_local), "{text}");
+            assert_eq!(parse_local_form("Thu, 07 Nov 2024 10:00:00 +2", &c), Some(ten_local));
+        }
     }
 }
