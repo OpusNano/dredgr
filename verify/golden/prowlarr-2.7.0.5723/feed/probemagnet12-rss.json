@@ -1,0 +1,28 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Magnet probe 1</title>\n      <description />\n      <guid>magnet:?xt.1=urn:btih:abc</guid>\n      <prowlarrindexer id=\"27\" type=\"private\">probemagnet12</prowlarrindexer>\n      <comments>http://127.0.7.12:18100/site/probemagnet12/api/details.php?id=1</comments>\n      <pubDate>Thu, 07 Nov 2024 10:00:00 +0100</pubDate>\n      <size>1073741824</size>\n      <link>http://127.0.0.1:9696/27/download?apikey={APIKEY}&amp;link=R2dyaEhPZ3NzOHdwWmROYWRFczJYekU5T1hSS01OeVBFM1c5akx3UklPa25CSzBJeVRUZUN6L2ZYb2drbkxKZQ&amp;file=Magnet+probe+1</link>\n      <category>2000</category>\n      <enclosure url=\"http://127.0.0.1:9696/27/download?apikey={APIKEY}&amp;link=R2dyaEhPZ3NzOHdwWmROYWRFczJYekU5T1hSS01OeVBFM1c5akx3UklPa25CSzBJeVRUZUN6L2ZYb2drbkxKZQ&amp;file=Magnet+probe+1\" length=\"1073741824\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"3\" />\n      <torznab:attr name=\"peers\" value=\"3\" />\n    </item>\n  </channel>\n</rss>",
+  "case": "rss",
+  "definition": "dredgrprobemagnet",
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Mon, 26 Oct 2026 18:06:59 GMT"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "indexer_id": 27,
+  "prowlarr": "2.7.0.5723",
+  "query": "/27/api?t=search&extended=1&apikey={APIKEY}",
+  "site": "probemagnet12",
+  "status": 200
+}

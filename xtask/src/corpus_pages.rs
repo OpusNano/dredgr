@@ -123,7 +123,7 @@ pub(crate) fn json_page(def: &Definition, cats: &CategoryMap, config: &Config, s
 
 /// The fields whose `.Result` the texts of field `name` read (its template, default, `case`
 /// values and filter arguments).
-fn reads_of(def: &Definition, name: &str) -> Vec<String> {
+pub(crate) fn reads_of(def: &Definition, name: &str) -> Vec<String> {
     let mut texts: Vec<&str> = Vec::new();
     for f in def.search.fields.iter().filter(|f| f.name == name) {
         let sel = &f.selector;
@@ -155,8 +155,21 @@ fn advance(slots: &mut [Slot], pick: impl Fn(&Slot) -> bool) -> bool {
     moved
 }
 
+/// [`advance`] over slots of another kind: each given as (its fields, its number of
+/// candidates, its choice).
+pub(crate) fn advance_by<'a>(slots: impl Iterator<Item = (&'a Vec<String>, usize, &'a mut usize)>, pick: impl Fn(&[String]) -> bool) -> bool {
+    let mut moved = false;
+    for (fields, len, choice) in slots {
+        if pick(fields) && *choice + 1 < len {
+            *choice += 1;
+            moved = true;
+        }
+    }
+    moved
+}
+
 /// The field a row error names (`row 0: field date: ...`), or `no title`.
-fn field_of(why: &str) -> Option<String> {
+pub(crate) fn field_of(why: &str) -> Option<String> {
     let rest = why.split_once(": ").map_or(why, |(_, r)| r);
     if let Some(f) = rest.strip_prefix("field ") {
         return f.split(':').next().map(str::to_string);
@@ -245,7 +258,7 @@ fn steps_of(path: &str, selector: &str) -> Result<Vec<Step>, String> {
 
 /// A templated selector rendered with the indexer's settings (`.Config.<name>`); the rows
 /// selectors of the corpus read nothing else.
-struct Settings<'a>(&'a Config);
+pub(crate) struct Settings<'a>(pub &'a Config);
 
 impl Context for Settings<'_> {
     fn var(&self, var: &Var) -> Result<TplValue<'_>, RenderError> {
@@ -306,7 +319,7 @@ fn slots(def: &Definition, cats: &CategoryMap, site: &str, n: usize, rows_contai
     Ok(slots)
 }
 
-fn text_of(v: &Value) -> String {
+pub(crate) fn text_of(v: &Value) -> String {
     match v {
         Value::String(s) => s.clone(),
         other => other.to_string(),
@@ -314,7 +327,7 @@ fn text_of(v: &Value) -> String {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Role {
+pub(crate) enum Role {
     Category,
     CategoryDesc,
     Count,
@@ -342,7 +355,7 @@ fn role_name(field: &str) -> String {
 
 /// What a field holds, from its name, then from the member it reads. The bool says whether the
 /// name decided it.
-fn role(field: &str, member: &str) -> (Role, bool) {
+pub(crate) fn role(field: &str, member: &str) -> (Role, bool) {
     let by = |name: &str| -> Option<Role> {
         let n = name.trim_start_matches('_').to_ascii_lowercase();
         let has = |w: &str| n.contains(w);
@@ -391,7 +404,7 @@ fn role(field: &str, member: &str) -> (Role, bool) {
 }
 
 /// The candidates of one path: each a value per row, the likeliest first.
-fn candidates(fields: &[&Field], member: &str, cats: &CategoryMap, site: &str, n: usize, k: usize) -> Vec<Vec<Value>> {
+pub(crate) fn candidates(fields: &[&Field], member: &str, cats: &CategoryMap, site: &str, n: usize, k: usize) -> Vec<Vec<Value>> {
     let per_row = |f: &dyn Fn(usize) -> Value| -> Vec<Value> { (0..n).map(f).collect() };
     let strings = |c: &Vec<Value>| -> Vec<Value> { c.iter().map(|v| json!(text_of(v))).collect() };
 
@@ -473,7 +486,7 @@ fn candidates(fields: &[&Field], member: &str, cats: &CategoryMap, site: &str, n
             let unix = member.contains("unix") || member.contains("timestamp");
             let first = if unix { DateShape::Unix } else { DateShape::Iso };
             let then = if unix { DateShape::Iso } else { DateShape::Unix };
-            for shape in [first, DateShape::Layout(false), DateShape::Layout(true), then, DateShape::Plain, DateShape::Rfc, DateShape::Ago] {
+            for shape in [first, DateShape::Layout(false), DateShape::Layout(true), then, DateShape::Plain, DateShape::Rfc, DateShape::Ago, DateShape::Time] {
                 if matches!(shape, DateShape::Layout(_)) && layout.is_none() {
                     continue;
                 }
@@ -564,6 +577,8 @@ enum DateShape {
     Rfc,
     /// `3 hours ago`.
     Ago,
+    /// `22:30`, the time after a day word (`Today 22:30`).
+    Time,
 }
 
 /// Instants per row (UTC): a summer evening that is the next day in Central Europe, a winter
@@ -587,6 +602,7 @@ fn date_value(shape: DateShape, i: usize, layout: &str) -> Value {
             json!(format!("{}, {d:02} {} {y:04} {h:02}:{mi:02}:{s:02} +0000", W[days.rem_euclid(7) as usize], M[mo as usize - 1]))
         }
         DateShape::Ago => json!(format!("{} hours ago", i + 2)),
+        DateShape::Time => json!(format!("{h:02}:{mi:02}")),
         DateShape::Layout(zone) => {
             let layout = if zone { layout.to_string() } else { layout.trim_end_matches(" zzz").trim_end_matches("zzz").trim_end_matches(" zz").trim_end_matches(" K").to_string() };
             json!(dotnet_format(&layout, (y, mo, d, h, mi, s)))
@@ -594,29 +610,58 @@ fn date_value(shape: DateShape, i: usize, layout: &str) -> Value {
     }
 }
 
-/// A .NET custom date layout written out (`yyyy`, `MM`, `dd`, `HH`, `mm`, `ss`, `zzz` as
-/// `+00:00`; other letters are written as they are).
-fn dotnet_format(layout: &str, (y, mo, d, h, mi, s): (i64, u32, u32, u32, u32, u32)) -> String {
+/// A .NET custom date layout written out in the invariant culture (`yyyy`, `MMM`, `dddd`,
+/// `hh`, `tt`, `zzz` as `+00:00`, quoted literals; other characters are written as they are).
+pub(crate) fn dotnet_format(layout: &str, (y, mo, d, h, mi, s): (i64, u32, u32, u32, u32, u32)) -> String {
+    const MONTHS: [&str; 12] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    const DAYS: [&str; 7] = ["Thursday", "Friday", "Saturday", "Sunday", "Monday", "Tuesday", "Wednesday"];
+    let weekday = DAYS[dredgr_engine::date::days_from_civil(y, mo, d).rem_euclid(7) as usize];
+    let month = MONTHS[mo as usize - 1];
+    let h12 = if h % 12 == 0 { 12 } else { h % 12 };
     let mut out = String::new();
-    let b = layout.as_bytes();
+    let b: Vec<char> = layout.chars().collect();
     let mut i = 0;
     while i < b.len() {
         let c = b[i];
+        if c == '\'' || c == '"' {
+            let end = b[i + 1..].iter().position(|&x| x == c).map_or(b.len(), |j| i + 1 + j);
+            out.extend(&b[i + 1..end]);
+            i = end + 1;
+            continue;
+        }
+        if c == '\\' {
+            out.extend(b.get(i + 1));
+            i += 2;
+            continue;
+        }
         let run = b[i..].iter().take_while(|&&x| x == c).count();
         let piece = match (c, run) {
-            (b'y', 4) => format!("{y:04}"),
-            (b'y', 2) => format!("{:02}", y % 100),
-            (b'M', 2) => format!("{mo:02}"),
-            (b'M', 1) => mo.to_string(),
-            (b'd', 2) => format!("{d:02}"),
-            (b'd', 1) => d.to_string(),
-            (b'H', 2) => format!("{h:02}"),
-            (b'H', 1) => h.to_string(),
-            (b'm', 2) => format!("{mi:02}"),
-            (b's', 2) => format!("{s:02}"),
-            (b'z', 3) => "+00:00".into(),
-            (b'f', n) => "0".repeat(n),
-            _ => layout[i..i + run].to_string(),
+            ('y', 1) => (y % 100).to_string(),
+            ('y', 2) => format!("{:02}", y % 100),
+            ('y', _) => format!("{y:04}"),
+            ('M', 1) => mo.to_string(),
+            ('M', 2) => format!("{mo:02}"),
+            ('M', 3) => month[..3].to_string(),
+            ('M', _) => month.to_string(),
+            ('d', 1) => d.to_string(),
+            ('d', 2) => format!("{d:02}"),
+            ('d', 3) => weekday[..3].to_string(),
+            ('d', _) => weekday.to_string(),
+            ('H', 1) => h.to_string(),
+            ('H', _) => format!("{h:02}"),
+            ('h', 1) => h12.to_string(),
+            ('h', _) => format!("{h12:02}"),
+            ('m', 1) => mi.to_string(),
+            ('m', _) => format!("{mi:02}"),
+            ('s', 1) => s.to_string(),
+            ('s', _) => format!("{s:02}"),
+            ('t', 1) => (if h < 12 { "A" } else { "P" }).to_string(),
+            ('t', _) => (if h < 12 { "AM" } else { "PM" }).to_string(),
+            ('z', 1) => "+0".into(),
+            ('z', 2) => "+00".into(),
+            ('z', _) | ('K', _) => "+00:00".into(),
+            ('f' | 'F', n) => "0".repeat(n),
+            _ => b[i..i + run].iter().collect(),
         };
         out.push_str(&piece);
         i += run;
@@ -713,6 +758,7 @@ mod tests {
         let t = (2026, 7, 5, 9, 3, 7);
         assert_eq!(dotnet_format("MM/dd/yyyy HH:mm:ss zzz", t), "07/05/2026 09:03:07 +00:00");
         assert_eq!(dotnet_format("dd.MM.yyyy HH:mm", t), "05.07.2026 09:03");
+        assert_eq!(dotnet_format("ddd, MMM d yyyy h:mm tt 'at' MMMM", (2026, 7, 15, 22, 30, 5)), "Wed, Jul 15 2026 10:30 PM at July");
     }
 
     #[test]

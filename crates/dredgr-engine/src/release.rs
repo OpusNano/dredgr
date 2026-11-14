@@ -5,6 +5,8 @@
 //! automatically" and "European numbering schemes are dealt with", so every parser here is this
 //! module's reading and marked **Probe** (`docs/VERIFICATION.md` 2.3).
 
+use std::borrow::Cow;
+
 use crate::date::{self, Clock, Timestamp};
 
 /// One result of a search.
@@ -260,11 +262,56 @@ impl Releases {
     /// Keep only the first release of each guid (the download link, else the magnet, else the
     /// details link, as the feed writes it); releases with none of them are all kept. Their text
     /// stays in the buffer.
+    ///
+    /// It runs on every search, so it allocates nothing for a page of up to 256 releases: an
+    /// open-addressing table on the stack holds the kept ones, found by a word-at-a-time hash of
+    /// the guid, and the releases are compacted in place.
     pub fn dedup_by_guid(&mut self) {
-        let mut seen: std::collections::HashSet<&str> = std::collections::HashSet::with_capacity(self.items.len());
-        let keep: Vec<bool> = self.iter().map(|r| r.download().or(r.magnet()).or(r.details()).is_none_or(|g| seen.insert(g))).collect();
-        let mut k = keep.into_iter();
-        self.items.retain(|_| k.next().unwrap_or(true));
+        let n = self.items.len();
+        if n < 2 {
+            return;
+        }
+        let text = self.text.as_str();
+        let guid = |v: &ReleaseValues| v.download.or(v.magnet).or(v.details).map(|s| &text[s.start as usize..s.end as usize]);
+        // Slots hold 1 + the position of a kept release, 0 when empty; at most half full.
+        const ON_STACK: usize = 512;
+        let size = (2 * n).next_power_of_two();
+        let mut stack = [0u32; ON_STACK];
+        let mut heap = Vec::new();
+        let table: &mut [u32] = if size <= ON_STACK {
+            &mut stack[..size]
+        } else {
+            heap.resize(size, 0);
+            &mut heap
+        };
+        let mask = size - 1;
+        let mut kept = 0usize;
+        for i in 0..n {
+            let keep = match guid(&self.items[i]) {
+                None => true,
+                Some(g) => {
+                    let mut slot = guid_hash(g) as usize & mask;
+                    loop {
+                        match table[slot] {
+                            0 => {
+                                table[slot] = kept as u32 + 1;
+                                break true;
+                            }
+                            e if guid(&self.items[e as usize - 1]) == Some(g) => break false,
+                            _ => slot = (slot + 1) & mask,
+                        }
+                    }
+                }
+            };
+            // Moved only once one before it was dropped (a release is 456 bytes).
+            if keep {
+                if kept != i {
+                    self.items[kept] = self.items[i];
+                }
+                kept += 1;
+            }
+        }
+        self.items.truncate(kept);
     }
 
     /// Room for `n` more releases, with a guess at their text.
@@ -489,8 +536,16 @@ pub fn parse_count(text: &str) -> Result<u64, NumberError> {
     // Bytes, not chars: no byte of a multi-byte character is an ASCII digit.
     let mut v: u64 = 0;
     let mut non_ascii = false;
+    // A `,` or `.` before the first digit, other characters left out, makes the text no number
+    // (observed 2026-11-14, value probe `countstr`: `,3`, `.3`, `a, b 3` failed the search while
+    // `3,`, `1,,2` and `3 ,4` read 3, 12 and 34).
+    let mut digits = false;
     for b in text.bytes() {
+        if !digits && (b == b',' || b == b'.') {
+            return Err(SEPARATOR_FIRST);
+        }
         if b.is_ascii_digit() {
+            digits = true;
             v = v * 10 + u64::from(b - b'0');
             if v > i32::MAX as u64 {
                 return Err("a count beyond 2147483647");
@@ -505,9 +560,21 @@ pub fn parse_count(text: &str) -> Result<u64, NumberError> {
     Ok(v)
 }
 
-/// Seeders at or above this read as 0 in Prowlarr (observed: 4999999 is kept, 5000000 and
-/// 2147483647 give 0, and `peers` is then the leechers alone; D-092).
-/// **Probe**: whether leechers have a cap of their own.
+/// Leechers as Prowlarr reads them: as [`parse_count`], with the same cap as seeders (observed
+/// 2026-11-14, `cargo xtask compare`, `dredgrprobepeers`: 6000000 and 5000000 leechers read 0,
+/// 4999999 is kept), and text that is no number reads 0 instead of failing the search
+/// (observed, `cargo xtask corpus`, L3: pixelcove's leechers `A generated description, row 3`
+/// gave peers equal to the seeders, where such seeders fail the search). **Probe**: whether
+/// such leechers are 0 or absent (the feed shows only peers); grabs and files.
+pub fn parse_leechers(text: &str) -> u64 {
+    parse_count(text).map_or(0, |n| if n >= SEEDERS_CAP { 0 } else { n })
+}
+
+const SEPARATOR_FIRST: NumberError = "a separator before the first digit";
+
+/// Seeders and leechers at or above this read as 0 in Prowlarr (observed: 4999999 is kept,
+/// 5000000 and 2147483647 give 0, and `peers` is then the other alone; D-092 for seeders,
+/// `dredgrprobepeers` in 2026-11 for leechers).
 pub const SEEDERS_CAP: u64 = 5_000_000;
 
 /// A factor such as `0.5`, `0,5` or `1`, read as [`parse_decimal`]: text without a digit is 0
@@ -691,18 +758,45 @@ pub fn push_magnet(hash: &str, title: &str, out: &mut String) {
     out.push_str(MAGNET_TRACKERS);
 }
 
-/// The BitTorrent info hash of a magnet link: the value of its `xt=urn:btih:` parameter.
-pub fn magnet_infohash(magnet: &str) -> Option<String> {
-    magnet_infohash_str(magnet).map(str::to_string)
+/// A hash of a guid for [`Releases::dedup_by_guid`]: eight bytes at a time, multiplied and
+/// rotated (guids of one page share long prefixes, so every word counts).
+fn guid_hash(s: &str) -> u64 {
+    const K: u64 = 0x9E37_79B9_7F4A_7C15;
+    let b = s.as_bytes();
+    let mut h = b.len() as u64;
+    let (words, rest) = b.as_chunks::<8>();
+    for w in words {
+        h = (h ^ u64::from_le_bytes(*w)).wrapping_mul(K).rotate_left(29);
+    }
+    let mut last = [0u8; 8];
+    last[..rest.len()].copy_from_slice(rest);
+    h = (h ^ u64::from_le_bytes(last)).wrapping_mul(K);
+    h ^ (h >> 32)
 }
 
-/// [`magnet_infohash`] as a piece of the link.
-pub fn magnet_infohash_str(magnet: &str) -> Option<&str> {
-    let query = magnet.strip_prefix("magnet:")?.trim_start_matches('?');
-    query.split('&').find_map(|p| {
-        let v = p.strip_prefix("xt=")?;
-        let h = v.get(..9).filter(|s| s.eq_ignore_ascii_case("urn:btih:")).map(|_| &v[9..])?;
-        (!h.is_empty()).then_some(h)
+/// The info hash Prowlarr takes from a magnet link (observed 2026-11-14, `cargo xtask compare`,
+/// `dredgrprobemagnet`): the link must start with `magnet:?` (`magnet` in any case); the value of
+/// its first `xt` parameter (the name in any case, `xt.1` is another name), without a `#`
+/// fragment, decoded, after its last `:` (`urn:btih:H`, `urn:sha1:H` and `urn:btmh:H` give `H`,
+/// `xt=1001` gives `1001`, `urn:btih:` gives an empty hash). **Probe**: `+` in the value; a value
+/// with more colons (assumed: after the last).
+pub fn magnet_infohash(magnet: &str) -> Option<String> {
+    magnet_infohash_str(magnet).map(Cow::into_owned)
+}
+
+/// [`magnet_infohash`], borrowed from the link when nothing needs decoding.
+pub fn magnet_infohash_str(magnet: &str) -> Option<Cow<'_, str>> {
+    let scheme = magnet.get(..8).filter(|s| s.eq_ignore_ascii_case("magnet:?"))?;
+    let query = &magnet[scheme.len()..];
+    let query = &query[..query.find('#').unwrap_or(query.len())];
+    let value = query.split('&').find_map(|p| {
+        let (name, value) = p.split_once('=')?;
+        name.eq_ignore_ascii_case("xt").then_some(value)
+    })?;
+    let value = crate::filter::url_decode(value);
+    Some(match value {
+        Cow::Borrowed(v) => Cow::Borrowed(v.rsplit(':').next().unwrap_or(v)),
+        Cow::Owned(v) => Cow::Owned(v.rsplit(':').next().unwrap_or(&v).to_string()),
     })
 }
 
@@ -757,7 +851,15 @@ impl<'a> UrlBase<'a> {
         if let Some(colon) = link.find(':') {
             let scheme = &link[..colon];
             if !scheme.is_empty() && scheme.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.')) && scheme.starts_with(|c: char| c.is_ascii_alphabetic()) {
-                out.push_str(link);
+                // The scheme in lower case (observed 2026-11-14, `cargo xtask compare`,
+                // `dredgrprobemagnet`: a download link `MAGNET:?xt=...` was written `magnet:?xt=...`).
+                // **Probe**: the host's case.
+                if scheme.bytes().any(|b| b.is_ascii_uppercase()) {
+                    out.extend(scheme.chars().map(|c| c.to_ascii_lowercase()));
+                    out.push_str(&link[colon..]);
+                } else {
+                    out.push_str(link);
+                }
                 return;
             }
         }
@@ -1015,7 +1117,10 @@ mod tests {
         ] {
             assert_eq!(parse_count(text), Ok(n), "{text:?}");
         }
-        for bad in ["2147483648", "9223372036854775808", "99999999999999999999", "\u{665}", "\u{ff15}"] {
+        for (text, n) in [("3,", 3), ("1,,2", 12), ("3, 4", 34), ("3 ,4", 34), ("row 3", 3), ("ab12cd34", 1234)] {
+            assert_eq!(parse_count(text), Ok(n), "{text:?}");
+        }
+        for bad in ["2147483648", "9223372036854775808", "99999999999999999999", "\u{665}", "\u{ff15}", ",3", ".3", "x,3", ", 3", "a, b 3", "x.3"] {
             assert!(parse_count(bad).is_err(), "{bad:?}");
         }
         for (text, f) in [("0,5", 0.5), ("0.25", 0.25), ("2", 2.0), ("free", 0.0), ("", 0.0), ("0,00001", 0.00001), ("1E-05", 105.0), ("-0.5", 0.5)] {
@@ -1068,11 +1173,51 @@ mod tests {
     }
 
     #[test]
+    fn releases_are_kept_once_per_guid() {
+        // Download link, else magnet, else details; releases with none are all kept. Enough of
+        // them for the table to leave the stack too.
+        for n in [3usize, 300] {
+            let mut rs = Releases::default();
+            for i in 0..n {
+                let link = |p: &str| Some(format!("http://x/{p}{}", i % 7));
+                rs.push(&Release { title: format!("t{i}"), download: if i % 3 == 0 { link("d") } else { None }, magnet: if i % 3 == 1 { link("m") } else { None }, ..Release::default() });
+            }
+            rs.dedup_by_guid();
+            let titles: Vec<&str> = rs.iter().map(|r| r.title()).collect();
+            let mut want = Vec::new();
+            let mut seen = std::collections::HashSet::new();
+            for i in 0..n {
+                let g = match i % 3 {
+                    0 => Some(format!("d{}", i % 7)),
+                    1 => Some(format!("m{}", i % 7)),
+                    _ => None,
+                };
+                if g.is_none_or(|g| seen.insert(g)) {
+                    want.push(format!("t{i}"));
+                }
+            }
+            assert_eq!(titles, want, "{n}");
+        }
+    }
+
+    #[test]
     fn magnet_hashes() {
         assert_eq!(magnet_infohash("magnet:?xt=urn:btih:0afdaedb&dn=x").as_deref(), Some("0afdaedb"));
         assert_eq!(magnet_infohash("magnet:?dn=x&xt=URN:BTIH:ABC").as_deref(), Some("ABC"));
         assert_eq!(magnet_infohash("magnet:?dn=x"), None);
         assert_eq!(magnet_infohash("http://x/?xt=urn:btih:abc"), None);
+        // `dredgrprobemagnet` (2026-11-14): what Prowlarr took from each link.
+        assert_eq!(magnet_infohash("magnet:?xt=1001").as_deref(), Some("1001"));
+        assert_eq!(magnet_infohash("magnet:?xt=urn:sha1:ABC").as_deref(), Some("ABC"));
+        assert_eq!(magnet_infohash("magnet:?xt=urn:btmh:1220aa").as_deref(), Some("1220aa"));
+        assert_eq!(magnet_infohash("magnet:?xt=urn:btih:").as_deref(), Some(""));
+        assert_eq!(magnet_infohash("MAGNET:?xt=urn:btih:abc").as_deref(), Some("abc"));
+        assert_eq!(magnet_infohash("magnet:?XT=urn:btih:abc").as_deref(), Some("abc"));
+        assert_eq!(magnet_infohash("magnet:xt=urn:btih:abc"), None);
+        assert_eq!(magnet_infohash("magnet:?xt=urn:btih:abc%20def&dn=y").as_deref(), Some("abc def"));
+        assert_eq!(magnet_infohash("magnet:?xt.1=urn:btih:abc"), None);
+        assert_eq!(magnet_infohash("magnet:?xt=urn:btih:abc&xt=urn:btih:def").as_deref(), Some("abc"));
+        assert_eq!(magnet_infohash("magnet:?xt=urn:btih:abc#frag").as_deref(), Some("abc"));
     }
 
     #[test]

@@ -53,7 +53,11 @@ const VALUE_PROBES: &[(&str, &str, &[&str])] = &[
     ("sizestr", "size", &["1,5 GB", "1.024,5 MB", "1,024 KB", "700 MiB", "1.5 TB", "512", "3 GiB", "1 234 MB", "2,5", "1.234.567", "12.5kb", "1.5GB", "100 B", "2 Gb", "nonsense", "", "1E-05 GB", "1x2 MB", "-1 GB", "1e3 MB", "a1b2 KB", "1.5 GB (2 files)", "Size: 700 MB", "1 GB 512 MB", ".5 GB",
         "1 MB 512 GB", "x.y GB", "5 GB.", "GB 5", "5 gigabytes", "5 KB MB", "5 G", "5 GBytes", "5GB2", "1.5 Gb/s", "5 TB 3", "0.5. GB", "5 kB", "5 PB", "5 MB GB KB", "5 Mo", "5,5 Go", "5 bytes", "1 TiB 2 B", "5 GBGB", "5 gb", "5 MiBs", "5 KiB 5 MB",
         "5 TB 5 GB", "5 numbers", "5 xgb", "5 PiB", "5 KiBMB", "5 gib", "٥ GB", "５ GB", "99999999999999999999 TB", "17179869184 GB", "9007199254740993", "5 B KB", "5 GiB 5 MB", "5 MiB 5 KiB"]),
-    ("countstr", "attr:seeders", &["٥", "５", "99999999999999999999", "2147483647", "2147483646", "2147483600", "100000000", "10000", "50000", "100000", "500000", "1000000", "1000001", "1500000", "2000000", "2500000", "3000000", "4000000", "4999999", "5000000", "2147483648", "9223372036854775807", "9223372036854775808", "1,234", "1.234", "12abc", " 7 ", "-5", "3.0", "1 000", "2,5", "+4", "0x10", "", "abc"]),
+    ("countstr", "attr:seeders", &["٥", "５", "99999999999999999999", "2147483647", "2147483646", "2147483600", "100000000", "10000", "50000", "100000", "500000", "1000000", "1000001", "1500000", "2000000", "2500000", "3000000", "4000000", "4999999", "5000000", "2147483648", "9223372036854775807", "9223372036854775808", "1,234", "1.234", "12abc", " 7 ", "-5", "3.0", "1 000", "2,5", "+4", "0x10", "", "abc",
+        // Letters before the digits (found by `cargo xtask corpus`, L3: `A generated description, row 3` read 0).
+        "row 3", "A1", "a1b2", "x 5", "Seeders: 12", "12 of 34", "1a2", "Total 1,234", "#7", "(8)", "ab12cd34",
+        // Commas around the digits (pixelcove, L3: `A generated description, row 3` read 0).
+        "A generated description, row 3", ",3", "x,3", "3,", "1,,2", ", 3", "a, b 3", "3, 4", ".3", "x.3", "3 ,4"]),
     (
         "datestr",
         "published",
@@ -90,11 +94,63 @@ const VALUE_PROBES: &[(&str, &str, &[&str])] = &[
     // How Prowlarr splits, cleans and joins a genre (D-106); `.Result.genre` shows in the
     // description.
     ("genrestr", "attr:genre", &["Action, Science Fiction", "Action,Drama", "Science_Fiction", "Action|Drama", "Action/Drama", "Action; Drama", "Action  Drama", "action, Action, ACTION", "Sci-Fi & Fantasy", " Action ", "", "Action,,Drama", "Ação, Ficção_científica", "Action\tDrama", "Action.Drama", "_Action_", "Action, Drama, Action", "Комедия, драма", "Action - Drama", "Action+Drama", "a_b__c", "Action\nDrama", "Drama, Action", "Action,Drama|Comedy/Horror"]),
+    // `validate` with `Science_Fiction` allowed (immortuos): what it gives back, in `.Result` of a
+    // plain field echoed in the title (found by `cargo xtask corpus`, L3).
+    ("validstr", "title", &["Action, Science Fiction", "Action, Science_Fiction", "science_fiction", "Comedy|Action", "Drama, Thriller", "Hip/Hop, Action", "ACTION, comedy", "Action Comedy", "x264, Action"]),
     // Tags from the upload factor.
     ("upfactorstr", "attr:tag", &["0", "0.5", "1", "1.5", "2", "3", "0.0", "2.0", "-1", "free"]),
     // Tags from the description (`internal` seen on "Internal | ..." descriptions).
     ("descstr", "attr:tag", &["Internal", "internal", "INTERNAL", "Internal | x", "x | Internal", "x Internal y", "Internals", "not-internal", "Scene", "Exclusive", "Freeleech", "Golden Popcorn", "Approved", "Nuked", "DoubleUpload"]),
 ];
+
+/// Magnet links on `dredgrprobemagnet`'s one row, as the download link (`dl`) or the magnet field
+/// (`mg`), with no `infohash` field: the hash Prowlarr takes from each (one indexer per page).
+const MAGNET_PROBES: &[(&str, &str)] = &[
+    ("dl", "magnet:?xt=1001"),
+    ("dl", "magnet:?xt=urn:btih:ABCDEF0123456789ABCDEF0123456789ABCDEF01&dn=x"),
+    ("dl", "magnet:?dn=x&xt=urn:btih:abcdef0123456789abcdef0123456789abcdef01"),
+    ("dl", "magnet:?xt=urn:sha1:ABC"),
+    ("dl", "magnet:?xt=urn:btmh:1220aa"),
+    ("dl", "magnet:?xt=urn:btih:"),
+    ("dl", "MAGNET:?xt=urn:btih:abc"),
+    ("dl", "magnet:?XT=urn:btih:abc"),
+    ("dl", "magnet:?dn=only"),
+    ("dl", "magnet:xt=urn:btih:abc"),
+    ("dl", "magnet:?xt=urn:btih:abc%20def&dn=y"),
+    ("dl", "magnet:?xt.1=urn:btih:abc"),
+    ("dl", "magnet:?xt=urn:btih:abc&xt=urn:btih:def"),
+    ("dl", "magnet:?xt=urn:btih:abc#frag"),
+    ("dl", "http://x.invalid/get?xt=urn:btih:abc"),
+    ("mg", "magnet:?xt=1001"),
+    ("mg", "magnet:?xt=urn:sha1:ABC"),
+    ("mg", "magnet:?xt=urn:btih:abc&xt=urn:btih:def"),
+    ("mg", "MAGNET:?xt=urn:btih:abc"),
+];
+
+/// Rows of `dredgrprobenolink`, one per page: which rows without a download link Prowlarr keeps.
+const NOLINK_PROBES: &[&str] = &[
+    r#"{"dt": "details.php?id=1"}"#,
+    r#"{}"#,
+    r#"{"dl": "", "dt": "details.php?id=1"}"#,
+    r#"{"ih": "", "dt": "details.php?id=1"}"#,
+    r#"{"dl": "dl.php?id=1"}"#,
+    r#"{"mg": "magnet:?xt=urn:btih:9e3779b99e3779b99e3779b99e3779b99e3779b9"}"#,
+    r#"{"dl": "", "ih": ""}"#,
+    r#"{"dl": " ", "dt": "details.php?id=1"}"#,
+    r#"{"dt": ""}"#,
+    r#"{"dl": "dl.php?id=1", "ih": "", "dt": "details.php?id=1"}"#,
+    r#"{"dl": "", "ih": "", "dt": "details.php?id=1"}"#,
+];
+
+/// Rows of `dredgrprobenolinkreq` (a required `infohash`), one per page: an empty hash is written
+/// when the field is required (not when it is optional, `dredgrprobenolink`).
+const NOLINK_REQ_PROBES: &[&str] = &[r#"{"ih": "", "dt": "details.php?id=1"}"#];
+
+/// Rows of `dredgrprobedefault`, one per page: a size of 0, a `default` naming a missing field.
+const DEFAULT_PROBES: &[&str] = &[r#"{"s": "0", "d": "x"}"#, r#"{"s": "1 GB"}"#, r#"{"s": "1 GB", "d": "x"}"#, r#"{"d": "x"}"#, r#"{"s": "1 GB", "d": "x", "nos": "2 GB"}"#];
+
+/// Seeders and leechers of `dredgrprobepeers`, one row per page: the 5,000,000 cap and peers.
+const PEERS_PROBES: &[(&str, &str)] = &[("1", "6000000"), ("10", "4999999"), ("5000000", "5000000"), ("0", "5000000"), ("3", "4999999"), ("4999999", "4999999"), ("6000000", "2")];
 
 /// JSON numbers as a site writes them, read by `dredgrprobenum` into the title and the download
 /// factor: one indexer per page, one row per number (a number Prowlarr cannot read fails its page).
@@ -168,7 +224,9 @@ impl Zone for SystemZone {
         let z = String::from_utf8_lossy(&out.stdout).trim().to_string();
         let sign = if z.starts_with('-') { -1 } else { 1 };
         let digits = z.trim_start_matches(['+', '-']);
-        let offset = sign * (digits[..2].parse::<i32>().unwrap_or(0) * 3600 + digits[2..].parse::<i32>().unwrap_or(0) * 60);
+        // `+0100`, or `+001932` for a local mean time with seconds.
+        let part = |r: std::ops::Range<usize>| digits.get(r).and_then(|d| d.parse::<i32>().ok()).unwrap_or(0);
+        let offset = sign * (part(0..2) * 3600 + part(2..4) * 60 + part(4..6));
         self.cache.lock().unwrap().insert(hour, offset);
         offset
     }
@@ -251,7 +309,7 @@ fn install(data: &Path, targets: &[Target]) {
     let links: Vec<(&str, &str)> = targets.iter().map(|t| (t.def_name, t.url.as_str())).collect();
     install_defs(
         data,
-        &["dredgrbenchjson", "dredgrprobejson", "dredgrfeedfull", "dredgrfeedmagnet", "dredgrfeedbare", "dredgrfeedhash", "dredgrproberesult", "dredgrprobefwd", "dredgrprobenum", "dredgrbenchhtml", "dredgrprobehtml", "dredgrprobeafter", "dredgrprobedh", "dredgrprobedate", "dredgrprobepaths", "dredgrprobepathenc"],
+        &["dredgrbenchjson", "dredgrprobejson", "dredgrfeedfull", "dredgrfeedmagnet", "dredgrfeedbare", "dredgrfeedhash", "dredgrproberesult", "dredgrprobefwd", "dredgrprobenum", "dredgrbenchhtml", "dredgrprobehtml", "dredgrprobeafter", "dredgrprobedh", "dredgrprobedate", "dredgrprobepaths", "dredgrprobepathenc", "dredgrprobemagnet", "dredgrprobenolink", "dredgrprobenolinkreq", "dredgrprobedefault", "dredgrprobepeers"],
         &links,
     );
 }
@@ -622,6 +680,100 @@ pub fn run() -> bool {
             add_mock: None,
         });
     }
+    // Magnet links and the info hash taken from them: one indexer per link.
+    for (i, (member, link)) in MAGNET_PROBES.iter().enumerate() {
+        let site = format!("probemagnet{}", i + 1);
+        let row = json!({"data": [{"id": 1, "category_id": 1, *member: link}]});
+        targets.push(Target {
+            def_name: "dredgrprobemagnet",
+            url: format!("http://127.0.7.{}:{}/site/{site}/", i + 1, rig::MOCK_PORT),
+            site,
+            settings: Vec::new(),
+            probe: None,
+            prowlarr_id: 0,
+            add_error: None,
+            compiled: load("dredgrprobemagnet"),
+            mock: json!({"kind": "json", "total": 0, "routes": [{"path": "api/magnet", "content_type": "application/json", "body": row.to_string()}]}),
+            add_mock: None,
+        });
+    }
+    // Rows without a download link: one indexer per row.
+    for (i, extra) in NOLINK_PROBES.iter().enumerate() {
+        let site = format!("probenolink{}", i + 1);
+        let mut row: Value = serde_json::from_str(extra).expect("row");
+        row["id"] = json!(1);
+        row["category_id"] = json!(1);
+        let page = json!({"data": [row]});
+        targets.push(Target {
+            def_name: "dredgrprobenolink",
+            url: format!("http://127.0.7.{}:{}/site/{site}/", 40 + i, rig::MOCK_PORT),
+            site,
+            settings: Vec::new(),
+            probe: None,
+            prowlarr_id: 0,
+            add_error: None,
+            compiled: load("dredgrprobenolink"),
+            mock: json!({"kind": "json", "total": 0, "routes": [{"path": "api/nolink", "content_type": "application/json", "body": page.to_string()}]}),
+            add_mock: None,
+        });
+    }
+    // The same with a required `infohash` field.
+    for (i, extra) in NOLINK_REQ_PROBES.iter().enumerate() {
+        let site = format!("probenolinkreq{}", i + 1);
+        let mut row: Value = serde_json::from_str(extra).expect("row");
+        row["id"] = json!(1);
+        row["category_id"] = json!(1);
+        let page = json!({"data": [row]});
+        targets.push(Target {
+            def_name: "dredgrprobenolinkreq",
+            url: format!("http://127.0.7.{}:{}/site/{site}/", 80 + i, rig::MOCK_PORT),
+            site,
+            settings: Vec::new(),
+            probe: None,
+            prowlarr_id: 0,
+            add_error: None,
+            compiled: load("dredgrprobenolinkreq"),
+            mock: json!({"kind": "json", "total": 0, "routes": [{"path": "api/nolink", "content_type": "application/json", "body": page.to_string()}]}),
+            add_mock: None,
+        });
+    }
+    // A size of 0, a `default` naming a missing field: one indexer per row.
+    for (i, extra) in DEFAULT_PROBES.iter().enumerate() {
+        let site = format!("probedefault{}", i + 1);
+        let mut row: Value = serde_json::from_str(extra).expect("row");
+        row["id"] = json!(1);
+        row["category_id"] = json!(1);
+        let page = json!({"data": [row]});
+        targets.push(Target {
+            def_name: "dredgrprobedefault",
+            url: format!("http://127.0.7.{}:{}/site/{site}/", 110 + i, rig::MOCK_PORT),
+            site,
+            settings: Vec::new(),
+            probe: None,
+            prowlarr_id: 0,
+            add_error: None,
+            compiled: load("dredgrprobedefault"),
+            mock: json!({"kind": "json", "total": 0, "routes": [{"path": "api/default", "content_type": "application/json", "body": page.to_string()}]}),
+            add_mock: None,
+        });
+    }
+    // Seeders and leechers around the cap: one indexer per row.
+    for (i, (seeders, leechers)) in PEERS_PROBES.iter().enumerate() {
+        let site = format!("probepeers{}", i + 1);
+        let page = json!({"data": [{"id": 1, "category_id": 1, "s": seeders, "l": leechers}]});
+        targets.push(Target {
+            def_name: "dredgrprobepeers",
+            url: format!("http://127.0.7.{}:{}/site/{site}/", 60 + i, rig::MOCK_PORT),
+            site,
+            settings: Vec::new(),
+            probe: None,
+            prowlarr_id: 0,
+            add_error: None,
+            compiled: load("dredgrprobepeers"),
+            mock: json!({"kind": "json", "total": 0, "routes": [{"path": "api/peers", "content_type": "application/json", "body": page.to_string()}]}),
+            add_mock: None,
+        });
+    }
     // JSON numbers as text: fixed pages, one row per number as the site writes it.
     for (i, page) in NUMBER_PROBES.iter().enumerate() {
         let rows: Vec<String> = page.iter().enumerate().map(|(k, n)| format!("{{\"id\":{},\"n\":{n}}}", k + 1)).collect();
@@ -803,7 +955,7 @@ pub fn run() -> bool {
             if t.site == "cmpfail" {
                 continue;
             }
-            if matches!(t.def_name, "dredgrprobefwd" | "dredgrprobenum") && case != "rss" {
+            if matches!(t.def_name, "dredgrprobefwd" | "dredgrprobenum" | "dredgrprobemagnet" | "dredgrprobenolink" | "dredgrprobenolinkreq" | "dredgrprobedefault" | "dredgrprobepeers") && case != "rss" {
                 continue;
             }
             // HTML probes: every mode answers RSS; the main page a keyword search too.

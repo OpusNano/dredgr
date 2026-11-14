@@ -1,0 +1,57 @@
+---
+# Probe for the dredgr rig: seeders and leechers around the 5,000,000 cap (D-092: seeders at or
+# above it read 0), and the peers Prowlarr writes from them (found by `cargo xtask corpus`, L3:
+# seeders and leechers of 310801080 gave peers 0). One row per page, seeders `s` and leechers
+# `l` as the site writes them. Served by dredgr-mock; never points at a real site.
+id: dredgrprobepeers
+name: dredgr probe peers
+description: "Probe for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probepeers/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies}
+    - {id: 2, cat: TV}
+
+  modes:
+    search: [q]
+
+settings: []
+
+search:
+  paths:
+    - path: api/peers
+      response:
+        type: json
+
+  inputs:
+    q: "{{ .Keywords }}"
+
+  rows:
+    selector: data
+
+  fields:
+    _id:
+      selector: id
+    category:
+      selector: category_id
+    title:
+      text: "Peers probe {{ .Result._id }}"
+    download:
+      text: "dl.php?id={{ .Result._id }}"
+    seeders:
+      selector: s
+    leechers:
+      selector: l
+    date:
+      text: "2024-11-07 10:00:00"
+    size:
+      text: "1 GB"
+    # What `.Result` holds for both.
+    description:
+      text: "s={{ .Result.seeders }}|l={{ .Result.leechers }}"
+# JSON mock

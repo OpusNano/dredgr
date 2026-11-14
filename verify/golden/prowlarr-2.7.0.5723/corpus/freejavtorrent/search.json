@@ -323,12 +323,61 @@
       ],
       "status": 200,
       "upstream": []
+    },
+    {
+      "case": "l3-rss",
+      "error": null,
+      "feed": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>[1.1 GB]</title>\n      <description />\n      <guid>http://127.10.0.169:18100/dl.php?t=1001</guid>\n      <prowlarrindexer id=\"169\" type=\"public\">corpus freejavtorrent</prowlarrindexer>\n      <comments>http://127.10.0.169:18100/-10011html</comments>\n      <pubDate>Sat, 14 Nov 2026 12:45:33 +0000</pubDate>\n      <size>1181116006</size>\n      <link>http://127.0.0.1:9696/169/download?apikey={APIKEY}&amp;link=RURGNzRlaFZzNloxWTk1Ylc2OGx3VkgwUHlYYmowTHVsOEkzcTZTcGlzdFFlRytEZHFZenJDYWtmSXNiV2l2Uy9pU1lrUGsrRzZPMWR0ZGxkL0c4dHc9PQ&amp;file=%5B1.1+GB%5D</link>\n      <category>6000</category>\n      <enclosure url=\"http://127.0.0.1:9696/169/download?apikey={APIKEY}&amp;link=RURGNzRlaFZzNloxWTk1Ylc2OGx3VkgwUHlYYmowTHVsOEkzcTZTcGlzdFFlRytEZHFZenJDYWtmSXNiV2l2Uy9pU1lrUGsrRzZPMWR0ZGxkL0c4dHc9PQ&amp;file=%5B1.1+GB%5D\" length=\"1181116006\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6000\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"2\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1001.jpg\" />\n    </item>\n    <item>\n      <title>[1.1 GB]</title>\n      <description />\n      <guid>http://127.10.0.169:18100/dl.php?t=1002</guid>\n      <prowlarrindexer id=\"169\" type=\"public\">corpus freejavtorrent</prowlarrindexer>\n      <comments>http://127.10.0.169:18100/-10021html</comments>\n      <pubDate>Sat, 14 Nov 2026 12:45:33 +0000</pubDate>\n      <size>1181116006</size>\n      <link>http://127.0.0.1:9696/169/download?apikey={APIKEY}&amp;link=ZkI1WXNnMXNNa2lZUS9SUC9RSklMcW9LZC9vWVdjU2xtVCtEaUtGRGlNWkY5c1BOSlM5UlRpc05sS2JZMDFnelN1ZW9QYlZ0WkJYZUEySjBhMlN4YXc9PQ&amp;file=%5B1.1+GB%5D</link>\n      <category>6050</category>\n      <enclosure url=\"http://127.0.0.1:9696/169/download?apikey={APIKEY}&amp;link=ZkI1WXNnMXNNa2lZUS9SUC9RSklMcW9LZC9vWVdjU2xtVCtEaUtGRGlNWkY5c1BOSlM5UlRpc05sS2JZMDFnelN1ZW9QYlZ0WkJYZUEySjBhMlN4YXc9PQ&amp;file=%5B1.1+GB%5D\" length=\"1181116006\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6050\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"2\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1002.jpg\" />\n    </item>\n    <item>\n      <title>[1.1 GB]</title>\n      <description />\n      <guid>http://127.10.0.169:18100/dl.php?t=1003</guid>\n      <prowlarrindexer id=\"169\" type=\"public\">corpus freejavtorrent</prowlarrindexer>\n      <comments>http://127.10.0.169:18100/-10031html</comments>\n      <pubDate>Sat, 14 Nov 2026 12:45:33 +0000</pubDate>\n      <size>1181116006</size>\n      <link>http://127.0.0.1:9696/169/download?apikey={APIKEY}&amp;link=eHdxeGpESE1rdnBvaEpwSnJQc3drMnFQWUZzY040emVSTEZrTERPNVNNL0IzbUlxYi9QTnVJbTlUSnFiMzhWK2VvZ1Z4eTllM0xHUEU3RG9PVzFxOHc9PQ&amp;file=%5B1.1+GB%5D</link>\n      <category>6000</category>\n      <enclosure url=\"http://127.0.0.1:9696/169/download?apikey={APIKEY}&amp;link=eHdxeGpESE1rdnBvaEpwSnJQc3drMnFQWUZzY040emVSTEZrTERPNVNNL0IzbUlxYi9QTnVJbTlUSnFiMzhWK2VvZ1Z4eTllM0xHUEU3RG9PVzFxOHc9PQ&amp;file=%5B1.1+GB%5D\" length=\"1181116006\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6000\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"2\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1003.jpg\" />\n    </item>\n    <item>\n      <title>[1.1 GB]</title>\n      <description />\n      <guid>http://127.10.0.169:18100/dl.php?t=1004</guid>\n      <prowlarrindexer id=\"169\" type=\"public\">corpus freejavtorrent</prowlarrindexer>\n      <comments>http://127.10.0.169:18100/-10041html</comments>\n      <pubDate>Sat, 14 Nov 2026 12:45:33 +0000</pubDate>\n      <size>1181116006</size>\n      <link>http://127.0.0.1:9696/169/download?apikey={APIKEY}&amp;link=YXdZRk5OM1p6Tmd6OEdHalh6c2VkVWZUeUp5NTJMdURlQXo0MTdPSnBvU25GdXBsendYSDc0a2lNcUplSnVuOW9pNXNINlJBZlJrN2lmd29zQlNML2c9PQ&amp;file=%5B1.1+GB%5D</link>\n      <category>6050</category>\n      <enclosure url=\"http://127.0.0.1:9696/169/download?apikey={APIKEY}&amp;link=YXdZRk5OM1p6Tmd6OEdHalh6c2VkVWZUeUp5NTJMdURlQXo0MTdPSnBvU25GdXBsendYSDc0a2lNcUplSnVuOW9pNXNINlJBZlJrN2lmd29zQlNML2c9PQ&amp;file=%5B1.1+GB%5D\" length=\"1181116006\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6050\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"2\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1004.jpg\" />\n    </item>\n  </channel>\n</rss>",
+      "generated": {
+        "pages_tried": 1,
+        "rows_on_page": 4,
+        "rows_read_by_dredgr": 4
+      },
+      "items": 4,
+      "now": 1794660334,
+      "page": {
+        "body": "<!DOCTYPE html>\n<html><head><title>Torrents</title></head><body><div class=\"image-wrapper\"><div class=\"catalog\"><a>Japanese Movies</a></div><a class=\"overlay\" href=\"-10011html\">[1.1 GB]</a><img src=\"http://127.0.0.1:9/posters/1001.jpg\"></div>\n<div class=\"image-wrapper\"><div class=\"catalog\"><a>Japanese Movies Packs</a></div><a class=\"overlay\" href=\"-10021html\">[1.1 GB]</a><img src=\"http://127.0.0.1:9/posters/1002.jpg\"></div>\n<div class=\"image-wrapper\"><div class=\"catalog\"><a>Chinese Movies</a></div><a class=\"overlay\" href=\"-10031html\">[1.1 GB]</a><img src=\"http://127.0.0.1:9/posters/1003.jpg\"></div>\n<div class=\"image-wrapper\"><div class=\"catalog\"><a>Japanese Movies SiteRip 1991-2014</a></div><a class=\"overlay\" href=\"-10041html\">[1.1 GB]</a><img src=\"http://127.0.0.1:9/posters/1004.jpg\"></div>\n</body></html>\n",
+        "content_type": "text/html; charset=utf-8"
+      },
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/"
+        }
+      ]
     }
   ],
-  "cases_planned": 9,
+  "cases_planned": 10,
   "definition": "freejavtorrent",
   "file": "v11/freejavtorrent.yml",
-  "now": 1794646513,
+  "indexer": {
+    "id": 169,
+    "name": "corpus freejavtorrent"
+  },
+  "now": 1794659156,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

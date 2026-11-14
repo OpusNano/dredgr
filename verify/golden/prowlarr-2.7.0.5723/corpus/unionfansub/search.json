@@ -3089,12 +3089,65 @@
           "uri": "/browse.php?incldead=1&sort=4&type=desc&search=x"
         }
       ]
+    },
+    {
+      "case": "l3-rss",
+      "error": null,
+      "feed": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP [The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP]</title>\n      <description />\n      <guid>http://127.10.2.138:18100/download.php?torrent=1001</guid>\n      <prowlarrindexer id=\"536\" type=\"semi-private\">corpus unionfansub</prowlarrindexer>\n      <comments>http://127.10.2.138:18100/details.php?id=1001</comments>\n      <pubDate>Sat, 14 Nov 2026 11:45:48 +0100</pubDate>\n      <size>1288490189</size>\n      <link>http://127.0.0.1:9696/536/download?apikey={APIKEY}&amp;link=dFdQSmZiMk0vQ2diYlFMTHRiVGdibFhzR2ViS0FhTVBEM3lablFzS1dBL25MMVppMVVZdG4xdldPUWVsdnF0eTg2UmZydzlvZjlUQUVoNXBwSU5aN3JOYjlYTHBsdmhCdmRQbjVIakg2WHM9&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP+%5BThe.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP%5D</link>\n      <category>2000</category>\n      <category>100013</category>\n      <enclosure url=\"http://127.0.0.1:9696/536/download?apikey={APIKEY}&amp;link=dFdQSmZiMk0vQ2diYlFMTHRiVGdibFhzR2ViS0FhTVBEM3lablFzS1dBL25MMVppMVVZdG4xdldPUWVsdnF0eTg2UmZydzlvZjlUQUVoNXBwSU5aN3JOYjlYTHBsdmhCdmRQbjVIakg2WHM9&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP+%5BThe.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP%5D\" length=\"1288490189\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"category\" value=\"100013\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"5\" />\n      <torznab:attr name=\"files\" value=\"1\" />\n      <torznab:attr name=\"grabs\" value=\"9999\" />\n      <torznab:attr name=\"peers\" value=\"17\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>A Movie (1999) 2160p UHD BluRay x265 HDR [A Movie (1999) 2160p UHD BluRay x265 HDR]</title>\n      <description />\n      <guid>http://127.10.2.138:18100/download.php?torrent=1002</guid>\n      <prowlarrindexer id=\"536\" type=\"semi-private\">corpus unionfansub</prowlarrindexer>\n      <comments>http://127.10.2.138:18100/details.php?id=1002</comments>\n      <pubDate>Sat, 14 Nov 2026 10:45:48 +0100</pubDate>\n      <size>734003200</size>\n      <link>http://127.0.0.1:9696/536/download?apikey={APIKEY}&amp;link=NG9uMk5WUzZOMVZEWlYvRkRsWGlXTTNsNllIdmZ1eE8xNjZwMEx1bWpPUGhGRklLeklrRTBsbElOcUhMNVcxMDdwNTJwbzRMemZGSEIvSmc5YXcydERXMjVvNDlNS3Z6clgzMGJveDlmTXM9&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR+%5BA+Movie+(1999)+2160p+UHD+BluRay+x265+HDR%5D</link>\n      <category>5070</category>\n      <category>100001</category>\n      <enclosure url=\"http://127.0.0.1:9696/536/download?apikey={APIKEY}&amp;link=NG9uMk5WUzZOMVZEWlYvRkRsWGlXTTNsNllIdmZ1eE8xNjZwMEx1bWpPUGhGRklLeklrRTBsbElOcUhMNVcxMDdwNTJwbzRMemZGSEIvSmc5YXcydERXMjVvNDlNS3Z6clgzMGJveDlmTXM9&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR+%5BA+Movie+(1999)+2160p+UHD+BluRay+x265+HDR%5D\" length=\"734003200\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"5070\" />\n      <torznab:attr name=\"category\" value=\"100001\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"12\" />\n      <torznab:attr name=\"files\" value=\"27\" />\n      <torznab:attr name=\"grabs\" value=\"5\" />\n      <torznab:attr name=\"peers\" value=\"12\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>Artist Name - Album Title (2024) [FLAC 24-96] [Artist Name - Album Title (2024) [FLAC 24-96]]</title>\n      <description />\n      <guid>http://127.10.2.138:18100/download.php?torrent=1003</guid>\n      <prowlarrindexer id=\"536\" type=\"semi-private\">corpus unionfansub</prowlarrindexer>\n      <comments>http://127.10.2.138:18100/details.php?id=1003</comments>\n      <pubDate>Sat, 14 Nov 2026 09:45:48 +0100</pubDate>\n      <size>52428800000</size>\n      <link>http://127.0.0.1:9696/536/download?apikey={APIKEY}&amp;link=aXRkbnVuc1FQT2VjaXVwMEcyN1VIb3lEbHRwSVA2OEJidEFRZElCR1hYVGV1cXlDZ0dzR0x6dlFnbXZxRnd2Mmk3S1ZpT1F3eDZUaFY3QmdxUjJ4R0t3OXB4TXp1QUFKNitYS09Vd2tEOVE9&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D+%5BArtist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D%5D</link>\n      <category>5070</category>\n      <category>100002</category>\n      <enclosure url=\"http://127.0.0.1:9696/536/download?apikey={APIKEY}&amp;link=aXRkbnVuc1FQT2VjaXVwMEcyN1VIb3lEbHRwSVA2OEJidEFRZElCR1hYVGV1cXlDZ0dzR0x6dlFnbXZxRnd2Mmk3S1ZpT1F3eDZUaFY3QmdxUjJ4R0t3OXB4TXp1QUFKNitYS09Vd2tEOVE9&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D+%5BArtist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D%5D\" length=\"52428800000\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"5070\" />\n      <torznab:attr name=\"category\" value=\"100002\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"0\" />\n      <torznab:attr name=\"files\" value=\"9999\" />\n      <torznab:attr name=\"grabs\" value=\"12\" />\n      <torznab:attr name=\"peers\" value=\"345\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>Ünïcode &amp; Co's Show S03 Complete 720p [Ünïcode &amp; Co's Show S03 Complete 720p]</title>\n      <description />\n      <guid>http://127.10.2.138:18100/download.php?torrent=1004</guid>\n      <prowlarrindexer id=\"536\" type=\"semi-private\">corpus unionfansub</prowlarrindexer>\n      <comments>http://127.10.2.138:18100/details.php?id=1004</comments>\n      <pubDate>Sat, 14 Nov 2026 08:45:48 +0100</pubDate>\n      <size>1048576</size>\n      <link>http://127.0.0.1:9696/536/download?apikey={APIKEY}&amp;link=M3VwV056TEZBbXJZYzhFQ0xJb0g0TUJiWFVKWFNreEE5S3Q5bUI5RXJYaS9jVkExWWxzK253MXIwTHg2dXFha1NHM20zWThtNEtxb1RuVHRlSDlDK21ZanltdzFvNUJTNmRuSThmYm8rZWc9&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p+%5B%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p%5D</link>\n      <category>5070</category>\n      <category>100003</category>\n      <enclosure url=\"http://127.0.0.1:9696/536/download?apikey={APIKEY}&amp;link=M3VwV056TEZBbXJZYzhFQ0xJb0g0TUJiWFVKWFNreEE5S3Q5bUI5RXJYaS9jVkExWWxzK253MXIwTHg2dXFha1NHM20zWThtNEtxb1RuVHRlSDlDK21ZanltdzFvNUJTNmRuSThmYm8rZWc9&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p+%5B%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p%5D\" length=\"1048576\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"5070\" />\n      <torznab:attr name=\"category\" value=\"100003\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"345\" />\n      <torznab:attr name=\"files\" value=\"5\" />\n      <torznab:attr name=\"grabs\" value=\"0\" />\n      <torznab:attr name=\"peers\" value=\"348\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n  </channel>\n</rss>",
+      "generated": {
+        "pages_tried": 6,
+        "rows_on_page": 4,
+        "rows_read_by_dredgr": 4
+      },
+      "items": 4,
+      "now": 1794660348,
+      "page": {
+        "body": "<!DOCTYPE html>\n<html><head><title>Torrents</title></head><body><table class=\"tlist\"><tbody><tr></tr><tr><td><a href=\"?cat=13\"></a></td><td><span>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</span><a href=\"details.php?id=1001\">The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</a></td><td>1</td><td></td><td>2 hours ago</td><td>1288490189</td><td>9999</td><td>5</td><td>12</td><td></td></tr>\n<tr><td><a href=\"?cat=1\"></a></td><td><span>A Movie (1999) 2160p UHD BluRay x265 HDR</span><a href=\"http://127.10.2.138:18100/details.php?id=1002\">A Movie (1999) 2160p UHD BluRay x265 HDR</a></td><td>27</td><td></td><td>3 hours ago</td><td>734003200</td><td>5</td><td>12</td><td>0</td><td></td></tr>\n<tr><td><a href=\"?cat=2\"></a></td><td><span>Artist Name - Album Title (2024) [FLAC 24-96]</span><a href=\"http://127.10.2.138:18100/details.php?id=1003\">Artist Name - Album Title (2024) [FLAC 24-96]</a></td><td>9999</td><td></td><td>4 hours ago</td><td>52428800000</td><td>12</td><td>0</td><td>345</td><td></td></tr>\n<tr><td><a href=\"?cat=3\"></a></td><td><span>Ünïcode &amp; Co's Show S03 Complete 720p</span><a href=\"http://127.10.2.138:18100/details.php?id=1004\">Ünïcode &amp; Co's Show S03 Complete 720p</a></td><td>5</td><td></td><td>5 hours ago</td><td>1048576</td><td>0</td><td>345</td><td>3</td><td></td></tr>\n</tbody></table><div id=\"statusbar\"></div></body></html>\n",
+        "content_type": "text/html; charset=utf-8"
+      },
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/browse.php?incldead=1&sort=4&type=desc"
+        }
+      ]
     }
   ],
-  "cases_planned": 25,
+  "cases_planned": 26,
   "definition": "unionfansub",
   "file": "v11/unionfansub.yml",
-  "now": 1794646513,
+  "indexer": {
+    "id": 536,
+    "name": "corpus unionfansub"
+  },
+  "now": 1794659156,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

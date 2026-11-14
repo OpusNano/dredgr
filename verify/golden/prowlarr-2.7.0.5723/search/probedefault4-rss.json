@@ -1,0 +1,37 @@
+{
+  "case": "rss",
+  "definition": "dredgrprobedefault",
+  "items": [],
+  "now": 1794658842,
+  "params": [
+    [
+      "t",
+      "search"
+    ]
+  ],
+  "prowlarr": "2.7.0.5723",
+  "responses": [
+    "{\"data\":[{\"category_id\":1,\"d\":\"x\",\"id\":1}]}"
+  ],
+  "settings": [],
+  "status": 200,
+  "upstream": [
+    {
+      "body": "",
+      "headers": [
+        [
+          "connection",
+          "close"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "uri": "/site/probedefault4/api/default"
+    }
+  ],
+  "url": "http://127.0.7.113:18100/site/probedefault4/",
+  "zone": "the rig's local zone, Central European time"
+}

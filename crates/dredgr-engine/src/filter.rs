@@ -403,9 +403,12 @@ impl Filter {
                     input
                 }
             }
+            // The allowed words the input holds, in the argument's order, lower-cased, `_` kept
+            // (observed 2026-11-14, `cargo xtask compare`, value probe `validstr`: `Comedy|Action`
+            // gave `action, comedy`, `science_fiction` stayed as it was).
             Filter::Validate(allowed) => {
-                let kept: Vec<String> =
-                    validate_words(&input).map(str::to_lowercase).filter(|w| allowed.contains(w)).map(|w| w.replace('_', " ")).collect();
+                let words: Vec<String> = validate_words(&input).map(str::to_lowercase).collect();
+                let kept: Vec<&str> = allowed.iter().filter(|a| words.contains(a)).map(String::as_str).collect();
                 kept.join(", ")
             }
             // The date is written into the input's own buffer: one allocation fewer per row.
@@ -456,9 +459,8 @@ pub fn apply_all(filters: &[Filter], mut value: String, env: &Env<'_>) -> Result
     Ok(value)
 }
 
-/// Words for `validate`: split on any of `, /.)(;[]"|:`. Underscores stand for spaces and are kept
-/// until output. **Probe**: whether the argument list is split on the same characters (this
-/// reading) or on commas only; the casing of the output (lower, as in the reference's example).
+/// Words for `validate`: split on any of `, /.)(;[]"|:`. **Probe**: whether the argument list is
+/// split on the same characters (this reading) or on commas only; a word allowed twice.
 fn validate_words(text: &str) -> impl Iterator<Item = &str> {
     text.split(|c: char| ", /.)(;[]\"|:".contains(c)).filter(|w| !w.is_empty())
 }
@@ -839,7 +841,7 @@ mod tests {
         assert_eq!(run("re_replace", &["(\\d{2})x(\\d{2})", "S$1E$2"], "12x45"), "S12E45");
         assert_eq!(
             run("validate", &["Action, Adventure, Crime, Comedy, Science_Fiction, War"], "crime, x264, 1080p, (music), pack, comedy, Science_Fiction, dd5.1, Hip/Hop"),
-            "crime, comedy, science fiction"
+            "crime, comedy, science_fiction"
         );
         assert_eq!(run("dateparse", &["yyyy-MM-dd HH:mm:ss zzz"], "2017-09-18 19:17:24 +00:00"), "Mon, 18 Sep 2017 19:17:24 +0");
         assert_eq!(run("timeago", &[], "2 hours and 1 day"), "Sun, 17 Sep 2017 17:17:24 +0");

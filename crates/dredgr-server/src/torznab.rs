@@ -346,9 +346,11 @@ fn write_item(out: &mut String, source: &str, r: &ReleaseRef<'_>, link: &str, zo
         None => out.push_str(concat!(close!("title"), "      <description />\n")),
     }
     // The guid is the site's own download link, else the magnet (observed for both); a release
-    // with neither has its details page. **Probe**: the last case (no corpus row reaches it yet).
-    if let Some(guid) = r.download().or(r.magnet()).or(r.details()) {
-        element!(out, "guid", guid);
+    // with neither has its details page, and one with none of them an empty guid (observed
+    // 2026-11-14, `cargo xtask compare`, `dredgrprobenolink`).
+    match r.download().or(r.magnet()).or(r.details()) {
+        Some(guid) => element!(out, "guid", guid),
+        None => out.push_str("      <guid />\n"),
     }
     out.push_str(source);
     if let Some(d) = r.details() {

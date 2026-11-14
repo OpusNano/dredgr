@@ -18,7 +18,8 @@ fn compile(fields: &str, rows: &str) -> CompiledDefinition {
 }
 
 /// The fields every release needs, after the ones under test.
-const BASE: &str = "    category:\n      text: 1\n    download:\n      text: \"dl/1\"\n    size:\n      text: 1 GB\n    seeders:\n      text: 1\n    date:\n      text: \"1730973600\"\n";
+// The download link differs per row (from the title): rows with one guid are kept once.
+const BASE: &str = "    category:\n      text: 1\n    download:\n      text: \"dl/{{ .Result.title }}\"\n    size:\n      text: 1 GB\n    seeders:\n      text: 1\n    date:\n      text: \"1730973600\"\n";
 
 fn run(def: &CompiledDefinition, page: &str) -> Result<Outcome, SearchError> {
     let config = Config::new(&def.definition, SITE);
@@ -101,7 +102,7 @@ fn after_moves_the_next_rows_children_into_the_row() {
 #[test]
 fn date_headers_come_from_earlier_in_the_document_and_rows_without_one_are_dropped() {
     let rows = "    selector: \"table#t tr.r\"\n    dateheaders:\n      selector: tr.dh\n      filters:\n        - name: append\n          args: \" 12:00:00 +00:00\"\n        - name: dateparse\n          args: \"yyyy-MM-dd HH:mm:ss zzz\"";
-    let fields = "    title:\n      selector: td\n    category:\n      text: 1\n    download:\n      text: \"dl/1\"\n    size:\n      text: 1 GB\n    seeders:\n      text: 1\n";
+    let fields = "    title:\n      selector: td\n    category:\n      text: 1\n    download:\n      text: \"dl/{{ .Result.title }}\"\n    size:\n      text: 1 GB\n    seeders:\n      text: 1\n";
     let def = compile(fields, rows);
     let p = "<html><body><table id=\"t\"><tbody><tr class=\"r\"><td>orphan</td></tr><tr class=\"dh\"><td>2024-11-05</td></tr></tbody>\
              <tbody><tr class=\"r\"><td>one</td></tr><tr class=\"dh\"><td>2024-11-04</td></tr><tr class=\"r\"><td>two</td></tr></tbody></table></body></html>";

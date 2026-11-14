@@ -893,7 +893,10 @@ pub fn fuzzytime(input: &str, clock: &Clock<'_>) -> Result<Timestamp, DateError>
         let back = (i64::from(weekday(today)) - wd as i64).rem_euclid(7);
         return Ok(Timestamp(clock.local_to_utc((today - back) * 86_400 + tod)));
     }
-    parse_loose(text, clock)
+    // Zones ignored, as the `date` field's reader ignores them (observed 2026-11-14, `cargo
+    // xtask corpus`, L3: bitturk's `2026-07-15T22:30:05.000000Z` through `fuzzytime` was 22:30
+    // local).
+    parse_loose_local(text, clock)
 }
 
 /// `HH:mm`, `HH:mm:ss`, optionally with `am`/`pm`, as seconds into the day.

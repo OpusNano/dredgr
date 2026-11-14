@@ -1,0 +1,61 @@
+---
+# Probe for the dredgr rig: `dredgrprobenolink` with a required `infohash` field: an empty hash is
+# written when the field is required and left out when it is optional (an optional field that
+# selects an empty value has none). One row per page. Served by dredgr-mock; never points at a
+# real site.
+id: dredgrprobenolinkreq
+name: dredgr probe nolinkreq
+description: "Probe for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probenolinkreq/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies}
+    - {id: 2, cat: TV}
+
+  modes:
+    search: [q]
+
+settings: []
+
+search:
+  paths:
+    - path: api/nolink
+      response:
+        type: json
+
+  inputs:
+    q: "{{ .Keywords }}"
+
+  rows:
+    selector: data
+
+  fields:
+    _id:
+      selector: id
+    category:
+      selector: category_id
+    title:
+      text: "No link probe {{ .Result._id }}"
+    download:
+      selector: dl
+      optional: true
+    magnet:
+      selector: mg
+      optional: true
+    infohash:
+      selector: ih
+    details:
+      selector: dt
+      optional: true
+    date:
+      text: "2024-11-07 10:00:00"
+    size:
+      text: "1 GB"
+    seeders:
+      text: 3
+# JSON mock

@@ -83,6 +83,10 @@ settings:
     type: text
     label: Genre text for every row
     default: "Action"
+  - name: validstr
+    type: text
+    label: Text through validate, echoed in the title
+    default: "Action"
   - name: descstr
     type: text
     label: Description text for every row, before the echo of the fields
@@ -172,8 +176,13 @@ search:
       text: "{{ if .Result._missing_opt }}T{{ else }}F{{ end }}{{ if eq .Result._missing_opt .False }}E{{ else }}N{{ end }}"
     _fail:
       selector: "{{ if eq .Config.mode \"failfield\" }}id:contains(5){{ else }}id{{ end }}"
+    _valid:
+      text: "{{ .Config.validstr }}"
+      filters:
+        - name: validate
+          args: "Action, Comedy, Drama, Science_Fiction, Thriller, Hip-Hop"
     title:
-      text: "{{ .Result._name }}|{{ .Result._missing_opt }}|{{ .Result._missing_def }}|{{ .Result._case_nomatch }}|{{ .Result._case_star }}|{{ .Result._case_num }}|{{ .Result._case_then_filter }}|{{ .Result._bool }}|{{ .Result._fail }}"
+      text: "{{ .Result._valid }}|{{ .Result._name }}|{{ .Result._missing_opt }}|{{ .Result._missing_def }}|{{ .Result._case_nomatch }}|{{ .Result._case_star }}|{{ .Result._case_num }}|{{ .Result._case_then_filter }}|{{ .Result._bool }}|{{ .Result._fail }}"
     category:
       selector: category_id
     download:

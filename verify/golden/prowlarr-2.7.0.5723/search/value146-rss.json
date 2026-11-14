@@ -3,7 +3,7 @@
   "definition": "dredgrprobejson",
   "items": [
     {
-      "attr:downloadvolumefactor": "5",
+      "attr:downloadvolumefactor": "0.0001",
       "attr:genre": "Action",
       "attr:grabs": "7",
       "attr:imdb": "0133093",
@@ -15,17 +15,17 @@
       "attr:uploadvolumefactor": "1.5",
       "category": "2000,100001",
       "comments": "http://127.0.4.146:18100/site/value146/api/probe/details.php?id=1",
-      "description": "|g=Action|s=1500000000|n=5|d=Thu, 07 Nov 2024 11:00:00 +1|f=5|u=1.5|i=133093|c=System.Collections.Generic.List`1[NzbDrone.Core.Indexers.IndexerCategory]|h=51475fee9db6540b2597cd70819516aad5a1a367|t=Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK||D1|WEB-DL|star|zero|z!|FE|1",
+      "description": "|g=Action|s=1500000000|n=5|d=Thu, 07 Nov 2024 11:00:00 +1|f=0.0001|u=1.5|i=133093|c=System.Collections.Generic.List`1[NzbDrone.Core.Indexers.IndexerCategory]|h=51475fee9db6540b2597cd70819516aad5a1a367|t=action|Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK||D1|WEB-DL|star|zero|z!|FE|1",
       "enclosure": "length=1500000000 type=application/x-bittorrent",
       "guid": "http://127.0.4.146:18100/site/value146/download/1.torrent",
       "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
       "prowlarrindexer": "type=public value146",
       "pubDate": "Thu, 07 Nov 2024 11:00:00 +0100",
       "size": "1500000000",
-      "title": "Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK||D1|WEB-DL|star|zero|z!|FE|1"
+      "title": "action|Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK||D1|WEB-DL|star|zero|z!|FE|1"
     },
     {
-      "attr:downloadvolumefactor": "5",
+      "attr:downloadvolumefactor": "0.0001",
       "attr:genre": "Action",
       "attr:grabs": "108",
       "attr:imdb": "0133093",
@@ -37,17 +37,17 @@
       "attr:uploadvolumefactor": "1.5",
       "category": "5000,100002",
       "comments": "http://127.0.4.146:18100/site/value146/api/probe/details.php?id=2",
-      "description": "|g=Action|s=1500000000|n=5|d=Thu, 07 Nov 2024 11:00:00 +1|f=5|u=1.5|i=133093|c=System.Collections.Generic.List`1[NzbDrone.Core.Indexers.IndexerCategory]|h=d1c7e9f0e394637d7963ed866842cd1abbf44e6c|t=Mock.Release.0002.S01E02.1080p.WEB-DL.DDP5.1.H.264-MOCK||D2|WEB-DL|star|zero|z!|FE|2",
+      "description": "|g=Action|s=1500000000|n=5|d=Thu, 07 Nov 2024 11:00:00 +1|f=0.0001|u=1.5|i=133093|c=System.Collections.Generic.List`1[NzbDrone.Core.Indexers.IndexerCategory]|h=d1c7e9f0e394637d7963ed866842cd1abbf44e6c|t=action|Mock.Release.0002.S01E02.1080p.WEB-DL.DDP5.1.H.264-MOCK||D2|WEB-DL|star|zero|z!|FE|2",
       "enclosure": "length=1500000000 type=application/x-bittorrent",
       "guid": "http://127.0.4.146:18100/site/value146/download/2.torrent",
       "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
       "prowlarrindexer": "type=public value146",
       "pubDate": "Thu, 07 Nov 2024 11:00:00 +0100",
       "size": "1500000000",
-      "title": "Mock.Release.0002.S01E02.1080p.WEB-DL.DDP5.1.H.264-MOCK||D2|WEB-DL|star|zero|z!|FE|2"
+      "title": "action|Mock.Release.0002.S01E02.1080p.WEB-DL.DDP5.1.H.264-MOCK||D2|WEB-DL|star|zero|z!|FE|2"
     },
     {
-      "attr:downloadvolumefactor": "5",
+      "attr:downloadvolumefactor": "0.0001",
       "attr:genre": "Action",
       "attr:grabs": "209",
       "attr:imdb": "0133093",
@@ -59,17 +59,17 @@
       "attr:uploadvolumefactor": "1.5",
       "category": "5000,100002",
       "comments": "http://127.0.4.146:18100/site/value146/api/probe/details.php?id=3",
-      "description": "|g=Action|s=1500000000|n=5|d=Thu, 07 Nov 2024 11:00:00 +1|f=5|u=1.5|i=133093|c=System.Collections.Generic.List`1[NzbDrone.Core.Indexers.IndexerCategory]|h=06f28287a66c875c53a3bb8dcfc4952817913872|t=Mock.Release.0003.S01E03.1080p.WEB-DL.DDP5.1.H.264-MOCK||D3|WEB-DL|star|zero|z!|FE|3",
+      "description": "|g=Action|s=1500000000|n=5|d=Thu, 07 Nov 2024 11:00:00 +1|f=0.0001|u=1.5|i=133093|c=System.Collections.Generic.List`1[NzbDrone.Core.Indexers.IndexerCategory]|h=06f28287a66c875c53a3bb8dcfc4952817913872|t=action|Mock.Release.0003.S01E03.1080p.WEB-DL.DDP5.1.H.264-MOCK||D3|WEB-DL|star|zero|z!|FE|3",
       "enclosure": "length=1500000000 type=application/x-bittorrent",
       "guid": "http://127.0.4.146:18100/site/value146/download/3.torrent",
       "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
       "prowlarrindexer": "type=public value146",
       "pubDate": "Thu, 07 Nov 2024 11:00:00 +0100",
       "size": "1500000000",
-      "title": "Mock.Release.0003.S01E03.1080p.WEB-DL.DDP5.1.H.264-MOCK||D3|WEB-DL|star|zero|z!|FE|3"
+      "title": "action|Mock.Release.0003.S01E03.1080p.WEB-DL.DDP5.1.H.264-MOCK||D3|WEB-DL|star|zero|z!|FE|3"
     },
     {
-      "attr:downloadvolumefactor": "5",
+      "attr:downloadvolumefactor": "0.0001",
       "attr:genre": "Action",
       "attr:grabs": "310",
       "attr:imdb": "0133093",
@@ -81,17 +81,17 @@
       "attr:uploadvolumefactor": "1.5",
       "category": "2000,100001",
       "comments": "http://127.0.4.146:18100/site/value146/api/probe/details.php?id=4",
-      "description": "|g=Action|s=1500000000|n=5|d=Thu, 07 Nov 2024 11:00:00 +1|f=5|u=1.5|i=133093|c=System.Collections.Generic.List`1[NzbDrone.Core.Indexers.IndexerCategory]|h=7c83e94ccf7281209e8a6a21c836cd1f4a441238|t=Mock.Release.0004.S01E04.1080p.WEB-DL.DDP5.1.H.264-MOCK||D4|WEB-DL|star|zero|z!|FE|4",
+      "description": "|g=Action|s=1500000000|n=5|d=Thu, 07 Nov 2024 11:00:00 +1|f=0.0001|u=1.5|i=133093|c=System.Collections.Generic.List`1[NzbDrone.Core.Indexers.IndexerCategory]|h=7c83e94ccf7281209e8a6a21c836cd1f4a441238|t=action|Mock.Release.0004.S01E04.1080p.WEB-DL.DDP5.1.H.264-MOCK||D4|WEB-DL|star|zero|z!|FE|4",
       "enclosure": "length=1500000000 type=application/x-bittorrent",
       "guid": "http://127.0.4.146:18100/site/value146/download/4.torrent",
       "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
       "prowlarrindexer": "type=public value146",
       "pubDate": "Thu, 07 Nov 2024 11:00:00 +0100",
       "size": "1500000000",
-      "title": "Mock.Release.0004.S01E04.1080p.WEB-DL.DDP5.1.H.264-MOCK||D4|WEB-DL|star|zero|z!|FE|4"
+      "title": "action|Mock.Release.0004.S01E04.1080p.WEB-DL.DDP5.1.H.264-MOCK||D4|WEB-DL|star|zero|z!|FE|4"
     },
     {
-      "attr:downloadvolumefactor": "5",
+      "attr:downloadvolumefactor": "0.0001",
       "attr:genre": "Action",
       "attr:grabs": "411",
       "attr:imdb": "0133093",
@@ -103,17 +103,17 @@
       "attr:uploadvolumefactor": "1.5",
       "category": "5000,100002",
       "comments": "http://127.0.4.146:18100/site/value146/api/probe/details.php?id=5",
-      "description": "|g=Action|s=1500000000|n=5|d=Thu, 07 Nov 2024 11:00:00 +1|f=5|u=1.5|i=133093|c=System.Collections.Generic.List`1[NzbDrone.Core.Indexers.IndexerCategory]|h=30a40adfaa523d6ef20d049d02ad3e004b0353f9|t=Mock.Release.0005.S01E05.1080p.WEB-DL.DDP5.1.H.264-MOCK||D5|WEB-DL|star|one|o!|FE|5",
+      "description": "|g=Action|s=1500000000|n=5|d=Thu, 07 Nov 2024 11:00:00 +1|f=0.0001|u=1.5|i=133093|c=System.Collections.Generic.List`1[NzbDrone.Core.Indexers.IndexerCategory]|h=30a40adfaa523d6ef20d049d02ad3e004b0353f9|t=action|Mock.Release.0005.S01E05.1080p.WEB-DL.DDP5.1.H.264-MOCK||D5|WEB-DL|star|one|o!|FE|5",
       "enclosure": "length=1500000000 type=application/x-bittorrent",
       "guid": "http://127.0.4.146:18100/site/value146/download/5.torrent",
       "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
       "prowlarrindexer": "type=public value146",
       "pubDate": "Thu, 07 Nov 2024 11:00:00 +0100",
       "size": "1500000000",
-      "title": "Mock.Release.0005.S01E05.1080p.WEB-DL.DDP5.1.H.264-MOCK||D5|WEB-DL|star|one|o!|FE|5"
+      "title": "action|Mock.Release.0005.S01E05.1080p.WEB-DL.DDP5.1.H.264-MOCK||D5|WEB-DL|star|one|o!|FE|5"
     },
     {
-      "attr:downloadvolumefactor": "5",
+      "attr:downloadvolumefactor": "0.0001",
       "attr:genre": "Action",
       "attr:grabs": "512",
       "attr:imdb": "0133093",
@@ -125,17 +125,17 @@
       "attr:uploadvolumefactor": "1.5",
       "category": "5000,100002",
       "comments": "http://127.0.4.146:18100/site/value146/api/probe/details.php?id=6",
-      "description": "|g=Action|s=1500000000|n=5|d=Thu, 07 Nov 2024 11:00:00 +1|f=5|u=1.5|i=133093|c=System.Collections.Generic.List`1[NzbDrone.Core.Indexers.IndexerCategory]|h=fbbc9ebdfac6bd86b9a21f000efdb069953faaa0|t=Mock.Release.0006.S01E06.1080p.WEB-DL.DDP5.1.H.264-MOCK||D6|WEB-DL|star|zero|z!|FE|6",
+      "description": "|g=Action|s=1500000000|n=5|d=Thu, 07 Nov 2024 11:00:00 +1|f=0.0001|u=1.5|i=133093|c=System.Collections.Generic.List`1[NzbDrone.Core.Indexers.IndexerCategory]|h=fbbc9ebdfac6bd86b9a21f000efdb069953faaa0|t=action|Mock.Release.0006.S01E06.1080p.WEB-DL.DDP5.1.H.264-MOCK||D6|WEB-DL|star|zero|z!|FE|6",
       "enclosure": "length=1500000000 type=application/x-bittorrent",
       "guid": "http://127.0.4.146:18100/site/value146/download/6.torrent",
       "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
       "prowlarrindexer": "type=public value146",
       "pubDate": "Thu, 07 Nov 2024 11:00:00 +0100",
       "size": "1500000000",
-      "title": "Mock.Release.0006.S01E06.1080p.WEB-DL.DDP5.1.H.264-MOCK||D6|WEB-DL|star|zero|z!|FE|6"
+      "title": "action|Mock.Release.0006.S01E06.1080p.WEB-DL.DDP5.1.H.264-MOCK||D6|WEB-DL|star|zero|z!|FE|6"
     },
     {
-      "attr:downloadvolumefactor": "5",
+      "attr:downloadvolumefactor": "0.0001",
       "attr:genre": "Action",
       "attr:grabs": "613",
       "attr:imdb": "0133093",
@@ -147,17 +147,17 @@
       "attr:uploadvolumefactor": "1.5",
       "category": "2000,100001",
       "comments": "http://127.0.4.146:18100/site/value146/api/probe/details.php?id=7",
-      "description": "|g=Action|s=1500000000|n=5|d=Thu, 07 Nov 2024 11:00:00 +1|f=5|u=1.5|i=133093|c=System.Collections.Generic.List`1[NzbDrone.Core.Indexers.IndexerCategory]|h=21924159d43aed4604e18933d804048fcf8872a1|t=Mock.Release.0007.S01E07.1080p.WEB-DL.DDP5.1.H.264-MOCK||D7|WEB-DL|star|zero|z!|FE|7",
+      "description": "|g=Action|s=1500000000|n=5|d=Thu, 07 Nov 2024 11:00:00 +1|f=0.0001|u=1.5|i=133093|c=System.Collections.Generic.List`1[NzbDrone.Core.Indexers.IndexerCategory]|h=21924159d43aed4604e18933d804048fcf8872a1|t=action|Mock.Release.0007.S01E07.1080p.WEB-DL.DDP5.1.H.264-MOCK||D7|WEB-DL|star|zero|z!|FE|7",
       "enclosure": "length=1500000000 type=application/x-bittorrent",
       "guid": "http://127.0.4.146:18100/site/value146/download/7.torrent",
       "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
       "prowlarrindexer": "type=public value146",
       "pubDate": "Thu, 07 Nov 2024 11:00:00 +0100",
       "size": "1500000000",
-      "title": "Mock.Release.0007.S01E07.1080p.WEB-DL.DDP5.1.H.264-MOCK||D7|WEB-DL|star|zero|z!|FE|7"
+      "title": "action|Mock.Release.0007.S01E07.1080p.WEB-DL.DDP5.1.H.264-MOCK||D7|WEB-DL|star|zero|z!|FE|7"
     },
     {
-      "attr:downloadvolumefactor": "5",
+      "attr:downloadvolumefactor": "0.0001",
       "attr:genre": "Action",
       "attr:grabs": "714",
       "attr:imdb": "0133093",
@@ -169,17 +169,17 @@
       "attr:uploadvolumefactor": "1.5",
       "category": "5000,100002",
       "comments": "http://127.0.4.146:18100/site/value146/api/probe/details.php?id=8",
-      "description": "|g=Action|s=1500000000|n=5|d=Thu, 07 Nov 2024 11:00:00 +1|f=5|u=1.5|i=133093|c=System.Collections.Generic.List`1[NzbDrone.Core.Indexers.IndexerCategory]|h=1fe0dfc0cff5817a75747069d6ce6ee06161f8fa|t=Mock.Release.0008.S01E08.1080p.WEB-DL.DDP5.1.H.264-MOCK||D8|WEB-DL|star|zero|z!|FE|8",
+      "description": "|g=Action|s=1500000000|n=5|d=Thu, 07 Nov 2024 11:00:00 +1|f=0.0001|u=1.5|i=133093|c=System.Collections.Generic.List`1[NzbDrone.Core.Indexers.IndexerCategory]|h=1fe0dfc0cff5817a75747069d6ce6ee06161f8fa|t=action|Mock.Release.0008.S01E08.1080p.WEB-DL.DDP5.1.H.264-MOCK||D8|WEB-DL|star|zero|z!|FE|8",
       "enclosure": "length=1500000000 type=application/x-bittorrent",
       "guid": "http://127.0.4.146:18100/site/value146/download/8.torrent",
       "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
       "prowlarrindexer": "type=public value146",
       "pubDate": "Thu, 07 Nov 2024 11:00:00 +0100",
       "size": "1500000000",
-      "title": "Mock.Release.0008.S01E08.1080p.WEB-DL.DDP5.1.H.264-MOCK||D8|WEB-DL|star|zero|z!|FE|8"
+      "title": "action|Mock.Release.0008.S01E08.1080p.WEB-DL.DDP5.1.H.264-MOCK||D8|WEB-DL|star|zero|z!|FE|8"
     },
     {
-      "attr:downloadvolumefactor": "5",
+      "attr:downloadvolumefactor": "0.0001",
       "attr:genre": "Action",
       "attr:grabs": "815",
       "attr:imdb": "0133093",
@@ -191,17 +191,17 @@
       "attr:uploadvolumefactor": "1.5",
       "category": "5000,100002",
       "comments": "http://127.0.4.146:18100/site/value146/api/probe/details.php?id=9",
-      "description": "|g=Action|s=1500000000|n=5|d=Thu, 07 Nov 2024 11:00:00 +1|f=5|u=1.5|i=133093|c=System.Collections.Generic.List`1[NzbDrone.Core.Indexers.IndexerCategory]|h=c51b588459efde268a15336193836418a2bd084d|t=Mock.Release.0009.S01E09.1080p.WEB-DL.DDP5.1.H.264-MOCK||D9|WEB-DL|star|zero|z!|FE|9",
+      "description": "|g=Action|s=1500000000|n=5|d=Thu, 07 Nov 2024 11:00:00 +1|f=0.0001|u=1.5|i=133093|c=System.Collections.Generic.List`1[NzbDrone.Core.Indexers.IndexerCategory]|h=c51b588459efde268a15336193836418a2bd084d|t=action|Mock.Release.0009.S01E09.1080p.WEB-DL.DDP5.1.H.264-MOCK||D9|WEB-DL|star|zero|z!|FE|9",
       "enclosure": "length=1500000000 type=application/x-bittorrent",
       "guid": "http://127.0.4.146:18100/site/value146/download/9.torrent",
       "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
       "prowlarrindexer": "type=public value146",
       "pubDate": "Thu, 07 Nov 2024 11:00:00 +0100",
       "size": "1500000000",
-      "title": "Mock.Release.0009.S01E09.1080p.WEB-DL.DDP5.1.H.264-MOCK||D9|WEB-DL|star|zero|z!|FE|9"
+      "title": "action|Mock.Release.0009.S01E09.1080p.WEB-DL.DDP5.1.H.264-MOCK||D9|WEB-DL|star|zero|z!|FE|9"
     },
     {
-      "attr:downloadvolumefactor": "5",
+      "attr:downloadvolumefactor": "0.0001",
       "attr:genre": "Action",
       "attr:grabs": "916",
       "attr:imdb": "0133093",
@@ -213,17 +213,17 @@
       "attr:uploadvolumefactor": "1.5",
       "category": "2000,100001",
       "comments": "http://127.0.4.146:18100/site/value146/api/probe/details.php?id=10",
-      "description": "|g=Action|s=1500000000|n=5|d=Thu, 07 Nov 2024 11:00:00 +1|f=5|u=1.5|i=133093|c=System.Collections.Generic.List`1[NzbDrone.Core.Indexers.IndexerCategory]|h=edf9de8c4c3a540920c3543d562bd510c3325a37|t=Mock.Release.0010.S01E10.1080p.WEB-DL.DDP5.1.H.264-MOCK||D10|WEB-DL|star|one|o!|FE|10",
+      "description": "|g=Action|s=1500000000|n=5|d=Thu, 07 Nov 2024 11:00:00 +1|f=0.0001|u=1.5|i=133093|c=System.Collections.Generic.List`1[NzbDrone.Core.Indexers.IndexerCategory]|h=edf9de8c4c3a540920c3543d562bd510c3325a37|t=action|Mock.Release.0010.S01E10.1080p.WEB-DL.DDP5.1.H.264-MOCK||D10|WEB-DL|star|one|o!|FE|10",
       "enclosure": "length=1500000000 type=application/x-bittorrent",
       "guid": "http://127.0.4.146:18100/site/value146/download/10.torrent",
       "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
       "prowlarrindexer": "type=public value146",
       "pubDate": "Thu, 07 Nov 2024 11:00:00 +0100",
       "size": "1500000000",
-      "title": "Mock.Release.0010.S01E10.1080p.WEB-DL.DDP5.1.H.264-MOCK||D10|WEB-DL|star|one|o!|FE|10"
+      "title": "action|Mock.Release.0010.S01E10.1080p.WEB-DL.DDP5.1.H.264-MOCK||D10|WEB-DL|star|one|o!|FE|10"
     },
     {
-      "attr:downloadvolumefactor": "5",
+      "attr:downloadvolumefactor": "0.0001",
       "attr:genre": "Action",
       "attr:grabs": "1017",
       "attr:imdb": "0133093",
@@ -235,17 +235,17 @@
       "attr:uploadvolumefactor": "1.5",
       "category": "5000,100002",
       "comments": "http://127.0.4.146:18100/site/value146/api/probe/details.php?id=11",
-      "description": "|g=Action|s=1500000000|n=5|d=Thu, 07 Nov 2024 11:00:00 +1|f=5|u=1.5|i=133093|c=System.Collections.Generic.List`1[NzbDrone.Core.Indexers.IndexerCategory]|h=1c426a86707c997898211fbb9dbdad3d999c1d2d|t=Mock.Release.0011.S01E11.1080p.WEB-DL.DDP5.1.H.264-MOCK||D11|WEB-DL|star|zero|z!|FE|11",
+      "description": "|g=Action|s=1500000000|n=5|d=Thu, 07 Nov 2024 11:00:00 +1|f=0.0001|u=1.5|i=133093|c=System.Collections.Generic.List`1[NzbDrone.Core.Indexers.IndexerCategory]|h=1c426a86707c997898211fbb9dbdad3d999c1d2d|t=action|Mock.Release.0011.S01E11.1080p.WEB-DL.DDP5.1.H.264-MOCK||D11|WEB-DL|star|zero|z!|FE|11",
       "enclosure": "length=1500000000 type=application/x-bittorrent",
       "guid": "http://127.0.4.146:18100/site/value146/download/11.torrent",
       "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
       "prowlarrindexer": "type=public value146",
       "pubDate": "Thu, 07 Nov 2024 11:00:00 +0100",
       "size": "1500000000",
-      "title": "Mock.Release.0011.S01E11.1080p.WEB-DL.DDP5.1.H.264-MOCK||D11|WEB-DL|star|zero|z!|FE|11"
+      "title": "action|Mock.Release.0011.S01E11.1080p.WEB-DL.DDP5.1.H.264-MOCK||D11|WEB-DL|star|zero|z!|FE|11"
     },
     {
-      "attr:downloadvolumefactor": "5",
+      "attr:downloadvolumefactor": "0.0001",
       "attr:genre": "Action",
       "attr:grabs": "1118",
       "attr:imdb": "0133093",
@@ -257,17 +257,17 @@
       "attr:uploadvolumefactor": "1.5",
       "category": "5000,100002",
       "comments": "http://127.0.4.146:18100/site/value146/api/probe/details.php?id=12",
-      "description": "|g=Action|s=1500000000|n=5|d=Thu, 07 Nov 2024 11:00:00 +1|f=5|u=1.5|i=133093|c=System.Collections.Generic.List`1[NzbDrone.Core.Indexers.IndexerCategory]|h=31753858f8bf203514a46adc3fd1d963bd6edfc0|t=Mock.Release.0012.S01E12.1080p.WEB-DL.DDP5.1.H.264-MOCK||D12|WEB-DL|star|zero|z!|FE|12",
+      "description": "|g=Action|s=1500000000|n=5|d=Thu, 07 Nov 2024 11:00:00 +1|f=0.0001|u=1.5|i=133093|c=System.Collections.Generic.List`1[NzbDrone.Core.Indexers.IndexerCategory]|h=31753858f8bf203514a46adc3fd1d963bd6edfc0|t=action|Mock.Release.0012.S01E12.1080p.WEB-DL.DDP5.1.H.264-MOCK||D12|WEB-DL|star|zero|z!|FE|12",
       "enclosure": "length=1500000000 type=application/x-bittorrent",
       "guid": "http://127.0.4.146:18100/site/value146/download/12.torrent",
       "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
       "prowlarrindexer": "type=public value146",
       "pubDate": "Thu, 07 Nov 2024 11:00:00 +0100",
       "size": "1500000000",
-      "title": "Mock.Release.0012.S01E12.1080p.WEB-DL.DDP5.1.H.264-MOCK||D12|WEB-DL|star|zero|z!|FE|12"
+      "title": "action|Mock.Release.0012.S01E12.1080p.WEB-DL.DDP5.1.H.264-MOCK||D12|WEB-DL|star|zero|z!|FE|12"
     }
   ],
-  "now": 1794642916,
+  "now": 1794658850,
   "params": [
     [
       "t",
@@ -281,7 +281,7 @@
   "settings": [
     [
       "factorstr",
-      "5."
+      "0.0001"
     ]
   ],
   "status": 200,

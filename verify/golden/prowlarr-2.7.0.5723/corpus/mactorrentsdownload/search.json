@@ -365,12 +365,61 @@
       ],
       "status": 200,
       "upstream": []
+    },
+    {
+      "case": "l3-rss",
+      "error": null,
+      "feed": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</title>\n      <description>A generated description, row 0</description>\n      <guid>http://127.10.1.76:18100/category/apps/apps/apps/apps/apps</guid>\n      <prowlarrindexer id=\"275\" type=\"public\">corpus mactorrentsdownload</prowlarrindexer>\n      <comments>http://127.10.1.76:18100/category/apps/apps/apps/apps/apps</comments>\n      <pubDate>Wed, 15 Jul 2026 09:00:00 +0200</pubDate>\n      <size>536870912</size>\n      <link>http://127.0.0.1:9696/275/download?apikey={APIKEY}&amp;link=RVlVQnJmNlAraVpwb1ZCaEUxTytYSVRkMDNkMUc0c0Y2S1VOcmp6RzlmWWY2OXFFdWVPRlFwbmVNMm1XN2gyckplMTJzT3o0U2hrQkh5M2xSVTBvbGQ3dzJkSmhHMnV6dzlac1orbUF3TGs9&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</link>\n      <category>4030</category>\n      <category>109600</category>\n      <enclosure url=\"http://127.0.0.1:9696/275/download?apikey={APIKEY}&amp;link=RVlVQnJmNlAraVpwb1ZCaEUxTytYSVRkMDNkMUc0c0Y2S1VOcmp6RzlmWWY2OXFFdWVPRlFwbmVNMm1XN2gyckplMTJzT3o0U2hrQkh5M2xSVTBvbGQ3dzJkSmhHMnV6dzlac1orbUF3TGs9&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP\" length=\"536870912\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"4030\" />\n      <torznab:attr name=\"category\" value=\"109600\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"2\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1001.jpg\" />\n    </item>\n    <item>\n      <title>A Movie (1999) 2160p UHD BluRay x265 HDR</title>\n      <description>A generated description, row 1</description>\n      <guid>http://127.10.1.76:18100/category/games/games/games/games/games</guid>\n      <prowlarrindexer id=\"275\" type=\"public\">corpus mactorrentsdownload</prowlarrindexer>\n      <comments>http://127.10.1.76:18100/category/games/games/games/games/games</comments>\n      <pubDate>Sat, 03 Jan 2026 08:00:00 +0100</pubDate>\n      <size>536870912</size>\n      <link>http://127.0.0.1:9696/275/download?apikey={APIKEY}&amp;link=THVlY0NTS2w3MzFaL1FDYjVuR3lDeXQ5ajRpby9ib0FEQkZTZy9wd2ZQT2lwTkpPMFBKNUhnOGNEUHVrVk4zMmVGYTFlNEZSK1ZJL0grc2Z3c1RrdzRUQWZYbTFON1k5TEpVcERuRVZOK1k9&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR</link>\n      <category>4050</category>\n      <category>110205</category>\n      <enclosure url=\"http://127.0.0.1:9696/275/download?apikey={APIKEY}&amp;link=THVlY0NTS2w3MzFaL1FDYjVuR3lDeXQ5ajRpby9ib0FEQkZTZy9wd2ZQT2lwTkpPMFBKNUhnOGNEUHVrVk4zMmVGYTFlNEZSK1ZJL0grc2Z3c1RrdzRUQWZYbTFON1k5TEpVcERuRVZOK1k9&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR\" length=\"536870912\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"4050\" />\n      <torznab:attr name=\"category\" value=\"110205\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"2\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1002.jpg\" />\n    </item>\n    <item>\n      <title>Artist Name - Album Title (2024) [FLAC 24-96]</title>\n      <description>A generated description, row 2</description>\n      <guid>http://127.10.1.76:18100/category/design-assets/design-assets/design-assets/design-assets/design-assets</guid>\n      <prowlarrindexer id=\"275\" type=\"public\">corpus mactorrentsdownload</prowlarrindexer>\n      <comments>http://127.10.1.76:18100/category/design-assets/design-assets/design-assets/design-assets/design-assets</comments>\n      <pubDate>Tue, 10 Nov 2026 08:00:00 +0100</pubDate>\n      <size>536870912</size>\n      <link>http://127.0.0.1:9696/275/download?apikey={APIKEY}&amp;link=UHlxSTM4bGhjSE5mNFB1VHcrTjlDdnQrNG1adUhIajhhUWpuMjFycGRaMkJDUmJ5TXB2bU9wdktsenpqbHluWWxPQVBxZzJkbzA3RGJjMUU2VXRzc0hSRk5MZnBBdGFGdTIvMC9raUJDY3B3MGFQRWc0WllPeGRpSGNZN3plZUJDbU14QTA1RUF6K3VSQmhPb09qVVJvRWhjeUxtVGh1b2U5dGtGKy9WTUJ3PQ&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D</link>\n      <category>8000</category>\n      <category>107168</category>\n      <enclosure url=\"http://127.0.0.1:9696/275/download?apikey={APIKEY}&amp;link=UHlxSTM4bGhjSE5mNFB1VHcrTjlDdnQrNG1adUhIajhhUWpuMjFycGRaMkJDUmJ5TXB2bU9wdktsenpqbHluWWxPQVBxZzJkbzA3RGJjMUU2VXRzc0hSRk5MZnBBdGFGdTIvMC9raUJDY3B3MGFQRWc0WllPeGRpSGNZN3plZUJDbU14QTA1RUF6K3VSQmhPb09qVVJvRWhjeUxtVGh1b2U5dGtGKy9WTUJ3PQ&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D\" length=\"536870912\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"8000\" />\n      <torznab:attr name=\"category\" value=\"107168\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"2\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1003.jpg\" />\n    </item>\n    <item>\n      <title>Ünïcode &amp; Co's Show S03 Complete 720p</title>\n      <description>A generated description, row 3</description>\n      <guid>http://127.10.1.76:18100/category/uncategorized/uncategorized/uncategorized/uncategorized/uncategorized</guid>\n      <prowlarrindexer id=\"275\" type=\"public\">corpus mactorrentsdownload</prowlarrindexer>\n      <comments>http://127.10.1.76:18100/category/uncategorized/uncategorized/uncategorized/uncategorized/uncategorized</comments>\n      <pubDate>Sun, 29 Mar 2026 09:00:00 +0200</pubDate>\n      <size>536870912</size>\n      <link>http://127.0.0.1:9696/275/download?apikey={APIKEY}&amp;link=ZzBJb1V2akRLRDRFYlNXeVZ5VnlBQmVVamhMK0J2Vi9udldLSVVUWFdaQ3JPTkx6OGpFdVJlUnRWQm9DelBKRUJUamcxanl0VVdCbGIyZzEwWmkrRXd6MzFCMHRaOFhNVWRSdXpiZGJZT2x5V0k1a3dsZE10SFNORGExanJHYW9jSUFvcFRhaVJMdFNQeFpvTklpUmlRQXpHU3ZBaTNyS1NTclN5enNOS2JBPQ&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p</link>\n      <category>8000</category>\n      <category>134700</category>\n      <enclosure url=\"http://127.0.0.1:9696/275/download?apikey={APIKEY}&amp;link=ZzBJb1V2akRLRDRFYlNXeVZ5VnlBQmVVamhMK0J2Vi9udldLSVVUWFdaQ3JPTkx6OGpFdVJlUnRWQm9DelBKRUJUamcxanl0VVdCbGIyZzEwWmkrRXd6MzFCMHRaOFhNVWRSdXpiZGJZT2x5V0k1a3dsZE10SFNORGExanJHYW9jSUFvcFRhaVJMdFNQeFpvTklpUmlRQXpHU3ZBaTNyS1NTclN5enNOS2JBPQ&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p\" length=\"536870912\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"8000\" />\n      <torznab:attr name=\"category\" value=\"134700\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"2\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1004.jpg\" />\n    </item>\n  </channel>\n</rss>",
+      "generated": {
+        "pages_tried": 2,
+        "rows_on_page": 4,
+        "rows_read_by_dredgr": 4
+      },
+      "items": 4,
+      "now": 1794660338,
+      "page": {
+        "body": "<!DOCTYPE html>\n<html><head><title>Torrents</title></head><body><article id=\"post-1001\" class=\"type-post1001\"><a href=\"/category/apps/apps/apps/apps/apps\" title=\"The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP\"></a><img src=\"http://127.0.0.1:9/posters/1001.jpg\"><section><p>A generated description, row 0</p></section><time datetime=\"2026-07-15\"></time></article>\n<article id=\"post-1001\" class=\"type-post1001\"><a href=\"/category/games/games/games/games/games\" title=\"A Movie (1999) 2160p UHD BluRay x265 HDR\"></a><img src=\"http://127.0.0.1:9/posters/1002.jpg\"><section><p>A generated description, row 1</p></section><time datetime=\"2026-01-03\"></time></article>\n<article id=\"post-1001\" class=\"type-post1001\"><a href=\"/category/design-assets/design-assets/design-assets/design-assets/design-assets\" title=\"Artist Name - Album Title (2024) [FLAC 24-96]\"></a><img src=\"http://127.0.0.1:9/posters/1003.jpg\"><section><p>A generated description, row 2</p></section><time datetime=\"2026-11-10\"></time></article>\n<article id=\"post-1001\" class=\"type-post1001\"><a href=\"/category/uncategorized/uncategorized/uncategorized/uncategorized/uncategorized\" title=\"Ünïcode &amp; Co's Show S03 Complete 720p\"></a><img src=\"http://127.0.0.1:9/posters/1004.jpg\"><section><p>A generated description, row 3</p></section><time datetime=\"2026-03-29\"></time></article>\n</body></html>\n",
+        "content_type": "text/html; charset=utf-8"
+      },
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/"
+        }
+      ]
     }
   ],
-  "cases_planned": 10,
+  "cases_planned": 11,
   "definition": "mactorrentsdownload",
   "file": "v11/mactorrentsdownload.yml",
-  "now": 1794646513,
+  "indexer": {
+    "id": 275,
+    "name": "corpus mactorrentsdownload"
+  },
+  "now": 1794659156,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

@@ -378,6 +378,8 @@ enum Shown {
     Size,
     Count,
     Seeders,
+    /// As seeders, but text that is no number reads 0.
+    Leechers,
     Date,
     Factor,
     Id { imdb: bool },
@@ -396,8 +398,9 @@ impl Shown {
         Some(match name {
             "category" | "categorydesc" => Shown::Categories,
             "size" => Shown::Size,
-            "leechers" | "grabs" | "files" | "minimumseedtime" => Shown::Count,
+            "grabs" | "files" | "minimumseedtime" => Shown::Count,
             "seeders" => Shown::Seeders,
+            "leechers" => Shown::Leechers,
             "date" => Shown::Date,
             "downloadvolumefactor" | "uploadvolumefactor" | "minimumratio" => Shown::Factor,
             "imdbid" => Shown::Id { imdb: true },
@@ -714,14 +717,13 @@ pub struct SearchRun<'a> {
     login_request: Option<Request>,
     /// A login ran in this search; the site gets one login per search (observed).
     logged_in: bool,
-    /// How many rows the last HTML page had, when it was read for rows.
-    html_rows: Option<usize>,
+    /// Whether the last HTML page failed the login's `test` selector, when the definition has
+    /// one and the page was read.
+    html_test_failed: Option<bool>,
     /// The request to a redirect's `Location` (`followredirect`), and the redirects followed for
     /// the current request so far.
     follow: Option<Request>,
     hops: u32,
-    /// Pages read for releases so far.
-    pages: usize,
     clock: Clock<'a>,
     vars: QueryVars<'a>,
     requests: Vec<Request>,
@@ -756,10 +758,9 @@ impl<'a> SearchRun<'a> {
             login: None,
             login_request: None,
             logged_in: false,
-            html_rows: None,
+            html_test_failed: None,
             follow: None,
             hops: 0,
-            pages: 0,
             clock,
             vars,
             requests: Vec::new(),
@@ -816,11 +817,12 @@ impl<'a> SearchRun<'a> {
                     return Step::Request(self.login_request.take().expect("a pending login request"));
                 }
                 State::Next(_) => {
-                    // A release found by more than one path is kept once (observed: the same two
-                    // rows on three paths give two items). **Probe**: duplicates within one page.
-                    if self.pages > 1 {
-                        self.outcome.releases.dedup_by_guid();
-                    }
+                    // A release is kept once per guid, whether found by more than one path
+                    // (observed: the same two rows on three paths give two items) or more than
+                    // once on one page (observed 2026-11-14, `cargo xtask corpus`, L3:
+                    // freejavtorrent's four rows with one download link gave one item).
+                    // **Probe**: several rows with no guid at all (kept here).
+                    self.outcome.releases.dedup_by_guid();
                     let result = match self.error.take() {
                         Some(e) => Err(e),
                         None => Ok(std::mem::take(&mut self.outcome)),
@@ -870,10 +872,14 @@ impl<'a> SearchRun<'a> {
                         self.start_login(i)
                     }
                 } else {
-                    self.html_rows = None;
+                    self.html_test_failed = None;
                     let before = self.outcome.releases.len();
                     match self.parse(&response) {
-                        Ok(()) if self.empty_page_means_login(i, &response) => {
+                        // The page's own rows are dropped: the page is asked again after the
+                        // login (observed 2026-11-14, `html-session-rows-nologout`: two rows,
+                        // asked twice, two items).
+                        Ok(()) if self.page_means_login(i, &response) => {
+                            self.outcome.releases.truncate(before);
                             self.logged_in = true;
                             self.start_login(i)
                         }
@@ -882,7 +888,6 @@ impl<'a> SearchRun<'a> {
                         // rows, none, rows asks two paths; none, rows, rows one). **Probe**:
                         // whether rows dropped by category or row filters count.
                         Ok(()) => {
-                            self.pages += 1;
                             Ok(if self.outcome.releases.len() == before { State::Next(self.requests.len()) } else { State::Next(i + 1) })
                         }
                         Err(e) => Err(e),
@@ -934,7 +939,7 @@ impl<'a> SearchRun<'a> {
     /// JSON and HTML paths): any status outside 2xx (3xx, 401, 403, 404, 429, and 5xx once the
     /// transport has given up), or an HTML page where JSON was expected. Only for definitions with
     /// a login. An HTML page without rows is checked after reading it
-    /// ([`SearchRun::empty_page_means_login`]). **Probe**: XML paths.
+    /// ([`SearchRun::page_means_login`]). **Probe**: XML paths.
     fn turned_away(&self, i: usize, resp: &Response) -> bool {
         if self.compiled.definition.login.is_none() {
             return false;
@@ -946,18 +951,19 @@ impl<'a> SearchRun<'a> {
         json_path && resp.header("content-type").is_some_and(|ct| ct.trim_start().to_ascii_lowercase().starts_with("text/html"))
     }
 
-    /// Whether an HTML page that was read without trouble still means "log in first" (observed
-    /// 2026-11-11, `cargo xtask login`, `html-relogin-*`): for a definition with a login, a 200
-    /// `text/html` page without rows (a login form, a maintenance notice, or a genuinely empty
-    /// result alike) makes Prowlarr log in and ask again, once per search. The same page sent as
-    /// `application/json` does not. **Probe**: a page without a content type; a page answered by
-    /// `noResultsMessage`. Only for a login with a `test` block: comicat, miobt, immortuos and
-    /// zappateers, `form` logins without one, searched again after an empty page without logging
-    /// in (observed 2026-11-14, `cargo xtask corpus`), while every login with one logged in.
-    fn empty_page_means_login(&self, i: usize, resp: &Response) -> bool {
-        self.compiled.definition.login.as_ref().is_some_and(|l| l.test.is_some())
-            && !self.logged_in
-            && self.html_rows == Some(0)
+    /// Whether an HTML page that was read without trouble still means "log in first": for a
+    /// login with a `test` block, a 200 `text/html` page on which the test's selector finds
+    /// nothing makes Prowlarr log in and ask again, once per search, whether the page has rows
+    /// or not (observed 2026-11-14, `cargo xtask login`: `html-session-rows-nologout`, two rows
+    /// and no logout link, logged in again; `html-session-norows-logout`, no rows and the logout
+    /// link, did not; the corpus's L3 pages with rows and without the link were asked twice).
+    /// Logins without a `test` never do (comicat, miobt, immortuos and zappateers, `cargo xtask
+    /// corpus`). The same page sent as `application/json` does not (2026-11-11, `html-relogin-*`).
+    /// **Probe**: a page without a content type; a page answered by `noResultsMessage`; whether
+    /// the test is checked on a page whose rows fail to read.
+    fn page_means_login(&self, i: usize, resp: &Response) -> bool {
+        !self.logged_in
+            && self.html_test_failed == Some(true)
             && self.selected_paths().get(i).is_some_and(|p| p.response == ResponseKind::Html)
             && resp.header("content-type").is_some_and(|ct| ct.trim_start().to_ascii_lowercase().starts_with("text/html"))
     }
@@ -1257,6 +1263,10 @@ impl<'a> SearchRun<'a> {
     fn parse_html(&mut self, text: &str, page_url: &release::UrlBase<'_>) -> Result<(), SearchError> {
         let def = &self.compiled.definition;
         let mut doc = Document::parse(text);
+        // The login's test, on the page as it came (`after` and `remove` change it).
+        if let Some(test) = def.login.as_ref().and_then(|l| l.test.as_ref()).and_then(|t| t.selector.as_ref()) {
+            self.html_test_failed = Some(self.css_selector(test)?.select_first(&doc, DOCUMENT).is_none());
+        }
         let rows_def = &def.search.rows;
         let rows_sel = rows_def.selector.as_ref().ok_or_else(|| SearchError::Definition("search.rows.selector is missing".into()))?;
         // **Probe**: a rows selector that finds nothing on an HTML page is no results (observed
@@ -1265,7 +1275,6 @@ impl<'a> SearchRun<'a> {
         if let Some(after) = rows_def.after.filter(|&n| n > 0) {
             rows = merge_rows(&mut doc, &rows, after as usize)?;
         }
-        self.html_rows = Some(rows.len());
         let mut out = std::mem::take(&mut self.outcome.releases);
         out.reserve(rows.len(), TEXT_PER_RELEASE);
         // Each row's date header, found before any field can change the page.
@@ -1511,6 +1520,7 @@ impl<'a> SearchRun<'a> {
                 RowSrc::Html { doc, row } => {
                     let found = match (&sel.selector, pre) {
                         (Some(_), Some(found)) => found,
+                        (Some(s), None) if on_document(s) => self.css_selector(s).map_err(|e| fail(e.to_string()))?.select_first(doc, DOCUMENT),
                         (Some(s), None) => select_first_inclusive(&*self.css_selector(s).map_err(|e| fail(e.to_string()))?, doc, *row),
                         (None, _) => Some(*row),
                     };
@@ -1548,6 +1558,14 @@ impl<'a> SearchRun<'a> {
         if !found {
             if let Some(default) = sel.default() {
                 self.render_into(default, result, &mut value).map_err(|e| fail(e.to_string()))?;
+                // An optional field whose `default` comes out empty has no value (observed
+                // 2026-11-14, `cargo xtask compare`, `dredgrprobedefault`: a size whose default
+                // named a missing field dropped the row, as hdgalaktik's last row in the corpus,
+                // while a size of `""` from `text` reads 0).
+                if sel.optional && value.is_empty() {
+                    spare.push(value);
+                    return Ok(None);
+                }
                 return Ok(Some(value));
             }
             spare.push(value);
@@ -1567,9 +1585,14 @@ impl<'a> SearchRun<'a> {
                     Some(c) => c.keys.iter().position(|&k| c.hits[k].is_some()),
                     None => sel.case_css().iter().position(|c| select_first_inclusive(c, doc, el).is_some()),
                 } {
+                    // The value is trimmed (observed 2026-11-14, `cargo xtask corpus`, L3:
+                    // insanetracker's `Verified: {{ .Result.description_text }}` without the
+                    // text gave `Verified:`), unlike a `text` template's (D-106 (7)).
+                    // **Probe**: leading white space; the JSON `case`.
                     Some(i) => {
                         value.clear();
                         self.render_into(&sel.case()[i].1, result, &mut value).map_err(|e| fail(e.to_string()))?;
+                        trim_in_place(&mut value);
                     }
                     None => {
                         spare.push(value);
@@ -1584,6 +1607,17 @@ impl<'a> SearchRun<'a> {
                     }
                 }
             }
+        }
+        // An optional field without a `default` whose value is empty once its `case` keys are
+        // tried has none (observed 2026-11-14, `cargo xtask compare`: an optional `infohash` of
+        // `""` was not written, a required one was, `dredgrprobenolink` against
+        // `dredgrprobenolinkreq`; torrent9's empty `<i>` still took its `case` value, `cargo xtask
+        // corpus`, L3). With a `default` the empty value is kept and filtered (`dredgrprobehtml`'s
+        // `_empty` and `_emptyattr` gave `!`). **Probe**: white space only on HTML rows (JSON
+        // values are trimmed as read).
+        if sel.optional && sel.default().is_none() && sel.text.is_none() && value.is_empty() {
+            spare.push(value);
+            return Ok(None);
         }
         if !sel.filters.is_empty() {
             let env = Env { ctx: &self.ctx(result), clock: self.clock };
@@ -1609,6 +1643,7 @@ impl<'a> SearchRun<'a> {
                 let n = release::parse_count(t).map_err(|e| e.to_string())?;
                 _ = write!(out, "{}", if n >= release::SEEDERS_CAP { 0 } else { n });
             }
+            Shown::Leechers => _ = write!(out, "{}", release::parse_leechers(t)),
             Shown::Date => {
                 let d = release::parse_date(t, &self.clock).map_err(|e| e.to_string())?;
                 if t.eq_ignore_ascii_case("now") {
@@ -1720,12 +1755,15 @@ impl<'a> SearchRun<'a> {
         {
             return Err(format!("field infohash: `{h}` is not an info hash"));
         }
-        // Without an `infohash` field, the hash of a magnet link is the release's (observed:
-        // magnet-only rows got the `xt=urn:btih:` value). **Probe**: base32 hashes, upper case.
-        // An info hash that is present but empty is written as such (observed: `infohash=""`).
+        // Without an `infohash` field, the hash of a magnet link is the release's: of the
+        // `magnet` field, or of a download link that starts with `magnet:` in lower case (one
+        // that does not is a plain link, and gives none; observed 2026-11-14, `cargo xtask
+        // compare`, `dredgrprobemagnet`). **Probe**: which wins when both are magnet links
+        // (assumed: the magnet field). An info hash that is present but empty is written as
+        // such (observed: `infohash=""`).
         r.infohash = slots[slot!("infohash")].flatten().map(|v| out.push_text(v)).or_else(|| {
-            let magnet = get(slot!("magnet"))?;
-            release::magnet_infohash_str(magnet).map(|h| out.push_text(h))
+            let magnet = get(slot!("magnet")).or_else(|| get(slot!("download")).filter(|d| d.starts_with("magnet:")))?;
+            release::magnet_infohash_str(magnet).map(|h| out.push_text(&h))
         });
         // A release with an info hash and no link gets the magnet link Prowlarr makes of it
         // (observed, D-106: it is the item's guid and what its download link leads to). With a
@@ -1761,10 +1799,17 @@ impl<'a> SearchRun<'a> {
         // row of a category the search does not want.
         let count = |name: &str, v: Option<&str>| v.map(release::parse_count).transpose().map_err(|e| format!("field {name}: {e}"));
         r.size = present(slot!("size")).map(release::parse_size).transpose().map_err(|e| format!("field size: {e}"))?;
+        // A release without a size is dropped (observed 2026-11-14, `dredgrprobedefault`; the
+        // definitions' schema requires the field). **Probe**: a required size field that is
+        // missing fails the row first, as any required field.
+        if r.size.is_none() {
+            out.rollback(mark);
+            return Ok(());
+        }
         r.files = count("files", present(slot!("files")))?;
         r.grabs = count("grabs", present(slot!("grabs")))?;
         r.seeders = count("seeders", present(slot!("seeders")))?.map(|n| if n >= release::SEEDERS_CAP { 0 } else { n });
-        r.leechers = count("leechers", present(slot!("leechers")))?;
+        r.leechers = present(slot!("leechers")).map(release::parse_leechers);
         // A date that cannot be read fails the search (observed). **Probe**: a release with no
         // date field, or a null one, is dated now.
         r.published = match present(slot!("date")) {
@@ -1955,7 +2000,7 @@ impl RowPlan {
         for f in fields {
             let sel = &f.selector;
             let compiled = match (&sel.text, &sel.selector) {
-                (None, Some(s)) => s.css(),
+                (None, Some(s)) if !on_document(s) => s.css(),
                 _ => None,
             };
             let slot = compiled.map(&mut add);
@@ -2072,6 +2117,14 @@ impl TextList {
 /// The first element a field's selector finds from `el`: `el` itself when it matches, else the
 /// first match below it in document order (observed: `tr.r` from a row finds the row, and a
 /// `case` key `td.c` matches the selected `td.c`). `:scope` is `el`.
+/// Whether a field selector is looked up in the whole page rather than in the row: one that
+/// starts with `:root` (observed 2026-11-14, `cargo xtask corpus`, L3: bjshare's
+/// `:root td:contains('Categoria:') + td a` gave a row without that cell the first row's
+/// category). **Probe**: `case` keys and `remove` starting with `:root`.
+fn on_document(sel: &Sel) -> bool {
+    sel.text.as_str().trim_start().starts_with(":root")
+}
+
 fn select_first_inclusive(sel: &css::Selector, doc: &Document, el: NodeId) -> Option<NodeId> {
     if sel.matches(doc, el, el) { Some(el) } else { sel.select_first(doc, el) }
 }

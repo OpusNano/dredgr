@@ -1316,12 +1316,65 @@
           "uri": "/browse.php?search=x&blah=0&podkat=0&hashTag=0&incldead=0&polish=0&sort=4&type=desc"
         }
       ]
+    },
+    {
+      "case": "l3-rss",
+      "error": null,
+      "feed": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</title>\n      <description>Language: The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP Subbed: The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP Genres: Action, Science, Fiction</description>\n      <guid>http://127.10.0.149:18100/return%20downloadTorrentdownload.php?id=1001</guid>\n      <prowlarrindexer id=\"149\" type=\"private\">corpus exitorrent-org</prowlarrindexer>\n      <comments>http://127.10.0.149:18100/details.php?id=1001</comments>\n      <pubDate>Wed, 15 Jul 2026 22:30:05 +0200</pubDate>\n      <size>1288490189</size>\n      <link>http://127.0.0.1:9696/149/download?apikey={APIKEY}&amp;link=L0NQSEg3S3huUG1Jcm9FU05US1BaRVJpaWZzRGZPSnBVdVRrMDhKT29YQm50b2dOQUtlZzdYQVVzYnlWbW51cDZXM1phRURSK2FTWXdscEN2bWJGSUgwdXFCVUJtMGl2TngvaHlTR2NCTVhTeGh2WFIrREdIQUlxL2txRXVXa2o&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</link>\n      <category>2050</category>\n      <category>100033</category>\n      <enclosure url=\"http://127.0.0.1:9696/149/download?apikey={APIKEY}&amp;link=L0NQSEg3S3huUG1Jcm9FU05US1BaRVJpaWZzRGZPSnBVdVRrMDhKT29YQm50b2dOQUtlZzdYQVVzYnlWbW51cDZXM1phRURSK2FTWXdscEN2bWJGSUgwdXFCVUJtMGl2TngvaHlTR2NCTVhTeGh2WFIrREdIQUlxL2txRXVXa2o&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP\" length=\"1288490189\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2050\" />\n      <torznab:attr name=\"category\" value=\"100033\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"Action, Science, Fiction\" />\n      <torznab:attr name=\"seeders\" value=\"3\" />\n      <torznab:attr name=\"grabs\" value=\"345\" />\n      <torznab:attr name=\"peers\" value=\"4\" />\n      <torznab:attr name=\"minimumseedtime\" value=\"172800\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>A Movie (1999) 2160p UHD BluRay x265 HDR</title>\n      <description>Language: A Movie (1999) 2160p UHD BluRay x265 HDR Subbed: A Movie (1999) 2160p UHD BluRay x265 HDR Genres: Drama</description>\n      <guid>http://127.10.0.149:18100/return%20downloadTorrentdownload.php?id=1002</guid>\n      <prowlarrindexer id=\"149\" type=\"private\">corpus exitorrent-org</prowlarrindexer>\n      <comments>http://127.10.0.149:18100/details.php?id=1002</comments>\n      <pubDate>Sat, 03 Jan 2026 08:05:09 +0100</pubDate>\n      <size>734003200</size>\n      <link>http://127.0.0.1:9696/149/download?apikey={APIKEY}&amp;link=RmdrZDg2MkJITGFNdSt6R1lZRVRKQnZORkNXMzVYZGxsemExL0tkM2tTS3BnYWI4QTk4YTR2eGp4azlDdEtkeS9oNGJMV2RCNVJzQlRBU3BMY3c0K3B2M3YxRGprclB4OFpNWHFQOGJmUzJhQWczd3hRNzBGdTV1bmF0MjliWUI&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR</link>\n      <category>2020</category>\n      <category>100028</category>\n      <enclosure url=\"http://127.0.0.1:9696/149/download?apikey={APIKEY}&amp;link=RmdrZDg2MkJITGFNdSt6R1lZRVRKQnZORkNXMzVYZGxsemExL0tkM2tTS3BnYWI4QTk4YTR2eGp4azlDdEtkeS9oNGJMV2RCNVJzQlRBU3BMY3c0K3B2M3YxRGprclB4OFpNWHFQOGJmUzJhQWczd3hRNzBGdTV1bmF0MjliWUI&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR\" length=\"734003200\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2020\" />\n      <torznab:attr name=\"category\" value=\"100028\" />\n      <torznab:attr name=\"genre\" value=\"Drama\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"grabs\" value=\"3\" />\n      <torznab:attr name=\"peers\" value=\"28\" />\n      <torznab:attr name=\"minimumseedtime\" value=\"172800\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>Artist Name - Album Title (2024) [FLAC 24-96]</title>\n      <description>Language: Artist Name - Album Title (2024) [FLAC 24-96] Subbed: Artist Name - Album Title (2024) [FLAC 24-96] Genres: Action, Science, Fiction</description>\n      <guid>http://127.10.0.149:18100/return%20downloadTorrentdownload.php?id=1003</guid>\n      <prowlarrindexer id=\"149\" type=\"private\">corpus exitorrent-org</prowlarrindexer>\n      <comments>http://127.10.0.149:18100/details.php?id=1003</comments>\n      <pubDate>Tue, 10 Nov 2026 23:59:59 +0100</pubDate>\n      <size>52428800000</size>\n      <link>http://127.0.0.1:9696/149/download?apikey={APIKEY}&amp;link=WVJZT2NHMEFDWk14QnV0R1N2Q3JLT1FaTmZhMFMvaHRwa3pBMm9VdVZhVGx0S21sMzgzNU9uYUw2R2JMSEtNQU14dmdXU29QR2dRMmRuT2FkeU1OTVg3cUJieGhoMlIvWUY4MEhocXpPTzZxVHJEOXRpUnBodXpKWXVLVm5sTFg&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D</link>\n      <category>2070</category>\n      <category>100020</category>\n      <enclosure url=\"http://127.0.0.1:9696/149/download?apikey={APIKEY}&amp;link=WVJZT2NHMEFDWk14QnV0R1N2Q3JLT1FaTmZhMFMvaHRwa3pBMm9VdVZhVGx0S21sMzgzNU9uYUw2R2JMSEtNQU14dmdXU29QR2dRMmRuT2FkeU1OTVg3cUJieGhoMlIvWUY4MEhocXpPTzZxVHJEOXRpUnBodXpKWXVLVm5sTFg&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D\" length=\"52428800000\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2070\" />\n      <torznab:attr name=\"category\" value=\"100020\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"Action, Science, Fiction\" />\n      <torznab:attr name=\"seeders\" value=\"27\" />\n      <torznab:attr name=\"grabs\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"10026\" />\n      <torznab:attr name=\"minimumseedtime\" value=\"172800\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>Ünïcode &amp; Co's Show S03 Complete 720p</title>\n      <description>Genres: Drama</description>\n      <guid>http://127.10.0.149:18100/return%20downloadTorrentdownload.php?id=1004</guid>\n      <prowlarrindexer id=\"149\" type=\"private\">corpus exitorrent-org</prowlarrindexer>\n      <comments>http://127.10.0.149:18100/details.php?id=1004</comments>\n      <pubDate>Sun, 29 Mar 2026 01:30:00 +0100</pubDate>\n      <size>1048576</size>\n      <link>http://127.0.0.1:9696/149/download?apikey={APIKEY}&amp;link=Y2w4R1VBSDdPNFZqYWwrNGJEd0o4ZEdrR1MxVitaL3I4Y3VzYmVDYnA0MndBVHpSZ0FTQXlBWDlIckZMRjJGdzd2MStENU02dWxobyttcnBJY091YUdjbUlCazVxeWxxWm9jYUZLSGFpMDJaWUpCWFBxcEZLeTNrQzNpOU9Mc00&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p</link>\n      <category>2030</category>\n      <category>100037</category>\n      <enclosure url=\"http://127.0.0.1:9696/149/download?apikey={APIKEY}&amp;link=Y2w4R1VBSDdPNFZqYWwrNGJEd0o4ZEdrR1MxVitaL3I4Y3VzYmVDYnA0MndBVHpSZ0FTQXlBWDlIckZMRjJGdzd2MStENU02dWxobyttcnBJY091YUdjbUlCazVxeWxxWm9jYUZLSGFpMDJaWUpCWFBxcEZLeTNrQzNpOU9Mc00&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p\" length=\"1048576\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2030\" />\n      <torznab:attr name=\"category\" value=\"100037\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"Drama\" />\n      <torznab:attr name=\"seeders\" value=\"9999\" />\n      <torznab:attr name=\"grabs\" value=\"27\" />\n      <torznab:attr name=\"peers\" value=\"10004\" />\n      <torznab:attr name=\"minimumseedtime\" value=\"172800\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n  </channel>\n</rss>",
+      "generated": {
+        "pages_tried": 2,
+        "rows_on_page": 4,
+        "rows_read_by_dredgr": 4
+      },
+      "items": 4,
+      "now": 1794660334,
+      "page": {
+        "body": "<!DOCTYPE html>\n<html><head><title>Torrents</title></head><body><table class=\"text\" border=\"0\" cellspacing=\"0\" cellpadding=\"4\"><tbody><tr><td><a href=\"details.php?id=1001\"></a></td><td class=\"tableBody11001\"></td><td><a href=\"browse.php?cat=33\"></a></td><td><div class=\"span_title\"><a href=\"details.php?id=1001\">The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</a><span><div>Action, Science Fiction</div></span></div></td><td>2026-07-1522:30:05</td><td>1288490189</td><td>345</td><td>3</td><td>1</td><td><div class=\"span_icon\"><a onclick=\"return downloadTorrentdownload.php?id=1001\"></a></div></td><td><span class=\"span_style_pl\" title=\"The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP\"></span></td><td><span class=\"span_style_plsub\" title=\"The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP\"></span></td><td><a href=\"downloadfl.php/1001\"></a></td></tr>\n<tr><td><a href=\"details.php?id=1002\"></a></td><td class=\"tableBody11001\"></td><td><a href=\"browse.php?cat=28\"></a></td><td><div class=\"span_title\"><a href=\"details.php?id=1001\">A Movie (1999) 2160p UHD BluRay x265 HDR</a><span><div>Drama</div></span></div></td><td>2026-01-0308:05:09</td><td>734003200</td><td>3</td><td>1</td><td>27</td><td><div class=\"span_icon\"><a onclick=\"return downloadTorrentdownload.php?id=1002\"></a></div></td><td><span class=\"span_style_pl\" title=\"A Movie (1999) 2160p UHD BluRay x265 HDR\"></span></td><td><span class=\"span_style_plsub\" title=\"A Movie (1999) 2160p UHD BluRay x265 HDR\"></span></td></tr>\n<tr><td><a href=\"details.php?id=1003\"></a></td><td class=\"tableBody11001\"></td><td><a href=\"browse.php?cat=20\"></a></td><td><div class=\"span_title\"><a href=\"details.php?id=1001\">Artist Name - Album Title (2024) [FLAC 24-96]</a><span><div>Action, Science Fiction</div></span></div></td><td>2026-11-1023:59:59</td><td>52428800000</td><td>1</td><td>27</td><td>9999</td><td><div class=\"span_icon\"><a onclick=\"return downloadTorrentdownload.php?id=1003\"></a></div></td><td><span class=\"span_style_pl\" title=\"Artist Name - Album Title (2024) [FLAC 24-96]\"></span></td><td><span class=\"span_style_plsub\" title=\"Artist Name - Album Title (2024) [FLAC 24-96]\"></span></td><td><a href=\"downloadfl.php/1001\"></a></td></tr>\n<tr><td><a href=\"details.php?id=1004\"></a></td><td class=\"tableBody11001\"></td><td><a href=\"browse.php?cat=37\"></a></td><td><div class=\"span_title\"><a href=\"details.php?id=1001\">Ünïcode &amp; Co's Show S03 Complete 720p</a><span><div>Drama</div></span></div></td><td>2026-03-2901:30:00</td><td>1048576</td><td>27</td><td>9999</td><td>5</td><td><div class=\"span_icon\"><a onclick=\"return downloadTorrentdownload.php?id=1004\"></a></div></td><td><a href=\"downloadfl.php/1001\"></a></td></tr>\n</tbody></table><a href=\"/logout.php\"></a></body></html>\n",
+        "content_type": "text/html; charset=utf-8"
+      },
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/browse.php?blah=0&podkat=0&hashTag=0&incldead=0&polish=0&sort=4&type=desc"
+        }
+      ]
     }
   ],
-  "cases_planned": 25,
+  "cases_planned": 26,
   "definition": "exitorrent-org",
   "file": "v11/exitorrent-org.yml",
-  "now": 1794646513,
+  "indexer": {
+    "id": 149,
+    "name": "corpus exitorrent-org"
+  },
+  "now": 1794659156,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

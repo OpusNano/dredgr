@@ -55,6 +55,18 @@ const LOGIN_FORM: &str = "<html><body><div id=\"news\">Welcome</div>\
 <textarea name=\"note\">hi</textarea>\
 <input type=\"submit\" name=\"submit\" value=\"Log in\">\
 </form></body></html>";
+/// A results page of `dredgrloginhtml`'s shape with two rows and no logout link (the login
+/// test's selector), and one without rows that has it: which of the two makes Prowlarr log in
+/// again (found by `cargo xtask corpus`, L3: pages with rows and no logout link were asked twice).
+const ROWS_NO_LOGOUT: &str = "<html><body><a href=\"login.php\">Login</a><table id=\"torrents\"><tbody>\
+<tr class=\"torrent\"><td><a href=\"browse.php?cat=1\">Movies</a></td><td><a href=\"details.php?id=7\" title=\"Row One 2024 1080p\">Row One</a></td>\
+<td><a href=\"download.php?id=7\">DL</a></td><td class=\"files\">3</td><td class=\"added\"><span title=\"2024-05-06 07:08:09\">x</span></td>\
+<td class=\"size\">1.5 GB</td><td class=\"snatched\">4</td><td class=\"seeders\">5</td><td class=\"leechers\">6</td></tr>\
+<tr class=\"torrent\"><td><a href=\"browse.php?cat=2\">TV</a></td><td><a href=\"details.php?id=8\" title=\"Row Two S01E01\">Row Two</a></td>\
+<td><a href=\"download.php?id=8\">DL</a></td><td class=\"files\">1</td><td class=\"added\"><span title=\"2024-05-07 07:08:09\">x</span></td>\
+<td class=\"size\">700 MB</td><td class=\"snatched\">0</td><td class=\"seeders\">1</td><td class=\"leechers\">2</td></tr>\
+</tbody></table></body></html>";
+const NO_ROWS_LOGOUT: &str = "<html><body><a href=\"logout.php\">Logout</a><table id=\"torrents\"><tbody></tbody></table><p>Nothing found</p></body></html>";
 const ERROR_PAGE: &str = "<html><body><div class=\"error\"><b>Login failed:</b> <span class=\"reason\">Wrong password</span></div></body></html>";
 
 /// A site that logs in with a cookie, in the shape of the classic tracker family: the login
@@ -157,6 +169,16 @@ fn relogin_html(name: &'static str, answer: Value) -> Scenario {
     }
 }
 
+/// `dredgrloginhtml` with a session whose search page is `page` (for the query `query` only,
+/// when given; the mock's own pages with rows and a logout link otherwise): the first search
+/// logs in (no session yet), the second is asked with a good session and shows whether `page`
+/// itself makes Prowlarr log in again.
+fn html_session_page(name: &'static str, page: &str, query: Option<&str>) -> Scenario {
+    let mut site = with_route(cookie_site("sid=good1", takelogin_ok()), "browse.php", json!({"method": "GET", "path": "browse.php", "query": query, "needs_session": true, "body": page}));
+    site["kind"] = json!("html");
+    Scenario { name, def: "dredgrloginhtml", settings: vec![("username", "alice"), ("password", "pa ss&word")], site, steps: vec![Step::Add, Step::Search("x"), Step::Search("again")] }
+}
+
 const EMPTY_RESULTS: &str = "<html><body><table id=\"torrents\"><tbody></tbody></table><p>Nothing found</p></body></html>";
 
 pub(crate) fn scenarios() -> Vec<Scenario> {
@@ -215,6 +237,8 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
         relogin_html("html-relogin-200-norows", json!({"status": 200, "body": EMPTY_RESULTS})),
         relogin_html("html-relogin-200-nologout", json!({"status": 200, "body": NO_LOGOUT_LINK})),
         relogin_html("html-relogin-403", json!({"status": 403, "body": "no"})),
+        html_session_page("html-session-rows-nologout", ROWS_NO_LOGOUT, None),
+        html_session_page("html-session-norows-logout", NO_ROWS_LOGOUT, Some("search=again")),
         relogin_html("html-relogin-500", json!({"status": 500, "body": "oops"})),
         Scenario {
             name: "get-ok",

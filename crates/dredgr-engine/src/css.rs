@@ -37,7 +37,7 @@ struct Complex {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Combinator {
+pub enum Combinator {
     /// `a b`: some ancestor.
     Descendant,
     /// `a > b`: the parent.
@@ -71,7 +71,7 @@ enum Simple {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum AttrOp {
+pub enum AttrOp {
     Exists,
     Equals,
     Prefix,
@@ -93,6 +93,85 @@ impl fmt::Display for SelectorError {
 }
 
 impl std::error::Error for SelectorError {}
+
+/// A selector's parts, left to right, for tools that build pages a selector matches (the corpus
+/// page generator of `cargo xtask corpus`); the engine itself does not use them.
+pub mod shape {
+    pub use super::{AttrOp, Combinator};
+
+    /// One complex selector: its compounds left to right, each with the combinator that leads
+    /// to it from the one before (the first one's is `Descendant`). A relative selector of
+    /// `:has()` starts with a compound holding only [`Part::Scope`].
+    #[derive(Clone, Debug, PartialEq, Eq)]
+    pub struct Complex {
+        pub compounds: Vec<(Combinator, Compound)>,
+    }
+
+    #[derive(Clone, Debug, PartialEq, Eq)]
+    pub struct Compound {
+        /// Lower-case element name; `None` is `*`.
+        pub tag: Option<String>,
+        pub parts: Vec<Part>,
+    }
+
+    #[derive(Clone, Debug, PartialEq, Eq)]
+    pub enum Part {
+        Id(String),
+        Class(String),
+        Attr { name: String, op: AttrOp, value: String, ignore_case: bool },
+        /// `:nth-child(an+b)` and its kin; `:first-child` is `a = 0, b = 1`.
+        Nth { a: i32, b: i32, last: bool, of_type: bool },
+        Root,
+        Scope,
+        Empty,
+        Not(Vec<Complex>),
+        Has(Vec<Complex>),
+        Contains(String),
+    }
+}
+
+impl Selector {
+    /// The complex selectors of the list, as [`shape`] describes them.
+    pub fn shape(&self) -> Vec<shape::Complex> {
+        self.list.iter().map(Complex::shape).collect()
+    }
+}
+
+impl Complex {
+    fn shape(&self) -> shape::Complex {
+        // Stored right to left: the subject, then each step with the combinator leading from it.
+        let mut compounds = Vec::with_capacity(self.steps.len() + 1);
+        let mut comb = Combinator::Descendant;
+        for (c, compound) in self.steps.iter().rev() {
+            compounds.push((comb, compound.shape()));
+            comb = *c;
+        }
+        compounds.push((comb, self.subject.shape()));
+        shape::Complex { compounds }
+    }
+}
+
+impl Compound {
+    fn shape(&self) -> shape::Compound {
+        let parts = self
+            .simple
+            .iter()
+            .map(|s| match s {
+                Simple::Id(v) => shape::Part::Id(v.clone()),
+                Simple::Class(v) => shape::Part::Class(v.clone()),
+                Simple::Attr { name, op, value, ignore_case } => shape::Part::Attr { name: name.clone(), op: *op, value: value.clone(), ignore_case: *ignore_case },
+                Simple::Nth { a, b, last, of_type } => shape::Part::Nth { a: *a, b: *b, last: *last, of_type: *of_type },
+                Simple::Root => shape::Part::Root,
+                Simple::Scope => shape::Part::Scope,
+                Simple::Empty => shape::Part::Empty,
+                Simple::Not(sel) => shape::Part::Not(sel.shape()),
+                Simple::Has(rels) => shape::Part::Has(rels.iter().map(Complex::shape).collect()),
+                Simple::Contains(t) => shape::Part::Contains(t.clone()),
+            })
+            .collect();
+        shape::Compound { tag: self.tag.as_ref().map(|t| t.as_str().to_string()), parts }
+    }
+}
 
 impl Selector {
     pub fn new(text: &str) -> Result<Selector, SelectorError> {
@@ -612,12 +691,23 @@ impl Parser<'_> {
                 self.ws();
                 let text = match self.peek() {
                     Some(q @ (b'"' | b'\'')) => self.string(q)?,
+                    // Unquoted: up to `)`, with CSS escapes read as in a string (audionews'
+                    // `td:contains(\00a0GB)` is a no-break space before `GB`; found by `cargo
+                    // xtask corpus`, L3).
                     _ => {
-                        let start = self.i;
-                        while self.peek().is_some_and(|c| c != b')') {
-                            self.i += 1;
+                        let mut out = String::new();
+                        while let Some(c) = self.peek().filter(|&c| c != b')') {
+                            if c == b'\\' {
+                                self.i += 1;
+                                self.escape(&mut out)?;
+                            } else {
+                                let ch = self.text[self.i..].chars().next().expect("char");
+                                out.push(ch);
+                                self.i += ch.len_utf8();
+                            }
                         }
-                        self.text[start..self.i].trim().to_string()
+                        // CSS white space only: an escaped no-break space stays.
+                        out.trim_matches([' ', '\t', '\n', '\r', '\x0c']).to_string()
                     }
                 };
                 self.close()?;
@@ -803,6 +893,33 @@ mod tests {
         FirstEach::new(&many).run(&doc, root, &mut got);
         assert_eq!(got, want);
         assert!(got.iter().all(Option::is_some));
+    }
+
+    #[test]
+    fn unquoted_contains_reads_escapes() {
+        let s = Selector::new("td:contains(\\00a0GB)").unwrap().shape();
+        assert_eq!(s[0].compounds[0].1.parts, vec![shape::Part::Contains("\u{a0}GB".into())]);
+        let s = Selector::new("td:contains( a\\)b )").unwrap().shape();
+        assert_eq!(s[0].compounds[0].1.parts, vec![shape::Part::Contains("a)b".into())]);
+    }
+
+    #[test]
+    fn shapes_read_left_to_right() {
+        use shape::{Complex as C, Compound as K, Part as P};
+        let k = |tag: Option<&str>, parts: Vec<P>| K { tag: tag.map(str::to_string), parts };
+        let s = Selector::new("table.t > tbody tr:has(> td + a[href^=x]):not(:first-child)").unwrap().shape();
+        let rel = C { compounds: vec![(Combinator::Descendant, k(None, vec![P::Scope])), (Combinator::Child, k(Some("td"), vec![])), (Combinator::Adjacent, k(Some("a"), vec![P::Attr { name: "href".into(), op: AttrOp::Prefix, value: "x".into(), ignore_case: false }]))] };
+        let first = C { compounds: vec![(Combinator::Descendant, k(None, vec![P::Nth { a: 0, b: 1, last: false, of_type: false }]))] };
+        assert_eq!(
+            s,
+            vec![C {
+                compounds: vec![
+                    (Combinator::Descendant, k(Some("table"), vec![P::Class("t".into())])),
+                    (Combinator::Child, k(Some("tbody"), vec![])),
+                    (Combinator::Descendant, k(Some("tr"), vec![P::Has(vec![rel]), P::Not(vec![first])])),
+                ]
+            }]
+        );
     }
 
     #[test]

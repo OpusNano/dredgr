@@ -11,8 +11,8 @@
 //!   server title.
 //! - L2: the requests of a query matrix against a page without rows equal Prowlarr's
 //!   (`corpus_search`; logins in `corpus_login`).
-//! - L3 (JSON definitions so far): on a page of rows generated from the definition's own
-//!   selectors (`corpus_pages`), Prowlarr's feed items equal the ones dredgr writes; the case is
+//! - L3: on a page of rows generated from the definition's own selectors (`corpus_pages` for
+//!   JSON, `corpus_html` for HTML), Prowlarr's feed items equal the ones dredgr writes; the case is
 //!   added to the L2 golden with its page, so `cargo test` replays it too.
 //!
 //! Outputs, all rewritten by every run and never edited by hand: Prowlarr's answers in
@@ -30,6 +30,7 @@ use dredgr_server::torznab;
 use serde_json::{Value, json};
 
 use crate::compare::{SystemZone, api, mock};
+use crate::corpus_html;
 use crate::corpus_login;
 use crate::corpus_pages;
 use crate::corpus_search::{self, Job, Page};
@@ -436,23 +437,29 @@ pub fn run() -> bool {
         e.l2_golden = Some(g);
     }
 
-    // L3 (JSON definitions whose requests are equal): a page generated from the definition's
+    // L3 (definitions whose requests are equal): a page generated from the definition's
     // selectors, checked against dredgr's engine, then served to Prowlarr for the `rss` case.
-    let in_l3: Vec<usize> = (0..entries.len()).filter(|&i| matches!(entries[i].l2, Some(Ok(true))) && kind_of(&entries[i].compiled.as_ref().unwrap().definition) == "json").collect();
+    let in_l3: Vec<usize> = (0..entries.len()).filter(|&i| matches!(entries[i].l2, Some(Ok(true)))).collect();
     for &i in &in_l3 {
         let e = &mut entries[i];
         let c = e.compiled.as_ref().unwrap();
         let g = e.l2_golden.as_ref().unwrap();
         let config = corpus_search::config_of(g, c);
-        let generated = corpus_pages::json_page(&c.definition, &c.categories, &config, &e.url, &mut |page| corpus_search::first_case_on(g, c, page, &zone));
+        let kind = if kind_of(&c.definition) == "json" { "json" } else { "html" };
+        let mut check = |page: &Page| corpus_search::first_case_on(g, c, page, &zone);
+        let generated = if kind == "json" {
+            corpus_pages::json_page(&c.definition, &c.categories, &config, &e.url, &mut check)
+        } else {
+            corpus_html::html_page(&c.definition, &c.categories, &config, &e.url, &mut check)
+        };
         if let Ok(p) = &generated {
             let login = e.login_site.as_ref().and_then(|l| l.as_ref().ok());
-            put_site(e, "json", &p.page, login);
+            put_site(e, kind, &p.page, login);
         }
         e.l3_page = Some(generated);
     }
     let asked: Vec<usize> = in_l3.iter().copied().filter(|&i| matches!(entries[i].l3_page, Some(Ok(_)))).collect();
-    eprintln!("corpus L3: {} JSON definitions, {} pages generated", in_l3.len(), asked.len());
+    eprintln!("corpus L3: {} definitions, {} pages generated", in_l3.len(), asked.len());
     // Prowlarr's spacing of requests to one indexer, since its last L2 case.
     std::thread::sleep(std::time::Duration::from_millis(2100));
     let answers = corpus_search::par_map(&asked, threads, |&i| {
@@ -462,8 +469,10 @@ pub fn run() -> bool {
         let page = &e.l3_page.as_ref().unwrap().as_ref().unwrap().page;
         let g = e.l2_golden.as_ref().unwrap();
         let params = corpus_search::pairs(&g["cases"][0]["params"]);
-        let now = http::now_us() as i64 / 1_000_000;
-        (now, corpus_search::ask(&site, e.prowlarr_id.unwrap(), &prowlarr.key, "l3-rss".into(), params, &page.body, &mut seen))
+        let answer = corpus_search::ask(&site, e.prowlarr_id.unwrap(), &prowlarr.key, "l3-rss".into(), params, &page.body, &mut seen);
+        // The clock when the answer came: `now` and `2 hours ago` on the page are read then (an
+        // ask can first wait out Prowlarr's spacing of requests, seconds before it reads them).
+        (http::now_us() as i64 / 1_000_000, answer)
     });
     for (&i, (now, answer)) in asked.iter().zip(answers) {
         let e = &mut entries[i];
@@ -506,7 +515,7 @@ pub fn run() -> bool {
     println!("  L2 run (search flow runs it, login none, cookie, get, post or form): {}", entries.iter().filter(|e| e.l2.is_some()).count());
     println!("  L2 (requests equal, every case run): {}", entries.iter().filter(|e| matches!(e.l2, Some(Ok(true)))).count());
     println!("    requests equal, but Prowlarr failed a search and the rest was not run: {}", entries.iter().filter(|e| matches!(e.l2, Some(Ok(false)))).count());
-    println!("  L3 run (JSON, requests equal): {}; page generated: {}", entries.iter().filter(|e| e.l3_page.is_some()).count(), entries.iter().filter(|e| matches!(e.l3_page, Some(Ok(_)))).count());
+    println!("  L3 run (requests equal): {}; page generated: {}", entries.iter().filter(|e| e.l3_page.is_some()).count(), entries.iter().filter(|e| matches!(e.l3_page, Some(Ok(_)))).count());
     println!("  L3 (items equal): {}", entries.iter().filter(|e| matches!(e.l3, Some(Ok(true)))).count());
     for e in &entries {
         if let Some(why) = e.load_error.as_ref().or(e.prowlarr_error.as_ref()) {
@@ -623,7 +632,7 @@ fn coverage(entries: &[Entry], version: &str) -> Value {
             })
         })
         .collect();
-    json!({"prowlarr": version, "levels": "L0 loads in dredgr; L1 caps equal Prowlarr's; L2 the requests of the query matrix equal Prowlarr's; L3 the feed items of a generated page equal Prowlarr's (JSON definitions so far; docs/VERIFICATION.md 2.1)", "definitions": defs})
+    json!({"prowlarr": version, "levels": "L0 loads in dredgr; L1 caps equal Prowlarr's; L2 the requests of the query matrix equal Prowlarr's; L3 the feed items of a generated page equal Prowlarr's (docs/VERIFICATION.md 2.1)", "definitions": defs})
 }
 
 /// `docs/COVERAGE.md` from the coverage record.
@@ -644,7 +653,7 @@ fn render(record: &Value) -> String {
     out.push_str(&format!("| L0, search flow runs it | {} |\n", count(&|d| d["search_flow"] == true)));
     out.push_str(&format!("| L1 caps equal Prowlarr's | {} |\n", count(&|d| matches!(d["level"].as_str(), Some("L1" | "L2" | "L3")))));
     out.push_str(&format!("| L2 requests equal Prowlarr's | {} |\n", count(&|d| d["level"] == "L2" || d["level"] == "L3")));
-    out.push_str(&format!("| L3 feed items of a generated page equal Prowlarr's (JSON so far) | {} |\n\n", count(&|d| d["level"] == "L3")));
+    out.push_str(&format!("| L3 feed items of a generated page equal Prowlarr's | {} |\n\n", count(&|d| d["level"] == "L3")));
     out.push_str("## Not at the top level, and why\n\n| Definition | Level | Kind | Login | Stopped by |\n|---|---|---|---|---|\n");
     for d in defs.iter().filter(|d| !d["stopped_by"].is_null()) {
         out.push_str(&format!(
@@ -787,6 +796,18 @@ mod replay {
     #[test]
     #[ignore]
     fn json_pages_dry_run() {
+        pages_dry_run("json");
+    }
+
+    /// The same for HTML definitions (`CORPUS_ONLY=a,b` prints their pages).
+    /// `cargo test -p xtask html_pages_dry_run -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn html_pages_dry_run() {
+        pages_dry_run("html");
+    }
+
+    fn pages_dry_run(kind: &str) {
         let dir = golden_dir();
         let sources: BTreeMap<String, Source> = sources().into_iter().map(|s| (s.id.clone(), s)).collect();
         let only: Option<Vec<String>> = std::env::var("CORPUS_ONLY").ok().map(|v| v.split(',').map(str::to_string).collect());
@@ -803,11 +824,16 @@ mod replay {
             let src = &sources[id];
             let url = g["url"].as_str().expect("url");
             let compiled = CompiledDefinition::compile(&rewrite_hosts(&src.text, url)).expect("loads");
-            if kind_of(&compiled.definition) != "json" {
+            if (kind_of(&compiled.definition) == "json") != (kind == "json") {
                 continue;
             }
             let config = corpus_search::config_of(&g, &compiled);
-            let r = crate::corpus_pages::json_page(&compiled.definition, &compiled.categories, &config, url, &mut |page| corpus_search::first_case_on(&g, &compiled, page, &crate::compare::CentralEurope));
+            let mut check = |page: &corpus_search::Page| corpus_search::first_case_on(&g, &compiled, page, &crate::compare::CentralEurope);
+            let r = if kind == "json" {
+                crate::corpus_pages::json_page(&compiled.definition, &compiled.categories, &config, url, &mut check)
+            } else {
+                crate::corpus_html::html_page(&compiled.definition, &compiled.categories, &config, url, &mut check)
+            };
             match r {
                 Ok(p) => {
                     ok += 1;
@@ -823,6 +849,39 @@ mod replay {
         println!("generated: {ok}; not: {}", failed.len());
         for f in &failed {
             println!("  {f}");
+        }
+    }
+
+    /// dredgr's releases for the L3 page of the definitions in `CORPUS_ONLY`, as the golden (or a
+    /// `CORPUS_DUMP` copy, `CORPUS_FROM=<dir>`) records it: title, guid, categories, date, size.
+    /// `CORPUS_ONLY=a,b cargo test -p xtask l3_releases -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn l3_releases() {
+        let sources: BTreeMap<String, Source> = sources().into_iter().map(|s| (s.id.clone(), s)).collect();
+        let only: Vec<String> = std::env::var("CORPUS_ONLY").expect("CORPUS_ONLY").split(',').map(str::to_string).collect();
+        for id in only {
+            let path = match std::env::var("CORPUS_FROM") {
+                Ok(dir) => Path::new(&dir).join(format!("{id}.search.json")),
+                Err(_) => golden_dir().join(&id).join("search.json"),
+            };
+            let g: Value = serde_json::from_str(&std::fs::read_to_string(&path).expect("golden")).expect("json");
+            let url = g["url"].as_str().expect("url");
+            let compiled = CompiledDefinition::compile(&rewrite_hosts(&sources[&id].text, url)).expect("loads");
+            let case = g["cases"].as_array().expect("cases").last().expect("a case").clone();
+            let page = corpus_search::Page { content_type: case["page"]["content_type"].as_str().expect("page").into(), body: case["page"]["body"].as_str().expect("page").into() };
+            let pairs = |v: &Value| -> Vec<(String, String)> { v.as_array().expect("pairs").iter().map(|kv| (kv[0].as_str().unwrap().to_string(), kv[1].as_str().unwrap().to_string())).collect() };
+            let upstream = case["upstream"].as_array().expect("upstream");
+            let (_, outcome) = corpus_search::dredgr_case(&compiled, url, &pairs(&g["settings"]), &pairs(&case["params"]), &page, case["now"].as_i64().expect("now"), &crate::compare::CentralEurope, &mut dredgr_engine::login::Session::new(), upstream);
+            println!("== {id}");
+            match outcome {
+                Ok(o) => {
+                    for r in o.releases.to_vec() {
+                        println!("  {} | {:?} | {:?} | {:?} | {:?}", r.title, r.download.as_deref().or(r.magnet.as_deref()).or(r.details.as_deref()), r.categories, r.published, r.size);
+                    }
+                }
+                Err(e) => println!("  failed: {e}"),
+            }
         }
     }
 

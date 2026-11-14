@@ -10,6 +10,7 @@ publish.workspace = true
 dredgr-engine = { path = "../crates/dredgr-engine" }
 dredgr-server = { path = "../crates/dredgr-server" }
 libc = "0.2"
+regex-syntax = { version = "0.8.11", default-features = false, features = ["std", "unicode-case", "unicode-gencat", "unicode-perl"] }
 serde.workspace = true
 serde_json.workspace = true
 ureq = { version = "2", default-features = false }
