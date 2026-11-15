@@ -448,8 +448,11 @@ fn find_unsupported(def: &Definition) -> Option<String> {
         if login.selectors {
             return Some("login.selectors".into());
         }
-        if !login.cookies.is_empty() {
-            return Some("login.cookies".into());
+        // `login.cookies` go with `form` and `post` logins as Prowlarr reads them (D-125); only
+        // entries with which it could never log in are refused (for every method: unprobed
+        // whether a `get` or `cookie` login also fails on them).
+        if let Some(why) = crate::login::fixed_cookies_refused(&login.cookies) {
+            return Some(why);
         }
     }
     if !def.search.preprocessing_filters.is_empty() {

@@ -1187,12 +1187,12 @@
       "file": "v11/coastalcrew.yml",
       "id": "coastalcrew",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
-      "search_flow": "login.cookies",
+      "search_flow": true,
       "sha1": "763bbced31d549ebade776bc84ea031f7bc96161",
-      "stopped_by": null
+      "stopped_by": "L3 page generated, but neither dredgr nor Prowlarr keeps a row of it"
     },
     {
       "declared": [],
@@ -2197,12 +2197,12 @@
       "file": "v11/goldengate.yml",
       "id": "goldengate",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
-      "search_flow": "login.cookies",
+      "search_flow": true,
       "sha1": "40693a3e7800708c169c3e3669e7009e1c377b17",
-      "stopped_by": null
+      "stopped_by": "L3 page generated, but neither dredgr nor Prowlarr keeps a row of it"
     },
     {
       "declared": [],
@@ -3875,10 +3875,10 @@
       "file": "v11/newretro.yml",
       "id": "newretro",
       "kind": "html",
-      "level": "L1",
+      "level": "L3",
       "login": "form",
       "privacy": "private",
-      "search_flow": "login.cookies",
+      "search_flow": true,
       "sha1": "805a3efcff7516808ef14ec67a1ec7163403f318",
       "stopped_by": null
     },
@@ -5697,12 +5697,12 @@
       "file": "v11/thecrazyones.yml",
       "id": "thecrazyones",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
-      "search_flow": "login.cookies",
+      "search_flow": true,
       "sha1": "864d41f3f127ad674beaaf7998871d9511ad614e",
-      "stopped_by": null
+      "stopped_by": "L3 page generated, but neither dredgr nor Prowlarr keeps a row of it"
     },
     {
       "declared": [],
@@ -5721,12 +5721,12 @@
       "file": "v11/thefallingangels.yml",
       "id": "thefallingangels",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
-      "search_flow": "login.cookies",
+      "search_flow": true,
       "sha1": "a4699c5ed89c2f302acd98a19738f68234cee438",
-      "stopped_by": null
+      "stopped_by": "L3 page generated, but neither dredgr nor Prowlarr keeps a row of it"
     },
     {
       "declared": [],
@@ -5793,12 +5793,12 @@
       "file": "v11/thenewheaven.yml",
       "id": "thenewheaven",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "private",
-      "search_flow": "login.cookies",
+      "search_flow": true,
       "sha1": "a83545507b24c5e93594a140cf6d1511b73d5ef8",
-      "stopped_by": null
+      "stopped_by": "L3 page not generated: no candidate left: row 2: field files: a count beyond 2147483647"
     },
     {
       "declared": [],
@@ -5877,10 +5877,10 @@
       "file": "v11/thewordmusic.yml",
       "id": "thewordmusic",
       "kind": "html",
-      "level": "L1",
+      "level": "L3",
       "login": "form",
       "privacy": "private",
-      "search_flow": "login.cookies",
+      "search_flow": true,
       "sha1": "f4c1e2595b73a8a6b10c5c7fa60ca4304788e54f",
       "stopped_by": null
     },
@@ -6265,10 +6265,10 @@
       "file": "v11/torrenttrader.yml",
       "id": "torrenttrader",
       "kind": "html",
-      "level": "L1",
+      "level": "L3",
       "login": "form",
       "privacy": "private",
-      "search_flow": "login.cookies",
+      "search_flow": true,
       "sha1": "0abde88653c61d0d4a1426de6a5ed48f8cdaa87a",
       "stopped_by": null
     },
@@ -6521,10 +6521,10 @@
       "file": "v11/unbreakable.yml",
       "id": "unbreakable",
       "kind": "html",
-      "level": "L1",
+      "level": "L3",
       "login": "form",
       "privacy": "private",
-      "search_flow": "login.cookies",
+      "search_flow": true,
       "sha1": "09c81799432c7c446e5d236e65df3f8e8f585ffa",
       "stopped_by": null
     },
@@ -6752,7 +6752,7 @@
       "privacy": "private",
       "search_flow": true,
       "sha1": "f28683ede56d5f7e3672ec2a3ffa3c8a65d43458",
-      "stopped_by": "Prowlarr failed: rss (429): Indexer is disabled till 11/15/2026 16:48:20 due to recent failures."
+      "stopped_by": "Prowlarr failed: rss (429): Indexer is disabled till 11/15/2026 17:39:24 due to recent failures."
     },
     {
       "declared": [

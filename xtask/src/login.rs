@@ -462,10 +462,84 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
             site: cookie_site("sid=good1", takelogin_ok()),
             steps: vec![Add],
         },
+        // `login.cookies` (fixed cookies of the definition, `JAVA=OK` upstream): which requests
+        // carry them, in which order beside the site's own cookies, what a site cookie of the
+        // same name does, and on each login method.
+        Scenario {
+            name: "cookies-form-ok",
+            def: "dredgrlogincookies",
+            settings: vec![("username", "bob"), ("password", "s3cret")],
+            site: html_cookie_site("sid=good1", takelogin_ok()),
+            steps: vec![Add, Search(""), Search("x"), Site(html_cookie_site("sid=good2", takelogin_ok())), Search("after logout")],
+        },
+        Scenario {
+            name: "cookies-site-sets",
+            def: "dredgrlogincookies",
+            settings: vec![("username", "bob"), ("password", "s3cret")],
+            site: with_route(
+                html_cookie_site(
+                    "sid=good1",
+                    json!({"method": "POST", "path": "takelogin.php", "login": true, "status": 302, "headers": [["Location", "welcome.php"], ["Set-Cookie", "lang=de; path=/"]]}),
+                ),
+                "login.php",
+                json!({"method": "GET", "path": "login.php", "body": LOGIN_FORM, "headers": [["Set-Cookie", "JAVA=NO; path=/"]]}),
+            ),
+            steps: vec![Add, Search("x"), Search("again")],
+        },
+        Scenario {
+            name: "cookies-post",
+            def: "dredgrlogincookiespost",
+            settings: vec![("username", "bob"), ("password", "s3cret")],
+            site: html_cookie_site("sid=good1", takelogin_ok()),
+            steps: vec![Add, Search("x"), Site(html_cookie_site("sid=good2", takelogin_ok())), Search("after logout")],
+        },
+        Scenario {
+            name: "cookies-tpl",
+            def: "dredgrlogincookiestpl",
+            settings: vec![("username", "bob"), ("password", "s3cret")],
+            site: html_cookie_site("sid=good1", takelogin_ok()),
+            steps: vec![Add, Search("x")],
+        },
+        // Entries of shapes no upstream definition has: how Prowlarr reads one.
+        Scenario {
+            name: "cookies-odd",
+            def: "dredgrlogincookiesodd",
+            settings: vec![("username", "bob"), ("password", "s3cret")],
+            site: html_cookie_site("sid=good1", takelogin_ok()),
+            steps: vec![Add],
+        },
+        Scenario {
+            name: "cookies-odd2",
+            def: "dredgrlogincookiesodd2",
+            settings: vec![("username", "bob"), ("password", "s3cret")],
+            site: html_cookie_site("sid=good1", takelogin_ok()),
+            steps: vec![Add],
+        },
+        Scenario {
+            name: "cookies-get",
+            def: "dredgrlogincookiesget",
+            settings: vec![("apikey", "KEY123")],
+            site: api_cookie_site("{\"data\":[]}", true),
+            steps: vec![Add, Search("x"), Search("again")],
+        },
+        Scenario {
+            name: "cookies-cookie-method",
+            def: "dredgrlogincookiesck",
+            settings: vec![("cookie", "sid=good1; theme=dark")],
+            site: cookie_site("sid=good1", takelogin_ok()),
+            steps: vec![Add, Search("x"), Test],
+        },
     ]
 }
 
-pub(crate) const DEFS: &[&str] = &["dredgrloginpost", "dredgrloginget", "dredgrloginform", "dredgrlogincookie", "dredgrloginhtml", "dredgrlogingetq", "dredgrloginxml", "dredgrloginenc", "dredgrloginencpost"];
+/// [`cookie_site`] with an HTML search path.
+fn html_cookie_site(cookie: &str, takelogin: Value) -> Value {
+    let mut s = cookie_site(cookie, takelogin);
+    s["kind"] = json!("html");
+    s
+}
+
+pub(crate) const DEFS: &[&str] = &["dredgrloginpost", "dredgrloginget", "dredgrloginform", "dredgrlogincookie", "dredgrloginhtml", "dredgrlogingetq", "dredgrloginxml", "dredgrloginenc", "dredgrloginencpost", "dredgrlogincookies", "dredgrlogincookiespost", "dredgrlogincookiestpl", "dredgrlogincookiesget", "dredgrlogincookiesck", "dredgrlogincookiesodd", "dredgrlogincookiesodd2"];
 
 fn site_name(s: &Scenario) -> String {
     s.name.replace('-', "")

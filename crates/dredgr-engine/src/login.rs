@@ -239,8 +239,17 @@ impl LoginFlow {
             session.set_header_text(&cookie_setting(env)?);
             return Ok(None);
         }
-        // Observed: the login starts from an empty cookie jar.
+        // Observed: the login starts from an empty cookie jar, which holds the definition's
+        // `login.cookies` on the `form` and `post` methods (observed 2026-11-15, `cargo xtask
+        // login`, `cookies-*`, D-125: `JAVA=OK; lang=en` went with the login page, the login and
+        // its redirect, and stayed for the searches after, the site's own cookies after them and
+        // one of the same name in its place; a `get` login and the `cookie` method sent none).
         session.clear();
+        if matches!(method, "form" | "post") {
+            for (name, value) in fixed_cookies(&login.cookies) {
+                session.set(name, value);
+            }
+        }
         let headers = env.headers()?;
         let path = match &login.path {
             Some(p) => env.render(p)?,
@@ -390,6 +399,55 @@ impl LoginFlow {
     }
 }
 
+/// The cookies of `login.cookies` entries, as Prowlarr reads them (observed 2026-11-15, `cargo
+/// xtask login`, `cookies-odd`, `cookies-odd2` and `cookies-tpl`, D-125): every run of
+/// `name=value` in an entry is a cookie, the name and the value each at least one character, the
+/// name without `=`, the value with it (`h=x=y`); whitespace, `;`, `,`, `"` and `\` end either
+/// (`a=1 b=2`, `c=3;d=4` and `f=6,g=7` give two cookies each, `o=a"b` gives `o=a`, `t=a\b`
+/// gives `t=a`; `noequals`, `e = 5`, `=k`, `l=`, `p="x` and `"s"=1` give none). Templates are
+/// not rendered (`u={{ .Config.username }}` went out as `u={{`). **Probe**: `\` in a name,
+/// whitespace other than space and tab.
+pub(crate) fn fixed_cookies(entries: &[String]) -> Vec<(&str, &str)> {
+    let ends = |c: char| c.is_ascii_whitespace() || matches!(c, ';' | ',' | '"' | '\\');
+    let mut out = Vec::new();
+    for entry in entries {
+        let mut rest = entry.as_str();
+        while !rest.is_empty() {
+            let name_len = rest.find(|c: char| ends(c) || c == '=').unwrap_or(rest.len());
+            let after = &rest[name_len..];
+            if name_len > 0 && after.starts_with('=') {
+                let value = &after[1..];
+                let value_len = value.find(ends).unwrap_or(value.len());
+                if value_len > 0 {
+                    out.push((&rest[..name_len], &value[..value_len]));
+                    rest = &value[value_len..];
+                    continue;
+                }
+            }
+            // No cookie starts here: try from the next character.
+            let step = rest.chars().next().map_or(1, char::len_utf8);
+            rest = &rest[step..];
+        }
+    }
+    out
+}
+
+/// Why Prowlarr could never log in with these `login.cookies`, if it could not (observed
+/// 2026-11-15, D-125: a name starting with `$` failed every login, "The 'Name'='$z' part of the
+/// cookie is invalid"; a value with `ä` or `日本` failed every request, "Request headers must
+/// contain only ASCII characters"). **Probe**: control characters (refused with them).
+pub(crate) fn fixed_cookies_refused(entries: &[String]) -> Option<String> {
+    for (name, value) in fixed_cookies(entries) {
+        if name.starts_with('$') {
+            return Some(format!("login.cookies name `{name}` (Prowlarr refuses names starting with `$`)"));
+        }
+        if !name.chars().chain(value.chars()).all(|c| c.is_ascii_graphic()) {
+            return Some(format!("login.cookies cookie `{name}={value}` outside printable ASCII"));
+        }
+    }
+    None
+}
+
 /// The `cookie` method's cookie text: its rendered `cookie` input. **Probe**: other inputs.
 fn cookie_setting(env: &LoginEnv<'_>) -> Result<String, LoginError> {
     let login = env.def.login.as_ref().expect("login block");
@@ -474,6 +532,27 @@ mod tests {
         assert_eq!(s.header().as_deref(), Some("sid=good1; theme=dark"));
         s.clear();
         assert_eq!(s.header(), None);
+    }
+
+    /// Each entry as Prowlarr read it (the probes `cookies-odd`, `cookies-odd2`, `cookies-tpl`).
+    #[test]
+    fn fixed_cookies_as_observed() {
+        let entries: Vec<String> = [
+            "JAVA=OK", "a=1 b=2", "c=3;d=4", "noequals", "e = 5", "f=6,g=7", "h=x=y", " i=9", "j=\"q\"", "=k", "l=", "m=1\tn=2", "u={{ .Config.username }}",
+            "o=a\"b", "p=\"x", "r=x\"", "\"s\"=1", "t=a\\b", "x=$y", "y=a(b)", "aa=<>", "ab=1/2", "ac=a?b", "ad=a@b", "ae=[x]", "af=a:b", "ag=%41", "aj=x+y", "ak='q'", "al=a{b}",
+        ]
+        .map(String::from)
+        .to_vec();
+        let got: Vec<String> = fixed_cookies(&entries).iter().map(|(n, v)| format!("{n}={v}")).collect();
+        assert_eq!(
+            got.join("; "),
+            "JAVA=OK; a=1; b=2; c=3; d=4; f=6; g=7; h=x=y; i=9; m=1; n=2; u={{; o=a; r=x; t=a; x=$y; y=a(b); aa=<>; ab=1/2; ac=a?b; ad=a@b; ae=[x]; af=a:b; ag=%41; aj=x+y; ak='q'; al=a{b}"
+        );
+        assert_eq!(fixed_cookies_refused(&entries), None);
+        assert!(fixed_cookies_refused(&["$z=1".to_string()]).is_some());
+        assert!(fixed_cookies_refused(&["w=ä".to_string()]).is_some());
+        // A piece the scan drops cannot fail anything.
+        assert_eq!(fixed_cookies_refused(&["JAVA=OK ä".to_string()]), None);
     }
 
     #[test]
