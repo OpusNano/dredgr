@@ -145,15 +145,15 @@ fn sqlite(db: &Path, sql: &str) {
     assert!(out.status.success(), "sqlite3 {}: {}", db.display(), String::from_utf8_lossy(&out.stderr));
 }
 
-/// A fresh app with the rows of `seed_sql`: started once so that it migrates its database,
-/// stopped, seeded, started again on the same data directory.
-fn start_seeded(name: &'static str) -> Arr {
-    let dir = rig::run_dir().join("arr-bench").join(name);
-    let first = rig::start_arr(name, &dir, true);
+/// A fresh app on `dir` with the rows of `seed_sql`: started once so that it migrates its
+/// database, stopped, seeded, started again on the same data directory. Also `cargo xtask arr`'s
+/// apps, whose grabs need a series or movie to search.
+pub(crate) fn start_seeded(name: &'static str, dir: &Path) -> Arr {
+    let first = rig::start_arr(name, dir, true);
     eprintln!("{name} {}: database created in {:.1} s; stopping it to seed", first.version, first.ready_after.as_secs_f64());
     drop(first);
     sqlite(&dir.join(format!("{name}.db")), &seed_sql(name));
-    let app = rig::start_arr(name, &dir, false);
+    let app = rig::start_arr(name, dir, false);
     eprintln!("{name} started again on the seeded database in {:.1} s", app.ready_after.as_secs_f64());
     app
 }
@@ -389,7 +389,7 @@ fn extra(samples: &[Sample], others: (u64, f64), more: Value) -> Value {
 
 /// Rows of one app for both managers; returns false if a check failed.
 fn bench_app(name: &'static str, sites: &[Site], managers: [&Sut; 2], runs: &mut [Run; 2]) -> bool {
-    let app = start_seeded(name);
+    let app = start_seeded(name, &rig::run_dir().join("arr-bench").join(name));
     let (unit, cats, ids) = if name == "sonarr" { ("episodeId", [5000], [1, 2]) } else { ("movieId", [2000], [1, 2]) };
     let listed = api(&app.url(""), &app.key, "GET", if name == "sonarr" { "/api/v3/series" } else { "/api/v3/movie" }, None).json();
     let titles: Vec<&str> = listed.as_array().map(|a| a.iter().filter_map(|s| s["title"].as_str()).collect()).unwrap_or_default();

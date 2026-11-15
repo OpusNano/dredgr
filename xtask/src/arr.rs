@@ -7,8 +7,15 @@
 //! the app's indexer Test), then one RSS sync. Prints per app and manager: whether the Test
 //! passed and how long the add took, the requests each manager received from the app, and what
 //! the app made of the RSS answers (from its log). Nothing is written to `bench/` or `verify/`.
+//!
+//! Then grabs (D-119): the apps start on F3's seeded databases (`arr_bench::start_seeded`), so
+//! they have a series or movie to search, and get the built-in Torrent Blackhole download client,
+//! which writes each grabbed `.torrent` into a folder of the run directory. Per manager the app
+//! searches interactively and grabs one release of each indexer (`POST /api/v3/release`, as its
+//! UI does); the file it wrote must be the mock's torrent for that release, byte for byte, and
+//! the mock must have seen exactly one request for it, at the release's own site.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
@@ -211,12 +218,142 @@ fn rss_sync(app: &Arr) -> Sync {
     Sync { status, took, found, requests, site_hits }
 }
 
+/// The app's Torrent Blackhole download client, writing grabbed torrents into `folder` (its watch
+/// folder, for finished downloads, stays empty). The app tests it on add.
+fn add_blackhole(app: &Arr, folder: &Path) {
+    let watch = folder.with_extension("watch");
+    for d in [folder, &watch] {
+        let _ = std::fs::remove_dir_all(d);
+        std::fs::create_dir_all(d).expect("blackhole folder");
+    }
+    let schema = api(&app.url(""), &app.key, "GET", "/api/v3/downloadclient/schema", None).json();
+    let mut item = schema
+        .as_array()
+        .and_then(|a| a.iter().find(|i| i["implementation"] == "TorrentBlackhole"))
+        .expect("TorrentBlackhole in the app's download client schema")
+        .clone();
+    item["name"] = json!("blackhole");
+    item["enable"] = json!(true);
+    for field in item["fields"].as_array_mut().expect("fields") {
+        match field["name"].as_str() {
+            Some("torrentFolder") => field["value"] = json!(folder),
+            Some("watchFolder") => field["value"] = json!(watch),
+            _ => {}
+        }
+    }
+    let r = api(&app.url(""), &app.key, "POST", "/api/v3/downloadclient", Some(&item.to_string()));
+    assert_eq!(r.status, 201, "{}: adding the Torrent Blackhole failed: {} {:.400}", app.name, r.status, r.body);
+}
+
+/// The mock's release id in a release's details link (`.../details/7` or `details.php?id=7`).
+fn release_id(info_url: &str) -> Option<u64> {
+    let tail = info_url.rsplit_once("details/").map(|(_, t)| t).or_else(|| info_url.rsplit_once("details.php?id=").map(|(_, t)| t))?;
+    tail.split(|c: char| !c.is_ascii_digit()).next()?.parse().ok()
+}
+
+/// One grab through one manager: the site, the file the app wrote (name, bytes), and whether
+/// every check passed.
+#[derive(Debug, PartialEq)]
+struct Grabbed {
+    site: String,
+    file: Option<(String, usize)>,
+    ok: bool,
+}
+
+/// The app's interactive search for its first seeded series' episode (Sonarr: series 1, S01E02,
+/// episode id 2) or its first movie (Radarr), then one grab per site from the app's indexer for
+/// it (`app_ids`, in site order). Each grab's checks: the app's answer, one request at the mock
+/// for exactly that release at that site, one file in `folder` equal to the mock's torrent
+/// (fetched straight from the mock afterwards) and of the size the site serves.
+fn grabs(app: &Arr, m: &Sut, sites: &[Site], app_ids: &[u64], folder: &Path) -> Vec<Grabbed> {
+    let (target, query) = if app.name == "sonarr" { ("episodeId", 2) } else { ("movieId", 1) };
+    let started = Instant::now();
+    let r = http::request("GET", &app.url(&format!("/api/v3/release?{target}={query}")), &[("X-Api-Key", &app.key)], None, 120)
+        .unwrap_or_else(|e| panic!("{} search through {}: {e}", app.name, m.name));
+    assert_eq!(r.status, 200, "{} search through {}: {} {:.300}", app.name, m.name, r.status, r.body);
+    let releases = r.json().as_array().cloned().unwrap_or_default();
+    eprintln!("  search ({target}={query}) through {}: {} releases in {:.1} ms", m.name, releases.len(), started.elapsed().as_secs_f64() * 1e3);
+    let mut out = Vec::new();
+    for (s, &app_id) in sites.iter().zip(app_ids) {
+        // Sonarr: the release of the searched episode (the others are other series'); Radarr: none
+        // is the seeded movie (D-113 (6)), so the first by title, grabbed for it by `movieId`.
+        let pick = releases
+            .iter()
+            .filter(|r| r["indexerId"].as_u64() == Some(app_id))
+            .filter(|r| app.name != "sonarr" || r["title"].as_str().is_some_and(|t| t.starts_with("Mock.Release.0002.S01E02.")))
+            .min_by_key(|r| r["title"].as_str().unwrap_or("").to_string());
+        let Some(pick) = pick else {
+            eprintln!("  grab {:8} {:4}: FAILED, no release to grab from the app's indexer {app_id}", m.name, s.kind);
+            out.push(Grabbed { site: s.name.clone(), file: None, ok: false });
+            continue;
+        };
+        let title = pick["title"].as_str().unwrap_or("");
+        let id = pick["infoUrl"].as_str().and_then(release_id).unwrap_or_else(|| panic!("no release id in {pick:.300}"));
+        let rest = if s.kind == "json" { format!("download/{id}.torrent") } else { format!("download.php?id={id}") };
+        for e in std::fs::read_dir(folder).expect("blackhole folder") {
+            std::fs::remove_file(e.expect("entry").path()).expect("empty the blackhole folder");
+        }
+        let body = json!({"guid": pick["guid"], "indexerId": app_id, target: query});
+        let mark = log_mark();
+        let started = Instant::now();
+        let r = api(&app.url(""), &app.key, "POST", "/api/v3/release", Some(&body.to_string()));
+        let took = started.elapsed();
+        let hits = mock_log_since(mark);
+        let files: Vec<PathBuf> = std::fs::read_dir(folder).expect("blackhole folder").map(|e| e.expect("entry").path()).collect();
+        let (status, want) = http::get_bytes(&format!("{}{rest}", s.url), 10).map(|(r, b)| (r.status, b)).unwrap_or_else(|e| panic!("the mock's torrent: {e}"));
+        assert_eq!(status, 200, "the mock's torrent {}{rest}", s.url);
+        let mut problems = Vec::new();
+        if r.status != 200 {
+            problems.push(format!("the app answered {} {:.300}", r.status, r.body));
+        }
+        let asked: Vec<String> = hits.iter().map(|e| format!("{} {} -> {}", e["site"].as_str().unwrap_or("?"), e["uri"].as_str().unwrap_or("?"), e["status"])).collect();
+        let due = format!("{} /site/{}/{rest} -> 200", s.name, s.name);
+        if asked != [due.clone()] {
+            problems.push(format!("the mock saw {asked:?}, due [{due}]"));
+        }
+        let file = match files.as_slice() {
+            [f] => {
+                let bytes = std::fs::read(f).expect("grabbed file");
+                if bytes != want {
+                    problems.push(format!("the file ({} bytes) is not the mock's torrent ({} bytes)", bytes.len(), want.len()));
+                }
+                if bytes.len() != GRAB_BYTES {
+                    problems.push(format!("{} bytes, the site serves {GRAB_BYTES}", bytes.len()));
+                }
+                Some((f.file_name().unwrap_or_default().to_string_lossy().into_owned(), bytes.len()))
+            }
+            _ => {
+                problems.push(format!("{} files in the blackhole folder, due 1", files.len()));
+                None
+            }
+        };
+        let accept = hits.first().and_then(|e| e["headers"].as_array()?.iter().find(|h| h[0] == "accept")?[1].as_str().map(str::to_string));
+        eprintln!(
+            "  grab {:8} {:4} {title} (release {id}): {} in {:.1} ms{}; upstream Accept {}",
+            m.name,
+            s.kind,
+            r.status,
+            took.as_secs_f64() * 1e3,
+            file.as_ref().map(|(n, len)| format!(", wrote {n} ({len} bytes)")).unwrap_or_default(),
+            accept.as_deref().unwrap_or("(none)"),
+        );
+        for p in &problems {
+            eprintln!("    FAILED: {p}");
+        }
+        out.push(Grabbed { site: s.name.clone(), file, ok: problems.is_empty() });
+    }
+    out
+}
+
+/// The size of every torrent the mock serves here (H1's "50 kB", D-118).
+const GRAB_BYTES: usize = 51_200;
+
 pub fn run() -> bool {
     rig::ensure_contained();
     let sites = sites();
     let _mock = rig::start_mock();
     for s in &sites {
-        set_site(&s.name, json!({"kind": s.kind, "total": 100}));
+        set_site(&s.name, json!({"kind": s.kind, "total": 100, "torrent_bytes": GRAB_BYTES}));
     }
     let dredgr = start_dredgr(&sites);
     eprintln!("dredgr {} answered /ping after {:.3} s", dredgr.version, dredgr.ready_after.as_secs_f64());
@@ -225,8 +362,9 @@ pub fn run() -> bool {
 
     let mut ok = true;
     for name in ["sonarr", "radarr"] {
-        let app = rig::start_arr(name, &rig::run_dir().join("arr").join(name), true);
-        eprintln!("\n{name} {} answered /ping after {:.1} s", app.version, app.ready_after.as_secs_f64());
+        eprintln!();
+        let app = crate::arr_bench::start_seeded(name, &rig::run_dir().join("arr").join(name));
+        add_blackhole(&app, &rig::run_dir().join("arr").join(format!("{name}-blackhole")));
         let schema = api(&app.url(""), &app.key, "GET", "/api/v3/indexer/schema", None).json().as_array().cloned().expect("schema array");
         let defaults = schema.iter().find(|i| i["implementation"] == "Torznab").and_then(|i| {
             i["fields"].as_array()?.iter().find(|f| f["name"] == "categories").map(|f| f["value"].to_string())
@@ -236,6 +374,7 @@ pub fn run() -> bool {
         // app's (the bench definitions map only TV 5000 and Movies 2000).
         let own: &[u32] = if name == "sonarr" { &[5000] } else { &[2000] };
         let mut outcomes: Vec<(u16, u16, Option<u64>, Vec<String>)> = Vec::new();
+        let mut grabbed: Vec<Vec<Grabbed>> = Vec::new();
         for m in [&dredgr, &prowlarr] {
             let mut ids = Vec::new();
             let mut statuses = Vec::new();
@@ -281,6 +420,9 @@ pub fn run() -> bool {
                 eprintln!("    {r}");
             }
             ok &= sync.status == "completed" && sync.found.is_some_and(|n| n > 0) && sync.site_hits == sites.len();
+            let g = grabs(&app, m, &sites, &ids, &rig::run_dir().join("arr").join(format!("{name}-blackhole")));
+            ok &= g.len() == sites.len() && g.iter().all(|g| g.ok);
+            grabbed.push(g);
             let r = api(&app.url(""), &app.key, "GET", "/api/v3/indexerstatus", None);
             let failures: Value = serde_json::from_str(&r.body).unwrap_or(Value::Null);
             if failures.as_array().is_some_and(|a| !a.is_empty()) {
@@ -308,10 +450,16 @@ pub fn run() -> bool {
             eprintln!("  DIFFERENT requests: dredgr {:?}, Prowlarr {:?}", d.3, p.3);
             ok = false;
         }
+        if grabbed[0] != grabbed[1] {
+            eprintln!("  DIFFERENT grabs: dredgr {:?}, Prowlarr {:?}", grabbed[0], grabbed[1]);
+            ok = false;
+        }
     }
     eprintln!(
         "\narr: {}",
-        if ok { "every Test passed, every RSS sync completed, dredgr and Prowlarr gave each app the same" } else { "FAILED (see above)" }
+        if ok {
+            "every Test passed, every RSS sync completed, every grab wrote the mock's torrent, dredgr and Prowlarr gave each app the same"
+        } else { "FAILED (see above)" }
     );
     ok
 }
