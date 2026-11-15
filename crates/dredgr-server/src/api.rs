@@ -26,6 +26,23 @@ use crate::torznab::{self, CONTENT_TYPE as RSS};
 use crate::transport::HostQueue;
 use crate::tz::LocalZone;
 
+/// Connections the kernel may hold for the server before it accepts them. An app's RSS sync or
+/// search sends one request per indexer at once, on new connections when its pooled ones have
+/// gone idle; tokio's `bind` uses the standard library's 128, and with more indexers than that
+/// Linux dropped the surplus handshakes, which then waited out the client's 1 s SYN retransmit
+/// (measured in row D6 with 200 indexers, D-114). Linux caps it at `net.core.somaxconn` (4096 by
+/// default); the queue costs nothing while empty.
+pub const LISTEN_BACKLOG: u32 = 4096;
+
+/// The server's listening socket, as tokio's `bind` makes it (address reuse on) but with
+/// [`LISTEN_BACKLOG`]. Call inside a runtime.
+pub fn listen(addr: std::net::SocketAddr) -> std::io::Result<tokio::net::TcpListener> {
+    let socket = if addr.is_ipv4() { tokio::net::TcpSocket::new_v4()? } else { tokio::net::TcpSocket::new_v6()? };
+    socket.set_reuseaddr(true)?;
+    socket.bind(addr)?;
+    socket.listen(LISTEN_BACKLOG)
+}
+
 pub struct State {
     pub api_key: String,
     pub url_base: String,
@@ -324,6 +341,25 @@ mod tests {
         ] {
             assert_ne!(flight_key(&a), flight_key(&other), "{other:?}");
         }
+    }
+
+    /// 300 clients connect at once while the server accepts nothing: every handshake completes
+    /// at once. With tokio's default backlog (128) the surplus waited 1 s for a SYN retransmit.
+    #[tokio::test]
+    async fn a_burst_of_connections_fits_the_accept_queue() {
+        let listener = super::listen("127.0.0.1:0".parse().expect("addr")).expect("listen");
+        let addr = listener.local_addr().expect("addr");
+        let somaxconn: usize = std::fs::read_to_string("/proc/sys/net/core/somaxconn").ok().and_then(|s| s.trim().parse().ok()).unwrap_or(4096);
+        let n = 300.min(somaxconn);
+        let clients = tokio::task::spawn_blocking(move || {
+            let threads: Vec<_> = (0..n).map(|_| std::thread::spawn(move || std::net::TcpStream::connect_timeout(&addr, Duration::from_millis(500)))).collect();
+            threads.into_iter().map(|t| t.join().expect("thread")).collect::<Vec<_>>()
+        })
+        .await
+        .expect("clients");
+        let failed = clients.iter().filter(|c| c.is_err()).count();
+        assert_eq!(failed, 0, "{failed} of {n} connections did not complete within 500 ms");
+        drop(listener);
     }
 
     /// A grab goes to the indexer's base URL of the moment when its link was minted under the

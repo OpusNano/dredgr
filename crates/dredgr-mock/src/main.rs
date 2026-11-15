@@ -685,7 +685,12 @@ async fn blackhole(mut addr: SocketAddr) {
 }
 
 async fn serve(listen: SocketAddr, state: Arc<State>) -> std::io::Result<()> {
-    let listener = tokio::net::TcpListener::bind(listen).await?;
+    // One listener stands in for every site, each of which would have its own accept queue: a
+    // burst to 200 sites must not overflow tokio's default backlog of 128 (D-114).
+    let socket = if listen.is_ipv4() { tokio::net::TcpSocket::new_v4()? } else { tokio::net::TcpSocket::new_v6()? };
+    socket.set_reuseaddr(true)?;
+    socket.bind(listen)?;
+    let listener = socket.listen(4096)?;
     eprintln!("dredgr-mock listening on {}", listener.local_addr()?);
     tokio::spawn(blackhole(listen));
     loop {

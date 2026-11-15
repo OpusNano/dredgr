@@ -57,7 +57,7 @@ fn main() {
 }
 
 async fn serve(config: ServiceConfig) -> Result<(), String> {
-    let listener = tokio::net::TcpListener::bind(config.listen).await.map_err(|e| format!("cannot listen on {}: {e}", config.listen))?;
+    let listener = api::listen(config.listen).map_err(|e| format!("cannot listen on {}: {e}", config.listen))?;
     let zone = LocalZone::from_host().unwrap_or_else(|e| {
         eprintln!("dredgr: time zone: {e}; using UTC");
         LocalZone::utc()

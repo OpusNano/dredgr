@@ -34,7 +34,7 @@ use crate::stats::{percentile, Run, OTHERS_WARN_CORES};
 
 const SITES: usize = 20;
 /// Site latencies in ms; sites 2k and 2k+1 (one JSON, one HTML) get entry k.
-const LATENCY_MS: [u64; SITES / 2] = [60, 100, 150, 220, 300, 400, 550, 750, 1000, 1500];
+pub(crate) const LATENCY_MS: [u64; SITES / 2] = [60, 100, 150, 220, 300, 400, 550, 750, 1000, 1500];
 /// Releases a site holds, by site number modulo 5 (all below 100: one page per search).
 const TOTALS: [usize; 5] = [5, 15, 30, 60, 90];
 const WARM_SEARCHES: usize = 3;

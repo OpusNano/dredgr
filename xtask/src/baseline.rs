@@ -666,19 +666,34 @@ struct FanOut {
     sut_user: u64,
     sut_sys: u64,
     sut_faults: u64,
+    /// Overheads of the warm-up bursts, kept out of the row.
+    warm: Vec<f64>,
+    /// The system's resident memory after each burst, warm-up included, kB.
+    rss: Vec<u64>,
+}
+
+/// How a fan-out's sites answer: latency and jitter in ms, by the indexer's place in the burst.
+type Latency = fn(usize) -> (u64, u64);
+
+/// D1 and D2: every site at 200 ms, no jitter.
+fn flat_200(_: usize) -> (u64, u64) {
+    (200, 0)
 }
 
 /// D: one request per indexer, all at once, as an app's RSS sync or search issues them. Every
 /// burst starts at least one host spacing divided by the number of systems after the previous
 /// burst ended (2.1 s with one system, as before; with two the bursts alternate between them).
-fn fan_out(cs: &mut [Ctx], id: &str, label: &str, pick: fn(&Ctx) -> Vec<Indexer>, hang_every: Option<usize>, bursts: usize) {
+/// The first `warmup` bursts are measured apart (`warmup` in the row's extras), not in the row.
+#[allow(clippy::too_many_arguments)]
+fn fan_out(cs: &mut [Ctx], id: &str, label: &str, pick: fn(&Ctx) -> Vec<Indexer>, latency: Latency, hang_every: Option<usize>, warmup: usize, bursts: usize) {
     let mut fans: Vec<FanOut> = cs
         .iter()
         .map(|c| {
             let indexers = pick(c);
             let hung: Vec<bool> = (0..indexers.len()).map(|i| hang_every.is_some_and(|n| i % n == 0)).collect();
-            for (ix, &is_hung) in indexers.iter().zip(&hung) {
-                configure(ix, json!({"total": 100, "latency_ms": 200, "fault": if is_hung { "hang" } else { "none" }}));
+            for (i, (ix, &is_hung)) in indexers.iter().zip(&hung).enumerate() {
+                let (latency_ms, jitter_ms) = latency(i);
+                configure(ix, json!({"total": 100, "latency_ms": latency_ms, "jitter_ms": jitter_ms, "fault": if is_hung { "hang" } else { "none" }}));
             }
             // One client thread per indexer for all bursts: spawning 50 threads per burst cost the
             // bench CPU on the cores the system under test uses (session 11).
@@ -699,12 +714,15 @@ fn fan_out(cs: &mut [Ctx], id: &str, label: &str, pick: fn(&Ctx) -> Vec<Indexer>
                 sut_user: 0,
                 sut_sys: 0,
                 sut_faults: 0,
+                warm: Vec::new(),
+                rss: Vec::new(),
             }
         })
         .collect();
     let min_idle = HOST_SPACING / cs.len() as u32;
     let mut last_end: Option<Instant> = None;
-    for burst in 0..bursts {
+    for burst in 0..warmup + bursts {
+        let warm = burst < warmup;
         for n in turns(cs.len(), burst) {
             let (c, f) = (&mut cs[n], &mut fans[n]);
             if let Some(end) = last_end {
@@ -725,18 +743,21 @@ fn fan_out(cs: &mut [Ctx], id: &str, label: &str, pick: fn(&Ctx) -> Vec<Indexer>
                 f.indexers.iter().zip(&tokens).zip(&f.hung).map(|((ix, token), &is_hung)| (c.feed_url(ix, &format!("t=search&q={token}")), if is_hung { hung_s } else { 100 })).collect();
             let replies = f.fleet.run(jobs);
             let cpu_after = pids.map(rig::cpu_us);
-            for (acc, (after, before)) in f.cpu.iter_mut().zip(cpu_after.iter().zip(cpu_before)) {
-                *acc += after - before;
-            }
-            f.sut_bursts.push(cpu_after[0] - cpu_before[0]);
             let sut_after = rig::cpu_split_ms(pids[0]);
-            f.sut_user += sut_after.0 - sut_before.0;
-            f.sut_sys += sut_after.1 - sut_before.1;
-            f.sut_faults += rig::minor_faults(pids[0]).saturating_sub(faults_before);
+            f.rss.push(rig::memory_kb(pids[0]).0);
             let first_sent = replies.iter().filter_map(|r| r.as_ref().ok()).map(|r| r.sent_us).min().unwrap_or(0);
             let healthy_done: Vec<u64> = replies.iter().zip(&f.hung).filter(|(_, h)| !**h).filter_map(|(r, _)| r.as_ref().ok()).map(|r| r.done_us).collect();
-            let wall_healthy = healthy_done.iter().copied().max().unwrap_or(0);
-            f.walls.push((wall_healthy - first_sent) as f64 / 1000.0);
+            if !warm {
+                for (acc, (after, before)) in f.cpu.iter_mut().zip(cpu_after.iter().zip(cpu_before)) {
+                    *acc += after - before;
+                }
+                f.sut_bursts.push(cpu_after[0] - cpu_before[0]);
+                f.sut_user += sut_after.0 - sut_before.0;
+                f.sut_sys += sut_after.1 - sut_before.1;
+                f.sut_faults += rig::minor_faults(pids[0]).saturating_sub(faults_before);
+                let wall_healthy = healthy_done.iter().copied().max().unwrap_or(0);
+                f.walls.push((wall_healthy - first_sent) as f64 / 1000.0);
+            }
             if f.hung.iter().any(|h| *h) {
                 f.healthy_after_hung_gave_up += healthy_done.iter().filter(|&&d| d - first_sent > hung_s * 1_000_000).count();
             }
@@ -756,18 +777,30 @@ fn fan_out(cs: &mut [Ctx], id: &str, label: &str, pick: fn(&Ctx) -> Vec<Indexer>
                 }
                 // A healthy indexer that fails is a result (it happened to Prowlarr on 2026-11-11),
                 // counted and kept out of the overhead distribution.
+                let when = if warm { "warm-up: " } else { "" };
                 let reply = match reply {
                     Ok(r) if r.status == 200 && items(&r.body) == 100 => r,
                     Ok(r) => {
-                        *f.healthy_failures.entry(format!("http {} after {:.0} ms", r.status, r.total_ms())).or_default() += 1;
+                        *f.healthy_failures.entry(format!("{when}http {} after {:.0} ms", r.status, r.total_ms())).or_default() += 1;
                         continue;
                     }
                     Err(e) => {
-                        *f.healthy_failures.entry(format!("{e:.80}")).or_default() += 1;
+                        *f.healthy_failures.entry(format!("{when}{e:.80}")).or_default() += 1;
                         continue;
                     }
                 };
-                let s = split(reply, entry_for(&log, token));
+                // The search must have reached this indexer's own site: Prowlarr sometimes sends
+                // one indexer's request to another site of the same definition (D-113 (7)).
+                let entry = entry_for(&log, token);
+                if entry["site"] != ix.site.as_str() {
+                    *f.healthy_failures.entry(format!("{when}sent to another indexer's site")).or_default() += 1;
+                    continue;
+                }
+                let s = split(reply, entry);
+                if warm {
+                    f.warm.push(s.total - s.upstream);
+                    continue;
+                }
                 f.overheads.push(s.total - s.upstream);
                 // Overheads per kind of indexer (session 13): in a mixed burst, whether the cheap
                 // JSON searches wait behind the HTML ones.
@@ -800,9 +833,15 @@ fn fan_out(cs: &mut [Ctx], id: &str, label: &str, pick: fn(&Ctx) -> Vec<Indexer>
                 "system_cpu_ms_bursts": f.sut_bursts.iter().map(|&us| (us as f64 / 100.0).round() / 10.0).collect::<Vec<_>>(),
                 // Pages the system had mapped fresh per search (D-072), healthy ones and hung alike.
                 "minor_faults_per_search": (f.sut_faults as f64 / (bursts * f.indexers.len()).max(1) as f64 * 10.0).round() / 10.0,
+                // Resident memory after each burst, warm-up first (D-114): where the peak is reached.
+                "system_rss_mb_bursts": f.rss.iter().map(|&kb| (kb as f64 / 102.4).round() / 10.0).collect::<Vec<_>>(),
         });
         if f.hung.iter().any(|h| *h) {
             extra["healthy_after_hung_gave_up"] = json!(f.healthy_after_hung_gave_up);
+        }
+        if warmup > 0 && !f.warm.is_empty() {
+            let r = |v: f64| (v * 100.0).round() / 100.0;
+            extra["warmup"] = json!({"bursts": warmup, "n": f.warm.len(), "p50": r(percentile(&f.warm, 50.0)), "p99": r(percentile(&f.warm, 99.0)), "max": r(f.warm.iter().copied().fold(0.0, f64::max))});
         }
         if f.by_kind.len() > 1 {
             let pct = |v: &mut Vec<f64>, q: f64| {
@@ -1115,11 +1154,12 @@ pub fn run() {
     let _mock = rig::start_mock();
     let date = chrono_free_date();
     let runs = run_systems(vec![Ctx::setup(System::Prowlarr, BASELINE, None, &date)], false);
+    let runs = with_d6(runs, &[(System::Prowlarr, None)]);
     for run in &runs {
         run.append(
             &rig::root().join("bench"),
             "Baseline of the pinned Prowlarr, default configuration, against `dredgr-mock` on loopback inside the rig namespace. \
-             4-core machine, nothing pinned to cores in this run.",
+             4-core machine, nothing pinned to cores in this run. D6, G1-200 and G2-200: a second start with 200 indexers.",
         );
         eprintln!("appended {} rows to bench/LOG.md and bench/log.jsonl", run.rows.len());
     }
@@ -1127,23 +1167,33 @@ pub fn run() {
 
 const BENCH_NOTE: &str = "`cargo xtask bench`: the bench scenarios against `dredgr-mock` on loopback inside the rig namespace. \
                           30 JSON and 30 HTML indexers plus 16 HTML ones for the failure probes, as in the baseline. \
+                          D6, G1-200 and G2-200: a second start with 100 JSON and 100 HTML indexers. \
                           4-core machine, nothing pinned to cores.";
 
-/// `cargo xtask bench [dredgr|b|prowlarr|both]`: dredgr alone by default. Prowlarr's rows change
-/// only with its pin or the rig, so it is measured again only when asked; the summary compares
-/// dredgr with the latest Prowlarr rows in the log.
+/// `cargo xtask bench [dredgr|b|d6|prowlarr|both|d6-prowlarr]`: dredgr alone by default.
+/// Prowlarr's rows change only with its pin or the rig, so it is measured again only when asked;
+/// the summary compares dredgr with the latest Prowlarr rows in the log. `d6` and `d6-prowlarr`:
+/// only D6 and its G rows (a start with 200 indexers).
 pub fn bench(which: &str) -> bool {
-    let mut b_only = false;
+    let (mut b_only, mut d6_only) = (false, false);
     let systems: &[System] = match which {
         "" | "dredgr" => &[System::Dredgr],
         "b" => {
             b_only = true;
             &[System::Dredgr]
         }
+        "d6" => {
+            d6_only = true;
+            &[System::Dredgr]
+        }
+        "d6-prowlarr" => {
+            d6_only = true;
+            &[System::Prowlarr]
+        }
         "prowlarr" => &[System::Prowlarr],
         "both" => &[System::Prowlarr, System::Dredgr],
         other => {
-            eprintln!("unknown bench target `{other}`: use dredgr (default), b (dredgr's B rows only), prowlarr or both");
+            eprintln!("unknown bench target `{other}`: use dredgr (default), b (dredgr's B rows only), d6, prowlarr, both or d6-prowlarr");
             return false;
         }
     };
@@ -1157,11 +1207,18 @@ pub fn bench(which: &str) -> bool {
     };
     let note = if std::env::var("BENCH_PROBE").is_ok_and(|v| v == "1") { format!("{note} Probe run (BENCH_PROBE=1): /proc read around every B search.") } else { note };
     let note = if b_only { format!("{note} B rows only (`cargo xtask bench b`), for working on the local overhead; G1 as usual.") } else { note };
+    let note = if d6_only { format!("{note} D6 and its G rows only (`cargo xtask bench {which}`).") } else { note };
     for &system in systems {
         let started = Instant::now();
         let build = Build { bin: rig::dredgr_bin(), tag: "" };
-        let ctx = Ctx::setup(system, BENCH, (system == System::Dredgr).then_some(&build), &chrono_free_date());
-        let runs = run_systems(vec![ctx], b_only);
+        let sut = [(system, (system == System::Dredgr).then_some(&build))];
+        let runs = if d6_only {
+            many_indexers(&sut, &chrono_free_date())
+        } else {
+            let ctx = Ctx::setup(system, BENCH, sut[0].1, &chrono_free_date());
+            let runs = run_systems(vec![ctx], b_only);
+            if b_only { runs } else { with_d6(runs, &sut) }
+        };
         let previous = crate::summary::load_log(&rig::root().join("bench/log.jsonl"));
         for run in &runs {
             run.append(&rig::root().join("bench"), &note);
@@ -1195,6 +1252,7 @@ pub fn ab(args: &[String]) -> bool {
     let builds = [Build { bin: bins[0].clone(), tag: "" }, Build { bin: bins[1].clone(), tag: "b" }];
     let cs: Vec<Ctx> = builds.iter().map(|b| Ctx::setup(System::Dredgr, BENCH, Some(b), &date)).collect();
     let runs = run_systems(cs, b_only);
+    let runs = if b_only { runs } else { with_d6(runs, &[(System::Dredgr, Some(&builds[0])), (System::Dredgr, Some(&builds[1]))]) };
     let what = if b_only { "G1 and the B rows" } else { "the bench scenarios" };
     for (run, (b, other)) in runs.iter().zip([(&bins[0], &bins[1]), (&bins[1], &bins[0])]) {
         let note = format!(
@@ -1265,7 +1323,7 @@ pub fn train() {
     caps(&mut cs[0]);
     overhead(&mut cs, "B1", "training: JSON searches", "json", 300);
     overhead(&mut cs, "B2", "training: HTML searches", "html", 300);
-    fan_out(&mut cs, "D1", "training: bursts", mixed, None, 6);
+    fan_out(&mut cs, "D1", "training: bursts", mixed, flat_200, None, 0, 6);
     for r in &cs[0].run.rows {
         eprintln!("training {}: p50 {:.2} {}", r.id, r.p50, r.unit);
     }
@@ -1283,15 +1341,10 @@ impl Lap {
     }
 }
 
-/// All scenarios on the given systems, or with `b_only` G1 and the B rows only (a quick look at
-/// the local overhead). The systems share every scenario, alternating within it.
-fn run_systems(mut cs: Vec<Ctx>, b_only: bool) -> Vec<Run> {
-    let profile = cs[0].profile;
-    let configured = profile.json + profile.html + profile.spare;
-    let mut lap = Lap(Instant::now());
-
-    // Read once resident memory has settled (two readings 1 s apart within 1%), at most 30 s
-    // after setup: dredgr settles in a second or two, Prowlarr takes longer.
+/// Resident memory (kB) of each system once it has settled (two readings 1 s apart within 1%), at
+/// most 30 s after setup, and the seconds that took: dredgr settles in a second or two, Prowlarr
+/// takes longer.
+fn settle_rss(cs: &[Ctx]) -> Vec<(u64, u64)> {
     eprintln!("waiting for resident memory to settle (at most 30 s)...");
     let settle_start = Instant::now();
     let pids: Vec<u32> = cs.iter().map(|c| c.sut.proc.pid()).collect();
@@ -1308,8 +1361,64 @@ fn run_systems(mut cs: Vec<Ctx>, b_only: bool) -> Vec<Run> {
             *l = now;
         }
     }
-    for (c, s) in cs.iter_mut().zip(&settled) {
-        let (rss, after) = s.expect("settled");
+    settled.into_iter().map(|s| s.expect("settled")).collect()
+}
+
+/// D6's indexers: 100 JSON and 100 HTML ones, on their own start of the system.
+const D6: Profile = Profile { json: 100, html: 100, spare: 0, spare_kind: "html" };
+
+/// D6's latency mix: F3's (D-113 (1)), 60 ms to 1.5 s with 10% jitter, spread over the 200
+/// indexers so that every latency has 10 JSON and 10 HTML sites.
+fn d6_latency(i: usize) -> (u64, u64) {
+    let ms = crate::arr_bench::LATENCY_MS[i % crate::arr_bench::LATENCY_MS.len()];
+    (ms, ms / 10)
+}
+
+fn all_indexers(c: &Ctx) -> Vec<Indexer> {
+    c.json.iter().chain(&c.html).cloned().collect()
+}
+
+/// D6 (VERIFICATION 3.3): each system started again with 200 indexers, its idle memory once
+/// settled (`G1-200`), one warm-up burst (the first contact with every site; in the row's extras)
+/// and six measured bursts to all 200 at the mixed latencies, then its peak memory over that
+/// start (`G2-200`). One run per system, which the caller appends or merges into the system's
+/// main run.
+fn many_indexers(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
+    let started = Instant::now();
+    let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, D6, b, date)).collect();
+    let n = D6.json + D6.html;
+    let settled = settle_rss(&cs);
+    for (c, (rss, after)) in cs.iter_mut().zip(settled) {
+        c.run.value("G", "G1-200", &format!("resident memory, idle after setup once settled (at most 30 s), {n} indexers"), "MB", rss as f64 / 1024.0, json!({"settled_after_s": after}));
+    }
+    let label = format!("fan-out overhead, {n} healthy indexers ({} JSON, {} HTML) at 60 ms to 1.5 s", D6.json, D6.html);
+    fan_out(&mut cs, "D6", &label, all_indexers, d6_latency, None, 1, 6);
+    for c in cs.iter_mut() {
+        let (rss, peak) = rig::memory_kb(c.sut.proc.pid());
+        c.run.value("G", "G2-200", &format!("peak resident memory from start through D6, {n} indexers"), "MB", peak as f64 / 1024.0, json!({"resident_at_end_mb": (rss as f64 / 1024.0).round()}));
+    }
+    eprintln!("  (D6 with its start: {:.1} s)", started.elapsed().as_secs_f64());
+    cs.into_iter().map(|c| c.run).collect()
+}
+
+/// The main runs with D6's rows after their own.
+fn with_d6(mut runs: Vec<Run>, systems: &[(System, Option<&Build>)]) -> Vec<Run> {
+    let date = runs[0].date.clone();
+    for (run, d6) in runs.iter_mut().zip(many_indexers(systems, &date)) {
+        run.rows.extend(d6.rows);
+    }
+    runs
+}
+
+/// All scenarios on the given systems, or with `b_only` G1 and the B rows only (a quick look at
+/// the local overhead). The systems share every scenario, alternating within it.
+fn run_systems(mut cs: Vec<Ctx>, b_only: bool) -> Vec<Run> {
+    let profile = cs[0].profile;
+    let configured = profile.json + profile.html + profile.spare;
+    let mut lap = Lap(Instant::now());
+
+    let settled = settle_rss(&cs);
+    for (c, (rss, after)) in cs.iter_mut().zip(settled) {
         c.run.value(
             "G",
             "G1",
@@ -1343,12 +1452,12 @@ fn run_systems(mut cs: Vec<Ctx>, b_only: bool) -> Vec<Run> {
     lap.done("C1, C3, F1, C5");
     if profile.html == 0 {
         let n = profile.json;
-        fan_out(&mut cs, "D1j", &format!("fan-out overhead, {n} healthy JSON indexers at 200 ms"), all_json, None, 10);
-        fan_out(&mut cs, "D2j", &format!("fan-out overhead of healthy JSON indexers while {} of {n} hang", n.div_ceil(5)), all_json, Some(5), 3);
+        fan_out(&mut cs, "D1j", &format!("fan-out overhead, {n} healthy JSON indexers at 200 ms"), all_json, flat_200, None, 0, 10);
+        fan_out(&mut cs, "D2j", &format!("fan-out overhead of healthy JSON indexers while {} of {n} hang", n.div_ceil(5)), all_json, flat_200, Some(5), 0, 3);
     } else {
-        fan_out(&mut cs, "D1", "fan-out overhead, 50 healthy indexers at 200 ms", mixed, None, 10);
+        fan_out(&mut cs, "D1", "fan-out overhead, 50 healthy indexers at 200 ms", mixed, flat_200, None, 0, 10);
         lap.done("D1");
-        fan_out(&mut cs, "D2", "fan-out overhead of healthy indexers while 10 of 50 hang", mixed, Some(5), 3);
+        fan_out(&mut cs, "D2", "fan-out overhead of healthy indexers while 10 of 50 hang", mixed, flat_200, Some(5), 0, 3);
         lap.done("D2");
     }
     probes.extend(start_probes(&mut cs, false));
