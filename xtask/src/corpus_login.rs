@@ -192,10 +192,31 @@ fn login_page(def: &Definition) -> Result<String, String> {
             head.push_str(&el);
         }
     }
-    for (name, _) in &login.inputs {
-        if !names.contains(name) {
-            names.push(name.clone());
-            fields.push_str(&element("input", &[("type".into(), "text".into()), ("name".into(), name.clone()), ("value".into(), String::new())], ""));
+    for (n, (key, _)) in login.inputs.iter().enumerate() {
+        // `login.selectors` (D-126): the key is a selector, the field the `name` of the element
+        // it finds; the element is written with the attributes that make it match, and a name
+        // of its own when the selector does not give one.
+        let mut attrs = vec![("type".to_string(), "text".to_string())];
+        if login.selectors {
+            let c = Compound::parse(key).ok_or_else(|| format!("login input `{key}` is not a compound selector the generator knows"))?;
+            if c.tag != "input" || c.contains.is_some() || !c.has_names.is_empty() {
+                return Err(format!("login input `{key}` does not select a plain input"));
+            }
+            for (k, v) in c.attrs {
+                attrs.retain(|(have, _)| *have != k);
+                attrs.push((k, v));
+            }
+            if !attrs.iter().any(|(k, _)| k == "name") {
+                attrs.push(("name".into(), format!("dredgrsel{n}")));
+            }
+        } else {
+            attrs.push(("name".into(), key.clone()));
+        }
+        let name = attrs.iter().find(|(k, _)| k == "name").map(|(_, v)| v.clone()).expect("a name");
+        if !names.contains(&name) {
+            names.push(name);
+            attrs.push(("value".into(), String::new()));
+            fields.push_str(&element("input", &attrs, ""));
             fields.push('\n');
         }
     }

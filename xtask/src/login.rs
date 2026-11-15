@@ -529,7 +529,75 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
             site: cookie_site("sid=good1", takelogin_ok()),
             steps: vec![Add, Search("x"), Test],
         },
+        // `login.selectors` (the keys of `inputs` are CSS selectors, upstream on speedmasterhd,
+        // spiritofrevolution and extremebits): which field a selector names and in which place,
+        // and what happens when the element it finds is outside the form, has no name, is missing,
+        // is not an `input`, or is an unchecked checkbox.
+        sel("sel-ok", sel_page("<input type=\"checkbox\" name=\"keep\" value=\"1\">", SEL_EXTRA, ""), takelogin_ok(), true),
+        sel("sel-keep-checked", sel_page("<input type=\"checkbox\" name=\"keep\" value=\"1\" checked>", SEL_EXTRA, ""), takelogin_ok(), false),
+        sel("sel-outside", sel_page(SEL_KEEP, "", "<form id=\"other\"><input type=\"hidden\" id=\"extra\" name=\"ex\" value=\"orig\"></form>"), takelogin_ok(), false),
+        sel("sel-select", sel_page(SEL_KEEP, "<select id=\"extra\" name=\"ex\"><option value=\"a\" selected>A</option></select>", ""), takelogin_ok(), false),
+        sel("sel-textarea", sel_page(SEL_KEEP, "<textarea id=\"extra\" name=\"ex\">orig</textarea>", ""), takelogin_ok(), false),
+        sel("sel-div", sel_page(SEL_KEEP, "<div id=\"extra\" name=\"ex\">orig</div>", ""), takelogin_ok(), false),
+        sel("sel-samename", sel_page(SEL_KEEP, "<input type=\"hidden\" id=\"extra\" name=\"csrf\" value=\"orig\">", ""), takelogin_ok(), false),
+        sel("sel-multi", sel_page(SEL_KEEP, "<input type=\"hidden\" id=\"extra\" name=\"ex1\" value=\"o1\"><input type=\"hidden\" id=\"extra\" name=\"ex2\" value=\"o2\">", ""), takelogin_ok(), false),
+        sel("sel-error", sel_page(SEL_KEEP, SEL_EXTRA, ""), takelogin_error(), false),
+        // Two fields of one name in the form, neither named by an input: how the form is read.
+        sel("sel-dupfield", sel_page(SEL_KEEP, "<input type=\"hidden\" name=\"dup\" value=\"d1\">\
+<input type=\"hidden\" id=\"extra\" name=\"ex\" value=\"orig\"><input type=\"hidden\" name=\"dup\" value=\"d2\">", ""), takelogin_ok(), false),
+        sel("sel-emptyname", sel_page(SEL_KEEP, "<input type=\"hidden\" id=\"extra\" name=\"\" value=\"orig\">", ""), takelogin_ok(), false),
+        // Kinds of form field no other scenario has: which of them a login sends.
+        sel("sel-formkinds", sel_page(SEL_KEEP, "<input type=\"hidden\" id=\"extra\" name=\"ex\" value=\"orig\">\
+<input type=\"text\" name=\"dis\" value=\"dv\" disabled><button name=\"btn\" value=\"bv\">B</button>\
+<input type=\"checkbox\" name=\"cbnv\" checked><input type=\"radio\" name=\"r\" value=\"r1\" checked>\
+<input type=\"radio\" name=\"r\" value=\"r2\"><input type=\"image\" name=\"img\" src=\"x.png\">", ""), takelogin_ok(), false),
+        // Inputs without a name and with an empty one, no selector naming them (last of this
+        // definition: if Prowlarr fails on them, the failure would stay with it).
+        sel("sel-unnamed", sel_page(SEL_KEEP, "<input type=\"submit\" value=\"Go\"><input type=\"hidden\" name=\"\" value=\"e1\">\
+<input type=\"hidden\" id=\"extra\" name=\"ex\" value=\"orig\">", ""), takelogin_ok(), false),
+        Scenario { def: "dredgrloginselmiss", ..sel("sel-missing", sel_page(SEL_KEEP, "", ""), takelogin_ok(), false) },
+        Scenario {
+            name: "sel-post",
+            def: "dredgrloginselpost",
+            settings: vec![("username", "bob"), ("password", "s3cret")],
+            site: html_cookie_site("sid=good1", takelogin_ok()),
+            steps: vec![Add, Search("x")],
+        },
+        // In Prowlarr these two failures stay with the definition: every later login of another
+        // indexer of it fails the same way before asking for the login page. Each has its own.
+        Scenario { def: "dredgrloginselnoname", ..sel("sel-noname", sel_page(SEL_KEEP, "<input type=\"hidden\" id=\"extra\" value=\"orig\">", ""), takelogin_ok(), false) },
     ]
+}
+
+/// The `keep` checkbox of [`sel_page`], unchecked, and its `#extra` field.
+const SEL_KEEP: &str = "<input type=\"checkbox\" name=\"keep\" value=\"1\">";
+const SEL_EXTRA: &str = "<input type=\"hidden\" id=\"extra\" name=\"ex\" value=\"orig\">";
+
+/// The login page of the `login.selectors` probe (`dredgrloginsel`): `keep` and `extra` go
+/// inside the login form, `outside` before it.
+fn sel_page(keep: &str, extra: &str, outside: &str) -> String {
+    format!(
+        "<html><body>{outside}<form id=\"searchform\" action=\"browse.php\" method=\"get\"><input name=\"search\" value=\"\"></form>\
+<form id=\"loginform\" action=\"takelogin.php\" method=\"post\">\
+<input type=\"hidden\" name=\"csrf\" value=\"tok123\">\
+<input type=\"text\" id=\"username\" name=\"uname\" value=\"\">\
+<input type=\"password\" placeholder=\"Password\" name=\"pwd\">\
+{keep}\
+<input type=\"checkbox\" name=\"remember\" value=\"yes\" checked>\
+{extra}\
+<input type=\"hidden\" name=\"uufl\" value=\"F1\">\
+<input type=\"submit\" name=\"submit\" value=\"Log in\">\
+</form></body></html>"
+    )
+}
+
+/// A `login.selectors` scenario on `dredgrloginsel` with this login page; `full`: also searches,
+/// and after the session ends.
+fn sel(name: &'static str, page: String, takelogin: Value, full: bool) -> Scenario {
+    use Step::*;
+    let site = |cookie: &str| with_route(html_cookie_site(cookie, takelogin.clone()), "login.php", json!({"method": "GET", "path": "login.php", "body": page, "headers": [["Set-Cookie", "pre=1; path=/"]]}));
+    let steps = if full { vec![Add, Search("x"), Site(site("sid=good2")), Search("after logout")] } else { vec![Add] };
+    Scenario { name, def: "dredgrloginsel", settings: vec![("username", "bob"), ("password", "s3cret")], site: site("sid=good1"), steps }
 }
 
 /// [`cookie_site`] with an HTML search path.
@@ -539,7 +607,7 @@ fn html_cookie_site(cookie: &str, takelogin: Value) -> Value {
     s
 }
 
-pub(crate) const DEFS: &[&str] = &["dredgrloginpost", "dredgrloginget", "dredgrloginform", "dredgrlogincookie", "dredgrloginhtml", "dredgrlogingetq", "dredgrloginxml", "dredgrloginenc", "dredgrloginencpost", "dredgrlogincookies", "dredgrlogincookiespost", "dredgrlogincookiestpl", "dredgrlogincookiesget", "dredgrlogincookiesck", "dredgrlogincookiesodd", "dredgrlogincookiesodd2"];
+pub(crate) const DEFS: &[&str] = &["dredgrloginpost", "dredgrloginget", "dredgrloginform", "dredgrlogincookie", "dredgrloginhtml", "dredgrlogingetq", "dredgrloginxml", "dredgrloginenc", "dredgrloginencpost", "dredgrlogincookies", "dredgrlogincookiespost", "dredgrlogincookiestpl", "dredgrlogincookiesget", "dredgrlogincookiesck", "dredgrlogincookiesodd", "dredgrlogincookiesodd2", "dredgrloginsel", "dredgrloginselmiss", "dredgrloginselnoname", "dredgrloginselpost"];
 
 fn site_name(s: &Scenario) -> String {
     s.name.replace('-', "")

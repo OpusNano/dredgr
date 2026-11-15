@@ -108,3 +108,10 @@ prowlarr = "writes the name unescaped into the form body: `a b&c+d=e%41=1`, so t
 dredgr = "writes the name as Prowlarr does except those characters, which are escaped as a browser escapes them: `a b%26c%2Bd%3De%2541=1`, `%EF%EE%EB%E5=`"
 reason = "Prowlarr's answer is provably wrong for the user when the name holds `&`, `=`, `+` or `%`: the site receives other fields than its form has. Escaped non-ASCII bytes are what a browser sends and decode to the same name (a request body is text in dredgr). Plain names (letters, digits, `_`, `[]`, spaces, every name of an upstream definition's login inputs) go out byte for byte as in Prowlarr. D-123."
 compared = "xtask login.rs names_unescaped: dredgr's login bodies are compared with Prowlarr's after undoing exactly these escapes in names (scenarios form-names, enc-form-*)"
+
+[[difference]]
+what = "a `form` login with `login.selectors` whose selector finds no element on the login page, or one without a `name`"
+prowlarr = "fails the login (\"Login failed: No input found using selector #extra\", or \"Value cannot be null. (Parameter 'key')\" for the element without a name); afterwards every login of another indexer of the same definition fails at once with the same message, without asking its site"
+dredgr = "fails that login (\"login page has no input matching `#extra`\", \"the login page's input matching `#extra` has no name\"); other indexers log in as usual"
+reason = "The login fails in both, as it must. The message names the problem instead of an internal error, and one site's broken page does not stop other indexers of the definition. D-126."
+compared = "xtask login.rs: scenarios sel-missing and sel-noname, each on a probe definition of its own (dredgrloginselmiss, dredgrloginselnoname); both fail in both, requests equal"

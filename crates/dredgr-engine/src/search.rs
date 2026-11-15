@@ -445,8 +445,19 @@ fn find_unsupported(def: &Definition) -> Option<String> {
         if login.captcha.is_some() {
             return Some("login.captcha".into());
         }
+        // `login.selectors` (D-126): on a `form` login the input keys are selectors for the login
+        // page, so each must be one dredgr reads; on a `post` login Prowlarr sends the keys as
+        // names, as without it. Unprobed on `get` and `cookie` (no upstream definition has it).
         if login.selectors {
-            return Some("login.selectors".into());
+            match login.method.as_deref() {
+                Some("form") => {
+                    if let Some((key, e)) = login.inputs.iter().find_map(|(k, _)| crate::css::Selector::new(k).err().map(|e| (k, e))) {
+                        return Some(format!("login input selector `{key}`: {e}"));
+                    }
+                }
+                Some("post") => {}
+                _ => return Some("login.selectors on a `get` or `cookie` login".into()),
+            }
         }
         // `login.cookies` go with `form` and `post` logins as Prowlarr reads them (D-125); only
         // entries with which it could never log in are refused (for every method: unprobed

@@ -118,6 +118,10 @@ pub enum LoginError {
     Rejected(String),
     /// The `form` login's page has no form matching `login.form`.
     NoForm(String),
+    /// `login.selectors`: the login page has no element matching an input's selector.
+    NoInput(String),
+    /// `login.selectors`: the element an input's selector finds has no `name`.
+    UnnamedInput(String),
     /// Too many redirects (more than 10), or a redirect without a `Location`.
     Redirects(String),
     /// A template, selector or filter failed.
@@ -130,6 +134,8 @@ impl fmt::Display for LoginError {
             LoginError::Status(s) => write!(f, "the site answered the login with HTTP {s}"),
             LoginError::Rejected(m) => write!(f, "login failed: {m}"),
             LoginError::NoForm(sel) => write!(f, "login page has no form matching `{sel}`"),
+            LoginError::NoInput(sel) => write!(f, "login page has no input matching `{sel}`"),
+            LoginError::UnnamedInput(sel) => write!(f, "the login page's input matching `{sel}` has no name"),
             LoginError::Redirects(m) => write!(f, "login redirects: {m}"),
             LoginError::Definition(m) => write!(f, "definition: {m}"),
         }
@@ -344,8 +350,11 @@ impl LoginFlow {
     /// The `form` login's submission, built from the form on the landing page (observed):
     /// the form's `input` elements in document order, checkboxes and radios only when checked,
     /// with the definition's inputs replacing a field of the same name in place and the others
-    /// appended. `select` and `textarea` are not sent. **Probe**: `disabled` fields, buttons,
-    /// checkboxes without a value, the form's own `method`.
+    /// appended. `select`, `textarea` and `button` elements are not sent, nor `disabled` inputs
+    /// or inputs without a `name`; an empty name is sent as one (`=e1`); a name twice is one field
+    /// in the first one's place with the last one's value; a checked checkbox without a value is
+    /// sent empty, an `image` input empty too (observed 2026-11-15, `cargo xtask login`,
+    /// `sel-dupfield`, `sel-formkinds`, `sel-unnamed`, D-126). **Probe**: the form's own `method`.
     fn form_submit(&self, env: &LoginEnv<'_>, session: &Session, doc: &Document, landing: &str) -> Result<Request, LoginError> {
         let login = env.def.login.as_ref().expect("login block");
         let default_form;
@@ -363,22 +372,41 @@ impl LoginFlow {
         let form = form_sel.select_first(doc, DOCUMENT).ok_or(LoginError::NoForm(form_text))?;
         let inputs = css::Selector::new("input").expect("valid");
         let mut fields: Vec<(String, String)> = Vec::new();
-        for el in inputs.select_all(doc, form) {
-            let Some(name) = doc.attr(el, "name").filter(|n| !n.is_empty()) else { continue };
-            let kind = doc.attr(el, "type").unwrap_or("text").to_ascii_lowercase();
-            if matches!(kind.as_str(), "checkbox" | "radio") && doc.attr(el, "checked").is_none() {
-                continue;
-            }
-            fields.push((name.to_string(), doc.attr(el, "value").unwrap_or("").to_string()));
-        }
         let put = |fields: &mut Vec<(String, String)>, name: &str, value: String| match fields.iter_mut().find(|(n, _)| n == name) {
             Some(slot) => slot.1 = value,
             None => fields.push((name.to_string(), value)),
         };
-        for (name, value) in render_inputs(env, &login.inputs)? {
-            put(&mut fields, &name, value);
+        for el in inputs.select_all(doc, form) {
+            let Some(name) = doc.attr(el, "name") else { continue };
+            if doc.attr(el, "disabled").is_some() {
+                continue;
+            }
+            let kind = doc.attr(el, "type").unwrap_or("text").to_ascii_lowercase();
+            if matches!(kind.as_str(), "checkbox" | "radio") && doc.attr(el, "checked").is_none() {
+                continue;
+            }
+            put(&mut fields, name, doc.attr(el, "value").unwrap_or("").to_string());
         }
-        // **Probe**: selector inputs after the configured ones.
+        for (key, value) in render_inputs(env, &login.inputs)? {
+            if !login.selectors {
+                put(&mut fields, &key, value);
+                continue;
+            }
+            // `login.selectors`: the key is a CSS selector and the field is the `name` of the
+            // first element it finds anywhere on the page, whatever its kind and whether or not
+            // the form holds it (observed 2026-11-15, `cargo xtask login`, `sel-*`, D-126: an
+            // element outside the form, a `select`, a `textarea` and a `div` each gave their name;
+            // two matches, the first). A name without an element (the unchecked `keep`) is
+            // appended, as a configured name the form lacks is; an empty name is sent as one
+            // (`=extraval`). No element fails the login (Prowlarr: "No input found using selector
+            // #extra"), and so does an element without `name` (Prowlarr: "Value cannot be null").
+            let sel = css::Selector::new(&key).map_err(|e| LoginError::Definition(format!("login input selector `{key}`: {e}")))?;
+            let el = sel.select_first(doc, DOCUMENT).ok_or_else(|| LoginError::NoInput(key.clone()))?;
+            let name = doc.attr(el, "name").ok_or_else(|| LoginError::UnnamedInput(key.clone()))?;
+            put(&mut fields, name, value);
+        }
+        // Selector inputs after the configured ones, each in place of a field of its name
+        // (observed, `sel-ok`: `uufl` kept its place in the form).
         for (name, sel) in &login.selector_inputs {
             let value = select_value(env, doc, sel)?;
             put(&mut fields, name, value);

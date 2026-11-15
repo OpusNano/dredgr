@@ -1853,10 +1853,10 @@
       "file": "v11/extremebits.yml",
       "id": "extremebits",
       "kind": "html",
-      "level": "L1",
+      "level": "L3",
       "login": "form",
       "privacy": "private",
-      "search_flow": "login.selectors",
+      "search_flow": true,
       "sha1": "cd11cf9216815855e90290b1a0c6e318dea8059c",
       "stopped_by": null
     },
@@ -5501,10 +5501,10 @@
       "file": "v11/speedmasterhd.yml",
       "id": "speedmasterhd",
       "kind": "html",
-      "level": "L1",
+      "level": "L3",
       "login": "form",
       "privacy": "private",
-      "search_flow": "login.selectors",
+      "search_flow": true,
       "sha1": "efec1bd937fc60f3a9a366a3513c5c4b974d8e58",
       "stopped_by": null
     },
@@ -5513,10 +5513,10 @@
       "file": "v11/spiritofrevolution.yml",
       "id": "spiritofrevolution",
       "kind": "html",
-      "level": "L1",
+      "level": "L3",
       "login": "form",
       "privacy": "private",
-      "search_flow": "login.selectors",
+      "search_flow": true,
       "sha1": "d14bf6d2169ed2f66a86247461630194e41e2985",
       "stopped_by": null
     },
@@ -6752,7 +6752,7 @@
       "privacy": "private",
       "search_flow": true,
       "sha1": "f28683ede56d5f7e3672ec2a3ffa3c8a65d43458",
-      "stopped_by": "Prowlarr failed: rss (429): Indexer is disabled till 11/15/2026 17:39:24 due to recent failures."
+      "stopped_by": "Prowlarr failed: rss (429): Indexer is disabled till 11/15/2026 18:35:46 due to recent failures."
     },
     {
       "declared": [

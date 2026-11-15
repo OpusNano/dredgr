@@ -356,7 +356,9 @@ pub struct Login {
     pub form: Option<Sel>,
     pub captcha: Option<Captcha>,
     pub inputs: TplPairs,
-    /// When true the keys of `inputs` are CSS selectors for the form elements.
+    /// When true, on a `form` login, the keys of `inputs` are CSS selectors over the login page
+    /// and each field is the `name` of the element one finds (D-126); a `post` login sends them
+    /// as names.
     pub selectors: bool,
     pub selector_inputs: Vec<(String, Selector)>,
     pub get_selector_inputs: Vec<(String, Selector)>,
