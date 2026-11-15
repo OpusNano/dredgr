@@ -513,6 +513,154 @@ mod tests {
         assert!(ix.disabled(unix_now()).is_none(), "no back-off for dredgr's own queue");
     }
 
+    /// What [`login_site`] was asked, and the session it accepts.
+    #[derive(Default)]
+    struct LoginSite {
+        /// The cookie value of the current session (`sid=<n>`); 0 means none was handed out.
+        session: std::sync::atomic::AtomicU64,
+        logins: std::sync::atomic::AtomicUsize,
+        searches: std::sync::atomic::AtomicUsize,
+        /// The login answers with an error page instead of a session.
+        refuse: std::sync::atomic::AtomicBool,
+    }
+
+    /// A site in the shape of `rig/defs/dredgrbenchlogin.yml`: `browse.php` gives one row and
+    /// the logout link with the current session's cookie and redirects to the login page
+    /// without it; `POST takelogin.php` hands out a new session (or an error page when told to
+    /// refuse) and redirects to `welcome.php`.
+    async fn login_site() -> (String, Arc<LoginSite>) {
+        use std::sync::atomic::Ordering::SeqCst;
+        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+        const ROW: &str = "<html><body><a href=\"logout.php\">Logout</a><table id=\"torrents\"><tbody>\
+<tr class=\"torrent\"><td><a href=\"browse.php?cat=1\">Movies</a></td><td><a href=\"details.php?id=7\" title=\"Row One 2024 1080p\">Row One</a></td>\
+<td><a href=\"download.php?id=7\">DL</a></td><td class=\"files\">3</td><td class=\"added\"><span title=\"2024-05-06 07:08:09\">x</span></td>\
+<td class=\"size\">1.5 GB</td><td class=\"snatched\">4</td><td class=\"seeders\">5</td><td class=\"leechers\">6</td></tr></tbody></table></body></html>";
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
+        let base = format!("http://{}/", listener.local_addr().expect("addr"));
+        let site = Arc::new(LoginSite::default());
+        let shared = Arc::clone(&site);
+        tokio::spawn(async move {
+            loop {
+                let (mut s, _) = listener.accept().await.expect("accept");
+                let site = Arc::clone(&shared);
+                tokio::spawn(async move {
+                    let mut buf = Vec::new();
+                    let mut chunk = [0u8; 4096];
+                    loop {
+                        while let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
+                            let head = String::from_utf8_lossy(&buf[..end]).to_string();
+                            let length = head.lines().find_map(|l| l.to_ascii_lowercase().strip_prefix("content-length:").and_then(|v| v.trim().parse::<usize>().ok())).unwrap_or(0);
+                            if buf.len() < end + 4 + length {
+                                break;
+                            }
+                            buf.drain(..end + 4 + length);
+                            let line = head.lines().next().unwrap_or_default().to_string();
+                            let current = site.session.load(SeqCst);
+                            let cookie = format!("sid={current}");
+                            let has_session = current != 0 && head.lines().any(|l| l.to_ascii_lowercase().starts_with("cookie:") && l.split([':', ';']).any(|c| c.trim() == cookie));
+                            let answer = if line.starts_with("POST /takelogin.php") {
+                                site.logins.fetch_add(1, SeqCst);
+                                if site.refuse.load(SeqCst) {
+                                    let page = "<html><body><div class=\"error\">Wrong password</div></body></html>";
+                                    format!("HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: {}\r\n\r\n{page}", page.len())
+                                } else {
+                                    let n = site.session.fetch_add(1, SeqCst) + 1;
+                                    format!("HTTP/1.1 302 Found\r\nlocation: welcome.php\r\nset-cookie: sid={n}; path=/\r\ncontent-length: 0\r\n\r\n")
+                                }
+                            } else if line.starts_with("GET /browse.php") {
+                                site.searches.fetch_add(1, SeqCst);
+                                if has_session {
+                                    format!("HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: {}\r\n\r\n{ROW}", ROW.len())
+                                } else {
+                                    "HTTP/1.1 302 Found\r\nlocation: login.php\r\ncontent-length: 0\r\n\r\n".to_string()
+                                }
+                            } else {
+                                let page = "<html><body><a href=\"logout.php\">Logout</a></body></html>";
+                                format!("HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: {}\r\n\r\n{page}", page.len())
+                            };
+                            if s.write_all(answer.as_bytes()).await.is_err() {
+                                return;
+                            }
+                        }
+                        match s.read(&mut chunk).await {
+                            Ok(0) | Err(_) => return,
+                            Ok(n) => buf.extend_from_slice(&chunk[..n]),
+                        }
+                    }
+                });
+            }
+        });
+        (base, site)
+    }
+
+    /// One `dredgrbenchlogin` indexer on `base`, with requests to the site 20 ms apart.
+    fn login_indexer(base: String) -> Arc<State> {
+        let definition = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchlogin.yml"));
+        let settings = vec![("username".to_string(), "u".to_string()), ("password".to_string(), "p".to_string())];
+        let cfg = crate::config::IndexerConfig { id: 1, name: "x".into(), definition, base_url: base, settings, request_timeout_s: None };
+        let limits = crate::transport::Limits { spacing: Duration::from_millis(20), ..crate::transport::Limits::default() };
+        Arc::new(State {
+            api_key: "k".into(),
+            url_base: String::new(),
+            deadline: Duration::from_secs(20),
+            indexers: HashMap::from([(1, Arc::new(Indexer::with_limits(cfg, limits)))]),
+            hosts: HostQueue::default(),
+            zone: LocalZone::utc(),
+            links: LinkKey::from_bytes([7; crate::links::KEY_LEN]),
+        })
+    }
+
+    /// `n` different searches at once on indexer 1.
+    async fn burst(state: &Arc<State>, n: usize, tag: &str) -> Vec<(Arc<crate::indexer::Searched>, bool)> {
+        let ix = Arc::clone(&state.indexers[&1]);
+        let deadline = Instant::now() + state.deadline;
+        futures_join_all((0..n).map(|i| ix.search(state, search_for(&format!("{tag}{i}")), flight_key(&search_for(&format!("{tag}{i}"))), deadline)).collect()).await
+    }
+
+    /// Row C2-expired (D-134): searches that find the session missing or ended at once log in
+    /// once between them; the others take the session that login got. Prowlarr logs in once per
+    /// search.
+    #[tokio::test]
+    async fn searches_that_find_the_session_ended_share_one_login() {
+        use std::sync::atomic::Ordering::SeqCst;
+        let (base, site) = login_site().await;
+        let state = login_indexer(base);
+        state.indexers[&1].ready().await.expect("definition");
+        for (round, tag) in ["a", "b"].into_iter().enumerate() {
+            let done = burst(&state, 5, tag).await;
+            for (s, _) in &done {
+                let releases = s.result.as_ref().unwrap_or_else(|f| panic!("round {round}: {f:?}"));
+                assert_eq!(releases.len(), 1, "round {round}");
+            }
+            assert_eq!(site.logins.load(SeqCst), round + 1, "logins after round {round}");
+            assert_eq!(site.searches.load(SeqCst), 10 * (round + 1), "each search turned away once, then answered");
+            // The site ends the session: the next burst's searches all find it gone.
+            site.session.fetch_add(100, SeqCst);
+        }
+        // One search logs in again; with that session valid, searches need no login.
+        let _ = burst(&state, 1, "c").await;
+        let logins = site.logins.load(SeqCst);
+        let done = burst(&state, 3, "d").await;
+        assert!(done.iter().all(|(s, _)| s.result.is_ok()));
+        assert_eq!(site.logins.load(SeqCst), logins, "a valid session costs no login");
+    }
+
+    /// A login the site refuses is tried once for a burst, not once per search: the failure puts
+    /// the indexer into back-off, and the searches waiting for their turn at the site end unsent
+    /// (D-132's stop; with the login turn of D-134 they would otherwise wait for it and log in).
+    #[tokio::test]
+    async fn a_refused_login_is_tried_once_per_burst() {
+        use std::sync::atomic::Ordering::SeqCst;
+        let (base, site) = login_site().await;
+        site.refuse.store(true, SeqCst);
+        let state = login_indexer(base);
+        state.indexers[&1].ready().await.expect("definition");
+        let done = burst(&state, 5, "a").await;
+        assert!(done.iter().all(|(s, _)| s.result.is_err()));
+        assert_eq!(site.logins.load(SeqCst), 1, "logins");
+        assert!(state.indexers[&1].disabled(unix_now()).is_some(), "in back-off");
+    }
+
     /// Await every future, in order (no `futures` dependency for one test helper).
     async fn futures_join_all<F: Future + Send + 'static>(fs: Vec<F>) -> Vec<F::Output>
     where

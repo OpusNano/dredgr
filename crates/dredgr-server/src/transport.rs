@@ -54,11 +54,13 @@ pub struct Limits {
     pub learned_floor: Duration,
     /// A fixed limit per attempt instead of the learned one (configured per indexer).
     pub fixed: Option<Duration>,
+    /// The least time between two requests to one host: [`HOST_SPACING`] (tests use less).
+    pub spacing: Duration,
 }
 
 impl Default for Limits {
     fn default() -> Limits {
-        Limits { connect: Duration::from_secs(10), stall: Duration::from_secs(30), learned_floor: Duration::from_secs(20), fixed: None }
+        Limits { connect: Duration::from_secs(10), stall: Duration::from_secs(30), learned_floor: Duration::from_secs(20), fixed: None, spacing: HOST_SPACING }
     }
 }
 
@@ -312,6 +314,11 @@ impl Default for Transport {
 }
 
 impl Transport {
+    /// The least time between two requests to one host.
+    pub fn spacing(&self) -> Duration {
+        self.limits.spacing
+    }
+
     pub fn new(limits: Limits) -> Transport {
         Transport {
             user_agent: format!("dredgr/{}", env!("CARGO_PKG_VERSION")),
@@ -624,7 +631,7 @@ mod tests {
     }
 
     fn short(connect: u64, stall: u64, floor: u64) -> Limits {
-        Limits { connect: Duration::from_millis(connect), stall: Duration::from_millis(stall), learned_floor: Duration::from_millis(floor), fixed: None }
+        Limits { connect: Duration::from_millis(connect), stall: Duration::from_millis(stall), learned_floor: Duration::from_millis(floor), fixed: None, spacing: HOST_SPACING }
     }
 
     async fn get(t: &Transport, url: &str, within: Duration) -> Result<Response, TransportError> {

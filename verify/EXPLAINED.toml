@@ -143,3 +143,10 @@ prowlarr = "sends every queued search to the site anyway, 2 s apart, and answers
 dredgr = "sends the first; the searches waiting for their turn end unsent the moment the indexer goes into back-off and are answered with the same 429 and `Retry-After` at once (row D5: 1 request, every client answered within 1.2 ms)"
 reason = "The site asked not to be asked again for 120 s; sending 19 more requests inside that window is the pattern that gets accounts banned (correctness first). The clients get the same signal as from Prowlarr, only sooner. D-132."
 compared = "row D5 and D5-date (`cargo xtask bench d5`, `d5-prowlarr`); dredgr-server tests searches_queued_behind_a_429_are_not_sent"
+
+[[difference]]
+what = "several searches to one indexer that find its session ended at the same time"
+prowlarr = "each search logs in on its own (row C2-expired: 5 logins for a burst of 5); only one of them succeeds, the other 4 are turned away again after their login and answered 429 after 34 to 38 s, and the indexer goes into back-off"
+dredgr = "one search logs in, the others wait for it and send their search again with the session it got (row C2-expired: 1 login per burst, all 5 answered with their results, the last after 22 s)"
+reason = "Fewer logins at the tracker and every search's results reach the app instead of an indexer marked failing. D-134."
+compared = "row C2-expired (`cargo xtask bench c2`, `c2-prowlarr`); dredgr-server tests searches_that_find_the_session_ended_share_one_login and a_refused_login_is_tried_once_per_burst"

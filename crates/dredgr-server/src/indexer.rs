@@ -12,6 +12,9 @@
 //!   While in back-off every request, caps included, is answered at once with Prowlarr's signal
 //!   and nothing is sent upstream: also the searches already waiting for their turn at the site
 //!   end at once, unsent (D-132; Prowlarr sends them all, 2 s apart, row D5).
+//! - One login at a time: searches run on copies of the session, and when several find it
+//!   ended at once, one logs in and the others take the session it got (D-134, row C2-expired;
+//!   Prowlarr logs in once per search).
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -97,6 +100,14 @@ struct Backoff {
     until: Option<i64>,
 }
 
+/// The indexer's session and how many logins have stored one, so that a search can tell whether
+/// another search logged in since it took its copy.
+#[derive(Default)]
+struct Shared {
+    session: Session,
+    logins: u64,
+}
+
 struct Flight {
     result: OnceCell<Arc<Searched>>,
     finished: Mutex<Option<Instant>>,
@@ -107,7 +118,10 @@ pub struct Indexer {
     pub name: String,
     pub cfg: IndexerConfig,
     ready: OnceCell<Result<Arc<Ready>, String>>,
-    session: Mutex<Session>,
+    session: Mutex<Shared>,
+    /// Held by the search that is logging in; searches that find the session ended wait here
+    /// and then take the session it got, when it got one (D-134).
+    login: tokio::sync::Mutex<()>,
     backoff: Mutex<Backoff>,
     /// Fired whenever a failure is recorded: searches waiting for their turn check the back-off.
     failed: tokio::sync::Notify,
@@ -132,7 +146,8 @@ impl Indexer {
             name: cfg.name.clone(),
             cfg,
             ready: OnceCell::new(),
-            session: Mutex::new(Session::new()),
+            session: Mutex::new(Shared::default()),
+            login: tokio::sync::Mutex::new(()),
             backoff: Mutex::new(Backoff::default()),
             failed: tokio::sync::Notify::new(),
             flights: Mutex::new(HashMap::new()),
@@ -147,7 +162,8 @@ impl Indexer {
                 let path = self.cfg.definition.clone();
                 let base = self.cfg.base_url.clone();
                 let settings = self.cfg.settings.clone();
-                tokio::task::spawn_blocking(move || compile(&path, &base, &settings)).await.unwrap_or_else(|e| Err(format!("compilation panicked: {e}")))
+                let spacing = self.transport.spacing();
+                tokio::task::spawn_blocking(move || compile(&path, &base, &settings, spacing)).await.unwrap_or_else(|e| Err(format!("compilation panicked: {e}")))
             })
             .await
             .clone()
@@ -241,9 +257,13 @@ impl Indexer {
             return Err(Failure { unsupported: true, ..Failure::new(format!("dredgr cannot run this definition yet: {why}")) });
         }
         // Searches run on a copy of the session, so concurrent searches do not wait for each
-        // other; a login during the search stores the new session.
-        let mut session = self.session.lock().expect("session lock").clone();
+        // other; a login during the search stores the new session at once (D-134).
+        let (mut session, mut seen) = {
+            let shared = self.session.lock().expect("session lock");
+            (shared.session.clone(), shared.logins)
+        };
         let before = session.clone();
+        let mut login_turn: Option<tokio::sync::MutexGuard<'_, ()>> = None;
         let zone: &LocalZone = &ctx.zone;
         let clock = Clock { now: Timestamp(unix_now()), zone };
         let mut last_429: Option<Option<u64>> = None;
@@ -254,6 +274,23 @@ impl Indexer {
             let mut run = ready.def.search(&ready.config, &mut session, query, clock);
             times.engine += t.elapsed();
             loop {
+                if run.login_due() {
+                    // One login at a time. A search that waited takes the session another
+                    // search got meanwhile instead of logging in again; past its deadline it
+                    // goes on without the turn and its own request is refused as usual.
+                    let turn = tokio::time::timeout_at(deadline, self.login.lock()).await.ok();
+                    let newer = {
+                        let shared = self.session.lock().expect("session lock");
+                        (shared.logins != seen).then(|| (shared.session.clone(), shared.logins))
+                    };
+                    match newer {
+                        Some((s, n)) => {
+                            run.adopt_session(s);
+                            seen = n;
+                        }
+                        None => login_turn = turn,
+                    }
+                }
                 let t = std::time::Instant::now();
                 let step = run.step();
                 times.engine += t.elapsed();
@@ -264,6 +301,15 @@ impl Indexer {
                             let t = std::time::Instant::now();
                             run.feed(resp);
                             times.engine += t.elapsed();
+                            if login_turn.is_some() && !run.logging_in() {
+                                if !run.failed() {
+                                    let mut shared = self.session.lock().expect("session lock");
+                                    shared.session = run.session().clone();
+                                    shared.logins += 1;
+                                    seen = shared.logins;
+                                }
+                                login_turn = None;
+                            }
                         }
                         Err(e) => break Err(Failure::transport(e)),
                     },
@@ -281,8 +327,14 @@ impl Indexer {
                 }
             }
         };
+        drop(login_turn);
+        // Cookies the search's answers set are kept, unless a login of another search stored a
+        // newer session meanwhile.
         if session != before {
-            *self.session.lock().expect("session lock") = session;
+            let mut shared = self.session.lock().expect("session lock");
+            if shared.logins == seen {
+                shared.session = session;
+            }
         }
         outcome
     }
@@ -296,7 +348,7 @@ impl Indexer {
 
     /// The session's cookies as a request header, for a grab.
     pub fn cookie_headers(&self) -> Vec<(String, String)> {
-        self.session.lock().expect("session lock").header().map(|c| vec![("Cookie".to_string(), c)]).unwrap_or_default()
+        self.session.lock().expect("session lock").session.header().map(|c| vec![("Cookie".to_string(), c)]).unwrap_or_default()
     }
 
     /// One request through this indexer's transport, with the usual spacing and retries.
@@ -348,7 +400,7 @@ fn http_date(v: &str) -> Option<i64> {
     Some(dredgr_engine::date::days_from_civil(year, mon, day as u32) * 86_400 + h * 3600 + m * 60 + s)
 }
 
-fn compile(path: &std::path::Path, base: &str, settings: &[(String, String)]) -> Result<Arc<Ready>, String> {
+fn compile(path: &std::path::Path, base: &str, settings: &[(String, String)], spacing: Duration) -> Result<Arc<Ready>, String> {
     let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
     let def = CompiledDefinition::compile(&text).map_err(|d| {
         let errors: Vec<String> = d.iter().filter(|d| d.severity == dredgr_engine::definition::Severity::Error).map(|d| format!("line {} ({}): {}", d.line, d.path, d.message)).collect();
@@ -366,7 +418,7 @@ fn compile(path: &std::path::Path, base: &str, settings: &[(String, String)]) ->
     let mut caps = String::new();
     crate::torznab::write_caps(&mut caps, &def.definition, &def.categories);
     let delay = def.definition.request_delay.filter(|d| d.is_finite() && *d > 0.0).map(Duration::from_secs_f64);
-    let gap = delay.map_or(HOST_SPACING, |d| d.max(HOST_SPACING));
+    let gap = delay.map_or(spacing, |d| d.max(spacing));
     let unsupported = def.unsupported().map(str::to_string);
     Ok(Arc::new(Ready { def, config, caps, unsupported, gap }))
 }

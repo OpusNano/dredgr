@@ -61,13 +61,16 @@ struct Profile {
     html: usize,
     spare: usize,
     spare_kind: &'static str,
+    /// Indexers of the bench HTML site behind a login (`dredgrbenchlogin`, row C2), created
+    /// after the spares.
+    login: usize,
     /// dredgr's answer deadline: the bench's short one, or its default (95 s, D-024) where a
     /// row's requests may queue at one site for longer than the bench's (D5).
     default_deadline: bool,
 }
 
 /// The baseline of 2026-11-10: 30 JSON, 30 HTML and 16 spare HTML indexers.
-const BASELINE: Profile = Profile { json: 30, html: 30, spare: 16, spare_kind: "html", default_deadline: false };
+const BASELINE: Profile = Profile { json: 30, html: 30, spare: 16, spare_kind: "html", login: 0, default_deadline: false };
 /// `cargo xtask bench`: the baseline's indexers, now that dredgr runs HTML definitions too.
 const BENCH: Profile = BASELINE;
 
@@ -102,6 +105,7 @@ struct Ctx {
     json: Vec<Indexer>,
     html: Vec<Indexer>,
     spare: Vec<Indexer>,
+    login: Vec<Indexer>,
     last_hit: HashMap<u64, Instant>,
     /// Starts the same system again (startup scenario), with its output in `log_name`.
     restart: Box<dyn Fn() -> Sut>,
@@ -146,18 +150,50 @@ fn site_name(kind: &str, i: usize, tag: &str) -> String {
 
 fn site_url(kind: &str, i: usize, tag: &str) -> String {
     // One loopback address per site: Prowlarr's request spacing is per host.
-    let net = if kind == "json" { 1 } else { 2 };
+    let net = match kind {
+        "json" => 1,
+        "html" => 2,
+        _ => 3,
+    };
     format!("http://127.0.{net}.{i}:{}/site/{}/", rig::MOCK_PORT, site_name(kind, i, tag))
 }
 
 /// The sites of a profile, in the order indexers are created (and so of their ids): JSON, HTML,
-/// then the spares, which continue their kind's numbering.
+/// then the spares, which continue their kind's numbering, then the login sites.
 fn sites(p: Profile) -> Vec<(&'static str, usize)> {
     let mut out: Vec<(&str, usize)> = (1..=p.json).map(|i| ("json", i)).collect();
     out.extend((1..=p.html).map(|i| ("html", i)));
     let first = if p.spare_kind == "json" { p.json } else { p.html };
     out.extend((first + 1..=first + p.spare).map(|i| (p.spare_kind, i)));
+    out.extend((1..=p.login).map(|i| ("login", i)));
     out
+}
+
+/// The account the login sites' indexers are configured with (the mock takes any).
+const LOGIN_SETTINGS: [(&str, &str); 2] = [("username", "benchuser"), ("password", "bench pass&word")];
+
+/// A page of a logged-in user without rows: the login test's logout link, as on every page of
+/// the site.
+const LOGGED_IN_PAGE: &str = "<html><head><title>Index</title></head><body><a href=\"index.php\">Home</a> <a href=\"logout.php\">Logout</a></body></html>";
+
+/// The mock configuration of a login site (`dredgrbenchlogin`): the bench HTML pages with
+/// `total` rows, given only with the session cookie `cookie`; without it every page redirects to
+/// the login page, as the classic PHP trackers do. The login answers with the cookie and a
+/// redirect to `welcome.php`, so that a request to `index.php` (the login test's page) is a
+/// session check and nothing else.
+fn login_site(cookie: &str, total: usize) -> Value {
+    json!({
+        "kind": "html",
+        "total": total,
+        "torrent_bytes": H1_TORRENT_BYTES,
+        "session": {"cookie": cookie, "logged_out": {"status": 302, "headers": [["Location", "login.php?returnto=%2Fbrowse.php"]]}},
+        "routes": [
+            {"method": "POST", "path": "takelogin.php", "login": true, "status": 302, "headers": [["Location", "welcome.php"]]},
+            {"method": "GET", "path": "welcome.php", "needs_session": true, "body": LOGGED_IN_PAGE},
+            {"method": "GET", "path": "index.php", "needs_session": true, "body": LOGGED_IN_PAGE},
+            {"method": "GET", "path": "login.php", "body": "<html><body><form id=\"loginform\" action=\"takelogin.php\" method=\"post\"><input name=\"username\"><input type=\"password\" name=\"password\"></form></body></html>"},
+        ],
+    })
 }
 
 /// Write the bench definitions into Prowlarr's custom definitions folder with one link per site.
@@ -165,27 +201,57 @@ fn install_definitions(p: Profile) {
     let dir = rig::prowlarr_data_dir().join("Definitions/Custom");
     std::fs::create_dir_all(&dir).expect("custom definitions dir");
     let all = sites(p);
-    for kind in ["json", "html"] {
+    for kind in ["json", "html", "login"] {
         let count = all.iter().filter(|(k, _)| *k == kind).count();
         if count == 0 {
             continue;
         }
         let name = format!("dredgrbench{kind}.yml");
         let template = std::fs::read_to_string(rig::root().join("rig/defs").join(&name)).expect("bench definition");
-        let links: String = (1..=count).map(|i| format!("  - {}\n", site_url(kind, i, ""))).collect();
-        let mut out = String::new();
-        let mut replaced = false;
-        for line in template.lines() {
-            if line.starts_with("  - http://127.0.0.1:") {
-                out.push_str(&links);
-                replaced = true;
-            } else {
-                out.push_str(line);
-                out.push('\n');
+        // The login sites get a definition each (`dredgrbenchlogin1`, ...), unless
+        // C2_ONE_DEFINITION=1: Prowlarr mixes up indexers of one definition (D-113 (7), D-134).
+        let own = kind == "login" && !one_login_definition();
+        let files: Vec<(String, String, Vec<usize>)> = if own {
+            (1..=count).map(|i| (format!("dredgrbench{kind}{i}"), format!("dredgrbench{kind}{i}.yml"), vec![i])).collect()
+        } else {
+            vec![(format!("dredgrbench{kind}"), name.clone(), (1..=count).collect())]
+        };
+        for (id, file, sites) in files {
+            let links: String = sites.iter().map(|&i| format!("  - {}\n", site_url(kind, i, ""))).collect();
+            let mut out = String::new();
+            let mut replaced = false;
+            for line in template.lines() {
+                if line.starts_with("  - http://127.0.0.1:") {
+                    out.push_str(&links);
+                    replaced = true;
+                } else if let Some(old) = line.strip_prefix("id: ") {
+                    assert_eq!(old, format!("dredgrbench{kind}"), "{name}: unexpected id");
+                    out.push_str(&format!("id: {id}\n"));
+                } else if own && let Some(old) = line.strip_prefix("name: ") {
+                    // Prowlarr keeps one of several definitions with the same name.
+                    out.push_str(&format!("name: {old} {}\n", sites[0]));
+                } else {
+                    out.push_str(line);
+                    out.push('\n');
+                }
             }
+            assert!(replaced, "{name}: no link line to replace");
+            std::fs::write(dir.join(&file), out).expect("write definition");
         }
-        assert!(replaced, "{name}: no link line to replace");
-        std::fs::write(dir.join(&name), out).expect("write definition");
+    }
+}
+
+/// C2_ONE_DEFINITION=1: the login sites share one definition in Prowlarr, as the other bench
+/// sites do (D-134 (2)).
+fn one_login_definition() -> bool {
+    std::env::var("C2_ONE_DEFINITION").is_ok_and(|v| v == "1")
+}
+
+/// The definition a bench indexer is added with in Prowlarr.
+fn prowlarr_definition(ix: &Indexer) -> String {
+    match ix.site.strip_prefix("login") {
+        Some(rest) if !one_login_definition() => format!("dredgrbenchlogin{}", rest.trim_end_matches(|c: char| !c.is_ascii_digit())),
+        _ => format!("dredgrbench{}", ix.kind),
     }
 }
 
@@ -195,7 +261,7 @@ fn api(p: &Sut, method: &str, path: &str, body: Option<&str>) -> Reply {
 }
 
 fn add_indexer(p: &Sut, schema: &[Value], ix: &Indexer, url: &str) -> u64 {
-    let def = format!("dredgrbench{}", ix.kind);
+    let def = prowlarr_definition(ix);
     let mut item = schema.iter().find(|s| s["definitionName"] == def.as_str()).unwrap_or_else(|| panic!("{def} not in Prowlarr's schema")).clone();
     item["enable"] = json!(true);
     item["appProfileId"] = json!(1);
@@ -204,6 +270,11 @@ fn add_indexer(p: &Sut, schema: &[Value], ix: &Indexer, url: &str) -> u64 {
     for field in item["fields"].as_array_mut().expect("fields") {
         if field["name"] == "baseUrl" {
             field["value"] = json!(url);
+        }
+        if ix.kind == "login"
+            && let Some((_, v)) = LOGIN_SETTINGS.iter().find(|(n, _)| field["name"] == *n)
+        {
+            field["value"] = json!(v);
         }
     }
     let r = api(p, "POST", "/api/v1/indexer", Some(&item.to_string()));
@@ -241,7 +312,7 @@ impl Ctx {
             .map(|(n, &(kind, i))| Indexer { id: n as u64 + 1, site: site_name(kind, i, tag), kind, pages_of: (!tag.is_empty()).then(|| site_name(kind, i, "")) })
             .collect();
         for ix in &indexers {
-            configure(ix, json!({"total": 100, "torrent_bytes": H1_TORRENT_BYTES}));
+            configure(ix, if ix.kind == "login" { login_site(LOGIN_COOKIE, 100) } else { json!({"total": 100, "torrent_bytes": H1_TORRENT_BYTES}) });
         }
         let mark = log_mark();
         let (sut, restart, log_name, bin): (Sut, Box<dyn Fn() -> Sut>, String, Option<PathBuf>) = match system {
@@ -274,7 +345,8 @@ impl Ctx {
         };
         let json = indexers[..profile.json].to_vec();
         let html = indexers[profile.json..profile.json + profile.html].to_vec();
-        let spare = indexers[profile.json + profile.html..].to_vec();
+        let spare = indexers[profile.json + profile.html..indexers.len() - profile.login].to_vec();
+        let login = indexers[indexers.len() - profile.login..].to_vec();
         eprintln!("configured {} indexers", indexers.len());
         let run = Run {
             date: date.to_string(),
@@ -286,7 +358,7 @@ impl Ctx {
             last_others: (0, 0.0),
             tag: tag.to_uppercase(),
         };
-        Ctx { sut, run, profile, json, html, spare, last_hit: HashMap::new(), restart, log_name, bin }
+        Ctx { sut, run, profile, json, html, spare, login, last_hit: HashMap::new(), restart, log_name, bin }
     }
 
     /// When this indexer's host may be hit again without queueing inside the system.
@@ -1273,9 +1345,10 @@ const BENCH_NOTE: &str = "`cargo xtask bench`: the bench scenarios against `dred
                           (the bench client and the mock on the other three). \
                           4-core machine, nothing else pinned to cores.";
 
-/// `cargo xtask bench [dredgr|b|d5|d6|d7|h1|prowlarr|both|d5-prowlarr|d6-prowlarr|d7-prowlarr|h1-prowlarr]`: dredgr alone by
+/// `cargo xtask bench [dredgr|b|c2|d5|d6|d7|f2|h1|prowlarr|both|c2-prowlarr|d5-prowlarr|...]`: dredgr alone by
 /// default. Prowlarr's rows change only with its pin or the rig, so it is measured again only when
-/// asked; the summary compares dredgr with the latest Prowlarr rows in the log. `d5` and
+/// asked; the summary compares dredgr with the latest Prowlarr rows in the log. `c2` and
+/// `c2-prowlarr`: only C2 (a start with three login sites); `d5` and
 /// `d5-prowlarr`: only D5 (a start with two sites answering 429); `d6` and
 /// `d6-prowlarr`: only D6 and its G rows (a start with 200 indexers); `d7` and `d7-prowlarr`: only
 /// D7 (a start on one core); `h1` and `h1-prowlarr`: only H1 (a start with 30 JSON indexers).
@@ -1289,18 +1362,18 @@ pub fn bench(which: &str) -> bool {
             b_only = true;
             &[System::Dredgr]
         }
-        "d5" | "d6" | "d7" | "f2" | "h1" => {
+        "c2" | "d5" | "d6" | "d7" | "f2" | "h1" => {
             alone = Some(which);
             &[System::Dredgr]
         }
-        "d5-prowlarr" | "d6-prowlarr" | "d7-prowlarr" | "f2-prowlarr" | "h1-prowlarr" => {
+        "c2-prowlarr" | "d5-prowlarr" | "d6-prowlarr" | "d7-prowlarr" | "f2-prowlarr" | "h1-prowlarr" => {
             alone = which.split('-').next();
             &[System::Prowlarr]
         }
         "prowlarr" => &[System::Prowlarr],
         "both" => &[System::Prowlarr, System::Dredgr],
         other => {
-            eprintln!("unknown bench target `{other}`: use dredgr (default), b (dredgr's B rows only), d5, d6, d7, f2, h1, prowlarr, both, d5-prowlarr, d6-prowlarr, d7-prowlarr, f2-prowlarr or h1-prowlarr");
+            eprintln!("unknown bench target `{other}`: use dredgr (default), b (dredgr's B rows only), c2, d5, d6, d7, f2, h1, prowlarr, both, c2-prowlarr, d5-prowlarr, d6-prowlarr, d7-prowlarr, f2-prowlarr or h1-prowlarr");
             return false;
         }
     };
@@ -1315,6 +1388,10 @@ pub fn bench(which: &str) -> bool {
     let note = if std::env::var("BENCH_PROBE").is_ok_and(|v| v == "1") { format!("{note} Probe run (BENCH_PROBE=1): /proc read around every B search.") } else { note };
     let note = if b_only { format!("{note} B rows only (`cargo xtask bench b`), for working on the local overhead; G1 as usual.") } else { note };
     let note = match alone {
+        Some("c2") => format!(
+            "{note} C2 only (`cargo xtask bench {which}`), on a start with three indexers of the login site (`rig/defs/dredgrbenchlogin.yml`), {}.",
+            if one_login_definition() { "all three of one definition in Prowlarr (C2_ONE_DEFINITION=1)" } else { "each of a definition of its own in Prowlarr" }
+        ),
         Some("d5") => format!("{note} D5 only (`cargo xtask bench {which}`), on a start with one HTML site per case."),
         Some("d6") => format!("{note} D6 and its G rows only (`cargo xtask bench {which}`)."),
         Some("f2") => format!("{note} F2 only (`cargo xtask bench {which}`), on a start with three JSON and one HTML indexer."),
@@ -1328,6 +1405,7 @@ pub fn bench(which: &str) -> bool {
         let sut = [(system, (system == System::Dredgr).then_some(&build))];
         let runs = if let Some(row) = alone {
             match row {
+                "c2" => login_only(&sut, &chrono_free_date()),
                 "d5" => retry_burst(&sut, &chrono_free_date()),
                 "d6" => many_indexers(&sut, &chrono_free_date()),
                 "f2" => paging_only(&sut, &chrono_free_date()),
@@ -1401,12 +1479,16 @@ fn write_dredgr_config(all: &[(&str, usize)], profile: Profile, tag: &str) -> Pa
             let url = site_url(kind, i, tag);
             // The connect case of the failure matrix: the mock's port that never accepts.
             let url = if n == blackhole { url.replace(&format!(":{}/", rig::MOCK_PORT), &format!(":{}/", rig::MOCK_PORT + 1)) } else { url };
-            json!({
+            let mut ix = json!({
                 "id": n + 1,
                 "name": site_name(kind, i, tag),
                 "definition": rig::root().join(format!("rig/defs/dredgrbench{kind}.yml")),
                 "base_url": url,
-            })
+            });
+            if kind == "login" {
+                ix["settings"] = json!(LOGIN_SETTINGS);
+            }
+            ix
         })
         .collect();
     let mut config = json!({
@@ -1488,7 +1570,7 @@ fn settle_rss(cs: &[Ctx]) -> Vec<(u64, u64)> {
 }
 
 /// D6's indexers: 100 JSON and 100 HTML ones, on their own start of the system.
-const D6: Profile = Profile { json: 100, html: 100, spare: 0, spare_kind: "html", default_deadline: false };
+const D6: Profile = Profile { json: 100, html: 100, spare: 0, spare_kind: "html", login: 0, default_deadline: false };
 
 /// D6's latency mix: F3's (D-113 (1)), 60 ms to 1.5 s with 10% jitter, spread over the 200
 /// indexers so that every latency has 10 JSON and 10 HTML sites.
@@ -1527,7 +1609,7 @@ fn many_indexers(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
 /// `cargo xtask bench h1` (`h1-prowlarr`): H1 alone, on a start with the bench's 30 JSON
 /// indexers only (H1 grabs from those), for a quick look or Prowlarr's baseline column.
 fn grab_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
-    const H1_ALONE: Profile = Profile { json: 30, html: 0, spare: 0, spare_kind: "html", default_deadline: false };
+    const H1_ALONE: Profile = Profile { json: 30, html: 0, spare: 0, spare_kind: "html", login: 0, default_deadline: false };
     let started = Instant::now();
     let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, H1_ALONE, b, date)).collect();
     grabs(&mut cs, H1_ROUNDS);
@@ -1643,7 +1725,7 @@ fn paging(cs: &mut [Ctx]) {
 
 /// F2 alone (`cargo xtask bench f2`): two JSON and one HTML indexer.
 fn paging_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
-    const F2_ALONE: Profile = Profile { json: 3, html: 1, spare: 0, spare_kind: "html", default_deadline: false };
+    const F2_ALONE: Profile = Profile { json: 3, html: 1, spare: 0, spare_kind: "html", login: 0, default_deadline: false };
     let started = Instant::now();
     let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, F2_ALONE, b, date)).collect();
     paging(&mut cs);
@@ -1651,9 +1733,256 @@ fn paging_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     cs.into_iter().map(|c| c.run).collect()
 }
 
+/// The session cookie of the login sites when a run starts.
+const LOGIN_COOKIE: &str = "sid=bench1";
+
+/// C2's searches per case (VERIFICATION 3.3: logins and session checks per 100 searches).
+const C2_SEARCHES: usize = 100;
+
+/// C2-expired: different searches sent at once right after the site ended the session, and how
+/// many times.
+const C2_BURST: usize = 5;
+const C2_EXPIRY_ROUNDS: usize = 3;
+
+/// C2's indexers: three login sites (results, no results, session ending). The default
+/// deadline: after a session ends, a burst's searches and logins queue at one site for longer
+/// than the bench's 35 s if each search logs in on its own.
+const C2: Profile = Profile { json: 0, html: 0, spare: 0, spare_kind: "html", login: 3, default_deadline: true };
+
+/// What a login site was asked: searches (`browse.php`), logins (`takelogin.php`), the login's
+/// redirect (`welcome.php`), session checks (`index.php`, the login test's page), login pages
+/// (`login.php`), anything else; and the statuses of the searches.
+#[derive(Default)]
+struct LoginCounts {
+    searches: usize,
+    logins: usize,
+    welcome: usize,
+    checks: usize,
+    login_pages: usize,
+    other: Vec<String>,
+    search_statuses: BTreeMap<u16, usize>,
+}
+
+impl LoginCounts {
+    fn of(log: &[Value], site: &str) -> LoginCounts {
+        let mut c = LoginCounts::default();
+        let prefix = format!("/site/{site}/");
+        for e in log.iter().filter(|e| e["site"] == site) {
+            let uri = e["uri"].as_str().unwrap_or_default();
+            let path = uri.strip_prefix(&prefix).unwrap_or(uri);
+            let path = path.split('?').next().unwrap_or_default();
+            match (e["method"].as_str().unwrap_or_default(), path) {
+                ("GET", "browse.php") => {
+                    c.searches += 1;
+                    *c.search_statuses.entry(e["status"].as_u64().unwrap_or(0) as u16).or_default() += 1;
+                }
+                ("POST", "takelogin.php") => c.logins += 1,
+                ("GET", "welcome.php") => c.welcome += 1,
+                ("GET", "index.php") => c.checks += 1,
+                ("GET", "login.php") => c.login_pages += 1,
+                (m, _) => c.other.push(format!("{m} {path}")),
+            }
+        }
+        c
+    }
+
+    fn json(&self) -> Value {
+        json!({
+            "search_requests": self.searches,
+            "search_statuses": self.search_statuses.iter().map(|(k, v)| (k.to_string(), *v)).collect::<BTreeMap<_, _>>(),
+            "logins": self.logins,
+            "login_redirects_followed": self.welcome,
+            "session_checks": self.checks,
+            "login_page_requests": self.login_pages,
+            "other_requests": self.other,
+        })
+    }
+}
+
+/// What the clients of some searches got: statuses, items per answer, times.
+fn client_summary(replies: &[Result<Reply, String>]) -> Value {
+    let mut statuses: BTreeMap<String, usize> = BTreeMap::new();
+    let mut items_seen: BTreeMap<String, usize> = BTreeMap::new();
+    let mut ms: Vec<f64> = Vec::new();
+    for r in replies {
+        match r {
+            Ok(r) => {
+                *statuses.entry(r.status.to_string()).or_default() += 1;
+                *items_seen.entry(items(&r.body).to_string()).or_default() += 1;
+                ms.push(r.total_ms());
+            }
+            Err(e) => *statuses.entry(format!("client error: {e}")).or_default() += 1,
+        }
+    }
+    ms.sort_by(f64::total_cmp);
+    let r2 = |x: f64| (x * 100.0).round() / 100.0;
+    json!({
+        "statuses": statuses,
+        "items_per_answer": items_seen,
+        "ms_p50": ms.get(ms.len() / 2).copied().map(r2),
+        "ms_max": ms.last().copied().map(r2),
+    })
+}
+
+/// C2 (VERIFICATION 3.3), logins and session checks: three indexers of `dredgrbenchlogin` (an
+/// HTML site behind a `post` login whose pages all carry the login test's logout link), each on
+/// its own site, measured at the same time.
+///
+/// * `C2`: 100 searches, each 2.1 s after the last answer, with results; the session stays valid. Value: logins per
+///   100 searches (target 1: the first search's, as neither system has a session at start;
+///   Prowlarr's add-time test logged in before the run, counted in the extras of nothing).
+///   Extras: session checks (`index.php`), search requests, then the system is restarted and one
+///   more search shows whether the session outlived the restart.
+/// * `C2-empty`: the same, every search finding nothing (a logged-in page without rows): a
+///   search that finds nothing must not cost a login.
+/// * `C2-expired`: three times, the site ends the session (new cookie), then 5 different
+///   searches arrive at once. Value: logins per burst (target 1); extras: search requests, what
+///   the clients got.
+fn login_economy(cs: &mut [Ctx]) {
+    struct Sys {
+        base: String,
+        key: String,
+        steady: Indexer,
+        empty: Indexer,
+        expiry: Indexer,
+    }
+    let url = |s: &Sys, ix: &Indexer, params: &str| format!("{}/{}/api?{params}&apikey={}", s.base, ix.id, s.key);
+    let systems: Vec<Sys> =
+        cs.iter().map(|c| Sys { base: c.sut.base.clone(), key: c.sut.key.clone(), steady: c.login[0].clone(), empty: c.login[1].clone(), expiry: c.login[2].clone() }).collect();
+    let mut start = Instant::now();
+    for (c, s) in cs.iter().zip(&systems) {
+        configure(&s.empty, login_site(LOGIN_COOKIE, 0));
+        for ix in [&s.steady, &s.empty, &s.expiry] {
+            start = start.max(c.free_at(ix));
+        }
+    }
+    sleep_until(start);
+    let mark = log_mark();
+    type Replies = Vec<Result<Reply, String>>;
+    type Rounds = Vec<(Value, Replies)>;
+    let results: Vec<(Replies, Replies, Rounds)> = std::thread::scope(|scope| {
+        let handles: Vec<_> = systems
+            .iter()
+            .map(|s| {
+                let series = |ix: &Indexer| {
+                    let ix = ix.clone();
+                    // Each search 2.1 s after the last answer: the first search's login takes
+                    // three more turns at the site, and searches sent on a fixed beat would queue
+                    // behind it for most of the run.
+                    scope.spawn(move || {
+                        let mut next = start;
+                        (0..C2_SEARCHES)
+                            .map(|_| {
+                                sleep_until(next);
+                                let r = http::get(&url(s, &ix, &format!("t=search&q={}", token("l"))), 150);
+                                next = Instant::now() + HOST_SPACING;
+                                r
+                            })
+                            .collect::<Vec<_>>()
+                    })
+                };
+                let steady = series(&s.steady);
+                let empty = series(&s.empty);
+                let expiry = scope.spawn(move || {
+                    let mut rounds: Rounds = Vec::new();
+                    for round in 0..C2_EXPIRY_ROUNDS {
+                        configure(&s.expiry, login_site(&format!("sid=expired{round}"), 100));
+                        std::thread::sleep(HOST_SPACING);
+                        let round_mark = log_mark();
+                        let t = Instant::now();
+                        let replies: Vec<Result<Reply, String>> = std::thread::scope(|burst| {
+                            let hs: Vec<_> = (0..C2_BURST).map(|_| burst.spawn(|| http::get(&url(s, &s.expiry, &format!("t=search&q={}", token("e"))), 150))).collect();
+                            hs.into_iter().map(|h| h.join().expect("thread")).collect()
+                        });
+                        let wall_ms = (t.elapsed().as_secs_f64() * 10_000.0).round() / 10.0;
+                        std::thread::sleep(HOST_SPACING);
+                        let log = mock_log_since(round_mark);
+                        let recv: Vec<u64> = log.iter().filter(|e| e["site"] == s.expiry.site.as_str()).filter_map(|e| e["recv_us"].as_u64()).collect();
+                        let offsets: Vec<f64> = recv.iter().map(|&r| ((r - recv[0]) as f64 / 1000.0).round()).collect();
+                        let mut v = LoginCounts::of(&log, &s.expiry.site).json();
+                        v["wall_ms"] = json!(wall_ms);
+                        v["upstream_offsets_ms"] = json!(offsets);
+                        v["clients"] = client_summary(&replies);
+                        rounds.push((v, replies));
+                    }
+                    rounds
+                });
+                (steady, empty, expiry)
+            })
+            .collect();
+        handles.into_iter().map(|(a, b, e)| (a.join().expect("thread"), b.join().expect("thread"), e.join().expect("thread"))).collect()
+    });
+    let log = mock_log_since(mark);
+    // Every request the login sites saw, for reading what happened (not committed).
+    for (c, s) in cs.iter().zip(&systems) {
+        let mine: Vec<&Value> = log.iter().filter(|e| [&s.steady.site, &s.empty.site, &s.expiry.site].iter().any(|site| e["site"] == site.as_str())).collect();
+        let path = rig::run_dir().join(format!("c2-{}{}.json", c.sut.name, if one_login_definition() { "-one-definition" } else { "" }));
+        let _ = std::fs::write(&path, serde_json::to_string_pretty(&mine).unwrap_or_default());
+        eprintln!("  C2's upstream requests: {}", path.display());
+    }
+    // The session after a restart: one more search on the steady indexer.
+    let mut after_restart: Vec<Value> = Vec::new();
+    for (c, s) in cs.iter_mut().zip(&systems) {
+        configure(&s.expiry, login_site(LOGIN_COOKIE, 100));
+        configure(&s.empty, login_site(LOGIN_COOKIE, 100));
+        c.sut.proc.stop();
+        c.sut = (c.restart)();
+        std::thread::sleep(HOST_SPACING);
+        let restart_mark = log_mark();
+        let reply = http::get(&format!("{}/{}/api?t=search&q={}&apikey={}", c.sut.base, s.steady.id, token("r"), c.sut.key), 150);
+        std::thread::sleep(HOST_SPACING);
+        let mut v = LoginCounts::of(&mock_log_since(restart_mark), &s.steady.site).json();
+        v["client"] = client_summary(&[reply]);
+        after_restart.push(v);
+    }
+    for (((c, s), (steady, empty, rounds)), restart) in cs.iter_mut().zip(&systems).zip(results).zip(after_restart) {
+        let steady_counts = LoginCounts::of(&log, &s.steady.site);
+        let mut extra = steady_counts.json();
+        extra["clients"] = client_summary(&steady);
+        extra["first_search_after_restart"] = restart;
+        c.run.value(
+            "C",
+            "C2",
+            &format!("logins per {C2_SEARCHES} searches with a valid session, each 2.1 s after the last answer, HTML site behind a post login (session checks in the extras)"),
+            "logins",
+            steady_counts.logins as f64 * 100.0 / C2_SEARCHES as f64,
+            extra,
+        );
+        let empty_counts = LoginCounts::of(&log, &s.empty.site);
+        let mut extra = empty_counts.json();
+        extra["clients"] = client_summary(&empty);
+        c.run.value(
+            "C",
+            "C2-empty",
+            &format!("the same, every search finding nothing (a logged-in page without rows): logins per {C2_SEARCHES} searches"),
+            "logins",
+            empty_counts.logins as f64 * 100.0 / C2_SEARCHES as f64,
+            extra,
+        );
+        let logins: usize = rounds.iter().map(|(v, _)| v["logins"].as_u64().unwrap_or(0) as usize).sum();
+        c.run.value(
+            "C",
+            "C2-expired",
+            &format!("the site ends the session, then {C2_BURST} different searches at once ({C2_EXPIRY_ROUNDS} times): logins per burst"),
+            "logins",
+            logins as f64 / C2_EXPIRY_ROUNDS as f64,
+            json!({"rounds": rounds.into_iter().map(|(v, _)| v).collect::<Vec<_>>()}),
+        );
+    }
+}
+
+/// C2 alone (`cargo xtask bench c2`): three login sites.
+fn login_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
+    let started = Instant::now();
+    let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, C2, b, date)).collect();
+    login_economy(&mut cs);
+    eprintln!("  (C2 with its start: {:.1} s)", started.elapsed().as_secs_f64());
+    cs.into_iter().map(|c| c.run).collect()
+}
+
 /// D5's indexers: one HTML site per case (HTML like the failure matrix's spares).
 // The default deadline: the burst's last turns come after 38 s, past the bench's 35 s.
-const D5: Profile = Profile { json: 0, html: 2, spare: 0, spare_kind: "html", default_deadline: true };
+const D5: Profile = Profile { json: 0, html: 2, spare: 0, spare_kind: "html", login: 0, default_deadline: true };
 
 /// D5's burst: 20 different searches to one indexer at once (VERIFICATION 3.3).
 const D5_BURST: usize = 20;
@@ -1750,7 +2079,7 @@ fn retry_burst(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
 
 /// D7's indexers: the bench's 30 JSON and 30 HTML ones (B2 in rounds of 30 and D1's 25 + 25, as on
 /// four cores), without the failure probes' spares.
-const D7: Profile = Profile { json: 30, html: 30, spare: 0, spare_kind: "html", default_deadline: false };
+const D7: Profile = Profile { json: 30, html: 30, spare: 0, spare_kind: "html", login: 0, default_deadline: false };
 
 /// D7 (VERIFICATION 3.3), the slow machine: each system started again on one core of its own
 /// (`rig::OneCore`: the system runs on one core from its first instruction, the bench client and
@@ -1803,7 +2132,8 @@ fn one_core(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
 }
 
 /// The main runs with the rows of their own starts after their own: D5 (429 sites), D6 (200
-/// indexers) and D7 (one core).
+/// indexers) and D7 (one core). Not C2 (login sites): its 100 searches 2.1 s apart take 3.5 min,
+/// more than the rest of the bench, for a row about behaviour, not speed (`bench c2`).
 fn with_own_starts(mut runs: Vec<Run>, systems: &[(System, Option<&Build>)]) -> Vec<Run> {
     let date = runs[0].date.clone();
     for (run, d5) in runs.iter_mut().zip(retry_burst(systems, &date)) {

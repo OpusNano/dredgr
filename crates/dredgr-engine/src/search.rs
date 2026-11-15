@@ -784,6 +784,9 @@ pub struct SearchRun<'a> {
     login_request: Option<Request>,
     /// A login ran in this search; the site gets one login per search (observed).
     logged_in: bool,
+    /// A login was started because the site turned the search away, and its first request has
+    /// not been handed out yet ([`SearchRun::login_due`]).
+    login_fresh: bool,
     /// Whether the last HTML page failed the login's `test` selector, when the definition has
     /// one and the page was read.
     html_test_failed: Option<bool>,
@@ -827,6 +830,7 @@ impl<'a> SearchRun<'a> {
             login: None,
             login_request: None,
             logged_in: false,
+            login_fresh: false,
             html_test_failed: None,
             follow: None,
             hops: 0,
@@ -897,6 +901,7 @@ impl<'a> SearchRun<'a> {
                     return Step::Request(self.with_cookies(req));
                 }
                 State::LoginSend(i) => {
+                    self.login_fresh = false;
                     self.state = State::LoginWaiting(i);
                     return Step::Request(self.login_request.take().expect("a pending login request"));
                 }
@@ -939,6 +944,46 @@ impl<'a> SearchRun<'a> {
         }
         self.state = State::Finished;
         Step::Done(result)
+    }
+
+    /// Whether the next [`Step`] is the first request of a login, started because the site
+    /// turned the search away (a status, a page meaning "log in first"). A caller running several
+    /// searches of one indexer at once can let one of them log in and hand the others the session
+    /// it got ([`SearchRun::adopt_session`]) instead of logging in once per search (D-134).
+    pub fn login_due(&self) -> bool {
+        self.login_fresh && matches!(self.state, State::LoginSend(_))
+    }
+
+    /// Whether a login is under way: its next request is due or its answer is awaited.
+    pub fn logging_in(&self) -> bool {
+        matches!(self.state, State::LoginSend(_) | State::LoginWaiting(_))
+    }
+
+    /// Instead of the login that is due ([`SearchRun::login_due`]), take `session`, which
+    /// another search of the same indexer has just logged in with, and send the turned-away
+    /// request again with it. Counts as this search's login: if the site turns the request away
+    /// once more, the search fails as after a login of its own.
+    ///
+    /// # Panics
+    /// When no login is due.
+    pub fn adopt_session(&mut self, session: Session) {
+        let State::LoginSend(i) = self.state else { panic!("SearchRun::adopt_session without a login due") };
+        assert!(self.login_fresh, "SearchRun::adopt_session after the login started");
+        *self.session = session;
+        self.login = None;
+        self.login_request = None;
+        self.login_fresh = false;
+        self.state = State::Next(i);
+    }
+
+    /// The session as it stands (a login during the search changes it).
+    pub fn session(&self) -> &Session {
+        self.session
+    }
+
+    /// Whether the search has failed (it then ends with the next [`Step`]).
+    pub fn failed(&self) -> bool {
+        self.error.is_some()
     }
 
     /// Hand over the response to the request from the last [`Step::Request`].
@@ -1071,6 +1116,7 @@ impl<'a> SearchRun<'a> {
             Some((flow, req)) => {
                 self.login = Some(flow);
                 self.login_request = Some(req);
+                self.login_fresh = true;
                 Ok(State::LoginSend(i))
             }
         }
