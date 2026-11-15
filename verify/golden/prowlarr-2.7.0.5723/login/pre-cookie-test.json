@@ -1,0 +1,183 @@
+{
+  "definition": "dredgrloginpre",
+  "prowlarr": "2.7.0.5723",
+  "scenario": "pre-cookie-test",
+  "settings": [
+    [
+      "cookie",
+      "sid=good1; theme=dark"
+    ]
+  ],
+  "site": {
+    "kind": "html",
+    "routes": [
+      {
+        "body": "<html><head><title>Index</title></head><body><a href=\"index.php\">Home</a> <a href=\"logout.php\">Logout</a></body></html>",
+        "method": "GET",
+        "needs_session": true,
+        "path": "welcome.php"
+      },
+      {
+        "body": "<html><body><div id=\"news\">Welcome</div><form id=\"searchform\" action=\"browse.php\" method=\"get\"><input name=\"search\" value=\"\"></form><form id=\"loginform\" action=\"takelogin.php\" method=\"post\"><input type=\"hidden\" name=\"csrf\" value=\"tok123\"><input type=\"text\" name=\"username\" value=\"\"><input type=\"password\" name=\"password\"><input type=\"checkbox\" name=\"keeplogged\" value=\"1\"><input type=\"checkbox\" name=\"remember\" value=\"yes\" checked><select name=\"lang\"><option value=\"en\">English</option><option value=\"de\" selected>Deutsch</option></select><textarea name=\"note\">hi</textarea><input type=\"submit\" name=\"submit\" value=\"Log in\"></form></body></html>",
+        "headers": [
+          [
+            "Set-Cookie",
+            "pre=1; path=/"
+          ]
+        ],
+        "method": "GET",
+        "path": "login.php"
+      },
+      {
+        "headers": [
+          [
+            "Location",
+            "welcome.php"
+          ]
+        ],
+        "login": true,
+        "method": "POST",
+        "path": "takelogin.php",
+        "status": 302
+      },
+      {
+        "body": "<!DOCTYPE html>\n<html lang=\"pt-BR\">\n<head>\n<meta charset=\"utf-8\">\n<title>Torrents - ASC</title>\n</head>\n<body>\n<script data-page=\"app\" type=\"application/json\">{\"component\":\"Torrents\\/Index\",\"props\":{\"auth\":{\"user\":{\"id\":42,\"name\":\"bob\",\"roles\":[\"member\"]}},\"torrents\":{\"current_page\":1,\"data\":[{\"id\":101,\"name\":\"Filme Exemplo (Example Movie)\",\"slug\":\"t-101\",\"categoryId\":4,\"year\":2024,\"badges\":[{\"label\":\"4K\",\"kind\":\"resolution\"},{\"label\":\"HDR10\",\"kind\":\"hdr\"},{\"label\":\"WEB-DL\",\"kind\":\"source\"},{\"label\":\"Dual \\u00c1udio\",\"kind\":\"audio\"},{\"label\":\"H.265\",\"kind\":\"codec\"},{\"label\":\"Portugu\\u00eas\",\"kind\":\"language\"}],\"uploader\":{\"id\":3,\"name\":\"up101\",\"group\":{\"id\":3,\"name\":\"Uploaders\"}},\"cover\":\"https:\\/\\/img.example.invalid\\/covers\\/101.jpg\",\"releasedAt\":\"2026-09-26\",\"size\":4294967296,\"seeders\":12,\"leechers\":3,\"timesCompleted\":40,\"genres\":[\"A\\u00e7\\u00e3o\",\"Drama\"],\"freeleech\":true,\"doubleUpload\":false},{\"id\":102,\"name\":\"S\\u00e9rie Exemplo (Example Show) - S02E05\",\"slug\":\"t-102\",\"categoryId\":3,\"year\":2024,\"badges\":[{\"label\":\"1080p\",\"kind\":\"resolution\"},{\"label\":\"WEB-DL\",\"kind\":\"source\"},{\"label\":\"Dublado\",\"kind\":\"audio\"},{\"label\":\"AVC\",\"kind\":\"codec\"}],\"uploader\":{\"id\":4,\"name\":\"up102\",\"group\":{\"id\":3,\"name\":\"Uploaders\"}},\"cover\":\"https:\\/\\/img.example.invalid\\/covers\\/102.jpg\",\"releasedAt\":\"2026-09-20\",\"size\":1610612736,\"seeders\":5,\"leechers\":0,\"timesCompleted\":7,\"genres\":[\"Com\\u00e9dia\"],\"freeleech\":false,\"doubleUpload\":true},{\"id\":103,\"name\":\"Tom & Jerry &amp; Friends \\\"Quoted\\\" <b>Bold<\\/b> &lt;x&gt; Caf\\u00e9\",\"slug\":\"t-103\",\"categoryId\":11,\"year\":null,\"badges\":[],\"uploader\":{\"id\":5,\"name\":\"up103\",\"group\":{\"id\":3,\"name\":\"Uploaders\"}},\"cover\":\"https:\\/\\/img.example.invalid\\/covers\\/103.jpg\",\"releasedAt\":\"2025-12-31\",\"size\":734003200,\"seeders\":1,\"leechers\":1,\"timesCompleted\":0,\"genres\":[],\"freeleech\":false,\"doubleUpload\":false},{\"id\":104,\"name\":\"Brace } and ] test [2160p] (Chaves) - S01\",\"slug\":\"t-104\",\"categoryId\":3,\"year\":1998,\"badges\":[{\"label\":\"720p\",\"kind\":\"resolution\"},{\"label\":\"Legendado\",\"kind\":\"audio\"}],\"uploader\":{\"id\":6,\"name\":\"up104\",\"group\":{\"id\":3,\"name\":\"Uploaders\"}},\"cover\":\"https:\\/\\/img.example.invalid\\/covers\\/104.jpg\",\"releasedAt\":\"2026-01-05\",\"size\":1048576,\"seeders\":0,\"leechers\":2,\"timesCompleted\":1,\"genres\":[\"Kids & Family\",\"Anima\\u00e7\\u00e3o\"],\"freeleech\":true,\"doubleUpload\":true,\"tags\":[{\"id\":9}]}],\"first_page_url\":\"https:\\/\\/site.invalid\\/torrents?page=1\",\"from\":1,\"last_page\":1,\"per_page\":96,\"to\":4,\"total\":4},\"filters\":{\"q\":null,\"sort\":\"released_at\"}},\"url\":\"\\/torrents?q=\",\"version\":\"5f1e2d\"}</script>\n<div id=\"app\"></div>\n</body>\n</html>\n",
+        "method": "GET",
+        "needs_session": true,
+        "path": "index.php"
+      },
+      {
+        "body": "<!DOCTYPE html>\n<html lang=\"pt-BR\">\n<head>\n<meta charset=\"utf-8\">\n<title>Torrents - ASC</title>\n</head>\n<body>\n<script data-page=\"app\" type=\"application/json\">{\"component\":\"Torrents\\/Index\",\"props\":{\"auth\":{\"user\":{\"id\":42,\"name\":\"bob\",\"roles\":[\"member\"]}},\"torrents\":{\"current_page\":1,\"data\":[{\"id\":101,\"name\":\"Filme Exemplo (Example Movie)\",\"slug\":\"t-101\",\"categoryId\":4,\"year\":2024,\"badges\":[{\"label\":\"4K\",\"kind\":\"resolution\"},{\"label\":\"HDR10\",\"kind\":\"hdr\"},{\"label\":\"WEB-DL\",\"kind\":\"source\"},{\"label\":\"Dual \\u00c1udio\",\"kind\":\"audio\"},{\"label\":\"H.265\",\"kind\":\"codec\"},{\"label\":\"Portugu\\u00eas\",\"kind\":\"language\"}],\"uploader\":{\"id\":3,\"name\":\"up101\",\"group\":{\"id\":3,\"name\":\"Uploaders\"}},\"cover\":\"https:\\/\\/img.example.invalid\\/covers\\/101.jpg\",\"releasedAt\":\"2026-09-26\",\"size\":4294967296,\"seeders\":12,\"leechers\":3,\"timesCompleted\":40,\"genres\":[\"A\\u00e7\\u00e3o\",\"Drama\"],\"freeleech\":true,\"doubleUpload\":false},{\"id\":102,\"name\":\"S\\u00e9rie Exemplo (Example Show) - S02E05\",\"slug\":\"t-102\",\"categoryId\":3,\"year\":2024,\"badges\":[{\"label\":\"1080p\",\"kind\":\"resolution\"},{\"label\":\"WEB-DL\",\"kind\":\"source\"},{\"label\":\"Dublado\",\"kind\":\"audio\"},{\"label\":\"AVC\",\"kind\":\"codec\"}],\"uploader\":{\"id\":4,\"name\":\"up102\",\"group\":{\"id\":3,\"name\":\"Uploaders\"}},\"cover\":\"https:\\/\\/img.example.invalid\\/covers\\/102.jpg\",\"releasedAt\":\"2026-09-20\",\"size\":1610612736,\"seeders\":5,\"leechers\":0,\"timesCompleted\":7,\"genres\":[\"Com\\u00e9dia\"],\"freeleech\":false,\"doubleUpload\":true},{\"id\":103,\"name\":\"Tom & Jerry &amp; Friends \\\"Quoted\\\" <b>Bold<\\/b> &lt;x&gt; Caf\\u00e9\",\"slug\":\"t-103\",\"categoryId\":11,\"year\":null,\"badges\":[],\"uploader\":{\"id\":5,\"name\":\"up103\",\"group\":{\"id\":3,\"name\":\"Uploaders\"}},\"cover\":\"https:\\/\\/img.example.invalid\\/covers\\/103.jpg\",\"releasedAt\":\"2025-12-31\",\"size\":734003200,\"seeders\":1,\"leechers\":1,\"timesCompleted\":0,\"genres\":[],\"freeleech\":false,\"doubleUpload\":false},{\"id\":104,\"name\":\"Brace } and ] test [2160p] (Chaves) - S01\",\"slug\":\"t-104\",\"categoryId\":3,\"year\":1998,\"badges\":[{\"label\":\"720p\",\"kind\":\"resolution\"},{\"label\":\"Legendado\",\"kind\":\"audio\"}],\"uploader\":{\"id\":6,\"name\":\"up104\",\"group\":{\"id\":3,\"name\":\"Uploaders\"}},\"cover\":\"https:\\/\\/img.example.invalid\\/covers\\/104.jpg\",\"releasedAt\":\"2026-01-05\",\"size\":1048576,\"seeders\":0,\"leechers\":2,\"timesCompleted\":1,\"genres\":[\"Kids & Family\",\"Anima\\u00e7\\u00e3o\"],\"freeleech\":true,\"doubleUpload\":true,\"tags\":[{\"id\":9}]}],\"first_page_url\":\"https:\\/\\/site.invalid\\/torrents?page=1\",\"from\":1,\"last_page\":1,\"per_page\":96,\"to\":4,\"total\":4},\"filters\":{\"q\":null,\"sort\":\"released_at\"}},\"url\":\"\\/torrents?q=\",\"version\":\"5f1e2d\"}</script>\n<div id=\"app\"></div>\n</body>\n</html>\n",
+        "method": "GET",
+        "needs_session": true,
+        "path": "browse.php"
+      }
+    ],
+    "session": {
+      "cookie": "sid=good1",
+      "logged_out": {
+        "headers": [
+          [
+            "Location",
+            "login.php?returnto=%2Findex.php"
+          ]
+        ],
+        "status": 302
+      }
+    },
+    "total": 5
+  },
+  "steps": [
+    {
+      "answer": {
+        "body": "",
+        "status": 201
+      },
+      "step": "add",
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "sid=good1; theme=dark"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html lang=\"pt-BR\">\n<head>\n<meta charset=\"utf-8\">\n<title>Torrents - ASC</title>\n</head>\n<body>\n<script data-page=\"app\" type=\"application/json\">{\"component\":\"Torrents\\/Index\",\"props\":{\"auth\":{\"user\":{\"id\":42,\"name\":\"bob\",\"roles\":[\"member\"]}},\"torrents\":{\"current_page\":1,\"data\":[{\"id\":101,\"name\":\"Filme Exemplo (Example Movie)\",\"slug\":\"t-101\",\"categoryId\":4,\"year\":2024,\"badges\":[{\"label\":\"4K\",\"kind\":\"resolution\"},{\"label\":\"HDR10\",\"kind\":\"hdr\"},{\"label\":\"WEB-DL\",\"kind\":\"source\"},{\"label\":\"Dual \\u00c1udio\",\"kind\":\"audio\"},{\"label\":\"H.265\",\"kind\":\"codec\"},{\"label\":\"Portugu\\u00eas\",\"kind\":\"language\"}],\"uploader\":{\"id\":3,\"name\":\"up101\",\"group\":{\"id\":3,\"name\":\"Uploaders\"}},\"cover\":\"https:\\/\\/img.example.invalid\\/covers\\/101.jpg\",\"releasedAt\":\"2026-09-26\",\"size\":4294967296,\"seeders\":12,\"leechers\":3,\"timesCompleted\":40,\"genres\":[\"A\\u00e7\\u00e3o\",\"Drama\"],\"freeleech\":true,\"doubleUpload\":false},{\"id\":102,\"name\":\"S\\u00e9rie Exemplo (Example Show) - S02E05\",\"slug\":\"t-102\",\"categoryId\":3,\"year\":2024,\"badges\":[{\"label\":\"1080p\",\"kind\":\"resolution\"},{\"label\":\"WEB-DL\",\"kind\":\"source\"},{\"label\":\"Dublado\",\"kind\":\"audio\"},{\"label\":\"AVC\",\"kind\":\"codec\"}],\"uploader\":{\"id\":4,\"name\":\"up102\",\"group\":{\"id\":3,\"name\":\"Uploaders\"}},\"cover\":\"https:\\/\\/img.example.invalid\\/covers\\/102.jpg\",\"releasedAt\":\"2026-09-20\",\"size\":1610612736,\"seeders\":5,\"leechers\":0,\"timesCompleted\":7,\"genres\":[\"Com\\u00e9dia\"],\"freeleech\":false,\"doubleUpload\":true},{\"id\":103,\"name\":\"Tom & Jerry &amp; Friends \\\"Quoted\\\" <b>Bold<\\/b> &lt;x&gt; Caf\\u00e9\",\"slug\":\"t-103\",\"categoryId\":11,\"year\":null,\"badges\":[],\"uploader\":{\"id\":5,\"name\":\"up103\",\"group\":{\"id\":3,\"name\":\"Uploaders\"}},\"cover\":\"https:\\/\\/img.example.invalid\\/covers\\/103.jpg\",\"releasedAt\":\"2025-12-31\",\"size\":734003200,\"seeders\":1,\"leechers\":1,\"timesCompleted\":0,\"genres\":[],\"freeleech\":false,\"doubleUpload\":false},{\"id\":104,\"name\":\"Brace } and ] test [2160p] (Chaves) - S01\",\"slug\":\"t-104\",\"categoryId\":3,\"year\":1998,\"badges\":[{\"label\":\"720p\",\"kind\":\"resolution\"},{\"label\":\"Legendado\",\"kind\":\"audio\"}],\"uploader\":{\"id\":6,\"name\":\"up104\",\"group\":{\"id\":3,\"name\":\"Uploaders\"}},\"cover\":\"https:\\/\\/img.example.invalid\\/covers\\/104.jpg\",\"releasedAt\":\"2026-01-05\",\"size\":1048576,\"seeders\":0,\"leechers\":2,\"timesCompleted\":1,\"genres\":[\"Kids & Family\",\"Anima\\u00e7\\u00e3o\"],\"freeleech\":true,\"doubleUpload\":true,\"tags\":[{\"id\":9}]}],\"first_page_url\":\"https:\\/\\/site.invalid\\/torrents?page=1\",\"from\":1,\"last_page\":1,\"per_page\":96,\"to\":4,\"total\":4},\"filters\":{\"q\":null,\"sort\":\"released_at\"}},\"url\":\"\\/torrents?q=\",\"version\":\"5f1e2d\"}</script>\n<div id=\"app\"></div>\n</body>\n</html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ]
+          ],
+          "status": 200,
+          "uri": "/site/precookietest/browse.php?sort=released_at&direction=desc&per_page=96"
+        }
+      ]
+    },
+    {
+      "answer": {
+        "error": "",
+        "items": 4,
+        "status": 200
+      },
+      "step": "search \"x\"",
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "sid=good1; theme=dark"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html lang=\"pt-BR\">\n<head>\n<meta charset=\"utf-8\">\n<title>Torrents - ASC</title>\n</head>\n<body>\n<script data-page=\"app\" type=\"application/json\">{\"component\":\"Torrents\\/Index\",\"props\":{\"auth\":{\"user\":{\"id\":42,\"name\":\"bob\",\"roles\":[\"member\"]}},\"torrents\":{\"current_page\":1,\"data\":[{\"id\":101,\"name\":\"Filme Exemplo (Example Movie)\",\"slug\":\"t-101\",\"categoryId\":4,\"year\":2024,\"badges\":[{\"label\":\"4K\",\"kind\":\"resolution\"},{\"label\":\"HDR10\",\"kind\":\"hdr\"},{\"label\":\"WEB-DL\",\"kind\":\"source\"},{\"label\":\"Dual \\u00c1udio\",\"kind\":\"audio\"},{\"label\":\"H.265\",\"kind\":\"codec\"},{\"label\":\"Portugu\\u00eas\",\"kind\":\"language\"}],\"uploader\":{\"id\":3,\"name\":\"up101\",\"group\":{\"id\":3,\"name\":\"Uploaders\"}},\"cover\":\"https:\\/\\/img.example.invalid\\/covers\\/101.jpg\",\"releasedAt\":\"2026-09-26\",\"size\":4294967296,\"seeders\":12,\"leechers\":3,\"timesCompleted\":40,\"genres\":[\"A\\u00e7\\u00e3o\",\"Drama\"],\"freeleech\":true,\"doubleUpload\":false},{\"id\":102,\"name\":\"S\\u00e9rie Exemplo (Example Show) - S02E05\",\"slug\":\"t-102\",\"categoryId\":3,\"year\":2024,\"badges\":[{\"label\":\"1080p\",\"kind\":\"resolution\"},{\"label\":\"WEB-DL\",\"kind\":\"source\"},{\"label\":\"Dublado\",\"kind\":\"audio\"},{\"label\":\"AVC\",\"kind\":\"codec\"}],\"uploader\":{\"id\":4,\"name\":\"up102\",\"group\":{\"id\":3,\"name\":\"Uploaders\"}},\"cover\":\"https:\\/\\/img.example.invalid\\/covers\\/102.jpg\",\"releasedAt\":\"2026-09-20\",\"size\":1610612736,\"seeders\":5,\"leechers\":0,\"timesCompleted\":7,\"genres\":[\"Com\\u00e9dia\"],\"freeleech\":false,\"doubleUpload\":true},{\"id\":103,\"name\":\"Tom & Jerry &amp; Friends \\\"Quoted\\\" <b>Bold<\\/b> &lt;x&gt; Caf\\u00e9\",\"slug\":\"t-103\",\"categoryId\":11,\"year\":null,\"badges\":[],\"uploader\":{\"id\":5,\"name\":\"up103\",\"group\":{\"id\":3,\"name\":\"Uploaders\"}},\"cover\":\"https:\\/\\/img.example.invalid\\/covers\\/103.jpg\",\"releasedAt\":\"2025-12-31\",\"size\":734003200,\"seeders\":1,\"leechers\":1,\"timesCompleted\":0,\"genres\":[],\"freeleech\":false,\"doubleUpload\":false},{\"id\":104,\"name\":\"Brace } and ] test [2160p] (Chaves) - S01\",\"slug\":\"t-104\",\"categoryId\":3,\"year\":1998,\"badges\":[{\"label\":\"720p\",\"kind\":\"resolution\"},{\"label\":\"Legendado\",\"kind\":\"audio\"}],\"uploader\":{\"id\":6,\"name\":\"up104\",\"group\":{\"id\":3,\"name\":\"Uploaders\"}},\"cover\":\"https:\\/\\/img.example.invalid\\/covers\\/104.jpg\",\"releasedAt\":\"2026-01-05\",\"size\":1048576,\"seeders\":0,\"leechers\":2,\"timesCompleted\":1,\"genres\":[\"Kids & Family\",\"Anima\\u00e7\\u00e3o\"],\"freeleech\":true,\"doubleUpload\":true,\"tags\":[{\"id\":9}]}],\"first_page_url\":\"https:\\/\\/site.invalid\\/torrents?page=1\",\"from\":1,\"last_page\":1,\"per_page\":96,\"to\":4,\"total\":4},\"filters\":{\"q\":null,\"sort\":\"released_at\"}},\"url\":\"\\/torrents?q=\",\"version\":\"5f1e2d\"}</script>\n<div id=\"app\"></div>\n</body>\n</html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ]
+          ],
+          "status": 200,
+          "uri": "/site/precookietest/browse.php?q=x&sort=released_at&direction=desc&per_page=96"
+        }
+      ]
+    },
+    {
+      "answer": {
+        "error": "",
+        "items": 4,
+        "status": 200
+      },
+      "step": "search \"again\"",
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "sid=good1; theme=dark"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html lang=\"pt-BR\">\n<head>\n<meta charset=\"utf-8\">\n<title>Torrents - ASC</title>\n</head>\n<body>\n<script data-page=\"app\" type=\"application/json\">{\"component\":\"Torrents\\/Index\",\"props\":{\"auth\":{\"user\":{\"id\":42,\"name\":\"bob\",\"roles\":[\"member\"]}},\"torrents\":{\"current_page\":1,\"data\":[{\"id\":101,\"name\":\"Filme Exemplo (Example Movie)\",\"slug\":\"t-101\",\"categoryId\":4,\"year\":2024,\"badges\":[{\"label\":\"4K\",\"kind\":\"resolution\"},{\"label\":\"HDR10\",\"kind\":\"hdr\"},{\"label\":\"WEB-DL\",\"kind\":\"source\"},{\"label\":\"Dual \\u00c1udio\",\"kind\":\"audio\"},{\"label\":\"H.265\",\"kind\":\"codec\"},{\"label\":\"Portugu\\u00eas\",\"kind\":\"language\"}],\"uploader\":{\"id\":3,\"name\":\"up101\",\"group\":{\"id\":3,\"name\":\"Uploaders\"}},\"cover\":\"https:\\/\\/img.example.invalid\\/covers\\/101.jpg\",\"releasedAt\":\"2026-09-26\",\"size\":4294967296,\"seeders\":12,\"leechers\":3,\"timesCompleted\":40,\"genres\":[\"A\\u00e7\\u00e3o\",\"Drama\"],\"freeleech\":true,\"doubleUpload\":false},{\"id\":102,\"name\":\"S\\u00e9rie Exemplo (Example Show) - S02E05\",\"slug\":\"t-102\",\"categoryId\":3,\"year\":2024,\"badges\":[{\"label\":\"1080p\",\"kind\":\"resolution\"},{\"label\":\"WEB-DL\",\"kind\":\"source\"},{\"label\":\"Dublado\",\"kind\":\"audio\"},{\"label\":\"AVC\",\"kind\":\"codec\"}],\"uploader\":{\"id\":4,\"name\":\"up102\",\"group\":{\"id\":3,\"name\":\"Uploaders\"}},\"cover\":\"https:\\/\\/img.example.invalid\\/covers\\/102.jpg\",\"releasedAt\":\"2026-09-20\",\"size\":1610612736,\"seeders\":5,\"leechers\":0,\"timesCompleted\":7,\"genres\":[\"Com\\u00e9dia\"],\"freeleech\":false,\"doubleUpload\":true},{\"id\":103,\"name\":\"Tom & Jerry &amp; Friends \\\"Quoted\\\" <b>Bold<\\/b> &lt;x&gt; Caf\\u00e9\",\"slug\":\"t-103\",\"categoryId\":11,\"year\":null,\"badges\":[],\"uploader\":{\"id\":5,\"name\":\"up103\",\"group\":{\"id\":3,\"name\":\"Uploaders\"}},\"cover\":\"https:\\/\\/img.example.invalid\\/covers\\/103.jpg\",\"releasedAt\":\"2025-12-31\",\"size\":734003200,\"seeders\":1,\"leechers\":1,\"timesCompleted\":0,\"genres\":[],\"freeleech\":false,\"doubleUpload\":false},{\"id\":104,\"name\":\"Brace } and ] test [2160p] (Chaves) - S01\",\"slug\":\"t-104\",\"categoryId\":3,\"year\":1998,\"badges\":[{\"label\":\"720p\",\"kind\":\"resolution\"},{\"label\":\"Legendado\",\"kind\":\"audio\"}],\"uploader\":{\"id\":6,\"name\":\"up104\",\"group\":{\"id\":3,\"name\":\"Uploaders\"}},\"cover\":\"https:\\/\\/img.example.invalid\\/covers\\/104.jpg\",\"releasedAt\":\"2026-01-05\",\"size\":1048576,\"seeders\":0,\"leechers\":2,\"timesCompleted\":1,\"genres\":[\"Kids & Family\",\"Anima\\u00e7\\u00e3o\"],\"freeleech\":true,\"doubleUpload\":true,\"tags\":[{\"id\":9}]}],\"first_page_url\":\"https:\\/\\/site.invalid\\/torrents?page=1\",\"from\":1,\"last_page\":1,\"per_page\":96,\"to\":4,\"total\":4},\"filters\":{\"q\":null,\"sort\":\"released_at\"}},\"url\":\"\\/torrents?q=\",\"version\":\"5f1e2d\"}</script>\n<div id=\"app\"></div>\n</body>\n</html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ]
+          ],
+          "status": 200,
+          "uri": "/site/precookietest/browse.php?q=again&sort=released_at&direction=desc&per_page=96"
+        }
+      ]
+    }
+  ],
+  "url": "http://127.0.5.1:18100/site/precookietest/"
+}

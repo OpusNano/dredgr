@@ -566,7 +566,41 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
         // In Prowlarr these two failures stay with the definition: every later login of another
         // indexer of it fails the same way before asking for the login page. Each has its own.
         Scenario { def: "dredgrloginselnoname", ..sel("sel-noname", sel_page(SEL_KEEP, "<input type=\"hidden\" id=\"extra\" value=\"orig\">", ""), takelogin_ok(), false) },
+        // `preprocessingfilters` (upstream amigosshare): the login's test selector finds the
+        // search page's `<script data-page="app">`, which the filters cut away. Whether Prowlarr
+        // checks it on the page as it came (one request per search) or as filtered (a login and
+        // a second request every time).
+        Scenario {
+            name: "pre-cookie-test",
+            def: "dredgrloginpre",
+            settings: vec![("cookie", "sid=good1; theme=dark")],
+            site: pre_site(false),
+            steps: vec![Add, Search("x"), Search("again")],
+        },
+        // The same with a search page whose own text fails the test (`"user":null`) while the
+        // filters still make rows of it: does Prowlarr check a `cookie` login's test at all.
+        Scenario {
+            name: "pre-cookie-nouser",
+            def: "dredgrloginpre",
+            settings: vec![("cookie", "sid=good1; theme=dark")],
+            site: pre_site(true),
+            steps: vec![Add, Search("x")],
+        },
     ]
+}
+
+/// The site of `dredgrloginpre`: [`cookie_site`] whose login test page and search page are the
+/// Inertia page of `dredgrprobepre` (`rig/pages/probepre-main.html`); `no_user`: the search
+/// page's JSON has no user (the login test's `:contains` fails on it).
+fn pre_site(no_user: bool) -> Value {
+    let page = std::fs::read_to_string(rig::root().join("rig/pages/probepre-main.html")).expect("probe page");
+    let user = "\"auth\":{\"user\":{\"id\":42,\"name\":\"bob\",\"roles\":[\"member\"]}}";
+    assert!(page.contains(user), "probepre-main.html: no user");
+    let search = if no_user { page.replace(user, "\"auth\":{\"user\":null}") } else { page.clone() };
+    let mut s = cookie_site("sid=good1", takelogin_ok());
+    s["kind"] = json!("html");
+    s = with_route(s, "index.php", json!({"method": "GET", "path": "index.php", "needs_session": true, "body": page}));
+    with_route(s, "browse.php", json!({"method": "GET", "path": "browse.php", "needs_session": true, "body": search}))
 }
 
 /// The `keep` checkbox of [`sel_page`], unchecked, and its `#extra` field.
@@ -607,7 +641,7 @@ fn html_cookie_site(cookie: &str, takelogin: Value) -> Value {
     s
 }
 
-pub(crate) const DEFS: &[&str] = &["dredgrloginpost", "dredgrloginget", "dredgrloginform", "dredgrlogincookie", "dredgrloginhtml", "dredgrlogingetq", "dredgrloginxml", "dredgrloginenc", "dredgrloginencpost", "dredgrlogincookies", "dredgrlogincookiespost", "dredgrlogincookiestpl", "dredgrlogincookiesget", "dredgrlogincookiesck", "dredgrlogincookiesodd", "dredgrlogincookiesodd2", "dredgrloginsel", "dredgrloginselmiss", "dredgrloginselnoname", "dredgrloginselpost"];
+pub(crate) const DEFS: &[&str] = &["dredgrloginpost", "dredgrloginget", "dredgrloginform", "dredgrlogincookie", "dredgrloginhtml", "dredgrlogingetq", "dredgrloginxml", "dredgrloginenc", "dredgrloginencpost", "dredgrlogincookies", "dredgrlogincookiespost", "dredgrlogincookiestpl", "dredgrlogincookiesget", "dredgrlogincookiesck", "dredgrlogincookiesodd", "dredgrlogincookiesodd2", "dredgrloginsel", "dredgrloginselmiss", "dredgrloginselnoname", "dredgrloginselpost", "dredgrloginpre"];
 
 fn site_name(s: &Scenario) -> String {
     s.name.replace('-', "")

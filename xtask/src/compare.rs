@@ -314,6 +314,19 @@ const HTML_PROBES: &[(&str, &[(&str, &str)])] = &[
     ("dredgrprobedh", &[("plain", "plain"), ("orphan", "orphan"), ("both", "both"), ("nonsib", "nonsib")]),
     ("dredgrprobedate", &[("iso", "iso"), ("rfc", "rfc"), ("other", "other")]),
     ("dredgrprobeselres", &[("main", "main")]),
+    ("dredgrprobepre", &[("main", "main"), ("nomatch", "nomatch"), ("empty", "empty")]),
+    ("dredgrprobepretpl", &[("main", "main"), ("nrraw", "nrraw"), ("nrpre", "nrpre")]),
+];
+
+/// One-indexer probes of `preprocessingfilters` and `noResultsMessage` (D-127), RSS only: the
+/// definition, the page it is added with, the page it is searched on and their content type.
+/// `preprocessingfilters` on a JSON and an XML path; `noResultsMessage` on an HTML and an XML
+/// page that has rows and the message.
+const ONE_PAGE_PROBES: &[(&str, &str, &str, &str)] = &[
+    ("dredgrprobeprejson", "probeprejson-main.json", "probeprejson-main.json", "application/json"),
+    ("dredgrprobeprexml", "probeprexml-main.xml", "probeprexml-main.xml", "application/rss+xml; charset=utf-8"),
+    ("dredgrprobenrhtml", "probenr-main.html", "probenr-msg.html", "text/html; charset=utf-8"),
+    ("dredgrprobenrxml", "probenr-main.xml", "probenr-msg.xml", "application/rss+xml; charset=utf-8"),
 ];
 
 /// Modes of the XML probe (`dredgrprobexml`), each served `rig/pages/probexml-<mode>.xml` as
@@ -580,9 +593,10 @@ fn install(data: &Path, targets: &[Target]) {
     let links: Vec<(&str, &str)> = targets.iter().map(|t| (t.def_name, t.url.as_str())).collect();
     install_defs(
         data,
-        &["dredgrbenchjson", "dredgrprobejson", "dredgrfeedfull", "dredgrfeedmagnet", "dredgrfeedbare", "dredgrfeedhash", "dredgrproberesult", "dredgrprobefwd", "dredgrprobenum", "dredgrbenchhtml", "dredgrprobehtml", "dredgrprobeafter", "dredgrprobedh", "dredgrprobedate", "dredgrprobepaths", "dredgrprobepathenc", "dredgrprobemagnet", "dredgrprobenolink", "dredgrprobenolinkreq", "dredgrprobenolinkpub", "dredgrprobenolinksemi", "dredgrprobelinks", "dredgrprobeqs", "dredgrprobedefault", "dredgrprobepeers", "dredgrprobefilter", "dredgrprobeselres", "dredgrprobexml"]
+        &["dredgrbenchjson", "dredgrprobejson", "dredgrfeedfull", "dredgrfeedmagnet", "dredgrfeedbare", "dredgrfeedhash", "dredgrproberesult", "dredgrprobefwd", "dredgrprobenum", "dredgrbenchhtml", "dredgrprobehtml", "dredgrprobeafter", "dredgrprobedh", "dredgrprobedate", "dredgrprobepaths", "dredgrprobepathenc", "dredgrprobemagnet", "dredgrprobenolink", "dredgrprobenolinkreq", "dredgrprobenolinkpub", "dredgrprobenolinksemi", "dredgrprobelinks", "dredgrprobeqs", "dredgrprobedefault", "dredgrprobepeers", "dredgrprobefilter", "dredgrprobeselres", "dredgrprobexml", "dredgrprobepre", "dredgrprobepretpl"]
             .into_iter()
             .chain(ENC_PROBES.iter().map(|(d, _, _)| *d))
+            .chain(ONE_PAGE_PROBES.iter().map(|(d, _, _, _)| *d))
             .collect::<Vec<_>>(),
         &links,
     );
@@ -1268,6 +1282,22 @@ pub fn run() -> bool {
             });
         }
     }
+    for (k, (def_name, add_page, page, content_type)) in ONE_PAGE_PROBES.iter().enumerate() {
+        let body = |page: &str| std::fs::read_to_string(rig::root().join(format!("rig/pages/{page}"))).expect("probe page");
+        let site = def_name.trim_start_matches("dredgr").to_string();
+        targets.push(Target {
+            def_name,
+            url: format!("http://127.0.9.{}:{}/site/{site}/", 10 + k, rig::MOCK_PORT),
+            site,
+            settings: Vec::new(),
+            probe: None,
+            prowlarr_id: 0,
+            add_error: None,
+            compiled: load(def_name),
+            mock: json!({"kind": "json", "total": 0, "routes": [{"path": "api/pre", "content_type": content_type, "body": body(page)}, {"path": "api/nr", "content_type": content_type, "body": body(page)}]}),
+            add_mock: Some(json!({"kind": "json", "total": 0, "routes": [{"path": "api/pre", "content_type": content_type, "body": body(add_page)}, {"path": "api/nr", "content_type": content_type, "body": body(add_page)}]})),
+        });
+    }
     targets.push(Target {
         def_name: "dredgrprobepathenc",
         site: "probepathenc".into(),
@@ -1373,7 +1403,7 @@ pub fn run() -> bool {
             if t.site == "cmpfail" {
                 continue;
             }
-            if matches!(t.def_name, "dredgrprobefwd" | "dredgrprobenum" | "dredgrprobemagnet" | "dredgrprobenolink" | "dredgrprobenolinkreq" | "dredgrprobenolinkpub" | "dredgrprobenolinksemi" | "dredgrprobelinks" | "dredgrprobeqs" | "dredgrprobedefault" | "dredgrprobepeers" | "dredgrprobefilter") && case != "rss" {
+            if matches!(t.def_name, "dredgrprobefwd" | "dredgrprobenum" | "dredgrprobemagnet" | "dredgrprobenolink" | "dredgrprobenolinkreq" | "dredgrprobenolinkpub" | "dredgrprobenolinksemi" | "dredgrprobelinks" | "dredgrprobeqs" | "dredgrprobedefault" | "dredgrprobepeers" | "dredgrprobefilter" | "dredgrprobeprejson" | "dredgrprobeprexml" | "dredgrprobenrhtml" | "dredgrprobenrxml") && case != "rss" {
                 continue;
             }
             // HTML probes: every mode answers RSS; the main page a keyword search too.
@@ -1724,7 +1754,8 @@ mod replay {
     }
 
     /// dredgr's caps documents equal Prowlarr's, character for character, apart from the
-    /// server title (declared in `verify/EXPLAINED.toml`).
+    /// server title and the order of custom categories (both declared in
+    /// `verify/EXPLAINED.toml`; `dredgrprobepre` has upstream amigosshare's custom categories).
     #[test]
     fn caps_equal_prowlarrs() {
         let version = rig::pin("PROWLARR_VERSION");
@@ -1742,7 +1773,9 @@ mod replay {
             let mut ours = String::new();
             torznab::write_caps(&mut ours, &compiled.definition, &compiled.categories);
             let ours = ours.replace(&format!("<server title=\"{}\" />", torznab::SERVER_TITLE), "<server title=\"Prowlarr\" />");
-            assert_eq!(ours, g["body"].as_str().expect("body"), "{name}");
+            if let Err(first) = crate::corpus::caps_compare(g["body"].as_str().expect("body"), &ours) {
+                panic!("{name}: {first}");
+            }
             n += 1;
         }
         assert!(n >= 4, "caps documents missing in {}", dir.display());

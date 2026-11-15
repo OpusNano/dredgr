@@ -1,0 +1,45 @@
+{
+  "case": "rss",
+  "content_types": [
+    "text/html; charset=utf-8"
+  ],
+  "definition": "dredgrprobepre",
+  "items": [],
+  "now": 1794765554,
+  "params": [
+    [
+      "t",
+      "search"
+    ]
+  ],
+  "prowlarr": "2.7.0.5723",
+  "responses": [
+    "<!DOCTYPE html>\n<html lang=\"pt-BR\">\n<head>\n<meta charset=\"utf-8\">\n<title>Torrents - ASC</title>\n</head>\n<body>\n<script data-page=\"app\" type=\"application/json\">{\"component\":\"Torrents\\/Index\",\"props\":{\"auth\":{\"user\":{\"id\":42,\"name\":\"bob\",\"roles\":[\"member\"]}},\"torrents\":{\"current_page\":1,\"data\":[],\"first_page_url\":\"https:\\/\\/site.invalid\\/torrents?page=1\",\"from\":1,\"last_page\":1,\"per_page\":96,\"to\":0,\"total\":0},\"filters\":{\"q\":null,\"sort\":\"released_at\"}},\"url\":\"\\/torrents?q=\",\"version\":\"5f1e2d\"}</script>\n<div id=\"app\"></div>\n</body>\n</html>\n"
+  ],
+  "settings": [
+    [
+      "mode",
+      "empty"
+    ]
+  ],
+  "status": 200,
+  "upstream": [
+    {
+      "body": "",
+      "headers": [
+        [
+          "connection",
+          "close"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "uri": "/site/probepreempty/probe/empty.php?sort=released_at&direction=desc&per_page=96"
+    }
+  ],
+  "url": "http://127.0.5.31:18100/site/probepreempty/",
+  "zone": "the rig's local zone, Central European time"
+}

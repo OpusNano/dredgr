@@ -1,0 +1,28 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Omega One 2024 1080p</title>\n      <description />\n      <guid>http://x/dl/1.torrent</guid>\n      <prowlarrindexer id=\"492\" type=\"public\">probeprexml</prowlarrindexer>\n      <comments>http://127.0.9.11:18100/site/probeprexml/api/details.php?id=1</comments>\n      <pubDate>Fri, 01 Nov 2024 10:00:00 +0100</pubDate>\n      <size>1000000</size>\n      <link>http://127.0.0.1:9696/492/download?apikey={APIKEY}&amp;link=NXM3aDFVeSt4RHhtOWdXeFpkRFFGYURqTGlqemtzQXBVMi95elJ2TFJTSFdrbzU1MXdUWnN0NU10Rk1ucmR5Rw&amp;file=Omega+One+2024+1080p</link>\n      <category>2000</category>\n      <category>100001</category>\n      <enclosure url=\"http://127.0.0.1:9696/492/download?apikey={APIKEY}&amp;link=NXM3aDFVeSt4RHhtOWdXeFpkRFFGYURqTGlqemtzQXBVMi95elJ2TFJTSFdrbzU1MXdUWnN0NU10Rk1ucmR5Rw&amp;file=Omega+One+2024+1080p\" length=\"1000000\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"category\" value=\"100001\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"3\" />\n      <torznab:attr name=\"peers\" value=\"4\" />\n    </item>\n    <item>\n      <title>Beta Omega S01E02</title>\n      <description />\n      <guid>http://x/dl/2.torrent</guid>\n      <prowlarrindexer id=\"492\" type=\"public\">probeprexml</prowlarrindexer>\n      <comments>http://127.0.9.11:18100/site/probeprexml/api/details.php?id=2</comments>\n      <pubDate>Fri, 01 Nov 2024 11:00:00 +0100</pubDate>\n      <size>2000000</size>\n      <link>http://127.0.0.1:9696/492/download?apikey={APIKEY}&amp;link=aWExNlRyYlgvK3pGVGNOZlZXWkVjOVludEMzd3hVbW56TXBiSWZhc29NR1JmbFdCazZDc1JvM1FBR01sWUpsSg&amp;file=Beta+Omega+S01E02</link>\n      <category>2000</category>\n      <category>100001</category>\n      <enclosure url=\"http://127.0.0.1:9696/492/download?apikey={APIKEY}&amp;link=aWExNlRyYlgvK3pGVGNOZlZXWkVjOVludEMzd3hVbW56TXBiSWZhc29NR1JmbFdCazZDc1JvM1FBR01sWUpsSg&amp;file=Beta+Omega+S01E02\" length=\"2000000\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"category\" value=\"100001\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"3\" />\n      <torznab:attr name=\"peers\" value=\"4\" />\n    </item>\n    <item>\n      <title>Gamma</title>\n      <description />\n      <guid>http://x/dl/3.torrent</guid>\n      <prowlarrindexer id=\"492\" type=\"public\">probeprexml</prowlarrindexer>\n      <comments>http://127.0.9.11:18100/site/probeprexml/api/details.php?id=3</comments>\n      <pubDate>Fri, 01 Nov 2024 12:00:00 +0100</pubDate>\n      <size>3000000</size>\n      <link>http://127.0.0.1:9696/492/download?apikey={APIKEY}&amp;link=cnowOUJER0U3NEZvR3g0bSt0ckpFZEk0cU55c1RTZlg0VnQ3QngxRktoaTNKdjJQWVpLSElyMis1NDc1VkhEaQ&amp;file=Gamma</link>\n      <category>2000</category>\n      <category>100001</category>\n      <enclosure url=\"http://127.0.0.1:9696/492/download?apikey={APIKEY}&amp;link=cnowOUJER0U3NEZvR3g0bSt0ckpFZEk0cU55c1RTZlg0VnQ3QngxRktoaTNKdjJQWVpLSElyMis1NDc1VkhEaQ&amp;file=Gamma\" length=\"3000000\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"category\" value=\"100001\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"3\" />\n      <torznab:attr name=\"peers\" value=\"4\" />\n    </item>\n  </channel>\n</rss>",
+  "case": "rss",
+  "definition": "dredgrprobeprexml",
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Mon, 26 Oct 2026 18:06:59 GMT"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "indexer_id": 492,
+  "prowlarr": "2.7.0.5723",
+  "query": "/492/api?t=search&extended=1&apikey={APIKEY}",
+  "site": "probeprexml",
+  "status": 200
+}

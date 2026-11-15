@@ -1,0 +1,57 @@
+---
+# Probe definition for the dredgr rig: whether Prowlarr applies `preprocessingfilters` to a JSON
+# search path (amigosshare's comments say Cardigann does not). Served by dredgr-mock (page
+# rig/pages/probeprejson-main.json); never points at a real site. The filter would turn `Alpha`
+# into `Omega` in the answer before it is read.
+id: dredgrprobeprejson
+name: dredgr probe preprocessingfilters JSON
+description: "Probe definition for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probeprejson/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+
+search:
+  paths:
+    - path: api/pre
+      response:
+        type: json
+
+  inputs:
+    q: "{{ .Keywords }}"
+
+  preprocessingfilters:
+    - name: re_replace
+      args: ["Alpha", "Omega"]
+
+  rows:
+    selector: data
+
+  fields:
+    _id:
+      selector: id
+    title:
+      selector: name
+    category:
+      selector: category_id
+    details:
+      text: "details.php?id={{ .Result._id }}"
+    download:
+      text: "dl.php?id={{ .Result._id }}"
+    size:
+      selector: size
+    seeders:
+      selector: seeders
+    leechers:
+      selector: leechers
+    date:
+      selector: created_unix

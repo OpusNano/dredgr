@@ -466,9 +466,6 @@ fn find_unsupported(def: &Definition) -> Option<String> {
             return Some(why);
         }
     }
-    if !def.search.preprocessing_filters.is_empty() {
-        return Some("search.preprocessingfilters".into());
-    }
     // Legacy encodings are read and written as Prowlarr does, searches (D-122) and logins
     // (D-123) alike.
     if encoding::lookup(&def.encoding).is_none() {
@@ -980,8 +977,9 @@ impl<'a> SearchRun<'a> {
     /// link, did not; the corpus's L3 pages with rows and without the link were asked twice).
     /// Logins without a `test` never do (comicat, miobt, immortuos and zappateers, `cargo xtask
     /// corpus`). The same page sent as `application/json` does not (2026-11-11, `html-relogin-*`).
-    /// **Probe**: a page without a content type; a page answered by `noResultsMessage`; whether
-    /// the test is checked on a page whose rows fail to read.
+    /// With `preprocessingfilters` the test is checked on the page as it came (D-127); an HTML
+    /// page is never answered by `noResultsMessage` (D-127). **Probe**: a page without a content
+    /// type; whether the test is checked on a page whose rows fail to read.
     fn page_means_login(&self, i: usize, resp: &Response) -> bool {
         !self.logged_in
             && self.html_test_failed == Some(true)
@@ -1215,17 +1213,45 @@ impl<'a> SearchRun<'a> {
                 Err(_) => String::from_utf8_lossy(body),
             },
         };
-        if let Some(message) = path.no_results_message.as_deref()
+        // `noResultsMessage` counts on JSON paths only: an HTML or XML page with rows and the
+        // message is read as any other (observed 2026-11-15, `cargo xtask compare`,
+        // `dredgrprobenrhtml`, `dredgrprobenrxml`, and on an HTML page before and after
+        // `preprocessingfilters`, `dredgrprobepretpl`; D-127). No upstream definition has one there.
+        if path.response == ResponseKind::Json
+            && let Some(message) = path.no_results_message.as_deref()
             && ((message.is_empty() && text.trim().is_empty()) || (!message.is_empty() && text.contains(message)))
         {
             return Ok(());
         }
         let page_url = self.requests[path_index].url.clone();
+        let filtered = self.preprocess(path.response, &text)?;
+        let page = filtered.as_deref().unwrap_or(&text);
         match path.response {
-            ResponseKind::Json => self.parse_json(&text, &release::UrlBase::new(&page_url)),
-            ResponseKind::Html => self.parse_html(&text, &release::UrlBase::new(&page_url)),
-            ResponseKind::Xml => self.parse_xml(&text, &release::UrlBase::new(&page_url)),
+            ResponseKind::Json => self.parse_json(page, &release::UrlBase::new(&page_url)),
+            ResponseKind::Html => self.parse_html(page, filtered.is_some().then_some(&*text), &release::UrlBase::new(&page_url)),
+            ResponseKind::Xml => self.parse_xml(page, &release::UrlBase::new(&page_url)),
         }
+    }
+
+    /// The page through `search.preprocessingfilters`, when the definition has them, before it is
+    /// read; `None` when it is read as it came. Observed 2026-11-15 (`cargo xtask compare`,
+    /// `dredgrprobepre*`, D-127): they run on the decoded text of HTML and XML pages, not on JSON
+    /// answers; templates in their arguments see the search's variables (`.Keywords` after the
+    /// `keywordsfilters`, `.Config`); a `regexp` that finds nothing leaves an empty page, which
+    /// has no rows. A filter that fails (a pattern that gives up on backtracking) fails the
+    /// search (assumed, as a keywords filter does).
+    fn preprocess(&self, kind: ResponseKind, text: &str) -> Result<Option<String>, SearchError> {
+        let filters = &self.compiled.definition.search.preprocessing_filters;
+        if filters.is_empty() || kind == ResponseKind::Json {
+            return Ok(None);
+        }
+        let env = Env { ctx: &self.ctx(&[]), clock: self.clock, encoding: self.compiled.encoding };
+        let mut page = text.to_string();
+        for f in filters {
+            let compiled = f.compiled.as_ref().ok_or_else(|| SearchError::Definition(format!("filter {} did not compile", f.name)))?;
+            page = compiled.apply(page, &env).map_err(|e| SearchError::Response(format!("preprocessingfilters: {e}")))?;
+        }
+        Ok(Some(page))
     }
 
     fn parse_json(&mut self, text: &str, page_url: &release::UrlBase<'_>) -> Result<(), SearchError> {
@@ -1292,11 +1318,23 @@ impl<'a> SearchRun<'a> {
     /// page whose error check matches with the page's rows, or with no results when it has none,
     /// and logs nothing about it. Reporting such pages as failures would break less (P13).
     /// **Probe**: whether the checks pick the message of a failed (non-200) answer.
-    fn parse_html(&mut self, text: &str, page_url: &release::UrlBase<'_>) -> Result<(), SearchError> {
+    ///
+    /// `raw`: the page as it came, when `preprocessingfilters` made `text` of it.
+    fn parse_html(&mut self, text: &str, raw: Option<&str>, page_url: &release::UrlBase<'_>) -> Result<(), SearchError> {
         let doc = Document::parse(text);
-        // The login's test, on the page as it came (`after` and `remove` change it).
+        // The login's test, on the page as it came (`after` and `remove` change it), before the
+        // `preprocessingfilters` too (observed 2026-11-15, `cargo xtask login`, D-127:
+        // `pre-cookie-test`, whose test finds the `<script>` the filters cut away, asked once per
+        // search; `pre-cookie-nouser`, whose page fails the test but makes rows, twice). Only
+        // then is the raw page parsed as well, and only while a failed test would still matter.
         if let Some(test) = self.compiled.definition.login.as_ref().and_then(|l| l.test.as_ref()).and_then(|t| t.selector.as_ref()) {
-            self.html_test_failed = Some(self.css_selector(test, &[])?.select_first(&doc, DOCUMENT).is_none());
+            let test = self.css_selector(test, &[])?;
+            self.html_test_failed = match raw {
+                // Not looked at after a login in this search ([`SearchRun::page_means_login`]).
+                Some(_) if self.logged_in => None,
+                Some(raw) => Some(test.select_first(&Document::parse(raw), DOCUMENT).is_none()),
+                None => Some(test.select_first(&doc, DOCUMENT).is_none()),
+            };
         }
         self.read_rows(doc, page_url)
     }

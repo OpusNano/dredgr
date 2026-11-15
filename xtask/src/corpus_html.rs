@@ -1169,6 +1169,12 @@ pub(crate) fn xml_page(def: &Definition, cats: &CategoryMap, config: &Config, si
 }
 
 fn page_of(def: &Definition, cats: &CategoryMap, config: &Config, site: &str, xml: bool, check: &mut dyn FnMut(&Page) -> Result<Outcome, SearchError>) -> Result<Generated, String> {
+    // The page is the filters' input: what the selectors read is their output (amigosshare's
+    // filters cut JSON out of a `<script>`). Such a page is written by hand instead
+    // (`rig/pages/probepre-main.html`, D-127).
+    if !def.search.preprocessing_filters.is_empty() {
+        return Err("preprocessingfilters: the selectors read the filters' output, not the page".into());
+    }
     let settings = Settings(config);
     let render = |t: &dredgr_engine::definition::Tpl| -> Result<String, String> { t.render(&settings).map_err(|e| format!("{e}")) };
     let rows_text = render(&def.search.rows.selector.as_ref().ok_or("no rows selector")?.text).map_err(|e| format!("rows selector: {e}"))?;

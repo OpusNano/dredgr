@@ -1,0 +1,58 @@
+---
+# Probe definition for the dredgr rig: whether Prowlarr applies `preprocessingfilters` to an XML
+# search path. Served by dredgr-mock (page rig/pages/probeprexml-main.xml); never points at a
+# real site. The filters would turn `Alpha` into `Omega` and `<entry>` into `<item>` (two of the
+# page's three items are written as `entry`) before the page is read.
+id: dredgrprobeprexml
+name: dredgr probe preprocessingfilters XML
+description: "Probe definition for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probeprexml/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+
+search:
+  paths:
+    - path: api/pre
+      response:
+        type: xml
+
+  inputs:
+    q: "{{ .Keywords }}"
+
+  preprocessingfilters:
+    - name: re_replace
+      args: ["Alpha", "Omega"]
+    - name: re_replace
+      args: ["(</?)entry>", "${1}item>"]
+
+  rows:
+    selector: rss > channel > item
+
+  fields:
+    title:
+      selector: title
+    category:
+      text: 1
+    details:
+      selector: comments
+    download:
+      selector: enclosure
+      attribute: url
+    size:
+      selector: size
+    seeders:
+      text: 3
+    leechers:
+      text: 1
+    date:
+      selector: pubDate

@@ -1,0 +1,86 @@
+{
+  "case": "rss",
+  "content_types": [
+    "application/rss+xml; charset=utf-8"
+  ],
+  "definition": "dredgrprobeprexml",
+  "items": [
+    {
+      "attr:genre": "",
+      "attr:peers": "4",
+      "attr:seeders": "3",
+      "category": "2000,100001",
+      "comments": "http://127.0.9.11:18100/site/probeprexml/api/details.php?id=1",
+      "description": "",
+      "enclosure": "length=1000000 type=application/x-bittorrent",
+      "guid": "http://x/dl/1.torrent",
+      "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=public probeprexml",
+      "pubDate": "Fri, 01 Nov 2024 10:00:00 +0100",
+      "size": "1000000",
+      "title": "Omega One 2024 1080p"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "4",
+      "attr:seeders": "3",
+      "category": "2000,100001",
+      "comments": "http://127.0.9.11:18100/site/probeprexml/api/details.php?id=2",
+      "description": "",
+      "enclosure": "length=2000000 type=application/x-bittorrent",
+      "guid": "http://x/dl/2.torrent",
+      "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=public probeprexml",
+      "pubDate": "Fri, 01 Nov 2024 11:00:00 +0100",
+      "size": "2000000",
+      "title": "Beta Omega S01E02"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "4",
+      "attr:seeders": "3",
+      "category": "2000,100001",
+      "comments": "http://127.0.9.11:18100/site/probeprexml/api/details.php?id=3",
+      "description": "",
+      "enclosure": "length=3000000 type=application/x-bittorrent",
+      "guid": "http://x/dl/3.torrent",
+      "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=public probeprexml",
+      "pubDate": "Fri, 01 Nov 2024 12:00:00 +0100",
+      "size": "3000000",
+      "title": "Gamma"
+    }
+  ],
+  "now": 1794765627,
+  "params": [
+    [
+      "t",
+      "search"
+    ]
+  ],
+  "prowlarr": "2.7.0.5723",
+  "responses": [
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\">\n<channel>\n<title>Probe XML</title>\n<item>\n  <title>Alpha One 2024 1080p</title>\n  <comments>details.php?id=1</comments>\n  <pubDate>Fri, 01 Nov 2024 10:00:00 +0000</pubDate>\n  <size>1000000</size>\n  <enclosure url=\"http://x/dl/1.torrent\" length=\"1000000\" type=\"application/x-bittorrent\"/>\n</item>\n<entry>\n  <title>Beta Alpha S01E02</title>\n  <comments>details.php?id=2</comments>\n  <pubDate>Fri, 01 Nov 2024 11:00:00 +0000</pubDate>\n  <size>2000000</size>\n  <enclosure url=\"http://x/dl/2.torrent\" length=\"2000000\" type=\"application/x-bittorrent\"/>\n</entry>\n<entry>\n  <title>Gamma</title>\n  <comments>details.php?id=3</comments>\n  <pubDate>Fri, 01 Nov 2024 12:00:00 +0000</pubDate>\n  <size>3000000</size>\n  <enclosure url=\"http://x/dl/3.torrent\" length=\"3000000\" type=\"application/x-bittorrent\"/>\n</entry>\n</channel>\n</rss>\n"
+  ],
+  "settings": [],
+  "status": 200,
+  "upstream": [
+    {
+      "body": "",
+      "headers": [
+        [
+          "connection",
+          "close"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "uri": "/site/probeprexml/api/pre"
+    }
+  ],
+  "url": "http://127.0.9.11:18100/site/probeprexml/",
+  "zone": "the rig's local zone, Central European time"
+}

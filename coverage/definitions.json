@@ -309,12 +309,12 @@
       "file": "v11/amigosshare.yml",
       "id": "amigosshare",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "cookie",
       "privacy": "private",
-      "search_flow": "search.preprocessingfilters",
+      "search_flow": true,
       "sha1": "f25f05f07ddc2e87e6976041288904c560b6b66f",
-      "stopped_by": null
+      "stopped_by": "L3 page not generated: preprocessingfilters: the selectors read the filters' output, not the page"
     },
     {
       "declared": [],
@@ -6752,7 +6752,7 @@
       "privacy": "private",
       "search_flow": true,
       "sha1": "f28683ede56d5f7e3672ec2a3ffa3c8a65d43458",
-      "stopped_by": "Prowlarr failed: rss (429): Indexer is disabled till 11/15/2026 18:35:46 due to recent failures."
+      "stopped_by": "Prowlarr failed: rss (429): Indexer is disabled till 11/15/2026 19:29:08 due to recent failures."
     },
     {
       "declared": [
