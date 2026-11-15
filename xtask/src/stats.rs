@@ -109,7 +109,7 @@ impl Run {
         std::fs::create_dir_all(dir).expect("bench dir");
         let mut jsonl = std::fs::OpenOptions::new().create(true).append(true).open(dir.join("log.jsonl")).expect("log.jsonl");
         for row in &self.rows {
-            writeln!(jsonl, "{}", serde_json::to_string(row).expect("row")).expect("write log.jsonl");
+            writeln!(jsonl, "{}", scrub_api_keys(&serde_json::to_string(row).expect("row"))).expect("write log.jsonl");
         }
         let md_path = dir.join("LOG.md");
         let fresh = !md_path.exists();
@@ -128,7 +128,7 @@ impl Run {
         for r in &self.rows {
             let notes = match &r.extra {
                 serde_json::Value::Null => String::new(),
-                v => v.to_string().replace('|', "\\|"),
+                v => scrub_api_keys(&v.to_string()).replace('|', "\\|"),
             };
             if r.n == 1 {
                 writeln!(md, "| {} | {} | 1 | {:.2} | | | | {} | {} |", r.id, r.scenario, r.p50, r.unit, notes).expect("write LOG.md");
@@ -140,9 +140,41 @@ impl Run {
     }
 }
 
+/// Every `apikey=` followed by 32 hex digits (a Prowlarr or *arr key, in a URL a row quotes, such
+/// as a client error) with the key replaced: the log is pushed, and a key never belongs in it,
+/// even a throwaway rig instance's (the pre-push check refuses them).
+pub fn scrub_api_keys(text: &str) -> String {
+    const MARK: &str = "apikey=";
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(at) = rest.find(MARK) {
+        let (head, tail) = rest.split_at(at + MARK.len());
+        out.push_str(head);
+        let key_len = tail.bytes().take_while(u8::is_ascii_hexdigit).count();
+        if key_len == 32 {
+            out.push_str("(key)");
+            rest = &tail[32..];
+        } else {
+            rest = tail;
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
 #[cfg(test)]
 mod tests {
-    use super::percentile;
+    use super::{percentile, scrub_api_keys};
+
+    #[test]
+    fn api_keys_scrubbed() {
+        let k = "ac19a4e56b6e4e7790b4b196f128d01e";
+        assert_eq!(scrub_api_keys(&format!("x/api?t=search&apikey={k}: timed out")), "x/api?t=search&apikey=(key): timed out");
+        assert_eq!(scrub_api_keys(&format!("apikey={k}&apikey={k}")), "apikey=(key)&apikey=(key)");
+        // Not a 32-digit hex key: kept (the bench's fake keys, other text).
+        assert_eq!(scrub_api_keys("apikey=benchkey0123456789abcdef"), "apikey=benchkey0123456789abcdef");
+        assert_eq!(scrub_api_keys("apikey="), "apikey=");
+    }
 
     #[test]
     fn nearest_rank() {
