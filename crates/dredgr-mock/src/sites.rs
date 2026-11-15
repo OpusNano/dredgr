@@ -507,19 +507,48 @@ pub fn torznab_feed(site: &str, base: &str, total: usize, offset: usize, range: 
     out
 }
 
-/// A small, valid single-file torrent for release `id`.
-pub fn torrent_file(site: &str, id: u64) -> Vec<u8> {
+/// A valid single-file torrent for release `id`: four pieces (about 260 bytes) by default, or
+/// exactly `size` bytes when given (more pieces, with a `comment` taking up the last few bytes),
+/// for grabs of a realistic size (H1: 50 kB). Its `length` always matches its piece count.
+pub fn torrent_file(site: &str, id: u64, size: Option<usize>) -> Vec<u8> {
     let r = release(site, id.saturating_sub(1) as usize);
     let name = format!("{}.mkv", r.title);
     let announce = "http://127.0.0.1/announce";
-    let mut out = Vec::with_capacity(256);
-    out.extend_from_slice(format!("d8:announce{}:{announce}4:infod6:lengthi1048576e4:name{}:{name}", announce.len(), name.len()).as_bytes());
-    out.extend_from_slice(b"12:piece lengthi262144e6:pieces80:");
+    let head = format!("d8:announce{}:{announce}", announce.len());
+    const PIECE: u64 = 262_144;
+    let info = |pieces: usize| format!("4:infod6:lengthi{}e4:name{}:{name}12:piece lengthi{PIECE}e6:pieces{}:", pieces as u64 * PIECE, name.len(), pieces * 20);
+    // Bytes of the torrent with `pieces` pieces and no comment.
+    let plain = |pieces: usize| head.len() + info(pieces).len() + pieces * 20 + 2;
+    let digits = |n: usize| n.to_string().len();
+    let (pieces, comment) = match size {
+        None => (4, None),
+        Some(size) => {
+            // The most pieces that leave room for nothing or for a whole comment entry
+            // (`7:comment<n>:` and n bytes): exact for every size above about 300 bytes.
+            let fits = |p: usize| -> Option<Option<usize>> {
+                let left = size.checked_sub(plain(p))?;
+                if left == 0 {
+                    return Some(None);
+                }
+                (1..=7).find_map(|k| left.checked_sub(10 + k).filter(|&n| digits(n) == k)).map(Some)
+            };
+            (1..=size / 20).rev().find_map(|p| fits(p).map(|c| (p, c))).unwrap_or((1, None))
+        }
+    };
+    let mut out = Vec::with_capacity(plain(pieces) + comment.map_or(0, |n| 10 + digits(n) + n));
+    out.extend_from_slice(head.as_bytes());
+    if let Some(n) = comment {
+        out.extend_from_slice(format!("7:comment{n}:").as_bytes());
+        out.resize(out.len() + n, b'.');
+    }
+    out.extend_from_slice(info(pieces).as_bytes());
     let mut h = name_seed(site) ^ id;
-    for _ in 0..10 {
+    let start = out.len();
+    while out.len() < start + pieces * 20 {
         h = splitmix(h);
         out.extend_from_slice(&h.to_be_bytes());
     }
+    out.truncate(start + pieces * 20);
     out.extend_from_slice(b"ee");
     out
 }
@@ -579,10 +608,32 @@ mod tests {
 
     #[test]
     fn torrent_is_well_formed_bencode_shell() {
-        let t = torrent_file("s", 1);
+        let t = torrent_file("s", 1, None);
         assert!(t.starts_with(b"d8:announce"));
         assert!(t.ends_with(b"ee"));
         let pieces_at = t.windows(10).position(|w| w == b"6:pieces80").unwrap();
         assert_eq!(t.len() - (pieces_at + 11), 80 + 2);
+    }
+
+    /// A sized torrent has exactly the size asked for, its `length` matches its pieces, and
+    /// it stays one well-formed dictionary (keys in order: announce, comment, info).
+    #[test]
+    fn sized_torrents_are_exact() {
+        for size in [400, 1_000, 4_096, 51_200, 51_201, 51_219, 100_000] {
+            let t = torrent_file("s", 7, Some(size));
+            assert_eq!(t.len(), size, "size {size}");
+            assert!(t.starts_with(b"d8:announce") && t.ends_with(b"ee"));
+            let text = String::from_utf8_lossy(&t);
+            let pieces: usize = text.split("6:pieces").nth(1).unwrap().split(':').next().unwrap().parse().unwrap();
+            let length: usize = text.split("6:lengthi").nth(1).unwrap().split('e').next().unwrap().parse().unwrap();
+            assert_eq!(pieces % 20, 0);
+            assert_eq!(length, pieces / 20 * 262_144);
+            let pieces_at = text.find("6:pieces").unwrap() + 8 + pieces.to_string().len() + 1;
+            assert_eq!(t.len() - pieces_at, pieces + 2, "size {size}: pieces then the two ends");
+            if let Some(c) = text.find("7:comment") {
+                assert!(c < text.find("4:info").unwrap());
+            }
+        }
+        assert_eq!(torrent_file("s", 7, Some(51_200)), torrent_file("s", 7, Some(51_200)));
     }
 }

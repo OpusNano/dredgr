@@ -115,6 +115,9 @@ struct SiteConfig {
     /// The answer to every request that no route matches, instead of the generated pages (the
     /// corpus run serves each definition a page of its own shape without rows).
     fallback: Option<Route>,
+    /// The size in bytes of the torrent files the site serves; about 260 bytes when absent
+    /// (`sites::torrent_file`). The grab row H1 asks for 50 kB.
+    torrent_bytes: Option<usize>,
 }
 
 /// A fixed answer for one path of a site.
@@ -215,6 +218,7 @@ impl Default for SiteConfig {
             pages_of: None,
             host: None,
             fallback: None,
+            torrent_bytes: None,
         }
     }
 }
@@ -454,7 +458,7 @@ fn page_key(name: &str, cfg: &SiteConfig, host: &str, rest: &str, query: &str) -
 fn site_page(name: &str, cfg: &SiteConfig, host: &str, rest: &str, query: &str) -> (StatusCode, &'static str, Bytes) {
     let torrent = |id: Option<u64>| match id {
         Some(id) if id >= 1 && id as usize <= cfg.total => {
-            (StatusCode::OK, "application/x-bittorrent", Bytes::from(sites::torrent_file(name, id)))
+            (StatusCode::OK, "application/x-bittorrent", Bytes::from(sites::torrent_file(name, id, cfg.torrent_bytes)))
         }
         _ => (StatusCode::NOT_FOUND, "text/plain", Bytes::from_static(b"no such torrent")),
     };

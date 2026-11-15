@@ -47,6 +47,12 @@ const DREDGR_BENCH_DEADLINE_S: u64 = 35;
 /// in dredgr's configuration its base URL is the mock's port that never accepts connections.
 const BLACKHOLE_SPARE: usize = 14;
 
+/// The size of the torrent files every bench site serves: H1's "50 kB torrent" (VERIFICATION 3.3).
+const H1_TORRENT_BYTES: usize = 51_200;
+
+/// H1's rounds: one grab per JSON indexer a round, a round every host spacing, as in B1.
+const H1_ROUNDS: usize = 10;
+
 /// Which indexers a run configures. Spare indexers serve the failure probes, one each, so that
 /// one probe's back-off cannot leak into the next.
 #[derive(Clone, Copy)]
@@ -232,7 +238,7 @@ impl Ctx {
             .map(|(n, &(kind, i))| Indexer { id: n as u64 + 1, site: site_name(kind, i, tag), kind, pages_of: (!tag.is_empty()).then(|| site_name(kind, i, "")) })
             .collect();
         for ix in &indexers {
-            configure(ix, json!({"total": 100}));
+            configure(ix, json!({"total": 100, "torrent_bytes": H1_TORRENT_BYTES}));
         }
         let mark = log_mark();
         let (sut, restart, log_name, bin): (Sut, Box<dyn Fn() -> Sut>, String, Option<PathBuf>) = match system {
@@ -462,6 +468,97 @@ fn overhead(cs: &mut [Ctx], id: &str, label: &str, kind: &str, samples: usize) {
         }
         extra["rest_p50"] = split_rounds["rest_p50"].clone();
         c.run.dist("B", id, label, "ms", &overheads, extra);
+    }
+}
+
+/// The items of a feed as (release id, download link): the id from the item's details link
+/// (`.../details/<id>`, the bench JSON definition's), the link from its enclosure, unescaped.
+fn grab_links(body: &str) -> Vec<(u64, String)> {
+    body.split("<item>")
+        .skip(1)
+        .map(|item| {
+            let id = item.split("<comments>").nth(1).and_then(|c| c.split("</comments>").next()).and_then(|c| c.rsplit("details/").next()).and_then(|n| n.parse().ok());
+            let link = item.split("<enclosure url=\"").nth(1).and_then(|l| l.split('"').next()).map(|l| l.replace("&amp;", "&"));
+            match (id, link) {
+                (Some(id), Some(link)) => (id, link),
+                _ => panic!("an item without a details id or an enclosure: {:.400}", item),
+            }
+        })
+        .collect()
+}
+
+/// H1: a grab through the system's download link: the link from the system's own feed, the
+/// torrent (50 kB) fetched from the site by the system and handed to the client. Overhead as in
+/// the B rows: client time minus the mock's service time. One search per JSON indexer first for
+/// its links, then rounds like B1's (one grab per indexer, a round every host spacing, so no grab
+/// waits for the host), each round a different release. Every torrent must arrive whole, and
+/// each grab must reach the site exactly once.
+fn grabs(cs: &mut [Ctx], rounds: usize) {
+    let per_round = cs[0].json.len();
+    let offset = HOST_SPACING / cs.len() as u32;
+    let mut links: Vec<Vec<Vec<(u64, String)>>> = Vec::new();
+    for c in cs.iter_mut() {
+        let mut of_system = Vec::new();
+        for ix in c.json.clone() {
+            c.wait_turn(&ix);
+            let reply = c.search(&ix, &token("h"), 30).expect("search for links");
+            assert_eq!(reply.status, 200, "H1 links: status {} body {:.200}", reply.status, reply.body);
+            let found = grab_links(&reply.body);
+            assert_eq!(found.len(), 100, "H1 links: expected 100 items from {}", ix.site);
+            assert!(found.len() >= rounds, "H1: fewer releases than rounds");
+            of_system.push(found);
+        }
+        links.push(of_system);
+    }
+    let mark = log_mark();
+    let cpu_before: Vec<u64> = cs.iter().map(|c| rig::cpu_us(c.sut.proc.pid())).collect();
+    // Per system: (site, release id, reply).
+    let mut replies: Vec<Vec<(String, u64, Reply)>> = cs.iter().map(|_| Vec::with_capacity(rounds * per_round)).collect();
+    let start = Instant::now() + HOST_SPACING;
+    for round in 0..rounds {
+        for (k, n) in turns(cs.len(), round).enumerate() {
+            let c = &mut cs[n];
+            sleep_until(start + HOST_SPACING * round as u32 + offset * k as u32);
+            for i in 0..per_round {
+                let ix = c.json[i].clone();
+                c.wait_turn(&ix);
+                let (id, link) = links[n][i].get(round).expect("a release per round");
+                let (reply, body) = http::get_bytes(link, 30).unwrap_or_else(|e| panic!("H1 grab from {}: {e}", ix.site));
+                assert_eq!(reply.status, 200, "H1 grab from {}: status {}", ix.site, reply.status);
+                assert_eq!(body.len(), H1_TORRENT_BYTES, "H1 grab from {}: the torrent's size", ix.site);
+                assert!(body.starts_with(b"d8:announce") && body.ends_with(b"ee"), "H1 grab from {}: not the torrent", ix.site);
+                replies[n].push((ix.site.clone(), *id, reply));
+            }
+        }
+    }
+    let log = mock_log_since(mark);
+    for ((c, replies), before) in cs.iter_mut().zip(&replies).zip(cpu_before) {
+        let cpu_ms = (rig::cpu_us(c.sut.proc.pid()) - before) as f64 / 1000.0;
+        let splits: Vec<Split> = replies
+            .iter()
+            .map(|(site, id, reply)| {
+                let path = format!("/download/{id}.torrent");
+                let mut hits = log.iter().filter(|e| e["site"] == site.as_str() && e["uri"].as_str().is_some_and(|u| u.ends_with(&path)));
+                let entry = hits.next().unwrap_or_else(|| panic!("H1: no upstream request for {site} release {id}"));
+                assert!(hits.next().is_none(), "H1: more than one upstream request for {site} release {id}");
+                split(reply, entry)
+            })
+            .collect();
+        let overheads: Vec<f64> = splits.iter().map(|s| s.total - s.upstream).collect();
+        let med = |f: fn(&Split) -> f64| (percentile(&splits.iter().map(f).collect::<Vec<_>>(), 50.0) * 100.0).round() / 100.0;
+        let content_type = replies[0].2.header("content-type").unwrap_or("").to_string();
+        let split_rounds = rounds_split(&overheads, per_round);
+        let extra = json!({
+            "before_upstream_p50": med(|s| s.before),
+            "upstream_p50": med(|s| s.upstream),
+            "after_upstream_p50": med(|s| s.after),
+            "response_bytes": H1_TORRENT_BYTES,
+            "content_type": content_type,
+            "cpu_ms_per_grab": (cpu_ms / replies.len() as f64 * 100.0).round() / 100.0,
+            "first_of_round": split_rounds["first_of_round"],
+            "rest_p50": split_rounds["rest_p50"],
+        });
+        c.run.dist("H", "H1", "download proxy overhead per grab, 50 kB torrent (51,200 bytes), mock latency 0", "ms", &overheads, extra);
     }
 }
 
@@ -1173,11 +1270,11 @@ const BENCH_NOTE: &str = "`cargo xtask bench`: the bench scenarios against `dred
                           (the bench client and the mock on the other three). \
                           4-core machine, nothing else pinned to cores.";
 
-/// `cargo xtask bench [dredgr|b|d6|d7|prowlarr|both|d6-prowlarr|d7-prowlarr]`: dredgr alone by
+/// `cargo xtask bench [dredgr|b|d6|d7|h1|prowlarr|both|d6-prowlarr|d7-prowlarr|h1-prowlarr]`: dredgr alone by
 /// default. Prowlarr's rows change only with its pin or the rig, so it is measured again only when
 /// asked; the summary compares dredgr with the latest Prowlarr rows in the log. `d6` and
 /// `d6-prowlarr`: only D6 and its G rows (a start with 200 indexers); `d7` and `d7-prowlarr`: only
-/// D7 (a start on one core).
+/// D7 (a start on one core); `h1` and `h1-prowlarr`: only H1 (a start with 30 JSON indexers).
 pub fn bench(which: &str) -> bool {
     let mut b_only = false;
     // A row of its own start alone: D6 or D7.
@@ -1188,18 +1285,18 @@ pub fn bench(which: &str) -> bool {
             b_only = true;
             &[System::Dredgr]
         }
-        "d6" | "d7" => {
+        "d6" | "d7" | "h1" => {
             alone = Some(which);
             &[System::Dredgr]
         }
-        "d6-prowlarr" | "d7-prowlarr" => {
+        "d6-prowlarr" | "d7-prowlarr" | "h1-prowlarr" => {
             alone = which.split('-').next();
             &[System::Prowlarr]
         }
         "prowlarr" => &[System::Prowlarr],
         "both" => &[System::Prowlarr, System::Dredgr],
         other => {
-            eprintln!("unknown bench target `{other}`: use dredgr (default), b (dredgr's B rows only), d6, d7, prowlarr, both, d6-prowlarr or d7-prowlarr");
+            eprintln!("unknown bench target `{other}`: use dredgr (default), b (dredgr's B rows only), d6, d7, h1, prowlarr, both, d6-prowlarr, d7-prowlarr or h1-prowlarr");
             return false;
         }
     };
@@ -1215,6 +1312,7 @@ pub fn bench(which: &str) -> bool {
     let note = if b_only { format!("{note} B rows only (`cargo xtask bench b`), for working on the local overhead; G1 as usual.") } else { note };
     let note = match alone {
         Some("d6") => format!("{note} D6 and its G rows only (`cargo xtask bench {which}`)."),
+        Some("h1") => format!("{note} H1 only (`cargo xtask bench {which}`), on a start with the 30 JSON indexers alone."),
         Some(_) => format!("{note} D7 only (`cargo xtask bench {which}`)."),
         None => note,
     };
@@ -1223,7 +1321,11 @@ pub fn bench(which: &str) -> bool {
         let build = Build { bin: rig::dredgr_bin(), tag: "" };
         let sut = [(system, (system == System::Dredgr).then_some(&build))];
         let runs = if let Some(row) = alone {
-            if row == "d6" { many_indexers(&sut, &chrono_free_date()) } else { one_core(&sut, &chrono_free_date()) }
+            match row {
+                "d6" => many_indexers(&sut, &chrono_free_date()),
+                "h1" => grab_only(&sut, &chrono_free_date()),
+                _ => one_core(&sut, &chrono_free_date()),
+            }
         } else {
             let ctx = Ctx::setup(system, BENCH, sut[0].1, &chrono_free_date());
             let runs = run_systems(vec![ctx], b_only);
@@ -1411,6 +1513,17 @@ fn many_indexers(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     cs.into_iter().map(|c| c.run).collect()
 }
 
+/// `cargo xtask bench h1` (`h1-prowlarr`): H1 alone, on a start with the bench's 30 JSON
+/// indexers only (H1 grabs from those), for a quick look or Prowlarr's baseline column.
+fn grab_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
+    const H1_ALONE: Profile = Profile { json: 30, html: 0, spare: 0, spare_kind: "html" };
+    let started = Instant::now();
+    let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, H1_ALONE, b, date)).collect();
+    grabs(&mut cs, H1_ROUNDS);
+    eprintln!("  (H1 with its start: {:.1} s)", started.elapsed().as_secs_f64());
+    cs.into_iter().map(|c| c.run).collect()
+}
+
 /// D7's indexers: the bench's 30 JSON and 30 HTML ones (B2 in rounds of 30 and D1's 25 + 25, as on
 /// four cores), without the failure probes' spares.
 const D7: Profile = Profile { json: 30, html: 30, spare: 0, spare_kind: "html" };
@@ -1516,6 +1629,8 @@ fn run_systems(mut cs: Vec<Ctx>, b_only: bool) -> Vec<Run> {
     if b_only {
         return cs.into_iter().map(|c| c.run).collect();
     }
+    grabs(&mut cs, H1_ROUNDS);
+    lap.done("H1");
     upstream_economy(&mut cs);
     lap.done("C1, C3, F1, C5");
     if profile.html == 0 {

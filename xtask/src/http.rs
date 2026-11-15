@@ -78,7 +78,13 @@ pub fn get_len(url: &str, timeout_s: u64) -> Result<(u16, usize), String> {
 /// A GET through the lean client below: every timed request of the bench goes this way, for
 /// Prowlarr and dredgr alike.
 pub fn get(url: &str, timeout_s: u64) -> Result<Reply, String> {
-    lean::get(url, Duration::from_secs(timeout_s))
+    lean::get(url, Duration::from_secs(timeout_s), true).map(|(reply, _)| reply)
+}
+
+/// The same for a body of bytes (a torrent file, H1): the reply, its `body` left empty, and the
+/// body.
+pub fn get_bytes(url: &str, timeout_s: u64) -> Result<(Reply, Vec<u8>), String> {
+    lean::get(url, Duration::from_secs(timeout_s), false)
 }
 
 /// A small HTTP/1.1 client for the measured requests (session 11, `bench/NOTES.md`): kept-alive
@@ -113,7 +119,9 @@ mod lean {
         IDLE.lock().expect("idle lock").get_or_insert_with(HashMap::new).entry(authority.to_string()).or_default().push(s);
     }
 
-    pub fn get(url: &str, timeout: Duration) -> Result<Reply, String> {
+    /// With `text` the body is checked as UTF-8 and returned in the reply (inside the timed span,
+    /// as it always was); without, the reply's `body` stays empty and the bytes come beside it.
+    pub fn get(url: &str, timeout: Duration, text: bool) -> Result<(Reply, Vec<u8>), String> {
         let rest = url.strip_prefix("http://").ok_or_else(|| format!("not an http URL: {url}"))?;
         let (authority, target) = match rest.find(['/', '?']) {
             Some(i) if rest.as_bytes()[i] == b'/' => (&rest[..i], rest[i..].to_string()),
@@ -134,7 +142,7 @@ mod lean {
         };
         let head = format!("GET {target} HTTP/1.1\r\nHost: {authority}\r\nAccept: */*\r\n\r\n");
         stream.write_all(head.as_bytes()).map_err(|e| format!("write: {e}"))?;
-        let (reply, keep) = read_response(&mut stream, deadline, sent_us)?;
+        let (reply, keep) = read_response(&mut stream, deadline, sent_us, text)?;
         if keep {
             checkin(authority, stream);
         }
@@ -163,7 +171,7 @@ mod lean {
         if matches!(e.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut) { "timed out".into() } else { e.to_string() }
     }
 
-    fn read_response(stream: &mut TcpStream, deadline: Instant, sent_us: u64) -> Result<(Reply, bool), String> {
+    fn read_response(stream: &mut TcpStream, deadline: Instant, sent_us: u64, text: bool) -> Result<((Reply, Vec<u8>), bool), String> {
         let mut buf: Vec<u8> = Vec::new();
         let end = loop {
             if let Some(i) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
@@ -207,9 +215,9 @@ mod lean {
             while fill(stream, &mut rest, deadline)? > 0 {}
             (rest, false)
         };
-        let body = String::from_utf8(body).map_err(|e| format!("body is not UTF-8: {e}"))?;
+        let (body, bytes) = if text { (String::from_utf8(body).map_err(|e| format!("body is not UTF-8: {e}"))?, Vec::new()) } else { (String::new(), body) };
         // Header names as the server sent them are not needed: lookups ignore case.
-        Ok((Reply { status, headers, body, sent_us, done_us: now_us() }, keep))
+        Ok(((Reply { status, headers, body, sent_us, done_us: now_us() }, bytes), keep))
     }
 
     fn read_chunked(stream: &mut TcpStream, mut raw: Vec<u8>, deadline: Instant) -> Result<Vec<u8>, String> {
@@ -285,11 +293,12 @@ mod lean {
                 b"HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\n\r\n",
             ]);
             let t = std::time::Duration::from_secs(5);
-            let a = super::get(&format!("http://{addr}/x?y=1"), t).expect("first");
+            let get = |u: &str| super::get(u, t, true).map(|(r, _)| r);
+            let a = get(&format!("http://{addr}/x?y=1")).expect("first");
             assert_eq!((a.status, a.body.as_str(), a.header("x-a")), (200, "hello", Some("b")));
-            let b = super::get(&format!("http://{addr}/x"), t).expect("second, same connection");
+            let b = get(&format!("http://{addr}/x")).expect("second, same connection");
             assert_eq!((b.status, b.body.as_str(), b.header("Retry-After")), (429, "abcdefg", Some("60")));
-            let c = super::get(&format!("http://{addr}?q"), t).expect("third, same connection");
+            let c = get(&format!("http://{addr}?q")).expect("third, same connection");
             assert_eq!((c.status, c.body.as_str()), (401, ""));
         }
 
@@ -297,15 +306,15 @@ mod lean {
         fn a_closed_idle_connection_is_not_reused_and_time_runs_out() {
             let addr = serve(vec![b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok"]);
             let t = std::time::Duration::from_secs(5);
-            assert_eq!(super::get(&format!("http://{addr}/"), t).expect("first").body, "ok");
+            assert_eq!(super::get(&format!("http://{addr}/"), t, false).expect("first").1, b"ok");
             // The server thread ended and closed its side; the listener is gone too.
             std::thread::sleep(std::time::Duration::from_millis(50));
-            assert!(super::get(&format!("http://{addr}/"), t).is_err(), "no server any more");
+            assert!(super::get(&format!("http://{addr}/"), t, true).is_err(), "no server any more");
             // A server that never answers: the deadline.
             let l = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
             let addr = l.local_addr().expect("addr").to_string();
             let started = std::time::Instant::now();
-            let r = super::get(&format!("http://{addr}/"), std::time::Duration::from_millis(300));
+            let r = super::get(&format!("http://{addr}/"), std::time::Duration::from_millis(300), true);
             assert_eq!(r.err().as_deref(), Some("timed out"));
             assert!(started.elapsed() < std::time::Duration::from_secs(2));
             drop(l);
