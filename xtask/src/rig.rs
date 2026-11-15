@@ -499,3 +499,109 @@ pub fn allowed_cores(pid: u32) -> String {
 pub fn threads(pid: u32) -> usize {
     std::fs::read_dir(format!("/proc/{pid}/task")).map_or(0, |t| t.count())
 }
+
+/// The regular files under these paths (files or directories, walked without following links).
+pub fn files_under(paths: &[PathBuf]) -> Vec<PathBuf> {
+    fn walk(p: &Path, out: &mut Vec<PathBuf>) {
+        let Ok(meta) = std::fs::symlink_metadata(p) else { return };
+        if meta.is_dir() {
+            for e in std::fs::read_dir(p).into_iter().flatten().flatten() {
+                walk(&e.path(), out);
+            }
+        } else if meta.is_file() {
+            out.push(p.to_path_buf());
+        }
+    }
+    let mut out = Vec::new();
+    for p in paths {
+        walk(p, &mut out);
+    }
+    out.sort();
+    out.dedup();
+    out
+}
+
+/// The files a running process has mapped or open: what it read to start, beyond its own
+/// directories (shared libraries, for one).
+pub fn files_of(pid: u32) -> Vec<PathBuf> {
+    let mut out: Vec<PathBuf> = std::fs::read_to_string(format!("/proc/{pid}/maps"))
+        .unwrap_or_default()
+        .lines()
+        .filter_map(|l| l.split_whitespace().nth(5))
+        .filter(|p| p.starts_with('/'))
+        .map(PathBuf::from)
+        .collect();
+    for e in std::fs::read_dir(format!("/proc/{pid}/fd")).into_iter().flatten().flatten() {
+        if let Ok(target) = std::fs::read_link(e.path()) {
+            out.push(target);
+        }
+    }
+    out.retain(|p| std::fs::symlink_metadata(p).is_ok_and(|m| m.is_file()));
+    out.sort();
+    out.dedup();
+    out
+}
+
+/// Bytes of this file in the page cache (`mincore` over a read-only mapping, which faults nothing in).
+pub fn cached_bytes(path: &Path) -> u64 {
+    use std::os::fd::AsRawFd as _;
+    let Ok(f) = std::fs::File::open(path) else { return 0 };
+    let len = f.metadata().map_or(0, |m| m.len()) as usize;
+    if len == 0 {
+        return 0;
+    }
+    // SAFETY: a fresh shared read-only mapping of an open file, only passed to mincore and unmapped.
+    let addr = unsafe { libc::mmap(std::ptr::null_mut(), len, libc::PROT_READ, libc::MAP_SHARED, f.as_raw_fd(), 0) };
+    if addr == libc::MAP_FAILED {
+        return 0;
+    }
+    let page = 4096usize;
+    let mut vec = vec![0u8; len.div_ceil(page)];
+    // SAFETY: `vec` has one byte per page of the mapping, as mincore requires.
+    let ok = unsafe { libc::mincore(addr, len, vec.as_mut_ptr()) } == 0;
+    // SAFETY: unmaps exactly the mapping made above.
+    unsafe { libc::munmap(addr, len) };
+    if !ok {
+        return 0;
+    }
+    (vec.iter().filter(|&&b| b & 1 == 1).count() * page).min(len) as u64
+}
+
+/// Drop these files from the page cache without privileges: write back what is dirty, then
+/// `POSIX_FADV_DONTNEED`. Pages another running process has mapped stay (the kernel skips mapped
+/// pages); the answer is (bytes of the files, bytes still cached afterwards, the files most still
+/// cached with their kB), so a cold start can be checked to have been cold.
+pub fn evict(files: &[PathBuf]) -> (u64, u64, Vec<(String, u64)>) {
+    use std::os::fd::AsRawFd as _;
+    let (mut total, mut left) = (0u64, 0u64);
+    let mut kept: Vec<(String, u64)> = Vec::new();
+    for p in files {
+        let Ok(f) = std::fs::File::open(p) else { continue };
+        total += f.metadata().map_or(0, |m| m.len());
+        let fd = f.as_raw_fd();
+        // SAFETY: plain system calls on an open descriptor.
+        unsafe {
+            libc::fdatasync(fd);
+            libc::posix_fadvise(fd, 0, 0, libc::POSIX_FADV_DONTNEED);
+        }
+        drop(f);
+        let still = cached_bytes(p);
+        if still > 0 {
+            left += still;
+            kept.push((p.display().to_string(), still / 1024));
+        }
+    }
+    kept.sort_by_key(|k| std::cmp::Reverse(k.1));
+    kept.truncate(5);
+    (total, left, kept)
+}
+
+/// Bytes this process has caused to be read from storage (`read_bytes` of `/proc/<pid>/io`).
+pub fn storage_read_bytes(pid: u32) -> u64 {
+    std::fs::read_to_string(format!("/proc/{pid}/io"))
+        .unwrap_or_default()
+        .lines()
+        .find_map(|l| l.strip_prefix("read_bytes:"))
+        .and_then(|v| v.trim().parse().ok())
+        .unwrap_or(0)
+}

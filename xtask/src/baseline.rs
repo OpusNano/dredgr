@@ -115,6 +115,11 @@ struct Ctx {
     log_name: String,
     /// dredgr's binary, for its install size.
     bin: Option<PathBuf>,
+    /// The system's own files and directories (program, configuration, data, definitions), to
+    /// drop from the page cache before a cold start (A3).
+    own: Vec<PathBuf>,
+    /// `host:port` it listens on.
+    listen: String,
 }
 
 fn mock(method: &str, path: &str, body: Option<&str>) -> Reply {
@@ -251,6 +256,12 @@ fn definition_files(p: Profile) -> Vec<(String, String)> {
 }
 
 /// Write the bench definitions into Prowlarr's custom definitions folder.
+/// Prowlarr's own files: its install (with the .NET runtime it bundles) and its data directory
+/// (database, configuration, custom definitions).
+fn prowlarr_own() -> Vec<PathBuf> {
+    vec![rig::root().join(format!("vendor/prowlarr/{}/Prowlarr", rig::pin("PROWLARR_VERSION"))), rig::prowlarr_data_dir()]
+}
+
 fn install_definitions(p: Profile) {
     let dir = rig::prowlarr_data_dir().join("Definitions/Custom");
     std::fs::create_dir_all(&dir).expect("custom definitions dir");
@@ -323,6 +334,10 @@ fn sleep_until(t: Instant) {
     }
 }
 
+/// A started system as `Ctx::setup` gets it: the running system, how to start it again, its log
+/// file, dredgr's binary, its own files and its `host:port`.
+type Started = (Sut, Box<dyn Fn() -> Sut>, String, Option<PathBuf>, Vec<PathBuf>, String);
+
 impl Ctx {
     fn setup(system: System, profile: Profile, build: Option<&Build>, date: &str) -> Ctx {
         let tag = build.map_or("", |b| b.tag);
@@ -336,7 +351,7 @@ impl Ctx {
             configure(ix, if ix.kind == "login" { login_site(LOGIN_COOKIE, 100) } else { json!({"total": 100, "torrent_bytes": H1_TORRENT_BYTES}) });
         }
         let mark = log_mark();
-        let (sut, restart, log_name, bin): (Sut, Box<dyn Fn() -> Sut>, String, Option<PathBuf>) = match system {
+        let (sut, restart, log_name, bin, own, listen): Started = match system {
             System::Prowlarr => {
                 let _ = std::fs::remove_dir_all(rig::prowlarr_data_dir());
                 install_definitions(profile);
@@ -352,7 +367,7 @@ impl Ctx {
                 for ix in &indexers {
                     assert!(log.iter().any(|e| e["site"] == ix.site.as_str()), "Prowlarr never contacted site {}", ix.site);
                 }
-                (sut, Box::new(|| rig::start_prowlarr().into()), "prowlarr.log".into(), None)
+                (sut, Box::new(|| rig::start_prowlarr().into()), "prowlarr.log".into(), None, prowlarr_own(), format!("127.0.0.1:{}", rig::PROWLARR_PORT))
             }
             System::Dredgr => {
                 let b = build.expect("a dredgr build");
@@ -360,8 +375,10 @@ impl Ctx {
                 let log = if b.tag.is_empty() { "dredgr.log".to_string() } else { format!("dredgr-{}.log", b.tag) };
                 let sut = rig::start_dredgr_at(&b.bin, &config, &log);
                 eprintln!("dredgr {} ({}) answered /ping after {:.3} s", sut.version, b.bin.display(), sut.ready_after.as_secs_f64());
+                let own = vec![b.bin.clone(), config.parent().expect("config dir").to_path_buf(), rig::root().join("rig/defs")];
+                let listen = sut.base.trim_start_matches("http://").to_string();
                 let (bin, l) = (b.bin.clone(), log.clone());
-                (sut, Box::new(move || rig::start_dredgr_at(&bin, &config, &l)), log, Some(b.bin.clone()))
+                (sut, Box::new(move || rig::start_dredgr_at(&bin, &config, &l)), log, Some(b.bin.clone()), own, listen)
             }
         };
         let json = indexers[..profile.json].to_vec();
@@ -379,7 +396,7 @@ impl Ctx {
             last_others: (0, 0.0),
             tag: tag.to_uppercase(),
         };
-        Ctx { sut, run, profile, json, html, spare, login, last_hit: HashMap::new(), restart, log_name, bin }
+        Ctx { sut, run, profile, json, html, spare, login, last_hit: HashMap::new(), restart, log_name, bin, own, listen }
     }
 
     /// When this indexer's host may be hit again without queueing inside the system.
@@ -1265,6 +1282,9 @@ struct Restart<'a> {
     run: &'a mut Run,
     start: &'a dyn Fn() -> Sut,
     log_name: &'a str,
+    /// Its own files and directories and its `host:port`, for the cold starts (A3).
+    own: &'a [PathBuf],
+    listen: &'a str,
 }
 
 /// The rows of a startup scenario: A0 and A1 with the bench's indexers, A0-500 and A2 with 500.
@@ -1274,6 +1294,34 @@ struct StartRows<'a> {
     /// Also time, after the first caps, until every one of these indexers has answered `t=caps`
     /// (asked one after the other): what is left of the start for the rest of them.
     all_ids: &'a [u64],
+}
+
+/// One `Restart` per system from the parts of its `Ctx`.
+fn restarts_of<'a>(runs: &'a mut [Run], starts: &'a [Box<dyn Fn() -> Sut>], logs: &'a [String], owns: &'a [(Vec<PathBuf>, String)]) -> Vec<Restart<'a>> {
+    runs.iter_mut()
+        .zip(starts)
+        .zip(logs)
+        .zip(owns)
+        .map(|(((run, start), log_name), (own, listen))| Restart { run, start: start.as_ref(), log_name, own, listen })
+        .collect()
+}
+
+/// Ask for `t=caps` every 5 ms until it answers; what the polls saw on the way, for outliers.
+fn first_caps(p: &Sut, first_caps_path: &str, started: Instant) -> Vec<String> {
+    let url = format!("{}{first_caps_path}&apikey={}", p.base, p.key);
+    let mut seen: Vec<String> = Vec::new();
+    loop {
+        let outcome = match http::get(&url, 5) {
+            Ok(r) if r.status == 200 && r.body.contains("<caps>") => return seen,
+            Ok(r) => format!("http {} {:.160}", r.status, r.body.replace('\n', " ")),
+            Err(e) => format!("error {e:.80}"),
+        };
+        if seen.last().is_none_or(|last| !last.ends_with(&outcome)) {
+            seen.push(format!("{:.0} ms: {outcome}", started.elapsed().as_secs_f64() * 1000.0));
+        }
+        assert!(started.elapsed() < Duration::from_secs(180), "caps never answered after restart: {seen:?}");
+        std::thread::sleep(Duration::from_millis(5));
+    }
 }
 
 /// A0 and A1 (or A0-500 and A2): start each system `iterations` times (alternating between
@@ -1295,20 +1343,7 @@ fn startup(systems: &mut [Restart], configured: usize, first_caps_path: &str, it
             let mark = log_mark();
             let started = Instant::now();
             let p = (s.start)();
-            let url = format!("{}{first_caps_path}&apikey={}", p.base, p.key);
-            let mut seen: Vec<String> = Vec::new();
-            loop {
-                let outcome = match http::get(&url, 5) {
-                    Ok(r) if r.status == 200 && r.body.contains("<caps>") => break,
-                    Ok(r) => format!("http {} {:.160}", r.status, r.body.replace('\n', " ")),
-                    Err(e) => format!("error {e:.80}"),
-                };
-                if seen.last().is_none_or(|last| !last.ends_with(&outcome)) {
-                    seen.push(format!("{:.0} ms: {outcome}", started.elapsed().as_secs_f64() * 1000.0));
-                }
-                assert!(started.elapsed() < Duration::from_secs(180), "caps never answered after restart: {seen:?}");
-                std::thread::sleep(Duration::from_millis(5));
-            }
+            let seen = first_caps(&p, first_caps_path, started);
             let caps_ms = started.elapsed().as_secs_f64() * 1000.0;
             t.to_caps.push(caps_ms);
             t.to_ping.push(p.ready_after.as_secs_f64() * 1000.0);
@@ -1345,6 +1380,87 @@ fn startup(systems: &mut [Restart], configured: usize, first_caps_path: &str, it
     }
 }
 
+/// A3: a start with a cold page cache. Each system is started once warm to learn the files it
+/// maps or holds open (shared libraries among them); then, `iterations` times, alternating
+/// between systems, those files and its own directories are dropped from the page cache
+/// (`rig::evict`: no privileges, so pages another running process maps stay cached, as on a
+/// machine that has just booted) and the start is timed: exec to the first accepted TCP
+/// connection (A3; polled every millisecond), to `/ping` (A3-ping) and to the first successful
+/// `t=caps` (A3-caps). The extras say how cold each start was: what was dropped, what stayed
+/// cached, and what the process read from the disk until its first caps.
+fn cold_startup(systems: &mut [Restart], configured: usize, first_caps_path: &str, iterations: usize) {
+    #[derive(Default)]
+    struct Times {
+        to_listen: Vec<f64>,
+        to_ping: Vec<f64>,
+        to_caps: Vec<f64>,
+        read_mb: Vec<f64>,
+        left_kb: Vec<u64>,
+        upstream: Vec<usize>,
+        files: Vec<PathBuf>,
+        evicted_mb: f64,
+        kept: Vec<(String, u64)>,
+    }
+    let mut times: Vec<Times> = systems.iter().map(|_| Times::default()).collect();
+    for (s, t) in systems.iter_mut().zip(&mut times) {
+        let p = (s.start)();
+        first_caps(&p, first_caps_path, Instant::now());
+        let mut files = rig::files_of(p.proc.pid());
+        drop(p);
+        files.extend(rig::files_under(s.own));
+        files.sort();
+        files.dedup();
+        t.files = files;
+        std::thread::sleep(Duration::from_millis(500));
+    }
+    for i in 0..iterations {
+        for (s, t) in systems.iter_mut().zip(&mut times) {
+            let (total, left, kept) = rig::evict(&t.files);
+            t.evicted_mb = total as f64 / 1_048_576.0;
+            t.left_kb.push(left / 1024);
+            if i == 0 {
+                t.kept = kept;
+            }
+            let addr: std::net::SocketAddr = s.listen.parse().expect("listen address");
+            let mark = log_mark();
+            let started = Instant::now();
+            let poller = std::thread::spawn(move || loop {
+                if std::net::TcpStream::connect_timeout(&addr, Duration::from_millis(100)).is_ok() {
+                    return started.elapsed();
+                }
+                assert!(started.elapsed() < Duration::from_secs(180), "{addr} never accepted a connection");
+                std::thread::sleep(Duration::from_millis(1));
+            });
+            let p = (s.start)();
+            first_caps(&p, first_caps_path, started);
+            t.to_caps.push(started.elapsed().as_secs_f64() * 1000.0);
+            t.to_ping.push(p.ready_after.as_secs_f64() * 1000.0);
+            t.read_mb.push(rig::storage_read_bytes(p.proc.pid()) as f64 / 1_048_576.0);
+            t.to_listen.push(poller.join().expect("connect poller").as_secs_f64() * 1000.0);
+            t.upstream.push(mock_log_since(mark).len());
+            drop(p);
+            let stem = s.log_name.trim_end_matches(".log");
+            let _ = std::fs::copy(rig::run_dir().join(s.log_name), rig::run_dir().join(format!("{stem}-cold-{i}.log")));
+            std::thread::sleep(Duration::from_millis(500));
+        }
+    }
+    let r1 = |x: f64| (x * 10.0).round() / 10.0;
+    for (s, t) in systems.iter_mut().zip(times) {
+        let extra = json!({
+            "files": t.files.len(),
+            "dropped_mb": r1(t.evicted_mb),
+            "still_cached_kb_per_start": t.left_kb,
+            "still_cached_first_start": t.kept,
+            "read_from_disk_mb_per_start": t.read_mb.iter().map(|&v| r1(v)).collect::<Vec<_>>(),
+            "all_ms": t.to_listen.iter().map(|&v| r1(v)).collect::<Vec<_>>(),
+        });
+        s.run.dist("A", "A3", &format!("process start to listening socket (first accepted connection), cold page cache, {configured} indexers configured"), "ms", &t.to_listen, extra);
+        s.run.dist("A", "A3-ping", &format!("process start to first /ping answer, cold page cache, {configured} indexers configured"), "ms", &t.to_ping, Value::Null);
+        let extra = json!({"all_ms": t.to_caps.iter().map(|v| v.round()).collect::<Vec<_>>(), "upstream_requests_per_start": t.upstream});
+        s.run.dist("A", "A3-caps", &format!("process start to first successful t=caps, cold page cache, {configured} indexers configured"), "ms", &t.to_caps, extra);
+    }
+}
+
 /// `cargo xtask baseline startup`: only the startup scenario, on the data directory the last full
 /// baseline run left behind. Appends its two rows to the log.
 pub fn startup_only() {
@@ -1365,7 +1481,8 @@ pub fn startup_only() {
     // has the id of the JSON count. It takes part in no failure scenario (see `run_systems`).
     let p = BASELINE;
     let start = || -> Sut { rig::start_prowlarr().into() };
-    startup(&mut [Restart { run: &mut run, start: &start, log_name: "prowlarr.log" }], p.json + p.html + p.spare, &format!("/{}/api?t=caps", p.json), 12, A1_ROWS);
+    let (own, listen) = (prowlarr_own(), format!("127.0.0.1:{}", rig::PROWLARR_PORT));
+    startup(&mut [Restart { run: &mut run, start: &start, log_name: "prowlarr.log", own: &own, listen: &listen }], p.json + p.html + p.spare, &format!("/{}/api?t=caps", p.json), 12, A1_ROWS);
     run.append(&rig::root().join("bench"), "Startup scenario only, on the data directory of the previous full baseline run.");
 }
 
@@ -1410,18 +1527,18 @@ pub fn bench(which: &str) -> bool {
             b_only = true;
             &[System::Dredgr]
         }
-        "a2" | "c2" | "d5" | "d6" | "d7" | "f2" | "h1" => {
+        "a2" | "a3" | "c2" | "d5" | "d6" | "d7" | "f2" | "h1" => {
             alone = Some(which);
             &[System::Dredgr]
         }
-        "a2-prowlarr" | "c2-prowlarr" | "d5-prowlarr" | "d6-prowlarr" | "d7-prowlarr" | "f2-prowlarr" | "h1-prowlarr" => {
+        "a2-prowlarr" | "a3-prowlarr" | "c2-prowlarr" | "d5-prowlarr" | "d6-prowlarr" | "d7-prowlarr" | "f2-prowlarr" | "h1-prowlarr" => {
             alone = which.split('-').next();
             &[System::Prowlarr]
         }
         "prowlarr" => &[System::Prowlarr],
         "both" => &[System::Prowlarr, System::Dredgr],
         other => {
-            eprintln!("unknown bench target `{other}`: use dredgr (default), b (dredgr's B rows only), a2, c2, d5, d6, d7, f2, h1, prowlarr, both, a2-prowlarr, c2-prowlarr, d5-prowlarr, d6-prowlarr, d7-prowlarr, f2-prowlarr or h1-prowlarr");
+            eprintln!("unknown bench target `{other}`: use dredgr (default), b (dredgr's B rows only), a2, a3, c2, d5, d6, d7, f2, h1, prowlarr, both, a2-prowlarr, a3-prowlarr, c2-prowlarr, d5-prowlarr, d6-prowlarr, d7-prowlarr, f2-prowlarr or h1-prowlarr");
             return false;
         }
     };
@@ -1437,6 +1554,7 @@ pub fn bench(which: &str) -> bool {
     let note = if b_only { format!("{note} B rows only (`cargo xtask bench b`), for working on the local overhead; G1 as usual.") } else { note };
     let note = match alone {
         Some("a2") => format!("{note} A2 and its G row only (`cargo xtask bench {which}`), on a start with 250 JSON and 250 HTML indexers, each of a definition of its own."),
+        Some("a3") => format!("{note} A0, A1, A3, A3-ping and A3-caps only (`cargo xtask bench {which}`): ten warm starts, then ten with the system's files dropped from the page cache, on the bench's 76 indexers."),
         Some("c2") => format!(
             "{note} C2 only (`cargo xtask bench {which}`), on a start with three indexers of the login site (`rig/defs/dredgrbenchlogin.yml`), {}.",
             if one_login_definition() { "all three of one definition in Prowlarr (C2_ONE_DEFINITION=1)" } else { "each of a definition of its own in Prowlarr" }
@@ -1455,6 +1573,7 @@ pub fn bench(which: &str) -> bool {
         let runs = if let Some(row) = alone {
             match row {
                 "a2" => many_at_start(&sut, &chrono_free_date()),
+                "a3" => cold_only(&sut, &chrono_free_date()),
                 "c2" => login_only(&sut, &chrono_free_date()),
                 "d5" => retry_burst(&sut, &chrono_free_date()),
                 "d6" => many_indexers(&sut, &chrono_free_date()),
@@ -1687,9 +1806,10 @@ fn many_at_start(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
         let mine: Vec<u64> = c.json.iter().chain(&c.html).map(|ix| ix.id).collect();
         assert_eq!(mine, ids, "the systems numbered their indexers differently");
     }
-    let (mut runs, mut starts, mut logs) = (Vec::new(), Vec::new(), Vec::new());
+    let (mut runs, mut starts, mut logs, mut owns) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     for (c, (rss, after)) in cs.into_iter().zip(settled) {
-        let Ctx { sut, mut run, restart, log_name, .. } = c;
+        let Ctx { sut, mut run, restart, log_name, own, listen, .. } = c;
+        owns.push((own, listen));
         run.value("G", "G1-500", &format!("resident memory, idle after setup once settled (at most 30 s), {n} indexers"), "MB", rss as f64 / 1024.0, json!({"settled_after_s": after}));
         drop(sut);
         runs.push(run);
@@ -1698,10 +1818,36 @@ fn many_at_start(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     }
     std::thread::sleep(Duration::from_secs(1));
     let last = *ids.last().expect("indexers");
-    let mut restarts: Vec<Restart> = runs.iter_mut().zip(&starts).zip(&logs).map(|((run, start), log_name)| Restart { run, start: start.as_ref(), log_name }).collect();
+    let mut restarts = restarts_of(&mut runs, &starts, &logs, &owns);
     startup(&mut restarts, n, &format!("/{last}/api?t=caps"), 10, StartRows { ping: "A0-500", caps: "A2", all_ids: &ids });
     drop(restarts);
     eprintln!("  (A2 with its start: {:.1} s)", started.elapsed().as_secs_f64());
+    runs
+}
+
+/// `cargo xtask bench a3` (`a3-prowlarr`): the startup rows alone on the bench's indexers, warm
+/// (A0, A1) and then cold (A3), so the two are measured in one run.
+fn cold_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
+    let started = Instant::now();
+    let cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, BENCH, b, date)).collect();
+    let configured = BENCH.json + BENCH.html + BENCH.spare;
+    // The last JSON indexer, as in `run_systems`.
+    let caps_path = format!("/{}/api?t=caps", cs[0].json[BENCH.json - 1].id);
+    let (mut runs, mut starts, mut logs, mut owns) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    for c in cs {
+        let Ctx { sut, run, restart, log_name, own, listen, .. } = c;
+        drop(sut);
+        runs.push(run);
+        starts.push(restart);
+        logs.push(log_name);
+        owns.push((own, listen));
+    }
+    std::thread::sleep(Duration::from_secs(1));
+    let mut restarts = restarts_of(&mut runs, &starts, &logs, &owns);
+    startup(&mut restarts, configured, &caps_path, 10, A1_ROWS);
+    cold_startup(&mut restarts, configured, &caps_path, 10);
+    drop(restarts);
+    eprintln!("  (A3 with its start: {:.1} s)", started.elapsed().as_secs_f64());
     runs
 }
 
@@ -2316,9 +2462,10 @@ fn run_systems(mut cs: Vec<Ctx>, b_only: bool) -> Vec<Run> {
     // The last JSON indexer takes part in no failure scenario. An indexer in back-off answers
     // even t=caps with HTTP 429, which would be measured as a slow start.
     let caps_path = format!("/{}/api?t=caps", cs[0].json[profile.json - 1].id);
-    let (mut runs, mut starts, mut logs, mut bins) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let (mut runs, mut starts, mut logs, mut bins, mut owns) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
     for c in cs {
-        let Ctx { sut, run, restart, log_name, bin, .. } = c;
+        let Ctx { sut, run, restart, log_name, bin, own, listen, .. } = c;
+        owns.push((own, listen));
         drop(sut);
         // The startup scenario restarts the system and overwrites its log; keep the run's log,
         // which holds the reason for every failure in the matrix.
@@ -2330,8 +2477,9 @@ fn run_systems(mut cs: Vec<Ctx>, b_only: bool) -> Vec<Run> {
         bins.push(bin);
     }
     std::thread::sleep(Duration::from_secs(1));
-    let mut restarts: Vec<Restart> = runs.iter_mut().zip(&starts).zip(&logs).map(|((run, start), log_name)| Restart { run, start: start.as_ref(), log_name }).collect();
+    let mut restarts = restarts_of(&mut runs, &starts, &logs, &owns);
     startup(&mut restarts, configured, &caps_path, 10, A1_ROWS);
+    cold_startup(&mut restarts, configured, &caps_path, 10);
     drop(restarts);
     for (run, bin) in runs.iter_mut().zip(bins) {
         match bin {
@@ -2347,7 +2495,7 @@ fn run_systems(mut cs: Vec<Ctx>, b_only: bool) -> Vec<Run> {
             }
         }
     }
-    lap.done("A0, A1, G3");
+    lap.done("A0, A1, A3, G3");
     runs
 }
 
