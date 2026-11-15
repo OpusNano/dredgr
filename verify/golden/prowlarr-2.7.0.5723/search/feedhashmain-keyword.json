@@ -1,5 +1,8 @@
 {
   "case": "keyword",
+  "content_types": [
+    "application/json"
+  ],
   "definition": "dredgrfeedhash",
   "items": [
     {
@@ -83,7 +86,7 @@
       "title": "tab\there"
     }
   ],
-  "now": 1794744834,
+  "now": 1794750286,
   "params": [
     [
       "t",

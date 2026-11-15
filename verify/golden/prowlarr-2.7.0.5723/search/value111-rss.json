@@ -1,8 +1,11 @@
 {
   "case": "rss",
+  "content_types": [
+    "application/json"
+  ],
   "definition": "dredgrprobejson",
   "items": "add-time test failed: Unable to connect to indexer, check the log above the ValidationFailure for more details. Error while parsing field=seeders, selector=, value=x,3: The input string ',3' was not in a correct format. [The input string ',3' was not in a correct format.]",
-  "now": 1794744808,
+  "now": 1794750209,
   "params": [
     [
       "t",

@@ -15,6 +15,8 @@ pub mod categories;
 pub mod css;
 pub mod date;
 pub mod definition;
+pub mod encoding;
+mod encoding_tables;
 pub mod filter;
 pub mod html;
 pub mod json;

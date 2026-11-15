@@ -403,7 +403,9 @@ fn select_value(env: &LoginEnv<'_>, doc: &Document, sel: &Selector) -> Result<St
     } else {
         String::new()
     };
-    let env2 = Env { ctx: env.ctx, clock: env.clock };
+    // UTF-8: definitions with a legacy encoding and a login are refused until substep 2b settles
+    // what their logins send (D-122).
+    let env2 = Env { ctx: env.ctx, clock: env.clock, encoding: &crate::encoding::UTF8 };
     let mut value = value;
     for f in &sel.filters {
         let c = f.compiled.as_ref().ok_or_else(|| LoginError::Definition(format!("filter {} did not compile", f.name)))?;

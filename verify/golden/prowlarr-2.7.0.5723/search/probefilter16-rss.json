@@ -1,5 +1,8 @@
 {
   "case": "rss",
+  "content_types": [
+    "application/json"
+  ],
   "definition": "dredgrprobefilter",
   "items": [
     {
@@ -18,7 +21,7 @@
       "title": "Filter probe 1"
     }
   ],
-  "now": 1794744796,
+  "now": 1794750199,
   "params": [
     [
       "t",

@@ -28,6 +28,8 @@ pub struct Env<'a> {
     pub ctx: &'a dyn Context,
     /// "Now" and the local zone, for the date filters.
     pub clock: Clock<'a>,
+    /// The definition's encoding, for `urlencode` (D-122).
+    pub encoding: &'static crate::encoding::Encoding,
 }
 
 /// Why a filter could not be compiled or applied.
@@ -430,7 +432,13 @@ impl Filter {
             Filter::HtmlDecode => html_decode(&input),
             Filter::HtmlEncode => html_encode(&input),
             Filter::UrlDecode => url_decode(&input).into_owned(),
-            Filter::UrlEncode => url_encode(&input),
+            // In the definition's encoding (observed, D-122: `Ü` is `%DC` on a windows-1252 site,
+            // `U` on a windows-1251 one).
+            Filter::UrlEncode => {
+                let mut out = String::new();
+                env.encoding.push_url_encoded(&input, &mut out);
+                out
+            }
             Filter::ValidFilename => input.chars().filter(|c| !INVALID_FILENAME.contains(c) && !c.is_ascii_control()).collect(),
             Filter::Diacritics => remove_diacritics(&input),
             Filter::Base64Decode => match base64_decode(&input) {
@@ -620,6 +628,20 @@ pub fn push_url_encoded(text: &str, out: &mut String) {
     }
     if run < b.len() {
         out.push_str(&text[run..]);
+    }
+}
+
+/// One byte as [`push_url_encoded`] writes it (a byte of a legacy encoding, D-122).
+pub(crate) fn push_url_encoded_byte(c: u8, out: &mut String) {
+    const HEX: &[u8; 16] = b"0123456789ABCDEF";
+    if URL_KEEP[usize::from(c)] {
+        out.push(char::from(c));
+    } else if c == b' ' {
+        out.push('+');
+    } else {
+        out.push('%');
+        out.push(HEX[usize::from(c >> 4)] as char);
+        out.push(HEX[usize::from(c & 15)] as char);
     }
 }
 
@@ -842,7 +864,7 @@ mod tests {
     fn run_with(name: &str, args: &[&str], input: &str, vars: &Vars) -> Result<String, FilterError> {
         let args: Vec<String> = args.iter().map(|s| s.to_string()).collect();
         let f = Filter::compile(name, &args)?;
-        let env = Env { ctx: vars, clock: Clock { now: Timestamp(1_505_762_244), zone: &UTC } };
+        let env = Env { ctx: vars, clock: Clock { now: Timestamp(1_505_762_244), zone: &UTC }, encoding: &crate::encoding::UTF8 };
         f.apply(input.to_string(), &env)
     }
 

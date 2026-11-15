@@ -49,6 +49,9 @@ pub fn push_attr(out: &mut String, s: &str) {
 /// The escaping of [`push_text`] and [`push_attr`]. Runs of characters that need nothing are
 /// copied whole: only ASCII can need escaping, and the only characters a Rust string can hold
 /// that XML 1.0 cannot, apart from ASCII controls, are U+FFFE and U+FFFF (bytes EF BF BE/BF).
+/// C1 controls (U+0080 to U+009F, bytes C2 80 to C2 9F) are dropped as Prowlarr drops them
+/// (observed, D-122: a page in ISO-8859-1 or windows-1252 holds them, and Prowlarr's engine
+/// still sees them, but its feed does not).
 fn push_escaped(out: &mut String, s: &str, attr: bool) {
     let table = if attr { &ATTR_CLASS } else { &TEXT_CLASS };
     let b = s.as_bytes();
@@ -88,6 +91,16 @@ fn push_escaped(out: &mut String, s: &str, attr: bool) {
                 }
                 continue;
             }
+            0xC2 => {
+                if matches!(b.get(i + 1), Some(0x80..=0x9F)) {
+                    out.push_str(&s[run..i]);
+                    i += 2;
+                    run = i;
+                } else {
+                    i += 1;
+                }
+                continue;
+            }
             _ => "",
         };
         out.push_str(&s[run..i]);
@@ -98,8 +111,8 @@ fn push_escaped(out: &mut String, s: &str, attr: bool) {
     out.push_str(&s[run..]);
 }
 
-/// The first byte at or after `from` that may need escaping: below 0x20, `&`, `<`, `>`, `"` or
-/// EF (the class tables decide), eight bytes at a time; titles and links are tens to hundreds of
+/// The first byte at or after `from` that may need escaping: below 0x20, `&`, `<`, `>`, `"`, EF
+/// or C2 (the class tables decide), eight bytes at a time; titles and links are tens to hundreds of
 /// bytes with nothing to escape.
 #[inline]
 fn next_candidate(b: &[u8], from: usize) -> usize {
@@ -112,13 +125,19 @@ fn next_candidate(b: &[u8], from: usize) -> usize {
         // Below 0x20 borrows in the subtraction; bytes from 0x80 up are cleared by `!v`. The
         // lowest flagged byte is the first candidate exactly.
         let below = v.wrapping_sub(LO * 0x20) & !v & HI;
-        let hit = below | zero(v ^ (LO * u64::from(b'&'))) | zero(v ^ (LO * u64::from(b'<'))) | zero(v ^ (LO * u64::from(b'>'))) | zero(v ^ (LO * u64::from(b'"'))) | zero(v ^ (LO * 0xEF));
+        let hit = below
+            | zero(v ^ (LO * u64::from(b'&')))
+            | zero(v ^ (LO * u64::from(b'<')))
+            | zero(v ^ (LO * u64::from(b'>')))
+            | zero(v ^ (LO * u64::from(b'"')))
+            | zero(v ^ (LO * 0xEF))
+            | zero(v ^ (LO * 0xC2));
         if hit != 0 {
             return i + (hit.trailing_zeros() / 8) as usize;
         }
         i += 8;
     }
-    while i < b.len() && !(b[i] < 0x20 || matches!(b[i], b'&' | b'<' | b'>' | b'"' | 0xEF)) {
+    while i < b.len() && !(b[i] < 0x20 || matches!(b[i], b'&' | b'<' | b'>' | b'"' | 0xEF | 0xC2)) {
         i += 1;
     }
     i
@@ -126,7 +145,7 @@ fn next_candidate(b: &[u8], from: usize) -> usize {
 
 /// Bytes [`push_escaped`] must look at: 1 for element text, also `"`, LF, CR and tab (2) for
 /// attribute values. ASCII controls other than tab, LF and CR are dropped; EF may start U+FFFE
-/// or U+FFFF.
+/// or U+FFFF, C2 a C1 control.
 const fn class(attr: bool) -> [u8; 256] {
     let mut t = [0u8; 256];
     let mut c = 0;
@@ -141,6 +160,7 @@ const fn class(attr: bool) -> [u8; 256] {
     t[b'<' as usize] = 1;
     t[b'>' as usize] = 1;
     t[0xEF] = 1;
+    t[0xC2] = 1;
     if attr {
         t[b'"' as usize] = 2;
         t[b'\n' as usize] = 2;
@@ -556,7 +576,8 @@ pub fn write_error(out: &mut String, code: u32, description: &str) {
 mod tests {
     /// The escaping before it scanned bytes, kept as the reference.
     fn reference(s: &str, attr: bool) -> String {
-        let xml_char = |c: char| matches!(c, '\t' | '\n' | '\r' | '\u{20}'..='\u{D7FF}' | '\u{E000}'..='\u{FFFD}' | '\u{10000}'..='\u{10FFFF}');
+        // XML 1.0 characters, without the C1 controls Prowlarr drops (D-122).
+        let xml_char = |c: char| matches!(c, '\t' | '\n' | '\r' | '\u{20}'..='\u{7F}' | '\u{A0}'..='\u{D7FF}' | '\u{E000}'..='\u{FFFD}' | '\u{10000}'..='\u{10FFFF}');
         let mut out = String::new();
         for c in s.chars() {
             match c {
@@ -576,7 +597,7 @@ mod tests {
 
     #[test]
     fn escaping_equals_the_reference() {
-        let alphabet = ['a', '&', '<', '>', '"', '\'', '\n', '\r', '\t', '\0', '\u{1}', '\u{1F}', ' ', '\u{7F}', 'é', '\u{D7FF}', '\u{E000}', '\u{FFFD}', '\u{FFFE}', '\u{FFFF}', '\u{10000}', '😀'];
+        let alphabet = ['a', '&', '<', '>', '"', '\'', '\n', '\r', '\t', '\0', '\u{1}', '\u{1F}', ' ', '\u{7F}', '\u{80}', '\u{9F}', '\u{A0}', '\u{BF}', 'é', '\u{D7FF}', '\u{E000}', '\u{FFFD}', '\u{FFFE}', '\u{FFFF}', '\u{10000}', '😀'];
         // Every string of up to three characters from the alphabet, then some longer ones.
         let mut cases: Vec<String> = vec![String::new()];
         let mut last: Vec<String> = vec![String::new()];

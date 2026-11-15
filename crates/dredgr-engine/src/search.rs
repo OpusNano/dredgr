@@ -30,6 +30,7 @@ use crate::categories::CategoryMap;
 use crate::css;
 use crate::date::{self, Clock, Zone};
 use crate::definition::{self, Definition, Diagnostic, Field, Privacy, ResponseKind, Sel, Severity, Tpl};
+use crate::encoding::{self, Encoding};
 use crate::filter::{self, Env};
 use crate::html::{DOCUMENT, Document, NodeId};
 use crate::json::{self, Scope};
@@ -328,6 +329,9 @@ pub struct CompiledDefinition {
     shown: Vec<Option<Shown>>,
     /// How an HTML page's rows are read: one walk per row answers the field selectors.
     row_plan: RowPlan,
+    /// The definition's `encoding` (UTF-8 when it names one dredgr does not know; such a
+    /// definition is refused, [`find_unsupported`]).
+    encoding: &'static Encoding,
 }
 
 impl CompiledDefinition {
@@ -350,7 +354,8 @@ impl CompiledDefinition {
         let slot_of = fields.iter().map(|f| release_slot(&f.name)).collect();
         let shown = fields.iter().map(|f| Shown::of(&f.name).filter(|_| reads_result(fields, &f.name))).collect();
         let row_plan = RowPlan::for_fields(fields);
-        CompiledDefinition { categories: CategoryMap::new(&definition.caps), definition, warnings, unsupported, slot_of, shown, row_plan }
+        let encoding = encoding::lookup(&definition.encoding).unwrap_or(&encoding::UTF8);
+        CompiledDefinition { categories: CategoryMap::new(&definition.caps), definition, warnings, unsupported, slot_of, shown, row_plan, encoding }
     }
 
     /// What this definition needs that the search flow cannot do yet, if anything. A search of
@@ -450,8 +455,12 @@ fn find_unsupported(def: &Definition) -> Option<String> {
     if !def.search.preprocessing_filters.is_empty() {
         return Some("search.preprocessingfilters".into());
     }
-    if !def.encoding.eq_ignore_ascii_case("utf-8") {
-        return Some(format!("encoding {}", def.encoding));
+    // Legacy encodings are read and written as Prowlarr does (D-122); with a login, not yet:
+    // whether login forms and pages follow the encoding is substep 2b of "the engine gaps".
+    match encoding::lookup(&def.encoding) {
+        None => return Some(format!("encoding {}", def.encoding)),
+        Some(e) if !e.is_utf8() && def.login.is_some() => return Some(format!("encoding {} with a login", def.encoding)),
+        Some(_) => {}
     }
     if def.search.paths.iter().any(|p| p.query_separator.is_some()) {
         return Some("queryseparator".into());
@@ -1022,7 +1031,7 @@ impl<'a> SearchRun<'a> {
             let mut kw = self.vars.original_keywords.clone();
             for f in &search.keywords_filters {
                 let compiled = f.compiled.as_ref().ok_or_else(|| SearchError::Definition(format!("filter {} did not compile", f.name)))?;
-                let env = Env { ctx: &self.ctx(&[]), clock: self.clock };
+                let env = Env { ctx: &self.ctx(&[]), clock: self.clock, encoding: self.compiled.encoding };
                 kw = compiled.apply(kw, &env).map_err(|e| SearchError::Template(e.to_string()))?;
             }
             self.vars.keywords = kw;
@@ -1113,7 +1122,8 @@ impl<'a> SearchRun<'a> {
             }
             query.push_str(name);
             query.push('=');
-            filter::push_url_encoded(&rendered, &mut query);
+            // In the definition's encoding (D-122); names and `$raw` as written, paths in UTF-8.
+            self.compiled.encoding.push_url_encoded(&rendered, &mut query);
         }
 
         // Not a template, and anything but `post` is GET (observed: a templated method that
@@ -1162,11 +1172,15 @@ impl<'a> SearchRun<'a> {
         if response.status != 200 {
             return Err(SearchError::Status(response.status));
         }
+        let encoding = self.compiled.encoding;
         let mut body = response.body.as_slice();
-        // A UTF-8 byte order mark is dropped before any parser. Prowlarr fails an XML page that
+        // A UTF-8 byte order mark is dropped before any parser (a page in a legacy encoding is
+        // decoded whole, its first bytes too, as Prowlarr does: D-122). Prowlarr fails an XML page that
         // starts with one (`dredgrprobexml`, mode `bom`); dredgr reads it (D-120,
         // `verify/EXPLAINED.toml`).
-        if let Some(rest) = body.strip_prefix(b"\xEF\xBB\xBF") {
+        if encoding.is_utf8()
+            && let Some(rest) = body.strip_prefix(b"\xEF\xBB\xBF")
+        {
             body = rest;
         }
         let path_index = match self.state {
@@ -1177,7 +1191,10 @@ impl<'a> SearchRun<'a> {
         let path = selected[path_index];
         // **Probe**: bytes that are not UTF-8. A JSON answer fails; an HTML page is read with
         // replacement characters, as .NET's UTF-8 decoder does by default.
+        // A page in a legacy encoding is decoded by the definition's encoding alone, whatever
+        // its `Content-Type` charset, `<meta>` or byte order mark says (observed, D-122).
         let text: Cow<'_, str> = match path.response {
+            _ if !encoding.is_utf8() => encoding.decode(body),
             ResponseKind::Json => Cow::Borrowed(std::str::from_utf8(body).map_err(|e| SearchError::Response(format!("not UTF-8: {e}")))?),
             // `from_utf8` first: it validates much faster than the lossy decoder's chunk walk,
             // which is only needed for pages that are not valid UTF-8.
@@ -1322,7 +1339,7 @@ impl<'a> SearchRun<'a> {
             Some(a) => doc.attr(header, a).unwrap_or("").to_string(),
             None => element_text(doc, header),
         };
-        let env = Env { ctx: &self.ctx(&[]), clock: self.clock };
+        let env = Env { ctx: &self.ctx(&[]), clock: self.clock, encoding: self.compiled.encoding };
         for f in &dh.filters {
             let compiled = f.compiled.as_ref().ok_or_else(|| format!("dateheaders filter {} did not compile", f.name))?;
             value = compiled.apply(value, &env).map_err(|e| format!("dateheaders: {e}"))?;
@@ -1638,7 +1655,7 @@ impl<'a> SearchRun<'a> {
             return Ok(None);
         }
         if !sel.filters.is_empty() {
-            let env = Env { ctx: &self.ctx(result), clock: self.clock };
+            let env = Env { ctx: &self.ctx(result), clock: self.clock, encoding: self.compiled.encoding };
             for f in &sel.filters {
                 let compiled = f.compiled.as_ref().ok_or_else(|| fail(format!("filter {} did not compile", f.name)))?;
                 // A `querystring` whose key the link lacks leaves no value: no `default` stands

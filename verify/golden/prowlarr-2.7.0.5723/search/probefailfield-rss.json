@@ -1,8 +1,11 @@
 {
   "case": "rss",
+  "content_types": [
+    "application/json"
+  ],
   "definition": "dredgrprobejson",
   "items": "add-time test failed: Unable to connect to indexer, check the log above the ValidationFailure for more details. Error while parsing field=_fail, selector={{ if eq .Config.mode \"failfield\" }}id:contains(5){{ else }}id{{ end }}, value=<null>: Selector \"id:contains(5)\" didn't match JSON content [Selector \"id:contains(5)\" didn't match JSON content]",
-  "now": 1794744782,
+  "now": 1794750185,
   "params": [
     [
       "t",

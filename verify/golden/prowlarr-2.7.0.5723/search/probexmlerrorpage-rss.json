@@ -1,8 +1,11 @@
 {
   "case": "rss",
+  "content_types": [
+    "application/rss+xml; charset=utf-8"
+  ],
   "definition": "dredgrprobexml",
   "items": [],
-  "now": 1794744834,
+  "now": 1794750235,
   "params": [
     [
       "t",

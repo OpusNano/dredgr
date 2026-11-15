@@ -1,8 +1,11 @@
 {
   "case": "rss",
+  "content_types": [
+    "application/json"
+  ],
   "definition": "dredgrprobedefault",
   "items": [],
-  "now": 1794744795,
+  "now": 1794750197,
   "params": [
     [
       "t",

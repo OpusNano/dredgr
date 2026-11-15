@@ -1,8 +1,11 @@
 {
   "case": "rss",
+  "content_types": [
+    "application/rss+xml; charset=utf-8"
+  ],
   "definition": "dredgrprobexml",
-  "items": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/15/2026 13:14:53 due to recent failures.\" />",
-  "now": 1794744833,
+  "items": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/15/2026 14:44:55 due to recent failures.\" />",
+  "now": 1794750235,
   "params": [
     [
       "t",

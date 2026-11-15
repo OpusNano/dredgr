@@ -661,7 +661,7 @@ fn main() {
                     Err(dredgr_engine::template::RenderError("no variables here".into()))
                 }
             }
-            let env = dredgr_engine::filter::Env { ctx: &NoVars, clock };
+            let env = dredgr_engine::filter::Env { ctx: &NoVars, clock, encoding: &dredgr_engine::encoding::UTF8 };
             let mut date_out = String::new();
             for f in &def.definition.search.fields {
                 let (Some(css), false) = (f.selector.selector.as_ref().and_then(|s| s.css()), f.selector.filters.is_empty()) else { continue };

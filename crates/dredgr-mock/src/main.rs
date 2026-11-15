@@ -135,6 +135,9 @@ struct Route {
     content_type: String,
     headers: Vec<(String, String)>,
     body: String,
+    /// `body` holds one byte per character (U+0000 to U+00FF): a page in a legacy encoding
+    /// (windows-1251 and the like) is sent as those bytes, not as UTF-8.
+    body_latin1: bool,
     /// This route logs in: the answer carries `Set-Cookie` with the session cookie.
     login: bool,
     /// Without a session the site's logged-out answer is given instead.
@@ -151,6 +154,7 @@ impl Default for Route {
             content_type: "text/html; charset=utf-8".into(),
             headers: Vec::new(),
             body: String::new(),
+            body_latin1: false,
             login: false,
             needs_session: false,
         }
@@ -178,8 +182,18 @@ impl Session {
     }
 }
 
+impl Route {
+    fn bytes(&self) -> Bytes {
+        if self.body_latin1 {
+            Bytes::from(self.body.chars().map(|c| u8::try_from(u32::from(c)).expect("body_latin1: a character above U+00FF")).collect::<Vec<u8>>())
+        } else {
+            Bytes::from(self.body.clone())
+        }
+    }
+}
+
 fn route_response(route: &Route, session: Option<&Session>) -> MockResponse {
-    let mut resp = Response::new(MockBody::full(route.body.clone()));
+    let mut resp = Response::new(MockBody::full(route.bytes()));
     *resp.status_mut() = StatusCode::from_u16(route.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
     if let Ok(v) = HeaderValue::from_str(&route.content_type) {
         resp.headers_mut().insert(CONTENT_TYPE, v);
@@ -586,13 +600,13 @@ async fn handle(state: Arc<State>, conn: u64, conn_req: u64, req: Request<Incomi
     let logged_out = cfg.session.as_ref().filter(|s| route.is_none_or(|r| r.needs_session) && !s.holds(&parts.headers));
     let mut recorded_body: Option<Bytes> = None;
     let mut resp = if let Some(session) = logged_out {
-        recorded_body = Some(Bytes::from(session.logged_out.body.clone()));
+        recorded_body = Some(session.logged_out.bytes());
         route_response(&session.logged_out, None)
     } else if let Some(route) = route {
-        recorded_body = Some(Bytes::from(route.body.clone()));
+        recorded_body = Some(route.bytes());
         route_response(route, cfg.session.as_ref())
     } else if let Some(route) = &cfg.fallback {
-        recorded_body = Some(Bytes::from(route.body.clone()));
+        recorded_body = Some(route.bytes());
         route_response(route, None)
     } else if let Some(code) = cfg.status {
         let status = StatusCode::from_u16(code).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);

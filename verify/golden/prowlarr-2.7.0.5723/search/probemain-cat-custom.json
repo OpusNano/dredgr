@@ -1,8 +1,11 @@
 {
   "case": "cat-custom",
+  "content_types": [
+    "application/json"
+  ],
   "definition": "dredgrprobejson",
   "items": [],
-  "now": 1794744870,
+  "now": 1794750321,
   "params": [
     [
       "t",

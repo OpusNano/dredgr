@@ -1,5 +1,8 @@
 {
   "case": "rss",
+  "content_types": [
+    "application/json"
+  ],
   "definition": "dredgrprobemagnet",
   "items": [
     {
@@ -19,7 +22,7 @@
       "title": "Magnet probe 1"
     }
   ],
-  "now": 1794744785,
+  "now": 1794750187,
   "params": [
     [
       "t",

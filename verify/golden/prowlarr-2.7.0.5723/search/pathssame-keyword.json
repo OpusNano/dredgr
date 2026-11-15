@@ -1,5 +1,10 @@
 {
   "case": "keyword",
+  "content_types": [
+    "text/html; charset=utf-8",
+    "text/html; charset=utf-8",
+    "text/html; charset=utf-8"
+  ],
   "definition": "dredgrprobepaths",
   "items": [
     {
@@ -33,7 +38,7 @@
       "title": "Paths 2"
     }
   ],
-  "now": 1794744845,
+  "now": 1794750297,
   "params": [
     [
       "t",

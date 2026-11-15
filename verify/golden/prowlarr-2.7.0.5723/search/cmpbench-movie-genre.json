@@ -1,8 +1,9 @@
 {
   "case": "movie-genre",
+  "content_types": [],
   "definition": "dredgrbenchjson",
   "items": [],
-  "now": 1794744887,
+  "now": 1794750339,
   "params": [
     [
       "t",

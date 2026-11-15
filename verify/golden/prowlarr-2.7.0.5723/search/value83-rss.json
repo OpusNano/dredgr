@@ -1,8 +1,11 @@
 {
   "case": "rss",
+  "content_types": [
+    "application/json"
+  ],
   "definition": "dredgrprobejson",
   "items": "add-time test failed: Unable to connect to indexer, check the log above the ValidationFailure for more details. Error while parsing field=seeders, selector=, value=2147483648: Value was either too large or too small for an Int32. [Value was either too large or too small for an Int32.]",
-  "now": 1794744806,
+  "now": 1794750207,
   "params": [
     [
       "t",

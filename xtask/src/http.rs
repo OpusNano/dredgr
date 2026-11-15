@@ -38,6 +38,14 @@ fn agent() -> &'static ureq::Agent {
 }
 
 pub fn request(method: &str, url: &str, headers: &[(&str, &str)], body: Option<&str>, timeout_s: u64) -> Result<Reply, String> {
+    let (mut reply, bytes) = request_bytes(method, url, headers, body, timeout_s)?;
+    reply.body = String::from_utf8_lossy(&bytes).into_owned();
+    Ok(reply)
+}
+
+/// [`request`] for a body that need not be UTF-8 (a page in a legacy encoding): the reply, its
+/// `body` left empty, and the body's bytes.
+pub fn request_bytes(method: &str, url: &str, headers: &[(&str, &str)], body: Option<&str>, timeout_s: u64) -> Result<(Reply, Vec<u8>), String> {
     let mut req = agent().request(method, url).timeout(Duration::from_secs(timeout_s));
     for (k, v) in headers {
         req = req.set(k, v);
@@ -58,8 +66,9 @@ pub fn request(method: &str, url: &str, headers: &[(&str, &str)], body: Option<&
         .into_iter()
         .filter_map(|n| resp.header(&n).map(|v| (n.clone(), v.to_string())))
         .collect();
-    let body = resp.into_string().map_err(|e| format!("reading body: {e}"))?;
-    Ok(Reply { status, headers, body, sent_us, done_us: now_us() })
+    let mut bytes = Vec::new();
+    std::io::Read::read_to_end(&mut resp.into_reader(), &mut bytes).map_err(|e| format!("reading body: {e}"))?;
+    Ok((Reply { status, headers, body: String::new(), sent_us, done_us: now_us() }, bytes))
 }
 
 /// A GET whose body is bytes (a torrent file): status and body length.

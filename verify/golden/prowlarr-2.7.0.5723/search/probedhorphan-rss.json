@@ -1,5 +1,8 @@
 {
   "case": "rss",
+  "content_types": [
+    "text/html; charset=utf-8"
+  ],
   "definition": "dredgrprobedh",
   "items": [
     {
@@ -18,7 +21,7 @@
       "title": "Dated 2"
     }
   ],
-  "now": 1794744821,
+  "now": 1794750222,
   "params": [
     [
       "t",

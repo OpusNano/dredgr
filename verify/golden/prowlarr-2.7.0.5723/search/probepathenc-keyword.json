@@ -1,5 +1,8 @@
 {
   "case": "keyword",
+  "content_types": [
+    "application/json"
+  ],
   "definition": "dredgrprobepathenc",
   "items": [
     {
@@ -80,7 +83,7 @@
       "title": "Mock.Release.0010.S01E10.1080p.WEB-DL.DDP5.1.H.264-MOCK"
     }
   ],
-  "now": 1794744845,
+  "now": 1794750297,
   "params": [
     [
       "t",

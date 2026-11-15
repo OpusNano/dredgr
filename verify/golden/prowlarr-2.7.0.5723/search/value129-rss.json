@@ -1,8 +1,11 @@
 {
   "case": "rss",
+  "content_types": [
+    "application/json"
+  ],
   "definition": "dredgrprobejson",
   "items": "add-time test failed: Unable to connect to indexer, check the log above the ValidationFailure for more details. Error while parsing field=date, selector=, value=1730973600000: DateTime parsing failed for \"1730973600000\": System.ArgumentOutOfRangeException: Value to add was out of range. (Parameter 'value')\n   at System.DateTime.ThrowAddOutOfRange()\n   at NzbDrone.Core.Parser.DateTimeUtil.FromUnknown(String str, String format) in ./NzbDrone.Core/Parser/DateTimeUtil.cs:line 223 [DateTime parsing failed for \"1730973600000\": System.ArgumentOutOfRangeException: Value to add was out of range. (Parameter 'value')\n   at System.DateTime.ThrowAddOutOfRange()\n   at NzbDrone.Core.Parser.DateTimeUtil.FromUnknown(String str, String format) in ./NzbDrone.Core/Parser/DateTimeUtil.cs:line 223]",
-  "now": 1794744811,
+  "now": 1794750212,
   "params": [
     [
       "t",

@@ -1,5 +1,8 @@
 {
   "case": "rss",
+  "content_types": [
+    "text/html; charset=utf-8"
+  ],
   "definition": "dredgrprobedate",
   "items": [
     {
@@ -93,7 +96,7 @@
       "title": "10:00 07 Nov 2024 +02:00"
     }
   ],
-  "now": 1794744821,
+  "now": 1794750223,
   "params": [
     [
       "t",

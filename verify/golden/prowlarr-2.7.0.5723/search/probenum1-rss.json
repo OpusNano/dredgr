@@ -1,5 +1,8 @@
 {
   "case": "rss",
+  "content_types": [
+    "application/json"
+  ],
   "definition": "dredgrprobenum",
   "items": [
     {
@@ -441,7 +444,7 @@
       "title": "row 29 n=-1.5E-10"
     }
   ],
-  "now": 1794744799,
+  "now": 1794750201,
   "params": [
     [
       "t",

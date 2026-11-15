@@ -1,5 +1,8 @@
 {
   "case": "rss",
+  "content_types": [
+    "text/html; charset=utf-8"
+  ],
   "definition": "dredgrprobeselres",
   "items": [
     {
@@ -33,7 +36,7 @@
       "title": "Without the link"
     }
   ],
-  "now": 1794744821,
+  "now": 1794750223,
   "params": [
     [
       "t",

@@ -1,5 +1,8 @@
 {
   "case": "punctuation",
+  "content_types": [
+    "application/json"
+  ],
   "definition": "dredgrfeedhash",
   "items": [
     {
@@ -83,7 +86,7 @@
       "title": "tab\there"
     }
   ],
-  "now": 1794744846,
+  "now": 1794750298,
   "params": [
     [
       "t",

@@ -1,5 +1,8 @@
 {
   "case": "rss",
+  "content_types": [
+    "text/html; charset=utf-8"
+  ],
   "definition": "dredgrprobeafter",
   "items": [
     {
@@ -33,7 +36,7 @@
       "title": "S2|S2|E2|2After 22 GBDLS2E2|2After_22_GBDLS2E2"
     }
   ],
-  "now": 1794744820,
+  "now": 1794750222,
   "params": [
     [
       "t",

@@ -1,5 +1,8 @@
 {
   "case": "rss",
+  "content_types": [
+    "application/json"
+  ],
   "definition": "dredgrprobenolinkpub",
   "items": [
     {
@@ -19,7 +22,7 @@
       "title": "No link probe 1"
     }
   ],
-  "now": 1794744787,
+  "now": 1794750190,
   "params": [
     [
       "t",

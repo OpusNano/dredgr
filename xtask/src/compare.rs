@@ -329,6 +329,82 @@ const READ_WHERE_PROWLARR_FAILS: &[(&str, usize)] = &[("rss on probexmlbom", 2),
 /// (`rig/pages/probepaths-<page>.html`). While Prowlarr adds the indexers every path is served `a`.
 const PATH_PROBES: &[(&str, [&str; 3])] = &[("full", ["a", "b", "c"]), ("gap", ["a", "empty", "c"]), ("late", ["empty", "b", "c"]), ("same", ["a", "a", "a"])];
 
+/// The encoding probe (`dredgrprobeenc`, windows-1251) and its variants, one per encoding an
+/// upstream definition names (D-122): (definition, encoding, its modes; the first is the main one,
+/// which also answers the keyword search `enc-keyword`). A variant is `dredgrprobeenc.yml` with
+/// its `id`, `name` and `encoding` replaced ([`definition_text`]).
+const ENC_PROBES: &[(&str, &str, &[&str])] = &[
+    ("dredgrprobeenc", "windows-1251", &["plain", "hdrutf8", "hdrlatin2", "hdrbogus", "hdrquoted", "utf8hdr", "utf8bare", "utf8bom", "metautf8", "meta1252", "bytes"]),
+    ("dredgrprobeenclatin1", "ISO-8859-1", &["bytes"]),
+    ("dredgrprobeenclatin1l", "iso-8859-1", &["bytes"]),
+    ("dredgrprobeenclatin2", "ISO-8859-2", &["bytes"]),
+    ("dredgrprobeenc1250", "windows-1250", &["bytes"]),
+    ("dredgrprobeenc1252", "windows-1252", &["bytes"]),
+    ("dredgrprobeenc1255", "windows-1255", &["bytes"]),
+    ("dredgrprobeenc1256", "windows-1256", &["bytes"]),
+    ("dredgrprobeenc874", "windows-874", &["bytes"]),
+    ("dredgrprobeenctis620", "tis-620", &["bytes"]),
+    ("dredgrprobeencutf8", "UTF-8", &["hdr1251", "bare1251", "meta1251"]),
+];
+
+/// The page (`rig/pages/probeenc-<page>.html`, bytes in the encoding it is named after) and the
+/// `Content-Type` each mode of the encoding probe is served with.
+fn enc_mode_page(mode: &str) -> (Vec<u8>, &'static str) {
+    let page = |name: &str| std::fs::read(rig::root().join(format!("rig/pages/probeenc-{name}.html"))).expect("probe page");
+    match mode {
+        "plain" | "bare1251" => (page("1251"), "text/html"),
+        "hdrutf8" => (page("1251"), "text/html; charset=utf-8"),
+        "hdrlatin2" => (page("1251"), "text/html; charset=iso-8859-2"),
+        "hdrbogus" => (page("1251"), "text/html; charset=x-bogus"),
+        "hdrquoted" => (page("1251"), "text/html; charset=\"utf-8\""),
+        "hdr1251" => (page("1251"), "text/html; charset=windows-1251"),
+        "utf8hdr" => (page("utf8"), "text/html; charset=utf-8"),
+        "utf8bare" => (page("utf8"), "text/html"),
+        "utf8bom" => ([&b"\xEF\xBB\xBF"[..], &page("utf8")].concat(), "text/html"),
+        "metautf8" => (page("1251-metautf8"), "text/html"),
+        "meta1252" => (page("1251-meta1252"), "text/html"),
+        "meta1251" => (page("1251-meta1251"), "text/html"),
+        "bytes" => (page("bytes"), "text/html"),
+        "fit" => (fit_page().into_bytes(), "text/html"),
+        _ => panic!("no page for encoding probe mode {mode}"),
+    }
+}
+
+/// The page of the encoding probe's mode `fit`: every character from U+00A0 to U+FFFD but the
+/// surrogates, as a character reference followed by `!`, 4096 to a row in `td.fit`.
+fn fit_page() -> String {
+    let chars: Vec<u32> = (0xA0..=0xFFFD).filter(|c| !(0xD800..0xE000).contains(c)).collect();
+    let mut out = String::from("<!DOCTYPE html>\n<html><head><title>Fit</title></head><body>\n<table id=\"t\">\n");
+    for (i, row) in chars.chunks(4096).enumerate() {
+        let first = row[0];
+        out.push_str(&format!("<tr class=\"r\"><td><a class=\"t\" href=\"details.php?id={}\">fit {first:04X}</a></td><td class=\"fit\">", i + 1));
+        for c in row {
+            out.push_str(&format!("&#x{c:X};!"));
+        }
+        out.push_str(&format!("</td><td><a class=\"dl\" href=\"dl.php?id={}\">get</a></td></tr>\n", i + 1));
+    }
+    out.push_str("</table>\n</body></html>\n");
+    out
+}
+
+/// A rig definition's text: `rig/defs/<name>.yml`, or for a variant of the encoding probe that
+/// file with `id`, `name` and `encoding` replaced.
+pub(crate) fn definition_text(name: &str) -> String {
+    let read = |n: &str| std::fs::read_to_string(rig::root().join(format!("rig/defs/{n}.yml"))).unwrap_or_else(|e| panic!("definition {n}: {e}"));
+    match ENC_PROBES.iter().find(|(d, _, _)| *d == name) {
+        Some((d, enc, _)) if *d != "dredgrprobeenc" => {
+            let text = read("dredgrprobeenc");
+            let out = text
+                .replacen("id: dredgrprobeenc\n", &format!("id: {d}\n"), 1)
+                .replacen("name: dredgr probe enc\n", &format!("name: {d}\n"), 1)
+                .replacen("encoding: windows-1251\n", &format!("encoding: {enc}\n"), 1);
+            assert!(out.contains(&format!("id: {d}\n")) && out.contains(&format!("encoding: {enc}\n")), "{d}: variant lines not found");
+            out
+        }
+        _ => read(name),
+    }
+}
+
 pub(crate) fn mock(method: &str, path: &str, body: Option<&str>) -> Reply {
     http::request(method, &rig::mock_url(path), &[], body, 10).unwrap_or_else(|e| panic!("mock {method} {path}: {e}"))
 }
@@ -369,6 +445,24 @@ impl Zone for SystemZone {
 }
 
 /// The query matrix. Each entry is a name and the Torznab parameters a client would send.
+/// A response body as kept in a golden file: the text when it is UTF-8, otherwise
+/// `{"latin1": ...}` with one character per byte (a page in a legacy encoding).
+fn golden_body(body: &[u8]) -> Value {
+    match std::str::from_utf8(body) {
+        Ok(text) => json!(text),
+        Err(_) => json!({"latin1": body.iter().map(|&b| char::from(b)).collect::<String>()}),
+    }
+}
+
+/// The bytes of a body kept by [`golden_body`].
+#[cfg(test)]
+fn golden_body_bytes(v: &Value) -> Vec<u8> {
+    match v.as_str() {
+        Some(text) => text.as_bytes().to_vec(),
+        None => v["latin1"].as_str().expect("a text or {\"latin1\": ...}").chars().map(|c| u8::try_from(u32::from(c)).expect("latin1 body")).collect(),
+    }
+}
+
 fn matrix() -> Vec<(&'static str, Vec<(&'static str, &'static str)>)> {
     vec![
         ("rss", vec![("t", "search")]),
@@ -402,6 +496,10 @@ fn matrix() -> Vec<(&'static str, Vec<(&'static str, &'static str)>)> {
         // Characters with a meaning in a URL, for `dredgrprobepathenc` only (the http crate the
         // mock is built on refuses `| ^ { } " < > \` and the backtick in a request target).
         ("path-chars", vec![("t", "search"), ("q", "a b,c&d'e+f~g!h*i(j)k$l;m:n@o=p[q]r/s?t#u%v Ü€")]),
+        // For the encoding probes only (D-122): letters each encoding has and lacks (Cyrillic,
+        // German, Polish, Hebrew, Arabic, Thai, CJK), signs windows code pages add (`€ … —`), a
+        // fraction and a character outside the Basic Multilingual Plane.
+        ("enc-keyword", vec![("t", "search"), ("q", "Привет Ёё Üß é € … — ½ Łąś שלום سلام ไทย 日本 😀")]),
     ]
 }
 
@@ -445,7 +543,10 @@ fn install(data: &Path, targets: &[Target]) {
     let links: Vec<(&str, &str)> = targets.iter().map(|t| (t.def_name, t.url.as_str())).collect();
     install_defs(
         data,
-        &["dredgrbenchjson", "dredgrprobejson", "dredgrfeedfull", "dredgrfeedmagnet", "dredgrfeedbare", "dredgrfeedhash", "dredgrproberesult", "dredgrprobefwd", "dredgrprobenum", "dredgrbenchhtml", "dredgrprobehtml", "dredgrprobeafter", "dredgrprobedh", "dredgrprobedate", "dredgrprobepaths", "dredgrprobepathenc", "dredgrprobemagnet", "dredgrprobenolink", "dredgrprobenolinkreq", "dredgrprobenolinkpub", "dredgrprobenolinksemi", "dredgrprobelinks", "dredgrprobeqs", "dredgrprobedefault", "dredgrprobepeers", "dredgrprobefilter", "dredgrprobeselres", "dredgrprobexml"],
+        &["dredgrbenchjson", "dredgrprobejson", "dredgrfeedfull", "dredgrfeedmagnet", "dredgrfeedbare", "dredgrfeedhash", "dredgrproberesult", "dredgrprobefwd", "dredgrprobenum", "dredgrbenchhtml", "dredgrprobehtml", "dredgrprobeafter", "dredgrprobedh", "dredgrprobedate", "dredgrprobepaths", "dredgrprobepathenc", "dredgrprobemagnet", "dredgrprobenolink", "dredgrprobenolinkreq", "dredgrprobenolinkpub", "dredgrprobenolinksemi", "dredgrprobelinks", "dredgrprobeqs", "dredgrprobedefault", "dredgrprobepeers", "dredgrprobefilter", "dredgrprobeselres", "dredgrprobexml"]
+            .into_iter()
+            .chain(ENC_PROBES.iter().map(|(d, _, _)| *d))
+            .collect::<Vec<_>>(),
         &links,
     );
 }
@@ -456,7 +557,7 @@ pub(crate) fn install_defs(data: &Path, names: &[&str], targets: &[(&str, &str)]
     let dir = data.join("Definitions/Custom");
     std::fs::create_dir_all(&dir).expect("custom definitions dir");
     for &name in names {
-        let text = std::fs::read_to_string(rig::root().join(format!("rig/defs/{name}.yml"))).expect("definition");
+        let text = definition_text(name);
         let links: String = targets.iter().filter(|(d, _)| *d == name).map(|(_, url)| format!("  - {url}\n")).collect();
         let mut out = String::new();
         let mut replaced = false;
@@ -480,7 +581,7 @@ fn add_indexer(key: &str, schema: &[Value], t: &Target) -> Result<u64, String> {
     let mut item = schema
         .iter()
         .find(|s| s["definitionName"] == t.def_name)
-        .unwrap_or_else(|| panic!("{} is not in Prowlarr's schema: Prowlarr did not load it (see .rig/run/prowlarr.log)", t.def_name))
+        .ok_or_else(|| format!("{} is not in Prowlarr's schema: Prowlarr did not load it (see .rig/run/prowlarr.log)", t.def_name))?
         .clone();
     item["enable"] = json!(true);
     item["appProfileId"] = json!(1);
@@ -719,7 +820,7 @@ pub fn run() -> bool {
     let _mock = rig::start_mock();
     let version = rig::pin("PROWLARR_VERSION");
     let load = |name: &str| {
-        let text = std::fs::read_to_string(rig::root().join(format!("rig/defs/{name}.yml"))).expect("definition");
+        let text = definition_text(name);
         CompiledDefinition::compile(&text).unwrap_or_else(|d| panic!("{name} does not load in dredgr: {d:#?}"))
     };
     let mut targets = vec![Target {
@@ -1105,6 +1206,31 @@ pub fn run() -> bool {
             add_mock: Some(json!({"kind": "xml", "total": 0, "routes": xml_add_routes})),
         });
     }
+    // COMPARE_ENC_FIT=1 adds mode `fit` to every legacy encoding (a 600 kB page, a 200 kB feed).
+    let fit = std::env::var("COMPARE_ENC_FIT").is_ok_and(|v| v == "1");
+    for (j, (def_name, enc, modes)) in ENC_PROBES.iter().enumerate() {
+        let fit_mode: &[&str] = if fit && *enc != "UTF-8" { &["fit"] } else { &[] };
+        for (k, mode) in modes.iter().chain(fit_mode).enumerate() {
+            let site = format!("{def_name}{mode}").replacen("dredgrprobe", "probe", 1);
+            // Every byte as one character: the mock sends it back as that byte.
+            let route = |mode: &str| {
+                let (bytes, content_type) = enc_mode_page(mode);
+                json!({"path": "", "content_type": content_type, "body": bytes.iter().map(|&b| char::from(b)).collect::<String>(), "body_latin1": true})
+            };
+            targets.push(Target {
+                def_name,
+                url: format!("http://127.0.8.{}:{}/site/{site}/", 10 + 16 * j + k, rig::MOCK_PORT),
+                site,
+                settings: vec![("mode", mode.to_string())],
+                probe: None,
+                prowlarr_id: 0,
+                add_error: None,
+                compiled: load(def_name),
+                mock: json!({"kind": "html", "total": 0, "fallback": route(mode)}),
+                add_mock: Some(json!({"kind": "html", "total": 0, "fallback": route(modes[0])})),
+            });
+        }
+    }
     targets.push(Target {
         def_name: "dredgrprobepathenc",
         site: "probepathenc".into(),
@@ -1117,6 +1243,15 @@ pub fn run() -> bool {
         mock: json!({"kind": "json", "total": 12}),
         add_mock: None,
     });
+    // `COMPARE_ONLY=a,b`: only the definitions whose names start with one of these, nothing
+    // written (goldens, feeds and contract probes stay as they are).
+    let only: Option<Vec<String>> = std::env::var("COMPARE_ONLY").ok().map(|v| v.split(',').map(str::to_string).collect());
+    if let Some(only) = &only {
+        targets.retain(|t| only.iter().any(|o| t.def_name.starts_with(o.as_str())));
+        assert!(!targets.is_empty(), "COMPARE_ONLY matches no definition");
+        eprintln!("COMPARE_ONLY: {} indexers, nothing written", targets.len());
+    }
+    let write = only.is_none();
     for t in &targets {
         let r = mock("PUT", &format!("/__mock/sites/{}", t.site), Some(&t.add_mock.as_ref().unwrap_or(&t.mock).to_string()));
         assert_eq!(r.status, 200, "mock rejected site {}: {}", t.site, r.body);
@@ -1148,14 +1283,18 @@ pub fn run() -> bool {
 
     let zone = SystemZone { cache: Mutex::new(HashMap::new()) };
     let golden_dir = rig::root().join(format!("verify/golden/prowlarr-{version}/search"));
-    let _ = std::fs::remove_dir_all(&golden_dir);
-    std::fs::create_dir_all(&golden_dir).expect("golden dir");
+    if write {
+        let _ = std::fs::remove_dir_all(&golden_dir);
+        std::fs::create_dir_all(&golden_dir).expect("golden dir");
+    }
 
     // Prowlarr's documents as the apps receive them: caps per definition, and below, the raw feed
     // of every case. The feed writer of the server is checked against these.
     let feed_dir = rig::root().join(format!("verify/golden/prowlarr-{version}/feed"));
-    let _ = std::fs::remove_dir_all(&feed_dir);
-    std::fs::create_dir_all(&feed_dir).expect("feed dir");
+    if write {
+        let _ = std::fs::remove_dir_all(&feed_dir);
+        std::fs::create_dir_all(&feed_dir).expect("feed dir");
+    }
     let mut caps_done: Vec<&str> = Vec::new();
     for t in &targets {
         if t.add_error.is_some() || caps_done.contains(&t.def_name) {
@@ -1172,7 +1311,9 @@ pub fn run() -> bool {
             "headers": kept_headers(&reply),
             "body": scrub_key(&reply.body, &prowlarr.key),
         });
-        std::fs::write(feed_dir.join(format!("caps-{}.json", t.def_name)), serde_json::to_string_pretty(&doc).expect("json") + "\n").expect("write caps");
+        if write {
+            std::fs::write(feed_dir.join(format!("caps-{}.json", t.def_name)), serde_json::to_string_pretty(&doc).expect("json") + "\n").expect("write caps");
+        }
     }
     let mut last_hit: HashMap<u64, Instant> = HashMap::new();
     let mut request_diffs: Vec<String> = Vec::new();
@@ -1204,6 +1345,11 @@ pub fn run() -> bool {
                 continue;
             }
             if t.def_name == "dredgrprobepaths" && !matches!(case, "rss" | "keyword") {
+                continue;
+            }
+            let enc = ENC_PROBES.iter().find(|(d, _, _)| *d == t.def_name);
+            let enc_main = enc.is_some_and(|(_, _, modes)| t.settings.iter().any(|(k, v)| *k == "mode" && v == modes[0]));
+            if enc.is_some() && !(case == "rss" || (enc_main && case == "enc-keyword")) || (case == "enc-keyword" && enc.is_none()) {
                 continue;
             }
             let pathenc = t.def_name == "dredgrprobepathenc";
@@ -1245,17 +1391,19 @@ pub fn run() -> bool {
             let query = query_from(&params);
             let clock = Clock { now: Timestamp(http::now_us() as i64 / 1_000_000), zone: &zone };
             let mut sent: Vec<Request> = Vec::new();
-            let mut responses: Vec<String> = Vec::new();
+            let mut responses: Vec<Value> = Vec::new();
+            let mut content_types: Vec<Value> = Vec::new();
             let mut session = Session::new();
             let outcome = run_blocking(t.compiled.search(&config, &mut session, &query, clock), |req| {
                 sent.push(req.clone());
                 let method = if req.method == Method::Post { "POST" } else { "GET" };
                 let headers: Vec<(&str, &str)> = req.headers.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
-                match http::request(method, &req.url, &headers, req.body.as_deref(), 30) {
-                    Ok(r) => {
+                match http::request_bytes(method, &req.url, &headers, req.body.as_deref(), 30) {
+                    Ok((r, body)) => {
                         assert_eq!(r.status, 200, "{label}: the mock answered {}", r.status);
-                        responses.push(r.body.clone());
-                        Response { status: r.status, headers: r.headers.clone(), body: r.body.into_bytes() }
+                        responses.push(golden_body(&body));
+                        content_types.push(json!(r.header("content-type")));
+                        Response { status: r.status, headers: r.headers.clone(), body }
                     }
                     Err(e) => panic!("{label}: dredgr request to the mock failed: {e}"),
                 }
@@ -1365,6 +1513,7 @@ pub fn run() -> bool {
                 "now": clock.now.0,
                 "zone": "the rig's local zone, Central European time",
                 "responses": responses,
+                "content_types": content_types,
                 "case": case,
                 "params": params.iter().map(|(k, v)| json!([k, v])).collect::<Vec<_>>(),
                 "status": reply.status,
@@ -1373,8 +1522,16 @@ pub fn run() -> bool {
                 "items": if reply.status == 200 { json!(p_items) } else { json!(reply.body) },
             });
             let file = golden_dir.join(format!("{}-{case}.json", t.site));
-            std::fs::write(&file, serde_json::to_string_pretty(&golden).expect("json") + "\n").expect("write golden");
-            if t.add_error.is_none() {
+            if write {
+                std::fs::write(&file, serde_json::to_string_pretty(&golden).expect("json") + "\n").expect("write golden");
+            } else if let Ok(dir) = std::env::var("COMPARE_DUMP") {
+                // With COMPARE_ONLY: Prowlarr's side of each case and its raw feed, for reading.
+                let mut doc = golden.clone();
+                doc["feed"] = json!(reply.body);
+                std::fs::create_dir_all(&dir).expect("dump dir");
+                std::fs::write(Path::new(&dir).join(format!("{}-{case}.json", t.site)), serde_json::to_string_pretty(&doc).expect("json") + "\n").expect("write dump");
+            }
+            if write && t.add_error.is_none() {
                 let doc = json!({
                     "prowlarr": version,
                     "definition": t.def_name,
@@ -1391,7 +1548,9 @@ pub fn run() -> bool {
         }
     }
 
-    contract_probes(&prowlarr, &targets, &feed_dir, &version);
+    if write {
+        contract_probes(&prowlarr, &targets, &feed_dir, &version);
+    }
 
     println!("compare: {cases} cases, {items_compared} items compared against Prowlarr {version}");
     println!("\nrequests: {} difference(s)", request_diffs.len());
@@ -1462,8 +1621,7 @@ mod replay {
             let label = path.file_name().unwrap().to_string_lossy().into_owned();
             let def_name = g["definition"].as_str().expect("definition").to_string();
             let compiled = defs.entry(def_name.clone()).or_insert_with(|| {
-                let text = std::fs::read_to_string(rig::root().join(format!("rig/defs/{def_name}.yml"))).expect("definition");
-                CompiledDefinition::compile(&text).expect("compiles")
+                CompiledDefinition::compile(&definition_text(&def_name)).expect("compiles")
             });
             let mut config = Config::new(&compiled.definition, g["url"].as_str().expect("url"));
             for kv in g["settings"].as_array().expect("settings") {
@@ -1472,13 +1630,16 @@ mod replay {
             let params: Vec<(String, String)> = g["params"].as_array().expect("params").iter().map(|kv| (kv[0].as_str().unwrap().to_string(), kv[1].as_str().unwrap().to_string())).collect();
             let params: Vec<(&str, &str)> = params.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
             let clock = Clock { now: Timestamp(g["now"].as_i64().expect("now")), zone: &CentralEurope };
-            let responses: Vec<String> = g["responses"].as_array().expect("responses").iter().map(|r| r.as_str().unwrap().to_string()).collect();
+            let responses: Vec<Vec<u8>> = g["responses"].as_array().expect("responses").iter().map(golden_body_bytes).collect();
+            // Recorded since D-122; older answers were all `text/html` or JSON in UTF-8.
+            let content_types: Vec<Option<String>> = g["content_types"].as_array().map(|a| a.iter().map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_default();
             let mut sent: Vec<Request> = Vec::new();
             let mut session = Session::new();
             let outcome = run_blocking(compiled.search(&config, &mut session, &query_from(&params), clock), |req| {
                 let body = responses.get(sent.len()).cloned().unwrap_or_default();
+                let headers = content_types.get(sent.len()).cloned().flatten().map(|v| vec![("content-type".to_string(), v)]).unwrap_or_default();
                 sent.push(req.clone());
-                Response { status: 200, headers: Vec::new(), body: body.into_bytes() }
+                Response { status: 200, headers, body }
             });
             cases += 1;
             let upstream = g["upstream"].as_array().expect("upstream");
@@ -1540,8 +1701,7 @@ mod replay {
             }
             let g: Value = serde_json::from_str(&std::fs::read_to_string(&path).expect("read")).expect("json");
             let def_name = g["definition"].as_str().expect("definition");
-            let text = std::fs::read_to_string(rig::root().join(format!("rig/defs/{def_name}.yml"))).expect("definition");
-            let compiled = CompiledDefinition::compile(&text).expect("compiles");
+            let compiled = CompiledDefinition::compile(&definition_text(def_name)).expect("compiles");
             let mut ours = String::new();
             torznab::write_caps(&mut ours, &compiled.definition, &compiled.categories);
             let ours = ours.replace(&format!("<server title=\"{}\" />", torznab::SERVER_TITLE), "<server title=\"Prowlarr\" />");

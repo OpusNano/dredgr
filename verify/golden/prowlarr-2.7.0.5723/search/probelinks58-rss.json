@@ -1,5 +1,8 @@
 {
   "case": "rss",
+  "content_types": [
+    "application/json"
+  ],
   "definition": "dredgrprobelinks",
   "items": [
     {
@@ -18,7 +21,7 @@
       "title": "Links probe 1"
     }
   ],
-  "now": 1794744795,
+  "now": 1794750197,
   "params": [
     [
       "t",

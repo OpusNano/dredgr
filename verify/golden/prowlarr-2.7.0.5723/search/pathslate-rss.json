@@ -1,8 +1,11 @@
 {
   "case": "rss",
+  "content_types": [
+    "text/html; charset=utf-8"
+  ],
   "definition": "dredgrprobepaths",
   "items": [],
-  "now": 1794744828,
+  "now": 1794750229,
   "params": [
     [
       "t",

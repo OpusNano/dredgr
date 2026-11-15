@@ -1,5 +1,8 @@
 {
   "case": "rss",
+  "content_types": [
+    "application/json"
+  ],
   "definition": "dredgrprobeqs",
   "items": [
     {
@@ -16,7 +19,7 @@
       "title": "QS probe 1"
     }
   ],
-  "now": 1794744789,
+  "now": 1794750192,
   "params": [
     [
       "t",

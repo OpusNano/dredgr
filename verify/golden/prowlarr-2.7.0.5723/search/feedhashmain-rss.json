@@ -1,5 +1,8 @@
 {
   "case": "rss",
+  "content_types": [
+    "application/json"
+  ],
   "definition": "dredgrfeedhash",
   "items": [
     {
@@ -83,7 +86,7 @@
       "title": "tab\there"
     }
   ],
-  "now": 1794744783,
+  "now": 1794750185,
   "params": [
     [
       "t",

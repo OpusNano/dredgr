@@ -1,5 +1,8 @@
 {
   "case": "cat-parent",
+  "content_types": [
+    "text/html; charset=utf-8"
+  ],
   "definition": "dredgrbenchhtml",
   "items": [
     {
@@ -387,7 +390,7 @@
       "title": "Mock.Release.0030.S02E10.1080p.WEB-DL.DDP5.1.H.264-MOCK"
     }
   ],
-  "now": 1794744863,
+  "now": 1794750315,
   "params": [
     [
       "t",

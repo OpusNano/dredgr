@@ -1,8 +1,11 @@
 {
   "case": "rss",
+  "content_types": [
+    "application/json"
+  ],
   "definition": "dredgrprobenum",
   "items": "add-time test failed: Unable to connect to indexer, check the log above the ValidationFailure for more details. Error while parsing field=_n, selector=n, value=<null>: Object must implement IConvertible. [Object must implement IConvertible.]",
-  "now": 1794744799,
+  "now": 1794750201,
   "params": [
     [
       "t",

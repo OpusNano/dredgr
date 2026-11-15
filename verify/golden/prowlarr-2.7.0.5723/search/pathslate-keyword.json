@@ -1,8 +1,11 @@
 {
   "case": "keyword",
+  "content_types": [
+    "text/html; charset=utf-8"
+  ],
   "definition": "dredgrprobepaths",
   "items": [],
-  "now": 1794744841,
+  "now": 1794750293,
   "params": [
     [
       "t",
