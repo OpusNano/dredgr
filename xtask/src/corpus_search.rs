@@ -460,9 +460,19 @@ pub(crate) fn par_map<T: Sync, R: Send>(items: &[T], threads: usize, f: impl Fn(
     results.into_inner().unwrap().into_iter().map(|r| r.expect("every item ran")).collect()
 }
 
+/// Definitions Prowlarr cannot search at all: its template code throws before any request
+/// (`verify/EXPLAINED.toml`, D-120 (5)). Their record must show exactly that (no request, every
+/// case failed), and they stay at L1; dredgr's rendering is pinned by its own tests.
+const PROWLARR_CANNOT_SEARCH: &[&str] = &["world-of-tomorrow-api"];
+
 /// Replays a golden document against dredgr's engine; the differences, as `case: what` lines.
 /// `Ok` holds whether every planned case ran (none were cut short by a failure in Prowlarr).
 pub(crate) fn replay(g: &Value, compiled: &CompiledDefinition, zone: &dyn Zone) -> Result<bool, Vec<String>> {
+    if PROWLARR_CANNOT_SEARCH.contains(&g["definition"].as_str().unwrap_or("")) {
+        let cases = g["cases"].as_array().expect("cases");
+        let as_declared = !cases.is_empty() && cases.iter().all(|c| c["upstream"].as_array().is_some_and(Vec::is_empty) && c["status"].as_u64() != Some(200));
+        return if as_declared { Ok(false) } else { Err(vec!["declared as one Prowlarr cannot search, but Prowlarr searched it: take it out of PROWLARR_CANNOT_SEARCH".into()]) };
+    }
     let url = g["url"].as_str().expect("url");
     let pairs = |v: &Value| -> Vec<(String, String)> { v.as_array().expect("pairs").iter().map(|kv| (kv[0].as_str().unwrap().to_string(), kv[1].as_str().unwrap().to_string())).collect() };
     let settings = pairs(&g["settings"]);

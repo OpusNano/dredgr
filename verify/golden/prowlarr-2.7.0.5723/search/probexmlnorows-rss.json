@@ -1,0 +1,42 @@
+{
+  "case": "rss",
+  "definition": "dredgrprobexml",
+  "items": [],
+  "now": 1794744834,
+  "params": [
+    [
+      "t",
+      "search"
+    ]
+  ],
+  "prowlarr": "2.7.0.5723",
+  "responses": [
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n<channel>\n<title>Probe XML</title>\n<link>http://127.0.0.1/channel</link>\n</channel>\n</rss>\n"
+  ],
+  "settings": [
+    [
+      "mode",
+      "norows"
+    ]
+  ],
+  "status": 200,
+  "upstream": [
+    {
+      "body": "",
+      "headers": [
+        [
+          "connection",
+          "close"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "uri": "/site/probexmlnorows/probe/norows.php"
+    }
+  ],
+  "url": "http://127.0.7.32:18100/site/probexmlnorows/",
+  "zone": "the rig's local zone, Central European time"
+}

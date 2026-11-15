@@ -829,6 +829,13 @@ mod tests {
         // A missing query id equals `.False` (both null).
         assert_eq!(render("{{ if and (eq .Query.IMDBID .False) (eq .Query.DoubanID .False) }}none{{ end }}", &ctx), "none");
         assert_eq!(render(r#"{{ if and (.Config.lang) (eq .Result.cat "movie_eng") (.Result.cat) }}y{{ end }}"#, &ctx), "y");
+        // Three `eq` calls under one `or` (world-of-tomorrow-api's `t` input): Go's rules. Prowlarr
+        // 2.7.0 throws on this template (KeyNotFoundException '.False', `cargo xtask corpus`,
+        // 2026-11-15), so it never searches that indexer; dredgr does (verify/EXPLAINED.toml).
+        let t = r#"{{ if or (eq .Result.cat "movie") (eq .Result.cat "tvsearch") (eq .Result.cat "book") }}{{ .Result.cat }}{{ else }}search{{ end }}"#;
+        for (cat, want) in [("movie", "movie"), ("tvsearch", "tvsearch"), ("book", "book"), ("music", "search"), ("search", "search")] {
+            assert_eq!(render(t, &Map::default().with(res("cat"), cat)), want, "{cat}");
+        }
     }
 
     #[test]

@@ -350,7 +350,7 @@ impl Builder {
             let fixed = match ns {
                 Ns::MathMl => (n == "definitionurl").then_some("definitionURL"),
                 Ns::Svg => svg_attribute(n),
-                Ns::Html => None,
+                Ns::Html | Ns::Xml => None,
             };
             if let Some(fixed) = fixed {
                 self.doc.attrs[i][0] = self.doc.push_str(fixed);
@@ -459,6 +459,8 @@ impl Builder {
             ),
             Ns::MathMl => matches!(t, T::Mi | T::Mo | T::Mn | T::Ms | T::Mtext | T::AnnotationXml),
             Ns::Svg => matches!(t, T::ForeignObject | T::Desc | T::Title),
+            // The tree builder never makes XML elements.
+            Ns::Xml => false,
         }
     }
 
@@ -478,6 +480,7 @@ impl Builder {
             Ns::Html => matches!(t, T::Applet | T::Caption | T::Html | T::Table | T::Td | T::Th | T::Marquee | T::Object | T::Template),
             Ns::MathMl => matches!(t, T::Mi | T::Mo | T::Mn | T::Ms | T::Mtext | T::AnnotationXml),
             Ns::Svg => matches!(t, T::ForeignObject | T::Desc | T::Title),
+            Ns::Xml => false,
         };
         match scope {
             Scope::Default => base(),

@@ -450,9 +450,6 @@ fn find_unsupported(def: &Definition) -> Option<String> {
     if !def.search.preprocessing_filters.is_empty() {
         return Some("search.preprocessingfilters".into());
     }
-    if def.search.paths.iter().any(|p| p.response == ResponseKind::Xml) {
-        return Some("XML responses".into());
-    }
     if !def.encoding.eq_ignore_ascii_case("utf-8") {
         return Some(format!("encoding {}", def.encoding));
     }
@@ -460,7 +457,8 @@ fn find_unsupported(def: &Definition) -> Option<String> {
         return Some("queryseparator".into());
     }
     let json = def.search.paths.iter().any(|p| p.response == ResponseKind::Json);
-    let html = def.search.paths.iter().any(|p| p.response == ResponseKind::Html);
+    // XML paths are read as documents too, with the same row and field rules (D-120).
+    let html = def.search.paths.iter().any(|p| matches!(p.response, ResponseKind::Html | ResponseKind::Xml));
     if json {
         if let Some(f) = def.search.fields.iter().find(|f| f.selector.attribute.is_some() || f.selector.remove().is_some()) {
             return Some(format!("`attribute` or `remove` on JSON field {}", f.name));
@@ -475,13 +473,13 @@ fn find_unsupported(def: &Definition) -> Option<String> {
     if html {
         let rows = &def.search.rows;
         if rows.attribute.is_some() || rows.multiple || rows.missing_attribute_equals_no_results {
-            return Some("rows.attribute, rows.multiple or missingAttributeEqualsNoResults on an HTML path".into());
+            return Some("rows.attribute, rows.multiple or missingAttributeEqualsNoResults on an HTML or XML path".into());
         }
         if rows.count.is_some() {
-            return Some("rows.count on an HTML path".into());
+            return Some("rows.count on an HTML or XML path".into());
         }
         if let Some(f) = def.search.fields.iter().find(|f| !f.selector.case().is_empty() && f.selector.case_css().len() != f.selector.case().len()) {
-            return Some(format!("`case` keys of HTML field {} that are not CSS selectors", f.name));
+            return Some(format!("`case` keys of HTML or XML field {} that are not CSS selectors", f.name));
         }
     }
     None
@@ -1163,6 +1161,9 @@ impl<'a> SearchRun<'a> {
             return Err(SearchError::Status(response.status));
         }
         let mut body = response.body.as_slice();
+        // A UTF-8 byte order mark is dropped before any parser. Prowlarr fails an XML page that
+        // starts with one (`dredgrprobexml`, mode `bom`); dredgr reads it (D-120,
+        // `verify/EXPLAINED.toml`).
         if let Some(rest) = body.strip_prefix(b"\xEF\xBB\xBF") {
             body = rest;
         }
@@ -1192,7 +1193,7 @@ impl<'a> SearchRun<'a> {
         match path.response {
             ResponseKind::Json => self.parse_json(&text, &release::UrlBase::new(&page_url)),
             ResponseKind::Html => self.parse_html(&text, &release::UrlBase::new(&page_url)),
-            ResponseKind::Xml => Err(SearchError::Unsupported("XML responses".into())),
+            ResponseKind::Xml => self.parse_xml(&text, &release::UrlBase::new(&page_url)),
         }
     }
 
@@ -1261,12 +1262,24 @@ impl<'a> SearchRun<'a> {
     /// and logs nothing about it. Reporting such pages as failures would break less (P13).
     /// **Probe**: whether the checks pick the message of a failed (non-200) answer.
     fn parse_html(&mut self, text: &str, page_url: &release::UrlBase<'_>) -> Result<(), SearchError> {
-        let def = &self.compiled.definition;
-        let mut doc = Document::parse(text);
+        let doc = Document::parse(text);
         // The login's test, on the page as it came (`after` and `remove` change it).
-        if let Some(test) = def.login.as_ref().and_then(|l| l.test.as_ref()).and_then(|t| t.selector.as_ref()) {
+        if let Some(test) = self.compiled.definition.login.as_ref().and_then(|l| l.test.as_ref()).and_then(|t| t.selector.as_ref()) {
             self.html_test_failed = Some(self.css_selector(test, &[])?.select_first(&doc, DOCUMENT).is_none());
         }
+        self.read_rows(doc, page_url)
+    }
+
+    /// An XML page: read into the same document as an HTML page, then rows and fields as there
+    /// (D-120).
+    fn parse_xml(&mut self, text: &str, page_url: &release::UrlBase<'_>) -> Result<(), SearchError> {
+        let doc = Document::parse_xml(text).map_err(|e| SearchError::Response(format!("not XML: {e}")))?;
+        self.read_rows(doc, page_url)
+    }
+
+    /// The rows of an HTML or XML document and their fields.
+    fn read_rows(&mut self, mut doc: Document, page_url: &release::UrlBase<'_>) -> Result<(), SearchError> {
+        let def = &self.compiled.definition;
         let rows_def = &def.search.rows;
         let rows_sel = rows_def.selector.as_ref().ok_or_else(|| SearchError::Definition("search.rows.selector is missing".into()))?;
         // **Probe**: a rows selector that finds nothing on an HTML page is no results (observed

@@ -1,0 +1,28 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>RAW1|Fri, 01 Nov 2024 10:00:00 +0000|Fri, 01 Nov 2024 10:00:00 +0000|Fri, 01 Nov 2024 10:00:00 +0000|NONE|category|NONE|NONE|NONE|NONE|NONE|NONE|NONE|NONE|NONE|NONE|NONE|NONE|NONE|DEF|DEF|DEF|NONE|NONE|NONE|NONE|DEF|NONE|NONE|NONE|NONE|NONE|NONE|GONE|NONE|NONE|NONE|Probe Title 1|NONE|star|peers</title>\n      <description>Probe Title 1</description>\n      <guid>http://x/dl/1.torrent</guid>\n      <prowlarrindexer id=\"452\" type=\"public\">probexmlundeclns</prowlarrindexer>\n      <comments>http://127.0.7.29:18100/site/probexmlundeclns/probe/details.php?id=1</comments>\n      <pubDate>Fri, 01 Nov 2024 11:00:00 +0100</pubDate>\n      <size>1111116006</size>\n      <link>http://127.0.0.1:9696/452/download?apikey={APIKEY}&amp;link=b2pydmVPWWYvSjU3cE5LbXJKYzNsVlFIZFVGWVl5OTRJckNrRXRiL3NralpWZlNuZnRMbmp2Q3dEZ25tMmhqUA&amp;file=RAW1%7CFri%2C+01+Nov+2024+10%3A00%3A00+%2B0000%7CFri%2C+01+Nov+2024+10%3A00%3A00+%2B0000%7CFri%2C+01+Nov+2024+10%3A00%3A00+%2B0000%7CNONE%7Ccategory%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CDEF%7CDEF%7CDEF%7CNONE%7CNONE%7CNONE%7CNONE%7CDEF%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CGONE%7CNONE%7CNONE%7CNONE%7CProbe+Title+1%7CNONE%7Cstar%7Cpeers</link>\n      <category>2000</category>\n      <category>100001</category>\n      <enclosure url=\"http://127.0.0.1:9696/452/download?apikey={APIKEY}&amp;link=b2pydmVPWWYvSjU3cE5LbXJKYzNsVlFIZFVGWVl5OTRJckNrRXRiL3NralpWZlNuZnRMbmp2Q3dEZ25tMmhqUA&amp;file=RAW1%7CFri%2C+01+Nov+2024+10%3A00%3A00+%2B0000%7CFri%2C+01+Nov+2024+10%3A00%3A00+%2B0000%7CFri%2C+01+Nov+2024+10%3A00%3A00+%2B0000%7CNONE%7Ccategory%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CDEF%7CDEF%7CDEF%7CNONE%7CNONE%7CNONE%7CNONE%7CDEF%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CGONE%7CNONE%7CNONE%7CNONE%7CProbe+Title+1%7CNONE%7Cstar%7Cpeers\" length=\"1111116006\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"category\" value=\"100001\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"11\" />\n      <torznab:attr name=\"peers\" value=\"32\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>RAW2|Fri, 02 Nov 2024 10:00:00 +0000|Fri, 02 Nov 2024 10:00:00 +0000|Fri, 02 Nov 2024 10:00:00 +0000|NONE|category|NONE|NONE|NONE|NONE|NONE|NONE|NONE|NONE|NONE|NONE|NONE|NONE|NONE|DEF|DEF|DEF|NONE|NONE|NONE|NONE|DEF|NONE|NONE|NONE|NONE|NONE|NONE|GONE|NONE|NONE|NONE|Probe Title 2|NONE|two|peers</title>\n      <description>Probe Title 2</description>\n      <guid>http://x/dl/2.torrent</guid>\n      <prowlarrindexer id=\"452\" type=\"public\">probexmlundeclns</prowlarrindexer>\n      <comments>http://127.0.7.29:18100/site/probexmlundeclns/probe/details.php?id=2</comments>\n      <pubDate>Sat, 02 Nov 2024 10:00:00 +0100</pubDate>\n      <size>1121116006</size>\n      <link>http://127.0.0.1:9696/452/download?apikey={APIKEY}&amp;link=TnhvdGpvekNkWWxBRkt0TDBZbFVqZ2E2Yy9UYjJNVjdpM1YvSFM2ckhJSEMycFZTOFZDL0NxWS9PSm92WHZ0QQ&amp;file=RAW2%7CFri%2C+02+Nov+2024+10%3A00%3A00+%2B0000%7CFri%2C+02+Nov+2024+10%3A00%3A00+%2B0000%7CFri%2C+02+Nov+2024+10%3A00%3A00+%2B0000%7CNONE%7Ccategory%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CDEF%7CDEF%7CDEF%7CNONE%7CNONE%7CNONE%7CNONE%7CDEF%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CGONE%7CNONE%7CNONE%7CNONE%7CProbe+Title+2%7CNONE%7Ctwo%7Cpeers</link>\n      <category>2000</category>\n      <category>100001</category>\n      <enclosure url=\"http://127.0.0.1:9696/452/download?apikey={APIKEY}&amp;link=TnhvdGpvekNkWWxBRkt0TDBZbFVqZ2E2Yy9UYjJNVjdpM1YvSFM2ckhJSEMycFZTOFZDL0NxWS9PSm92WHZ0QQ&amp;file=RAW2%7CFri%2C+02+Nov+2024+10%3A00%3A00+%2B0000%7CFri%2C+02+Nov+2024+10%3A00%3A00+%2B0000%7CFri%2C+02+Nov+2024+10%3A00%3A00+%2B0000%7CNONE%7Ccategory%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CDEF%7CDEF%7CDEF%7CNONE%7CNONE%7CNONE%7CNONE%7CDEF%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CNONE%7CGONE%7CNONE%7CNONE%7CNONE%7CProbe+Title+2%7CNONE%7Ctwo%7Cpeers\" length=\"1121116006\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"category\" value=\"100001\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"12\" />\n      <torznab:attr name=\"peers\" value=\"34\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n  </channel>\n</rss>",
+  "case": "rss",
+  "definition": "dredgrprobexml",
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Mon, 26 Oct 2026 18:06:59 GMT"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "indexer_id": 452,
+  "prowlarr": "2.7.0.5723",
+  "query": "/452/api?t=search&extended=1&apikey={APIKEY}",
+  "site": "probexmlundeclns",
+  "status": 200
+}

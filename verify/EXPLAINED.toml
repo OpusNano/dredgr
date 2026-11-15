@@ -40,7 +40,7 @@ reason = "Same status, which is all the apps act on; no stack trace."
 compared = "status only (verify/golden/.../feed/contract-*-unknown-indexer.json)"
 
 [[difference]]
-what = "a definition dredgr cannot run yet (HTML/XML responses, captcha logins, ...)"
+what = "a definition dredgr cannot run yet (legacy encodings, captcha logins, ...)"
 prowlarr = "runs it"
 dredgr = "HTTP 200 with Newznab error 900 naming what is missing; no back-off, nothing sent to the site"
 reason = "D-003: never run a definition half-understood. The apps show the error text."
@@ -80,3 +80,17 @@ prowlarr = "sorted with the host's ICU collation (root rules under the invariant
 dredgr = "sorted by lower-cased code points, lower case first on ties, equal names in the definition's order"
 reason = "Only the display order in an app's category picker changes: the same categories and ids, nothing the apps act on. Matching would need Unicode collation tables (estimated +150 to 350 KB) and would still follow one ICU version. User's decision, 2026-11-13 (D-103)."
 compared = "caps: equal after sorting the custom category lines of both documents (xtask corpus.rs, caps_compare); 52 of 579 corpus definitions need it (coverage/definitions.json, `declared`)"
+
+[[difference]]
+what = "well-formed XML search pages that start with a byte order mark, or whose DOCTYPE has an internal subset (declarations in `[...]`)"
+prowlarr = "fails the search (the indexer goes into back-off)"
+dredgr = "reads the page and its releases"
+reason = "Both are valid XML documents with the site's results (a PHP script saved with a BOM sends one before every page); failing them hides every release the site shows. Pages that are not well-formed (a bare `&`, an HTML entity, an HTML page, a truncated or mismatched document, text after the root, white space before the declaration, a reference to a control character) fail in both. D-120."
+compared = "xtask compare.rs READ_WHERE_PROWLARR_FAILS: dredgr must read exactly the page's releases (dredgrprobexml modes bom, doctype and doctypeint)"
+
+[[difference]]
+what = "a template with `or` over three calls: `{{ if or (eq .Query.Type \"movie\") (eq .Query.Type \"tvsearch\") (eq .Query.Type \"book\") }}` (world-of-tomorrow-api's `t` input, the only upstream definition with one)"
+prowlarr = "throws KeyNotFoundException '.False (.False)' while building the request, on every search: the indexer never searches and goes into back-off"
+dredgr = "evaluates it by Go's template rules (the first true argument) and searches"
+reason = "Prowlarr's answer is provably wrong for the user: the definition cannot work at all. Seen in `cargo xtask corpus` (Prowlarr's log, 2026-11-15). D-120 (5)."
+compared = "not by Prowlarr (it sends nothing): dredgr's rendering by template.rs, eq_ne_and_nesting; the definition stays at L1 in docs/COVERAGE.md with that reason"

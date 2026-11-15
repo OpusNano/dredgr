@@ -1,0 +1,32 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/15/2026 13:14:53 due to recent failures.\" />",
+  "case": "rss",
+  "definition": "dredgrprobexml",
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Mon, 26 Oct 2026 18:06:59 GMT"
+    ],
+    [
+      "retry-after",
+      "60"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "indexer_id": 451,
+  "prowlarr": "2.7.0.5723",
+  "query": "/451/api?t=search&extended=1&apikey={APIKEY}",
+  "site": "probexmlltattr",
+  "status": 429
+}

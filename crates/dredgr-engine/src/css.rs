@@ -59,7 +59,9 @@ struct Compound {
 enum Simple {
     Id(String),
     Class(String),
-    Attr { name: String, op: AttrOp, value: String, ignore_case: bool },
+    /// `name` lower-cased (HTML pages compare names ignoring case); `written`, the name as
+    /// written when that differs, for XML documents, which compare names exactly.
+    Attr { name: String, written: Option<Box<str>>, op: AttrOp, value: String, ignore_case: bool },
     Nth { a: i32, b: i32, last: bool, of_type: bool },
     Root,
     Scope,
@@ -159,7 +161,7 @@ impl Compound {
             .map(|s| match s {
                 Simple::Id(v) => shape::Part::Id(v.clone()),
                 Simple::Class(v) => shape::Part::Class(v.clone()),
-                Simple::Attr { name, op, value, ignore_case } => shape::Part::Attr { name: name.clone(), op: *op, value: value.clone(), ignore_case: *ignore_case },
+                Simple::Attr { name, op, value, ignore_case, .. } => shape::Part::Attr { name: name.clone(), op: *op, value: value.clone(), ignore_case: *ignore_case },
                 Simple::Nth { a, b, last, of_type } => shape::Part::Nth { a: *a, b: *b, last: *last, of_type: *of_type },
                 Simple::Root => shape::Part::Root,
                 Simple::Scope => shape::Part::Scope,
@@ -403,8 +405,12 @@ impl Simple {
         match self {
             Simple::Id(id) => doc.attr_lower(el, "id") == Some(id.as_str()),
             Simple::Class(c) => doc.attr_lower(el, "class").is_some_and(|v| has_word(v.as_bytes(), c.as_bytes())),
-            Simple::Attr { name, op, value, ignore_case } => {
-                let Some(have) = doc.attr_lower(el, name) else { return *op == AttrOp::NotEqual };
+            Simple::Attr { name, written, op, value, ignore_case } => {
+                let have = match written {
+                    Some(w) if doc.is_xml(el) => doc.attr(el, w),
+                    _ => doc.attr_lower(el, name),
+                };
+                let Some(have) = have else { return *op == AttrOp::NotEqual };
                 let (have, value): (std::borrow::Cow<str>, std::borrow::Cow<str>) =
                     if *ignore_case { (have.to_lowercase().into(), value.to_lowercase().into()) } else { (have.into(), value.as_str().into()) };
                 match op {
@@ -615,7 +621,9 @@ impl Parser<'_> {
 
     fn attribute(&mut self) -> Result<Simple, SelectorError> {
         self.ws();
-        let name = self.ident()?.to_ascii_lowercase();
+        let as_written = self.ident()?;
+        let name = as_written.to_ascii_lowercase();
+        let written = (name != as_written).then(|| as_written.into_boxed_str());
         self.ws();
         let op = match (self.peek(), self.s.get(self.i + 1).copied()) {
             (Some(b']'), _) => AttrOp::Exists,
@@ -647,7 +655,7 @@ impl Parser<'_> {
         if !self.eat(b']') {
             return Err(self.err("expected `]`"));
         }
-        Ok(Simple::Attr { name, op, value, ignore_case })
+        Ok(Simple::Attr { name, written, op, value, ignore_case })
     }
 
     fn pseudo(&mut self) -> Result<Simple, SelectorError> {

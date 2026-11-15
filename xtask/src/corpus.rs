@@ -444,6 +444,11 @@ pub fn run() -> bool {
         let e = &mut entries[i];
         let c = e.compiled.as_ref().unwrap();
         let g = e.l2_golden.as_ref().unwrap();
+        // XML pages are not generated yet: those definitions stop at L2 (D-120).
+        if kind_of(&c.definition) == "xml" {
+            e.l3_page = Some(Err("XML pages are not generated yet".into()));
+            continue;
+        }
         let config = corpus_search::config_of(g, c);
         let kind = if kind_of(&c.definition) == "json" { "json" } else { "html" };
         let mut check = |page: &Page| corpus_search::first_case_on(g, c, page, &zone);

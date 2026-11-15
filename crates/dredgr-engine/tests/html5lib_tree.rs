@@ -88,6 +88,7 @@ fn dump(doc: &Document, id: NodeId, depth: usize, out: &mut Vec<String>) {
                 Ns::Html => name.to_string(),
                 Ns::Svg => format!("svg {}", svg_tag(name)),
                 Ns::MathMl => format!("math {name}"),
+                Ns::Xml => unreachable!("the HTML parser makes no XML elements"),
             };
             out.push(format!("| {pad}<{shown}>"));
             let mut list: Vec<(String, &str)> = doc.attrs(id).map(|(n, v)| (if ns == Ns::Html { n.to_string() } else { foreign_attr(n) }, v)).collect();

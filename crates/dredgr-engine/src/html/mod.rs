@@ -5,11 +5,12 @@
 //! siblings, so inserting, moving and detaching a node is constant time and walking the tree
 //! needs no allocation. Elements keep their lower-case local name, namespace and attributes;
 //! text, comments and the doctype are kept too. Template contents live in a fragment outside the
-//! tree, as in the DOM.
+//! tree, as in the DOM. XML documents are read into the same arena by [`xml`] (D-120).
 
 mod entities;
 pub mod tokenizer;
 mod tree;
+pub mod xml;
 
 use tree::T;
 pub(crate) use tree::TAG_COUNT;
@@ -119,6 +120,8 @@ pub enum Ns {
     Html,
     Svg,
     MathMl,
+    /// An element of an XML document ([`Document::parse_xml`]).
+    Xml,
 }
 
 #[derive(Clone, Debug)]
@@ -180,6 +183,11 @@ impl Document {
     /// `<noscript>` content is text. **Probe**: what Prowlarr (AngleSharp) does.
     pub fn parse(text: &str) -> Document {
         tree::parse(text, true)
+    }
+
+    /// Read a whole XML document; `Err` when it is not well-formed ([`xml`]).
+    pub fn parse_xml(text: &str) -> Result<Document, xml::XmlError> {
+        xml::parse(text)
     }
 
     /// Parse with the scripting flag set as given (it only changes how `<noscript>` is read).
@@ -327,10 +335,12 @@ impl Document {
         }
     }
 
-    /// An attribute's value; names compare ASCII case-insensitively.
+    /// An attribute's value; names compare ASCII case-insensitively on HTML pages and exactly in
+    /// XML documents (observed in Prowlarr, `dredgrprobexml`).
     pub fn attr(&self, id: NodeId, name: &str) -> Option<&str> {
         if name.bytes().any(|b| b.is_ascii_uppercase()) {
-            return self.attr_by(id, name, false);
+            let exact = self.is_xml(id);
+            return self.attr_by(id, name, exact);
         }
         self.attr_lower(id, name)
     }
@@ -340,8 +350,15 @@ impl Document {
     pub(crate) fn attr_lower(&self, id: NodeId, lower: &str) -> Option<&str> {
         // The tokenizer lower-cases attribute names; only the SVG and MathML adjustments put
         // upper case back, so on HTML elements equal bytes are the same as equal ignoring case.
-        let exact = matches!(self.nodes[id].data, NodeData::Element { ns: Ns::Html, .. });
+        // XML attribute names compare exactly.
+        let exact = matches!(self.nodes[id].data, NodeData::Element { ns: Ns::Html | Ns::Xml, .. });
         self.attr_by(id, lower, exact)
+    }
+
+    /// Whether the node is an element of an XML document.
+    #[inline]
+    pub fn is_xml(&self, id: NodeId) -> bool {
+        matches!(self.nodes[id].data, NodeData::Element { ns: Ns::Xml, .. })
     }
 
     #[inline]

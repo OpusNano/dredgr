@@ -316,6 +316,15 @@ const HTML_PROBES: &[(&str, &[(&str, &str)])] = &[
     ("dredgrprobeselres", &[("main", "main")]),
 ];
 
+/// Modes of the XML probe (`dredgrprobexml`), each served `rig/pages/probexml-<mode>.xml` as
+/// `application/rss+xml`; while Prowlarr adds the indexers every mode is served `main`.
+const XML_PROBE_MODES: &[&str] = &["main", "nbsp", "amp", "html", "truncated", "mismatch", "trailing", "leadws", "bom", "defns", "nodecl", "doctype", "doctypepub", "doctypeint", "ctrl", "ctrlref", "dupattr", "unquoted", "ltattr", "undeclns", "errorpage", "errorrows", "norows", "garbage", "empty"];
+
+/// Cases where Prowlarr fails the search and dredgr deliberately reads the page, with the number
+/// of releases dredgr must find instead (`verify/EXPLAINED.toml`, D-120): well-formed XML that
+/// starts with a byte order mark, or whose DOCTYPE has an internal subset.
+const READ_WHERE_PROWLARR_FAILS: &[(&str, usize)] = &[("rss on probexmlbom", 2), ("rss on probexmldoctype", 2), ("rss on probexmldoctypeint", 2)];
+
 /// The multi-path probe (`dredgrprobepaths`): per mode, the page each of its three paths is served
 /// (`rig/pages/probepaths-<page>.html`). While Prowlarr adds the indexers every path is served `a`.
 const PATH_PROBES: &[(&str, [&str; 3])] = &[("full", ["a", "b", "c"]), ("gap", ["a", "empty", "c"]), ("late", ["empty", "b", "c"]), ("same", ["a", "a", "a"])];
@@ -436,7 +445,7 @@ fn install(data: &Path, targets: &[Target]) {
     let links: Vec<(&str, &str)> = targets.iter().map(|t| (t.def_name, t.url.as_str())).collect();
     install_defs(
         data,
-        &["dredgrbenchjson", "dredgrprobejson", "dredgrfeedfull", "dredgrfeedmagnet", "dredgrfeedbare", "dredgrfeedhash", "dredgrproberesult", "dredgrprobefwd", "dredgrprobenum", "dredgrbenchhtml", "dredgrprobehtml", "dredgrprobeafter", "dredgrprobedh", "dredgrprobedate", "dredgrprobepaths", "dredgrprobepathenc", "dredgrprobemagnet", "dredgrprobenolink", "dredgrprobenolinkreq", "dredgrprobenolinkpub", "dredgrprobenolinksemi", "dredgrprobelinks", "dredgrprobeqs", "dredgrprobedefault", "dredgrprobepeers", "dredgrprobefilter", "dredgrprobeselres"],
+        &["dredgrbenchjson", "dredgrprobejson", "dredgrfeedfull", "dredgrfeedmagnet", "dredgrfeedbare", "dredgrfeedhash", "dredgrproberesult", "dredgrprobefwd", "dredgrprobenum", "dredgrbenchhtml", "dredgrprobehtml", "dredgrprobeafter", "dredgrprobedh", "dredgrprobedate", "dredgrprobepaths", "dredgrprobepathenc", "dredgrprobemagnet", "dredgrprobenolink", "dredgrprobenolinkreq", "dredgrprobenolinkpub", "dredgrprobenolinksemi", "dredgrprobelinks", "dredgrprobeqs", "dredgrprobedefault", "dredgrprobepeers", "dredgrprobefilter", "dredgrprobeselres", "dredgrprobexml"],
         &links,
     );
 }
@@ -1077,6 +1086,25 @@ pub fn run() -> bool {
             add_mock: Some(json!({"kind": "html", "total": 0, "routes": add_routes})),
         });
     }
+    let xml_page = |name: &str| std::fs::read_to_string(rig::root().join(format!("rig/pages/probexml-{name}.xml"))).expect("probe page");
+    let xml_route = |mode: &str, page: &str| json!({"path": format!("probe/{mode}.php"), "content_type": "application/rss+xml; charset=utf-8", "body": xml_page(page)});
+    let xml_routes: Vec<Value> = XML_PROBE_MODES.iter().map(|m| xml_route(m, m)).collect();
+    let xml_add_routes: Vec<Value> = XML_PROBE_MODES.iter().map(|m| xml_route(m, "main")).collect();
+    for (k, mode) in XML_PROBE_MODES.iter().enumerate() {
+        let site = format!("probexml{mode}");
+        targets.push(Target {
+            def_name: "dredgrprobexml",
+            url: format!("http://127.0.7.{}:{}/site/{site}/", 10 + k, rig::MOCK_PORT),
+            site,
+            settings: vec![("mode", mode.to_string())],
+            probe: None,
+            prowlarr_id: 0,
+            add_error: None,
+            compiled: load("dredgrprobexml"),
+            mock: json!({"kind": "xml", "total": 0, "routes": xml_routes}),
+            add_mock: Some(json!({"kind": "xml", "total": 0, "routes": xml_add_routes})),
+        });
+    }
     targets.push(Target {
         def_name: "dredgrprobepathenc",
         site: "probepathenc".into(),
@@ -1171,7 +1199,7 @@ pub fn run() -> bool {
                 continue;
             }
             // HTML probes: every mode answers RSS; the main page a keyword search too.
-            let html_probe = HTML_PROBES.iter().any(|(d, _)| *d == t.def_name);
+            let html_probe = HTML_PROBES.iter().any(|(d, _)| *d == t.def_name) || t.def_name == "dredgrprobexml";
             if html_probe && !(case == "rss" || (main && case == "keyword")) {
                 continue;
             }
@@ -1297,9 +1325,11 @@ pub fn run() -> bool {
                     outcome_diffs.push(format!("{label}: Prowlarr answered 200 with {} items, dredgr failed: {e}", p_items.len()))
                 }
                 Err(_) => {}
-                Ok(_) if reply.status != 200 => {
-                    outcome_diffs.push(format!("{label}: Prowlarr answered {} ({:.200}), dredgr succeeded", reply.status, reply.body))
-                }
+                Ok(o) if reply.status != 200 => match READ_WHERE_PROWLARR_FAILS.iter().find(|(l, _)| *l == label) {
+                    Some(&(_, n)) if o.releases.len() == n => {}
+                    Some(&(_, n)) => outcome_diffs.push(format!("{label}: dredgr read {} releases where Prowlarr fails, {n} expected", o.releases.len())),
+                    None => outcome_diffs.push(format!("{label}: Prowlarr answered {} ({:.200}), dredgr succeeded", reply.status, reply.body)),
+                },
                 Ok(o) => {
                     if p_items.len() != o.releases.len() {
                         outcome_diffs.push(format!(
@@ -1479,7 +1509,15 @@ mod replay {
                         }
                     }
                 }
-                (_, Ok(_)) => failures.push(format!("{label}: Prowlarr failed ({}), dredgr succeeded", g["items"])),
+                (_, Ok(o)) => {
+                    let case = g["case"].as_str().unwrap_or("");
+                    let case = format!("{case} on {}", label.strip_suffix(&format!("-{case}.json")).unwrap_or(""));
+                    match READ_WHERE_PROWLARR_FAILS.iter().find(|(l, _)| *l == case) {
+                        Some(&(_, n)) if o.releases.len() == n => {}
+                        Some(&(_, n)) => failures.push(format!("{label}: dredgr read {} releases where Prowlarr fails, {n} expected", o.releases.len())),
+                        None => failures.push(format!("{label}: Prowlarr failed ({}), dredgr succeeded", g["items"])),
+                    }
+                }
                 (_, Err(_)) => {}
             }
         }
