@@ -1289,18 +1289,18 @@ pub fn bench(which: &str) -> bool {
             b_only = true;
             &[System::Dredgr]
         }
-        "d5" | "d6" | "d7" | "h1" => {
+        "d5" | "d6" | "d7" | "f2" | "h1" => {
             alone = Some(which);
             &[System::Dredgr]
         }
-        "d5-prowlarr" | "d6-prowlarr" | "d7-prowlarr" | "h1-prowlarr" => {
+        "d5-prowlarr" | "d6-prowlarr" | "d7-prowlarr" | "f2-prowlarr" | "h1-prowlarr" => {
             alone = which.split('-').next();
             &[System::Prowlarr]
         }
         "prowlarr" => &[System::Prowlarr],
         "both" => &[System::Prowlarr, System::Dredgr],
         other => {
-            eprintln!("unknown bench target `{other}`: use dredgr (default), b (dredgr's B rows only), d5, d6, d7, h1, prowlarr, both, d5-prowlarr, d6-prowlarr, d7-prowlarr or h1-prowlarr");
+            eprintln!("unknown bench target `{other}`: use dredgr (default), b (dredgr's B rows only), d5, d6, d7, f2, h1, prowlarr, both, d5-prowlarr, d6-prowlarr, d7-prowlarr, f2-prowlarr or h1-prowlarr");
             return false;
         }
     };
@@ -1317,6 +1317,7 @@ pub fn bench(which: &str) -> bool {
     let note = match alone {
         Some("d5") => format!("{note} D5 only (`cargo xtask bench {which}`), on a start with one HTML site per case."),
         Some("d6") => format!("{note} D6 and its G rows only (`cargo xtask bench {which}`)."),
+        Some("f2") => format!("{note} F2 only (`cargo xtask bench {which}`), on a start with three JSON and one HTML indexer."),
         Some("h1") => format!("{note} H1 only (`cargo xtask bench {which}`), on a start with the 30 JSON indexers alone."),
         Some(_) => format!("{note} D7 only (`cargo xtask bench {which}`)."),
         None => note,
@@ -1329,6 +1330,7 @@ pub fn bench(which: &str) -> bool {
             match row {
                 "d5" => retry_burst(&sut, &chrono_free_date()),
                 "d6" => many_indexers(&sut, &chrono_free_date()),
+                "f2" => paging_only(&sut, &chrono_free_date()),
                 "h1" => grab_only(&sut, &chrono_free_date()),
                 _ => one_core(&sut, &chrono_free_date()),
             }
@@ -1530,6 +1532,122 @@ fn grab_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, H1_ALONE, b, date)).collect();
     grabs(&mut cs, H1_ROUNDS);
     eprintln!("  (H1 with its start: {:.1} s)", started.elapsed().as_secs_f64());
+    cs.into_iter().map(|c| c.run).collect()
+}
+
+/// The releases in the apps' category (TV) F2's sites give for every search: more than the apps'
+/// page of 100. Every third release of a bench site is a movie, so the site gives 225 rows.
+const F2_ROWS: usize = 150;
+const F2_SITE_ROWS: usize = F2_ROWS / 2 * 3;
+
+/// F2's rounds: each round asks every case's first page, then its second.
+const F2_ROUNDS: usize = 5;
+
+/// The apps' page size and the gap they leave between two requests to one indexer (Sonarr
+/// 4.0.20 and Radarr 6.4.4, `NewznabRequestGenerator` and `HttpIndexerBase`: `PageSize = 100`,
+/// `RateLimit` 2 s per indexer, pages fetched one after the other).
+const APP_PAGE: usize = 100;
+const APP_SPACING: Duration = Duration::from_secs(2);
+
+/// F2 (VERIFICATION 3.3), paging as the apps page: a site gives 150 TV releases (and 75 movies)
+/// for every search, which the apps ask with `cat=5000`; the
+/// client asks the first page as Sonarr does (`offset=0&limit=100`) and, since that page held at
+/// least 100 items, the next one (`offset=100&limit=100`) 2 s after the first was sent (the
+/// apps' spacing per indexer). Three cases on indexers of their own: a JSON and an HTML search,
+/// and an RSS request (no terms; Sonarr asks its second page when the first does not reach the
+/// last release it saw). The row's value is upstream requests per paged search (both pages;
+/// target 1, Prowlarr's); the extras hold what each page carried (items, distinct guids, status)
+/// and how long each took.
+fn paging(cs: &mut [Ctx]) {
+    struct Case {
+        name: &'static str,
+        ix: Indexer,
+        query: fn(&str) -> String,
+        pages: [Vec<Reply>; 2],
+        upstream: Vec<usize>,
+    }
+    fn search(t: &str) -> String {
+        format!("t=tvsearch&cat=5000&extended=1&q={t}")
+    }
+    fn rss(_: &str) -> String {
+        "t=tvsearch&cat=5000&extended=1".to_string()
+    }
+    let mut cases: Vec<Vec<Case>> = cs
+        .iter()
+        .map(|c| {
+            let (j, h) = (&c.json, &c.html);
+            vec![
+                Case { name: "json_search", ix: j[j.len() - 3].clone(), query: search, pages: [vec![], vec![]], upstream: vec![] },
+                Case { name: "html_search", ix: h[h.len() - 1].clone(), query: search, pages: [vec![], vec![]], upstream: vec![] },
+                Case { name: "json_rss", ix: j[j.len() - 2].clone(), query: rss, pages: [vec![], vec![]], upstream: vec![] },
+            ]
+        })
+        .collect();
+    for (c, cases) in cs.iter_mut().zip(&cases) {
+        for case in cases {
+            configure(&case.ix, json!({"total": F2_SITE_ROWS}));
+            c.wait_turn(&case.ix);
+        }
+    }
+    for _ in 0..F2_ROUNDS {
+        for (c, cases) in cs.iter_mut().zip(&mut cases) {
+            for case in cases.iter_mut() {
+                c.wait_turn(&case.ix);
+                let mark = log_mark();
+                let q = (case.query)(&token("p"));
+                let sent = Instant::now();
+                for (page, offset) in [0, APP_PAGE].into_iter().enumerate() {
+                    if page == 1 {
+                        sleep_until(sent + APP_SPACING);
+                    }
+                    let r = http::get(&c.feed_url(&case.ix, &format!("{q}&offset={offset}&limit={APP_PAGE}")), 60).expect("paged search");
+                    case.pages[page].push(r);
+                }
+                c.last_hit.insert(case.ix.id, Instant::now());
+                case.upstream.push(mock_log_since(mark).iter().filter(|l| l["site"] == case.ix.site.as_str()).count());
+            }
+        }
+    }
+    for (c, cases) in cs.iter_mut().zip(cases) {
+        let mut extra = serde_json::Map::new();
+        let (mut upstream, mut pairs) = (0, 0);
+        for case in &cases {
+            configure(&case.ix, json!({"total": 100, "torrent_bytes": H1_TORRENT_BYTES}));
+            let page = |replies: &[Reply]| -> Value {
+                let mut ms: Vec<f64> = replies.iter().map(Reply::total_ms).collect();
+                ms.sort_by(f64::total_cmp);
+                let r2 = |x: f64| (x * 100.0).round() / 100.0;
+                let guids = |r: &Reply| r.body.split("<guid>").skip(1).filter_map(|g| g.split("</guid>").next()).collect::<std::collections::HashSet<_>>().len();
+                json!({
+                    "statuses": replies.iter().map(|r| r.status).collect::<Vec<_>>(),
+                    "items": replies.iter().map(|r| items(&r.body)).collect::<Vec<_>>(),
+                    "distinct_guids": replies.iter().map(guids).collect::<Vec<_>>(),
+                    "ms_p50": r2(percentile(&ms, 50.0)),
+                    "ms_max": r2(*ms.last().expect("a page")),
+                })
+            };
+            upstream += case.upstream.iter().sum::<usize>();
+            pairs += case.upstream.len();
+            extra.insert(case.name.to_string(), json!({"first_page": page(&case.pages[0]), "second_page": page(&case.pages[1]), "upstream_per_paged_search": case.upstream}));
+        }
+        c.run.value(
+            "F",
+            "F2",
+            &format!("paged search as the apps page it: {F2_ROWS} rows in the asked category at the site, offset=0 then offset={APP_PAGE} (limit={APP_PAGE}) 2 s later: upstream requests per paged search"),
+            "requests",
+            upstream as f64 / pairs as f64,
+            Value::Object(extra),
+        );
+    }
+}
+
+/// F2 alone (`cargo xtask bench f2`): two JSON and one HTML indexer.
+fn paging_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
+    const F2_ALONE: Profile = Profile { json: 3, html: 1, spare: 0, spare_kind: "html", default_deadline: false };
+    let started = Instant::now();
+    let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, F2_ALONE, b, date)).collect();
+    paging(&mut cs);
+    eprintln!("  (F2 with its start: {:.1} s)", started.elapsed().as_secs_f64());
     cs.into_iter().map(|c| c.run).collect()
 }
 
@@ -1742,6 +1860,8 @@ fn run_systems(mut cs: Vec<Ctx>, b_only: bool) -> Vec<Run> {
     lap.done("H1");
     upstream_economy(&mut cs);
     lap.done("C1, C3, F1, C5");
+    paging(&mut cs);
+    lap.done("F2");
     if profile.html == 0 {
         let n = profile.json;
         fan_out(&mut cs, "D1j", &format!("fan-out overhead, {n} healthy JSON indexers at 200 ms"), all_json, flat_200, None, 0, 10);
