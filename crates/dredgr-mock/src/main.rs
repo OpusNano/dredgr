@@ -249,6 +249,9 @@ struct LogEntry {
     uri: String,
     headers: Vec<(String, String)>,
     body: String,
+    /// `body` is not UTF-8 and holds one character per byte (U+0000 to U+00FF) instead.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    body_latin1: bool,
     /// Unix microseconds when the request head had been read.
     recv_us: u64,
     /// Unix microseconds when the response was handed back; 0 if none was sent.
@@ -260,6 +263,19 @@ struct LogEntry {
     resp_headers: Option<Vec<(String, String)>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     resp_body: Option<String>,
+    /// `resp_body` is not UTF-8 and holds one character per byte instead (a page in a legacy
+    /// encoding).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    resp_body_latin1: bool,
+}
+
+/// A body as the log keeps it: its text when it is UTF-8, else one character per byte (and
+/// `true`), so that a replay gets the very bytes that were sent.
+fn log_text(bytes: &[u8]) -> (String, bool) {
+    match std::str::from_utf8(bytes) {
+        Ok(t) => (t.to_string(), false),
+        Err(_) => (bytes.iter().map(|&b| char::from(b)).collect(), true),
+    }
 }
 
 #[derive(Default)]
@@ -563,13 +579,16 @@ async fn handle(state: Arc<State>, conn: u64, conn_req: u64, req: Request<Incomi
             .iter()
             .map(|(k, v)| (k.as_str().to_string(), String::from_utf8_lossy(v.as_bytes()).into_owned()))
             .collect(),
-        body: String::from_utf8_lossy(&body).into_owned(),
+        body: String::new(),
+        body_latin1: false,
         recv_us,
         resp_us: 0,
         status: 0,
         resp_headers: None,
         resp_body: None,
+        resp_body_latin1: false,
     };
+    (entry.body, entry.body_latin1) = log_text(&body);
     let Some(cfg) = cfg else {
         entry.status = 404;
         entry.resp_us = now_us();
@@ -663,7 +682,9 @@ async fn handle(state: Arc<State>, conn: u64, conn_req: u64, req: Request<Incomi
         entry.resp_headers = Some(
             resp.headers().iter().map(|(k, v)| (k.as_str().to_string(), String::from_utf8_lossy(v.as_bytes()).into_owned())).collect(),
         );
-        entry.resp_body = Some(recorded_body.map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default());
+        let (text, latin1) = log_text(recorded_body.as_deref().unwrap_or_default());
+        entry.resp_body = Some(text);
+        entry.resp_body_latin1 = latin1;
     }
     resp.headers_mut().insert("x-mock-seq", HeaderValue::from(seq));
     entry.status = resp.status().as_u16();

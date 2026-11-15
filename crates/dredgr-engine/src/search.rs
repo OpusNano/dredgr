@@ -455,12 +455,10 @@ fn find_unsupported(def: &Definition) -> Option<String> {
     if !def.search.preprocessing_filters.is_empty() {
         return Some("search.preprocessingfilters".into());
     }
-    // Legacy encodings are read and written as Prowlarr does (D-122); with a login, not yet:
-    // whether login forms and pages follow the encoding is substep 2b of "the engine gaps".
-    match encoding::lookup(&def.encoding) {
-        None => return Some(format!("encoding {}", def.encoding)),
-        Some(e) if !e.is_utf8() && def.login.is_some() => return Some(format!("encoding {} with a login", def.encoding)),
-        Some(_) => {}
+    // Legacy encodings are read and written as Prowlarr does, searches (D-122) and logins
+    // (D-123) alike.
+    if encoding::lookup(&def.encoding).is_none() {
+        return Some(format!("encoding {}", def.encoding));
     }
     if def.search.paths.iter().any(|p| p.query_separator.is_some()) {
         return Some("queryseparator".into());
@@ -802,7 +800,7 @@ impl<'a> SearchRun<'a> {
                     // Observed: the `cookie` method's cookie goes with the very first request.
                     if self.compiled.definition.login.as_ref().is_some_and(|l| l.method.as_deref() == Some("cookie")) && self.session.is_empty() {
                         let ctx = Ctx { config: self.config, vars: &self.vars, result: &[], zone: self.clock.zone };
-                        let env = LoginEnv { def: &self.compiled.definition, config: self.config, ctx: &ctx, clock: self.clock };
+                        let env = LoginEnv { def: &self.compiled.definition, encoding: self.compiled.encoding, config: self.config, ctx: &ctx, clock: self.clock };
                         if let Err(e) = LoginFlow::start(&env, self.session) {
                             return self.finish(Err(SearchError::Login(e)));
                         }
@@ -984,7 +982,7 @@ impl<'a> SearchRun<'a> {
 
     fn start_login(&mut self, i: usize) -> Result<State, SearchError> {
         let ctx = Ctx { config: self.config, vars: &self.vars, result: &[], zone: self.clock.zone };
-        let env = LoginEnv { def: &self.compiled.definition, config: self.config, ctx: &ctx, clock: self.clock };
+        let env = LoginEnv { def: &self.compiled.definition, encoding: self.compiled.encoding, config: self.config, ctx: &ctx, clock: self.clock };
         match LoginFlow::start(&env, self.session).map_err(SearchError::Login)? {
             None => Ok(State::Next(i)),
             Some((flow, req)) => {
@@ -997,7 +995,7 @@ impl<'a> SearchRun<'a> {
 
     fn continue_login(&mut self, i: usize, resp: &Response) -> Result<State, SearchError> {
         let ctx = Ctx { config: self.config, vars: &self.vars, result: &[], zone: self.clock.zone };
-        let env = LoginEnv { def: &self.compiled.definition, config: self.config, ctx: &ctx, clock: self.clock };
+        let env = LoginEnv { def: &self.compiled.definition, encoding: self.compiled.encoding, config: self.config, ctx: &ctx, clock: self.clock };
         let flow = self.login.as_mut().expect("a login in progress");
         match flow.feed(&env, self.session, resp).map_err(SearchError::Login)? {
             Some(req) => {

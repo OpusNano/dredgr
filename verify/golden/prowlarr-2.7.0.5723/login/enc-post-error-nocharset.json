@@ -1,0 +1,155 @@
+{
+  "definition": "dredgrloginencpost",
+  "prowlarr": "2.7.0.5723",
+  "scenario": "enc-post-error-nocharset",
+  "settings": [
+    [
+      "username",
+      "Łukasz Ёж"
+    ],
+    [
+      "password",
+      "zażółć ½ € é 😀"
+    ]
+  ],
+  "site": {
+    "kind": "html",
+    "routes": [
+      {
+        "body": "<html><body><a href=\"index.php\">Strona g³ówna</a> <a href=\"logout.php\">Wyloguj</a></body></html>",
+        "body_latin1": true,
+        "content_type": "text/html",
+        "method": "GET",
+        "needs_session": true,
+        "path": "index.php"
+      },
+      {
+        "body": "<html><body><a href=\"index.php\">Strona g³ówna</a> <a href=\"logout.php\">Wyloguj</a></body></html>",
+        "body_latin1": true,
+        "content_type": "text/html",
+        "method": "GET",
+        "needs_session": true,
+        "path": "welcome.php"
+      },
+      {
+        "body": "<html><body><form action=\"takelogin.php\" method=\"post\"><input name=\"username\"><input type=\"password\" name=\"password\"></form></body></html>",
+        "body_latin1": true,
+        "content_type": "text/html",
+        "headers": [
+          [
+            "Set-Cookie",
+            "pre=1; path=/"
+          ]
+        ],
+        "method": "GET",
+        "needs_session": false,
+        "path": "login.php"
+      },
+      {
+        "body": "<html><body><div class=\"error\">B³±d logowania: z³e has³o dla \"£ukasz\"</div></body></html>",
+        "body_latin1": true,
+        "content_type": "text/html",
+        "method": "POST",
+        "path": "takelogin.php",
+        "status": 200
+      },
+      {
+        "body": "<html><body><a href=\"logout.php\">Wyloguj siê</a><table id=\"torrents\"><tbody><tr class=\"torrent\"><td><a href=\"browse.php?cat=1\">Filmy</a></td><td><a href=\"details.php?id=7\" title=\"D³ug 1999 1080p\">D³ug</a></td><td><a href=\"download.php?id=7\">DL</a></td><td class=\"files\">3</td><td class=\"added\"><span title=\"2024-05-06 07:08:09\">x</span></td><td class=\"size\">1.5 GB</td><td class=\"snatched\">4</td><td class=\"seeders\">5</td><td class=\"leechers\">6</td></tr></tbody></table></body></html>",
+        "body_latin1": true,
+        "content_type": "text/html",
+        "method": "GET",
+        "needs_session": true,
+        "path": "browse.php"
+      }
+    ],
+    "session": {
+      "cookie": "sid=good1",
+      "logged_out": {
+        "headers": [
+          [
+            "Location",
+            "login.php?returnto=%2Findex.php"
+          ]
+        ],
+        "status": 302
+      }
+    },
+    "total": 5
+  },
+  "steps": [
+    {
+      "answer": {
+        "body": "[\n  {\n    \"isWarning\": false,\n    \"propertyName\": \"\",\n    \"errorMessage\": \"Unable to connect to indexer, check the log above the ValidationFailure for more details. Error: B\\u0142\\u0105d logowania: z\\u0142e has\\u0142o dla \\u0022\\u0141ukasz\\u0022\",\n    \"severity\": \"error\"\n  }\n]",
+        "status": 400
+      },
+      "step": "add",
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "login.php?returnto=%2Findex.php"
+            ]
+          ],
+          "status": 302,
+          "uri": "/site/encposterrornocharset/browse.php"
+        },
+        {
+          "body": "username=%A3ukasz+%3F%3F&password=za%BF%F3%B3%E6+%3F+%3F+%E9+%3F%3F&miasto=%A3%F3d%BC+%3F+%3F%3F",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "referer",
+              "http://127.0.5.57:18100/site/encposterrornocharset/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "96"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": {
+            "latin1": "<html><body><div class=\"error\">B³±d logowania: z³e has³o dla \"£ukasz\"</div></body></html>"
+          },
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html"
+            ]
+          ],
+          "status": 200,
+          "uri": "/site/encposterrornocharset/takelogin.php"
+        }
+      ]
+    }
+  ],
+  "url": "http://127.0.5.57:18100/site/encposterrornocharset/"
+}

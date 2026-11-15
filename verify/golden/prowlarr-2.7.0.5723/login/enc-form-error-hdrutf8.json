@@ -1,0 +1,194 @@
+{
+  "definition": "dredgrloginenc",
+  "prowlarr": "2.7.0.5723",
+  "scenario": "enc-form-error-hdrutf8",
+  "settings": [
+    [
+      "username",
+      "Иван"
+    ],
+    [
+      "password",
+      "пароль Üß€ ½ 日 😀 &+"
+    ]
+  ],
+  "site": {
+    "kind": "html",
+    "routes": [
+      {
+        "body": "<html><head><title>Ãëàâíàÿ</title></head><body><a href=\"index.php\">Ãëàâíàÿ</a> <a href=\"logout.php\">Âûõîä</a></body></html>",
+        "body_latin1": true,
+        "content_type": "text/html; charset=utf-8",
+        "method": "GET",
+        "needs_session": true,
+        "path": "index.php"
+      },
+      {
+        "body": "<html><head><title>Ãëàâíàÿ</title></head><body><a href=\"index.php\">Ãëàâíàÿ</a> <a href=\"logout.php\">Âûõîä</a></body></html>",
+        "body_latin1": true,
+        "content_type": "text/html; charset=utf-8",
+        "method": "GET",
+        "needs_session": true,
+        "path": "welcome.php"
+      },
+      {
+        "body": "<html><head><title>Âõîä</title></head><body><div id=\"news\">Äîáðî ïîæàëîâàòü</div><form id=\"loginform\" action=\"takelogin.php\" method=\"post\"><label>Èìÿ è ïàðîëü «¸»</label><input type=\"hidden\" name=\"tok\" value=\"êëþ÷+1 ¸&amp;\"><input type=\"hidden\" name=\"ïîëå\" value=\"çíà÷åíèå\"><input type=\"hidden\" name=\"a b&amp;c+d=e%41\" value=\"1\"><input type=\"text\" name=\"username\" value=\"\"><input type=\"password\" name=\"password\"><input type=\"checkbox\" name=\"remember\" value=\"äà\" checked><input type=\"submit\" name=\"submit\" value=\"Âîéòè\"></form></body></html>",
+        "body_latin1": true,
+        "content_type": "text/html; charset=utf-8",
+        "headers": [
+          [
+            "Set-Cookie",
+            "pre=1; path=/"
+          ]
+        ],
+        "method": "GET",
+        "needs_session": false,
+        "path": "login.php"
+      },
+      {
+        "body": "<html><body><div class=\"error\"><b>Íåâåðíûé ïàðîëü:</b> <span class=\"reason\">Ïîëüçîâàòåëü «Èâàí» íå íàéäåí</span></div></body></html>",
+        "body_latin1": true,
+        "content_type": "text/html; charset=utf-8",
+        "method": "POST",
+        "path": "takelogin.php",
+        "status": 200
+      },
+      {
+        "body": "<html><body><a href=\"logout.php\">Âûõîä</a><table id=\"torrents\"><tbody><tr class=\"torrent\"><td><a href=\"browse.php?cat=1\">Ôèëüìû</a></td><td><a href=\"details.php?id=7\" title=\"Áðàò 1997 1080p\">Áðàò</a></td><td><a href=\"download.php?id=7\">DL</a></td><td class=\"files\">3</td><td class=\"added\"><span title=\"2024-05-06 07:08:09\">x</span></td><td class=\"size\">1.5 GB</td><td class=\"snatched\">4</td><td class=\"seeders\">5</td><td class=\"leechers\">6</td></tr><tr class=\"torrent\"><td><a href=\"browse.php?cat=2\">Ñåðèàëû</a></td><td><a href=\"details.php?id=8\" title=\"Óëèöû S01E01\">Óëèöû</a></td><td><a href=\"download.php?id=8\">DL</a></td><td class=\"files\">1</td><td class=\"added\"><span title=\"2024-05-07 07:08:09\">x</span></td><td class=\"size\">700 MB</td><td class=\"snatched\">0</td><td class=\"seeders\">1</td><td class=\"leechers\">2</td></tr></tbody></table></body></html>",
+        "body_latin1": true,
+        "content_type": "text/html; charset=utf-8",
+        "method": "GET",
+        "needs_session": true,
+        "path": "browse.php"
+      }
+    ],
+    "session": {
+      "cookie": "sid=good1",
+      "logged_out": {
+        "headers": [
+          [
+            "Location",
+            "login.php?returnto=%2Findex.php"
+          ]
+        ],
+        "status": 302
+      }
+    },
+    "total": 5
+  },
+  "steps": [
+    {
+      "answer": {
+        "body": "[\n  {\n    \"isWarning\": false,\n    \"propertyName\": \"\",\n    \"errorMessage\": \"Unable to connect to indexer, check the log above the ValidationFailure for more details. Error: \\u041F\\u043E\\u043B\\u044C\\u0437\\u043E\\u0432\\u0430\\u0442\\u0435\\u043B\\u044C \\u00AB\\u0418\\u0432\\u0430\\u043D\\u00BB \\u043D\\u0435 \\u043D\\u0430\\u0439\\u0434\\u0435\\u043D\",\n    \"severity\": \"error\"\n  }\n]",
+        "status": 400
+      },
+      "step": "add",
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "login.php?returnto=%2Findex.php"
+            ]
+          ],
+          "status": 302,
+          "uri": "/site/encformerrorhdrutf8/browse.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "referer",
+              "http://127.0.5.52:18100/site/encformerrorhdrutf8/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": {
+            "latin1": "<html><head><title>Âõîä</title></head><body><div id=\"news\">Äîáðî ïîæàëîâàòü</div><form id=\"loginform\" action=\"takelogin.php\" method=\"post\"><label>Èìÿ è ïàðîëü «¸»</label><input type=\"hidden\" name=\"tok\" value=\"êëþ÷+1 ¸&amp;\"><input type=\"hidden\" name=\"ïîëå\" value=\"çíà÷åíèå\"><input type=\"hidden\" name=\"a b&amp;c+d=e%41\" value=\"1\"><input type=\"text\" name=\"username\" value=\"\"><input type=\"password\" name=\"password\"><input type=\"checkbox\" name=\"remember\" value=\"äà\" checked><input type=\"submit\" name=\"submit\" value=\"Âîéòè\"></form></body></html>"
+          },
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "set-cookie",
+              "pre=1; path=/"
+            ]
+          ],
+          "status": 200,
+          "uri": "/site/encformerrorhdrutf8/login.php"
+        },
+        {
+          "body": {
+            "latin1": "tok=%EA%EB%FE%F7%2B1+%B8%26%88&ïîëå=%E7%ED%E0%F7%E5%ED%E8%E5&a b&c+d=e%41=1&username=%C8%E2%E0%ED&password=%EF%E0%F0%EE%EB%FC+U%3F%88+%3F+%3F+%3F%3F+%26%2B&remember=%E4%E0&submit=%C2%EE%E9%F2%E8&city=%CC%EE%F1%EA%E2%E0+Lodz&tokcopy=%EA%EB%FE%F7%2B1+%B8%26%88&tokenc=%25EA%25EB%25FE%25F7%252B1%2B%25B8%2526%2588&caption=%C8%EC%FF+%E8+%EF%E0%F0%EE%EB%FC+%AB%B8%BB"
+          },
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "pre=1"
+            ],
+            [
+              "referer",
+              "http://127.0.5.52:18100/site/encformerrorhdrutf8/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "361"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": {
+            "latin1": "<html><body><div class=\"error\"><b>Íåâåðíûé ïàðîëü:</b> <span class=\"reason\">Ïîëüçîâàòåëü «Èâàí» íå íàéäåí</span></div></body></html>"
+          },
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ]
+          ],
+          "status": 200,
+          "uri": "/site/encformerrorhdrutf8/takelogin.php"
+        }
+      ]
+    }
+  ],
+  "url": "http://127.0.5.52:18100/site/encformerrorhdrutf8/"
+}

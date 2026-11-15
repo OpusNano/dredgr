@@ -178,7 +178,7 @@ fn answer_of(recorded: Option<&Value>, page: &Page) -> Response {
         Some(r) => Response {
             status,
             headers: r["resp_headers"].as_array().map(|h| h.iter().filter_map(|kv| Some((kv[0].as_str()?.to_string(), kv[1].as_str()?.to_string()))).collect()).unwrap_or_default(),
-            body: r["resp_body"].as_str().unwrap_or("").as_bytes().to_vec(),
+            body: crate::compare::golden_body_bytes(&r["resp_body"]),
         },
         None => Response { status, headers: vec![("Content-Type".into(), page.content_type.clone())], body: page.body.clone().into_bytes() },
     }
@@ -362,7 +362,7 @@ pub(crate) fn ask(site: &str, prowlarr_id: u64, key: &str, case: String, params:
         .iter()
         .map(|e| {
             let headers: Vec<Value> = e["headers"].as_array().map(|h| h.iter().filter(|kv| !matches!(kv[0].as_str(), Some("traceparent" | "host"))).cloned().collect()).unwrap_or_default();
-            let mut entry = json!({"method": e["method"], "uri": e["uri"], "body": e["body"], "headers": headers, "status": e["status"]});
+            let mut entry = json!({"method": e["method"], "uri": e["uri"], "body": crate::compare::logged_body(e, "body"), "headers": headers, "status": e["status"]});
             // Answers other than the page (logged out, the login's pages) are kept, with the
             // headers a client acts on.
             if e["status"] != 200 || e["resp_body"].as_str() != Some(page) {
@@ -371,7 +371,7 @@ pub(crate) fn ask(site: &str, prowlarr_id: u64, key: &str, case: String, params:
                     .map(|h| h.iter().filter(|kv| kv[0].as_str().is_some_and(|k| matches!(k.to_ascii_lowercase().as_str(), "content-type" | "location" | "set-cookie"))).cloned().collect())
                     .unwrap_or_default();
                 entry["resp_headers"] = json!(kept);
-                entry["resp_body"] = e["resp_body"].clone();
+                entry["resp_body"] = crate::compare::logged_body(e, "resp_body");
             }
             entry
         })

@@ -16,7 +16,8 @@ use std::fmt;
 use crate::css;
 use crate::date::Clock;
 use crate::definition::{Definition, ErrorCheck, Selector, Tpl};
-use crate::filter::{self, Env};
+use crate::encoding::Encoding;
+use crate::filter::Env;
 use crate::html::{DOCUMENT, Document, NodeId};
 use crate::release::resolve_url;
 use crate::search::{Config, Method, Request, Response, uri_normalize};
@@ -138,6 +139,8 @@ impl fmt::Display for LoginError {
 /// What the login flow needs from the search that runs it.
 pub(crate) struct LoginEnv<'a> {
     pub def: &'a Definition,
+    /// The definition's encoding: login pages are read and form bodies written in it (D-123).
+    pub encoding: &'static Encoding,
     pub config: &'a Config,
     pub ctx: &'a dyn Context,
     pub clock: Clock<'a>,
@@ -200,9 +203,30 @@ fn request(method: Method, url: String, body: Option<String>, headers: &[(String
     Request { method, url: uri_normalize(&url), headers: h, body }
 }
 
-/// `name=value&...`, form-encoded (observed: `pa ss&word` went out as `pa+ss%26word`).
-fn encode_pairs(pairs: &[(String, String)]) -> String {
-    pairs.iter().map(|(k, v)| format!("{}={}", filter::url_encode(k), filter::url_encode(v))).collect::<Vec<_>>().join("&")
+/// `name=value&...` as a login sends it, in the definition's encoding (observed 2026-11-15,
+/// `cargo xtask login`, `enc-*` and `form-names`, D-123): values form-encoded as query inputs
+/// are, with the encoding's best fit and `?` for the rest (`pa ss&word` went out as
+/// `pa+ss%26word`, `Ü` as `U` on a windows-1251 site), whether typed in the settings, written
+/// in the definition or read from the login page; names as [`Encoding::push_form_name`] writes
+/// them.
+fn encode_pairs(pairs: &[(String, String)], encoding: &Encoding) -> String {
+    let mut out = String::new();
+    for (k, v) in pairs {
+        if !out.is_empty() {
+            out.push('&');
+        }
+        encoding.push_form_name(k, &mut out);
+        out.push('=');
+        encoding.push_url_encoded(v, &mut out);
+    }
+    out
+}
+
+/// A login page's text: decoded by the definition's encoding alone, whatever the page's
+/// `Content-Type` says (observed, D-123: a windows-1251 page sent as `charset=utf-8`, as
+/// `charset=windows-1251` and without a charset read the same), as search pages are (D-122).
+fn page_text<'b>(encoding: &Encoding, body: &'b [u8]) -> std::borrow::Cow<'b, str> {
+    encoding.decode(body)
 }
 
 impl LoginFlow {
@@ -227,7 +251,7 @@ impl LoginFlow {
             "form" => (Phase::Landing, request(Method::Get, url, None, &headers, sitelink, session)),
             "get" | "post" => {
                 let pairs = render_inputs(env, &login.inputs)?;
-                let encoded = encode_pairs(&pairs);
+                let encoded = encode_pairs(&pairs, env.encoding);
                 let req = if method == "get" {
                     // The inputs always follow a `?`, also when the path has a query of its own,
                     // and a path with a query gets the `?` even without inputs (observed
@@ -288,7 +312,7 @@ impl LoginFlow {
             return self.finish(env, resp);
         }
         // The `form` login's page: submit its form.
-        let doc = Document::parse(&String::from_utf8_lossy(&resp.body));
+        let doc = Document::parse(&page_text(env.encoding, &resp.body));
         let landing = self.current.url.clone();
         let req = self.form_submit(env, session, &doc, &landing)?;
         self.phase = Phase::Submit;
@@ -300,7 +324,7 @@ impl LoginFlow {
 
     /// The login's final answer: rejected when an `error` check matches it, else done.
     fn finish(&self, env: &LoginEnv<'_>, resp: &Response) -> Result<Option<Request>, LoginError> {
-        let doc = Document::parse(&String::from_utf8_lossy(&resp.body));
+        let doc = Document::parse(&page_text(env.encoding, &resp.body));
         let login = env.def.login.as_ref().expect("login block");
         match check_errors(env, &login.error, &doc)? {
             Some(message) => Err(LoginError::Rejected(message)),
@@ -360,9 +384,9 @@ impl LoginFlow {
                 pairs.push((name.clone(), select_value(env, doc, sel)?));
             }
             url.push(if url.contains('?') { '&' } else { '?' });
-            url.push_str(&encode_pairs(&pairs));
+            url.push_str(&encode_pairs(&pairs, env.encoding));
         }
-        Ok(request(Method::Post, url, Some(encode_pairs(&fields)), &self.headers, landing, session))
+        Ok(request(Method::Post, url, Some(encode_pairs(&fields, env.encoding)), &self.headers, landing, session))
     }
 }
 
@@ -403,9 +427,9 @@ fn select_value(env: &LoginEnv<'_>, doc: &Document, sel: &Selector) -> Result<St
     } else {
         String::new()
     };
-    // UTF-8: definitions with a legacy encoding and a login are refused until substep 2b settles
-    // what their logins send (D-122).
-    let env2 = Env { ctx: env.ctx, clock: env.clock, encoding: &crate::encoding::UTF8 };
+    // Filters run in the definition's encoding (observed, D-123: `urlencode` in a selector input
+    // wrote windows-1251 bytes).
+    let env2 = Env { ctx: env.ctx, clock: env.clock, encoding: env.encoding };
     let mut value = value;
     for f in &sel.filters {
         let c = f.compiled.as_ref().ok_or_else(|| LoginError::Definition(format!("filter {} did not compile", f.name)))?;
@@ -454,6 +478,6 @@ mod tests {
 
     #[test]
     fn form_encoding() {
-        assert_eq!(encode_pairs(&[("username".into(), "alice".into()), ("password".into(), "pa ss&word".into())]), "username=alice&password=pa+ss%26word");
+        assert_eq!(encode_pairs(&[("username".into(), "alice".into()), ("password".into(), "pa ss&word".into())], &crate::encoding::UTF8), "username=alice&password=pa+ss%26word");
     }
 }

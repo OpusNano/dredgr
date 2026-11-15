@@ -120,6 +120,34 @@ impl Encoding {
             crate::filter::push_url_encoded_byte(self.byte(c, high), out);
         }
     }
+
+    /// A form field's name as a login sends it, appended to `out` (D-123). Prowlarr writes names
+    /// unescaped, its bytes in this encoding (observed: `a b&c+d=e%41` went out as written, a
+    /// Cyrillic name as raw windows-1251 bytes); dredgr does too, except for what would make the
+    /// site read another name: `%`, `&`, `+` and `=` are escaped, and a character outside ASCII
+    /// is written as its bytes escaped (`%EF%EE%EB%E5`), as a browser sends it
+    /// (`verify/EXPLAINED.toml`). A character the encoding lacks is `?`, as in Prowlarr.
+    pub fn push_form_name(&self, name: &str, out: &mut String) {
+        for c in name.chars() {
+            match c {
+                '%' | '&' | '+' | '=' => crate::filter::push_url_encoded_byte(c as u8, out),
+                c if c.is_ascii() => out.push(c),
+                c => match self.high {
+                    None => {
+                        let mut buf = [0u8; 4];
+                        for &b in c.encode_utf8(&mut buf).as_bytes() {
+                            crate::filter::push_url_encoded_byte(b, out);
+                        }
+                    }
+                    Some(_) if u32::from(c) > 0xFFFF => out.push_str("??"),
+                    Some(high) => match self.byte(c, high) {
+                        b'?' => out.push('?'),
+                        b => crate::filter::push_url_encoded_byte(b, out),
+                    },
+                },
+            }
+        }
+    }
 }
 
 #[cfg(test)]
@@ -173,6 +201,20 @@ mod tests {
         assert_eq!(enc("windows-874", text), "%3F%3F+%3F%3F%80+%3F+%3F+%3F%3F");
         assert_eq!(enc("windows-1251", "a😀b"), "a%3F%3Fb");
         assert_eq!(enc("UTF-8", text), crate::filter::url_encode(text));
+    }
+
+    #[test]
+    fn form_names() {
+        let name = |enc: &str, text: &str| {
+            let mut out = String::new();
+            lookup(enc).unwrap().push_form_name(text, &mut out);
+            out
+        };
+        assert_eq!(name("windows-1251", "login[username]"), "login[username]");
+        assert_eq!(name("windows-1251", "a b&c+d=e%41"), "a b%26c%2Bd%3De%2541");
+        assert_eq!(name("windows-1251", "поле"), "%EF%EE%EB%E5");
+        assert_eq!(name("windows-1251", "Ü日😀"), "U???");
+        assert_eq!(name("UTF-8", "по"), "%D0%BF%D0%BE");
     }
 
     #[test]

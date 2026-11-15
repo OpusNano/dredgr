@@ -10,11 +10,11 @@
 use std::time::Duration;
 
 use dredgr_engine::date::{Clock, Timestamp, UTC};
-use dredgr_engine::login::Session;
-use dredgr_engine::search::{CompiledDefinition, Config, Method, Query, Response, SearchType, run_blocking};
+use dredgr_engine::login::{LoginError, Session};
+use dredgr_engine::search::{CompiledDefinition, Config, Method, Query, Response, SearchError, SearchType, run_blocking};
 use serde_json::{Value, json};
 
-use crate::compare::{api, encode, feed_items, install_defs, mock};
+use crate::compare::{api, encode, feed_items, golden_body, golden_body_bytes, install_defs, logged_body, mock};
 use crate::http;
 use crate::rig;
 
@@ -54,6 +54,13 @@ const LOGIN_FORM: &str = "<html><body><div id=\"news\">Welcome</div>\
 <select name=\"lang\"><option value=\"en\">English</option><option value=\"de\" selected>Deutsch</option></select>\
 <textarea name=\"note\">hi</textarea>\
 <input type=\"submit\" name=\"submit\" value=\"Log in\">\
+</form></body></html>";
+/// [`LOGIN_FORM`] with fields whose names are not plain ASCII words.
+const LOGIN_FORM_NAMES: &str = "<html><body><form id=\"loginform\" action=\"takelogin.php\" method=\"post\">\
+<input type=\"hidden\" name=\"поле\" value=\"значение\">\
+<input type=\"hidden\" name=\"a b&amp;c+d=e%41\" value=\"1\">\
+<input type=\"text\" name=\"username\" value=\"\">\
+<input type=\"password\" name=\"password\">\
 </form></body></html>";
 /// A results page of `dredgrloginhtml`'s shape with two rows and no logout link (the login
 /// test's selector), and one without rows that has it: which of the two makes Prowlarr log in
@@ -205,9 +212,110 @@ fn html_session_page(name: &'static str, page: &str, query: Option<&str>) -> Sce
 
 const EMPTY_RESULTS: &str = "<html><body><table id=\"torrents\"><tbody></tbody></table><p>Nothing found</p></body></html>";
 
+/// `text` written in a legacy encoding, one character per byte, as the mock's `body_latin1`
+/// takes it: the engine's decoder (its tables measured through Prowlarr, D-122) inverted. Pages
+/// are written only with characters the encoding has.
+fn in_encoding(name: &str, text: &str) -> String {
+    let e = dredgr_engine::encoding::lookup(name).expect("a known encoding");
+    text.chars()
+        .map(|c| {
+            if c.is_ascii() {
+                return c;
+            }
+            (0x80..=0xFFu8).find(|&b| e.decode(&[b]).starts_with(c)).map(char::from).unwrap_or_else(|| panic!("{c:?} is not in {name}"))
+        })
+        .collect()
+}
+
+/// The pages of a site in a legacy encoding (D-123), written as UTF-8 here.
+struct EncPages {
+    encoding: &'static str,
+    /// `login.php`: the form of `dredgrloginenc` (fields with text in the encoding).
+    landing: &'static str,
+    /// `index.php` and `welcome.php`: the login test's link.
+    index: &'static str,
+    /// `browse.php`: rows and the login test's link.
+    browse: &'static str,
+}
+
+const RU: EncPages = EncPages {
+    encoding: "windows-1251",
+    landing: "<html><head><title>Вход</title></head><body><div id=\"news\">Добро пожаловать</div>\
+<form id=\"loginform\" action=\"takelogin.php\" method=\"post\">\
+<label>Имя и пароль «ё»</label>\
+<input type=\"hidden\" name=\"tok\" value=\"ключ+1 ё&amp;€\">\
+<input type=\"hidden\" name=\"поле\" value=\"значение\">\
+<input type=\"hidden\" name=\"a b&amp;c+d=e%41\" value=\"1\">\
+<input type=\"text\" name=\"username\" value=\"\">\
+<input type=\"password\" name=\"password\">\
+<input type=\"checkbox\" name=\"remember\" value=\"да\" checked>\
+<input type=\"submit\" name=\"submit\" value=\"Войти\">\
+</form></body></html>",
+    index: "<html><head><title>Главная</title></head><body><a href=\"index.php\">Главная</a> <a href=\"logout.php\">Выход</a></body></html>",
+    browse: RU_BROWSE,
+};
+
+/// A results page of `dredgrloginenc`'s shape with two rows and `$link` before them.
+macro_rules! ru_browse {
+    ($link:literal) => {
+        concat!("<html><body>", $link, "<table id=\"torrents\"><tbody>\
+<tr class=\"torrent\"><td><a href=\"browse.php?cat=1\">Фильмы</a></td><td><a href=\"details.php?id=7\" title=\"Брат 1997 1080p\">Брат</a></td>\
+<td><a href=\"download.php?id=7\">DL</a></td><td class=\"files\">3</td><td class=\"added\"><span title=\"2024-05-06 07:08:09\">x</span></td>\
+<td class=\"size\">1.5 GB</td><td class=\"snatched\">4</td><td class=\"seeders\">5</td><td class=\"leechers\">6</td></tr>\
+<tr class=\"torrent\"><td><a href=\"browse.php?cat=2\">Сериалы</a></td><td><a href=\"details.php?id=8\" title=\"Улицы S01E01\">Улицы</a></td>\
+<td><a href=\"download.php?id=8\">DL</a></td><td class=\"files\">1</td><td class=\"added\"><span title=\"2024-05-07 07:08:09\">x</span></td>\
+<td class=\"size\">700 MB</td><td class=\"snatched\">0</td><td class=\"seeders\">1</td><td class=\"leechers\">2</td></tr>\
+</tbody></table>", "</body></html>")
+    };
+}
+const RU_BROWSE: &str = ru_browse!("<a href=\"logout.php\">Выход</a>");
+/// The same rows with a login link where the test's `Выход` link was.
+const RU_BROWSE_NOLOGOUT: &str = ru_browse!("<a href=\"login.php\">Вход</a>");
+const RU_ERROR: &str = "<html><body><div class=\"error\"><b>Неверный пароль:</b> <span class=\"reason\">Пользователь «Иван» не найден</span></div></body></html>";
+const RU_WARN: &str = "<html><body><p class=\"warn\">Доступ запрещён — 3 попытки</p></body></html>";
+
+const PL: EncPages = EncPages {
+    encoding: "ISO-8859-2",
+    landing: "<html><body><form action=\"takelogin.php\" method=\"post\"><input name=\"username\"><input type=\"password\" name=\"password\"></form></body></html>",
+    index: "<html><body><a href=\"index.php\">Strona główna</a> <a href=\"logout.php\">Wyloguj</a></body></html>",
+    browse: "<html><body><a href=\"logout.php\">Wyloguj się</a><table id=\"torrents\"><tbody>\
+<tr class=\"torrent\"><td><a href=\"browse.php?cat=1\">Filmy</a></td><td><a href=\"details.php?id=7\" title=\"Dług 1999 1080p\">Dług</a></td>\
+<td><a href=\"download.php?id=7\">DL</a></td><td class=\"files\">3</td><td class=\"added\"><span title=\"2024-05-06 07:08:09\">x</span></td>\
+<td class=\"size\">1.5 GB</td><td class=\"snatched\">4</td><td class=\"seeders\">5</td><td class=\"leechers\">6</td></tr>\
+</tbody></table></body></html>",
+};
+const PL_ERROR: &str = "<html><body><div class=\"error\">Błąd logowania: złe hasło dla \"Łukasz\"</div></body></html>";
+
+/// A site in a legacy encoding (D-123) in [`cookie_site`]'s shape, every page written in the
+/// encoding and sent as `content_type`, and `browse.php` (the HTML search path) with rows.
+fn enc_site(p: &EncPages, content_type: &str, cookie: &str, takelogin: Value, browse: &str) -> Value {
+    let page = |path: &str, body: &str, needs_session: bool| {
+        json!({"method": "GET", "path": path, "needs_session": needs_session, "content_type": content_type, "body": in_encoding(p.encoding, body), "body_latin1": true})
+    };
+    let mut login = page("login.php", p.landing, false);
+    login["headers"] = json!([["Set-Cookie", "pre=1; path=/"]]);
+    json!({
+        "kind": "html",
+        "total": 5,
+        "session": {"cookie": cookie, "logged_out": {"status": 302, "headers": [["Location", "login.php?returnto=%2Findex.php"]]}},
+        "routes": [page("index.php", p.index, true), page("welcome.php", p.index, true), login, takelogin, page("browse.php", browse, true)],
+    })
+}
+
+/// The login's answer: a page in the site's encoding (an error page).
+fn enc_takelogin_page(p: &EncPages, content_type: &str, body: &str) -> Value {
+    json!({"method": "POST", "path": "takelogin.php", "status": 200, "content_type": content_type, "body": in_encoding(p.encoding, body), "body_latin1": true})
+}
+
+const CT_1251: &str = "text/html; charset=windows-1251";
+const CT_UTF8: &str = "text/html; charset=utf-8";
+const CT_8859_2: &str = "text/html; charset=iso-8859-2";
+
 pub(crate) fn scenarios() -> Vec<Scenario> {
     use Step::*;
     let post = |name, site, steps| Scenario { name, def: "dredgrloginpost", settings: vec![("username", "alice"), ("password", "pa ss&word")], site, steps };
+    let enc_form = |name, site, steps| Scenario { name, def: "dredgrloginenc", settings: vec![("username", "Иван"), ("password", "пароль Üß€ ½ 日 😀 &+")], site, steps };
+    let enc_post = |name, site, steps| Scenario { name, def: "dredgrloginencpost", settings: vec![("username", "Łukasz Ёж"), ("password", "zażółć ½ € é 😀")], site, steps };
     vec![
         post("post-ok", cookie_site("sid=good1", takelogin_ok()), vec![Add, Search(""), Search("hello world"), Test, Site(cookie_site("sid=good2", takelogin_ok())), Search("after logout"), Search("again")]),
         post(
@@ -311,6 +419,14 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
             site: cookie_site("sid=good1", takelogin_ok()),
             steps: vec![Add, Search(""), Search("hello world"), Site(cookie_site("sid=good2", takelogin_ok())), Search("after logout")],
         },
+        // Field names from the page that are not plain ASCII words (D-123).
+        Scenario {
+            name: "form-names",
+            def: "dredgrloginform",
+            settings: vec![("username", "bob"), ("password", "s3cret")],
+            site: with_route(cookie_site("sid=good1", takelogin_ok()), "login.php", json!({"method": "GET", "path": "login.php", "body": LOGIN_FORM_NAMES, "headers": [["Set-Cookie", "pre=1; path=/"]]})),
+            steps: vec![Add],
+        },
         Scenario {
             name: "form-error",
             def: "dredgrloginform",
@@ -325,6 +441,20 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
             site: cookie_site("sid=good1", takelogin_ok()),
             steps: vec![Add, Search(""), Search("hello world"), Test, Site(cookie_site("sid=good2", takelogin_ok())), Search("after logout")],
         },
+        // Legacy encodings (D-123): a `form` login in windows-1251 and a `post` login in
+        // ISO-8859-2, with user names, passwords, fixed inputs and the form's own fields holding
+        // characters inside and outside the encoding; pages sent with their charset, with
+        // another one and with none.
+        enc_form("enc-form-ok", enc_site(&RU, CT_1251, "sid=good1", takelogin_ok(), RU.browse), vec![Add, Search(""), Search("тест"), Site(enc_site(&RU, CT_1251, "sid=good2", takelogin_ok(), RU.browse)), Search("после")]),
+        enc_form("enc-form-hdrutf8", enc_site(&RU, CT_UTF8, "sid=good1", takelogin_ok(), RU.browse), vec![Add, Search("тест")]),
+        enc_form("enc-form-nocharset", enc_site(&RU, "text/html", "sid=good1", takelogin_ok(), RU.browse), vec![Add]),
+        enc_form("enc-form-error", enc_site(&RU, CT_1251, "sid=good1", enc_takelogin_page(&RU, CT_1251, RU_ERROR), RU.browse), vec![Add]),
+        enc_form("enc-form-error-hdrutf8", enc_site(&RU, CT_UTF8, "sid=good1", enc_takelogin_page(&RU, CT_UTF8, RU_ERROR), RU.browse), vec![Add]),
+        enc_form("enc-form-error-plain", enc_site(&RU, CT_1251, "sid=good1", enc_takelogin_page(&RU, CT_1251, RU_WARN), RU.browse), vec![Add]),
+        enc_form("enc-session-nologout", enc_site(&RU, CT_1251, "sid=good1", takelogin_ok(), RU_BROWSE_NOLOGOUT), vec![Add, Search("x"), Search("again")]),
+        enc_post("enc-post-ok", enc_site(&PL, CT_8859_2, "sid=good1", takelogin_ok(), PL.browse), vec![Add, Search(""), Search("Łódź")]),
+        enc_post("enc-post-error", enc_site(&PL, CT_8859_2, "sid=good1", enc_takelogin_page(&PL, CT_8859_2, PL_ERROR), PL.browse), vec![Add]),
+        enc_post("enc-post-error-nocharset", enc_site(&PL, "text/html", "sid=good1", enc_takelogin_page(&PL, "text/html", PL_ERROR), PL.browse), vec![Add]),
         Scenario {
             name: "cookie-bad",
             def: "dredgrlogincookie",
@@ -335,7 +465,7 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
     ]
 }
 
-pub(crate) const DEFS: &[&str] = &["dredgrloginpost", "dredgrloginget", "dredgrloginform", "dredgrlogincookie", "dredgrloginhtml", "dredgrlogingetq", "dredgrloginxml"];
+pub(crate) const DEFS: &[&str] = &["dredgrloginpost", "dredgrloginget", "dredgrloginform", "dredgrlogincookie", "dredgrloginhtml", "dredgrlogingetq", "dredgrloginxml", "dredgrloginenc", "dredgrloginencpost"];
 
 fn site_name(s: &Scenario) -> String {
     s.name.replace('-', "")
@@ -379,8 +509,8 @@ fn upstream(site: &str) -> Vec<Value> {
                 .as_array()
                 .map(|h| h.iter().filter(|kv| !matches!(kv[0].as_str(), Some("traceparent" | "user-agent" | "host"))).cloned().collect())
                 .unwrap_or_default();
-            json!({"method": e["method"], "uri": e["uri"], "headers": headers, "body": e["body"],
-                "status": e["status"], "resp_headers": e["resp_headers"], "resp_body": e["resp_body"]})
+            json!({"method": e["method"], "uri": e["uri"], "headers": headers, "body": logged_body(&e, "body"),
+                "status": e["status"], "resp_headers": e["resp_headers"], "resp_body": logged_body(&e, "resp_body")})
         })
         .collect()
 }
@@ -392,8 +522,10 @@ fn recorded(site: &Value) -> Value {
     site
 }
 
+/// Prowlarr's answers as kept: long enough for a login's error message with non-ASCII text, which
+/// its API writes as `\uXXXX` escapes.
 fn short(s: &str) -> String {
-    s.chars().take(400).collect()
+    s.chars().take(1000).collect()
 }
 
 pub fn run() -> bool {
@@ -470,7 +602,7 @@ pub fn run() -> bool {
             println!("--- {label}: {answer}");
             for e in &up {
                 let hs: Vec<String> = e["headers"].as_array().unwrap().iter().map(|kv| format!("{}: {}", kv[0].as_str().unwrap(), kv[1].as_str().unwrap())).collect();
-                println!("    {} {} -> {}  body={:?}\n      {}", e["method"].as_str().unwrap(), e["uri"].as_str().unwrap(), e["status"], e["body"].as_str().unwrap(), hs.join(" | "));
+                println!("    {} {} -> {}  body={}\n      {}", e["method"].as_str().unwrap(), e["uri"].as_str().unwrap(), e["status"], e["body"], hs.join(" | "));
             }
             steps_out.push(json!({"step": label, "answer": answer, "upstream": up}));
         }
@@ -552,7 +684,7 @@ pub(crate) fn replay(g: &Value) -> Vec<String> {
             if p["uri"].as_str() != Some(d_uri.as_str()) || p["method"].as_str() != Some(d_method) {
                 diffs.push(format!("{label}: request {}: prowlarr {} {} | dredgr {d_method} {d_uri}", k + 1, p["method"], p["uri"]));
             }
-            if p["body"].as_str().unwrap_or("") != req.body.as_deref().unwrap_or("") {
+            if p["body"] != golden_body(&names_unescaped(req.body.as_deref().unwrap_or(""))) {
                 diffs.push(format!("{label}: request {} body: prowlarr {:?} | dredgr {:?}", k + 1, p["body"], req.body));
             }
             let p_headers: Vec<(String, String)> = p["headers"]
@@ -589,7 +721,7 @@ pub(crate) fn replay(g: &Value) -> Vec<String> {
                 .as_array()
                 .map(|h| h.iter().filter_map(|kv| Some((kv[0].as_str()?.to_string(), kv[1].as_str()?.to_string()))).collect())
                 .unwrap_or_default();
-            Response { status: p["status"].as_u64().unwrap_or(0) as u16, headers, body: p["resp_body"].as_str().unwrap_or("").as_bytes().to_vec() }
+            Response { status: p["status"].as_u64().unwrap_or(0) as u16, headers, body: golden_body_bytes(&p["resp_body"]) }
         });
         if sent < upstream.len() {
             diffs.push(format!("{label}: Prowlarr sent {} request(s), dredgr {sent}", upstream.len()));
@@ -615,13 +747,72 @@ pub(crate) fn replay(g: &Value) -> Vec<String> {
             (Err(e), true) => diffs.push(format!("{label}: Prowlarr succeeded, dredgr failed: {e}")),
             (Err(_), false) => {}
         }
+        // A login turned away by an `error` check: Prowlarr's add answer ends in the same message
+        // (read from a page in the definition's encoding, D-123).
+        if what == "add"
+            && let Err(SearchError::Login(LoginError::Rejected(ours))) = &outcome
+            && let Some(theirs) = prowlarr_login_message(answer)
+            && theirs != *ours
+        {
+            diffs.push(format!("{label}: login message: prowlarr {theirs:?} | dredgr {ours:?}"));
+        }
     }
     diffs
+}
+
+/// A login body of dredgr's as Prowlarr writes it, to compare the two: field names unescaped.
+/// That is the one deliberate difference in login bodies (`verify/EXPLAINED.toml`, D-123), so
+/// only the escapes it makes are undone: `%25`, `%26`, `%2B`, `%3D` and bytes from `%80` up, in
+/// names; values stay as they are.
+fn names_unescaped(body: &str) -> Vec<u8> {
+    let mut out = Vec::with_capacity(body.len());
+    for (n, pair) in body.split('&').enumerate() {
+        if n > 0 {
+            out.push(b'&');
+        }
+        let (name, value) = match pair.split_once('=') {
+            Some((k, v)) => (k, Some(v)),
+            None => (pair, None),
+        };
+        let bytes = name.as_bytes();
+        let mut i = 0;
+        while i < bytes.len() {
+            let byte = (bytes[i] == b'%').then(|| name.get(i + 1..i + 3)).flatten().and_then(|h| u8::from_str_radix(h, 16).ok());
+            match byte {
+                Some(b) if matches!(b, b'%' | b'&' | b'+' | b'=') || b >= 0x80 => {
+                    out.push(b);
+                    i += 3;
+                }
+                _ => {
+                    out.push(bytes[i]);
+                    i += 1;
+                }
+            }
+        }
+        if let Some(v) = value {
+            out.push(b'=');
+            out.extend_from_slice(v.as_bytes());
+        }
+    }
+    out
+}
+
+/// The message at the end of Prowlarr's answer to adding an indexer whose login failed
+/// (`... for more details. Error: Wrong password`).
+fn prowlarr_login_message(answer: &Value) -> Option<String> {
+    let body: Value = serde_json::from_str(answer["body"].as_str()?).ok()?;
+    let message = body[0]["errorMessage"].as_str()?;
+    message.split_once(". Error: ").map(|(_, m)| m.to_string())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn names_unescaped_undoes_only_the_declared_escapes() {
+        assert_eq!(names_unescaped("a b%26c%2Bd%3De%2541=1%26&%EF%EE=%41&x%41=1&solo"), b"a b&c+d=e%41=1%26&\xEF\xEE=%41&x%41=1&solo");
+    }
 
     /// Replays Prowlarr's recorded logins (`verify/golden/<version>/login/`) through the engine.
     #[test]

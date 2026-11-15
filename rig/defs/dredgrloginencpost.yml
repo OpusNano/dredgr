@@ -1,0 +1,93 @@
+---
+# Login probe for the dredgr rig (post method, ISO-8859-2, HTML search): what a definition's
+# legacy `encoding` does to a `post` login (D-123): the configured inputs in the body, the
+# login's answer decoded for `error`, the `test` selector on search pages. Served by dredgr-mock
+# (pages written in ISO-8859-2 by `cargo xtask login`); never points at a real site.
+# `cargo xtask login` loads it into Prowlarr and into dredgr and compares the two.
+id: dredgrloginencpost
+name: dredgr login enc post
+description: "Login probe for the dredgr rig (post method, ISO-8859-2), served by dredgr-mock"
+language: pl-PL
+type: private
+encoding: ISO-8859-2
+links:
+  - http://127.0.0.1:18100/site/loginencpost/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: username
+    type: text
+    label: Username
+  - name: password
+    type: password
+    label: Password
+
+login:
+  path: takelogin.php
+  method: post
+  inputs:
+    username: "{{ .Config.username }}"
+    password: "{{ .Config.password }}"
+    miasto: "Łódź ½ Ёж"
+  error:
+    - selector: div.error:contains("Błąd")
+  test:
+    path: index.php
+    selector: a:contains("Wyloguj")
+
+search:
+  paths:
+    - path: browse.php
+  inputs:
+    search: "{{ .Keywords }}"
+
+  rows:
+    selector: table#torrents > tbody > tr.torrent
+
+  fields:
+    category:
+      selector: a[href^="browse.php?cat="]
+      attribute: href
+      filters:
+        - name: querystring
+          args: cat
+    title:
+      selector: a[href^="details.php?id="]
+      attribute: title
+    details:
+      selector: a[href^="details.php?id="]
+      attribute: href
+    download:
+      selector: a[href^="download.php?id="]
+      attribute: href
+    files:
+      selector: td.files
+    date:
+      selector: td.added > span
+      attribute: title
+      filters:
+        - name: append
+          args: " +00:00"
+        - name: dateparse
+          args: "yyyy-MM-dd HH:mm:ss zzz"
+    size:
+      selector: td.size
+    grabs:
+      selector: td.snatched
+    seeders:
+      selector: td.seeders
+    leechers:
+      selector: td.leechers
+    downloadvolumefactor:
+      case:
+        img.pro_free: 0
+        "*": 1
+    uploadvolumefactor:
+      text: 1

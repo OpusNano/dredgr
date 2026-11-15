@@ -101,3 +101,10 @@ prowlarr = "encodes it twice, in UTF-8 whatever the definition's encoding: `r=%2
 dredgr = "sends `$raw` as written, its non-URL characters percent-encoded as UTF-8 (as before)"
 reason = "Prowlarr's answer is provably wrong for the user: the site searches for escape sequences. No upstream definition prints keywords or other text into `$raw` (one commented-out line); category ids and fixed settings, which every upstream `$raw` holds, go out the same in both. D-122."
 compared = "not compared: the encoding probe (dredgrprobeenc) leaves keywords out of `$raw`; observed in its first run (2026-11-15), recorded in D-122"
+
+[[difference]]
+what = "a login form field whose name holds `%`, `&`, `+`, `=` or a character outside ASCII (a name read from the login page's form, or written in the definition)"
+prowlarr = "writes the name unescaped into the form body: `a b&c+d=e%41=1`, so the site reads the fields `a b` and `c d` (= `eA=1`) instead; a Cyrillic name as raw windows-1251 (or UTF-8) bytes"
+dredgr = "writes the name as Prowlarr does except those characters, which are escaped as a browser escapes them: `a b%26c%2Bd%3De%2541=1`, `%EF%EE%EB%E5=`"
+reason = "Prowlarr's answer is provably wrong for the user when the name holds `&`, `=`, `+` or `%`: the site receives other fields than its form has. Escaped non-ASCII bytes are what a browser sends and decode to the same name (a request body is text in dredgr). Plain names (letters, digits, `_`, `[]`, spaces, every name of an upstream definition's login inputs) go out byte for byte as in Prowlarr. D-123."
+compared = "xtask login.rs names_unescaped: dredgr's login bodies are compared with Prowlarr's after undoing exactly these escapes in names (scenarios form-names, enc-form-*)"

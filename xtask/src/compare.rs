@@ -444,25 +444,33 @@ impl Zone for SystemZone {
     }
 }
 
-/// The query matrix. Each entry is a name and the Torznab parameters a client would send.
 /// A response body as kept in a golden file: the text when it is UTF-8, otherwise
 /// `{"latin1": ...}` with one character per byte (a page in a legacy encoding).
-fn golden_body(body: &[u8]) -> Value {
+pub(crate) fn golden_body(body: &[u8]) -> Value {
     match std::str::from_utf8(body) {
         Ok(text) => json!(text),
         Err(_) => json!({"latin1": body.iter().map(|&b| char::from(b)).collect::<String>()}),
     }
 }
 
+/// A body from the mock's log (`body` or `resp_body` of an entry) in [`golden_body`]'s form: the
+/// mock writes a body that is not UTF-8 one character per byte and flags it (`<key>_latin1`).
+pub(crate) fn logged_body(entry: &Value, key: &str) -> Value {
+    match &entry[key] {
+        Value::String(text) if entry[format!("{key}_latin1")] == true => json!({"latin1": text}),
+        other => other.clone(),
+    }
+}
+
 /// The bytes of a body kept by [`golden_body`].
-#[cfg(test)]
-fn golden_body_bytes(v: &Value) -> Vec<u8> {
+pub(crate) fn golden_body_bytes(v: &Value) -> Vec<u8> {
     match v.as_str() {
         Some(text) => text.as_bytes().to_vec(),
         None => v["latin1"].as_str().expect("a text or {\"latin1\": ...}").chars().map(|c| u8::try_from(u32::from(c)).expect("latin1 body")).collect(),
     }
 }
 
+/// The query matrix. Each entry is a name and the Torznab parameters a client would send.
 fn matrix() -> Vec<(&'static str, Vec<(&'static str, &'static str)>)> {
     vec![
         ("rss", vec![("t", "search")]),
@@ -1517,7 +1525,7 @@ pub fn run() -> bool {
                 "case": case,
                 "params": params.iter().map(|(k, v)| json!([k, v])).collect::<Vec<_>>(),
                 "status": reply.status,
-                "upstream": upstream.iter().map(|e| json!({"method": e["method"], "uri": e["uri"], "body": e["body"],
+                "upstream": upstream.iter().map(|e| json!({"method": e["method"], "uri": e["uri"], "body": logged_body(e, "body"),
                     "headers": e["headers"].as_array().map(|h| h.iter().filter(|kv| !matches!(kv[0].as_str(), Some("traceparent" | "user-agent" | "host"))).cloned().collect::<Vec<_>>())})).collect::<Vec<_>>(),
                 "items": if reply.status == 200 { json!(p_items) } else { json!(reply.body) },
             });
