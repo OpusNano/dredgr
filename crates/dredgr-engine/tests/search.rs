@@ -284,8 +284,8 @@ fn andmatch_keeps_rows_with_every_word() {
 
 #[test]
 fn unsupported_definitions_make_no_request() {
-    // A login with a captcha needs the user in the loop, which the engine cannot do yet.
-    let login = "login:\n  path: login.php\n  method: form\n  captcha:\n    type: image\n    selector: img.captcha\n    input: code\n  inputs:\n    user: x\n";
+    // A captcha of a type no upstream definition has (D-128: only `image` is probed).
+    let login = "login:\n  path: login.php\n  method: form\n  captcha:\n    type: recaptcha\n    selector: img.captcha\n    input: code\n  inputs:\n    user: x\n";
     let text = RICH.replace("search:\n  paths:", &format!("{login}search:\n  paths:"));
     let def = CompiledDefinition::compile(&text).unwrap_or_else(|d| panic!("{d:#?}"));
     let config = Config::new(&def.definition, "https://rich.invalid/");
@@ -293,7 +293,7 @@ fn unsupported_definitions_make_no_request() {
     let query = Query::default();
     let mut run = def.search(&config, &mut session, &query, clock());
     match run.step() {
-        Step::Done(Err(SearchError::Unsupported(what))) => assert_eq!(what, "login.captcha"),
+        Step::Done(Err(SearchError::Unsupported(what))) => assert_eq!(what, "login.captcha of type `recaptcha` on a `form` login"),
         other => panic!("expected an unsupported error first, got {other:?}"),
     }
 }
@@ -328,4 +328,99 @@ fn followredirect_paths_follow_up_to_four_redirects() {
     });
     assert!(matches!(outcome, Err(SearchError::Redirects(_))), "{outcome:?}");
     assert_eq!(asked, 5, "the request and four redirects");
+}
+
+fn answer(status: u16, headers: &[(&str, &str)], body: &[u8]) -> Response {
+    Response { status, headers: headers.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(), body: body.to_vec() }
+}
+
+/// A captcha login (D-128) on the rig's probe definition: the captcha is fetched and kept with its
+/// page and cookies, the live cookies untouched; an unanswered one is never submitted, the next
+/// login fetches the page again instead (dredgr's rule, `verify/EXPLAINED.toml`); once answered,
+/// the next login submits the kept page's form with the answer and the page's cookies, without
+/// asking for the page again.
+#[test]
+fn captcha_logins() {
+    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrlogincaptcha.yml")).expect("probe definition");
+    let def = CompiledDefinition::compile(&text).expect("compiles");
+    assert_eq!(def.unsupported(), None);
+    let site = "http://127.0.0.1:18100/site/logincaptcha/";
+    let mut config = Config::new(&def.definition, site);
+    config.set("username", "bob");
+    config.set("password", "s3cret");
+    let form = b"<form id=\"loginform\" action=\"takelogin.php\"><input name=\"csrf\" value=\"t\"><input name=\"code\"><img class=\"captcha\" src=\"cap.php?id=1\"></form>";
+    let gif = b"GIF89a-image";
+    let mut session = Session::from_cookies(vec![("live".into(), "1".into())]);
+
+    let mut sent = Vec::new();
+    let outcome = run_blocking(def.captcha(&config, &mut session, clock()), |req| {
+        sent.push(req.clone());
+        match sent.len() {
+            1 => answer(200, &[("Set-Cookie", "pre=1")], form),
+            _ => answer(200, &[("Content-Type", "image/gif"), ("Set-Cookie", "capsess=c7")], gif),
+        }
+    });
+    assert!(outcome.is_ok(), "{outcome:?}");
+    let urls: Vec<&str> = sent.iter().map(|r| r.url.as_str()).collect();
+    assert_eq!(urls, [format!("{site}login.php"), format!("{site}cap.php?id=1")]);
+    assert!(sent[1].headers.contains(&("Cookie".into(), "pre=1".into())), "{:?}", sent[1].headers);
+    assert_eq!(session.cookies(), [("live".to_string(), "1".to_string())]);
+    let image = session.captcha().expect("a captcha kept");
+    assert_eq!((image.content_type.as_str(), image.data.as_slice()), ("image/gif", &gif[..]));
+
+    // Logged out and no answer yet: no login is submitted; the login page is asked again and its
+    // new captcha kept in place of the old one.
+    let query = Query::default();
+    let gif2 = b"GIF89a-second";
+    let mut sent = Vec::new();
+    let outcome = run_blocking(def.search(&config, &mut session, &query, clock()), |req| {
+        sent.push(req.clone());
+        match sent.len() {
+            1 => answer(302, &[("Location", "login.php")], b""),
+            2 => answer(200, &[("Set-Cookie", "pre=1")], form),
+            _ => answer(200, &[("Content-Type", "image/gif"), ("Set-Cookie", "capsess=c7")], gif2),
+        }
+    });
+    assert!(matches!(outcome, Err(SearchError::Login(dredgr_engine::login::LoginError::Captcha))), "{outcome:?}");
+    let urls: Vec<&str> = sent.iter().map(|r| r.url.as_str()).collect();
+    assert_eq!(urls, [format!("{site}api/torrents"), format!("{site}login.php"), format!("{site}cap.php?id=1")]);
+    assert_eq!(session.captcha().map(|c| c.data.as_slice()), Some(&gif2[..]), "the new captcha waits");
+
+    // Still unanswered, and the site no longer shows a captcha: an ordinary login.
+    let mut unanswered = session.clone();
+    let plain = b"<form id=\"loginform\" action=\"takelogin.php\"><input name=\"csrf\" value=\"t\"></form>";
+    let mut sent = Vec::new();
+    let outcome = run_blocking(def.search(&config, &mut unanswered, &query, clock()), |req| {
+        sent.push(req.clone());
+        match sent.len() {
+            1 => answer(302, &[("Location", "login.php")], b""),
+            2 => answer(200, &[], plain),
+            3 => answer(302, &[("Location", "welcome.php"), ("Set-Cookie", "sid=good")], b""),
+            4 => answer(200, &[], b"<a href=\"logout.php\">Logout</a>"),
+            _ => answer(200, &[("Content-Type", "application/json")], b"{\"data\":[]}"),
+        }
+    });
+    assert!(outcome.is_ok(), "{outcome:?}");
+    assert_eq!(sent[2].body.as_deref(), Some("csrf=t&username=bob&password=s3cret&keeplogged=1"));
+    assert!(unanswered.captcha().is_none());
+
+    assert!(session.answer_captcha("AB12"));
+    assert!(session.captcha().is_none());
+    let mut sent = Vec::new();
+    let outcome = run_blocking(def.search(&config, &mut session, &query, clock()), |req| {
+        sent.push(req.clone());
+        match sent.len() {
+            1 => answer(302, &[("Location", "login.php")], b""),
+            2 => answer(302, &[("Location", "welcome.php"), ("Set-Cookie", "sid=good")], b""),
+            3 => answer(200, &[], b"<a href=\"logout.php\">Logout</a>"),
+            _ => answer(200, &[("Content-Type", "application/json")], b"{\"data\":[]}"),
+        }
+    });
+    assert!(outcome.is_ok(), "{outcome:?}");
+    assert_eq!(sent[1].url, format!("{site}takelogin.php"));
+    assert_eq!(sent[1].body.as_deref(), Some("csrf=t&code=AB12&username=bob&password=s3cret&keeplogged=1"));
+    assert!(sent[1].headers.contains(&("Cookie".into(), "pre=1; capsess=c7".into())), "{:?}", sent[1].headers);
+    assert_eq!(sent.len(), 4);
+    assert!(session.take_pending().is_none(), "the kept page was used up");
+    assert!(!session.answer_captcha("late"), "no captcha to answer");
 }

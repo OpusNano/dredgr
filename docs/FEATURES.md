@@ -20,7 +20,7 @@ indexers working in the apps, and lose nothing they rely on daily.
 | Definition refresh from upstream on a schedule, cached locally | V1 | Product decision P4 (source, and embedded snapshot or not) |
 | Loud handling of unknown schema versions and unknown keys | V1 | A definition dredgr cannot fully honour is reported as such, never run half-understood |
 | Per-definition verification level exposed through the API | V1 | Lets a user see whether their tracker's definition is proven or only loads |
-| Image-captcha login (43 definitions) | V1.x | Needs an interactive step in the API; cookie login covers most of these sites meanwhile |
+| Image-captcha login (43 definitions) | V1 | Engine done (D-128): fetch the image, the user answers, the next login sends it; the server's step for it comes with the native API. Prowlarr drops the session its add-time login made, so its first search meets the captcha again; dredgr's server must keep it |
 | Generic Newznab, including the Usenet presets | V1 | All Usenet support in Prowlarr is this |
 | Generic Torznab | V1 | |
 | Torrent RSS feed | V1.x | |

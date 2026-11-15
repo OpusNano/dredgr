@@ -369,7 +369,46 @@ impl CompiledDefinition {
     pub fn search<'a>(&'a self, config: &'a Config, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> SearchRun<'a> {
         SearchRun::new(self, config, session, query, clock)
     }
+
+    /// Fetch the login page and the captcha it shows, for a user to answer (what Prowlarr's
+    /// `checkCaptcha` action does, D-128). Both are kept in `session` ([`Session::captcha`],
+    /// [`Session::answer_captcha`]) and the next login submits that page's form with the answer,
+    /// without asking for the page again. The session's cookies are left as they were. The run
+    /// ends with an empty [`Outcome`]; a page without a captcha is kept as well, and
+    /// [`Session::captcha`] is then `None`. Only for a `form` login with a captcha.
+    pub fn captcha<'a>(&'a self, config: &'a Config, session: &'a mut Session, clock: Clock<'a>) -> SearchRun<'a> {
+        let mut run = SearchRun::new(self, config, session, &NO_QUERY, clock);
+        run.challenge = Some(Vec::new());
+        run
+    }
 }
+
+/// The query of a [`CompiledDefinition::captcha`] run: its login templates see no search.
+static NO_QUERY: Query = Query {
+    kind: SearchType::Search,
+    q: None,
+    categories: Vec::new(),
+    season: None,
+    ep: None,
+    imdbid: None,
+    tvdbid: None,
+    tmdbid: None,
+    rid: None,
+    tvmazeid: None,
+    traktid: None,
+    doubanid: None,
+    year: None,
+    genre: None,
+    album: None,
+    artist: None,
+    label: None,
+    track: None,
+    author: None,
+    title: None,
+    publisher: None,
+    limit: None,
+    offset: None,
+};
 
 /// What `.Result.<name>` holds once a release field has been read: Prowlarr puts the value it
 /// read back (observed, D-106, `dredgrproberesult` and the value probes): sizes and counts as
@@ -442,8 +481,20 @@ fn find_unsupported(def: &Definition) -> Option<String> {
             Some("get" | "post" | "form" | "cookie") => {}
             _ => return Some("login without a method".into()),
         }
-        if login.captcha.is_some() {
-            return Some("login.captcha".into());
+        // `login.captcha` (D-128): an image the user answers. Every upstream one is an `image` on a
+        // `form` login; others are unprobed.
+        if let Some(c) = &login.captcha {
+            if c.kind != "image" || login.method.as_deref() != Some("form") {
+                return Some(format!("login.captcha of type `{}` on a `{}` login", c.kind, login.method.as_deref().unwrap_or_default()));
+            }
+            if let Err(e) = crate::css::Selector::new(&c.selector) {
+                return Some(format!("login.captcha selector `{}`: {e}", c.selector));
+            }
+            if login.selectors
+                && let Err(e) = crate::css::Selector::new(&c.input)
+            {
+                return Some(format!("login.captcha input selector `{}`: {e}", c.input));
+            }
         }
         // `login.selectors` (D-126): on a `form` login the input keys are selectors for the login
         // page, so each must be one dredgr reads; on a `post` login Prowlarr sends the keys as
@@ -746,6 +797,8 @@ pub struct SearchRun<'a> {
     state: State,
     outcome: Outcome,
     error: Option<SearchError>,
+    /// A [`CompiledDefinition::captcha`] run: the session's cookies, put back when it ends.
+    challenge: Option<Vec<(String, String)>>,
 }
 
 impl<'a> SearchRun<'a> {
@@ -783,6 +836,7 @@ impl<'a> SearchRun<'a> {
             state: State::Start,
             outcome: Outcome::default(),
             error: None,
+            challenge: None,
         }
     }
 
@@ -797,6 +851,20 @@ impl<'a> SearchRun<'a> {
                 State::Start => {
                     if let Some(what) = &self.compiled.unsupported {
                         return self.finish(Err(SearchError::Unsupported(what.clone())));
+                    }
+                    if self.challenge.is_some() {
+                        self.challenge = Some(self.session.cookies().to_vec());
+                        let ctx = Ctx { config: self.config, vars: &self.vars, result: &[], zone: self.clock.zone };
+                        let env = LoginEnv { def: &self.compiled.definition, encoding: self.compiled.encoding, config: self.config, ctx: &ctx, clock: self.clock };
+                        match LoginFlow::start_challenge(&env, self.session) {
+                            Ok((flow, req)) => {
+                                self.login = Some(flow);
+                                self.login_request = Some(req);
+                                self.state = State::LoginSend(0);
+                                continue;
+                            }
+                            Err(e) => return self.finish(Err(SearchError::Login(e))),
+                        }
                     }
                     if self.answered_without_asking() {
                         return self.finish(Ok(Outcome::default()));
@@ -866,6 +934,9 @@ impl<'a> SearchRun<'a> {
     }
 
     fn finish(&mut self, result: Result<Outcome, SearchError>) -> Step {
+        if let Some(cookies) = self.challenge.take() {
+            self.session.set_cookies(cookies);
+        }
         self.state = State::Finished;
         Step::Done(result)
     }

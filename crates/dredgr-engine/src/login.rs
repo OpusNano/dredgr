@@ -27,10 +27,40 @@ use crate::template::Context;
 /// followed).
 const MAX_REDIRECTS: u32 = 10;
 
-/// The cookies of one indexer, kept by the caller between searches and across restarts.
+/// The cookies of one indexer, kept by the caller between searches and across restarts, and the
+/// login page kept for its next login, with the captcha it shows (D-128).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Session {
     cookies: Vec<(String, String)>,
+    pending: Option<Box<PendingLogin>>,
+}
+
+/// A `form` login's page, fetched and kept for the next login (D-128): by
+/// [`crate::search::CompiledDefinition::captcha`], or by a login that found a captcha on it. The
+/// next login submits its form with the cookies it came with, without asking for the page again,
+/// and with the answer to its captcha (observed 2026-11-15, `cargo xtask login`, `cap-*`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PendingLogin {
+    url: String,
+    body: Vec<u8>,
+    cookies: Vec<(String, String)>,
+    captcha: Option<CaptchaImage>,
+    answer: Option<String>,
+}
+
+impl PendingLogin {
+    /// The captcha shown on the page, if any.
+    pub fn captcha(&self) -> Option<&CaptchaImage> {
+        self.captcha.as_ref()
+    }
+}
+
+/// A captcha image as the site sent it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CaptchaImage {
+    /// The answer's `Content-Type` (`image/gif`); empty when it had none.
+    pub content_type: String,
+    pub data: Vec<u8>,
 }
 
 impl Session {
@@ -40,7 +70,34 @@ impl Session {
 
     /// A session with these cookies, in the order they were set (for restoring a saved one).
     pub fn from_cookies(cookies: Vec<(String, String)>) -> Session {
-        Session { cookies }
+        Session { cookies, pending: None }
+    }
+
+    /// The captcha waiting for an answer: the next login cannot be sent without one.
+    pub fn captcha(&self) -> Option<&CaptchaImage> {
+        self.pending.as_ref().filter(|p| p.answer.is_none()).and_then(|p| p.captcha.as_ref())
+    }
+
+    /// Answer the kept login page's captcha; the next login sends it. False when no captcha is
+    /// kept (the answer is then dropped: it belongs to one image).
+    pub fn answer_captcha(&mut self, text: &str) -> bool {
+        match self.pending.as_mut().filter(|p| p.captcha.is_some()) {
+            Some(p) => {
+                p.answer = Some(text.to_string());
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// Take the kept login page out of the session.
+    pub fn take_pending(&mut self) -> Option<PendingLogin> {
+        self.pending.take().map(|b| *b)
+    }
+
+    /// Keep this login page for the next login, in place of any kept before.
+    pub fn keep_pending(&mut self, pending: PendingLogin) {
+        self.pending = Some(Box::new(pending));
     }
 
     pub fn cookies(&self) -> &[(String, String)] {
@@ -51,6 +108,12 @@ impl Session {
         self.cookies.is_empty()
     }
 
+    /// Put back cookies taken with [`Session::cookies`].
+    pub(crate) fn set_cookies(&mut self, cookies: Vec<(String, String)>) {
+        self.cookies = cookies;
+    }
+
+    /// Drop the cookies (a kept login page stays).
     pub fn clear(&mut self) {
         self.cookies.clear();
     }
@@ -124,6 +187,9 @@ pub enum LoginError {
     UnnamedInput(String),
     /// Too many redirects (more than 10), or a redirect without a `Location`.
     Redirects(String),
+    /// The login page shows a captcha and no answer has been given for it: the page and the
+    /// image are kept in the session ([`Session::captcha`]) for the next login (D-128).
+    Captcha,
     /// A template, selector or filter failed.
     Definition(String),
 }
@@ -137,6 +203,7 @@ impl fmt::Display for LoginError {
             LoginError::NoInput(sel) => write!(f, "login page has no input matching `{sel}`"),
             LoginError::UnnamedInput(sel) => write!(f, "the login page's input matching `{sel}` has no name"),
             LoginError::Redirects(m) => write!(f, "login redirects: {m}"),
+            LoginError::Captcha => write!(f, "the site asks for a captcha: answer it in the indexer's settings, then the next login sends it"),
             LoginError::Definition(m) => write!(f, "definition: {m}"),
         }
     }
@@ -175,6 +242,8 @@ impl LoginEnv<'_> {
 enum Phase {
     /// `form`: fetching the page that holds the form.
     Landing,
+    /// `form`: fetching the captcha image the page shows.
+    CaptchaImage,
     /// Sending the login itself (or following its redirects).
     Submit,
 }
@@ -191,6 +260,13 @@ pub(crate) struct LoginFlow {
     redirects: u32,
     /// The `get` method: a redirect answering the login is its final answer, not followed.
     keep_redirect: bool,
+    /// Only fetch the login page and its captcha, keep them in the session and stop
+    /// ([`crate::search::CompiledDefinition::captcha`]).
+    challenge_only: bool,
+    /// The login page, while its captcha image is fetched.
+    landing: Option<(String, Vec<u8>)>,
+    /// `form`: the login page's address as written, when no redirect led elsewhere.
+    page_url: Option<String>,
 }
 
 /// A request with the definition headers, the referer and the session's cookies.
@@ -239,12 +315,52 @@ impl LoginFlow {
     /// Start a login. `Ok(None)` is a login that needs no request (`cookie`); it is done.
     pub(crate) fn start(env: &LoginEnv<'_>, session: &mut Session) -> Result<Option<(LoginFlow, Request)>, LoginError> {
         let login = env.def.login.as_ref().expect("a definition with a login block");
-        let sitelink = &env.config.sitelink;
         let method = login.method.as_deref().unwrap_or_default();
         if method == "cookie" {
             session.set_header_text(&cookie_setting(env)?);
             return Ok(None);
         }
+        // A kept login page (D-128): its form is submitted right away, with the cookies it came
+        // with (observed, `cap-ok`, `cap-retry`: no request for the page, `pre=1; capsess=c7` from
+        // the page and the image). One whose captcha has no answer is dropped and the login starts
+        // afresh, so that it meets the captcha again (a new image kept) or, when the site no
+        // longer shows one, logs in (dredgr's own rule; Prowlarr submits it with the field empty,
+        // which the site turns away: `verify/EXPLAINED.toml`).
+        if method == "form"
+            && let Some(p) = session.pending.take()
+            && (p.captcha.is_none() || p.answer.is_some())
+        {
+            session.cookies = p.cookies.clone();
+            let mut flow = LoginFlow::new(Phase::Submit, Request { method: Method::Get, url: p.url.clone(), headers: Vec::new(), body: None }, p.url.clone(), env.headers()?);
+            let doc = Document::parse(&page_text(env.encoding, &p.body));
+            let req = flow.form_submit(env, session, &doc, &p.url, p.answer.as_deref())?;
+            flow.current = req.clone();
+            return Ok(Some((flow, req)));
+        }
+        Self::start_fresh(env, session, false)
+    }
+
+    /// Start a `form` login that only fetches the login page and the captcha it shows, keeps
+    /// them in `session` and stops (what Prowlarr's `checkCaptcha` does, observed: the page, then
+    /// the image with the page's cookies and the page as `Referer`; a page without a captcha is
+    /// kept as well and the next login submits it, `cap-noimg`).
+    pub(crate) fn start_challenge(env: &LoginEnv<'_>, session: &mut Session) -> Result<(LoginFlow, Request), LoginError> {
+        let login = env.def.login.as_ref().expect("a definition with a login block");
+        if login.method.as_deref() != Some("form") || login.captcha.is_none() {
+            return Err(LoginError::Definition("only a `form` login with a captcha has one to fetch".into()));
+        }
+        session.pending = None;
+        Ok(Self::start_fresh(env, session, true)?.expect("a form login sends a request"))
+    }
+
+    fn new(phase: Phase, current: Request, referer: String, headers: Vec<(String, String)>) -> LoginFlow {
+        LoginFlow { phase, current, referer, headers, redirects: 0, keep_redirect: false, challenge_only: false, landing: None, page_url: None }
+    }
+
+    fn start_fresh(env: &LoginEnv<'_>, session: &mut Session, challenge_only: bool) -> Result<Option<(LoginFlow, Request)>, LoginError> {
+        let login = env.def.login.as_ref().expect("a definition with a login block");
+        let sitelink = &env.config.sitelink;
+        let method = login.method.as_deref().unwrap_or_default();
         // Observed: the login starts from an empty cookie jar, which holds the definition's
         // `login.cookies` on the `form` and `post` methods (observed 2026-11-15, `cargo xtask
         // login`, `cookies-*`, D-125: `JAVA=OK; lang=en` went with the login page, the login and
@@ -262,8 +378,21 @@ impl LoginFlow {
             None => String::new(),
         };
         let url = resolve_url(sitelink, &path);
+        let mut page_url = None;
         let (phase, req) = match method {
-            "form" => (Phase::Landing, request(Method::Get, url, None, &headers, sitelink, session)),
+            "form" => {
+                // An empty query is dropped from the request for the login page, while the page
+                // keeps its address as written, which the login's requests send as `Referer`
+                // (observed 2026-11-15, `cargo xtask corpus`, drugari: `path: login.php?` was asked
+                // as `/login.php`, the login sent `Referer: .../login.php?`). **Probe**: the same on
+                // other login requests.
+                let mut sent = url.clone();
+                if sent.ends_with('?') && sent.matches('?').count() == 1 {
+                    sent.pop();
+                }
+                page_url = Some(url);
+                (Phase::Landing, request(Method::Get, sent, None, &headers, sitelink, session))
+            }
             "get" | "post" => {
                 let pairs = render_inputs(env, &login.inputs)?;
                 let encoded = encode_pairs(&pairs, env.encoding);
@@ -287,13 +416,16 @@ impl LoginFlow {
             }
             other => return Err(LoginError::Definition(format!("login method `{other}`"))),
         };
-        let flow = LoginFlow { phase, current: req.clone(), referer: sitelink.clone(), headers, redirects: 0, keep_redirect: method == "get" };
+        let mut flow = LoginFlow::new(phase, req.clone(), sitelink.clone(), headers);
+        flow.keep_redirect = method == "get";
+        flow.challenge_only = challenge_only;
+        flow.page_url = page_url;
         Ok(Some((flow, req)))
     }
 
     /// Take the answer to the last request (its cookies already in `session`). `Ok(None)` means
     /// the login is done and the search can be sent again.
-    pub(crate) fn feed(&mut self, env: &LoginEnv<'_>, session: &Session, resp: &Response) -> Result<Option<Request>, LoginError> {
+    pub(crate) fn feed(&mut self, env: &LoginEnv<'_>, session: &mut Session, resp: &Response) -> Result<Option<Request>, LoginError> {
         // A `get` login's redirect is not followed: its cookies are kept and its own body is what
         // the `error` checks see (observed 2026-11-13, `cargo xtask corpus`: 13city-api and every
         // other `get` login sent no request to the `Location` of a 302, searched again with the
@@ -326,10 +458,41 @@ impl LoginFlow {
         if self.phase == Phase::Submit {
             return self.finish(env, resp);
         }
-        // The `form` login's page: submit its form.
-        let doc = Document::parse(&page_text(env.encoding, &resp.body));
-        let landing = self.current.url.clone();
-        let req = self.form_submit(env, session, &doc, &landing)?;
+        if self.phase == Phase::CaptchaImage {
+            // Kept with the page and every cookie so far, the image's own among them (observed,
+            // `cap-retry`: the login after the failed one sent `pre=1; capsess=c7`). **Probe**:
+            // an image answered outside 2xx (fails the login here, as any login request does).
+            let (url, body) = self.landing.take().expect("the login page");
+            let content_type = resp.header("content-type").unwrap_or("").to_string();
+            let captcha = Some(CaptchaImage { content_type, data: resp.body.clone() });
+            session.pending = Some(Box::new(PendingLogin { url, body, cookies: session.cookies.clone(), captcha, answer: None }));
+            // Observed, `cap-none`, `cap-blind`, `cap-ok`'s search, `cap-test`: a login that meets
+            // a captcha stops after the image ("Found captcha during automatic login, aborting").
+            return if self.challenge_only { Ok(None) } else { Err(LoginError::Captcha) };
+        }
+        // The `form` login's page: fetch its captcha if it shows one, else submit its form.
+        let landing = match self.page_url.take() {
+            Some(u) if self.redirects == 0 => u,
+            _ => self.current.url.clone(),
+        };
+        let text = page_text(env.encoding, &resp.body);
+        let doc = Document::parse(&text);
+        if let Some(src) = captcha_source(env, &doc)? {
+            let url = resolve_url(&landing, &src);
+            let req = request(Method::Get, url, None, &self.headers, &landing, session);
+            self.landing = Some((landing.clone(), resp.body.clone()));
+            self.phase = Phase::CaptchaImage;
+            self.referer = landing;
+            self.redirects = 0;
+            self.current = req.clone();
+            return Ok(Some(req));
+        }
+        if self.challenge_only {
+            session.pending = Some(Box::new(PendingLogin { url: landing, body: resp.body.clone(), cookies: session.cookies.clone(), captcha: None, answer: None }));
+            return Ok(None);
+        }
+        // Observed, `cap-noimg-noinput`: without a captcha on the page no field is added for it.
+        let req = self.form_submit(env, session, &doc, &landing, None)?;
         self.phase = Phase::Submit;
         self.referer = landing;
         self.redirects = 0;
@@ -355,7 +518,12 @@ impl LoginFlow {
     /// in the first one's place with the last one's value; a checked checkbox without a value is
     /// sent empty, an `image` input empty too (observed 2026-11-15, `cargo xtask login`,
     /// `sel-dupfield`, `sel-formkinds`, `sel-unnamed`, D-126). **Probe**: the form's own `method`.
-    fn form_submit(&self, env: &LoginEnv<'_>, session: &Session, doc: &Document, landing: &str) -> Result<Request, LoginError> {
+    /// The captcha's answer, when given, goes in after the configured and selector inputs, in
+    /// place of a field of its name or else appended (observed, `cap-ok`: `code=XK7P2` in the
+    /// form's place; `cap-noinput`: after `keeplogged=1`); with `login.selectors` its `input` is
+    /// a selector as the other keys are (`cap-sel`: `cap_code_9f3=XK7P2`). **Probe**: its place
+    /// against selector inputs the form lacks.
+    fn form_submit(&self, env: &LoginEnv<'_>, session: &Session, doc: &Document, landing: &str, answer: Option<&str>) -> Result<Request, LoginError> {
         let login = env.def.login.as_ref().expect("login block");
         let default_form;
         let form_sel = match login.form.as_ref().and_then(|s| s.css()) {
@@ -400,16 +568,17 @@ impl LoginFlow {
             // appended, as a configured name the form lacks is; an empty name is sent as one
             // (`=extraval`). No element fails the login (Prowlarr: "No input found using selector
             // #extra"), and so does an element without `name` (Prowlarr: "Value cannot be null").
-            let sel = css::Selector::new(&key).map_err(|e| LoginError::Definition(format!("login input selector `{key}`: {e}")))?;
-            let el = sel.select_first(doc, DOCUMENT).ok_or_else(|| LoginError::NoInput(key.clone()))?;
-            let name = doc.attr(el, "name").ok_or_else(|| LoginError::UnnamedInput(key.clone()))?;
-            put(&mut fields, name, value);
+            put(&mut fields, selected_name(doc, &key)?, value);
         }
         // Selector inputs after the configured ones, each in place of a field of its name
         // (observed, `sel-ok`: `uufl` kept its place in the form).
         for (name, sel) in &login.selector_inputs {
             let value = select_value(env, doc, sel)?;
             put(&mut fields, name, value);
+        }
+        if let (Some(answer), Some(c)) = (answer, &login.captcha) {
+            let name = if login.selectors { selected_name(doc, &c.input)? } else { c.input.as_str() };
+            put(&mut fields, name, answer.to_string());
         }
         let mut url = match &login.submit_path {
             Some(p) => resolve_url(landing, &env.render(p)?),
@@ -425,6 +594,22 @@ impl LoginFlow {
         }
         Ok(request(Method::Post, url, Some(encode_pairs(&fields, env.encoding)), &self.headers, landing, session))
     }
+}
+
+/// `login.selectors`: the `name` of the first element on the page that `key` selects.
+fn selected_name<'d>(doc: &'d Document, key: &str) -> Result<&'d str, LoginError> {
+    let sel = css::Selector::new(key).map_err(|e| LoginError::Definition(format!("login input selector `{key}`: {e}")))?;
+    let el = sel.select_first(doc, DOCUMENT).ok_or_else(|| LoginError::NoInput(key.to_string()))?;
+    doc.attr(el, "name").ok_or_else(|| LoginError::UnnamedInput(key.to_string()))
+}
+
+/// The `src` of the captcha image the login page shows, if the definition has a captcha and the
+/// page shows it (observed, `cap-noimg`: a page without it logs in as any other). **Probe**: an
+/// image without `src` (the page's own address is asked then).
+fn captcha_source(env: &LoginEnv<'_>, doc: &Document) -> Result<Option<String>, LoginError> {
+    let Some(c) = env.def.login.as_ref().and_then(|l| l.captcha.as_ref()) else { return Ok(None) };
+    let sel = css::Selector::new(&c.selector).map_err(|e| LoginError::Definition(format!("login.captcha selector `{}`: {e}", c.selector)))?;
+    Ok(sel.select_first(doc, DOCUMENT).map(|el| doc.attr(el, "src").unwrap_or("").to_string()))
 }
 
 /// The cookies of `login.cookies` entries, as Prowlarr reads them (observed 2026-11-15, `cargo

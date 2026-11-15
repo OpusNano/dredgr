@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use dredgr_engine::date::{Clock, Timestamp, UTC};
 use dredgr_engine::login::{LoginError, Session};
-use dredgr_engine::search::{CompiledDefinition, Config, Method, Query, Response, SearchError, SearchType, run_blocking};
+use dredgr_engine::search::{CompiledDefinition, Config, Method, Query, Request, Response, SearchError, SearchType, run_blocking};
 use serde_json::{Value, json};
 
 use crate::compare::{api, encode, feed_items, golden_body, golden_body_bytes, install_defs, logged_body, mock};
@@ -31,6 +31,11 @@ pub(crate) enum Step {
     Test,
     /// Replace the mock site's configuration, for example to end the session.
     Site(Value),
+    /// What Prowlarr's settings form does for a `cardigannCaptcha` field: `POST
+    /// /api/v1/indexer/action/checkCaptcha` with the indexer as it stands (the image comes back).
+    Captcha,
+    /// Type this into the `cardigannCaptcha` field, as a user who read the image would.
+    Answer(&'static str),
 }
 
 pub(crate) struct Scenario {
@@ -586,7 +591,88 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
             site: pre_site(true),
             steps: vec![Add, Search("x")],
         },
+        // `login.captcha` (43 upstream definitions): what Prowlarr's API offers (the schema's
+        // `cardigannCaptcha` field, `checkCaptcha`), which requests fetch the image and the login
+        // page, where the answer goes, and what happens without one and when the session ends.
+        Scenario {
+            name: "cap-ok",
+            def: "dredgrlogincaptcha",
+            settings: vec![("username", "bob"), ("password", "s3cret")],
+            site: cap_site("sid=good1", CAP_FORM, takelogin_ok()),
+            steps: vec![Captcha, Answer("XK7P2"), Add, Search("x")],
+        },
+        // No captcha fetched, no answer: the add's login meets the captcha itself.
+        Scenario { name: "cap-none", steps: vec![Add], ..cap("cap-none", CAP_FORM) },
+        // An answer typed without a captcha fetched first.
+        Scenario { name: "cap-blind", steps: vec![Answer("XK7P2"), Add], ..cap("cap-blind", CAP_FORM) },
+        // The add's login meets the captcha; the answer typed then: does the next login use the
+        // login page and cookies that failed login fetched.
+        Scenario { name: "cap-retry", steps: vec![Add, Answer("XK7P2"), Add], ..cap("cap-retry", CAP_FORM) },
+        // The site shows no captcha this time (NexusPHP sites show it only sometimes).
+        Scenario { name: "cap-noimg", steps: vec![Captcha, Add, Search("x")], ..cap("cap-noimg", &CAP_FORM.replace(CAP_IMG, "")) },
+        // Neither the image nor the answer's field: is the field sent anyway.
+        Scenario { name: "cap-noimg-noinput", steps: vec![Add], ..cap("cap-noimg-noinput", &CAP_FORM.replace(CAP_IMG, "").replace(CAP_INPUT, "")) },
+        // The image but no field for the answer in the form.
+        Scenario { name: "cap-noinput", steps: vec![Captcha, Answer("XK7P2"), Add], ..cap("cap-noinput", &CAP_FORM.replace(CAP_INPUT, "")) },
+        // A wrong answer, then the same settings saved again.
+        Scenario {
+            name: "cap-error",
+            def: "dredgrlogincaptcha",
+            settings: vec![("username", "bob"), ("password", "s3cret")],
+            site: cap_site("sid=good1", CAP_FORM, takelogin_error()),
+            steps: vec![Captcha, Answer("WRONG"), Add, Add],
+        },
+        Scenario { name: "cap-test", steps: vec![Captcha, Answer("XK7P2"), Add, Test], ..cap("cap-test", CAP_FORM) },
+        Scenario { name: "cap-twice", steps: vec![Captcha, Captcha, Answer("XK7P2"), Add], ..cap("cap-twice", CAP_FORM) },
+        // hellashut and pornolab: `login.selectors`, the captcha's input a selector, the image
+        // under a path of its own.
+        Scenario {
+            name: "cap-sel",
+            def: "dredgrlogincaptchasel",
+            settings: vec![("username", "bob"), ("password", "s3cret")],
+            site: cap_site("sid=good1", CAP_FORM_SEL, takelogin_ok()),
+            steps: vec![Captcha, Answer("XK7P2"), Add],
+        },
     ]
+}
+
+/// A 1x1 GIF, the captcha image the mock serves.
+const CAP_GIF: &[u8] = b"GIF89a\x01\x00\x01\x00\x80\x00\x00\x00\x00\x00\xff\xff\xff\x21\xf9\x04\x01\x00\x00\x00\x00\x2c\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02\x44\x01\x00\x3b";
+const CAP_IMG: &str = "<img class=\"captcha\" src=\"captcha.php?r=12&amp;s=a b\" alt=\"CAPTCHA\">";
+const CAP_INPUT: &str = "<input type=\"text\" name=\"code\" value=\"\">";
+/// The login form of `dredgrlogincaptcha`, with its captcha image and the field for the answer.
+const CAP_FORM: &str = "<html><body><form id=\"loginform\" action=\"takelogin.php\" method=\"post\">\
+<input type=\"hidden\" name=\"csrf\" value=\"tok123\">\
+<input type=\"text\" name=\"username\" value=\"\">\
+<input type=\"password\" name=\"password\">\
+<img class=\"captcha\" src=\"captcha.php?r=12&amp;s=a b\" alt=\"CAPTCHA\">\
+<input type=\"text\" name=\"code\" value=\"\">\
+<input type=\"submit\" name=\"submit\" value=\"Log in\">\
+</form></body></html>";
+/// The login form of `dredgrlogincaptchasel`: the image under `/cap/` from the site's root, the
+/// answer's field named per page (`cap_code_<id>`) and a hidden id beside it.
+const CAP_FORM_SEL: &str = "<html><body><form id=\"loginform\" action=\"takelogin.php\" method=\"post\">\
+<input type=\"text\" name=\"username\" value=\"\">\
+<input type=\"password\" name=\"password\">\
+<input type=\"hidden\" name=\"cap_sid\" value=\"S9\">\
+<img src=\"/site/capsel/cap/S9.gif\">\
+<input type=\"text\" name=\"cap_code_9f3\" value=\"\" size=\"6\">\
+<input type=\"submit\" name=\"submit\" value=\"Log in\">\
+</form></body></html>";
+
+/// A `dredgrlogincaptcha` scenario on [`cap_site`] with this login form (steps to be set).
+fn cap(name: &'static str, form: &str) -> Scenario {
+    Scenario { name, def: "dredgrlogincaptcha", settings: vec![("username", "bob"), ("password", "s3cret")], site: cap_site("sid=good1", form, takelogin_ok()), steps: Vec::new() }
+}
+
+/// [`cookie_site`] whose login page is `form`, with its captcha image (which sets a cookie of its
+/// own) at `captcha.php` and `cap/S9.gif`.
+fn cap_site(cookie: &str, form: &str, takelogin: Value) -> Value {
+    let gif: String = CAP_GIF.iter().map(|&b| char::from(b)).collect();
+    let img = |path: &str| json!({"method": "GET", "path": path, "content_type": "image/gif", "body": gif, "body_latin1": true, "headers": [["Set-Cookie", "capsess=c7; path=/"]]});
+    let mut s = with_route(cookie_site(cookie, takelogin), "login.php", json!({"method": "GET", "path": "login.php", "body": form, "headers": [["Set-Cookie", "pre=1; path=/"]]}));
+    s["routes"].as_array_mut().expect("routes").extend([img("captcha.php"), img("cap/S9.gif")]);
+    s
 }
 
 /// The site of `dredgrloginpre`: [`cookie_site`] whose login test page and search page are the
@@ -641,7 +727,7 @@ fn html_cookie_site(cookie: &str, takelogin: Value) -> Value {
     s
 }
 
-pub(crate) const DEFS: &[&str] = &["dredgrloginpost", "dredgrloginget", "dredgrloginform", "dredgrlogincookie", "dredgrloginhtml", "dredgrlogingetq", "dredgrloginxml", "dredgrloginenc", "dredgrloginencpost", "dredgrlogincookies", "dredgrlogincookiespost", "dredgrlogincookiestpl", "dredgrlogincookiesget", "dredgrlogincookiesck", "dredgrlogincookiesodd", "dredgrlogincookiesodd2", "dredgrloginsel", "dredgrloginselmiss", "dredgrloginselnoname", "dredgrloginselpost", "dredgrloginpre"];
+pub(crate) const DEFS: &[&str] = &["dredgrloginpost", "dredgrloginget", "dredgrloginform", "dredgrlogincookie", "dredgrloginhtml", "dredgrlogingetq", "dredgrloginxml", "dredgrloginenc", "dredgrloginencpost", "dredgrlogincookies", "dredgrlogincookiespost", "dredgrlogincookiestpl", "dredgrlogincookiesget", "dredgrlogincookiesck", "dredgrlogincookiesodd", "dredgrlogincookiesodd2", "dredgrloginsel", "dredgrloginselmiss", "dredgrloginselnoname", "dredgrloginselpost", "dredgrloginpre", "dredgrlogincaptcha", "dredgrlogincaptchasel"];
 
 fn site_name(s: &Scenario) -> String {
     s.name.replace('-', "")
@@ -651,12 +737,55 @@ fn site_url(i: usize, s: &Scenario) -> String {
     format!("http://127.0.5.{}:{}/site/{}/", i + 1, rig::MOCK_PORT, site_name(s))
 }
 
+/// Scenarios that get a copy of their definition to themselves in Prowlarr: Prowlarr keeps a
+/// captcha's login page with the definition, not the indexer (D-128), so scenarios sharing one
+/// would see each other's.
+fn isolated(s: &Scenario) -> bool {
+    s.def.starts_with("dredgrlogincaptcha")
+}
+
+/// The name the scenario's definition has in Prowlarr.
+fn installed_name(s: &Scenario) -> String {
+    if isolated(s) { format!("{}{}", s.def, site_name(s)) } else { s.def.to_string() }
+}
+
+/// Install the scenario's own copy of its definition, pointing at its site.
+fn install_copy(data: &std::path::Path, s: &Scenario, url: &str) {
+    let name = installed_name(s);
+    let text = crate::compare::definition_text(s.def);
+    let mut out = String::new();
+    let (mut id, mut link) = (false, false);
+    for line in text.lines() {
+        if line == format!("id: {}", s.def) {
+            out.push_str(&format!("id: {name}"));
+            id = true;
+        } else if line.starts_with("name: ") {
+            out.push_str(&format!("name: {name}"));
+        } else if line.starts_with("  - http://127.0.0.1:") {
+            out.push_str(&format!("  - {url}"));
+            link = true;
+        } else {
+            out.push_str(line);
+        }
+        out.push('\n');
+    }
+    assert!(id && link, "{}: no id or link line", s.def);
+    let dir = data.join("Definitions/Custom");
+    std::fs::create_dir_all(&dir).expect("custom definitions dir");
+    std::fs::write(dir.join(format!("{name}.yml")), out).expect("write definition");
+}
+
+fn item_fields_of(schema: &[Value], def: &str) -> Vec<Value> {
+    schema.iter().find(|x| x["definitionName"] == def).and_then(|x| x["fields"].as_array().cloned()).unwrap_or_default()
+}
+
 /// The indexer resource Prowlarr's API takes, from its schema.
 fn resource(schema: &[Value], s: &Scenario, url: &str) -> Value {
+    let def = installed_name(s);
     let mut item = schema
         .iter()
-        .find(|x| x["definitionName"] == s.def)
-        .unwrap_or_else(|| panic!("{} is not in Prowlarr's schema: Prowlarr did not load it (see .rig/run/prowlarr.log)", s.def))
+        .find(|x| x["definitionName"] == def)
+        .unwrap_or_else(|| panic!("{def} is not in Prowlarr's schema: Prowlarr did not load it (see .rig/run/prowlarr.log)"))
         .clone();
     item["enable"] = json!(true);
     item["appProfileId"] = json!(1);
@@ -718,8 +847,11 @@ pub fn run() -> bool {
     }
     let data = rig::run_dir().join("prowlarr-login");
     let _ = std::fs::remove_dir_all(&data);
-    let links: Vec<(&str, &str)> = scenarios.iter().zip(&urls).map(|(s, u)| (s.def, u.as_str())).collect();
+    let links: Vec<(&str, &str)> = scenarios.iter().zip(&urls).filter(|(s, _)| !isolated(s)).map(|(s, u)| (s.def, u.as_str())).collect();
     install_defs(&data, DEFS, &links);
+    for (s, url) in scenarios.iter().zip(&urls).filter(|(s, _)| isolated(s)) {
+        install_copy(&data, s, url);
+    }
     let prowlarr = rig::start_prowlarr_at(&data);
     eprintln!("Prowlarr {} is up", prowlarr.version);
     let schema = api(&prowlarr.key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
@@ -733,9 +865,17 @@ pub fn run() -> bool {
     for (s, url) in scenarios.iter().zip(&urls) {
         let site = site_name(s);
         let mut item = resource(&schema, s, url);
+        let def_installed = installed_name(s);
         let mut id: Option<u64> = None;
         let mut steps_out = Vec::new();
         println!("\n=== {} ({})", s.name, s.def);
+        // LOGIN_DEBUG=1: what Prowlarr sent this site before the scenario's first step (how
+        // D-128 found that Prowlarr keeps a captcha's login page with the definition).
+        if std::env::var_os("LOGIN_DEBUG").is_some() {
+            for e in upstream(&site) {
+                println!("    (before the first step) {} {} {}", e["method"], e["uri"], e["headers"]);
+            }
+        }
         for step in &s.steps {
             mock("DELETE", "/__mock/log", None);
             let (label, answer) = match step {
@@ -772,6 +912,17 @@ pub fn run() -> bool {
                     assert_eq!(r.status, 200, "mock rejected site change: {}", r.body);
                     ("site change".to_string(), json!({}))
                 }
+                Step::Captcha => {
+                    let r = api(&prowlarr.key, "POST", "/api/v1/indexer/action/checkCaptcha", Some(&item.to_string()));
+                    let body = serde_json::from_str::<Value>(&r.body).unwrap_or_else(|_| json!(short(&r.body)));
+                    ("captcha".to_string(), json!({"status": r.status, "body": body}))
+                }
+                Step::Answer(text) => {
+                    let field = item["fields"].as_array_mut().expect("fields").iter_mut().find(|f| f["type"] == "cardigannCaptcha");
+                    let field = field.unwrap_or_else(|| panic!("{}: no cardigannCaptcha field in Prowlarr's schema", s.def));
+                    field["value"] = json!(text);
+                    (format!("answer {text:?}"), json!({"field": field["name"]}))
+                }
             };
             std::thread::sleep(SETTLE);
             let up = upstream(&site);
@@ -782,7 +933,7 @@ pub fn run() -> bool {
             }
             steps_out.push(json!({"step": label, "answer": answer, "upstream": up}));
         }
-        let golden = json!({
+        let mut golden = json!({
             "prowlarr": version,
             "scenario": s.name,
             "definition": s.def,
@@ -791,6 +942,11 @@ pub fn run() -> bool {
             "site": s.site,
             "steps": steps_out,
         });
+        // The settings form Prowlarr offers for a captcha definition, as its schema has it.
+        let captcha_fields: Vec<Value> = item_fields_of(&schema, &def_installed).into_iter().filter(|f| f["type"] == "cardigannCaptcha").collect();
+        if !captcha_fields.is_empty() {
+            golden["captcha_fields"] = json!(captcha_fields);
+        }
         std::fs::write(golden_dir.join(format!("{}.json", s.name)), serde_json::to_string_pretty(&golden).expect("json") + "\n").expect("write golden");
     }
     println!("\nProwlarr's answers are in {}", golden_dir.display());
@@ -829,6 +985,9 @@ pub(crate) fn replay(g: &Value) -> Vec<String> {
     }
     let clock = Clock { now: Timestamp(1_800_000_000), zone: &UTC };
     let mut indexer_session = Session::new();
+    // The login page Prowlarr keeps for the next login (D-128), whichever session runs it: it
+    // keeps it with the definition, not with the indexer's session.
+    let mut kept = Session::new();
     let mut diffs = Vec::new();
     for (n, step) in g["steps"].as_array().expect("steps").iter().enumerate() {
         let label = format!("{name} step {n} ({})", step["step"].as_str().unwrap_or("?"));
@@ -836,8 +995,13 @@ pub(crate) fn replay(g: &Value) -> Vec<String> {
         let upstream = step["upstream"].as_array().cloned().unwrap_or_default();
         let answer = &step["answer"];
         let status = answer["status"].as_u64().unwrap_or(0);
+        if let Some(text) = what.strip_prefix("answer ") {
+            let text: String = serde_json::from_str(text).expect("answer text");
+            kept.answer_captcha(&text);
+            continue;
+        }
         let q = match what {
-            "add" | "test" => String::new(),
+            "add" | "test" | "captcha" => String::new(),
             w if w.starts_with("search ") => serde_json::from_str::<String>(&w["search ".len()..]).unwrap_or_default(),
             _ => continue,
         };
@@ -845,62 +1009,30 @@ pub(crate) fn replay(g: &Value) -> Vec<String> {
             continue;
         }
         let mut throwaway = Session::new();
-        let session = if what == "add" { &mut throwaway } else { &mut indexer_session };
+        let session = if matches!(what, "add" | "captcha") { &mut throwaway } else { &mut indexer_session };
+        if let Some(p) = kept.take_pending() {
+            session.keep_pending(p);
+        }
         let query = Query { kind: SearchType::Search, q: (!q.is_empty()).then_some(q), ..Query::default() };
         let mut sent = 0usize;
-        let outcome = run_blocking(compiled.search(&config, session, &query, clock), |req| {
-            let k = sent;
-            sent += 1;
-            let Some(p) = upstream.get(k) else {
-                diffs.push(format!("{label}: dredgr sent request {} that Prowlarr did not: {:?} {}", k + 1, req.method, req.url));
-                return Response { status: 599, headers: Vec::new(), body: Vec::new() };
-            };
-            let d_uri = req.url.splitn(4, '/').nth(3).map(|rest| format!("/{rest}")).unwrap_or_default();
-            let d_method = if req.method == Method::Post { "POST" } else { "GET" };
-            if p["uri"].as_str() != Some(d_uri.as_str()) || p["method"].as_str() != Some(d_method) {
-                diffs.push(format!("{label}: request {}: prowlarr {} {} | dredgr {d_method} {d_uri}", k + 1, p["method"], p["uri"]));
+        let run = if what == "captcha" { compiled.captcha(&config, session, clock) } else { compiled.search(&config, session, &query, clock) };
+        let outcome = run_blocking(run, |req| send_as_recorded(&label, &upstream, &mut sent, &mut diffs, req));
+        if what == "captcha" {
+            // Prowlarr's answer: the image as base64 with its type, or `{}` for a page without one.
+            let theirs = &answer["body"]["captchaRequest"];
+            let ours = session.captcha().map(|c| json!({"type": "image", "contentType": c.content_type, "imageData": base64(&c.data)}));
+            if outcome.is_err() || ours.as_ref().unwrap_or(&Value::Null) != theirs {
+                diffs.push(format!("{label}: captcha: prowlarr {theirs} | dredgr {ours:?} ({:?})", outcome.as_ref().err()));
             }
-            if p["body"] != golden_body(&names_unescaped(req.body.as_deref().unwrap_or(""))) {
-                diffs.push(format!("{label}: request {} body: prowlarr {:?} | dredgr {:?}", k + 1, p["body"], req.body));
-            }
-            let p_headers: Vec<(String, String)> = p["headers"]
-                .as_array()
-                .map(|h| h.iter().filter_map(|kv| Some((kv[0].as_str()?.to_ascii_lowercase(), kv[1].as_str()?.to_string()))).collect())
-                .unwrap_or_default();
-            let d_headers: Vec<(String, String)> = req.headers.iter().map(|(k, v)| (k.to_ascii_lowercase(), v.clone())).collect();
-            let mut names: Vec<&str> = p_headers.iter().chain(&d_headers).map(|(k, _)| k.as_str()).filter(|k| !TRANSPORT_HEADERS.contains(k)).collect();
-            names.sort_unstable();
-            names.dedup();
-            for h in names {
-                let pv: Vec<&str> = p_headers.iter().filter(|(k, _)| k == h).map(|(_, v)| v.as_str()).collect();
-                let dv: Vec<&str> = d_headers.iter().filter(|(k, _)| k == h).map(|(_, v)| v.as_str()).collect();
-                if pv != dv {
-                    diffs.push(format!("{label}: request {} header {h}: prowlarr {pv:?} | dredgr {dv:?}", k + 1));
-                }
-            }
-            // The transport's part (D-012): a 5xx answer is retried, up to 3 attempts, before the
-            // engine sees it. Prowlarr's recorded retries are consumed here.
-            let mut p = p;
-            let mut attempts = 1;
-            while (500..600).contains(&p["status"].as_u64().unwrap_or(0))
-                && attempts < 3
-                && let Some(next) = upstream.get(sent)
-                && next["uri"] == p["uri"]
-                && next["method"] == p["method"]
-                && next["body"] == p["body"]
-            {
-                p = next;
-                sent += 1;
-                attempts += 1;
-            }
-            let headers: Vec<(String, String)> = p["resp_headers"]
-                .as_array()
-                .map(|h| h.iter().filter_map(|kv| Some((kv[0].as_str()?.to_string(), kv[1].as_str()?.to_string()))).collect())
-                .unwrap_or_default();
-            Response { status: p["status"].as_u64().unwrap_or(0) as u16, headers, body: golden_body_bytes(&p["resp_body"]) }
-        });
+        }
+        if let Some(p) = session.take_pending() {
+            kept.keep_pending(p);
+        }
         if sent < upstream.len() {
             diffs.push(format!("{label}: Prowlarr sent {} request(s), dredgr {sent}", upstream.len()));
+        }
+        if what == "captcha" {
+            continue;
         }
         // Outcomes. Prowlarr's add-time test also fails a search with no results; that rule is
         // the server's, so it is checked here, not in the engine.
@@ -908,6 +1040,13 @@ pub(crate) fn replay(g: &Value) -> Vec<String> {
             "add" => status == 201,
             _ => status == 200,
         };
+        // A login that met a captcha: Prowlarr's "Found captcha during automatic login" (only add
+        // and test answers carry the reason; a failed search answers with the back-off).
+        let their_captcha = answer["body"].as_str().is_some_and(|b| b.contains("Found captcha during automatic login"));
+        let our_captcha = matches!(&outcome, Err(SearchError::Login(LoginError::Captcha)));
+        if matches!(what, "add" | "test") && their_captcha != our_captcha {
+            diffs.push(format!("{label}: stopped at a captcha: prowlarr {their_captcha}, dredgr {our_captcha} ({:?})", outcome.as_ref().err()));
+        }
         let no_results_rule = what == "add" && answer["body"].as_str().is_some_and(|b| b.contains("no results were returned"));
         match (&outcome, prowlarr_ok) {
             (Ok(o), true) => {
@@ -934,6 +1073,74 @@ pub(crate) fn replay(g: &Value) -> Vec<String> {
         }
     }
     diffs
+}
+
+/// Answer one of dredgr's requests with the answer the mock gave Prowlarr's request at the same
+/// position, noting where the two requests differ (method, URI, body, cookies, referer,
+/// definition headers).
+fn send_as_recorded(label: &str, upstream: &[Value], sent: &mut usize, diffs: &mut Vec<String>, req: &Request) -> Response {
+    let k = *sent;
+    *sent += 1;
+    let Some(p) = upstream.get(k) else {
+        diffs.push(format!("{label}: dredgr sent request {} that Prowlarr did not: {:?} {}", k + 1, req.method, req.url));
+        return Response { status: 599, headers: Vec::new(), body: Vec::new() };
+    };
+    let d_uri = req.url.splitn(4, '/').nth(3).map(|rest| format!("/{rest}")).unwrap_or_default();
+    let d_method = if req.method == Method::Post { "POST" } else { "GET" };
+    if p["uri"].as_str() != Some(d_uri.as_str()) || p["method"].as_str() != Some(d_method) {
+        diffs.push(format!("{label}: request {}: prowlarr {} {} | dredgr {d_method} {d_uri}", k + 1, p["method"], p["uri"]));
+    }
+    if p["body"] != golden_body(&names_unescaped(req.body.as_deref().unwrap_or(""))) {
+        diffs.push(format!("{label}: request {} body: prowlarr {:?} | dredgr {:?}", k + 1, p["body"], req.body));
+    }
+    let p_headers: Vec<(String, String)> = p["headers"]
+        .as_array()
+        .map(|h| h.iter().filter_map(|kv| Some((kv[0].as_str()?.to_ascii_lowercase(), kv[1].as_str()?.to_string()))).collect())
+        .unwrap_or_default();
+    let d_headers: Vec<(String, String)> = req.headers.iter().map(|(k, v)| (k.to_ascii_lowercase(), v.clone())).collect();
+    let mut names: Vec<&str> = p_headers.iter().chain(&d_headers).map(|(k, _)| k.as_str()).filter(|k| !TRANSPORT_HEADERS.contains(k)).collect();
+    names.sort_unstable();
+    names.dedup();
+    for h in names {
+        let pv: Vec<&str> = p_headers.iter().filter(|(k, _)| k == h).map(|(_, v)| v.as_str()).collect();
+        let dv: Vec<&str> = d_headers.iter().filter(|(k, _)| k == h).map(|(_, v)| v.as_str()).collect();
+        if pv != dv {
+            diffs.push(format!("{label}: request {} header {h}: prowlarr {pv:?} | dredgr {dv:?}", k + 1));
+        }
+    }
+    // The transport's part (D-012): a 5xx answer is retried, up to 3 attempts, before the
+    // engine sees it. Prowlarr's recorded retries are consumed here.
+    let mut p = p;
+    let mut attempts = 1;
+    while (500..600).contains(&p["status"].as_u64().unwrap_or(0))
+        && attempts < 3
+        && let Some(next) = upstream.get(*sent)
+        && next["uri"] == p["uri"]
+        && next["method"] == p["method"]
+        && next["body"] == p["body"]
+    {
+        p = next;
+        *sent += 1;
+        attempts += 1;
+    }
+    let headers: Vec<(String, String)> = p["resp_headers"]
+        .as_array()
+        .map(|h| h.iter().filter_map(|kv| Some((kv[0].as_str()?.to_string(), kv[1].as_str()?.to_string()))).collect())
+        .unwrap_or_default();
+    Response { status: p["status"].as_u64().unwrap_or(0) as u16, headers, body: golden_body_bytes(&p["resp_body"]) }
+}
+
+/// Standard base64 with padding, as Prowlarr writes a captcha image.
+fn base64(data: &[u8]) -> String {
+    const A: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::new();
+    for chunk in data.chunks(3) {
+        let n = (u32::from(chunk[0]) << 16) | (u32::from(*chunk.get(1).unwrap_or(&0)) << 8) | u32::from(*chunk.get(2).unwrap_or(&0));
+        for i in 0..4 {
+            out.push(if i <= chunk.len() { char::from(A[(n >> (18 - 6 * i)) as usize & 63]) } else { '=' });
+        }
+    }
+    out
 }
 
 /// A login body of dredgr's as Prowlarr writes it, to compare the two: field names unescaped.
@@ -984,6 +1191,12 @@ fn prowlarr_login_message(answer: &Value) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn base64_as_prowlarr_writes_the_captcha() {
+        assert_eq!(base64(CAP_GIF), "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==");
+        assert_eq!([base64(b""), base64(b"f"), base64(b"fo"), base64(b"foo")], ["", "Zg==", "Zm8=", "Zm9v"]);
+    }
 
     #[test]
     fn names_unescaped_undoes_only_the_declared_escapes() {

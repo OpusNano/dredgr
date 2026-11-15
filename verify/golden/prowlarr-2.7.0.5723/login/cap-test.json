@@ -1,0 +1,443 @@
+{
+  "captcha_fields": [
+    {
+      "advanced": false,
+      "isFloat": false,
+      "label": "CAPTCHA",
+      "name": "cardigannCaptcha",
+      "order": 2,
+      "privacy": "normal",
+      "type": "cardigannCaptcha"
+    }
+  ],
+  "definition": "dredgrlogincaptcha",
+  "prowlarr": "2.7.0.5723",
+  "scenario": "cap-test",
+  "settings": [
+    [
+      "username",
+      "bob"
+    ],
+    [
+      "password",
+      "s3cret"
+    ]
+  ],
+  "site": {
+    "kind": "json",
+    "routes": [
+      {
+        "body": "<html><head><title>Index</title></head><body><a href=\"index.php\">Home</a> <a href=\"logout.php\">Logout</a></body></html>",
+        "method": "GET",
+        "needs_session": true,
+        "path": "index.php"
+      },
+      {
+        "body": "<html><head><title>Index</title></head><body><a href=\"index.php\">Home</a> <a href=\"logout.php\">Logout</a></body></html>",
+        "method": "GET",
+        "needs_session": true,
+        "path": "welcome.php"
+      },
+      {
+        "headers": [
+          [
+            "Location",
+            "welcome.php"
+          ]
+        ],
+        "login": true,
+        "method": "POST",
+        "path": "takelogin.php",
+        "status": 302
+      },
+      {
+        "body": "<html><body><form id=\"loginform\" action=\"takelogin.php\" method=\"post\"><input type=\"hidden\" name=\"csrf\" value=\"tok123\"><input type=\"text\" name=\"username\" value=\"\"><input type=\"password\" name=\"password\"><img class=\"captcha\" src=\"captcha.php?r=12&amp;s=a b\" alt=\"CAPTCHA\"><input type=\"text\" name=\"code\" value=\"\"><input type=\"submit\" name=\"submit\" value=\"Log in\"></form></body></html>",
+        "headers": [
+          [
+            "Set-Cookie",
+            "pre=1; path=/"
+          ]
+        ],
+        "method": "GET",
+        "path": "login.php"
+      },
+      {
+        "body": "GIF89a\u0001\u0000\u0001\u0000\u0000\u0000\u0000\u0000\u0000ÿÿÿ!ù\u0004\u0001\u0000\u0000\u0000\u0000,\u0000\u0000\u0000\u0000\u0001\u0000\u0001\u0000\u0000\u0002\u0002D\u0001\u0000;",
+        "body_latin1": true,
+        "content_type": "image/gif",
+        "headers": [
+          [
+            "Set-Cookie",
+            "capsess=c7; path=/"
+          ]
+        ],
+        "method": "GET",
+        "path": "captcha.php"
+      },
+      {
+        "body": "GIF89a\u0001\u0000\u0001\u0000\u0000\u0000\u0000\u0000\u0000ÿÿÿ!ù\u0004\u0001\u0000\u0000\u0000\u0000,\u0000\u0000\u0000\u0000\u0001\u0000\u0001\u0000\u0000\u0002\u0002D\u0001\u0000;",
+        "body_latin1": true,
+        "content_type": "image/gif",
+        "headers": [
+          [
+            "Set-Cookie",
+            "capsess=c7; path=/"
+          ]
+        ],
+        "method": "GET",
+        "path": "cap/S9.gif"
+      }
+    ],
+    "session": {
+      "cookie": "sid=good1",
+      "logged_out": {
+        "headers": [
+          [
+            "Location",
+            "login.php?returnto=%2Findex.php"
+          ]
+        ],
+        "status": 302
+      }
+    },
+    "total": 5
+  },
+  "steps": [
+    {
+      "answer": {
+        "body": {
+          "captchaRequest": {
+            "contentType": "image/gif",
+            "imageData": "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==",
+            "type": "image"
+          }
+        },
+        "status": 200
+      },
+      "step": "captcha",
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "referer",
+              "http://127.0.5.9:18100/site/captest/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<html><body><form id=\"loginform\" action=\"takelogin.php\" method=\"post\"><input type=\"hidden\" name=\"csrf\" value=\"tok123\"><input type=\"text\" name=\"username\" value=\"\"><input type=\"password\" name=\"password\"><img class=\"captcha\" src=\"captcha.php?r=12&amp;s=a b\" alt=\"CAPTCHA\"><input type=\"text\" name=\"code\" value=\"\"><input type=\"submit\" name=\"submit\" value=\"Log in\"></form></body></html>",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "set-cookie",
+              "pre=1; path=/"
+            ]
+          ],
+          "status": 200,
+          "uri": "/site/captest/login.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "pre=1"
+            ],
+            [
+              "referer",
+              "http://127.0.5.9:18100/site/captest/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": {
+            "latin1": "GIF89a\u0001\u0000\u0001\u0000\u0000\u0000\u0000\u0000\u0000ÿÿÿ!ù\u0004\u0001\u0000\u0000\u0000\u0000,\u0000\u0000\u0000\u0000\u0001\u0000\u0001\u0000\u0000\u0002\u0002D\u0001\u0000;"
+          },
+          "resp_headers": [
+            [
+              "content-type",
+              "image/gif"
+            ],
+            [
+              "set-cookie",
+              "capsess=c7; path=/"
+            ]
+          ],
+          "status": 200,
+          "uri": "/site/captest/captcha.php?r=12&s=a%20b"
+        }
+      ]
+    },
+    {
+      "answer": {
+        "field": "cardigannCaptcha"
+      },
+      "step": "answer \"XK7P2\"",
+      "upstream": []
+    },
+    {
+      "answer": {
+        "body": "",
+        "status": 201
+      },
+      "step": "add",
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "login.php?returnto=%2Findex.php"
+            ]
+          ],
+          "status": 302,
+          "uri": "/site/captest/api/torrents"
+        },
+        {
+          "body": "csrf=tok123&username=bob&password=s3cret&code=XK7P2&submit=Log+in&keeplogged=1",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "pre=1; capsess=c7"
+            ],
+            [
+              "referer",
+              "http://127.0.5.9:18100/site/captest/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "78"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "welcome.php"
+            ],
+            [
+              "set-cookie",
+              "sid=good1; path=/"
+            ]
+          ],
+          "status": 302,
+          "uri": "/site/captest/takelogin.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "pre=1; capsess=c7; sid=good1"
+            ],
+            [
+              "referer",
+              "http://127.0.5.9:18100/site/captest/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<html><head><title>Index</title></head><body><a href=\"index.php\">Home</a> <a href=\"logout.php\">Logout</a></body></html>",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ]
+          ],
+          "status": 200,
+          "uri": "/site/captest/welcome.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "pre=1; capsess=c7; sid=good1"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "{\"data\":[{\"id\":1,\"name\":\"Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1500000000,\"seeders\":11,\"leechers\":3,\"completed\":7,\"created_unix\":1794000000,\"category_id\":1,\"info_hash\":\"4d66b79b2ba99d8d74c19062fb141c1a6d40b51e\",\"freeleech\":0,\"uploader\":\"mockuser1\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":2,\"name\":\"Mock.Release.0002.S01E02.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1507919113,\"seeders\":48,\"leechers\":16,\"completed\":108,\"created_unix\":1793998200,\"category_id\":2,\"info_hash\":\"cd0a56b7351ba3d58a3bd618f1a5102c2939671c\",\"freeleech\":0,\"uploader\":\"mockuser2\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":3,\"name\":\"Mock.Release.0003.S01E03.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1515838226,\"seeders\":85,\"leechers\":29,\"completed\":209,\"created_unix\":1793996400,\"category_id\":2,\"info_hash\":\"36f10cc40afdcf6ff3311b999faed84b895a2ebf\",\"freeleech\":0,\"uploader\":\"mockuser3\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":4,\"name\":\"Mock.Release.0004.S01E04.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1523757339,\"seeders\":122,\"leechers\":42,\"completed\":310,\"created_unix\":1793994600,\"category_id\":1,\"info_hash\":\"cc9ad299d793596f3b2c9c6066fdb02df51ef530\",\"freeleech\":0,\"uploader\":\"mockuser4\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":5,\"name\":\"Mock.Release.0005.S01E05.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1531676452,\"seeders\":159,\"leechers\":55,\"completed\":411,\"created_unix\":1793992800,\"category_id\":2,\"info_hash\":\"3cb99200654732e83e03fc29299a4775d1be2102\",\"freeleech\":1,\"uploader\":\"mockuser5\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"}],\"total\":5}",
+          "resp_headers": [
+            [
+              "content-type",
+              "application/json"
+            ]
+          ],
+          "status": 200,
+          "uri": "/site/captest/api/torrents"
+        }
+      ]
+    },
+    {
+      "answer": {
+        "body": "[\n  {\n    \"isWarning\": false,\n    \"propertyName\": \"\",\n    \"errorMessage\": \"Unable to connect to indexer, check the log above the ValidationFailure for more details. Found captcha during automatic login, aborting\",\n    \"severity\": \"error\"\n  }\n]",
+        "status": 400
+      },
+      "step": "test",
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "login.php?returnto=%2Findex.php"
+            ]
+          ],
+          "status": 302,
+          "uri": "/site/captest/api/torrents"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "referer",
+              "http://127.0.5.9:18100/site/captest/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<html><body><form id=\"loginform\" action=\"takelogin.php\" method=\"post\"><input type=\"hidden\" name=\"csrf\" value=\"tok123\"><input type=\"text\" name=\"username\" value=\"\"><input type=\"password\" name=\"password\"><img class=\"captcha\" src=\"captcha.php?r=12&amp;s=a b\" alt=\"CAPTCHA\"><input type=\"text\" name=\"code\" value=\"\"><input type=\"submit\" name=\"submit\" value=\"Log in\"></form></body></html>",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "set-cookie",
+              "pre=1; path=/"
+            ]
+          ],
+          "status": 200,
+          "uri": "/site/captest/login.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "pre=1"
+            ],
+            [
+              "referer",
+              "http://127.0.5.9:18100/site/captest/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": {
+            "latin1": "GIF89a\u0001\u0000\u0001\u0000\u0000\u0000\u0000\u0000\u0000ÿÿÿ!ù\u0004\u0001\u0000\u0000\u0000\u0000,\u0000\u0000\u0000\u0000\u0001\u0000\u0001\u0000\u0000\u0002\u0002D\u0001\u0000;"
+          },
+          "resp_headers": [
+            [
+              "content-type",
+              "image/gif"
+            ],
+            [
+              "set-cookie",
+              "capsess=c7; path=/"
+            ]
+          ],
+          "status": 200,
+          "uri": "/site/captest/captcha.php?r=12&s=a%20b"
+        }
+      ]
+    }
+  ],
+  "url": "http://127.0.5.9:18100/site/captest/"
+}

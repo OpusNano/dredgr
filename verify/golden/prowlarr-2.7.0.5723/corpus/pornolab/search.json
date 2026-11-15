@@ -1,0 +1,1647 @@
+{
+  "cases": [
+    {
+      "case": "rss",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/login"
+            ]
+          ],
+          "status": 302,
+          "uri": "/forum/tracker.php?f[]=-1&o=1&s=2"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "referer",
+              "http://127.10.1.167:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Login</title></head><body>\n<form id=\"dredgrsearch\" action=\"browse.php\" method=\"get\"><input name=\"search\" value=\"\"></form>\n<form action=\"/forum/login.php\" method=\"post\">\n<input type=\"hidden\" name=\"dredgrhidden\" value=\"h1\">\n<input name=\"cap_sid\" value=\"si-cap_sid\">\n<input type=\"text\" name=\"login_username\" value=\"\">\n<input type=\"text\" name=\"login_password\" value=\"\">\n<input type=\"checkbox\" name=\"dredgrunchecked\" value=\"1\">\n<input type=\"checkbox\" name=\"dredgrremember\" value=\"yes\" checked>\n<select name=\"dredgrlang\"><option value=\"en\" selected>English</option></select>\n<input type=\"submit\" name=\"dredgrsubmit\" value=\"Log in\">\n</form>\n</body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=windows-1251"
+            ],
+            [
+              "set-cookie",
+              "dredgrpre=1; path=/"
+            ]
+          ],
+          "status": 200,
+          "uri": "/forum/login.php"
+        },
+        {
+          "body": "dredgrhidden=h1&cap_sid=si-cap_sid&login_username=dredgr&login_password=dredgr&dredgrremember=yes&dredgrsubmit=Log+in",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1"
+            ],
+            [
+              "referer",
+              "http://127.10.1.167:18100/forum/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "117"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/dredgr-welcome"
+            ],
+            [
+              "set-cookie",
+              "dredgrsess=s3ss10n; path=/"
+            ]
+          ],
+          "status": 302,
+          "uri": "/forum/login.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "referer",
+              "http://127.10.1.167:18100/forum/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p><a href=\"logout.php\">Logout</a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=windows-1251"
+            ]
+          ],
+          "status": 200,
+          "uri": "/dredgr-welcome"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/forum/tracker.php?f[]=-1&o=1&s=2"
+        }
+      ]
+    },
+    {
+      "case": "keyword",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "hello world"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/forum/tracker.php?f[]=-1&o=1&s=2&nm=hello+world"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "referer",
+              "http://127.10.1.167:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Login</title></head><body>\n<form id=\"dredgrsearch\" action=\"browse.php\" method=\"get\"><input name=\"search\" value=\"\"></form>\n<form action=\"/forum/login.php\" method=\"post\">\n<input type=\"hidden\" name=\"dredgrhidden\" value=\"h1\">\n<input name=\"cap_sid\" value=\"si-cap_sid\">\n<input type=\"text\" name=\"login_username\" value=\"\">\n<input type=\"text\" name=\"login_password\" value=\"\">\n<input type=\"checkbox\" name=\"dredgrunchecked\" value=\"1\">\n<input type=\"checkbox\" name=\"dredgrremember\" value=\"yes\" checked>\n<select name=\"dredgrlang\"><option value=\"en\" selected>English</option></select>\n<input type=\"submit\" name=\"dredgrsubmit\" value=\"Log in\">\n</form>\n</body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=windows-1251"
+            ],
+            [
+              "set-cookie",
+              "dredgrpre=1; path=/"
+            ]
+          ],
+          "status": 200,
+          "uri": "/forum/login.php"
+        },
+        {
+          "body": "dredgrhidden=h1&cap_sid=si-cap_sid&login_username=dredgr&login_password=dredgr&dredgrremember=yes&dredgrsubmit=Log+in",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1"
+            ],
+            [
+              "referer",
+              "http://127.10.1.167:18100/forum/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "117"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/dredgr-welcome"
+            ],
+            [
+              "set-cookie",
+              "dredgrsess=s3ss10n; path=/"
+            ]
+          ],
+          "status": 302,
+          "uri": "/forum/login.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "referer",
+              "http://127.10.1.167:18100/forum/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p><a href=\"logout.php\">Logout</a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=windows-1251"
+            ]
+          ],
+          "status": 200,
+          "uri": "/dredgr-welcome"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/forum/tracker.php?f[]=-1&o=1&s=2&nm=hello+world"
+        }
+      ]
+    },
+    {
+      "case": "punctuation",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "Hello, World! (2024) - Ünïcode & more's"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/forum/tracker.php?f[]=-1&o=1&s=2&nm=Hello+World+2024+Unicode+more+s"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "referer",
+              "http://127.10.1.167:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Login</title></head><body>\n<form id=\"dredgrsearch\" action=\"browse.php\" method=\"get\"><input name=\"search\" value=\"\"></form>\n<form action=\"/forum/login.php\" method=\"post\">\n<input type=\"hidden\" name=\"dredgrhidden\" value=\"h1\">\n<input name=\"cap_sid\" value=\"si-cap_sid\">\n<input type=\"text\" name=\"login_username\" value=\"\">\n<input type=\"text\" name=\"login_password\" value=\"\">\n<input type=\"checkbox\" name=\"dredgrunchecked\" value=\"1\">\n<input type=\"checkbox\" name=\"dredgrremember\" value=\"yes\" checked>\n<select name=\"dredgrlang\"><option value=\"en\" selected>English</option></select>\n<input type=\"submit\" name=\"dredgrsubmit\" value=\"Log in\">\n</form>\n</body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=windows-1251"
+            ],
+            [
+              "set-cookie",
+              "dredgrpre=1; path=/"
+            ]
+          ],
+          "status": 200,
+          "uri": "/forum/login.php"
+        },
+        {
+          "body": "dredgrhidden=h1&cap_sid=si-cap_sid&login_username=dredgr&login_password=dredgr&dredgrremember=yes&dredgrsubmit=Log+in",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1"
+            ],
+            [
+              "referer",
+              "http://127.10.1.167:18100/forum/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "117"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/dredgr-welcome"
+            ],
+            [
+              "set-cookie",
+              "dredgrsess=s3ss10n; path=/"
+            ]
+          ],
+          "status": 302,
+          "uri": "/forum/login.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "referer",
+              "http://127.10.1.167:18100/forum/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p><a href=\"logout.php\">Logout</a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=windows-1251"
+            ]
+          ],
+          "status": 200,
+          "uri": "/dredgr-welcome"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/forum/tracker.php?f[]=-1&o=1&s=2&nm=Hello+World+2024+Unicode+more+s"
+        }
+      ]
+    },
+    {
+      "case": "limit",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "limit",
+          "50"
+        ],
+        [
+          "offset",
+          "0"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/forum/tracker.php?f[]=-1&o=1&s=2&nm=x"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "referer",
+              "http://127.10.1.167:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Login</title></head><body>\n<form id=\"dredgrsearch\" action=\"browse.php\" method=\"get\"><input name=\"search\" value=\"\"></form>\n<form action=\"/forum/login.php\" method=\"post\">\n<input type=\"hidden\" name=\"dredgrhidden\" value=\"h1\">\n<input name=\"cap_sid\" value=\"si-cap_sid\">\n<input type=\"text\" name=\"login_username\" value=\"\">\n<input type=\"text\" name=\"login_password\" value=\"\">\n<input type=\"checkbox\" name=\"dredgrunchecked\" value=\"1\">\n<input type=\"checkbox\" name=\"dredgrremember\" value=\"yes\" checked>\n<select name=\"dredgrlang\"><option value=\"en\" selected>English</option></select>\n<input type=\"submit\" name=\"dredgrsubmit\" value=\"Log in\">\n</form>\n</body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=windows-1251"
+            ],
+            [
+              "set-cookie",
+              "dredgrpre=1; path=/"
+            ]
+          ],
+          "status": 200,
+          "uri": "/forum/login.php"
+        },
+        {
+          "body": "dredgrhidden=h1&cap_sid=si-cap_sid&login_username=dredgr&login_password=dredgr&dredgrremember=yes&dredgrsubmit=Log+in",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1"
+            ],
+            [
+              "referer",
+              "http://127.10.1.167:18100/forum/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "117"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/dredgr-welcome"
+            ],
+            [
+              "set-cookie",
+              "dredgrsess=s3ss10n; path=/"
+            ]
+          ],
+          "status": 302,
+          "uri": "/forum/login.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "referer",
+              "http://127.10.1.167:18100/forum/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p><a href=\"logout.php\">Logout</a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=windows-1251"
+            ]
+          ],
+          "status": 200,
+          "uri": "/dredgr-welcome"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/forum/tracker.php?f[]=-1&o=1&s=2&nm=x"
+        }
+      ]
+    },
+    {
+      "case": "cat-child",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "6050"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/forum/tracker.php?f[]=1111&f[]=1675&f[]=1780&f[]=1110&f[]=1678&f[]=1801&f[]=1729&f[]=1763&o=1&s=2&nm=x"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "referer",
+              "http://127.10.1.167:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Login</title></head><body>\n<form id=\"dredgrsearch\" action=\"browse.php\" method=\"get\"><input name=\"search\" value=\"\"></form>\n<form action=\"/forum/login.php\" method=\"post\">\n<input type=\"hidden\" name=\"dredgrhidden\" value=\"h1\">\n<input name=\"cap_sid\" value=\"si-cap_sid\">\n<input type=\"text\" name=\"login_username\" value=\"\">\n<input type=\"text\" name=\"login_password\" value=\"\">\n<input type=\"checkbox\" name=\"dredgrunchecked\" value=\"1\">\n<input type=\"checkbox\" name=\"dredgrremember\" value=\"yes\" checked>\n<select name=\"dredgrlang\"><option value=\"en\" selected>English</option></select>\n<input type=\"submit\" name=\"dredgrsubmit\" value=\"Log in\">\n</form>\n</body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=windows-1251"
+            ],
+            [
+              "set-cookie",
+              "dredgrpre=1; path=/"
+            ]
+          ],
+          "status": 200,
+          "uri": "/forum/login.php"
+        },
+        {
+          "body": "dredgrhidden=h1&cap_sid=si-cap_sid&login_username=dredgr&login_password=dredgr&dredgrremember=yes&dredgrsubmit=Log+in",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1"
+            ],
+            [
+              "referer",
+              "http://127.10.1.167:18100/forum/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "117"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/dredgr-welcome"
+            ],
+            [
+              "set-cookie",
+              "dredgrsess=s3ss10n; path=/"
+            ]
+          ],
+          "status": 302,
+          "uri": "/forum/login.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "referer",
+              "http://127.10.1.167:18100/forum/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p><a href=\"logout.php\">Logout</a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=windows-1251"
+            ]
+          ],
+          "status": 200,
+          "uri": "/dredgr-welcome"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/forum/tracker.php?f[]=1111&f[]=1675&f[]=1780&f[]=1110&f[]=1678&f[]=1801&f[]=1729&f[]=1763&o=1&s=2&nm=x"
+        }
+      ]
+    },
+    {
+      "case": "cat-parent",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "6000"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/forum/tracker.php?f[]=1670&f[]=1768&f[]=60&f[]=1671&f[]=1644&f[]=1672&f[]=1111&f[]=508&f[]=555&f[]=1845&f[]=1673&f[]=1112&f[]=1718&f[]=553&f[]=1143&f[]=1646&f[]=1717&f[]=1851&f[]=1713&f[]=512&f[]=1712&f[]=1775&f[]=1450&f[]=1674&f[]=902&f[]=1675&f[]=36&f[]=1830&f[]=1803&f[]=1831&f[]=1877&f[]=1878&f[]=1741&f[]=1676&f[]=1677&f[]=1780&f[]=1110&f[]=1678&f[]=1124&f[]=1784&f[]=1769&f[]=1793&f[]=1797&f[]=1804&f[]=1819&f[]=1825&f[]=1836&f[]=1842&f[]=1846&f[]=1857&f[]=1861&f[]=1867&f[]=1872&f[]=1875&f[]=1451&f[]=1788&f[]=1789&f[]=1792&f[]=1798&f[]=1805&f[]=1820&f[]=1826&f[]=1837&f[]=1843&f[]=1847&f[]=1856&f[]=1862&f[]=1868&f[]=1873&f[]=1876&f[]=1707&f[]=1874&f[]=284&f[]=1853&f[]=1823&f[]=1800&f[]=1801&f[]=1719&f[]=997&f[]=1818&f[]=1849&f[]=1723&f[]=1726&f[]=883&f[]=1728&f[]=1729&f[]=38&f[]=1757&f[]=1735&f[]=1731&f[]=1745&f[]=1679&f[]=1740&f[]=1834&f[]=1752&f[]=1760&f[]=1781&f[]=1711&f[]=1296&f[]=1863&f[]=1838&f[]=1750&f[]=1756&f[]=1869&f[]=1785&f[]=1790&f[]=1827&f[]=1870&f[]=1828&f[]=1829&f[]=11&f[]=1715&f[]=1680&f[]=1758&f[]=1682&f[]=1733&f[]=1754&f[]=1734&f[]=1791&f[]=509&f[]=1859&f[]=1685&f[]=1762&f[]=1681&f[]=1688&f[]=903&f[]=1765&f[]=1767&f[]=1755&f[]=1787&f[]=1763&f[]=1777&f[]=1691&f[]=1692&o=1&s=2&nm=x"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "referer",
+              "http://127.10.1.167:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Login</title></head><body>\n<form id=\"dredgrsearch\" action=\"browse.php\" method=\"get\"><input name=\"search\" value=\"\"></form>\n<form action=\"/forum/login.php\" method=\"post\">\n<input type=\"hidden\" name=\"dredgrhidden\" value=\"h1\">\n<input name=\"cap_sid\" value=\"si-cap_sid\">\n<input type=\"text\" name=\"login_username\" value=\"\">\n<input type=\"text\" name=\"login_password\" value=\"\">\n<input type=\"checkbox\" name=\"dredgrunchecked\" value=\"1\">\n<input type=\"checkbox\" name=\"dredgrremember\" value=\"yes\" checked>\n<select name=\"dredgrlang\"><option value=\"en\" selected>English</option></select>\n<input type=\"submit\" name=\"dredgrsubmit\" value=\"Log in\">\n</form>\n</body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=windows-1251"
+            ],
+            [
+              "set-cookie",
+              "dredgrpre=1; path=/"
+            ]
+          ],
+          "status": 200,
+          "uri": "/forum/login.php"
+        },
+        {
+          "body": "dredgrhidden=h1&cap_sid=si-cap_sid&login_username=dredgr&login_password=dredgr&dredgrremember=yes&dredgrsubmit=Log+in",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1"
+            ],
+            [
+              "referer",
+              "http://127.10.1.167:18100/forum/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "117"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/dredgr-welcome"
+            ],
+            [
+              "set-cookie",
+              "dredgrsess=s3ss10n; path=/"
+            ]
+          ],
+          "status": 302,
+          "uri": "/forum/login.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "referer",
+              "http://127.10.1.167:18100/forum/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p><a href=\"logout.php\">Logout</a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=windows-1251"
+            ]
+          ],
+          "status": 200,
+          "uri": "/dredgr-welcome"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/forum/tracker.php?f[]=1670&f[]=1768&f[]=60&f[]=1671&f[]=1644&f[]=1672&f[]=1111&f[]=508&f[]=555&f[]=1845&f[]=1673&f[]=1112&f[]=1718&f[]=553&f[]=1143&f[]=1646&f[]=1717&f[]=1851&f[]=1713&f[]=512&f[]=1712&f[]=1775&f[]=1450&f[]=1674&f[]=902&f[]=1675&f[]=36&f[]=1830&f[]=1803&f[]=1831&f[]=1877&f[]=1878&f[]=1741&f[]=1676&f[]=1677&f[]=1780&f[]=1110&f[]=1678&f[]=1124&f[]=1784&f[]=1769&f[]=1793&f[]=1797&f[]=1804&f[]=1819&f[]=1825&f[]=1836&f[]=1842&f[]=1846&f[]=1857&f[]=1861&f[]=1867&f[]=1872&f[]=1875&f[]=1451&f[]=1788&f[]=1789&f[]=1792&f[]=1798&f[]=1805&f[]=1820&f[]=1826&f[]=1837&f[]=1843&f[]=1847&f[]=1856&f[]=1862&f[]=1868&f[]=1873&f[]=1876&f[]=1707&f[]=1874&f[]=284&f[]=1853&f[]=1823&f[]=1800&f[]=1801&f[]=1719&f[]=997&f[]=1818&f[]=1849&f[]=1723&f[]=1726&f[]=883&f[]=1728&f[]=1729&f[]=38&f[]=1757&f[]=1735&f[]=1731&f[]=1745&f[]=1679&f[]=1740&f[]=1834&f[]=1752&f[]=1760&f[]=1781&f[]=1711&f[]=1296&f[]=1863&f[]=1838&f[]=1750&f[]=1756&f[]=1869&f[]=1785&f[]=1790&f[]=1827&f[]=1870&f[]=1828&f[]=1829&f[]=11&f[]=1715&f[]=1680&f[]=1758&f[]=1682&f[]=1733&f[]=1754&f[]=1734&f[]=1791&f[]=509&f[]=1859&f[]=1685&f[]=1762&f[]=1681&f[]=1688&f[]=903&f[]=1765&f[]=1767&f[]=1755&f[]=1787&f[]=1763&f[]=1777&f[]=1691&f[]=1692&o=1&s=2&nm=x"
+        }
+      ]
+    },
+    {
+      "case": "cat-child-of-mapped-parent",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "6040"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "cat-custom",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "101670"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/forum/tracker.php?f[]=1670&o=1&s=2&nm=x"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "referer",
+              "http://127.10.1.167:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Login</title></head><body>\n<form id=\"dredgrsearch\" action=\"browse.php\" method=\"get\"><input name=\"search\" value=\"\"></form>\n<form action=\"/forum/login.php\" method=\"post\">\n<input type=\"hidden\" name=\"dredgrhidden\" value=\"h1\">\n<input name=\"cap_sid\" value=\"si-cap_sid\">\n<input type=\"text\" name=\"login_username\" value=\"\">\n<input type=\"text\" name=\"login_password\" value=\"\">\n<input type=\"checkbox\" name=\"dredgrunchecked\" value=\"1\">\n<input type=\"checkbox\" name=\"dredgrremember\" value=\"yes\" checked>\n<select name=\"dredgrlang\"><option value=\"en\" selected>English</option></select>\n<input type=\"submit\" name=\"dredgrsubmit\" value=\"Log in\">\n</form>\n</body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=windows-1251"
+            ],
+            [
+              "set-cookie",
+              "dredgrpre=1; path=/"
+            ]
+          ],
+          "status": 200,
+          "uri": "/forum/login.php"
+        },
+        {
+          "body": "dredgrhidden=h1&cap_sid=si-cap_sid&login_username=dredgr&login_password=dredgr&dredgrremember=yes&dredgrsubmit=Log+in",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1"
+            ],
+            [
+              "referer",
+              "http://127.10.1.167:18100/forum/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "117"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/dredgr-welcome"
+            ],
+            [
+              "set-cookie",
+              "dredgrsess=s3ss10n; path=/"
+            ]
+          ],
+          "status": 302,
+          "uri": "/forum/login.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "referer",
+              "http://127.10.1.167:18100/forum/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p><a href=\"logout.php\">Logout</a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=windows-1251"
+            ]
+          ],
+          "status": 200,
+          "uri": "/dredgr-welcome"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/forum/tracker.php?f[]=1670&o=1&s=2&nm=x"
+        }
+      ]
+    },
+    {
+      "case": "cat-two-reversed",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "6060,6000"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/forum/tracker.php?f[]=1670&f[]=1768&f[]=60&f[]=1671&f[]=1644&f[]=1672&f[]=1111&f[]=508&f[]=555&f[]=1845&f[]=1673&f[]=1112&f[]=1718&f[]=553&f[]=1143&f[]=1646&f[]=1717&f[]=1851&f[]=1713&f[]=512&f[]=1712&f[]=1775&f[]=1450&f[]=1674&f[]=902&f[]=1675&f[]=36&f[]=1830&f[]=1803&f[]=1831&f[]=1877&f[]=1878&f[]=1741&f[]=1676&f[]=1677&f[]=1780&f[]=1110&f[]=1678&f[]=1124&f[]=1784&f[]=1769&f[]=1793&f[]=1797&f[]=1804&f[]=1819&f[]=1825&f[]=1836&f[]=1842&f[]=1846&f[]=1857&f[]=1861&f[]=1867&f[]=1872&f[]=1875&f[]=1451&f[]=1788&f[]=1789&f[]=1792&f[]=1798&f[]=1805&f[]=1820&f[]=1826&f[]=1837&f[]=1843&f[]=1847&f[]=1856&f[]=1862&f[]=1868&f[]=1873&f[]=1876&f[]=1707&f[]=1874&f[]=284&f[]=1853&f[]=1823&f[]=1800&f[]=1801&f[]=1719&f[]=997&f[]=1818&f[]=1849&f[]=1723&f[]=1726&f[]=883&f[]=1728&f[]=1729&f[]=38&f[]=1757&f[]=1735&f[]=1731&f[]=1745&f[]=1679&f[]=1740&f[]=1834&f[]=1752&f[]=1760&f[]=1781&f[]=1711&f[]=1296&f[]=1863&f[]=1838&f[]=1750&f[]=1756&f[]=1869&f[]=1785&f[]=1790&f[]=1827&f[]=1870&f[]=1828&f[]=1829&f[]=11&f[]=1715&f[]=1680&f[]=1758&f[]=1682&f[]=1733&f[]=1754&f[]=1734&f[]=1791&f[]=509&f[]=1859&f[]=1685&f[]=1762&f[]=1681&f[]=1688&f[]=903&f[]=1765&f[]=1767&f[]=1755&f[]=1787&f[]=1763&f[]=1777&f[]=1691&f[]=1692&o=1&s=2&nm=x"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "referer",
+              "http://127.10.1.167:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Login</title></head><body>\n<form id=\"dredgrsearch\" action=\"browse.php\" method=\"get\"><input name=\"search\" value=\"\"></form>\n<form action=\"/forum/login.php\" method=\"post\">\n<input type=\"hidden\" name=\"dredgrhidden\" value=\"h1\">\n<input name=\"cap_sid\" value=\"si-cap_sid\">\n<input type=\"text\" name=\"login_username\" value=\"\">\n<input type=\"text\" name=\"login_password\" value=\"\">\n<input type=\"checkbox\" name=\"dredgrunchecked\" value=\"1\">\n<input type=\"checkbox\" name=\"dredgrremember\" value=\"yes\" checked>\n<select name=\"dredgrlang\"><option value=\"en\" selected>English</option></select>\n<input type=\"submit\" name=\"dredgrsubmit\" value=\"Log in\">\n</form>\n</body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=windows-1251"
+            ],
+            [
+              "set-cookie",
+              "dredgrpre=1; path=/"
+            ]
+          ],
+          "status": 200,
+          "uri": "/forum/login.php"
+        },
+        {
+          "body": "dredgrhidden=h1&cap_sid=si-cap_sid&login_username=dredgr&login_password=dredgr&dredgrremember=yes&dredgrsubmit=Log+in",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1"
+            ],
+            [
+              "referer",
+              "http://127.10.1.167:18100/forum/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "117"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/dredgr-welcome"
+            ],
+            [
+              "set-cookie",
+              "dredgrsess=s3ss10n; path=/"
+            ]
+          ],
+          "status": 302,
+          "uri": "/forum/login.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "referer",
+              "http://127.10.1.167:18100/forum/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p><a href=\"logout.php\">Logout</a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=windows-1251"
+            ]
+          ],
+          "status": 200,
+          "uri": "/dredgr-welcome"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/forum/tracker.php?f[]=1670&f[]=1768&f[]=60&f[]=1671&f[]=1644&f[]=1672&f[]=1111&f[]=508&f[]=555&f[]=1845&f[]=1673&f[]=1112&f[]=1718&f[]=553&f[]=1143&f[]=1646&f[]=1717&f[]=1851&f[]=1713&f[]=512&f[]=1712&f[]=1775&f[]=1450&f[]=1674&f[]=902&f[]=1675&f[]=36&f[]=1830&f[]=1803&f[]=1831&f[]=1877&f[]=1878&f[]=1741&f[]=1676&f[]=1677&f[]=1780&f[]=1110&f[]=1678&f[]=1124&f[]=1784&f[]=1769&f[]=1793&f[]=1797&f[]=1804&f[]=1819&f[]=1825&f[]=1836&f[]=1842&f[]=1846&f[]=1857&f[]=1861&f[]=1867&f[]=1872&f[]=1875&f[]=1451&f[]=1788&f[]=1789&f[]=1792&f[]=1798&f[]=1805&f[]=1820&f[]=1826&f[]=1837&f[]=1843&f[]=1847&f[]=1856&f[]=1862&f[]=1868&f[]=1873&f[]=1876&f[]=1707&f[]=1874&f[]=284&f[]=1853&f[]=1823&f[]=1800&f[]=1801&f[]=1719&f[]=997&f[]=1818&f[]=1849&f[]=1723&f[]=1726&f[]=883&f[]=1728&f[]=1729&f[]=38&f[]=1757&f[]=1735&f[]=1731&f[]=1745&f[]=1679&f[]=1740&f[]=1834&f[]=1752&f[]=1760&f[]=1781&f[]=1711&f[]=1296&f[]=1863&f[]=1838&f[]=1750&f[]=1756&f[]=1869&f[]=1785&f[]=1790&f[]=1827&f[]=1870&f[]=1828&f[]=1829&f[]=11&f[]=1715&f[]=1680&f[]=1758&f[]=1682&f[]=1733&f[]=1754&f[]=1734&f[]=1791&f[]=509&f[]=1859&f[]=1685&f[]=1762&f[]=1681&f[]=1688&f[]=903&f[]=1765&f[]=1767&f[]=1755&f[]=1787&f[]=1763&f[]=1777&f[]=1691&f[]=1692&o=1&s=2&nm=x"
+        }
+      ]
+    },
+    {
+      "case": "cat-unmapped",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "7000"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "asked": 1794773278,
+      "case": "l3-rss",
+      "error": null,
+      "feed": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</title>\n      <description />\n      <guid>http://127.10.1.167:18100/forum/download.php?id=1001</guid>\n      <prowlarrindexer id=\"366\" type=\"semi-private\">corpus pornolab</prowlarrindexer>\n      <comments>http://127.10.1.167:18100/forum/details.php?id=1001</comments>\n      <pubDate>Wed, 15 Jul 2026 22:30:05 +0200</pubDate>\n      <size>1288490189</size>\n      <link>http://127.0.0.1:9696/366/download?apikey={APIKEY}&amp;link=a1AyelpLeUFKZ3lqdXRvODhPRXdUVyt3RzAyNWpCckVJY2tkbUwxdGhaV3hTcEl5U3N3UkpYM3AySktjbmVEYXZJSVRBT3dMc0hoTzhZbktEckkvNGU4Y00yb3pXbXlSMVNReEdaUnJUSGs9&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</link>\n      <category>6000</category>\n      <category>101670</category>\n      <enclosure url=\"http://127.0.0.1:9696/366/download?apikey={APIKEY}&amp;link=a1AyelpLeUFKZ3lqdXRvODhPRXdUVyt3RzAyNWpCckVJY2tkbUwxdGhaV3hTcEl5U3N3UkpYM3AySktjbmVEYXZJSVRBT3dMc0hoTzhZbktEckkvNGU4Y00yb3pXbXlSMVNReEdaUnJUSGs9&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP\" length=\"1288490189\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6000\" />\n      <torznab:attr name=\"category\" value=\"101670\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"5\" />\n      <torznab:attr name=\"grabs\" value=\"345\" />\n      <torznab:attr name=\"peers\" value=\"17\" />\n      <torznab:attr name=\"minimumratio\" value=\"0.31\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>A Movie (1999) 2160p UHD BluRay x265 HDR</title>\n      <description />\n      <guid>http://127.10.1.167:18100/download.php?id=1002</guid>\n      <prowlarrindexer id=\"366\" type=\"semi-private\">corpus pornolab</prowlarrindexer>\n      <comments>http://127.10.1.167:18100/details.php?id=1002</comments>\n      <pubDate>Sat, 03 Jan 2026 08:05:09 +0100</pubDate>\n      <size>734003200</size>\n      <link>http://127.0.0.1:9696/366/download?apikey={APIKEY}&amp;link=Ti9ZZGRxOUJjajBFSm9kZzQrU2ptM0l5S1VTR25nbGVxWXFxUGFaZzFOOWNubnVHLy80UkpBMVdQVXkvMTZyOGYrVWpaZkxzMXZ3VkRWK3dGYjBqQlE9PQ&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR</link>\n      <category>6000</category>\n      <category>101768</category>\n      <enclosure url=\"http://127.0.0.1:9696/366/download?apikey={APIKEY}&amp;link=Ti9ZZGRxOUJjajBFSm9kZzQrU2ptM0l5S1VTR25nbGVxWXFxUGFaZzFOOWNubnVHLy80UkpBMVdQVXkvMTZyOGYrVWpaZkxzMXZ3VkRWK3dGYjBqQlE9PQ&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR\" length=\"734003200\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6000\" />\n      <torznab:attr name=\"category\" value=\"101768\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"12\" />\n      <torznab:attr name=\"grabs\" value=\"3\" />\n      <torznab:attr name=\"peers\" value=\"12\" />\n      <torznab:attr name=\"minimumratio\" value=\"0.31\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>Artist Name - Album Title (2024) [FLAC 24-96]</title>\n      <description />\n      <guid>http://127.10.1.167:18100/download.php?id=1003</guid>\n      <prowlarrindexer id=\"366\" type=\"semi-private\">corpus pornolab</prowlarrindexer>\n      <comments>http://127.10.1.167:18100/details.php?id=1003</comments>\n      <pubDate>Tue, 10 Nov 2026 23:59:59 +0100</pubDate>\n      <size>52428800000</size>\n      <link>http://127.0.0.1:9696/366/download?apikey={APIKEY}&amp;link=ZlFyT2VyVFdNTTRqK2I4YnVDcVBTRzRaYU1JaUZ0VnVRbGFhTFFuTzRHckFRN1VQR2U1WHh6djRNZVZNRFlvRVp3L1kvNWhXNHErZXozeUJoUmRTMVE9PQ&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D</link>\n      <category>6000</category>\n      <category>100060</category>\n      <enclosure url=\"http://127.0.0.1:9696/366/download?apikey={APIKEY}&amp;link=ZlFyT2VyVFdNTTRqK2I4YnVDcVBTRzRaYU1JaUZ0VnVRbGFhTFFuTzRHckFRN1VQR2U1WHh6djRNZVZNRFlvRVp3L1kvNWhXNHErZXozeUJoUmRTMVE9PQ&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D\" length=\"52428800000\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6000\" />\n      <torznab:attr name=\"category\" value=\"100060\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"0\" />\n      <torznab:attr name=\"grabs\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"345\" />\n      <torznab:attr name=\"minimumratio\" value=\"0.31\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>Шоу «Ёлки» Ünïcode &amp; Co's S03 Complete 720p</title>\n      <description />\n      <guid>http://127.10.1.167:18100/download.php?id=1004</guid>\n      <prowlarrindexer id=\"366\" type=\"semi-private\">corpus pornolab</prowlarrindexer>\n      <comments>http://127.10.1.167:18100/details.php?id=1004</comments>\n      <pubDate>Sun, 29 Mar 2026 01:30:00 +0100</pubDate>\n      <size>1048576</size>\n      <link>http://127.0.0.1:9696/366/download?apikey={APIKEY}&amp;link=aWdqSXBJZmZKTkFjcE1DZ1BOYzFvbE9TU01XR0Rhb1o2cFFvY01GMlNJNklKY3h3RUJiNzdTNEN6bjcwRDFITzdJazVTMkxkNXh4Wkk0YkpNVnZybnc9PQ&amp;file=%D0%A8%D0%BE%D1%83+%C2%AB%D0%81%D0%BB%D0%BA%D0%B8%C2%BB+%C3%9Cn%C3%AFcode+%26+Co%27s+S03+Complete+720p</link>\n      <category>6000</category>\n      <category>101671</category>\n      <enclosure url=\"http://127.0.0.1:9696/366/download?apikey={APIKEY}&amp;link=aWdqSXBJZmZKTkFjcE1DZ1BOYzFvbE9TU01XR0Rhb1o2cFFvY01GMlNJNklKY3h3RUJiNzdTNEN6bjcwRDFITzdJazVTMkxkNXh4Wkk0YkpNVnZybnc9PQ&amp;file=%D0%A8%D0%BE%D1%83+%C2%AB%D0%81%D0%BB%D0%BA%D0%B8%C2%BB+%C3%9Cn%C3%AFcode+%26+Co%27s+S03+Complete+720p\" length=\"1048576\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6000\" />\n      <torznab:attr name=\"category\" value=\"101671\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"345\" />\n      <torznab:attr name=\"grabs\" value=\"27\" />\n      <torznab:attr name=\"peers\" value=\"348\" />\n      <torznab:attr name=\"minimumratio\" value=\"0.31\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n  </channel>\n</rss>",
+      "generated": {
+        "pages_tried": 2,
+        "rows_on_page": 4,
+        "rows_read_by_dredgr": 4
+      },
+      "items": 4,
+      "now": 1794773280,
+      "page": {
+        "body": {
+          "latin1": "<!DOCTYPE html>\n<html><head><title>Torrents</title></head><body><table id=\"tor-tbl\"><tbody><tr><td><a class=\"tr-dl\" href=\"download.php?id=1001\"></a></td><td><a class=\"f\" href=\"?f=1670\"></a></td><td><a class=\"tLink\" href=\"details.php?id=1001\">The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</a></td><td class=\"seedmed\"><b>5</b></td><td class=\"leechmed\"><b>12</b></td><td><u>1288490189</u></td><td></td><td></td><td>345</td><td></td><td><u>2026-07-15T22:30:05.000000Z</u></td></tr>\n<tr><td><a class=\"tr-dl\" href=\"http://127.10.1.167:18100/download.php?id=1002\"></a></td><td><a class=\"f\" href=\"?f=1768\"></a></td><td><a class=\"tLink\" href=\"http://127.10.1.167:18100/details.php?id=1002\">A Movie (1999) 2160p UHD BluRay x265 HDR</a></td><td class=\"seedmed\"><b>12</b></td><td class=\"leechmed\"><b>0</b></td><td><u>734003200</u></td><td></td><td></td><td>3</td><td></td><td><u>2026-01-03T08:05:09.000000Z</u></td></tr>\n<tr><td><a class=\"tr-dl\" href=\"http://127.10.1.167:18100/download.php?id=1003\"></a></td><td><a class=\"f\" href=\"?f=60\"></a></td><td><a class=\"tLink\" href=\"http://127.10.1.167:18100/details.php?id=1003\">Artist Name - Album Title (2024) [FLAC 24-96]</a></td><td class=\"seedmed\"><b>0</b></td><td class=\"leechmed\"><b>345</b></td><td><u>52428800000</u></td><td></td><td></td><td>1</td><td></td><td><u>2026-11-10T23:59:59.000000Z</u></td></tr>\n<tr><td><a class=\"tr-dl\" href=\"http://127.10.1.167:18100/download.php?id=1004\"></a></td><td><a class=\"f\" href=\"?f=1671\"></a></td><td><a class=\"tLink\" href=\"http://127.10.1.167:18100/details.php?id=1004\">Øîó «¨ëêè» &#220;n&#239;code &amp; Co's S03 Complete 720p</a></td><td class=\"seedmed\"><b>345</b></td><td class=\"leechmed\"><b>3</b></td><td><u>1048576</u></td><td></td><td></td><td>27</td><td></td><td><u>2026-03-29T01:30:00.000000Z</u></td></tr>\n</tbody></table><div class=\"topmenu\"><a onclick=\"logout1001\"></a></div></body></html>\n"
+        },
+        "content_type": "text/html; charset=windows-1251"
+      },
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/forum/tracker.php?f[]=-1&o=1&s=2"
+        }
+      ]
+    }
+  ],
+  "cases_planned": 11,
+  "definition": "pornolab",
+  "file": "v11/pornolab.yml",
+  "indexer": {
+    "id": 366,
+    "name": "corpus pornolab"
+  },
+  "now": 1794771599,
+  "page": {
+    "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
+    "content_type": "text/html; charset=windows-1251"
+  },
+  "prowlarr": "2.7.0.5723",
+  "settings": [
+    [
+      "username",
+      "dredgr"
+    ],
+    [
+      "password",
+      "dredgr"
+    ]
+  ],
+  "sha1": "a20a0ab72db30c43764013086dde4a385697e632",
+  "url": "http://127.10.1.167:18100/",
+  "zone": "the rig's local zone, Central European time"
+}

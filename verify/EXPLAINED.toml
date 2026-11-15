@@ -115,3 +115,24 @@ prowlarr = "fails the login (\"Login failed: No input found using selector #extr
 dredgr = "fails that login (\"login page has no input matching `#extra`\", \"the login page's input matching `#extra` has no name\"); other indexers log in as usual"
 reason = "The login fails in both, as it must. The message names the problem instead of an internal error, and one site's broken page does not stop other indexers of the definition. D-126."
 compared = "xtask login.rs: scenarios sel-missing and sel-noname, each on a probe definition of its own (dredgrloginselmiss, dredgrloginselnoname); both fail in both, requests equal"
+
+[[difference]]
+what = "a `form` login with `login.captcha` whose kept login page (from fetching the captcha, or from a login that met it) has no answer to its captcha yet"
+prowlarr = "submits the kept page's form at the next login with the captcha field empty (`code=`), which the site turns away as a failed login"
+dredgr = "drops the kept page and logs in afresh: asks for the login page again; if it still shows a captcha, the new image is kept and the login stops (\"the site asks for a captcha\"); if not, it logs in as any other"
+reason = "A login with an empty captcha cannot succeed; sending it costs a failed login at the tracker (funfile counts \"remaining tries\"). Asking for the page again costs no try and finds out when the site has stopped showing a captcha, so an unanswered captcha never blocks the indexer for good. Seen only through Prowlarr's definition-wide state (scenario cap-none in a run shared with cap-ok, 2026-11-15); with one indexer per definition Prowlarr reaches it after a search met the captcha. D-128."
+compared = "not by a recorded scenario (each captcha scenario has a definition of its own, where Prowlarr does not reach it); dredgr's rule by dredgr-engine tests/search.rs captcha_logins"
+
+[[difference]]
+what = "the login page and cookies Prowlarr keeps for a captcha (`checkCaptcha`, or a login that met the captcha)"
+prowlarr = "keeps them with the definition: the next login of any indexer of that definition submits that page with its cookies to its own site"
+dredgr = "keeps them in the indexer's session"
+reason = "One indexer's captcha page and cookies must not go to another indexer's login. D-128."
+compared = "xtask login.rs: every cap-* scenario on a definition of its own (isolated), requests equal"
+
+[[difference]]
+what = "the error message when a login meets a captcha"
+prowlarr = "\"Found captcha during automatic login, aborting\""
+dredgr = "\"the site asks for a captcha: answer it in the indexer's settings, then the next login sends it\""
+reason = "Says what the user has to do. Both stop at the same point, after the image (D-128)."
+compared = "xtask login.rs replay: a step where Prowlarr's answer has its message must end in LoginError::Captcha and the other way round (cap-none, cap-blind, cap-error, cap-test)"
