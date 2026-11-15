@@ -77,7 +77,18 @@ compare newznab` (36 mock sites, 253 cases, `verify/golden/prowlarr-2.7.0.5723/n
 - Relative links resolve against the request URL [R, O]; a missing title becomes `Unknown` [R, O];
   a missing guid becomes a random one [R].
 
-## Where Prowlarr's answer looks wrong for the user (to decide in B3b, with evidence)
+## Where Prowlarr's answer looks wrong for the user (decided in session 70, D-138)
+
+All seven are changed in dredgr (`verify/EXPLAINED.toml`, replayed in
+`compare_newznab.rs`'s `replay`): (1) answered empty without asking; (2) standard ids kept;
+(3) `tt` read; (4) `+` sent as a space; (5) nzb-only items left out, a typeless enclosure is the
+torrent with its length; (6) RFC 822 zone names read; (7) the magnet's hash kept. Also changed:
+Newznab-namespace `attr` elements read, a byte order mark read past, a non-RSS page (login page)
+a failure, a missing guid the download link, `music-search` read when `audio-search` is absent.
+Kept as Prowlarr: an item with a non-numeric `seeders`/`peers`/`leechers` or a wrong weekday is
+left out alone, one without `pubDate` fails the feed, items without an enclosure are left out,
+`genre`, `minimumratio`, `minimumseedtime` and the site's own tags are not passed on, `year` is
+not sent upstream, an unsupported id makes the search answer empty.
 
 1. A keyword search on a site whose caps say `search available="no"` is sent without `q` and
    answers the latest items as if they matched (`tzcapsnosearch-keyword`).

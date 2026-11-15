@@ -13,6 +13,9 @@ use crate::date::{self, Clock, Timestamp};
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Release {
     pub title: String,
+    /// The site's own id for the release, when it gives one (a Torznab feed's `guid`); the feed
+    /// writes it as the guid instead of the download link.
+    pub guid: Option<String>,
     /// Absolute URL of the torrent file, if the definition gives one.
     pub download: Option<String>,
     pub magnet: Option<String>,
@@ -51,6 +54,24 @@ pub struct Release {
     pub artist: Option<String>,
     pub label: Option<String>,
     pub track: Option<String>,
+    /// Languages the site names, one per line (a Torznab feed's `language` attributes).
+    pub languages: Option<String>,
+    /// Indexer flags the site states itself ([`tags`]); 0 when they are derived from the
+    /// description and the factors, as for definitions.
+    pub tags: u8,
+}
+
+/// Indexer flags a site states itself (Generic Torznab, D-138), written as `tag` attributes in
+/// the order of these bits; [`STATED`] marks the set as given.
+pub mod tags {
+    pub const STATED: u8 = 0x80;
+    pub const DOUBLE_UPLOAD: u8 = 1;
+    pub const HALF_LEECH: u8 = 2;
+    pub const FREELEECH: u8 = 4;
+    pub const INTERNAL: u8 = 8;
+    pub const SCENE: u8 = 16;
+    /// Each flag with its tag text, in the order they are written.
+    pub const NAMES: [(u8, &str); 5] = [(DOUBLE_UPLOAD, "doubleupload"), (HALF_LEECH, "halfleech"), (FREELEECH, "freeleech"), (INTERNAL, "internal"), (SCENE, "scene")];
 }
 
 impl Release {
@@ -87,6 +108,8 @@ pub struct Span {
 #[derive(Clone, Copy, Debug, Default)]
 pub struct ReleaseValues {
     pub(crate) title: Span,
+    pub(crate) guid: Option<Span>,
+    pub(crate) languages: Option<Span>,
     pub(crate) download: Option<Span>,
     pub(crate) magnet: Option<Span>,
     pub(crate) infohash: Option<Span>,
@@ -107,6 +130,9 @@ pub struct ReleaseValues {
     pub grabs: Option<u64>,
     pub seeders: Option<u64>,
     pub leechers: Option<u64>,
+    /// The Torznab `peers` value: seeders plus leechers for definitions, as the site states it
+    /// for Generic Torznab (which may give seeders without peers).
+    pub peers: Option<u64>,
     pub published: Timestamp,
     pub download_volume_factor: Option<f64>,
     pub upload_volume_factor: Option<f64>,
@@ -120,6 +146,8 @@ pub struct ReleaseValues {
     pub trakt: Option<u64>,
     pub douban: Option<u64>,
     pub year: Option<u32>,
+    /// As [`Release::tags`].
+    pub tags: u8,
 }
 
 /// One release of a [`Releases`]: the numbers through `Deref`, the text through methods named as
@@ -157,19 +185,16 @@ impl<'a> ReleaseRef<'a> {
         self.at(self.values.title)
     }
 
-    text_getters!(download, magnet, infohash, details, poster, description, genre, author, book_title, publisher, album, artist, label, track);
+    text_getters!(guid, download, magnet, infohash, details, poster, description, genre, author, book_title, publisher, album, artist, label, track, languages);
 
     /// Standard and custom category ids, in the order they are reported.
     pub fn categories(&self) -> &'a [u32] {
         &self.categories[self.values.categories.start as usize..self.values.categories.end as usize]
     }
 
-    /// Seeders plus leechers, the Torznab `peers` value (as [`Release::peers`]).
+    /// The Torznab `peers` value ([`ReleaseValues::peers`]).
     pub fn peers(&self) -> Option<u64> {
-        match (self.seeders, self.leechers) {
-            (None, None) => None,
-            (s, l) => Some(s.unwrap_or(0) + l.unwrap_or(0)),
-        }
+        self.values.peers
     }
 
     pub fn to_owned(&self) -> Release {
@@ -177,6 +202,7 @@ impl<'a> ReleaseRef<'a> {
         let own = |s: Option<&str>| s.map(str::to_string);
         Release {
             title: self.title().to_string(),
+            guid: own(self.guid()),
             download: own(self.download()),
             magnet: own(self.magnet()),
             infohash: own(self.infohash()),
@@ -210,6 +236,8 @@ impl<'a> ReleaseRef<'a> {
             artist: own(self.artist()),
             label: own(self.label()),
             track: own(self.track()),
+            languages: own(self.languages()),
+            tags: v.tags,
         }
     }
 }
@@ -259,8 +287,8 @@ impl Releases {
         self.items.truncate(n);
     }
 
-    /// Keep only the first release of each guid (the download link, else the magnet, else the
-    /// details link, as the feed writes it); releases with none of them are all kept. Their text
+    /// Keep only the first release of each guid (the site's own, else the download link, else
+    /// the magnet, else the details link, as the feed writes it); releases with none of them are all kept. Their text
     /// stays in the buffer.
     ///
     /// It runs on every search, so it allocates nothing for a page of up to 256 releases: an
@@ -272,7 +300,7 @@ impl Releases {
             return;
         }
         let text = self.text.as_str();
-        let guid = |v: &ReleaseValues| v.download.or(v.magnet).or(v.details).map(|s| &text[s.start as usize..s.end as usize]);
+        let guid = |v: &ReleaseValues| v.guid.or(v.download).or(v.magnet).or(v.details).map(|s| &text[s.start as usize..s.end as usize]);
         // Slots hold 1 + the position of a kept release, 0 when empty; at most half full.
         const ON_STACK: usize = 512;
         let size = (2 * n).next_power_of_two();
@@ -327,6 +355,8 @@ impl Releases {
         let opt = |me: &mut Releases, s: &Option<String>| s.as_deref().map(|v| me.push_text(v));
         let mut v = ReleaseValues {
             title: self.push_text(&r.title),
+            guid: opt(self, &r.guid),
+            languages: opt(self, &r.languages),
             download: opt(self, &r.download),
             magnet: opt(self, &r.magnet),
             infohash: opt(self, &r.infohash),
@@ -347,6 +377,7 @@ impl Releases {
             grabs: r.grabs,
             seeders: r.seeders,
             leechers: r.leechers,
+            peers: r.peers(),
             published: r.published,
             download_volume_factor: r.download_volume_factor,
             upload_volume_factor: r.upload_volume_factor,
@@ -360,6 +391,7 @@ impl Releases {
             trakt: r.trakt,
             douban: r.douban,
             year: r.year,
+            tags: r.tags,
         };
         self.categories.extend_from_slice(&r.categories);
         v.categories = self.categories_since(mark);

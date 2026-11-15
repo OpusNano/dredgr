@@ -1,0 +1,872 @@
+//! Generic Torznab indexers: sites that speak the Torznab API themselves, so a search is passed
+//! through instead of run by a definition (row B3, D-137, D-138). Generic Newznab follows (B3c).
+//!
+//! Like the rest of the engine this does no I/O: [`Settings::caps_request`] and
+//! [`Indexer::request`] say what to send, [`Caps::parse`] and [`Indexer::read`] read the answers.
+//!
+//! The protocol and its edge cases were learned from Prowlarr 2.7.0's own Torznab code (a
+//! custom-code indexer, AGENTS.md) and from its recorded answers (`cargo xtask compare newznab`,
+//! `docs/research/generic-newznab.md`); the design here is dredgr's. Where Prowlarr's answer is
+//! wrong for the user dredgr differs on purpose, each case in `verify/EXPLAINED.toml` (D-138):
+//! a search term the site cannot take is not dropped (the search is answered empty instead of
+//! with the latest releases), standard categories the caps do not list are kept, `tt` IMDb ids
+//! are read, a `+` in a term is a space (not `%20` text), an item is never answered with an nzb
+//! as its torrent and an enclosure without a type is the torrent, RFC 822 zone names are read,
+//! a magnet's info hash is kept, a byte order mark is read past, `attr` elements of the Newznab
+//! namespace are read too, an item without a guid keeps a stable one, and a document that is not
+//! an RSS feed (a login page) is a failure, not an empty answer.
+
+use std::fmt;
+
+use crate::categories::{CategoryMap, Mapping, STANDARD};
+use crate::date::{self, Clock, Timestamp};
+use crate::html::{Document, NodeId};
+use crate::release::{self, ReleaseValues, Releases, tags};
+use crate::search::{Method, Query, Request, Response, SearchType};
+
+pub const TORZNAB_NS: &str = "http://torznab.com/schemas/2015/feed";
+pub const NEWZNAB_NS: &str = "http://www.newznab.com/DTD/2010/feeds/attributes/";
+
+/// The `Accept` header of every request (observed in Prowlarr's).
+pub const ACCEPT: &str = "application/rss+xml, text/rss+xml, application/xml, text/xml";
+
+/// An indexer's settings, as the user gives them.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Settings {
+    /// The site's address (`https://tracker.example`).
+    pub base_url: String,
+    /// The API's path under it (`/api` by default).
+    pub api_path: String,
+    pub api_key: Option<String>,
+    /// Raw text appended to every search URL (`&a=b`), as written.
+    pub additional: Option<String>,
+}
+
+impl Settings {
+    fn api(&self) -> String {
+        format!("{}{}", self.base_url.trim_end_matches('/'), self.api_path.trim_end_matches('/'))
+    }
+
+    fn key(&self) -> Option<&str> {
+        self.api_key.as_deref().map(str::trim).filter(|k| !k.is_empty())
+    }
+
+    /// The request for the site's caps: `{api}?t=caps`, then the key (observed).
+    pub fn caps_request(&self) -> Request {
+        let mut url = self.api();
+        url.push_str("?t=caps");
+        if let Some(k) = self.key() {
+            url.push_str("&apikey=");
+            url.push_str(k);
+        }
+        get(url)
+    }
+}
+
+fn get(url: String) -> Request {
+    Request { method: Method::Get, url, headers: vec![("Accept".to_string(), ACCEPT.to_string())], body: None }
+}
+
+/// One search mode of the caps.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Mode {
+    /// The parameters it takes, lower case, each once, in the site's order; empty when the mode
+    /// is not available (absent, or `available` other than `yes`). A mode without
+    /// `supportedParams` takes `q`.
+    pub params: Vec<&'static str>,
+}
+
+impl Mode {
+    pub fn available(&self) -> bool {
+        !self.params.is_empty()
+    }
+
+    pub fn takes(&self, param: &str) -> bool {
+        self.params.contains(&param)
+    }
+}
+
+/// The parameters each mode can name (as Prowlarr knows them; others are ignored).
+const SEARCH_PARAMS: &[&str] = &["q"];
+const TV_PARAMS: &[&str] = &["q", "season", "ep", "imdbid", "tvdbid", "rid", "tvmazeid", "traktid", "tmdbid", "doubanid", "genre", "year"];
+const MOVIE_PARAMS: &[&str] = &["q", "imdbid", "tmdbid", "traktid", "genre", "doubanid", "year"];
+const MUSIC_PARAMS: &[&str] = &["q", "album", "artist", "label", "track", "year", "genre"];
+const BOOK_PARAMS: &[&str] = &["q", "title", "author", "publisher", "genre", "year"];
+
+/// A category as the site's caps list it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SiteCategory {
+    pub id: u32,
+    /// The site's name; a subcategory's is `Parent/Sub`.
+    pub name: String,
+    /// The standard category it maps to.
+    pub standard: u32,
+    /// The site id of its parent, for a subcategory.
+    pub parent: Option<u32>,
+}
+
+/// What the site's caps say.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Caps {
+    /// `limits`: (default, max).
+    pub limits: Option<(u32, u32)>,
+    pub search: Mode,
+    pub tv: Mode,
+    pub movie: Mode,
+    pub music: Mode,
+    pub book: Mode,
+    /// `searchEngine="raw"` on `search`.
+    pub raw_search: bool,
+    /// In the order the mappings are tried: each category's subcategories, then the category.
+    pub categories: Vec<SiteCategory>,
+    /// The same as tracker mappings: every site category is also offered as the custom category
+    /// `100000 + id` (observed, `add-tzcustom.json`).
+    pub map: CategoryMap,
+}
+
+/// Why the caps or a feed could not be used.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum FeedError {
+    /// The site answered with this HTTP status.
+    Status(u16),
+    /// Not well-formed XML.
+    Xml(String),
+    /// Well-formed, but not a Torznab document (a login page, an Atom feed, caps without `caps`).
+    NotTorznab(String),
+    /// An `<error>` that says the API key is wrong or missing (codes 100 to 199, or `Missing
+    /// parameter` without a key).
+    Auth(String),
+    /// `Request limit reached`: Prowlarr backs off an hour (observed, `Retry-After: 3600`).
+    RequestLimit,
+    /// Any other `<error>`.
+    Api { code: String, description: String },
+    /// An item has no `pubDate`: the whole feed is refused, as Prowlarr (and the apps) do.
+    MissingDate,
+}
+
+impl fmt::Display for FeedError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            FeedError::Status(s) => write!(f, "site answered HTTP {s}"),
+            FeedError::Xml(m) => write!(f, "the answer is not well-formed XML: {m}"),
+            FeedError::NotTorznab(m) => write!(f, "the answer is not a Torznab document: {m}"),
+            FeedError::Auth(m) => write!(f, "{m}"),
+            FeedError::RequestLimit => write!(f, "API limit reached"),
+            FeedError::Api { code, description } => write!(f, "Torznab error {code}: {description}"),
+            FeedError::MissingDate => write!(f, "each item in the RSS feed must have a pubDate element with a valid publish date"),
+        }
+    }
+}
+
+impl std::error::Error for FeedError {}
+
+/// The answer as a document: a non-200 status fails (Prowlarr retries a 500 three times, which
+/// is the transport's part), a byte order mark is read past (Prowlarr fails, D-120), and HTML
+/// entity names are read as HTML's (Prowlarr replaces them before parsing: `&nbsp;` in a title).
+fn document(resp: &Response) -> Result<Document, FeedError> {
+    if resp.status != 200 {
+        return Err(FeedError::Status(resp.status));
+    }
+    let text = String::from_utf8_lossy(&resp.body);
+    let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
+    let text = replace_html_entities(text);
+    Document::parse_xml_qualified(&text).map_err(|e| FeedError::Xml(e.to_string()))
+}
+
+/// `&name;` with a name of letters that is not one of XML's five, replaced by HTML's text for it
+/// (kept as an XML reference when that text is `<`, `>`, `&`, `"` or `'`); unknown names stay.
+fn replace_html_entities(text: &str) -> std::borrow::Cow<'_, str> {
+    if !text.contains('&') {
+        return text.into();
+    }
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(i) = rest.find('&') {
+        out.push_str(&rest[..i]);
+        rest = &rest[i..];
+        let name_len = rest[1..].bytes().take_while(u8::is_ascii_alphabetic).count();
+        let with_semi = if rest.as_bytes().get(1 + name_len) == Some(&b';') { &rest[1..2 + name_len] } else { "" };
+        if name_len == 0 || with_semi.is_empty() || matches!(with_semi, "amp;" | "lt;" | "gt;" | "quot;" | "apos;") {
+            out.push('&');
+            rest = &rest[1..];
+            continue;
+        }
+        let start = out.len();
+        if crate::html::tokenizer::push_named_reference(with_semi, &mut out) {
+            let value = out.split_off(start);
+            for c in value.chars() {
+                match c {
+                    '<' => out.push_str("&lt;"),
+                    '>' => out.push_str("&gt;"),
+                    '&' => out.push_str("&amp;"),
+                    '"' => out.push_str("&quot;"),
+                    '\'' => out.push_str("&apos;"),
+                    c => out.push(c),
+                }
+            }
+        } else {
+            out.push('&');
+            out.push_str(with_semi);
+        }
+        rest = &rest[1 + with_semi.len()..];
+    }
+    out.push_str(rest);
+    out.into()
+}
+
+/// The first `<error>` element anywhere in the document, as the failure it means.
+fn error_of(doc: &Document, url: &str) -> Option<FeedError> {
+    let e = doc.descendants(crate::html::DOCUMENT).find(|&n| doc.is_element(n) && doc.name(n) == "error")?;
+    let code = doc.attr(e, "code").unwrap_or("").trim().to_string();
+    let description = doc.attr(e, "description").unwrap_or("").to_string();
+    Some(match code.parse::<i64>() {
+        Ok(100..=199) => FeedError::Auth("Invalid API key".into()),
+        _ if description == "Missing parameter" && !url.contains("apikey=") => FeedError::Auth("Indexer requires an API key".into()),
+        _ if description == "Request limit reached" => FeedError::RequestLimit,
+        _ => FeedError::Api { code, description },
+    })
+}
+
+fn child(doc: &Document, parent: NodeId, name: &str) -> Option<NodeId> {
+    doc.element_children(parent).find(|&c| doc.name(c) == name)
+}
+
+fn children<'d>(doc: &'d Document, parent: NodeId, name: &'d str) -> impl Iterator<Item = NodeId> + 'd {
+    doc.element_children(parent).filter(move |&c| doc.name(c) == name)
+}
+
+impl Caps {
+    /// Read the site's answer to [`Settings::caps_request`].
+    pub fn parse(resp: &Response, url: &str) -> Result<Caps, FeedError> {
+        let doc = document(resp)?;
+        if let Some(e) = error_of(&doc, url) {
+            return Err(e);
+        }
+        let root = doc.root_element().filter(|&r| doc.name(r) == "caps").ok_or_else(|| FeedError::NotTorznab("no <caps> element".into()))?;
+        let mut caps = Caps::default();
+        if let Some(l) = child(&doc, root, "limits") {
+            let n = |a: &str| doc.attr(l, a).and_then(|v| v.trim().parse::<u32>().ok());
+            if let (Some(d), Some(m)) = (n("default"), n("max")) {
+                caps.limits = Some((d, m));
+            }
+        }
+        // Without `searching`, a keyword search only (assumed: Prowlarr's empty capabilities).
+        caps.search = Mode { params: vec!["q"] };
+        if let Some(s) = child(&doc, root, "searching") {
+            let mode = |name: &str, known: &[&'static str]| -> Mode {
+                let Some(m) = child(&doc, s, name) else { return Mode::default() };
+                if doc.attr(m, "available") != Some("yes") {
+                    return Mode::default();
+                }
+                let Some(list) = doc.attr(m, "supportedParams") else { return Mode { params: vec!["q"] } };
+                let mut params: Vec<&'static str> = Vec::new();
+                for p in list.split(',') {
+                    if let Some(&k) = known.iter().find(|k| k.eq_ignore_ascii_case(p.trim()))
+                        && !params.contains(&k)
+                    {
+                        params.push(k);
+                    }
+                }
+                Mode { params }
+            };
+            caps.search = mode("search", SEARCH_PARAMS);
+            caps.raw_search = child(&doc, s, "search").and_then(|m| doc.attr(m, "searchEngine")) == Some("raw") && caps.search.available();
+            caps.tv = mode("tv-search", TV_PARAMS);
+            caps.movie = mode("movie-search", MOVIE_PARAMS);
+            // Newznab names it `audio-search`, Torznab `music-search`; Prowlarr reads only the
+            // first. A site that writes only the Torznab name has music searches too (D-138).
+            caps.music = if child(&doc, s, "audio-search").is_some() { mode("audio-search", MUSIC_PARAMS) } else { mode("music-search", MUSIC_PARAMS) };
+            caps.book = mode("book-search", BOOK_PARAMS);
+        }
+        if let Some(cats) = child(&doc, root, "categories") {
+            for c in children(&doc, cats, "category") {
+                // A category without a numeric id cannot be asked for: skipped.
+                let Some(id) = doc.attr(c, "id").and_then(|v| v.trim().parse::<u32>().ok()) else { continue };
+                let name = doc.attr(c, "name").unwrap_or("").to_string();
+                let standard = parent_standard(id, &name);
+                for sub in children(&doc, c, "subcat") {
+                    let Some(sub_id) = doc.attr(sub, "id").and_then(|v| v.trim().parse::<u32>().ok()) else { continue };
+                    let sub_name = doc.attr(sub, "name").unwrap_or("");
+                    caps.categories.push(SiteCategory { id: sub_id, name: format!("{name}/{sub_name}"), standard: sub_standard(standard, sub_id, sub_name), parent: Some(id) });
+                }
+                caps.categories.push(SiteCategory { id, name, standard, parent: None });
+            }
+        }
+        caps.map = CategoryMap {
+            mappings: caps
+                .categories
+                .iter()
+                .map(|c| Mapping { tracker: c.id.to_string(), standard: c.standard, custom: Some(crate::categories::CUSTOM_BASE + c.id), desc: Some(c.name.clone()), default: false })
+                .collect(),
+        };
+        Ok(caps)
+    }
+
+    fn mode(&self, kind: SearchType) -> &Mode {
+        match kind {
+            SearchType::Search => &self.search,
+            SearchType::Tv => &self.tv,
+            SearchType::Movie => &self.movie,
+            SearchType::Music => &self.music,
+            SearchType::Book => &self.book,
+        }
+    }
+}
+
+fn top_level() -> impl Iterator<Item = &'static (u32, &'static str)> {
+    STANDARD.iter().filter(|(id, _)| id % 1000 == 0)
+}
+
+fn contains_ignore_case(hay: &str, needle: &str) -> bool {
+    hay.to_lowercase().contains(&needle.to_lowercase())
+}
+
+/// The standard category a site's top-level category maps to (learned from Prowlarr's caps
+/// reader; observed in `add-tzcustom.json`): a standard top-level name equal to it ignoring case;
+/// a standard category with its id whose name contains it (`8010 Misc` is Other/Misc); a standard
+/// top-level name it contains (`Movies stuff` is Movies); the standard top-level category with
+/// its id (`2000 Filme` is Movies); else Other.
+fn parent_standard(id: u32, name: &str) -> u32 {
+    top_level()
+        .find(|(_, n)| n.to_lowercase() == name.to_lowercase())
+        .or_else(|| STANDARD.iter().find(|(i, n)| *i == id && contains_ignore_case(n, name)))
+        .or_else(|| top_level().find(|(_, n)| contains_ignore_case(name, n)))
+        .or_else(|| top_level().find(|(i, _)| *i == id))
+        .map_or(8000, |(i, _)| *i)
+}
+
+/// A subcategory's standard category: `Parent/Sub` by name ignoring case, else the standard
+/// category with its id, else `Parent/Other` (unless the parent is Other), else Other/Misc.
+fn sub_standard(parent: u32, id: u32, name: &str) -> u32 {
+    let parent_name = STANDARD.iter().find(|(i, _)| *i == parent).map_or("Other", |(_, n)| n);
+    let full = format!("{parent_name}/{name}").to_lowercase();
+    let other = format!("{parent_name}/other").to_lowercase();
+    STANDARD
+        .iter()
+        .find(|(_, n)| n.to_lowercase() == full)
+        .or_else(|| STANDARD.iter().find(|(i, _)| *i == id))
+        .or_else(|| if parent == 8000 { None } else { STANDARD.iter().find(|(_, n)| n.to_lowercase() == other) })
+        .map_or(8010, |(i, _)| *i)
+}
+
+/// A configured Generic Torznab indexer: its settings and the caps read from the site.
+#[derive(Clone, Debug)]
+pub struct Indexer {
+    pub settings: Settings,
+    pub caps: Caps,
+}
+
+/// `+` and the characters .NET's query encoding keeps; a space is `+`, the rest `%XX` (observed:
+/// `~ ! * ( )` stay, `' , & $ ; : @ = [ ] / ? # %` do not).
+fn push_query_value(text: &str, out: &mut String) {
+    const HEX: &[u8; 16] = b"0123456789ABCDEF";
+    for &b in text.as_bytes() {
+        match b {
+            b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'!' | b'*' | b'(' | b')' | b'~' => out.push(b as char),
+            b' ' => out.push('+'),
+            _ => {
+                out.push('%');
+                out.push(HEX[usize::from(b >> 4)] as char);
+                out.push(HEX[usize::from(b & 15)] as char);
+            }
+        }
+    }
+}
+
+fn nonblank(v: &Option<String>) -> Option<&str> {
+    v.as_deref().map(str::trim).filter(|v| !v.is_empty())
+}
+
+/// An id the apps send as a number; anything else is not sent.
+fn int_id(v: &Option<String>) -> Option<String> {
+    nonblank(v).and_then(|v| v.parse::<i32>().ok()).map(|n| n.to_string())
+}
+
+impl Indexer {
+    /// The request for a search, or `None` when the search is answered empty without asking the
+    /// site:
+    /// - categories were asked for and the site has none of them (observed: `cat=100003` on a
+    ///   site without that custom category; caps without categories answer every `cat` search
+    ///   empty);
+    /// - a parameter other than `q`, `season` and `ep` that the mode does not take (observed:
+    ///   `imdbid` with a TV mode that lacks it, `artist` where music search is not available,
+    ///   `year` with a movie mode without it);
+    /// - a search term the site cannot take: the caps say keyword search is not available and no
+    ///   id makes it a mode search (Prowlarr then drops the term and answers the latest releases
+    ///   as if they matched, D-138).
+    ///
+    /// Otherwise (observed): a mode search (`t=tvsearch`, ...) when an id, the season or the
+    /// episode is one the mode takes, else `t=search` with the term; then `extended=1`, `cat`
+    /// with the site's ids (subcategories before their parent), the additional parameters as
+    /// written, the key, and the parameters in this order: ids, season (`0` as `00`), ep, `q`,
+    /// `limit` (when above 0), `offset`, `minage`, `maxage`, `minsize`, `maxsize`. Unclamped:
+    /// `limit=500` goes to a site whose maximum is 50. An IMDb id is sent without `tt`; a `+` in
+    /// the term is a space (Prowlarr sends `%20` as text, D-138).
+    pub fn request(&self, q: &Query) -> Option<Request> {
+        let caps = &self.caps;
+        let cats = if q.categories.is_empty() { Vec::new() } else { caps.map.tracker_categories(&q.categories) };
+        if !q.categories.is_empty() && cats.is_empty() {
+            return None;
+        }
+        let mode = caps.mode(q.kind);
+        let others = [
+            ("imdbid", &q.imdbid),
+            ("tvdbid", &q.tvdbid),
+            ("tmdbid", &q.tmdbid),
+            ("rid", &q.rid),
+            ("tvmazeid", &q.tvmazeid),
+            ("traktid", &q.traktid),
+            ("doubanid", &q.doubanid),
+            ("year", &q.year),
+            ("genre", &q.genre),
+            ("album", &q.album),
+            ("artist", &q.artist),
+            ("label", &q.label),
+            ("track", &q.track),
+            ("author", &q.author),
+            ("title", &q.title),
+            ("publisher", &q.publisher),
+        ];
+        if others.iter().any(|(name, v)| nonblank(v).is_some() && !mode.takes(name)) {
+            return None;
+        }
+        let imdb = nonblank(&q.imdbid).map(|v| v.strip_prefix("tt").unwrap_or(v).to_string());
+        let mut params: Vec<(&str, String)> = Vec::new();
+        let mut put = |name: &'static str, v: Option<String>| {
+            if let Some(v) = v
+                && mode.takes(name)
+            {
+                params.push((name, v));
+            }
+        };
+        match q.kind {
+            SearchType::Tv => {
+                put("tvdbid", int_id(&q.tvdbid));
+                put("tmdbid", int_id(&q.tmdbid));
+                put("imdbid", imdb);
+                put("tvmazeid", int_id(&q.tvmazeid));
+                put("rid", int_id(&q.rid));
+                let season = nonblank(&q.season).and_then(|s| s.parse::<u32>().ok());
+                put("season", season.map(|s| if s == 0 { "00".to_string() } else { s.to_string() }));
+                put("ep", nonblank(&q.ep).map(str::to_string));
+            }
+            SearchType::Movie => {
+                put("tmdbid", int_id(&q.tmdbid));
+                put("imdbid", imdb);
+                put("traktid", int_id(&q.traktid));
+            }
+            SearchType::Music => {
+                put("artist", nonblank(&q.artist).map(str::to_string));
+                put("album", nonblank(&q.album).map(str::to_string));
+            }
+            SearchType::Book => {
+                put("author", nonblank(&q.author).map(str::to_string));
+                put("title", nonblank(&q.title).map(str::to_string));
+            }
+            SearchType::Search => {}
+        }
+        let (t, term_mode) = if params.is_empty() { ("search", &caps.search) } else { (q.kind.query_type(), mode) };
+        if let Some(term) = nonblank(&q.q) {
+            if !term_mode.available() {
+                return None;
+            }
+            params.push(("q", term.replace('+', " ")));
+        }
+        if let Some(l) = q.limit.filter(|&l| l > 0) {
+            params.push(("limit", l.to_string()));
+        }
+        let numbers = [("offset", q.offset.map(u64::from)), ("minage", q.minage.map(u64::from)), ("maxage", q.maxage.map(u64::from)), ("minsize", q.minsize), ("maxsize", q.maxsize)];
+        for (name, v) in numbers {
+            if let Some(v) = v {
+                params.push((name, v.to_string()));
+            }
+        }
+
+        let mut url = self.settings.api();
+        url.push_str("?t=");
+        url.push_str(t);
+        url.push_str("&extended=1");
+        if !cats.is_empty() {
+            url.push_str("&cat=");
+            url.push_str(&cats.join(","));
+        }
+        if let Some(a) = self.settings.additional.as_deref().filter(|a| !a.trim().is_empty()) {
+            url.push_str(a);
+        }
+        if let Some(k) = self.settings.key() {
+            url.push_str("&apikey=");
+            url.push_str(k);
+        }
+        for (name, v) in &params {
+            url.push('&');
+            url.push_str(name);
+            url.push('=');
+            push_query_value(v, &mut url);
+        }
+        Some(get(url))
+    }
+
+    /// Read the answer to [`Indexer::request`] (sent to `url`) as releases: the items of the
+    /// feed's `channel`, each with its categories mapped through the caps and kept when they
+    /// match the query's, and none older than `maxage` days (observed: Prowlarr drops them
+    /// itself). An item that cannot be read is left out alone (observed: a non-numeric `seeders`,
+    /// a weekday that does not fit the date, no enclosure); one without `pubDate` fails the
+    /// feed.
+    pub fn read(&self, q: &Query, resp: &Response, url: &str, clock: &Clock<'_>) -> Result<Releases, FeedError> {
+        let doc = document(resp)?;
+        if let Some(e) = error_of(&doc, url) {
+            return Err(e);
+        }
+        // A well-formed page that is not RSS (a login page) is no answer at all (Prowlarr reads
+        // it as no results, D-138).
+        let root = doc.root_element().ok_or_else(|| FeedError::NotTorznab("empty document".into()))?;
+        if doc.name(root) != "rss" {
+            return Err(FeedError::NotTorznab(format!("<{}> instead of <rss>", doc.name(root))));
+        }
+        let mut out = Releases::default();
+        let Some(channel) = child(&doc, root, "channel") else { return Ok(out) };
+        let base = release::UrlBase::new(url);
+        let oldest = q.maxage.map(|days| clock.now.0 - i64::from(days) * 86_400);
+        for item in children(&doc, channel, "item") {
+            let reader = ItemReader { doc: &doc, item, base: &base, caps: &self.caps };
+            let mark = out.mark();
+            match reader.read(&mut out, clock) {
+                Ok(Some(v)) if wanted(out.categories_at(v.categories), &q.categories) && oldest.is_none_or(|o| v.published.0 >= o) => out.push_values(v),
+                Ok(_) => out.rollback(mark),
+                Err(e) => return Err(e),
+            }
+        }
+        Ok(out)
+    }
+}
+
+/// A release belongs in the answer when it has a category and, if the client asked for some,
+/// one of them or a child of one (as for definitions).
+fn wanted(categories: &[u32], requested: &[u32]) -> bool {
+    !categories.is_empty()
+        && (requested.is_empty() || categories.iter().any(|&c| requested.contains(&c) || (c < crate::categories::CUSTOM_BASE && requested.contains(&crate::categories::parent(c)))))
+}
+
+const TORRENT: &str = "application/x-bittorrent";
+const MAGNET: &str = "application/x-bittorrent;x-scheme-handler/magnet";
+
+struct ItemReader<'a> {
+    doc: &'a Document,
+    item: NodeId,
+    base: &'a release::UrlBase<'a>,
+    caps: &'a Caps,
+}
+
+/// Whether an element named `name` (qualified) is in `ns`, by the prefix bindings in force.
+fn in_namespace(doc: &Document, el: NodeId, name: &str, ns: &[&str]) -> bool {
+    let attr = match name.split_once(':') {
+        Some((prefix, _)) => format!("xmlns:{prefix}"),
+        None => "xmlns".to_string(),
+    };
+    let mut n = Some(el);
+    while let Some(e) = n {
+        if let Some(uri) = doc.attrs(e).find(|(k, _)| k.eq_ignore_ascii_case(&attr)).map(|(_, v)| v) {
+            return ns.contains(&uri);
+        }
+        n = doc.parent_element(e);
+    }
+    false
+}
+
+impl ItemReader<'_> {
+    fn text(&self, name: &str) -> Option<String> {
+        child(self.doc, self.item, name).map(|e| self.doc.text(e))
+    }
+
+    /// The `attr` elements of the item in the Torznab namespace, or the Newznab one (Prowlarr
+    /// reads only Torznab's; a site that writes Newznab's in a Torznab feed means the same,
+    /// D-138): (name, value) in order.
+    fn attrs(&self) -> Vec<(&str, &str)> {
+        self.doc
+            .element_children(self.item)
+            .filter(|&e| {
+                let n = self.doc.name(e);
+                (n == "attr" || n.ends_with(":attr")) && in_namespace(self.doc, e, n, &[TORZNAB_NS, NEWZNAB_NS])
+            })
+            .filter_map(|e| Some((self.doc.attr(e, "name")?, self.doc.attr(e, "value")?)))
+            .collect()
+    }
+
+    fn resolve(&self, link: &str) -> Option<String> {
+        let link = link.trim();
+        (!link.is_empty()).then(|| self.base.resolve(link))
+    }
+
+    /// The release, `None` when the item is left out; `Err` fails the whole feed.
+    fn read(&self, out: &mut Releases, clock: &Clock<'_>) -> Result<Option<ReleaseValues>, FeedError> {
+        let attrs = self.attrs();
+        // Attribute names compare ignoring case (observed: `SEEDERS`, `Category`).
+        let attr = |name: &str| attrs.iter().find(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| *v).filter(|v| !v.trim().is_empty());
+        let all = |name: &'static str| attrs.iter().filter(move |(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| *v);
+
+        let Some(date_text) = self.text("pubdate").filter(|d| !d.trim().is_empty()) else { return Err(FeedError::MissingDate) };
+        let Some(published) = parse_pub_date(&date_text, clock) else { return Ok(None) };
+
+        // The torrent: the enclosure of the torrent type, else the magnet type, else one without
+        // a type (D-138; Prowlarr then takes the first enclosure's link with size 0, an nzb one
+        // too). An item whose enclosures are all of another kind, or that has none, is left out.
+        let enclosures: Vec<NodeId> = children(self.doc, self.item, "enclosure").collect();
+        let typed = |t: &str| enclosures.iter().copied().find(|&e| self.doc.attr(e, "type") == Some(t));
+        let Some(enclosure) = typed(TORRENT).or_else(|| typed(MAGNET)).or_else(|| enclosures.iter().copied().find(|&e| self.doc.attr(e, "type").is_none())) else {
+            return Ok(None);
+        };
+        let Some(link) = self.doc.attr(enclosure, "url").and_then(|u| self.resolve(u)) else { return Ok(None) };
+
+        // Numbers that do not read fail the item (observed for `seeders`); missing ones stay
+        // missing.
+        let int = |name: &str| -> Result<Option<i64>, ()> { attr(name).map(|v| v.trim().parse::<i32>().map(i64::from).map_err(|_| ())).transpose() };
+        let Ok(seeders) = int("seeders") else { return Ok(None) };
+        let peers = match int("peers") {
+            Err(()) => return Ok(None),
+            Ok(Some(p)) => Some(p),
+            Ok(None) => match (seeders, attr("leechers")) {
+                (Some(s), Some(l)) => match l.trim().parse::<i32>() {
+                    Ok(l) => Some(s + i64::from(l)),
+                    Err(_) => return Ok(None),
+                },
+                _ => None,
+            },
+        };
+        let count = |v: Option<i64>| v.map(|n| n.max(0) as u64);
+        // Ids: the first of the names that reads as a number, 0 being none.
+        let id = |names: &[&str]| names.iter().find_map(|n| attr(n).and_then(|v| v.trim().parse::<i32>().ok())).filter(|&n| n > 0).map(|n| n as u64);
+        // An IMDb id may carry its `tt` (Prowlarr then reads none, D-138).
+        let imdb = ["imdb", "imdbid"].iter().find_map(|n| attr(n).and_then(|v| {
+            let v = v.trim();
+            v.strip_prefix("tt").unwrap_or(v).parse::<i32>().ok()
+        })).filter(|&n| n > 0).map(|n| n as u64);
+        let factor = |name: &str| attr(name).and_then(|v| v.trim().parse::<f64>().ok()).filter(|f| f.is_finite()).unwrap_or(1.0);
+        let (down, up) = (factor("downloadvolumefactor"), factor("uploadvolumefactor"));
+        let mut flags = tags::STATED;
+        if up == 2.0 {
+            flags |= tags::DOUBLE_UPLOAD;
+        }
+        if down == 0.5 {
+            flags |= tags::HALF_LEECH;
+        }
+        if down == 0.0 {
+            flags |= tags::FREELEECH;
+        }
+        if all("tag").any(|t| t.eq_ignore_ascii_case("internal")) {
+            flags |= tags::INTERNAL;
+        }
+        if all("tag").any(|t| t.eq_ignore_ascii_case("scene")) {
+            flags |= tags::SCENE;
+        }
+        // Size: the `size` attribute as a whole number, else the enclosure's length.
+        let size = attr("size")
+            .and_then(|v| v.trim().parse::<i64>().ok())
+            .or_else(|| self.doc.attr(enclosure, "length").and_then(|v| v.trim().parse::<i64>().ok()))
+            .unwrap_or(0);
+
+        let title = self.text("title").unwrap_or_else(|| "Unknown".to_string());
+        let mut v = ReleaseValues::new(out.push_text(&title));
+        v.guid = self.text("guid").map(|g| out.push_text(&g));
+        v.description = self.text("description").filter(|d| !d.is_empty()).map(|d| out.push_text(&d));
+        v.details = self.text("comments").and_then(|c| self.resolve(c.trim_end_matches("#comments"))).map(|d| out.push_text(&d));
+        let magnet_attr = attr("magneturl").filter(|m| m.trim().starts_with("magnet:")).map(str::trim);
+        if link.starts_with("magnet:") {
+            v.magnet = Some(out.push_text(&link));
+        } else {
+            v.download = Some(out.push_text(&link));
+            v.magnet = magnet_attr.map(|m| out.push_text(m));
+        }
+        // The info hash: the attribute, else the magnet's (Prowlarr reads only the attribute,
+        // D-138); written empty when there is neither (observed).
+        let hash = attr("infohash")
+            .map(|h| h.trim().to_string())
+            .or_else(|| magnet_attr.or(link.starts_with("magnet:").then_some(link.as_str())).and_then(release::magnet_infohash))
+            .unwrap_or_default();
+        v.infohash = Some(out.push_text(&hash));
+        v.poster = attr("coverurl").and_then(|c| self.resolve(c)).map(|p| out.push_text(&p));
+        let mut languages: Vec<&str> = all("language").filter(|l| !l.trim().is_empty()).collect();
+        let elements: Vec<String>;
+        if languages.is_empty() {
+            elements = children(self.doc, self.item, "language").map(|e| self.doc.text(e)).filter(|l| !l.trim().is_empty()).collect();
+            languages = elements.iter().map(String::as_str).collect();
+        }
+        if !languages.is_empty() {
+            v.languages = Some(out.push_text(&languages.join("\n")));
+        }
+
+        // Categories: the `category` attributes, else `<category>` elements, through the caps;
+        // a standard id the caps do not list is kept as itself (Prowlarr drops it, D-138).
+        let mut cats: Vec<String> = all("category").map(|c| c.trim().to_string()).collect();
+        if cats.is_empty() {
+            cats = children(self.doc, self.item, "category").map(|e| self.doc.text(e).trim().to_string()).collect();
+        }
+        let mark = out.mark();
+        let from = out.categories_mut().len();
+        for c in &cats {
+            let before = out.categories_mut().len();
+            self.caps.map.add_release_categories(c, out.categories_mut(), from);
+            if out.categories_mut().len() == before
+                && !self.caps.map.mappings.iter().any(|m| m.tracker == *c)
+                && let Ok(n) = c.parse::<u32>()
+                && STANDARD.iter().any(|(i, _)| *i == n)
+                && !out.categories_mut()[from..].contains(&n)
+            {
+                out.categories_mut().push(n);
+            }
+        }
+        v.categories = out.categories_since(mark);
+
+        v.size = Some(size);
+        // Written as 0 when the site gives none (observed).
+        v.files = Some(id(&["files"]).unwrap_or(0));
+        v.grabs = Some(id(&["grabs"]).unwrap_or(0));
+        v.seeders = count(seeders);
+        v.peers = count(peers);
+        v.published = published;
+        v.download_volume_factor = Some(down);
+        v.upload_volume_factor = Some(up);
+        v.imdb = imdb;
+        v.tmdb = id(&["tmdbid", "tmdb"]);
+        v.tvdb = id(&["tvdbid", "tvdb"]);
+        v.tvmaze = id(&["tvmazeid", "tvmaze"]);
+        v.trakt = id(&["traktid", "trakt"]);
+        v.tvrage = id(&["rageid"]);
+        v.tags = flags;
+        Ok(Some(v))
+    }
+}
+
+/// A feed's `pubDate`: RFC 822 (`Tue, 10 Nov 2026 10:00:00 +0000`; weekday and seconds optional,
+/// one- or two-digit day), the weekday checked against the date as .NET does (observed: an item
+/// with the wrong one is left out); RFC 822's zone names are read (`EST` is -05:00; Prowlarr
+/// reads it as UTC, D-138), another name as UTC. Other forms (ISO 8601) through the general
+/// reader.
+pub fn parse_pub_date(text: &str, clock: &Clock<'_>) -> Option<Timestamp> {
+    let t = text.trim();
+    if let Some(ts) = rfc822(t) {
+        return ts;
+    }
+    date::parse_loose(t, clock).ok()
+}
+
+/// `Some(None)`: RFC 822 in form but not a valid date (a wrong weekday); `None`: not that form.
+fn rfc822(t: &str) -> Option<Option<Timestamp>> {
+    const MONTHS: [&str; 12] = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+    const DAYS: [&str; 7] = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+    let (weekday, rest) = match t.split_once(',') {
+        Some((w, rest)) => (Some(w.trim()), rest),
+        None => (None, t),
+    };
+    let parts: Vec<&str> = rest.split_ascii_whitespace().collect();
+    let [day, month, year, time, zone @ ..] = parts.as_slice() else { return None };
+    if zone.len() > 1 {
+        return None;
+    }
+    let day: u32 = day.parse().ok().filter(|d| (1..=31).contains(d))?;
+    let month = MONTHS.iter().position(|m| month.len() >= 3 && month[..3].eq_ignore_ascii_case(m))? as u32 + 1;
+    let year: i64 = match (year.len(), year.parse::<i64>().ok()?) {
+        (4, y) => y,
+        (2, y) => if y < 50 { 2000 + y } else { 1900 + y },
+        _ => return None,
+    };
+    let mut hms = time.split(':');
+    let h: i64 = hms.next()?.parse().ok().filter(|h| *h < 24)?;
+    let m: i64 = hms.next()?.parse().ok().filter(|m| *m < 60)?;
+    let s: i64 = match hms.next() {
+        Some(s) => s.parse().ok().filter(|s| *s < 61)?,
+        None => 0,
+    };
+    if hms.next().is_some() {
+        return None;
+    }
+    let offset: i64 = match zone.first() {
+        None => 0,
+        Some(z) if (z.starts_with('+') || z.starts_with('-')) && z.len() == 5 && z[1..].bytes().all(|b| b.is_ascii_digit()) => {
+            let n: i64 = z[1..].parse().ok()?;
+            let secs = (n / 100) * 3600 + (n % 100) * 60;
+            if z.starts_with('-') { -secs } else { secs }
+        }
+        Some(z) if z.bytes().all(|b| b.is_ascii_alphabetic()) => match z.to_ascii_uppercase().as_str() {
+            "EDT" => -4 * 3600,
+            "EST" | "CDT" => -5 * 3600,
+            "CST" | "MDT" => -6 * 3600,
+            "MST" | "PDT" => -7 * 3600,
+            "PST" => -8 * 3600,
+            _ => 0,
+        },
+        Some(_) => return None,
+    };
+    let days = date::days_from_civil(year, month, day);
+    // A day past the month's end (31 November) is no date.
+    if date::civil_from_days(days) != (year, month, day) {
+        return Some(None);
+    }
+    if let Some(w) = weekday {
+        let ok = w.len() >= 3 && DAYS.iter().position(|d| w[..3].eq_ignore_ascii_case(d)) == Some(((days + 4).rem_euclid(7)) as usize);
+        if !ok {
+            return Some(None);
+        }
+    }
+    Some(Some(Timestamp(days * 86_400 + h * 3600 + m * 60 + s - offset)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn resp(body: &str) -> Response {
+        Response { status: 200, headers: vec![], body: body.as_bytes().to_vec() }
+    }
+
+    #[test]
+    fn rfc822_dates() {
+        let at = |t: &str| rfc822(t).flatten().map(|t| t.0);
+        assert_eq!(at("Tue, 10 Nov 2026 10:00:00 +0000"), Some(1_794_304_800));
+        assert_eq!(at("Tue, 10 Nov 2026 10:00:00 GMT"), Some(1_794_304_800));
+        assert_eq!(at("10 Nov 2026 10:00:00 +0530"), Some(1_794_304_800 - 19_800));
+        assert_eq!(at("Tue, 10 Nov 2026 10:00:00 EST"), Some(1_794_304_800 + 18_000));
+        assert_eq!(at("Mon, 9 Nov 2026 10:00 +0000"), Some(1_794_304_800 - 86_400));
+        assert_eq!(rfc822("Mon, 10 Nov 2026 10:00:00 +0000"), Some(None), "wrong weekday");
+        assert_eq!(rfc822("Mon, 31 Nov 2026 10:00:00 +0000"), Some(None), "no such day");
+        assert_eq!(rfc822("2026-11-10T10:00:00Z"), None);
+    }
+
+    #[test]
+    fn entities_of_html_are_read_and_xml_stays_well_formed() {
+        assert_eq!(replace_html_entities("a &eacute; &nbsp;b &amp; &lt; &AMP; &nosuch; & c"), "a é \u{a0}b &amp; &lt; &amp; &nosuch; & c");
+        assert_eq!(replace_html_entities("a &"), "a &");
+        assert_eq!(replace_html_entities("&eacute"), "&eacute");
+    }
+
+    #[test]
+    fn caps_map_site_categories_as_prowlarr_does() {
+        let caps = Caps::parse(
+            &resp(r#"<caps><searching><search available="yes"/><tv-search available="yes" supportedParams="Q,season,EP,nosuch"/><music-search available="yes"/></searching>
+            <categories><category id="1" name="Anime"><subcat id="11" name="Subbed"/></category><category id="5000" name="tv"><subcat id="5070" name="Anime"/><subcat id="5999" name="Weird"/></category>
+            <category id="2000" name="Filme"/><category id="8010" name="Misc"/><category id="3" name="Movies stuff"/></categories></caps>"#),
+            "http://x/api?t=caps",
+        )
+        .unwrap();
+        assert_eq!(caps.tv.params, ["q", "season", "ep"]);
+        assert_eq!(caps.music.params, ["q"], "Torznab's name for music search");
+        let got: Vec<(u32, u32)> = caps.categories.iter().map(|c| (c.id, c.standard)).collect();
+        assert_eq!(got, [(11, 8010), (1, 8000), (5070, 5070), (5999, 5050), (5000, 5000), (2000, 2000), (8010, 8010), (3, 2000)]);
+        assert_eq!(caps.map.tracker_categories(&[8000]), ["11", "1", "8010"]);
+    }
+
+    #[test]
+    fn errors_say_what_failed() {
+        let url = "http://x/api?t=search";
+        let caps = Caps::default();
+        let ix = Indexer { settings: Settings::default(), caps };
+        let clock = Clock { now: Timestamp(0), zone: &date::FixedZone(0) };
+        let read = |body: &str| ix.read(&Query::default(), &resp(body), url, &clock).map(|r| r.len());
+        assert_eq!(read(r#"<error code="100" description="Incorrect user credentials"/>"#), Err(FeedError::Auth("Invalid API key".into())));
+        assert_eq!(read(r#"<error code="200" description="Missing parameter"/>"#), Err(FeedError::Auth("Indexer requires an API key".into())));
+        assert_eq!(read(r#"<rss><channel><error code="500" description="Request limit reached"/></channel></rss>"#), Err(FeedError::RequestLimit));
+        assert!(matches!(read("<html><body>Log in</body></html>"), Err(FeedError::NotTorznab(_))));
+        assert!(matches!(read(""), Err(FeedError::Xml(_))));
+        assert_eq!(read("\u{feff}<rss><channel/></rss>"), Ok(0));
+        assert_eq!(read("<rss><channel><item><title>x</title></item></channel></rss>"), Err(FeedError::MissingDate));
+    }
+}

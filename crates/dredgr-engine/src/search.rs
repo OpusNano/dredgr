@@ -101,6 +101,13 @@ pub struct Query {
     pub publisher: Option<String>,
     pub limit: Option<u32>,
     pub offset: Option<u32>,
+    /// Age in days and size in bytes the client wants releases within. Generic Torznab passes
+    /// them to the site; Prowlarr also drops older releases itself (observed for `maxage`,
+    /// D-137). Definitions do not use them yet.
+    pub minage: Option<u32>,
+    pub maxage: Option<u32>,
+    pub minsize: Option<u64>,
+    pub maxsize: Option<u64>,
 }
 
 impl Query {
@@ -408,6 +415,10 @@ static NO_QUERY: Query = Query {
     publisher: None,
     limit: None,
     offset: None,
+    minage: None,
+    maxage: None,
+    minsize: None,
+    maxsize: None,
 };
 
 /// What `.Result.<name>` holds once a release field has been read: Prowlarr puts the value it
@@ -2045,6 +2056,10 @@ impl<'a> SearchRun<'a> {
         r.grabs = count("grabs", present(slot!("grabs")))?;
         r.seeders = count("seeders", present(slot!("seeders")))?.map(|n| if n >= release::SEEDERS_CAP { 0 } else { n });
         r.leechers = present(slot!("leechers")).map(release::parse_leechers);
+        r.peers = match (r.seeders, r.leechers) {
+            (None, None) => None,
+            (s, l) => Some(s.unwrap_or(0) + l.unwrap_or(0)),
+        };
         // A date that cannot be read fails the search (observed). **Probe**: a release with no
         // date field, or a null one, is dated now.
         r.published = match present(slot!("date")) {

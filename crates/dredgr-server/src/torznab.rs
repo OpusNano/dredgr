@@ -15,7 +15,7 @@ use dredgr_engine::categories::{self, CategoryMap};
 use dredgr_engine::date::{self, Timestamp, Zone};
 use dredgr_engine::definition::{Definition, Modes, Privacy};
 use dredgr_engine::json::push_dotnet_double;
-use dredgr_engine::release::{ReleaseRef, Releases};
+use dredgr_engine::release::{ReleaseRef, Releases, tags};
 
 /// What the server calls itself in feeds and caps (Prowlarr writes `Prowlarr`; the apps do not
 /// read it).
@@ -365,10 +365,11 @@ fn write_item(out: &mut String, source: &str, r: &ReleaseRef<'_>, link: &str, zo
         }
         None => out.push_str(concat!(close!("title"), "      <description />\n")),
     }
-    // The guid is the site's own download link, else the magnet (observed for both); a release
-    // with neither has its details page, and one with none of them an empty guid (observed
-    // 2026-11-14, `cargo xtask compare`, `dredgrprobenolink`).
-    match r.download().or(r.magnet()).or(r.details()) {
+    // The guid is the site's own when it gives one (Generic Torznab, observed 2026-11-16, D-137),
+    // else the site's download link, else the magnet (observed for both); a release with neither
+    // has its details page, and one with none of them an empty guid (observed 2026-11-14,
+    // `cargo xtask compare`, `dredgrprobenolink`).
+    match r.guid().or(r.download()).or(r.magnet()).or(r.details()) {
         Some(guid) => element!(out, "guid", guid),
         None => out.push_str("      <guid />\n"),
     }
@@ -417,22 +418,40 @@ fn write_item(out: &mut String, source: &str, r: &ReleaseRef<'_>, link: &str, zo
         push_u64(out, u64::from(c));
         out.push_str(ATTR_END);
     }
-    // Tags, in Prowlarr's order (observed, D-106): `internal` for a description that starts with
-    // `Internal` (case counts: `Internals` too, `internal` and `x | Internal` not), then from the
-    // download factor 0 freeleech and 0.5 halfleech (0.25 and 0.75 none), from the upload factor
-    // 0 neutralleech and 2 doubleupload (1.5 and 3 none).
-    if r.description().is_some_and(|d| d.starts_with("Internal")) {
+    // Tags, in Prowlarr's order. A site that states its flags (Generic Torznab) has them written
+    // in the order of `tags::NAMES` (observed 2026-11-16, `tzitems`: doubleupload, halfleech,
+    // internal; freeleech, scene). Otherwise (observed, D-106): `internal` for a description that
+    // starts with `Internal` (case counts: `Internals` too, `internal` and `x | Internal` not),
+    // then from the download factor 0 freeleech and 0.5 halfleech (0.25 and 0.75 none), from the
+    // upload factor 0 neutralleech and 2 doubleupload (1.5 and 3 none).
+    if r.tags & tags::STATED != 0 {
+        for (bit, name) in tags::NAMES {
+            if r.tags & bit != 0 {
+                out.push_str(attr!("tag"));
+                out.push_str(name);
+                out.push_str(ATTR_END);
+            }
+        }
+    } else if r.description().is_some_and(|d| d.starts_with("Internal")) {
         out.push_str(concat!(attr!("tag"), "internal\" />\n"));
     }
-    match r.download_volume_factor {
-        Some(0.0) => out.push_str(concat!(attr!("tag"), "freeleech\" />\n")),
-        Some(0.5) => out.push_str(concat!(attr!("tag"), "halfleech\" />\n")),
-        _ => {}
+    if r.tags & tags::STATED == 0 {
+        match r.download_volume_factor {
+            Some(0.0) => out.push_str(concat!(attr!("tag"), "freeleech\" />\n")),
+            Some(0.5) => out.push_str(concat!(attr!("tag"), "halfleech\" />\n")),
+            _ => {}
+        }
+        match r.upload_volume_factor {
+            Some(0.0) => out.push_str(concat!(attr!("tag"), "neutralleech\" />\n")),
+            Some(2.0) => out.push_str(concat!(attr!("tag"), "doubleupload\" />\n")),
+            _ => {}
+        }
     }
-    match r.upload_volume_factor {
-        Some(0.0) => out.push_str(concat!(attr!("tag"), "neutralleech\" />\n")),
-        Some(2.0) => out.push_str(concat!(attr!("tag"), "doubleupload\" />\n")),
-        _ => {}
+    // Languages the site names, one attribute each (Generic Torznab; observed after the tags).
+    for language in r.languages().into_iter().flat_map(|l| l.split('\n')) {
+        out.push_str(attr!("language"));
+        push_attr(out, language);
+        out.push_str(ATTR_END);
     }
     // Always written, empty when the release has none (observed).
     out.push_str(attr!("genre"));

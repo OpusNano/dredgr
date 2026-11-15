@@ -190,6 +190,11 @@ impl Document {
         xml::parse(text)
     }
 
+    /// [`Document::parse_xml`], elements keeping their prefix (`torznab:attr`) in lower case.
+    pub fn parse_xml_qualified(text: &str) -> Result<Document, xml::XmlError> {
+        xml::parse_named(text, true)
+    }
+
     /// Parse with the scripting flag set as given (it only changes how `<noscript>` is read).
     pub fn parse_with_scripting(text: &str, scripting: bool) -> Document {
         tree::parse(text, scripting)

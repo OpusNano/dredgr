@@ -46,7 +46,14 @@ impl std::error::Error for XmlError {}
 
 /// Read a whole XML document.
 pub(super) fn parse(text: &str) -> Result<Document, XmlError> {
-    let mut r = Reader { s: text.as_bytes(), text, i: 0, doc: Document::with_capacity(text.len()), open: Vec::new(), entities: Vec::new(), root_seen: false };
+    parse_named(text, false)
+}
+
+/// [`parse`]; with `qualified`, elements keep their whole name, prefix included, lower-cased
+/// (`torznab:attr`, `media:title`): for readers that must tell namespaces apart (Torznab feeds,
+/// [`crate::newznab`]) rather than match selectors.
+pub(super) fn parse_named(text: &str, qualified: bool) -> Result<Document, XmlError> {
+    let mut r = Reader { s: text.as_bytes(), text, i: 0, doc: Document::with_capacity(text.len()), open: Vec::new(), entities: Vec::new(), root_seen: false, qualified };
     r.run()?;
     Ok(r.doc)
 }
@@ -61,6 +68,8 @@ struct Reader<'a> {
     /// General entities of the internal subset: name and replacement text.
     entities: Vec<(&'a str, String)>,
     root_seen: bool,
+    /// Names keep their prefix ([`parse_named`]).
+    qualified: bool,
 }
 
 #[inline]
@@ -360,7 +369,7 @@ impl<'a> Reader<'a> {
             self.i += 1;
         }
         let count = self.doc.attrs.len() as u32 - first;
-        let name = element_name(&mut self.doc, raw);
+        let name = element_name(&mut self.doc, raw, self.qualified);
         let parent = self.parent();
         let id = self.doc.push_child(parent, NodeData::Element { name, ns: Ns::Xml, attrs: (first, count) });
         self.root_seen = true;
@@ -522,9 +531,10 @@ fn normalise_newlines(s: &str) -> std::borrow::Cow<'_, str> {
     s.replace("\r\n", "\n").replace('\r', "\n").into()
 }
 
-/// The element's name as selectors compare it: the local name (after the prefix), lower-cased.
-fn element_name(doc: &mut Document, raw: &str) -> Name {
-    let local = raw.split_once(':').map_or(raw, |(_, local)| local);
+/// The element's name as selectors compare it: the local name (after the prefix), lower-cased;
+/// with `qualified`, the whole name lower-cased.
+fn element_name(doc: &mut Document, raw: &str, qualified: bool) -> Name {
+    let local = if qualified { raw } else { raw.split_once(':').map_or(raw, |(_, local)| local) };
     let local = if local.is_empty() { raw } else { local };
     let lower = local.to_ascii_lowercase();
     match T::of(&lower) {

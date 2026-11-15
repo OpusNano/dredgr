@@ -1677,6 +1677,18 @@ impl<'a> Tokenizer<'a> {
     }
 }
 
+/// The text of an HTML named character reference, `name` with its `;` (`eacute;`), appended to
+/// `out`; `false` when HTML has no such name.
+pub(crate) fn push_named_reference(name: &str, out: &mut String) -> bool {
+    match lookup(name) {
+        Some(d) => {
+            out.push_str(d.as_str(&mut [0; 4]));
+            true
+        }
+        None => false,
+    }
+}
+
 /// A decoded character reference.
 #[derive(Clone, Copy)]
 enum Decoded {

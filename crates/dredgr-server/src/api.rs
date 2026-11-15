@@ -140,6 +140,10 @@ fn query_from(p: &HashMap<String, String>, kind: SearchType) -> Query {
         publisher: get("publisher"),
         limit: p.get("limit").and_then(|v| v.parse().ok()),
         offset: p.get("offset").and_then(|v| v.parse().ok()),
+        minage: p.get("minage").and_then(|v| v.parse().ok()),
+        maxage: p.get("maxage").and_then(|v| v.parse().ok()),
+        minsize: p.get("minsize").and_then(|v| v.parse().ok()),
+        maxsize: p.get("maxsize").and_then(|v| v.parse().ok()),
     }
 }
 

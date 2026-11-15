@@ -150,3 +150,87 @@ prowlarr = "each search logs in on its own (row C2-expired: 5 logins for a burst
 dredgr = "one search logs in, the others wait for it and send their search again with the session it got (row C2-expired: 1 login per burst, all 5 answered with their results, the last after 22 s)"
 reason = "Fewer logins at the tracker and every search's results reach the app instead of an indexer marked failing. D-134."
 compared = "row C2-expired (`cargo xtask bench c2`, `c2-prowlarr`); dredgr-server tests searches_that_find_the_session_ended_share_one_login and a_refused_login_is_tried_once_per_burst"
+
+[[difference]]
+what = "Generic Torznab: a search term the site cannot take (caps `search available=\"no\"`, and no id or season the mode takes)"
+prowlarr = "drops the term and sends `t=search` without `q`: the site's latest releases are answered as if they matched (`tzcapsnosearch-keyword`, `-movie-keyword`, `-cat-*`, `-limit*`, `-page-2`)"
+dredgr = "answers the search empty without asking the site, as for any search the caps do not allow"
+reason = "Releases that do not match the term are wrong answers; the apps would show or grab them. D-138 (1)."
+compared = "xtask compare_newznab.rs, replay::torznab_goldens_replay (DIFFERENT, item 1)"
+
+[[difference]]
+what = "Generic Torznab: an item whose categories are standard ids the site's caps do not list (or caps without categories)"
+prowlarr = "drops the item; caps without categories answer every search with nothing (`tzcapsmin`, `tzcapsbig`, `tzcapsnosearch`)"
+dredgr = "keeps the item in those standard categories (ids neither in the caps nor standard are still ignored, an item left without a category is still dropped)"
+reason = "Torznab categories are the standard Newznab ids by specification; a site whose caps list fewer still names them correctly in its items. Every release the tracker shows reaches the app. D-138 (2)."
+compared = "replay::torznab_goldens_replay (DIFFERENT, item 2)"
+
+[[difference]]
+what = "Generic Torznab: `imdbid` written with its `tt` (`tt0944947`)"
+prowlarr = "reads no IMDb id (`tzitems` item 01); a value of under four characters makes it drop the item"
+dredgr = "reads the id (944947, written `0944947` as for definitions)"
+reason = "`tt0944947` is the IMDb id's usual written form; Radarr matches releases by it. D-138 (3)."
+compared = "replay::torznab_goldens_replay (DIFFERENT, item 3)"
+
+[[difference]]
+what = "Generic Torznab: a `+` in the app's search term"
+prowlarr = "sent as the text `%20` (`q=a%2520b` for `a+b`), which the site searches for literally"
+dredgr = "sent as a space (`q=a+b`), as Prowlarr's code means it"
+reason = "Prowlarr replaces `+` by `%20` and then encodes the query again; the double encoding makes the search find nothing. D-138 (4)."
+compared = "replay::torznab_goldens_replay (DIFFERENT, item 4: `tzfull-plus`, `tzfull-path-chars`)"
+
+[[difference]]
+what = "Generic Torznab: an item whose only enclosure is an nzb, or an enclosure without a `type`"
+prowlarr = "answers the nzb link as the torrent with size 0 (`tzitems` 17); takes the typeless enclosure's link with size 0 (`tzitems` 19)"
+dredgr = "leaves the nzb-only item out; takes the typeless enclosure as the torrent with its length as size"
+reason = "A torrent client given an nzb fails the grab; a size of 0 hides the real one. D-138 (5)."
+compared = "replay::torznab_goldens_replay (DIFFERENT, item 5)"
+
+[[difference]]
+what = "Generic Torznab: RFC 822 zone names in `pubDate` (`EST`, `CDT`, ...)"
+prowlarr = "reads the time as UTC (`Tue, 10 Nov 2026 10:00:00 EST` as 10:00 UTC)"
+dredgr = "reads RFC 822's offsets (EST is -05:00: 15:00 UTC); other names as UTC"
+reason = "RFC 822 (5.1) defines these names; the release's age is five hours off otherwise. D-138 (6)."
+compared = "replay::torznab_goldens_replay (DIFFERENT, item 6)"
+
+[[difference]]
+what = "Generic Torznab: the info hash of a release given only as a magnet link"
+prowlarr = "empty (reads only the `infohash` attribute, `tzitems` 04)"
+dredgr = "the magnet's hash when there is no `infohash` attribute (empty only when there is neither)"
+reason = "The apps track downloads by the hash; the magnet states it. D-138 (7)."
+compared = "replay::torznab_goldens_replay (DIFFERENT, item 7)"
+
+[[difference]]
+what = "Generic Torznab: `attr` elements in the Newznab namespace inside a Torznab feed"
+prowlarr = "ignored: the item's category is in one, so the item is dropped (`tzitems` 24)"
+dredgr = "read like Torznab's (`attr` elements of other namespaces are still ignored)"
+reason = "Torznab's attributes are Newznab's under another namespace; the release is real. D-138."
+compared = "replay::torznab_goldens_replay (DIFFERENT)"
+
+[[difference]]
+what = "Generic Torznab: a feed that starts with a byte order mark"
+prowlarr = "fails the search (`tzbom`)"
+dredgr = "reads it"
+reason = "Well-formed XML; as for definitions' XML pages (D-120). D-138."
+compared = "replay::torznab_goldens_replay (DIFFERENT)"
+
+[[difference]]
+what = "Generic Torznab: a well-formed answer whose root is not `<rss>` (a login page in XHTML)"
+prowlarr = "no results (`tzhtml200`), so the indexer looks healthy"
+dredgr = "a failure (`the answer is not a Torznab document`), with the usual back-off"
+reason = "Failures are reported honestly so the apps back off and the user sees the indexer is broken (AGENTS.md). D-138."
+compared = "replay::torznab_goldens_replay (DIFFERENT)"
+
+[[difference]]
+what = "Generic Torznab: an item without a `guid`"
+prowlarr = "a random guid, new on every fetch"
+dredgr = "the download link as the guid (as for definitions)"
+reason = "The apps tell new releases from seen ones by the guid; a random one makes every RSS fetch look new. D-138. Not in the recordings (read in Prowlarr's code)."
+compared = "not compared"
+
+[[difference]]
+what = "Generic Torznab: caps that name music search `music-search` only (Torznab's name)"
+prowlarr = "reads only `audio-search` (Newznab's name): music search not available"
+dredgr = "reads `audio-search`, else `music-search`"
+reason = "Both names are in use for the same mode. D-138. Not in the recordings (`tzcaps-all` has both)."
+compared = "dredgr-engine newznab tests (caps_map_site_categories_as_prowlarr_does)"

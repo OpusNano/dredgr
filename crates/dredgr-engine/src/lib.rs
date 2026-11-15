@@ -21,6 +21,7 @@ pub mod filter;
 pub mod html;
 pub mod json;
 pub mod login;
+pub mod newznab;
 pub mod regex;
 pub mod release;
 pub mod search;

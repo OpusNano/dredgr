@@ -577,8 +577,10 @@ pub(crate) fn query_from(params: &[(&str, &str)]) -> Query {
         year: get("year"),
         genre: get("genre"),
         tvmazeid: get("tvmazeid"),
+        rid: get("rid"),
         limit: get("limit").and_then(|v| v.parse().ok()),
         offset: get("offset").and_then(|v| v.parse().ok()),
+        maxage: get("maxage").and_then(|v| v.parse().ok()),
         ..Query::default()
     }
 }
