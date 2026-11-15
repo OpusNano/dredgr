@@ -32,6 +32,12 @@
 //! `:contains(...)` needs it (`10:30 p.m.`, `noon`); `rows.after` with a list of selectors opens
 //! the split part as the list's second element.
 //!
+//! XML definitions (D-121) get the same tree as an RSS document: `rss > channel` in place of
+//! `html > body` (a rows selector naming `rss` or `channel` takes those), no wrappers, no void
+//! elements, `torznab:attr` for an element found by `[name=...]` alone; read by the engine's XML
+//! reader and served as `application/rss+xml`. The login's `test` is left off (it is not checked
+//! on XML pages, D-120 (3)).
+//!
 //! The page is checked locally first, as JSON pages are: the rows selector must find exactly the
 //! rows made, and dredgr's engine must read every row. A failing field moves its values to the
 //! next candidate. Which candidate wins says nothing about correctness: Prowlarr's reading of the
@@ -153,20 +159,66 @@ struct Model {
     /// An empty element of the row's tag after the last row (so a field's `div:last-child` does
     /// not find the last row itself, as it would not on a site).
     trail: bool,
+    /// An XML page (D-121): an RSS document, read by the XML reader; no element is void, none
+    /// needs a wrapper, every one holds text.
+    xml: bool,
 }
 
+/// The page's root (`html`, or `rss` on an XML page).
 const HTML: usize = 0;
+/// Where rows go unless the rows selector says otherwise (`body`, or the RSS `channel`).
 const BODY: usize = 2;
+/// The Torznab namespace, declared on an XML page's root for its `torznab:attr` elements.
+const TORZNAB_NS: &str = "http://torznab.com/schemas/2015/feed";
 
 impl Model {
-    fn new(rows: usize) -> Model {
-        let mut nodes = vec![Node::new("html", None), Node::new("head", Some(HTML)), Node::new("body", Some(HTML))];
-        nodes[HTML].kids = vec![Kid::El(1), Kid::El(BODY)];
-        let mut title = Node::new("title", Some(1));
+    fn new(rows: usize, xml: bool) -> Model {
+        let mut nodes = if xml {
+            // `rss > channel` with the channel's title; node 1 stands for `head` and is not rendered.
+            let mut rss = Node::new("rss", None);
+            rss.attrs = vec![("version".into(), AttrVal::Fixed("2.0".into())), ("xmlns:torznab".into(), AttrVal::Fixed(TORZNAB_NS.into()))];
+            vec![rss, Node::new("head", Some(HTML)), Node::new("channel", Some(HTML))]
+        } else {
+            vec![Node::new("html", None), Node::new("head", Some(HTML)), Node::new("body", Some(HTML))]
+        };
+        let mut title = Node::new("title", Some(if xml { BODY } else { 1 }));
         title.kids = vec![Kid::Text("Torrents".into())];
         nodes.push(title);
-        nodes[1].kids = vec![Kid::El(3)];
-        Model { nodes, slots: Vec::new(), row: BODY, lead: 0, rows, omit: false, conditional: false, split: false, header: None, trail: false, split_as: None }
+        if xml {
+            nodes[HTML].kids = vec![Kid::El(BODY)];
+            nodes[BODY].kids = vec![Kid::El(3)];
+        } else {
+            nodes[HTML].kids = vec![Kid::El(1), Kid::El(BODY)];
+            nodes[1].kids = vec![Kid::El(3)];
+        }
+        Model { nodes, slots: Vec::new(), row: BODY, lead: 0, rows, omit: false, conditional: false, split: false, header: None, trail: false, split_as: None, xml }
+    }
+
+    /// The page as the engine reads it: HTML, or XML (the generator must make well-formed XML).
+    fn parse(&self, body: &str) -> Document {
+        if self.xml {
+            Document::parse_xml(body).unwrap_or_else(|e| panic!("the generated XML page is not well-formed ({e}):\n{body}"))
+        } else {
+            Document::parse(body)
+        }
+    }
+
+    fn is_void(&self, tag: &str) -> bool {
+        !self.xml && VOID.contains(&tag)
+    }
+
+    /// Whether text can go straight into an element of this name.
+    fn holds_text(&self, tag: &str) -> bool {
+        self.xml || holds_text(tag)
+    }
+
+    /// The wrappers the HTML parser needs between `parent` and `child` (none in XML).
+    fn wrapper_chain(&self, parent: &str, child: &str) -> Vec<&'static str> {
+        if self.xml { Vec::new() } else { wrapper_chain(parent, child) }
+    }
+
+    fn content_type(&self) -> &'static str {
+        if self.xml { "application/rss+xml; charset=utf-8" } else { "text/html; charset=utf-8" }
     }
 
     fn add(&mut self, node: Node) -> usize {
@@ -209,7 +261,7 @@ impl Model {
     // --- rendering ---
 
     fn render(&self, marks: bool) -> String {
-        let mut out = String::from("<!DOCTYPE html>\n");
+        let mut out = String::from(if self.xml { "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" } else { "<!DOCTYPE html>\n" });
         self.render_node(HTML, None, marks, &mut out);
         out.push('\n');
         out
@@ -246,7 +298,7 @@ impl Model {
             return;
         }
         self.open_tag(n, row, marks, out);
-        if VOID.contains(&node.tag.as_str()) {
+        if self.is_void(&node.tag) {
             return;
         }
         let mut open = &node.tag;
@@ -352,6 +404,8 @@ fn attr_out(out: &mut String, name: &str, value: &str) {
         match c {
             '&' => out.push_str("&amp;"),
             '"' => out.push_str("&quot;"),
+            // Not allowed in an XML attribute value; the same value in HTML.
+            '<' => out.push_str("&lt;"),
             c => out.push(c),
         }
     }
@@ -579,7 +633,7 @@ struct Parsed {
 
 impl Parsed {
     fn of(model: &Model, rows_sel: &Selector) -> Parsed {
-        let doc = Document::parse(&model.render(true));
+        let doc = model.parse(&model.render(true));
         let rows = rows_sel.select_all(&doc, DOCUMENT);
         Parsed { doc, rows }
     }
@@ -611,6 +665,12 @@ impl Builder<'_> {
     /// A new element for compound `c` reached from `from` through `comb`; the new node.
     fn make(&mut self, from: usize, comb: Combinator, c: &Compound, next: Option<&str>) -> usize {
         let tag = c.tag.clone().unwrap_or_else(|| {
+            // On an XML page an element found by its `name` alone is a Torznab attribute
+            // (`[name=seeders]`); any other is named for what it is.
+            if self.m.xml {
+                let named = c.parts.iter().any(|p| matches!(p, Part::Attr { name, .. } if name == "name"));
+                return if named { "torznab:attr".into() } else { "element".into() };
+            }
             let parent_tag = match comb {
                 Combinator::Descendant | Combinator::Child => self.m.nodes[from].tag.clone(),
                 _ => self.m.nodes[from].parent.map(|p| self.m.nodes[p].tag.clone()).unwrap_or_default(),
@@ -628,11 +688,12 @@ impl Builder<'_> {
                 _ => "span".into(),
             }
         });
-        // `html`, `body` and `head` are the page's own.
-        match tag.as_str() {
-            "html" => return HTML,
-            "body" => return BODY,
-            "head" => return 1,
+        // `html`, `body` and `head` are the page's own; on an XML page `rss` and its `channel`.
+        match (self.m.xml, tag.as_str()) {
+            (false, "html") | (true, "rss") => return HTML,
+            (false, "body") => return BODY,
+            (true, "channel") if from == HTML || from == BODY => return BODY,
+            (false, "head") => return 1,
             _ => {}
         }
         let nth = c.parts.iter().find_map(|p| match p {
@@ -643,7 +704,7 @@ impl Builder<'_> {
             Combinator::Descendant | Combinator::Child => {
                 let mut parent = from;
                 if comb == Combinator::Descendant {
-                    for w in wrapper_chain(&self.m.nodes[from].tag.clone(), &tag) {
+                    for w in self.m.wrapper_chain(&self.m.nodes[from].tag.clone(), &tag) {
                         let n = self.m.add(Node::new(w, Some(parent)));
                         self.m.push_kid(parent, Kid::El(n));
                         self.made.push(n);
@@ -746,17 +807,17 @@ impl Builder<'_> {
     /// A node under `n` that can hold text (`n` itself when it can).
     fn wrap_text(&mut self, n: usize) -> usize {
         let tag = self.m.nodes[n].tag.clone();
-        if holds_text(&tag) {
+        if self.m.holds_text(&tag) {
             return n;
         }
         let mut parent = n;
-        for w in wrapper_chain(&tag, "span") {
+        for w in self.m.wrapper_chain(&tag, "span") {
             let x = self.m.add(Node::new(w, Some(parent)));
             self.m.push_kid(parent, Kid::El(x));
             self.made.push(x);
             parent = x;
         }
-        if VOID.contains(&tag.as_str()) || parent == n {
+        if self.m.is_void(&tag) || parent == n {
             return n;
         }
         parent
@@ -1007,7 +1068,7 @@ impl Builder<'_> {
                 if s == n {
                     return true;
                 }
-                if attr.is_some() || holds_text(&self.m.nodes[n].tag) {
+                if attr.is_some() || self.m.holds_text(&self.m.nodes[n].tag) {
                     return false;
                 }
                 match self.m.nodes[s].parent {
@@ -1095,6 +1156,17 @@ fn is_scope(c: &Compound) -> bool {
 /// A page for an HTML definition, checked with `check` (dredgr's engine on the page; the search
 /// must find every row).
 pub(crate) fn html_page(def: &Definition, cats: &CategoryMap, config: &Config, site: &str, check: &mut dyn FnMut(&Page) -> Result<Outcome, SearchError>) -> Result<Generated, String> {
+    page_of(def, cats, config, site, false, check)
+}
+
+/// The XML counterpart (D-121): the same element tree as an RSS document (`rss > channel`),
+/// elements named as the selectors name them (`torznab:attr` for one found by `[name=...]`
+/// alone), served as `application/rss+xml`.
+pub(crate) fn xml_page(def: &Definition, cats: &CategoryMap, config: &Config, site: &str, check: &mut dyn FnMut(&Page) -> Result<Outcome, SearchError>) -> Result<Generated, String> {
+    page_of(def, cats, config, site, true, check)
+}
+
+fn page_of(def: &Definition, cats: &CategoryMap, config: &Config, site: &str, xml: bool, check: &mut dyn FnMut(&Page) -> Result<Outcome, SearchError>) -> Result<Generated, String> {
     let settings = Settings(config);
     let render = |t: &dredgr_engine::definition::Tpl| -> Result<String, String> { t.render(&settings).map_err(|e| format!("{e}")) };
     let rows_text = render(&def.search.rows.selector.as_ref().ok_or("no rows selector")?.text).map_err(|e| format!("rows selector: {e}"))?;
@@ -1116,7 +1188,7 @@ pub(crate) fn html_page(def: &Definition, cats: &CategoryMap, config: &Config, s
         last.parts.retain(|p| !matches!(p, Part::Has(rels) if rels.iter().all(|r| matches!(r.compounds.get(1), Some((Combinator::Sibling | Combinator::Adjacent, _))))));
     }
     let build_sel = if parts_listed { Selector::new(&css_of(&rows_chain)).map_err(|e| format!("rows selector: {e}"))? } else { rows_sel.clone() };
-    let mut b = Builder { m: Model::new(n), rows_sel: &build_sel, made: Vec::new(), for_text: false };
+    let mut b = Builder { m: Model::new(n, xml), rows_sel: &build_sel, made: Vec::new(), for_text: false };
     let rows_chain = &rows_chain;
     let mut cur = HTML;
     for (i, (comb, c)) in rows_chain.iter().enumerate() {
@@ -1156,8 +1228,10 @@ pub(crate) fn html_page(def: &Definition, cats: &CategoryMap, config: &Config, s
     }
     b.made.clear();
     // What the login's test looks for, outside the rows: a page of a session that is logged in
-    // (without it Prowlarr logs in again and asks twice; L2's empty pages cover that).
-    if let Some(test) = def.login.as_ref().and_then(|l| l.test.as_ref()).and_then(|t| t.selector.as_ref())
+    // (without it Prowlarr logs in again and asks twice; L2's empty pages cover that). Checked on
+    // HTML pages only (D-120 (3)).
+    if !xml
+        && let Some(test) = def.login.as_ref().and_then(|l| l.test.as_ref()).and_then(|t| t.selector.as_ref())
         && let Ok(text) = render(&test.text)
         && let Ok(css) = Selector::new(&text)
     {
@@ -1295,7 +1369,7 @@ pub(crate) fn html_page(def: &Definition, cats: &CategoryMap, config: &Config, s
                         }
                     }
                     None => {
-                        if holds_text(&b.m.nodes[target].tag) {
+                        if b.m.holds_text(&b.m.nodes[target].tag) {
                             b.m.nodes[target].kids.push(Kid::Slot(i));
                         }
                     }
@@ -1422,13 +1496,13 @@ pub(crate) fn html_page(def: &Definition, cats: &CategoryMap, config: &Config, s
     let mut m = b.m;
     // A field selector that finds the last row itself, and not the first: an element after it.
     {
-        let doc = Document::parse(&m.render(false));
+        let doc = m.parse(&m.render(false));
         let rows = build_sel.select_all(&doc, DOCUMENT);
         if let (Some(&first), Some(&last)) = (rows.first(), rows.last())
             && placed.iter().any(|(s, _)| s.matches(&doc, last, last) && !s.matches(&doc, first, first))
         {
             m.trail = true;
-            if build_sel.select_all(&Document::parse(&m.render(false)), DOCUMENT).len() != rows.len() {
+            if build_sel.select_all(&m.parse(&m.render(false)), DOCUMENT).len() != rows.len() {
                 m.trail = false;
             }
         }
@@ -1439,7 +1513,7 @@ pub(crate) fn html_page(def: &Definition, cats: &CategoryMap, config: &Config, s
     let mut last = String::new();
     for tries in 1..=MAX_TRIES {
         let body = m.render(false);
-        let doc = Document::parse(&body);
+        let doc = m.parse(&body);
         let found = rows_sel.select_all(&doc, DOCUMENT).len();
         if found != rows_served {
             if m.omit {
@@ -1456,7 +1530,7 @@ pub(crate) fn html_page(def: &Definition, cats: &CategoryMap, config: &Config, s
             debug_page(&m);
             return Err(last);
         }
-        let page = Page { content_type: "text/html; charset=utf-8".into(), body };
+        let page = Page { content_type: m.content_type().into(), body };
         let failed_field = match check(&page) {
             Ok(o) if o.releases.len() == n => return Ok(Generated { page, rows: n, planned: n, tries }),
             Ok(o) => {
@@ -1514,7 +1588,7 @@ pub(crate) fn html_page(def: &Definition, cats: &CategoryMap, config: &Config, s
             // Every row read, none kept (a category the engine does not map): Prowlarr is asked
             // anyway, as it may keep them.
             if last == "no release came out" {
-                let page = Page { content_type: "text/html; charset=utf-8".into(), body: m.render(false) };
+                let page = Page { content_type: m.content_type().into(), body: m.render(false) };
                 return Ok(Generated { page, rows: 0, planned: n, tries });
             }
             return Err(format!("no candidate left: {last}"));

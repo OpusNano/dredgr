@@ -1,0 +1,316 @@
+{
+  "definition": "dredgrloginxml",
+  "prowlarr": "2.7.0.5723",
+  "scenario": "xml-relogin-401",
+  "settings": [
+    [
+      "apikey",
+      "KEY123"
+    ]
+  ],
+  "site": {
+    "kind": "xml",
+    "routes": [
+      {
+        "body": "<html><body><p>Welcome back.</p></body></html>",
+        "content_type": "text/html; charset=utf-8",
+        "login": true,
+        "method": "GET",
+        "path": "api/login"
+      }
+    ],
+    "session": {
+      "cookie": "xmlsess=s1",
+      "logged_out": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"100\" description=\"Incorrect user credentials\"/>\n",
+        "content_type": "application/xml",
+        "status": 401
+      }
+    },
+    "total": 3
+  },
+  "steps": [
+    {
+      "answer": {
+        "body": "",
+        "status": 201
+      },
+      "step": "add",
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"100\" description=\"Incorrect user credentials\"/>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "application/xml"
+            ]
+          ],
+          "status": 401,
+          "uri": "/site/xmlrelogin401/api?t=search"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "referer",
+              "http://127.0.5.2:18100/site/xmlrelogin401/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<html><body><p>Welcome back.</p></body></html>",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "set-cookie",
+              "xmlsess=s1; path=/"
+            ]
+          ],
+          "status": 200,
+          "uri": "/site/xmlrelogin401/api/login?apikey=KEY123"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "xmlsess=s1"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n<channel>\n<title>Mock Torznab</title>\n<description>Mock Torznab feed</description>\n<link>http://127.0.5.2:18100/site/xmlrelogin401/</link>\n<torznab:response offset=\"0\" total=\"3\"/>\n<item>\n<title>Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>\n<guid isPermaLink=\"true\">http://127.0.5.2:18100/site/xmlrelogin401/details/1</guid>\n<link>http://127.0.5.2:18100/site/xmlrelogin401/download/1.torrent</link>\n<comments>http://127.0.5.2:18100/site/xmlrelogin401/details/1</comments>\n<pubDate>Fri, 06 Nov 2026 21:20:00 +0000</pubDate>\n<size>1500000000</size>\n<enclosure url=\"http://127.0.5.2:18100/site/xmlrelogin401/download/1.torrent\" length=\"1500000000\" type=\"application/x-bittorrent\"/>\n<torznab:attr name=\"category\" value=\"2000\"/>\n<torznab:attr name=\"category\" value=\"2040\"/>\n<torznab:attr name=\"size\" value=\"1500000000\"/>\n<torznab:attr name=\"seeders\" value=\"11\"/>\n<torznab:attr name=\"peers\" value=\"14\"/>\n<torznab:attr name=\"grabs\" value=\"7\"/>\n<torznab:attr name=\"infohash\" value=\"10a4a8a1e67c71f303eac68bf51d2dc910992c1d\"/>\n<torznab:attr name=\"downloadvolumefactor\" value=\"1\"/>\n<torznab:attr name=\"uploadvolumefactor\" value=\"1\"/>\n</item>\n<item>\n<title>Mock.Release.0002.S01E02.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>\n<guid isPermaLink=\"true\">http://127.0.5.2:18100/site/xmlrelogin401/details/2</guid>\n<link>http://127.0.5.2:18100/site/xmlrelogin401/download/2.torrent</link>\n<comments>http://127.0.5.2:18100/site/xmlrelogin401/details/2</comments>\n<pubDate>Fri, 06 Nov 2026 20:50:00 +0000</pubDate>\n<size>1507919113</size>\n<enclosure url=\"http://127.0.5.2:18100/site/xmlrelogin401/download/2.torrent\" length=\"1507919113\" type=\"application/x-bittorrent\"/>\n<torznab:attr name=\"category\" value=\"5000\"/>\n<torznab:attr name=\"category\" value=\"5040\"/>\n<torznab:attr name=\"size\" value=\"1507919113\"/>\n<torznab:attr name=\"seeders\" value=\"48\"/>\n<torznab:attr name=\"peers\" value=\"64\"/>\n<torznab:attr name=\"grabs\" value=\"108\"/>\n<torznab:attr name=\"infohash\" value=\"34e19a51fac02cddc9fd676a030cdaa60f4a7901\"/>\n<torznab:attr name=\"downloadvolumefactor\" value=\"1\"/>\n<torznab:attr name=\"uploadvolumefactor\" value=\"1\"/>\n</item>\n<item>\n<title>Mock.Release.0003.S01E03.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>\n<guid isPermaLink=\"true\">http://127.0.5.2:18100/site/xmlrelogin401/details/3</guid>\n<link>http://127.0.5.2:18100/site/xmlrelogin401/download/3.torrent</link>\n<comments>http://127.0.5.2:18100/site/xmlrelogin401/details/3</comments>\n<pubDate>Fri, 06 Nov 2026 20:20:00 +0000</pubDate>\n<size>1515838226</size>\n<enclosure url=\"http://127.0.5.2:18100/site/xmlrelogin401/download/3.torrent\" length=\"1515838226\" type=\"application/x-bittorrent\"/>\n<torznab:attr name=\"category\" value=\"5000\"/>\n<torznab:attr name=\"category\" value=\"5040\"/>\n<torznab:attr name=\"size\" value=\"1515838226\"/>\n<torznab:attr name=\"seeders\" value=\"85\"/>\n<torznab:attr name=\"peers\" value=\"114\"/>\n<torznab:attr name=\"grabs\" value=\"209\"/>\n<torznab:attr name=\"infohash\" value=\"10387b07a04bc37a6f23047180197d7d7a7601d9\"/>\n<torznab:attr name=\"downloadvolumefactor\" value=\"1\"/>\n<torznab:attr name=\"uploadvolumefactor\" value=\"1\"/>\n</item>\n</channel>\n</rss>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "application/rss+xml"
+            ]
+          ],
+          "status": 200,
+          "uri": "/site/xmlrelogin401/api?t=search"
+        }
+      ]
+    },
+    {
+      "answer": {
+        "error": "",
+        "items": 3,
+        "status": 200
+      },
+      "step": "search \"x\"",
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"100\" description=\"Incorrect user credentials\"/>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "application/xml"
+            ]
+          ],
+          "status": 401,
+          "uri": "/site/xmlrelogin401/api?t=search&q=x"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "referer",
+              "http://127.0.5.2:18100/site/xmlrelogin401/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<html><body><p>Welcome back.</p></body></html>",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "set-cookie",
+              "xmlsess=s1; path=/"
+            ]
+          ],
+          "status": 200,
+          "uri": "/site/xmlrelogin401/api/login?apikey=KEY123"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "xmlsess=s1"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n<channel>\n<title>Mock Torznab</title>\n<description>Mock Torznab feed</description>\n<link>http://127.0.5.2:18100/site/xmlrelogin401/</link>\n<torznab:response offset=\"0\" total=\"3\"/>\n<item>\n<title>Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>\n<guid isPermaLink=\"true\">http://127.0.5.2:18100/site/xmlrelogin401/details/1</guid>\n<link>http://127.0.5.2:18100/site/xmlrelogin401/download/1.torrent</link>\n<comments>http://127.0.5.2:18100/site/xmlrelogin401/details/1</comments>\n<pubDate>Fri, 06 Nov 2026 21:20:00 +0000</pubDate>\n<size>1500000000</size>\n<enclosure url=\"http://127.0.5.2:18100/site/xmlrelogin401/download/1.torrent\" length=\"1500000000\" type=\"application/x-bittorrent\"/>\n<torznab:attr name=\"category\" value=\"2000\"/>\n<torznab:attr name=\"category\" value=\"2040\"/>\n<torznab:attr name=\"size\" value=\"1500000000\"/>\n<torznab:attr name=\"seeders\" value=\"11\"/>\n<torznab:attr name=\"peers\" value=\"14\"/>\n<torznab:attr name=\"grabs\" value=\"7\"/>\n<torznab:attr name=\"infohash\" value=\"10a4a8a1e67c71f303eac68bf51d2dc910992c1d\"/>\n<torznab:attr name=\"downloadvolumefactor\" value=\"1\"/>\n<torznab:attr name=\"uploadvolumefactor\" value=\"1\"/>\n</item>\n<item>\n<title>Mock.Release.0002.S01E02.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>\n<guid isPermaLink=\"true\">http://127.0.5.2:18100/site/xmlrelogin401/details/2</guid>\n<link>http://127.0.5.2:18100/site/xmlrelogin401/download/2.torrent</link>\n<comments>http://127.0.5.2:18100/site/xmlrelogin401/details/2</comments>\n<pubDate>Fri, 06 Nov 2026 20:50:00 +0000</pubDate>\n<size>1507919113</size>\n<enclosure url=\"http://127.0.5.2:18100/site/xmlrelogin401/download/2.torrent\" length=\"1507919113\" type=\"application/x-bittorrent\"/>\n<torznab:attr name=\"category\" value=\"5000\"/>\n<torznab:attr name=\"category\" value=\"5040\"/>\n<torznab:attr name=\"size\" value=\"1507919113\"/>\n<torznab:attr name=\"seeders\" value=\"48\"/>\n<torznab:attr name=\"peers\" value=\"64\"/>\n<torznab:attr name=\"grabs\" value=\"108\"/>\n<torznab:attr name=\"infohash\" value=\"34e19a51fac02cddc9fd676a030cdaa60f4a7901\"/>\n<torznab:attr name=\"downloadvolumefactor\" value=\"1\"/>\n<torznab:attr name=\"uploadvolumefactor\" value=\"1\"/>\n</item>\n<item>\n<title>Mock.Release.0003.S01E03.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>\n<guid isPermaLink=\"true\">http://127.0.5.2:18100/site/xmlrelogin401/details/3</guid>\n<link>http://127.0.5.2:18100/site/xmlrelogin401/download/3.torrent</link>\n<comments>http://127.0.5.2:18100/site/xmlrelogin401/details/3</comments>\n<pubDate>Fri, 06 Nov 2026 20:20:00 +0000</pubDate>\n<size>1515838226</size>\n<enclosure url=\"http://127.0.5.2:18100/site/xmlrelogin401/download/3.torrent\" length=\"1515838226\" type=\"application/x-bittorrent\"/>\n<torznab:attr name=\"category\" value=\"5000\"/>\n<torznab:attr name=\"category\" value=\"5040\"/>\n<torznab:attr name=\"size\" value=\"1515838226\"/>\n<torznab:attr name=\"seeders\" value=\"85\"/>\n<torznab:attr name=\"peers\" value=\"114\"/>\n<torznab:attr name=\"grabs\" value=\"209\"/>\n<torznab:attr name=\"infohash\" value=\"10387b07a04bc37a6f23047180197d7d7a7601d9\"/>\n<torznab:attr name=\"downloadvolumefactor\" value=\"1\"/>\n<torznab:attr name=\"uploadvolumefactor\" value=\"1\"/>\n</item>\n</channel>\n</rss>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "application/rss+xml"
+            ]
+          ],
+          "status": 200,
+          "uri": "/site/xmlrelogin401/api?t=search&q=x"
+        }
+      ]
+    },
+    {
+      "answer": {},
+      "step": "site change",
+      "upstream": []
+    },
+    {
+      "answer": {
+        "error": "",
+        "items": 3,
+        "status": 200
+      },
+      "step": "search \"after\"",
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "xmlsess=s1"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"100\" description=\"Incorrect user credentials\"/>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "application/xml"
+            ]
+          ],
+          "status": 401,
+          "uri": "/site/xmlrelogin401/api?t=search&q=after"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "referer",
+              "http://127.0.5.2:18100/site/xmlrelogin401/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<html><body><p>Welcome back.</p></body></html>",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "set-cookie",
+              "xmlsess=s2; path=/"
+            ]
+          ],
+          "status": 200,
+          "uri": "/site/xmlrelogin401/api/login?apikey=KEY123"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "xmlsess=s2"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n<channel>\n<title>Mock Torznab</title>\n<description>Mock Torznab feed</description>\n<link>http://127.0.5.2:18100/site/xmlrelogin401/</link>\n<torznab:response offset=\"0\" total=\"3\"/>\n<item>\n<title>Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>\n<guid isPermaLink=\"true\">http://127.0.5.2:18100/site/xmlrelogin401/details/1</guid>\n<link>http://127.0.5.2:18100/site/xmlrelogin401/download/1.torrent</link>\n<comments>http://127.0.5.2:18100/site/xmlrelogin401/details/1</comments>\n<pubDate>Fri, 06 Nov 2026 21:20:00 +0000</pubDate>\n<size>1500000000</size>\n<enclosure url=\"http://127.0.5.2:18100/site/xmlrelogin401/download/1.torrent\" length=\"1500000000\" type=\"application/x-bittorrent\"/>\n<torznab:attr name=\"category\" value=\"2000\"/>\n<torznab:attr name=\"category\" value=\"2040\"/>\n<torznab:attr name=\"size\" value=\"1500000000\"/>\n<torznab:attr name=\"seeders\" value=\"11\"/>\n<torznab:attr name=\"peers\" value=\"14\"/>\n<torznab:attr name=\"grabs\" value=\"7\"/>\n<torznab:attr name=\"infohash\" value=\"10a4a8a1e67c71f303eac68bf51d2dc910992c1d\"/>\n<torznab:attr name=\"downloadvolumefactor\" value=\"1\"/>\n<torznab:attr name=\"uploadvolumefactor\" value=\"1\"/>\n</item>\n<item>\n<title>Mock.Release.0002.S01E02.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>\n<guid isPermaLink=\"true\">http://127.0.5.2:18100/site/xmlrelogin401/details/2</guid>\n<link>http://127.0.5.2:18100/site/xmlrelogin401/download/2.torrent</link>\n<comments>http://127.0.5.2:18100/site/xmlrelogin401/details/2</comments>\n<pubDate>Fri, 06 Nov 2026 20:50:00 +0000</pubDate>\n<size>1507919113</size>\n<enclosure url=\"http://127.0.5.2:18100/site/xmlrelogin401/download/2.torrent\" length=\"1507919113\" type=\"application/x-bittorrent\"/>\n<torznab:attr name=\"category\" value=\"5000\"/>\n<torznab:attr name=\"category\" value=\"5040\"/>\n<torznab:attr name=\"size\" value=\"1507919113\"/>\n<torznab:attr name=\"seeders\" value=\"48\"/>\n<torznab:attr name=\"peers\" value=\"64\"/>\n<torznab:attr name=\"grabs\" value=\"108\"/>\n<torznab:attr name=\"infohash\" value=\"34e19a51fac02cddc9fd676a030cdaa60f4a7901\"/>\n<torznab:attr name=\"downloadvolumefactor\" value=\"1\"/>\n<torznab:attr name=\"uploadvolumefactor\" value=\"1\"/>\n</item>\n<item>\n<title>Mock.Release.0003.S01E03.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>\n<guid isPermaLink=\"true\">http://127.0.5.2:18100/site/xmlrelogin401/details/3</guid>\n<link>http://127.0.5.2:18100/site/xmlrelogin401/download/3.torrent</link>\n<comments>http://127.0.5.2:18100/site/xmlrelogin401/details/3</comments>\n<pubDate>Fri, 06 Nov 2026 20:20:00 +0000</pubDate>\n<size>1515838226</size>\n<enclosure url=\"http://127.0.5.2:18100/site/xmlrelogin401/download/3.torrent\" length=\"1515838226\" type=\"application/x-bittorrent\"/>\n<torznab:attr name=\"category\" value=\"5000\"/>\n<torznab:attr name=\"category\" value=\"5040\"/>\n<torznab:attr name=\"size\" value=\"1515838226\"/>\n<torznab:attr name=\"seeders\" value=\"85\"/>\n<torznab:attr name=\"peers\" value=\"114\"/>\n<torznab:attr name=\"grabs\" value=\"209\"/>\n<torznab:attr name=\"infohash\" value=\"10387b07a04bc37a6f23047180197d7d7a7601d9\"/>\n<torznab:attr name=\"downloadvolumefactor\" value=\"1\"/>\n<torznab:attr name=\"uploadvolumefactor\" value=\"1\"/>\n</item>\n</channel>\n</rss>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "application/rss+xml"
+            ]
+          ],
+          "status": 200,
+          "uri": "/site/xmlrelogin401/api?t=search&q=after"
+        }
+      ]
+    }
+  ],
+  "url": "http://127.0.5.2:18100/site/xmlrelogin401/"
+}

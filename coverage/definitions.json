@@ -321,12 +321,12 @@
       "file": "v11/anibt.yml",
       "id": "anibt",
       "kind": "xml",
-      "level": "L2",
+      "level": "L3",
       "login": "none",
       "privacy": "public",
       "search_flow": true,
       "sha1": "35040fbef635d2cff67b4befdb618f90ce13162e",
-      "stopped_by": "L3 page not generated: XML pages are not generated yet"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -369,12 +369,12 @@
       "file": "v11/animetosho-xyz.yml",
       "id": "animetosho-xyz",
       "kind": "xml",
-      "level": "L2",
+      "level": "L3",
       "login": "none",
       "privacy": "public",
       "search_flow": true,
       "sha1": "04290f06bfae738a24df992e81a449f86a0ee3c9",
-      "stopped_by": "L3 page not generated: XML pages are not generated yet"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -503,12 +503,12 @@
       "file": "v11/astratorrent.yml",
       "id": "astratorrent",
       "kind": "xml",
-      "level": "L2",
+      "level": "L3",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "bb513faa63419be2eaeb977f0d7a3bac8b8ac520",
-      "stopped_by": "L3 page not generated: XML pages are not generated yet"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -685,24 +685,24 @@
       "file": "v11/binarybay.yml",
       "id": "binarybay",
       "kind": "xml",
-      "level": "L2",
+      "level": "L3",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "6efd94d41acb050e3779659e83716b38957605d4",
-      "stopped_by": "L3 page not generated: XML pages are not generated yet"
+      "stopped_by": null
     },
     {
       "declared": [],
       "file": "v11/bitagent.yml",
       "id": "bitagent",
       "kind": "xml",
-      "level": "L2",
+      "level": "L3",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "c6765feea463d112c5d600c215ea8f603b4b6f4f",
-      "stopped_by": "L3 page not generated: XML pages are not generated yet"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -759,12 +759,12 @@
       "file": "v11/bitmagnet.yml",
       "id": "bitmagnet",
       "kind": "xml",
-      "level": "L2",
+      "level": "L3",
       "login": "none",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "522f331e8aa18786cbce0ae35ea789c1142ae1d8",
-      "stopped_by": "L3 page not generated: XML pages are not generated yet"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -821,12 +821,12 @@
       "file": "v11/bluetorrents.yml",
       "id": "bluetorrents",
       "kind": "xml",
-      "level": "L2",
+      "level": "L3",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "906d1aeeb29e68200afa11f25254709b1f02bcb3",
-      "stopped_by": "L3 page not generated: XML pages are not generated yet"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -1019,12 +1019,12 @@
       "file": "v11/c411.yml",
       "id": "c411",
       "kind": "xml",
-      "level": "L2",
+      "level": "L3",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "48f61f8cb290e722b48a8df5155507ed256d2d64",
-      "stopped_by": "L3 page not generated: XML pages are not generated yet"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -1259,12 +1259,12 @@
       "file": "v11/crazyspirits-api.yml",
       "id": "crazyspirits-api",
       "kind": "xml",
-      "level": "L2",
+      "level": "L3",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "b65260f8c44094b2345b48d92db25757c4765d41",
-      "stopped_by": "L3 page not generated: XML pages are not generated yet"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -1403,12 +1403,12 @@
       "file": "v11/dasunerwartete-api.yml",
       "id": "dasunerwartete-api",
       "kind": "xml",
-      "level": "L2",
+      "level": "L3",
       "login": "none",
       "privacy": "private",
       "search_flow": true,
       "sha1": "50cf6a3802e33660aa07ff129ea85b23b5be6b22",
-      "stopped_by": "L3 page not generated: XML pages are not generated yet"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -1623,12 +1623,12 @@
       "file": "v11/draupnirr.yml",
       "id": "draupnirr",
       "kind": "xml",
-      "level": "L2",
+      "level": "L3",
       "login": "get",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "1a3a82c80b7cd7cadc088dcf0a29d9466f2c8c14",
-      "stopped_by": "L3 page not generated: XML pages are not generated yet"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -1975,12 +1975,12 @@
       "file": "v11/fileiplay.yml",
       "id": "fileiplay",
       "kind": "xml",
-      "level": "L2",
+      "level": "L3",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "4723736ed4d0b995ad336f3c494f251d0a472803",
-      "stopped_by": "L3 page not generated: XML pages are not generated yet"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -3515,12 +3515,12 @@
       "file": "v11/memphis.yml",
       "id": "memphis",
       "kind": "xml",
-      "level": "L2",
+      "level": "L3",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "035903e461aeb76bdd5756f66479dfc8b36a5d2c",
-      "stopped_by": "L3 page not generated: XML pages are not generated yet"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -3827,12 +3827,12 @@
       "file": "v11/nekobt.yml",
       "id": "nekobt",
       "kind": "xml",
-      "level": "L2",
+      "level": "L3",
       "login": "none",
       "privacy": "public",
       "search_flow": true,
       "sha1": "0881b34c9d95186ba799bd66596231462e956853",
-      "stopped_by": "L3 page not generated: XML pages are not generated yet"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -4035,12 +4035,12 @@
       "file": "v11/nostradamus.yml",
       "id": "nostradamus",
       "kind": "xml",
-      "level": "L2",
+      "level": "L3",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "c54917dc7e2eb434d01ebd837a4fee11ba813679",
-      "stopped_by": "L3 page not generated: XML pages are not generated yet"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -4229,12 +4229,12 @@
       "file": "v11/pandacd.yml",
       "id": "pandacd",
       "kind": "xml",
-      "level": "L2",
+      "level": "L3",
       "login": "none",
       "privacy": "public",
       "search_flow": true,
       "sha1": "e905b095553f0af155310eaae2107917e408f940",
-      "stopped_by": "L3 page not generated: XML pages are not generated yet"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -4315,12 +4315,12 @@
       "file": "v11/periodical.yml",
       "id": "periodical",
       "kind": "xml",
-      "level": "L2",
+      "level": "L3",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "c626ad41d1e74ddebfd0b85116b472c5997b380f",
-      "stopped_by": "L3 page not generated: XML pages are not generated yet"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -4485,12 +4485,12 @@
       "file": "v11/pornotorrent.yml",
       "id": "pornotorrent",
       "kind": "xml",
-      "level": "L2",
+      "level": "L3",
       "login": "none",
       "privacy": "public",
       "search_flow": true,
       "sha1": "7607632235f138e81361ea999f1a9c2143e3f62c",
-      "stopped_by": "L3 page not generated: XML pages are not generated yet"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -5013,12 +5013,12 @@
       "file": "v11/retrotoon.yml",
       "id": "retrotoon",
       "kind": "xml",
-      "level": "L2",
+      "level": "L3",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "41b43e5726300f25c751c263f8a241fbb3f5febd",
-      "stopped_by": "L3 page not generated: XML pages are not generated yet"
+      "stopped_by": null
     },
     {
       "declared": [
@@ -5211,12 +5211,12 @@
       "file": "v11/scenetime-api.yml",
       "id": "scenetime-api",
       "kind": "xml",
-      "level": "L2",
+      "level": "L3",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "de2e8f3bd910ed05f0b2ca0ec18283bdba322620",
-      "stopped_by": "L3 page not generated: XML pages are not generated yet"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -5319,12 +5319,12 @@
       "file": "v11/shadowbit.yml",
       "id": "shadowbit",
       "kind": "xml",
-      "level": "L2",
+      "level": "L3",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "f8153ce9d5d4a843bbdc2badf7afb1d18aa02512",
-      "stopped_by": "L3 page not generated: XML pages are not generated yet"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -5367,12 +5367,12 @@
       "file": "v11/showrss.yml",
       "id": "showrss",
       "kind": "xml",
-      "level": "L2",
+      "level": "L3",
       "login": "none",
       "privacy": "public",
       "search_flow": true,
       "sha1": "2cc183e6ac3e7c54b82221efda8f7463267bcb62",
-      "stopped_by": "L3 page not generated: XML pages are not generated yet"
+      "stopped_by": null
     },
     {
       "declared": [
@@ -5561,12 +5561,12 @@
       "file": "v11/stellarwinds.yml",
       "id": "stellarwinds",
       "kind": "xml",
-      "level": "L2",
+      "level": "L3",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "2eda516c3c72b560a0123d3109b8fe7384c93d5c",
-      "stopped_by": "L3 page not generated: XML pages are not generated yet"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -6071,12 +6071,12 @@
       "file": "v11/torrentclaw.yml",
       "id": "torrentclaw",
       "kind": "xml",
-      "level": "L2",
+      "level": "L3",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "432aaf41023c3a36a85b63fa491b0bb708c2698a",
-      "stopped_by": "L3 page not generated: XML pages are not generated yet"
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -6301,12 +6301,12 @@
       "file": "v11/tr4ker.yml",
       "id": "tr4ker",
       "kind": "xml",
-      "level": "L2",
+      "level": "L3",
       "login": "get",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "0c2e4445db38f8555562c8e7d201baa3e861b660",
-      "stopped_by": "L3 page not generated: XML pages are not generated yet"
+      "stopped_by": null
     },
     {
       "declared": [
@@ -6752,7 +6752,7 @@
       "privacy": "private",
       "search_flow": true,
       "sha1": "f28683ede56d5f7e3672ec2a3ffa3c8a65d43458",
-      "stopped_by": "Prowlarr failed: rss (429): Indexer is disabled till 11/15/2026 13:39:17 due to recent failures."
+      "stopped_by": "Prowlarr failed: rss (429): Indexer is disabled till 11/15/2026 14:10:39 due to recent failures."
     },
     {
       "declared": [
@@ -6947,12 +6947,12 @@
       "file": "v11/yggreborn-api.yml",
       "id": "yggreborn-api",
       "kind": "xml",
-      "level": "L2",
+      "level": "L3",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
       "sha1": "fafa802a245245baea77eaf3b977e7678b35b614",
-      "stopped_by": "L3 page not generated: XML pages are not generated yet"
+      "stopped_by": null
     },
     {
       "declared": [],

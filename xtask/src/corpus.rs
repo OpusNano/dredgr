@@ -444,18 +444,13 @@ pub fn run() -> bool {
         let e = &mut entries[i];
         let c = e.compiled.as_ref().unwrap();
         let g = e.l2_golden.as_ref().unwrap();
-        // XML pages are not generated yet: those definitions stop at L2 (D-120).
-        if kind_of(&c.definition) == "xml" {
-            e.l3_page = Some(Err("XML pages are not generated yet".into()));
-            continue;
-        }
         let config = corpus_search::config_of(g, c);
         let kind = if kind_of(&c.definition) == "json" { "json" } else { "html" };
         let mut check = |page: &Page| corpus_search::first_case_on(g, c, page, &zone);
-        let generated = if kind == "json" {
-            corpus_pages::json_page(&c.definition, &c.categories, &config, &e.url, &mut check)
-        } else {
-            corpus_html::html_page(&c.definition, &c.categories, &config, &e.url, &mut check)
+        let generated = match kind_of(&c.definition) {
+            "json" => corpus_pages::json_page(&c.definition, &c.categories, &config, &e.url, &mut check),
+            "xml" => corpus_html::xml_page(&c.definition, &c.categories, &config, &e.url, &mut check),
+            _ => corpus_html::html_page(&c.definition, &c.categories, &config, &e.url, &mut check),
         };
         if let Ok(p) = &generated {
             let login = e.login_site.as_ref().and_then(|l| l.as_ref().ok());
@@ -819,6 +814,14 @@ mod replay {
         pages_dry_run("html");
     }
 
+    /// The same for XML definitions (D-121).
+    /// `cargo test -p xtask xml_pages_dry_run -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn xml_pages_dry_run() {
+        pages_dry_run("xml");
+    }
+
     fn pages_dry_run(kind: &str) {
         let dir = golden_dir();
         let sources: BTreeMap<String, Source> = sources().into_iter().map(|s| (s.id.clone(), s)).collect();
@@ -836,15 +839,20 @@ mod replay {
             let src = &sources[id];
             let url = g["url"].as_str().expect("url");
             let compiled = CompiledDefinition::compile(&rewrite_hosts(&src.text, url)).expect("loads");
-            if (kind_of(&compiled.definition) == "json") != (kind == "json") {
+            // HTML runs every definition that is neither JSON nor XML (mixed ones too).
+            let own = match kind_of(&compiled.definition) {
+                k @ ("json" | "xml") => k,
+                _ => "html",
+            };
+            if own != kind {
                 continue;
             }
             let config = corpus_search::config_of(&g, &compiled);
             let mut check = |page: &corpus_search::Page| corpus_search::first_case_on(&g, &compiled, page, &crate::compare::CentralEurope);
-            let r = if kind == "json" {
-                crate::corpus_pages::json_page(&compiled.definition, &compiled.categories, &config, url, &mut check)
-            } else {
-                crate::corpus_html::html_page(&compiled.definition, &compiled.categories, &config, url, &mut check)
+            let r = match kind {
+                "json" => crate::corpus_pages::json_page(&compiled.definition, &compiled.categories, &config, url, &mut check),
+                "xml" => crate::corpus_html::xml_page(&compiled.definition, &compiled.categories, &config, url, &mut check),
+                _ => crate::corpus_html::html_page(&compiled.definition, &compiled.categories, &config, url, &mut check),
             };
             match r {
                 Ok(p) => {

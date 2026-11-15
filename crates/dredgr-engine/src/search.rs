@@ -937,7 +937,9 @@ impl<'a> SearchRun<'a> {
     /// JSON and HTML paths): any status outside 2xx (3xx, 401, 403, 404, 429, and 5xx once the
     /// transport has given up), or an HTML page where JSON was expected. Only for definitions with
     /// a login. An HTML page without rows is checked after reading it
-    /// ([`SearchRun::page_means_login`]). **Probe**: XML paths.
+    /// ([`SearchRun::page_means_login`]). On XML paths only the status counts (observed
+    /// 2026-11-15, `cargo xtask login`, `xml-relogin-*`, D-121: 302 and 401 log in; a 200 login
+    /// page as `text/html` or as RSS, plain text, well-formed HTML or a Torznab `<error>` do not).
     fn turned_away(&self, i: usize, resp: &Response) -> bool {
         if self.compiled.definition.login.is_none() {
             return false;

@@ -169,6 +169,30 @@ fn relogin_html(name: &'static str, answer: Value) -> Scenario {
     }
 }
 
+/// As [`relogin`], for the XML search path of `dredgrloginxml` (a `get` login with an API key,
+/// as the upstream XML definitions have, D-121): which answers to a request that carries a
+/// cookie make Prowlarr log in again on an XML path.
+fn relogin_xml(name: &'static str, answer: Value) -> Scenario {
+    let site = |cookie: &str| {
+        json!({
+            "kind": "xml",
+            "total": 3,
+            "session": {"cookie": cookie, "logged_out": answer},
+            "routes": [{"method": "GET", "path": "api/login", "login": true, "content_type": "text/html; charset=utf-8", "body": "<html><body><p>Welcome back.</p></body></html>"}],
+        })
+    };
+    Scenario {
+        name,
+        def: "dredgrloginxml",
+        settings: vec![("apikey", "KEY123")],
+        site: site("xmlsess=s1"),
+        steps: vec![Step::Add, Step::Search("x"), Step::Site(site("xmlsess=s2")), Step::Search("after")],
+    }
+}
+
+/// A Torznab error document, as Torznab sites answer a bad API key.
+const TORZNAB_AUTH_ERROR: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"100\" description=\"Incorrect user credentials\"/>\n";
+
 /// `dredgrloginhtml` with a session whose search page is `page` (for the query `query` only,
 /// when given; the mock's own pages with rows and a logout link otherwise): the first search
 /// logs in (no session yet), the second is asked with a good session and shows whether `page`
@@ -240,6 +264,15 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
         html_session_page("html-session-rows-nologout", ROWS_NO_LOGOUT, None),
         html_session_page("html-session-norows-logout", NO_ROWS_LOGOUT, Some("search=again")),
         relogin_html("html-relogin-500", json!({"status": 500, "body": "oops"})),
+        // XML paths (D-121): what turns a search away there.
+        relogin_xml("xml-relogin-302", json!({"status": 302, "headers": [["Location", "/login"]]})),
+        relogin_xml("xml-relogin-401", json!({"status": 401, "content_type": "application/xml", "body": TORZNAB_AUTH_ERROR})),
+        relogin_xml("xml-relogin-200-error", json!({"status": 200, "content_type": "application/xml", "body": TORZNAB_AUTH_ERROR})),
+        // An HTML page that is well-formed XML (no rows in it), and one that is not.
+        relogin_xml("xml-relogin-200-html-wellformed", json!({"status": 200, "content_type": "text/html; charset=utf-8", "body": "<html><body><p>Down for maintenance</p></body></html>"})),
+        relogin_xml("xml-relogin-200-loginpage", json!({"status": 200, "content_type": "text/html; charset=utf-8", "body": LOGIN_FORM})),
+        relogin_xml("xml-relogin-200-loginpage-as-xml", json!({"status": 200, "content_type": "application/rss+xml", "body": LOGIN_FORM})),
+        relogin_xml("xml-relogin-200-text", json!({"status": 200, "content_type": "text/plain", "body": "Unauthorized"})),
         Scenario {
             name: "get-ok",
             def: "dredgrloginget",
@@ -302,7 +335,7 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
     ]
 }
 
-pub(crate) const DEFS: &[&str] = &["dredgrloginpost", "dredgrloginget", "dredgrloginform", "dredgrlogincookie", "dredgrloginhtml", "dredgrlogingetq"];
+pub(crate) const DEFS: &[&str] = &["dredgrloginpost", "dredgrloginget", "dredgrloginform", "dredgrlogincookie", "dredgrloginhtml", "dredgrlogingetq", "dredgrloginxml"];
 
 fn site_name(s: &Scenario) -> String {
     s.name.replace('-', "")
