@@ -2,8 +2,8 @@
 //! through dredgr, compared (the coverage ladder of `docs/VERIFICATION.md` 2.1, D-103).
 //!
 //! Every definition keeps its own text except `links`, which is rewritten to a mock site on its
-//! own loopback address (`127.10.x.y`); the mock answers by host, so paths that start at the
-//! site's root still reach it. Prowlarr loads the rewritten copies as custom definitions. The run
+//! own loopback address (`127.10.x.y`, from a hash of its id: [`hosts`]); the mock answers by
+//! host, so paths that start at the site's root still reach it. Prowlarr loads the rewritten copies as custom definitions. The run
 //! records, per definition, the level it reached and why it stopped there:
 //!
 //! - L0: dredgr's strict loader accepts it (and whether the search flow can run it);
@@ -125,9 +125,104 @@ pub(crate) fn rewrite_hosts(text: &str, url: &str) -> String {
     out
 }
 
-/// The mock host of the `i`-th definition.
-fn host_of(i: usize) -> String {
-    format!("127.10.{}.{}", i / 200, 1 + i % 200)
+/// Addresses of `127.10.0.0/16` a mock host can take: third octet 0 to 255, last 1 to 254.
+const HOST_SLOTS: u32 = 256 * 254;
+
+/// The mock host of every definition id: a hash of the id itself, so a definition keeps its
+/// address when others come or go (its recorded answers name it, D-129). Two ids on one address:
+/// the later one in id order takes the next free one.
+pub(crate) fn hosts<'a>(ids: impl IntoIterator<Item = &'a str>) -> BTreeMap<String, String> {
+    let mut ids: Vec<&str> = ids.into_iter().collect();
+    ids.sort_unstable();
+    let mut taken = std::collections::HashSet::new();
+    let mut out = BTreeMap::new();
+    for id in ids {
+        let h = dredgr_engine::sha1::sha1(id.as_bytes());
+        let mut slot = u32::from_be_bytes([h[0], h[1], h[2], h[3]]) % HOST_SLOTS;
+        while !taken.insert(slot) {
+            slot = (slot + 1) % HOST_SLOTS;
+        }
+        out.insert(id.to_string(), format!("127.10.{}.{}", slot / 254, 1 + slot % 254));
+    }
+    out
+}
+
+/// Bumped whenever the form of a record or what an `inputs` digest covers changes: every
+/// recorded answer is then asked again once (D-129).
+const RECORD_FORMAT: u32 = 1;
+
+/// What was sent to Prowlarr and the mock for one record, as labelled, length-prefixed parts;
+/// its SHA-1 is the record's `inputs` digest (D-129). Parts are the bytes as sent, never a list of
+/// what might matter.
+struct Inputs(Vec<u8>);
+
+impl Inputs {
+    fn new() -> Inputs {
+        Inputs(Vec::new())
+    }
+
+    fn add(&mut self, label: &str, bytes: &[u8]) -> &mut Inputs {
+        self.0.extend_from_slice(label.as_bytes());
+        self.0.push(0);
+        self.0.extend_from_slice(&(bytes.len() as u64).to_le_bytes());
+        self.0.extend_from_slice(bytes);
+        self
+    }
+
+    fn digest(&self) -> String {
+        hex(&dredgr_engine::sha1::sha1(&self.0))
+    }
+}
+
+/// The digest of what every record of a run shares and the run itself does not send: the record
+/// format, the rig's pins (Prowlarr's version among them), the mock's sources, and the host's OS
+/// release, ICU libraries and time zone (Prowlarr orders custom categories with ICU and reads
+/// dates in the local zone).
+fn run_inputs() -> String {
+    let root = rig::root();
+    let mut i = Inputs::new();
+    i.add("format", &RECORD_FORMAT.to_le_bytes());
+    i.add("pins", &std::fs::read(root.join("rig/pins.env")).expect("rig/pins.env"));
+    let mut files = Vec::new();
+    let mut dirs = vec![root.join("crates/dredgr-mock")];
+    while let Some(dir) = dirs.pop() {
+        for e in std::fs::read_dir(&dir).unwrap_or_else(|e| panic!("{}: {e}", dir.display())).filter_map(Result::ok) {
+            let path = e.path();
+            if path.is_dir() { dirs.push(path) } else { files.push(path) }
+        }
+    }
+    files.sort();
+    for f in files {
+        let name = f.strip_prefix(&root).expect("under the root").to_string_lossy().into_owned();
+        i.add(&name, &std::fs::read(&f).unwrap_or_else(|e| panic!("{name}: {e}")));
+    }
+    i.add("os-release", &std::fs::read("/etc/os-release").unwrap_or_default());
+    let mut icu: Vec<String> = ["/usr/lib/x86_64-linux-gnu", "/usr/lib64", "/usr/lib"]
+        .iter()
+        .filter_map(|d| std::fs::read_dir(d).ok())
+        .flatten()
+        .filter_map(Result::ok)
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .filter(|n| n.starts_with("libicu"))
+        .collect();
+    icu.sort();
+    i.add("icu", icu.join("\n").as_bytes());
+    let zone = std::fs::read_link("/etc/localtime").map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
+    i.add("zone", format!("{zone}\n{}", std::env::var("TZ").unwrap_or_default()).as_bytes());
+    i.digest()
+}
+
+/// Elapsed time per phase of a run, printed at its end.
+struct Phases {
+    last: Instant,
+    done: Vec<(&'static str, f64)>,
+}
+
+impl Phases {
+    fn done(&mut self, name: &'static str) {
+        self.done.push((name, self.last.elapsed().as_secs_f64()));
+        self.last = Instant::now();
+    }
 }
 
 /// One definition's way through the run.
@@ -161,6 +256,16 @@ struct Entry {
     l3_page: Option<Result<corpus_pages::Generated, String>>,
     /// The whole record replayed with the L3 case: equal, or the differences.
     l3: Option<Result<bool, Vec<String>>>,
+    /// Prowlarr's schema entry the indexer item was made of (kept with the caps, so that the
+    /// item can be made again without Prowlarr, D-129).
+    schema: Option<Value>,
+    /// Every configuration of the mock site as PUT, in order.
+    sent: Vec<String>,
+    /// `inputs` digests (D-129): up to the caps (definition copy, indexer item), up to L2 (and the
+    /// site and the cases), and up to L3 (and its page and parameters).
+    inputs_caps: Option<String>,
+    inputs_l2: Option<String>,
+    inputs_l3: Option<String>,
 }
 
 /// Fill Prowlarr's schema entry for a definition: the mock's URL, and every empty text setting
@@ -297,14 +402,19 @@ pub fn run() -> bool {
     let version = rig::pin("PROWLARR_VERSION");
     // `CORPUS_ONLY=a,b`: those definitions only (their hosts stay the same).
     let only: Option<Vec<String>> = std::env::var("CORPUS_ONLY").ok().map(|v| v.split(',').map(str::to_string).collect());
-    let mut entries: Vec<Entry> = sources()
+    let mut phases = Phases { last: Instant::now(), done: Vec::new() };
+    let run_inputs = run_inputs();
+    let all = sources();
+    let mut hosts = hosts(all.iter().map(|s| s.id.as_str()));
+    let mut entries: Vec<Entry> = all
         .into_iter()
-        .enumerate()
-        .filter(|(_, s)| only.as_ref().is_none_or(|o| o.contains(&s.id)))
-        .map(|(i, src)| {
-            let host = host_of(i);
+        .filter(|s| only.as_ref().is_none_or(|o| o.contains(&s.id)))
+        .map(|src| {
+            let host = hosts.remove(&src.id).expect("a host per definition");
             let url = format!("http://{host}:{}/", rig::MOCK_PORT);
-            Entry { src, host, url, load_error: None, compiled: None, rewritten: None, prowlarr_id: None, prowlarr_error: None, caps: None, l1: None, page: None, settings: Vec::new(), login_site: None, l2_golden: None, l2: None, l3_page: None, l3: None }
+            #[rustfmt::skip]
+            let e = Entry { src, host, url, load_error: None, compiled: None, rewritten: None, prowlarr_id: None, prowlarr_error: None, caps: None, l1: None, page: None, settings: Vec::new(), login_site: None, l2_golden: None, l2: None, l3_page: None, l3: None, schema: None, sent: Vec::new(), inputs_caps: None, inputs_l2: None, inputs_l3: None };
+            e
         })
         .collect();
 
@@ -330,13 +440,15 @@ pub fn run() -> bool {
         e.rewritten = Some(text);
     }
     eprintln!("corpus: {} definitions, {} load in dredgr", entries.len(), entries.iter().filter(|e| e.compiled.is_some()).count());
+    phases.done("L0");
 
     let _mock = rig::start_mock();
-    for e in entries.iter().filter(|e| e.compiled.is_some()) {
+    for e in entries.iter_mut().filter(|e| e.compiled.is_some()) {
         let kind = if kind_of(&e.compiled.as_ref().unwrap().definition) == "json" { "json" } else { "html" };
-        let page = e.page.as_ref().expect("page");
-        put_site(e, kind, page, None);
+        let sent = put_site(e, kind, e.page.as_ref().expect("page"), None);
+        e.sent.push(sent);
     }
+    phases.done("mock setup");
 
     let data = rig::run_dir().join("prowlarr-corpus");
     let _ = std::fs::remove_dir_all(&data);
@@ -348,6 +460,7 @@ pub fn run() -> bool {
     }
     let prowlarr = rig::start_prowlarr_at(&data);
     eprintln!("Prowlarr {} is up after {:.1} s", prowlarr.version, prowlarr.ready_after.as_secs_f64());
+    phases.done("Prowlarr start");
     let schema = api(&prowlarr.key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
     let by_name: BTreeMap<&str, &Value> = schema.iter().filter_map(|s| Some((s["definitionName"].as_str()?, s))).collect();
 
@@ -358,7 +471,13 @@ pub fn run() -> bool {
         };
         let (item, settings) = indexer_item(s, e);
         e.settings = settings;
-        let r = api(&prowlarr.key, "POST", "/api/v1/indexer?forceSave=true", Some(&item.to_string()));
+        let body = item.to_string();
+        let name = Path::new(&e.src.file).file_name().expect("file name").to_string_lossy();
+        let mut inputs = Inputs::new();
+        inputs.add("run", run_inputs.as_bytes()).add("definition file", name.as_bytes()).add("definition", e.rewritten.as_deref().unwrap().as_bytes()).add("indexer", body.as_bytes());
+        e.inputs_caps = Some(inputs.digest());
+        e.schema = Some((*s).clone());
+        let r = api(&prowlarr.key, "POST", "/api/v1/indexer?forceSave=true", Some(&body));
         if r.status == 201 {
             e.prowlarr_id = r.json()["id"].as_u64();
         } else {
@@ -371,6 +490,7 @@ pub fn run() -> bool {
     let r = api(&prowlarr.key, "PUT", "/api/v1/indexer/bulk", Some(&json!({"ids": ids, "enable": true}).to_string()));
     assert!(r.status / 100 == 2, "enabling the indexers failed: {} {:.500}", r.status, r.body);
     eprintln!("corpus: {} indexers added to Prowlarr", ids.len());
+    phases.done("adding indexers");
 
     // L1: caps.
     for e in entries.iter_mut() {
@@ -392,6 +512,7 @@ pub fn run() -> bool {
         });
         e.caps = Some((reply.status, reply.body.replace(&prowlarr.key, "{APIKEY}")));
     }
+    phases.done("L1");
 
     // L2: the requests. Sites of definitions with a `get`, `post` or `form` login get a session
     // and the login's routes first.
@@ -406,11 +527,25 @@ pub fn run() -> bool {
         let site = corpus_login::site(c, &e.url, &e.settings, page, now, &zone);
         if let Ok(extra) = &site {
             let kind = if kind_of(&c.definition) == "json" { "json" } else { "html" };
-            put_site(e, kind, page, Some(extra));
+            let sent = put_site(e, kind, page, Some(extra));
+            e.sent.push(sent);
         }
         e.login_site = Some(site);
     }
+    phases.done("login sites");
     let in_l2: Vec<usize> = (0..entries.len()).filter(|&i| l2_scope(&entries[i])).collect();
+    for &i in &in_l2 {
+        let e = &mut entries[i];
+        let c = e.compiled.as_ref().unwrap();
+        let mut inputs = Inputs::new();
+        inputs.add("caps", e.inputs_caps.as_deref().expect("caps inputs").as_bytes());
+        for sent in &e.sent {
+            inputs.add("site", sent.as_bytes());
+        }
+        let cases: Vec<Value> = corpus_search::cases(&c.definition, &c.categories).into_iter().map(|(name, params)| json!([name, params])).collect();
+        inputs.add("cases", Value::from(cases).to_string().as_bytes());
+        e.inputs_l2 = Some(inputs.digest());
+    }
     let jobs: Vec<Job<'_>> = in_l2
         .iter()
         .map(|&i| {
@@ -423,12 +558,14 @@ pub fn run() -> bool {
     eprintln!("corpus L2: {} definitions, {threads} at a time", jobs.len());
     let answers = corpus_search::run_prowlarr(&jobs, &prowlarr.key, threads);
     drop(jobs);
+    phases.done("L2");
     for (&i, answers) in in_l2.iter().zip(&answers) {
         let e = &mut entries[i];
         let c = e.compiled.as_ref().unwrap();
         let planned = corpus_search::cases(&c.definition, &c.categories).len();
         let mut g = corpus_search::golden(&version, &e.src, &e.url, &e.settings, e.page.as_ref().unwrap(), now, answers);
         g["cases_planned"] = json!(planned);
+        g["inputs"] = json!(e.inputs_l2);
         e.l2 = Some(corpus_search::replay(&g, c, &zone));
         if let Ok(dir) = std::env::var("CORPUS_DUMP") {
             std::fs::create_dir_all(&dir).expect("dump dir");
@@ -436,6 +573,7 @@ pub fn run() -> bool {
         }
         e.l2_golden = Some(g);
     }
+    phases.done("L2 replay");
 
     // L3 (definitions whose requests are equal): a page generated from the definition's
     // selectors, checked against dredgr's engine, then served to Prowlarr for the `rss` case.
@@ -454,10 +592,18 @@ pub fn run() -> bool {
         };
         if let Ok(p) = &generated {
             let login = e.login_site.as_ref().and_then(|l| l.as_ref().ok());
-            put_site(e, kind, &p.page, login);
+            let sent = put_site(e, kind, &p.page, login);
+            // L3's ask follows the L2 cases in the same session of Prowlarr's (a login's cookie
+            // is kept), so its digest covers L2's (D-129).
+            let mut inputs = Inputs::new();
+            inputs.add("l2", e.inputs_l2.as_deref().expect("L2 inputs").as_bytes()).add("site", sent.as_bytes());
+            inputs.add("params", g["cases"][0]["params"].to_string().as_bytes());
+            e.inputs_l3 = Some(inputs.digest());
+            e.sent.push(sent);
         }
         e.l3_page = Some(generated);
     }
+    phases.done("L3 generation");
     let asked: Vec<usize> = in_l3.iter().copied().filter(|&i| matches!(entries[i].l3_page, Some(Ok(_)))).collect();
     eprintln!("corpus L3: {} definitions, {} pages generated", in_l3.len(), asked.len());
     // Prowlarr's spacing of requests to one indexer, since its last L2 case.
@@ -476,6 +622,7 @@ pub fn run() -> bool {
         // Prowlarr read them at some time since `start`.
         (start, http::now_us() as i64 / 1_000_000, answer)
     });
+    phases.done("L3 asks");
     for (&i, (start, now, answer)) in asked.iter().zip(answers) {
         let e = &mut entries[i];
         let c = e.compiled.as_ref().unwrap();
@@ -493,16 +640,19 @@ pub fn run() -> bool {
         g["cases"].as_array_mut().unwrap().push(case);
         g["cases_planned"] = json!(g["cases_planned"].as_u64().unwrap_or(0) + 1);
         g["indexer"] = json!({"id": e.prowlarr_id, "name": format!("corpus {}", e.src.id)});
+        g["inputs_l3"] = json!(e.inputs_l3);
         e.l3 = Some(corpus_search::replay(g, c, &zone));
         if let Ok(dir) = std::env::var("CORPUS_DUMP") {
             std::fs::write(Path::new(&dir).join(format!("{}.search.json", e.src.id)), serde_json::to_string_pretty(g).expect("json")).expect("dump");
         }
     }
 
+    phases.done("L3 replay");
     let golden = golden_dir();
     if only.is_none() {
         write_outputs(&entries, &version, &golden);
     }
+    phases.done("writing");
 
     let mut differences: BTreeMap<String, Vec<&str>> = BTreeMap::new();
     for e in &entries {
@@ -511,6 +661,7 @@ pub fn run() -> bool {
         }
     }
     println!("corpus: {} definitions against Prowlarr {version} in {:.0} s", entries.len(), started.elapsed().as_secs_f64());
+    println!("  phases (s): {}", phases.done.iter().map(|(name, s)| format!("{name} {s:.1}")).collect::<Vec<_>>().join(", "));
     println!("  L0 (load): {}", entries.iter().filter(|e| e.compiled.is_some()).count());
     println!("  in Prowlarr: {}", entries.iter().filter(|e| e.prowlarr_id.is_some()).count());
     println!("  L1 (caps equal): {}", entries.iter().filter(|e| matches!(e.l1, Some(Ok(_)))).count());
@@ -577,7 +728,7 @@ fn write_outputs(entries: &[Entry], version: &str, golden: &Path) {
         let Some((status, body)) = &e.caps else { continue };
         let dir = golden.join(&e.src.id);
         std::fs::create_dir_all(&dir).expect("golden dir");
-        let doc = json!({"prowlarr": version, "definition": e.src.id, "file": e.src.file, "sha1": e.src.sha1, "status": status, "body": body});
+        let doc = json!({"prowlarr": version, "definition": e.src.id, "file": e.src.file, "sha1": e.src.sha1, "inputs": e.inputs_caps, "status": status, "body": body, "schema": e.schema});
         std::fs::write(dir.join("caps.json"), serde_json::to_string_pretty(&doc).expect("json") + "\n").expect("write caps");
         if let Some(g) = &e.l2_golden {
             std::fs::write(dir.join("search.json"), serde_json::to_string_pretty(g).expect("json") + "\n").expect("write search");
@@ -700,15 +851,19 @@ fn l2_scope(e: &Entry) -> bool {
 }
 
 /// The definition's mock site: the page without rows for every request, answers recorded (the
-/// golden keeps those other than the page), plus a login's session and routes.
-fn put_site(e: &Entry, kind: &str, page: &Page, login: Option<&Value>) {
+/// golden keeps those other than the page), plus a login's session and routes. The configuration
+/// as sent.
+fn put_site(e: &Entry, kind: &str, page: &Page, login: Option<&Value>) -> String {
     let mut cfg = json!({"kind": kind, "total": 0, "host": e.host, "record": true, "fallback": page.to_mock()});
     if let Some(extra) = login {
         cfg["session"] = extra["session"].clone();
         cfg["routes"] = extra["routes"].clone();
     }
-    let r = mock("PUT", &format!("/__mock/sites/corpus-{}", e.src.id), Some(&cfg.to_string()));
+    let path = format!("/__mock/sites/corpus-{}", e.src.id);
+    let body = cfg.to_string();
+    let r = mock("PUT", &path, Some(&body));
     assert_eq!(r.status, 200, "mock rejected the site of {}: {}", e.src.id, r.body);
+    format!("PUT {path}\n{body}")
 }
 
 /// The answer of the search Prowlarr failed, shortened.
@@ -742,6 +897,44 @@ mod replay {
             "id: x\nlinks:\n  - http://127.10.0.1:18100/\nlegacylinks:\n  - https://c.example/\ncaps: {}\n"
         );
         assert!(rewrite_links("id: x\n", "http://h/").is_none());
+    }
+
+    /// Every upstream definition gets an address of its own, the same whichever others exist
+    /// (D-129: the recorded answers name it).
+    #[test]
+    fn hosts_are_distinct_and_stable() {
+        let all = sources();
+        let ids: Vec<&str> = all.iter().map(|s| s.id.as_str()).collect();
+        let h = hosts(ids.iter().copied());
+        assert_eq!(h.len(), ids.len());
+        let distinct: std::collections::HashSet<&String> = h.values().collect();
+        assert_eq!(distinct.len(), ids.len(), "two definitions share a mock host");
+        for host in h.values() {
+            let octets: Vec<u32> = host.split('.').map(|o| o.parse().expect("octet")).collect();
+            assert!(octets[..2] == [127, 10] && octets[2] <= 255 && (1..=254).contains(&octets[3]), "{host}");
+        }
+        // One definition more or less moves no other one.
+        let more = hosts(ids.iter().copied().chain(["aaa-a-new-one", "zzz-another"]));
+        let fewer = hosts(ids.iter().copied().skip(1));
+        for id in &ids {
+            assert_eq!(more[*id], h[*id], "{id} moved when definitions were added");
+        }
+        for id in &ids[1..] {
+            assert_eq!(fewer[*id], h[*id], "{id} moved when a definition was removed");
+        }
+        // Two ids on one address: the later one in id order takes the next one.
+        let slot = |id: &str| {
+            let d = dredgr_engine::sha1::sha1(id.as_bytes());
+            u32::from_be_bytes([d[0], d[1], d[2], d[3]]) % HOST_SLOTS
+        };
+        let (a, b) = (0..).map(|n| format!("x{n}")).find_map(|a| (0..200_000).map(|n| format!("y{n}")).find(|b| slot(b) == slot(&a)).map(|b| (a, b))).unwrap();
+        let pair = hosts([a.as_str(), b.as_str()]);
+        let as_slot = |h: &str| {
+            let o: Vec<u32> = h.split('.').map(|o| o.parse().unwrap()).collect();
+            o[2] * 254 + o[3] - 1
+        };
+        assert_eq!(as_slot(&pair[&a]), slot(&a));
+        assert_eq!(as_slot(&pair[&b]), (slot(&a) + 1) % HOST_SLOTS);
     }
 
     #[test]

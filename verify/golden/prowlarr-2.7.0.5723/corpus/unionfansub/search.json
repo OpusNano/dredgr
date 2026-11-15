@@ -56,7 +56,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/"
+              "http://127.10.131.95:18100/"
             ],
             [
               "accept-encoding",
@@ -79,7 +79,7 @@
           "uri": "/member.php?action=login"
         },
         {
-          "body": "dredgrhidden=h1&username=dredgr&password=dredgr&action=do_login&url=http%3A%2F%2F127.10.2.138%3A18100%2F&remember=yes&dredgrremember=yes&dredgrsubmit=Log+in",
+          "body": "dredgrhidden=h1&username=dredgr&password=dredgr&action=do_login&url=http%3A%2F%2F127.10.131.95%3A18100%2F&remember=yes&dredgrremember=yes&dredgrsubmit=Log+in",
           "headers": [
             [
               "user-agent",
@@ -95,7 +95,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/member.php?action=login"
+              "http://127.10.131.95:18100/member.php?action=login"
             ],
             [
               "accept-encoding",
@@ -107,7 +107,7 @@
             ],
             [
               "content-length",
-              "156"
+              "157"
             ]
           ],
           "method": "POST",
@@ -146,7 +146,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/member.php?action=login"
+              "http://127.10.131.95:18100/member.php?action=login"
             ],
             [
               "accept-encoding",
@@ -243,7 +243,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/"
+              "http://127.10.131.95:18100/"
             ],
             [
               "accept-encoding",
@@ -266,7 +266,7 @@
           "uri": "/member.php?action=login"
         },
         {
-          "body": "dredgrhidden=h1&username=dredgr&password=dredgr&action=do_login&url=http%3A%2F%2F127.10.2.138%3A18100%2F&remember=yes&dredgrremember=yes&dredgrsubmit=Log+in",
+          "body": "dredgrhidden=h1&username=dredgr&password=dredgr&action=do_login&url=http%3A%2F%2F127.10.131.95%3A18100%2F&remember=yes&dredgrremember=yes&dredgrsubmit=Log+in",
           "headers": [
             [
               "user-agent",
@@ -282,7 +282,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/member.php?action=login"
+              "http://127.10.131.95:18100/member.php?action=login"
             ],
             [
               "accept-encoding",
@@ -294,7 +294,7 @@
             ],
             [
               "content-length",
-              "156"
+              "157"
             ]
           ],
           "method": "POST",
@@ -333,7 +333,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/member.php?action=login"
+              "http://127.10.131.95:18100/member.php?action=login"
             ],
             [
               "accept-encoding",
@@ -430,7 +430,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/"
+              "http://127.10.131.95:18100/"
             ],
             [
               "accept-encoding",
@@ -453,7 +453,7 @@
           "uri": "/member.php?action=login"
         },
         {
-          "body": "dredgrhidden=h1&username=dredgr&password=dredgr&action=do_login&url=http%3A%2F%2F127.10.2.138%3A18100%2F&remember=yes&dredgrremember=yes&dredgrsubmit=Log+in",
+          "body": "dredgrhidden=h1&username=dredgr&password=dredgr&action=do_login&url=http%3A%2F%2F127.10.131.95%3A18100%2F&remember=yes&dredgrremember=yes&dredgrsubmit=Log+in",
           "headers": [
             [
               "user-agent",
@@ -469,7 +469,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/member.php?action=login"
+              "http://127.10.131.95:18100/member.php?action=login"
             ],
             [
               "accept-encoding",
@@ -481,7 +481,7 @@
             ],
             [
               "content-length",
-              "156"
+              "157"
             ]
           ],
           "method": "POST",
@@ -520,7 +520,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/member.php?action=login"
+              "http://127.10.131.95:18100/member.php?action=login"
             ],
             [
               "accept-encoding",
@@ -625,7 +625,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/"
+              "http://127.10.131.95:18100/"
             ],
             [
               "accept-encoding",
@@ -648,7 +648,7 @@
           "uri": "/member.php?action=login"
         },
         {
-          "body": "dredgrhidden=h1&username=dredgr&password=dredgr&action=do_login&url=http%3A%2F%2F127.10.2.138%3A18100%2F&remember=yes&dredgrremember=yes&dredgrsubmit=Log+in",
+          "body": "dredgrhidden=h1&username=dredgr&password=dredgr&action=do_login&url=http%3A%2F%2F127.10.131.95%3A18100%2F&remember=yes&dredgrremember=yes&dredgrsubmit=Log+in",
           "headers": [
             [
               "user-agent",
@@ -664,7 +664,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/member.php?action=login"
+              "http://127.10.131.95:18100/member.php?action=login"
             ],
             [
               "accept-encoding",
@@ -676,7 +676,7 @@
             ],
             [
               "content-length",
-              "156"
+              "157"
             ]
           ],
           "method": "POST",
@@ -715,7 +715,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/member.php?action=login"
+              "http://127.10.131.95:18100/member.php?action=login"
             ],
             [
               "accept-encoding",
@@ -816,7 +816,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/"
+              "http://127.10.131.95:18100/"
             ],
             [
               "accept-encoding",
@@ -839,7 +839,7 @@
           "uri": "/member.php?action=login"
         },
         {
-          "body": "dredgrhidden=h1&username=dredgr&password=dredgr&action=do_login&url=http%3A%2F%2F127.10.2.138%3A18100%2F&remember=yes&dredgrremember=yes&dredgrsubmit=Log+in",
+          "body": "dredgrhidden=h1&username=dredgr&password=dredgr&action=do_login&url=http%3A%2F%2F127.10.131.95%3A18100%2F&remember=yes&dredgrremember=yes&dredgrsubmit=Log+in",
           "headers": [
             [
               "user-agent",
@@ -855,7 +855,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/member.php?action=login"
+              "http://127.10.131.95:18100/member.php?action=login"
             ],
             [
               "accept-encoding",
@@ -867,7 +867,7 @@
             ],
             [
               "content-length",
-              "156"
+              "157"
             ]
           ],
           "method": "POST",
@@ -906,7 +906,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/member.php?action=login"
+              "http://127.10.131.95:18100/member.php?action=login"
             ],
             [
               "accept-encoding",
@@ -1007,7 +1007,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/"
+              "http://127.10.131.95:18100/"
             ],
             [
               "accept-encoding",
@@ -1030,7 +1030,7 @@
           "uri": "/member.php?action=login"
         },
         {
-          "body": "dredgrhidden=h1&username=dredgr&password=dredgr&action=do_login&url=http%3A%2F%2F127.10.2.138%3A18100%2F&remember=yes&dredgrremember=yes&dredgrsubmit=Log+in",
+          "body": "dredgrhidden=h1&username=dredgr&password=dredgr&action=do_login&url=http%3A%2F%2F127.10.131.95%3A18100%2F&remember=yes&dredgrremember=yes&dredgrsubmit=Log+in",
           "headers": [
             [
               "user-agent",
@@ -1046,7 +1046,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/member.php?action=login"
+              "http://127.10.131.95:18100/member.php?action=login"
             ],
             [
               "accept-encoding",
@@ -1058,7 +1058,7 @@
             ],
             [
               "content-length",
-              "156"
+              "157"
             ]
           ],
           "method": "POST",
@@ -1097,7 +1097,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/member.php?action=login"
+              "http://127.10.131.95:18100/member.php?action=login"
             ],
             [
               "accept-encoding",
@@ -1219,7 +1219,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/"
+              "http://127.10.131.95:18100/"
             ],
             [
               "accept-encoding",
@@ -1242,7 +1242,7 @@
           "uri": "/member.php?action=login"
         },
         {
-          "body": "dredgrhidden=h1&username=dredgr&password=dredgr&action=do_login&url=http%3A%2F%2F127.10.2.138%3A18100%2F&remember=yes&dredgrremember=yes&dredgrsubmit=Log+in",
+          "body": "dredgrhidden=h1&username=dredgr&password=dredgr&action=do_login&url=http%3A%2F%2F127.10.131.95%3A18100%2F&remember=yes&dredgrremember=yes&dredgrsubmit=Log+in",
           "headers": [
             [
               "user-agent",
@@ -1258,7 +1258,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/member.php?action=login"
+              "http://127.10.131.95:18100/member.php?action=login"
             ],
             [
               "accept-encoding",
@@ -1270,7 +1270,7 @@
             ],
             [
               "content-length",
-              "156"
+              "157"
             ]
           ],
           "method": "POST",
@@ -1309,7 +1309,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/member.php?action=login"
+              "http://127.10.131.95:18100/member.php?action=login"
             ],
             [
               "accept-encoding",
@@ -1410,7 +1410,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/"
+              "http://127.10.131.95:18100/"
             ],
             [
               "accept-encoding",
@@ -1433,7 +1433,7 @@
           "uri": "/member.php?action=login"
         },
         {
-          "body": "dredgrhidden=h1&username=dredgr&password=dredgr&action=do_login&url=http%3A%2F%2F127.10.2.138%3A18100%2F&remember=yes&dredgrremember=yes&dredgrsubmit=Log+in",
+          "body": "dredgrhidden=h1&username=dredgr&password=dredgr&action=do_login&url=http%3A%2F%2F127.10.131.95%3A18100%2F&remember=yes&dredgrremember=yes&dredgrsubmit=Log+in",
           "headers": [
             [
               "user-agent",
@@ -1449,7 +1449,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/member.php?action=login"
+              "http://127.10.131.95:18100/member.php?action=login"
             ],
             [
               "accept-encoding",
@@ -1461,7 +1461,7 @@
             ],
             [
               "content-length",
-              "156"
+              "157"
             ]
           ],
           "method": "POST",
@@ -1500,7 +1500,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/member.php?action=login"
+              "http://127.10.131.95:18100/member.php?action=login"
             ],
             [
               "accept-encoding",
@@ -1659,7 +1659,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/"
+              "http://127.10.131.95:18100/"
             ],
             [
               "accept-encoding",
@@ -1682,7 +1682,7 @@
           "uri": "/member.php?action=login"
         },
         {
-          "body": "dredgrhidden=h1&username=dredgr&password=dredgr&action=do_login&url=http%3A%2F%2F127.10.2.138%3A18100%2F&remember=yes&dredgrremember=yes&dredgrsubmit=Log+in",
+          "body": "dredgrhidden=h1&username=dredgr&password=dredgr&action=do_login&url=http%3A%2F%2F127.10.131.95%3A18100%2F&remember=yes&dredgrremember=yes&dredgrsubmit=Log+in",
           "headers": [
             [
               "user-agent",
@@ -1698,7 +1698,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/member.php?action=login"
+              "http://127.10.131.95:18100/member.php?action=login"
             ],
             [
               "accept-encoding",
@@ -1710,7 +1710,7 @@
             ],
             [
               "content-length",
-              "156"
+              "157"
             ]
           ],
           "method": "POST",
@@ -1749,7 +1749,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/member.php?action=login"
+              "http://127.10.131.95:18100/member.php?action=login"
             ],
             [
               "accept-encoding",
@@ -1850,7 +1850,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/"
+              "http://127.10.131.95:18100/"
             ],
             [
               "accept-encoding",
@@ -1873,7 +1873,7 @@
           "uri": "/member.php?action=login"
         },
         {
-          "body": "dredgrhidden=h1&username=dredgr&password=dredgr&action=do_login&url=http%3A%2F%2F127.10.2.138%3A18100%2F&remember=yes&dredgrremember=yes&dredgrsubmit=Log+in",
+          "body": "dredgrhidden=h1&username=dredgr&password=dredgr&action=do_login&url=http%3A%2F%2F127.10.131.95%3A18100%2F&remember=yes&dredgrremember=yes&dredgrsubmit=Log+in",
           "headers": [
             [
               "user-agent",
@@ -1889,7 +1889,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/member.php?action=login"
+              "http://127.10.131.95:18100/member.php?action=login"
             ],
             [
               "accept-encoding",
@@ -1901,7 +1901,7 @@
             ],
             [
               "content-length",
-              "156"
+              "157"
             ]
           ],
           "method": "POST",
@@ -1940,7 +1940,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/member.php?action=login"
+              "http://127.10.131.95:18100/member.php?action=login"
             ],
             [
               "accept-encoding",
@@ -2045,7 +2045,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/"
+              "http://127.10.131.95:18100/"
             ],
             [
               "accept-encoding",
@@ -2068,7 +2068,7 @@
           "uri": "/member.php?action=login"
         },
         {
-          "body": "dredgrhidden=h1&username=dredgr&password=dredgr&action=do_login&url=http%3A%2F%2F127.10.2.138%3A18100%2F&remember=yes&dredgrremember=yes&dredgrsubmit=Log+in",
+          "body": "dredgrhidden=h1&username=dredgr&password=dredgr&action=do_login&url=http%3A%2F%2F127.10.131.95%3A18100%2F&remember=yes&dredgrremember=yes&dredgrsubmit=Log+in",
           "headers": [
             [
               "user-agent",
@@ -2084,7 +2084,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/member.php?action=login"
+              "http://127.10.131.95:18100/member.php?action=login"
             ],
             [
               "accept-encoding",
@@ -2096,7 +2096,7 @@
             ],
             [
               "content-length",
-              "156"
+              "157"
             ]
           ],
           "method": "POST",
@@ -2135,7 +2135,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/member.php?action=login"
+              "http://127.10.131.95:18100/member.php?action=login"
             ],
             [
               "accept-encoding",
@@ -2253,7 +2253,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/"
+              "http://127.10.131.95:18100/"
             ],
             [
               "accept-encoding",
@@ -2276,7 +2276,7 @@
           "uri": "/member.php?action=login"
         },
         {
-          "body": "dredgrhidden=h1&username=dredgr&password=dredgr&action=do_login&url=http%3A%2F%2F127.10.2.138%3A18100%2F&remember=yes&dredgrremember=yes&dredgrsubmit=Log+in",
+          "body": "dredgrhidden=h1&username=dredgr&password=dredgr&action=do_login&url=http%3A%2F%2F127.10.131.95%3A18100%2F&remember=yes&dredgrremember=yes&dredgrsubmit=Log+in",
           "headers": [
             [
               "user-agent",
@@ -2292,7 +2292,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/member.php?action=login"
+              "http://127.10.131.95:18100/member.php?action=login"
             ],
             [
               "accept-encoding",
@@ -2304,7 +2304,7 @@
             ],
             [
               "content-length",
-              "156"
+              "157"
             ]
           ],
           "method": "POST",
@@ -2343,7 +2343,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/member.php?action=login"
+              "http://127.10.131.95:18100/member.php?action=login"
             ],
             [
               "accept-encoding",
@@ -2490,7 +2490,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/"
+              "http://127.10.131.95:18100/"
             ],
             [
               "accept-encoding",
@@ -2513,7 +2513,7 @@
           "uri": "/member.php?action=login"
         },
         {
-          "body": "dredgrhidden=h1&username=dredgr&password=dredgr&action=do_login&url=http%3A%2F%2F127.10.2.138%3A18100%2F&remember=yes&dredgrremember=yes&dredgrsubmit=Log+in",
+          "body": "dredgrhidden=h1&username=dredgr&password=dredgr&action=do_login&url=http%3A%2F%2F127.10.131.95%3A18100%2F&remember=yes&dredgrremember=yes&dredgrsubmit=Log+in",
           "headers": [
             [
               "user-agent",
@@ -2529,7 +2529,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/member.php?action=login"
+              "http://127.10.131.95:18100/member.php?action=login"
             ],
             [
               "accept-encoding",
@@ -2541,7 +2541,7 @@
             ],
             [
               "content-length",
-              "156"
+              "157"
             ]
           ],
           "method": "POST",
@@ -2580,7 +2580,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/member.php?action=login"
+              "http://127.10.131.95:18100/member.php?action=login"
             ],
             [
               "accept-encoding",
@@ -2744,7 +2744,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/"
+              "http://127.10.131.95:18100/"
             ],
             [
               "accept-encoding",
@@ -2767,7 +2767,7 @@
           "uri": "/member.php?action=login"
         },
         {
-          "body": "dredgrhidden=h1&username=dredgr&password=dredgr&action=do_login&url=http%3A%2F%2F127.10.2.138%3A18100%2F&remember=yes&dredgrremember=yes&dredgrsubmit=Log+in",
+          "body": "dredgrhidden=h1&username=dredgr&password=dredgr&action=do_login&url=http%3A%2F%2F127.10.131.95%3A18100%2F&remember=yes&dredgrremember=yes&dredgrsubmit=Log+in",
           "headers": [
             [
               "user-agent",
@@ -2783,7 +2783,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/member.php?action=login"
+              "http://127.10.131.95:18100/member.php?action=login"
             ],
             [
               "accept-encoding",
@@ -2795,7 +2795,7 @@
             ],
             [
               "content-length",
-              "156"
+              "157"
             ]
           ],
           "method": "POST",
@@ -2834,7 +2834,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/member.php?action=login"
+              "http://127.10.131.95:18100/member.php?action=login"
             ],
             [
               "accept-encoding",
@@ -2956,7 +2956,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/"
+              "http://127.10.131.95:18100/"
             ],
             [
               "accept-encoding",
@@ -2979,7 +2979,7 @@
           "uri": "/member.php?action=login"
         },
         {
-          "body": "dredgrhidden=h1&username=dredgr&password=dredgr&action=do_login&url=http%3A%2F%2F127.10.2.138%3A18100%2F&remember=yes&dredgrremember=yes&dredgrsubmit=Log+in",
+          "body": "dredgrhidden=h1&username=dredgr&password=dredgr&action=do_login&url=http%3A%2F%2F127.10.131.95%3A18100%2F&remember=yes&dredgrremember=yes&dredgrsubmit=Log+in",
           "headers": [
             [
               "user-agent",
@@ -2995,7 +2995,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/member.php?action=login"
+              "http://127.10.131.95:18100/member.php?action=login"
             ],
             [
               "accept-encoding",
@@ -3007,7 +3007,7 @@
             ],
             [
               "content-length",
-              "156"
+              "157"
             ]
           ],
           "method": "POST",
@@ -3046,7 +3046,7 @@
             ],
             [
               "referer",
-              "http://127.10.2.138:18100/member.php?action=login"
+              "http://127.10.131.95:18100/member.php?action=login"
             ],
             [
               "accept-encoding",
@@ -3091,19 +3091,19 @@
       ]
     },
     {
-      "asked": 1794773287,
+      "asked": 1794776764,
       "case": "l3-rss",
       "error": null,
-      "feed": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP [The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP]</title>\n      <description />\n      <guid>http://127.10.2.138:18100/download.php?torrent=1001</guid>\n      <prowlarrindexer id=\"536\" type=\"semi-private\">corpus unionfansub</prowlarrindexer>\n      <comments>http://127.10.2.138:18100/details.php?id=1001</comments>\n      <pubDate>Sun, 15 Nov 2026 19:08:08 +0100</pubDate>\n      <size>1288490189</size>\n      <link>http://127.0.0.1:9696/536/download?apikey={APIKEY}&amp;link=b2kyb3NLbDQ4YlkrbHl6Y0pSeklSN01iVThVSlB4RzdsVW1DNHVpTitTUmlEM0RoOHprMEI5N2JtMGNKYTJoNTF1MTgxb2piVWRCN01ubFZXUUdXeFRmamFGZjRnbmFyQlVta2tqS2cyWFk9&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP+%5BThe.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP%5D</link>\n      <category>2000</category>\n      <category>100013</category>\n      <enclosure url=\"http://127.0.0.1:9696/536/download?apikey={APIKEY}&amp;link=b2kyb3NLbDQ4YlkrbHl6Y0pSeklSN01iVThVSlB4RzdsVW1DNHVpTitTUmlEM0RoOHprMEI5N2JtMGNKYTJoNTF1MTgxb2piVWRCN01ubFZXUUdXeFRmamFGZjRnbmFyQlVta2tqS2cyWFk9&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP+%5BThe.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP%5D\" length=\"1288490189\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"category\" value=\"100013\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"5\" />\n      <torznab:attr name=\"files\" value=\"1\" />\n      <torznab:attr name=\"grabs\" value=\"9999\" />\n      <torznab:attr name=\"peers\" value=\"17\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>A Movie (1999) 2160p UHD BluRay x265 HDR [A Movie (1999) 2160p UHD BluRay x265 HDR]</title>\n      <description />\n      <guid>http://127.10.2.138:18100/download.php?torrent=1002</guid>\n      <prowlarrindexer id=\"536\" type=\"semi-private\">corpus unionfansub</prowlarrindexer>\n      <comments>http://127.10.2.138:18100/details.php?id=1002</comments>\n      <pubDate>Sun, 15 Nov 2026 18:08:08 +0100</pubDate>\n      <size>734003200</size>\n      <link>http://127.0.0.1:9696/536/download?apikey={APIKEY}&amp;link=MjJQbkd2clpmU2wvTjZybHB3MWdscWdITStHMnlXcEdnOE5oS0sxUHhoVzNmckJ5cGxqQk5YSkJGTy9VMkJEY3BnUmlJZ01iZnd1VjR1NmZuTW51YkxiVVppU3VteExKd2FaNWt1YUJVRGM9&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR+%5BA+Movie+(1999)+2160p+UHD+BluRay+x265+HDR%5D</link>\n      <category>5070</category>\n      <category>100001</category>\n      <enclosure url=\"http://127.0.0.1:9696/536/download?apikey={APIKEY}&amp;link=MjJQbkd2clpmU2wvTjZybHB3MWdscWdITStHMnlXcEdnOE5oS0sxUHhoVzNmckJ5cGxqQk5YSkJGTy9VMkJEY3BnUmlJZ01iZnd1VjR1NmZuTW51YkxiVVppU3VteExKd2FaNWt1YUJVRGM9&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR+%5BA+Movie+(1999)+2160p+UHD+BluRay+x265+HDR%5D\" length=\"734003200\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"5070\" />\n      <torznab:attr name=\"category\" value=\"100001\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"12\" />\n      <torznab:attr name=\"files\" value=\"27\" />\n      <torznab:attr name=\"grabs\" value=\"5\" />\n      <torznab:attr name=\"peers\" value=\"12\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>Artist Name - Album Title (2024) [FLAC 24-96] [Artist Name - Album Title (2024) [FLAC 24-96]]</title>\n      <description />\n      <guid>http://127.10.2.138:18100/download.php?torrent=1003</guid>\n      <prowlarrindexer id=\"536\" type=\"semi-private\">corpus unionfansub</prowlarrindexer>\n      <comments>http://127.10.2.138:18100/details.php?id=1003</comments>\n      <pubDate>Sun, 15 Nov 2026 17:08:08 +0100</pubDate>\n      <size>52428800000</size>\n      <link>http://127.0.0.1:9696/536/download?apikey={APIKEY}&amp;link=V0l0REtsYVpic1BKV3JWQmcrb09LV3hKcittNys5bFZvZGx6OUticnVOR2lsanlKL0xmTnQvTHp5UzFhK0lETWhvcWRFUjNGQ2JxZFhKRTVkemNPMVBSVm8yU3U1TUtWblYrRjZOVXVGQ009&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D+%5BArtist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D%5D</link>\n      <category>5070</category>\n      <category>100002</category>\n      <enclosure url=\"http://127.0.0.1:9696/536/download?apikey={APIKEY}&amp;link=V0l0REtsYVpic1BKV3JWQmcrb09LV3hKcittNys5bFZvZGx6OUticnVOR2lsanlKL0xmTnQvTHp5UzFhK0lETWhvcWRFUjNGQ2JxZFhKRTVkemNPMVBSVm8yU3U1TUtWblYrRjZOVXVGQ009&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D+%5BArtist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D%5D\" length=\"52428800000\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"5070\" />\n      <torznab:attr name=\"category\" value=\"100002\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"0\" />\n      <torznab:attr name=\"files\" value=\"9999\" />\n      <torznab:attr name=\"grabs\" value=\"12\" />\n      <torznab:attr name=\"peers\" value=\"345\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>Ünïcode &amp; Co's Show S03 Complete 720p [Ünïcode &amp; Co's Show S03 Complete 720p]</title>\n      <description />\n      <guid>http://127.10.2.138:18100/download.php?torrent=1004</guid>\n      <prowlarrindexer id=\"536\" type=\"semi-private\">corpus unionfansub</prowlarrindexer>\n      <comments>http://127.10.2.138:18100/details.php?id=1004</comments>\n      <pubDate>Sun, 15 Nov 2026 16:08:08 +0100</pubDate>\n      <size>1048576</size>\n      <link>http://127.0.0.1:9696/536/download?apikey={APIKEY}&amp;link=bVVET2tlRHNjTVpyUGlyNTk3bWVPWG5qTlBIdUFQeks2MzF0ZEFXVjRscEE3Y3htejlIbCsyNDJMVllMY3pkTjBtdVVMc3pYaWJMY0NxRXJaU050dk5XdEdtdEQyOE1raktWc3VQVkovQ1U9&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p+%5B%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p%5D</link>\n      <category>5070</category>\n      <category>100003</category>\n      <enclosure url=\"http://127.0.0.1:9696/536/download?apikey={APIKEY}&amp;link=bVVET2tlRHNjTVpyUGlyNTk3bWVPWG5qTlBIdUFQeks2MzF0ZEFXVjRscEE3Y3htejlIbCsyNDJMVllMY3pkTjBtdVVMc3pYaWJMY0NxRXJaU050dk5XdEdtdEQyOE1raktWc3VQVkovQ1U9&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p+%5B%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p%5D\" length=\"1048576\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"5070\" />\n      <torznab:attr name=\"category\" value=\"100003\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"345\" />\n      <torznab:attr name=\"files\" value=\"5\" />\n      <torznab:attr name=\"grabs\" value=\"0\" />\n      <torznab:attr name=\"peers\" value=\"348\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n  </channel>\n</rss>",
+      "feed": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP [The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP]</title>\n      <description />\n      <guid>http://127.10.131.95:18100/download.php?torrent=1001</guid>\n      <prowlarrindexer id=\"536\" type=\"semi-private\">corpus unionfansub</prowlarrindexer>\n      <comments>http://127.10.131.95:18100/details.php?id=1001</comments>\n      <pubDate>Sun, 15 Nov 2026 20:06:05 +0100</pubDate>\n      <size>1288490189</size>\n      <link>http://127.0.0.1:9696/536/download?apikey={APIKEY}&amp;link=WG9heFFlajF1eXdTelhWUnMzQlBPS2lrYmI4cW9xVk83eHVDemFwaUprSnFYUjVOZi9kVFIyNjRhWlVnZGNVZ0hxR09RQlhwRXFrNVJ3aFFVL2poRCt5NGp3dzJ6ZDg2RVJPUTAwVi9oQjA9&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP+%5BThe.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP%5D</link>\n      <category>2000</category>\n      <category>100013</category>\n      <enclosure url=\"http://127.0.0.1:9696/536/download?apikey={APIKEY}&amp;link=WG9heFFlajF1eXdTelhWUnMzQlBPS2lrYmI4cW9xVk83eHVDemFwaUprSnFYUjVOZi9kVFIyNjRhWlVnZGNVZ0hxR09RQlhwRXFrNVJ3aFFVL2poRCt5NGp3dzJ6ZDg2RVJPUTAwVi9oQjA9&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP+%5BThe.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP%5D\" length=\"1288490189\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"category\" value=\"100013\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"5\" />\n      <torznab:attr name=\"files\" value=\"1\" />\n      <torznab:attr name=\"grabs\" value=\"9999\" />\n      <torznab:attr name=\"peers\" value=\"17\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>A Movie (1999) 2160p UHD BluRay x265 HDR [A Movie (1999) 2160p UHD BluRay x265 HDR]</title>\n      <description />\n      <guid>http://127.10.131.95:18100/download.php?torrent=1002</guid>\n      <prowlarrindexer id=\"536\" type=\"semi-private\">corpus unionfansub</prowlarrindexer>\n      <comments>http://127.10.131.95:18100/details.php?id=1002</comments>\n      <pubDate>Sun, 15 Nov 2026 19:06:05 +0100</pubDate>\n      <size>734003200</size>\n      <link>http://127.0.0.1:9696/536/download?apikey={APIKEY}&amp;link=QkREdmJyYm11ZTBFaitPSDhwcW40bVlvREVrSDBCbHJTcVR4UjdLN1pYV01jWXk0QXhkYjZRS3lMMmtYMllhRHJGM0J5TGRoSG5aTHM0TTZIUlUrTFRMamdoVUw5V2lZQzcwYXcrTzdSZEE9&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR+%5BA+Movie+(1999)+2160p+UHD+BluRay+x265+HDR%5D</link>\n      <category>5070</category>\n      <category>100001</category>\n      <enclosure url=\"http://127.0.0.1:9696/536/download?apikey={APIKEY}&amp;link=QkREdmJyYm11ZTBFaitPSDhwcW40bVlvREVrSDBCbHJTcVR4UjdLN1pYV01jWXk0QXhkYjZRS3lMMmtYMllhRHJGM0J5TGRoSG5aTHM0TTZIUlUrTFRMamdoVUw5V2lZQzcwYXcrTzdSZEE9&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR+%5BA+Movie+(1999)+2160p+UHD+BluRay+x265+HDR%5D\" length=\"734003200\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"5070\" />\n      <torznab:attr name=\"category\" value=\"100001\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"12\" />\n      <torznab:attr name=\"files\" value=\"27\" />\n      <torznab:attr name=\"grabs\" value=\"5\" />\n      <torznab:attr name=\"peers\" value=\"12\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>Artist Name - Album Title (2024) [FLAC 24-96] [Artist Name - Album Title (2024) [FLAC 24-96]]</title>\n      <description />\n      <guid>http://127.10.131.95:18100/download.php?torrent=1003</guid>\n      <prowlarrindexer id=\"536\" type=\"semi-private\">corpus unionfansub</prowlarrindexer>\n      <comments>http://127.10.131.95:18100/details.php?id=1003</comments>\n      <pubDate>Sun, 15 Nov 2026 18:06:05 +0100</pubDate>\n      <size>52428800000</size>\n      <link>http://127.0.0.1:9696/536/download?apikey={APIKEY}&amp;link=MmJPNkpwOXNaOUVRRGdLMnFSc1VqNkhod3VWUW0waU1GWFk3N0kva3pGbGtGSXE3MWc1MWxsaDdWRkNtRktCRnlJbE1HVTJiZ0RwVktqOXg3RjQ4VFo3QUkxcjJCTkpwK2ZNMkduT05GaG89&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D+%5BArtist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D%5D</link>\n      <category>5070</category>\n      <category>100002</category>\n      <enclosure url=\"http://127.0.0.1:9696/536/download?apikey={APIKEY}&amp;link=MmJPNkpwOXNaOUVRRGdLMnFSc1VqNkhod3VWUW0waU1GWFk3N0kva3pGbGtGSXE3MWc1MWxsaDdWRkNtRktCRnlJbE1HVTJiZ0RwVktqOXg3RjQ4VFo3QUkxcjJCTkpwK2ZNMkduT05GaG89&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D+%5BArtist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D%5D\" length=\"52428800000\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"5070\" />\n      <torznab:attr name=\"category\" value=\"100002\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"0\" />\n      <torznab:attr name=\"files\" value=\"9999\" />\n      <torznab:attr name=\"grabs\" value=\"12\" />\n      <torznab:attr name=\"peers\" value=\"345\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>Ünïcode &amp; Co's Show S03 Complete 720p [Ünïcode &amp; Co's Show S03 Complete 720p]</title>\n      <description />\n      <guid>http://127.10.131.95:18100/download.php?torrent=1004</guid>\n      <prowlarrindexer id=\"536\" type=\"semi-private\">corpus unionfansub</prowlarrindexer>\n      <comments>http://127.10.131.95:18100/details.php?id=1004</comments>\n      <pubDate>Sun, 15 Nov 2026 17:06:05 +0100</pubDate>\n      <size>1048576</size>\n      <link>http://127.0.0.1:9696/536/download?apikey={APIKEY}&amp;link=a2pIeGNvUTFDZnJoMHhMemd5S1I4emxHQTdtMG5ERnJ6eWlqNzBQVjZZclducU84OEFkVzY2N0dzWXZ2R0J6YWF4MjlQaUJRSW9zdmVrdU5KRFRlZjNWbm5xWk04ZHNxb3JiT2QvaFNRdlk9&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p+%5B%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p%5D</link>\n      <category>5070</category>\n      <category>100003</category>\n      <enclosure url=\"http://127.0.0.1:9696/536/download?apikey={APIKEY}&amp;link=a2pIeGNvUTFDZnJoMHhMemd5S1I4emxHQTdtMG5ERnJ6eWlqNzBQVjZZclducU84OEFkVzY2N0dzWXZ2R0J6YWF4MjlQaUJRSW9zdmVrdU5KRFRlZjNWbm5xWk04ZHNxb3JiT2QvaFNRdlk9&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p+%5B%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p%5D\" length=\"1048576\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"5070\" />\n      <torznab:attr name=\"category\" value=\"100003\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"345\" />\n      <torznab:attr name=\"files\" value=\"5\" />\n      <torznab:attr name=\"grabs\" value=\"0\" />\n      <torznab:attr name=\"peers\" value=\"348\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n  </channel>\n</rss>",
       "generated": {
         "pages_tried": 6,
         "rows_on_page": 4,
         "rows_read_by_dredgr": 4
       },
       "items": 4,
-      "now": 1794773288,
+      "now": 1794776765,
       "page": {
-        "body": "<!DOCTYPE html>\n<html><head><title>Torrents</title></head><body><table class=\"tlist\"><tbody><tr></tr><tr><td><a href=\"?cat=13\"></a></td><td><span>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</span><a href=\"details.php?id=1001\">The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</a></td><td>1</td><td></td><td>2 hours ago</td><td>1288490189</td><td>9999</td><td>5</td><td>12</td><td></td></tr>\n<tr><td><a href=\"?cat=1\"></a></td><td><span>A Movie (1999) 2160p UHD BluRay x265 HDR</span><a href=\"http://127.10.2.138:18100/details.php?id=1002\">A Movie (1999) 2160p UHD BluRay x265 HDR</a></td><td>27</td><td></td><td>3 hours ago</td><td>734003200</td><td>5</td><td>12</td><td>0</td><td></td></tr>\n<tr><td><a href=\"?cat=2\"></a></td><td><span>Artist Name - Album Title (2024) [FLAC 24-96]</span><a href=\"http://127.10.2.138:18100/details.php?id=1003\">Artist Name - Album Title (2024) [FLAC 24-96]</a></td><td>9999</td><td></td><td>4 hours ago</td><td>52428800000</td><td>12</td><td>0</td><td>345</td><td></td></tr>\n<tr><td><a href=\"?cat=3\"></a></td><td><span>Ünïcode &amp; Co's Show S03 Complete 720p</span><a href=\"http://127.10.2.138:18100/details.php?id=1004\">Ünïcode &amp; Co's Show S03 Complete 720p</a></td><td>5</td><td></td><td>5 hours ago</td><td>1048576</td><td>0</td><td>345</td><td>3</td><td></td></tr>\n</tbody></table><div id=\"statusbar\"></div></body></html>\n",
+        "body": "<!DOCTYPE html>\n<html><head><title>Torrents</title></head><body><table class=\"tlist\"><tbody><tr></tr><tr><td><a href=\"?cat=13\"></a></td><td><span>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</span><a href=\"details.php?id=1001\">The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</a></td><td>1</td><td></td><td>2 hours ago</td><td>1288490189</td><td>9999</td><td>5</td><td>12</td><td></td></tr>\n<tr><td><a href=\"?cat=1\"></a></td><td><span>A Movie (1999) 2160p UHD BluRay x265 HDR</span><a href=\"http://127.10.131.95:18100/details.php?id=1002\">A Movie (1999) 2160p UHD BluRay x265 HDR</a></td><td>27</td><td></td><td>3 hours ago</td><td>734003200</td><td>5</td><td>12</td><td>0</td><td></td></tr>\n<tr><td><a href=\"?cat=2\"></a></td><td><span>Artist Name - Album Title (2024) [FLAC 24-96]</span><a href=\"http://127.10.131.95:18100/details.php?id=1003\">Artist Name - Album Title (2024) [FLAC 24-96]</a></td><td>9999</td><td></td><td>4 hours ago</td><td>52428800000</td><td>12</td><td>0</td><td>345</td><td></td></tr>\n<tr><td><a href=\"?cat=3\"></a></td><td><span>Ünïcode &amp; Co's Show S03 Complete 720p</span><a href=\"http://127.10.131.95:18100/details.php?id=1004\">Ünïcode &amp; Co's Show S03 Complete 720p</a></td><td>5</td><td></td><td>5 hours ago</td><td>1048576</td><td>0</td><td>345</td><td>3</td><td></td></tr>\n</tbody></table><div id=\"statusbar\"></div></body></html>\n",
         "content_type": "text/html; charset=utf-8"
       },
       "params": [
@@ -3148,7 +3148,9 @@
     "id": 536,
     "name": "corpus unionfansub"
   },
-  "now": 1794771599,
+  "inputs": "da1717404703395d3ac9073cc99170a579e59406",
+  "inputs_l3": "e59e8f897b00af00dd18e6c1b7bfc92ece5af7bd",
+  "now": 1794775074,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"
@@ -3165,6 +3167,6 @@
     ]
   ],
   "sha1": "c68fbe8e61de2f4686930d8c6659f2f2a72dad19",
-  "url": "http://127.10.2.138:18100/",
+  "url": "http://127.10.131.95:18100/",
   "zone": "the rig's local zone, Central European time"
 }

@@ -2,7 +2,634 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"1000\" name=\"Console\">\n      <subcat id=\"1090\" name=\"Console/Other\" />\n    </category>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2020\" name=\"Movies/Other\" />\n      <subcat id=\"2030\" name=\"Movies/SD\" />\n      <subcat id=\"2040\" name=\"Movies/HD\" />\n      <subcat id=\"2045\" name=\"Movies/UHD\" />\n      <subcat id=\"2050\" name=\"Movies/BluRay\" />\n      <subcat id=\"2060\" name=\"Movies/3D\" />\n      <subcat id=\"2070\" name=\"Movies/DVD\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3010\" name=\"Audio/MP3\" />\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n      <subcat id=\"3030\" name=\"Audio/Audiobook\" />\n    </category>\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4010\" name=\"PC/0day\" />\n      <subcat id=\"4030\" name=\"PC/Mac\" />\n      <subcat id=\"4040\" name=\"PC/Mobile-Other\" />\n      <subcat id=\"4050\" name=\"PC/Games\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5060\" name=\"TV/Sport\" />\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n      <subcat id=\"5080\" name=\"TV/Documentary\" />\n    </category>\n    <category id=\"6000\" name=\"XXX\" />\n    <category id=\"7000\" name=\"Books\" />\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100117\" name=\"Allgemein - Serien\" />\n    <category id=\"100119\" name=\"Bilder\" />\n    <category id=\"100120\" name=\"EBook\" />\n    <category id=\"100138\" name=\"Filme - 3D\" />\n    <category id=\"100101\" name=\"Filme - Animie\" />\n    <category id=\"100102\" name=\"Filme - Bluray\" />\n    <category id=\"100131\" name=\"Filme - Bollywood\" />\n    <category id=\"100103\" name=\"Filme - DVD\" />\n    <category id=\"100104\" name=\"Filme - DVD-R\" />\n    <category id=\"100135\" name=\"Filme - HD\" />\n    <category id=\"100132\" name=\"Filme - HD2DVD\" />\n    <category id=\"100130\" name=\"Filme - Klassiker\" />\n    <category id=\"100134\" name=\"Filme - SD\" />\n    <category id=\"100136\" name=\"Filme - UHD\" />\n    <category id=\"100105\" name=\"Filme - x264\" />\n    <category id=\"100106\" name=\"Filme - XviD / DivX\" />\n    <category id=\"100127\" name=\"Fuer Unsere Kleinsten\" />\n    <category id=\"100121\" name=\"Handy-Stuff\" />\n    <category id=\"100124\" name=\"Musik - Alben\" />\n    <category id=\"100141\" name=\"Musik - Diskografie\" />\n    <category id=\"100122\" name=\"Musik - Hoerbuch\" />\n    <category id=\"100123\" name=\"Musik - Mixe\" />\n    <category id=\"100133\" name=\"Musik - MP3\" />\n    <category id=\"100125\" name=\"Musik - Video\" />\n    <category id=\"100113\" name=\"Programme - Linux\" />\n    <category id=\"100114\" name=\"Programme - Mac\" />\n    <category id=\"100115\" name=\"Programme - Windows\" />\n    <category id=\"100116\" name=\"Serien - Dokus\" />\n    <category id=\"100142\" name=\"Serien - Pack\" />\n    <category id=\"100118\" name=\"Serien - Sport\" />\n    <category id=\"100129\" name=\"Sonstiges\" />\n    <category id=\"100109\" name=\"Spiele - Handy\" />\n    <category id=\"100112\" name=\"Spiele - Konsolen\" />\n    <category id=\"100111\" name=\"Spiele - Mac / Linux\" />\n    <category id=\"100110\" name=\"Spiele - PC\" />\n    <category id=\"100137\" name=\"Wimmelspiele\" />\n    <category id=\"100069\" name=\"XXX\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "houseofdevil",
   "file": "v11/houseofdevil.yml",
+  "inputs": "1a754620b305bc3989226930cfa65001d4b1ab9e",
   "prowlarr": "2.7.0.5723",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5070,
+              "name": "TV/Anime",
+              "subCategories": []
+            },
+            {
+              "id": 5080,
+              "name": "TV/Documentary",
+              "subCategories": []
+            },
+            {
+              "id": 5060,
+              "name": "TV/Sport",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100117,
+          "name": "Allgemein - Serien",
+          "subCategories": []
+        },
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 100119,
+          "name": "Bilder",
+          "subCategories": []
+        },
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": []
+        },
+        {
+          "id": 100120,
+          "name": "EBook",
+          "subCategories": []
+        },
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2060,
+              "name": "Movies/3D",
+              "subCategories": []
+            },
+            {
+              "id": 2050,
+              "name": "Movies/BluRay",
+              "subCategories": []
+            },
+            {
+              "id": 2020,
+              "name": "Movies/Other",
+              "subCategories": []
+            },
+            {
+              "id": 2070,
+              "name": "Movies/DVD",
+              "subCategories": []
+            },
+            {
+              "id": 2040,
+              "name": "Movies/HD",
+              "subCategories": []
+            },
+            {
+              "id": 2030,
+              "name": "Movies/SD",
+              "subCategories": []
+            },
+            {
+              "id": 2045,
+              "name": "Movies/UHD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100138,
+          "name": "Filme - 3D",
+          "subCategories": []
+        },
+        {
+          "id": 100101,
+          "name": "Filme - Animie",
+          "subCategories": []
+        },
+        {
+          "id": 100102,
+          "name": "Filme - Bluray",
+          "subCategories": []
+        },
+        {
+          "id": 100131,
+          "name": "Filme - Bollywood",
+          "subCategories": []
+        },
+        {
+          "id": 100103,
+          "name": "Filme - DVD",
+          "subCategories": []
+        },
+        {
+          "id": 100104,
+          "name": "Filme - DVD-R",
+          "subCategories": []
+        },
+        {
+          "id": 100135,
+          "name": "Filme - HD",
+          "subCategories": []
+        },
+        {
+          "id": 100132,
+          "name": "Filme - HD2DVD",
+          "subCategories": []
+        },
+        {
+          "id": 100130,
+          "name": "Filme - Klassiker",
+          "subCategories": []
+        },
+        {
+          "id": 100134,
+          "name": "Filme - SD",
+          "subCategories": []
+        },
+        {
+          "id": 100136,
+          "name": "Filme - UHD",
+          "subCategories": []
+        },
+        {
+          "id": 100105,
+          "name": "Filme - x264",
+          "subCategories": []
+        },
+        {
+          "id": 100106,
+          "name": "Filme - XviD / DivX",
+          "subCategories": []
+        },
+        {
+          "id": 100127,
+          "name": "Fuer Unsere Kleinsten",
+          "subCategories": []
+        },
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": [
+            {
+              "id": 4040,
+              "name": "PC/Mobile-Other",
+              "subCategories": []
+            },
+            {
+              "id": 4030,
+              "name": "PC/Mac",
+              "subCategories": []
+            },
+            {
+              "id": 4010,
+              "name": "PC/0day",
+              "subCategories": []
+            },
+            {
+              "id": 4050,
+              "name": "PC/Games",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100121,
+          "name": "Handy-Stuff",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3030,
+              "name": "Audio/Audiobook",
+              "subCategories": []
+            },
+            {
+              "id": 3010,
+              "name": "Audio/MP3",
+              "subCategories": []
+            },
+            {
+              "id": 3020,
+              "name": "Audio/Video",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100124,
+          "name": "Musik - Alben",
+          "subCategories": []
+        },
+        {
+          "id": 100141,
+          "name": "Musik - Diskografie",
+          "subCategories": []
+        },
+        {
+          "id": 100122,
+          "name": "Musik - Hoerbuch",
+          "subCategories": []
+        },
+        {
+          "id": 100123,
+          "name": "Musik - Mixe",
+          "subCategories": []
+        },
+        {
+          "id": 100133,
+          "name": "Musik - MP3",
+          "subCategories": []
+        },
+        {
+          "id": 100125,
+          "name": "Musik - Video",
+          "subCategories": []
+        },
+        {
+          "id": 100113,
+          "name": "Programme - Linux",
+          "subCategories": []
+        },
+        {
+          "id": 100114,
+          "name": "Programme - Mac",
+          "subCategories": []
+        },
+        {
+          "id": 100115,
+          "name": "Programme - Windows",
+          "subCategories": []
+        },
+        {
+          "id": 100116,
+          "name": "Serien - Dokus",
+          "subCategories": []
+        },
+        {
+          "id": 100118,
+          "name": "Serien - Sport",
+          "subCategories": []
+        },
+        {
+          "id": 100142,
+          "name": "Serien - Pack",
+          "subCategories": []
+        },
+        {
+          "id": 100129,
+          "name": "Sonstiges",
+          "subCategories": []
+        },
+        {
+          "id": 100109,
+          "name": "Spiele - Handy",
+          "subCategories": []
+        },
+        {
+          "id": 1000,
+          "name": "Console",
+          "subCategories": [
+            {
+              "id": 1090,
+              "name": "Console/Other",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100112,
+          "name": "Spiele - Konsolen",
+          "subCategories": []
+        },
+        {
+          "id": 100111,
+          "name": "Spiele - Mac / Linux",
+          "subCategories": []
+        },
+        {
+          "id": 100110,
+          "name": "Spiele - PC",
+          "subCategories": []
+        },
+        {
+          "id": 100137,
+          "name": "Wimmelspiele",
+          "subCategories": []
+        },
+        {
+          "id": 6000,
+          "name": "XXX",
+          "subCategories": []
+        },
+        {
+          "id": 100069,
+          "name": "XXX",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "houseofdevil",
+    "description": "House of Devil is a GERMAN Private Torrent Tracker for MOVIES / TV / GENERAL",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "houseofdevil"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 9,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Username",
+        "name": "username",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Password",
+        "name": "password",
+        "order": 1,
+        "privacy": "normal",
+        "type": "password"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Pin",
+        "name": "pin",
+        "order": 2,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Filter OnlyUpload only",
+        "name": "onlyupload",
+        "order": 3,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "About OnlyUpload at H-O-D",
+        "name": "info_free",
+        "order": 4,
+        "privacy": "normal",
+        "type": "info",
+        "value": "<ul><li>OnlyUpload are torrents where download is not counted but upload is. Good for building your Ratio up. (On the Prowlarr search results page these are tagged as Freeleech).</li></ul>"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 5,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "created",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "title",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 2
+          },
+          {
+            "name": "size",
+            "order": 0,
+            "value": 3
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Order requested from site",
+        "name": "type",
+        "order": 6,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "asc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "desc",
+            "order": 0,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Results Per Page",
+        "name": "info_tpp",
+        "order": 7,
+        "privacy": "normal",
+        "type": "info",
+        "value": "For best results, change the <b>Torrents pro Seite:</b> setting to <b>100</b> on your <b>UserCP</b> page. The default is <i>15</i>."
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Account Inactivity",
+        "name": "info_activity",
+        "order": 8,
+        "privacy": "normal",
+        "type": "info",
+        "value": "If you are inactive for longer than 8 weeks, your account will be automatically deactivated."
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Seeding Hours",
+        "name": "info_seedhours",
+        "order": 9,
+        "privacy": "normal",
+        "type": "info",
+        "value": "Before using this indexer, make sure that you have set <b>Seed-Angaben</b> and <b>DSL Speed</b> on your <b>UserCP</b> page."
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.122.20:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#houseofdevil",
+    "language": "de-DE",
+    "legacyUrls": [],
+    "name": "House of Devil",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "house devil",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
   "sha1": "f0a518718fec0bb7f4cae55c95176df539425e19",
   "status": 200
 }

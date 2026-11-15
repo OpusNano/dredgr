@@ -2,7 +2,4323 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"1000\" name=\"Console\" />\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2040\" name=\"Movies/HD\" />\n      <subcat id=\"2045\" name=\"Movies/UHD\" />\n      <subcat id=\"2050\" name=\"Movies/BluRay\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3010\" name=\"Audio/MP3\" />\n      <subcat id=\"3040\" name=\"Audio/Lossless\" />\n    </category>\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4040\" name=\"PC/Mobile-Other\" />\n      <subcat id=\"4070\" name=\"PC/Mobile-Android\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5060\" name=\"TV/Sport\" />\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n      <subcat id=\"5080\" name=\"TV/Documentary\" />\n    </category>\n    <category id=\"7000\" name=\"Books\" />\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100216\" name=\"!!! Полные завершенные сезоны !!!\" />\n    <category id=\"100210\" name=\"!!! Полные завершенные сериалы !!!\" />\n    <category id=\"101493\" name=\"'Рожденные в СССР' Ностальгия\" />\n    <category id=\"101084\" name=\"'Точка' с Максимом Шевченко\" />\n    <category id=\"100446\" name=\"+100500\" />\n    <category id=\"100969\" name=\"13\" />\n    <category id=\"101411\" name=\"18+ -Android\" />\n    <category id=\"101091\" name=\"50 оттенков. Белова\" />\n    <category id=\"100366\" name=\"6 кадров\" />\n    <category id=\"101195\" name=\"60 минут\" />\n    <category id=\"100312\" name=\"Action\" />\n    <category id=\"100807\" name=\"Action FPS (1st Person)\" />\n    <category id=\"100808\" name=\"Action TPS (3rd Person)\" />\n    <category id=\"100074\" name=\"Alternative\" />\n    <category id=\"101362\" name=\"Alternative - lossless\" />\n    <category id=\"101363\" name=\"Alternative - MP3\" />\n    <category id=\"101409\" name=\"Android\" />\n    <category id=\"100371\" name=\"BD / HD\" />\n    <category id=\"100424\" name=\"BDRip / HDRip / BD / HD / Blu - ray / Ultra HD (4K)\" />\n    <category id=\"100051\" name=\"BDRip/HDRip\" />\n    <category id=\"100251\" name=\"Blu-ray\" />\n    <category id=\"100082\" name=\"Chanson, Bard\" />\n    <category id=\"101386\" name=\"Chanson, Bard - lossless\" />\n    <category id=\"101387\" name=\"Chanson, Bard - MP3\" />\n    <category id=\"100086\" name=\"Classical\" />\n    <category id=\"101378\" name=\"Classical - lossless\" />\n    <category id=\"101379\" name=\"Classical - MP3\" />\n    <category id=\"100479\" name=\"Comedy Club - Камеди Клаб\" />\n    <category id=\"100693\" name=\"Comedy Баттл. Без границ\" />\n    <category id=\"100229\" name=\"Comedy Баттл. Отбор, турнир\" />\n    <category id=\"100967\" name=\"Comedy Баттл. Последний сезон\" />\n    <category id=\"101208\" name=\"Demo, Alpha, Beta версии\" />\n    <category id=\"101225\" name=\"Denuvo\" />\n    <category id=\"100071\" name=\"Disco\" />\n    <category id=\"101356\" name=\"Disco - lossless\" />\n    <category id=\"101357\" name=\"Disco - MP3\" />\n    <category id=\"100194\" name=\"Discovery / NatGeo / BBC / Viasat\" />\n    <category id=\"100052\" name=\"DVD-5/DVD-9\" />\n    <category id=\"100050\" name=\"DVDRip\" />\n    <category id=\"100425\" name=\"DVDRip / DVD-5/DVD-9\" />\n    <category id=\"100079\" name=\"Electronic\" />\n    <category id=\"101372\" name=\"Electronic - lossless\" />\n    <category id=\"101373\" name=\"Electronic - MP3\" />\n    <category id=\"100081\" name=\"Folk, Ethnic, New Age, Meditative, Punk\" />\n    <category id=\"101388\" name=\"Folk, Ethnic, New Age, Meditative, Punk - lossless\" />\n    <category id=\"101389\" name=\"Folk, Ethnic, New Age, Meditative, Punk - MP3\" />\n    <category id=\"100083\" name=\"Funk, Soul, Country\" />\n    <category id=\"101384\" name=\"Funk, Soul, Country - lossless\" />\n    <category id=\"101385\" name=\"Funk, Soul, Country - MP3\" />\n    <category id=\"100118\" name=\"H2O - Просто добавь воды (3й сезон! Озвучка RiperAM!)\" />\n    <category id=\"100096\" name=\"HD Видео\" />\n    <category id=\"100351\" name=\"HD Видео (Apple TV, iPad)\" />\n    <category id=\"100592\" name=\"High School DxD / Демоны старшей школы\" />\n    <category id=\"100085\" name=\"Jazz, Blues\" />\n    <category id=\"101380\" name=\"Jazz, Blues - lossless\" />\n    <category id=\"101381\" name=\"Jazz, Blues - MP3\" />\n    <category id=\"101275\" name=\"Linux, Unix, Mac и другие ОС\" />\n    <category id=\"100075\" name=\"Metal\" />\n    <category id=\"101365\" name=\"Metal - lossless\" />\n    <category id=\"101364\" name=\"Metal - MP3\" />\n    <category id=\"101203\" name=\"MMORPG\" />\n    <category id=\"101209\" name=\"NoCD/NoDVD\" />\n    <category id=\"100080\" name=\"Other genres\" />\n    <category id=\"101374\" name=\"Other genres - lossless\" />\n    <category id=\"101375\" name=\"Other genres - MP3\" />\n    <category id=\"101272\" name=\"Photoshop (Уроки) и Видеокурсы\" />\n    <category id=\"100070\" name=\"Pop\" />\n    <category id=\"101354\" name=\"Pop - lossless\" />\n    <category id=\"101355\" name=\"Pop - MP3\" />\n    <category id=\"100076\" name=\"Rap, Hip-Hop, R'n'B\" />\n    <category id=\"101366\" name=\"Rap, Hip-Hop, R'n'B - lossless\" />\n    <category id=\"101367\" name=\"Rap, Hip-Hop, R'n'B - MP3\" />\n    <category id=\"100084\" name=\"Reggae, Ska, Dub\" />\n    <category id=\"101382\" name=\"Reggae, Ska, Dub - lossless\" />\n    <category id=\"101383\" name=\"Reggae, Ska, Dub - MP3\" />\n    <category id=\"100072\" name=\"Retro/Bandstand\" />\n    <category id=\"101358\" name=\"Retro/Bandstand - lossless\" />\n    <category id=\"101359\" name=\"Retro/Bandstand - MP3\" />\n    <category id=\"100073\" name=\"Rock\" />\n    <category id=\"101360\" name=\"Rock - lossless\" />\n    <category id=\"101361\" name=\"Rock - MP3\" />\n    <category id=\"100338\" name=\"RPG\" />\n    <category id=\"100810\" name=\"RTS (стратегии в реальном времени)\" />\n    <category id=\"101489\" name=\"S.T.A.L.K.E.R\" />\n    <category id=\"100153\" name=\"Split. Тайна крови\" />\n    <category id=\"100975\" name=\"STAND UP\" />\n    <category id=\"100809\" name=\"TBS (пошаговые стратегии)\" />\n    <category id=\"101418\" name=\"TV|Видео|IPTV - Android\" />\n    <category id=\"101404\" name=\"Ultra HD (4K)\" />\n    <category id=\"101421\" name=\"VPN|Интернет - Android\" />\n    <category id=\"101415\" name=\"VR\" />\n    <category id=\"101238\" name=\"Windows 10\" />\n    <category id=\"101486\" name=\"Windows 11\" />\n    <category id=\"101240\" name=\"Windows 7\" />\n    <category id=\"101239\" name=\"Windows 8, 8.1\" />\n    <category id=\"101243\" name=\"Windows VISTA\" />\n    <category id=\"101241\" name=\"Windows XP\" />\n    <category id=\"100185\" name=\"WINX CLUB - Школа волшебниц\" />\n    <category id=\"100633\" name=\"Winx Club 5й сезон - За гранью Беливикса\" />\n    <category id=\"100772\" name=\"Winx Club 6й сезон - Загадка Легендариума\" />\n    <category id=\"101093\" name=\"Winx Club 7й сезон - Высшая сила животных\" />\n    <category id=\"100516\" name=\"X-Фактор\" />\n    <category id=\"100622\" name=\"XXIV Зимние Олимпийские игры 2022\" />\n    <category id=\"100491\" name=\"Yesterday Live\" />\n    <category id=\"100597\" name=\"Zero no Tsukaima F TV-4 / Подручный бездарной Луизы Финал ТВ-4\" />\n    <category id=\"100596\" name=\"Zero no Tsukaima Princess no Rondo TV-3 / Подручный бездарной Луизы: Рондо Принцессы ТВ-3\" />\n    <category id=\"100591\" name=\"Zero no Tsukaima TV-1 / Подручный бездарной Луизы ТВ-1\" />\n    <category id=\"100595\" name=\"Zero no Tsukaima: Futatsuki no Kishi TV-2 / Подручный бездарной Луизы: Рыцарь Двух Лун ТВ-2\" />\n    <category id=\"101390\" name=\"Аватары, Иконки, Смайлы\" />\n    <category id=\"101204\" name=\"Авиасимуляторы\" />\n    <category id=\"100069\" name=\"Авто\" />\n    <category id=\"101335\" name=\"Авто-мото журналы\" />\n    <category id=\"101423\" name=\"Авто|Карты - Android\" />\n    <category id=\"101032\" name=\"Автошкола 2: Девчонки рулят\" />\n    <category id=\"100707\" name=\"Агент\" />\n    <category id=\"101194\" name=\"Агентство скрытых камер\" />\n    <category id=\"101280\" name=\"Адаптация\" />\n    <category id=\"100584\" name=\"Адская кухня\" />\n    <category id=\"100577\" name=\"Адская кухня - 2 (Россия)\" />\n    <category id=\"100363\" name=\"Адские кошки / Hellcats\" />\n    <category id=\"101140\" name=\"Академия\" />\n    <category id=\"101113\" name=\"Акценты недели\" />\n    <category id=\"101004\" name=\"Анжелика\" />\n    <category id=\"100232\" name=\"Аниме\" />\n    <category id=\"100246\" name=\"Аниме Сериалы\" />\n    <category id=\"100665\" name=\"Антологии\" />\n    <category id=\"100305\" name=\"Аркады\" />\n    <category id=\"100270\" name=\"Архив Дом-2\" />\n    <category id=\"100198\" name=\"Архив Сериалов, Мультсериалов\" />\n    <category id=\"101075\" name=\"Архив ТВ-Шоу\" />\n    <category id=\"100199\" name=\"Архив ТВ-Шоу, документальные, спорт\" />\n    <category id=\"101254\" name=\"Архиваторы и файловые менеджеры\" />\n    <category id=\"101271\" name=\"Аудио- Видео Кодеки\" />\n    <category id=\"101340\" name=\"Аудио-видео журналы\" />\n    <category id=\"101312\" name=\"Аудиокниги\" />\n    <category id=\"101178\" name=\"Беглые родственники\" />\n    <category id=\"101161\" name=\"Бедные люди\" />\n    <category id=\"100478\" name=\"Без башни\" />\n    <category id=\"101111\" name=\"Без обмана\" />\n    <category id=\"100242\" name=\"Без перевода\" />\n    <category id=\"101074\" name=\"Без свидетелей\" />\n    <category id=\"101028\" name=\"Белые волки\" />\n    <category id=\"100711\" name=\"Береговая охрана\" />\n    <category id=\"101047\" name=\"Бессмертник\" />\n    <category id=\"100088\" name=\"Биографии. Личности и кумиры\" />\n    <category id=\"101164\" name=\"Битва риелторов\" />\n    <category id=\"100279\" name=\"Битва экстрасенсов\" />\n    <category id=\"101397\" name=\"Боевик / Триллер\" />\n    <category id=\"101325\" name=\"Боевики/Детективы/Триллеры\" />\n    <category id=\"100201\" name=\"Бокс, боевые единоборства , рестлинг\" />\n    <category id=\"100540\" name=\"Болеро\" />\n    <category id=\"100471\" name=\"Большая Разница\" />\n    <category id=\"101010\" name=\"Большие гонки\" />\n    <category id=\"100674\" name=\"Большие танцы\" />\n    <category id=\"100736\" name=\"Бомбила. Продолжение\" />\n    <category id=\"101136\" name=\"Бородач\" />\n    <category id=\"101478\" name=\"Бородина против Бузовой\" />\n    <category id=\"101099\" name=\"Ботаны\" />\n    <category id=\"100550\" name=\"Брат за брата\" />\n    <category id=\"100601\" name=\"Братаны\" />\n    <category id=\"100333\" name=\"Брачное чтиво\" />\n    <category id=\"100538\" name=\"Бункер News\" />\n    <category id=\"100979\" name=\"В Москве всегда солнечно\" />\n    <category id=\"100744\" name=\"В наше время\" />\n    <category id=\"101097\" name=\"В теме\" />\n    <category id=\"100759\" name=\"В центре событий с Анной Прохоровой\" />\n    <category id=\"100561\" name=\"В черной-черной комнате\" />\n    <category id=\"101235\" name=\"Василиса\" />\n    <category id=\"101263\" name=\"Веб-разработка и Программирование\" />\n    <category id=\"101038\" name=\"Верни мою любовь\" />\n    <category id=\"100692\" name=\"Верное средство\" />\n    <category id=\"101041\" name=\"Вести\" />\n    <category id=\"100672\" name=\"Вести в субботу с Сергеем Брилевым\" />\n    <category id=\"100655\" name=\"Вести недели\" />\n    <category id=\"100526\" name=\"Вечерний квартал\" />\n    <category id=\"100605\" name=\"Вечерний Ургант\" />\n    <category id=\"101154\" name=\"Вечный отпуск\" />\n    <category id=\"101071\" name=\"Взвешенные люди\" />\n    <category id=\"100350\" name=\"Видео (iPhone, iPod Touch)\" />\n    <category id=\"100349\" name=\"Видео для мобильных устройств\" />\n    <category id=\"100352\" name=\"Видео для смартфонов и КПК\" />\n    <category id=\"100402\" name=\"Видео- Аудио- конверторы\" />\n    <category id=\"100404\" name=\"Видео- Аудио- проигрыватели\" />\n    <category id=\"100097\" name=\"Видеоклипы / Концерты\" />\n    <category id=\"100098\" name=\"Видеоклипы / Концерты\" />\n    <category id=\"100099\" name=\"Видеоклипы / Концерты\" />\n    <category id=\"100100\" name=\"Видеоклипы / Концерты\" />\n    <category id=\"100101\" name=\"Видеоклипы / Концерты\" />\n    <category id=\"100102\" name=\"Видеоклипы / Концерты\" />\n    <category id=\"100103\" name=\"Видеоклипы / Концерты\" />\n    <category id=\"101420\" name=\"Видеоплееры|Аудиоплееры - Android\" />\n    <category id=\"101184\" name=\"Вижу - знаю\" />\n    <category id=\"101055\" name=\"Виолетта / Violetta\" />\n    <category id=\"101127\" name=\"Владимирская, 15\" />\n    <category id=\"101334\" name=\"Военная литература\" />\n    <category id=\"100087\" name=\"Военная песня\" />\n    <category id=\"101376\" name=\"Военная песня - lossless\" />\n    <category id=\"101377\" name=\"Военная песня - MP3\" />\n    <category id=\"100068\" name=\"Военное дело\" />\n    <category id=\"101351\" name=\"Военные журналы\" />\n    <category id=\"100938\" name=\"Военные стратегии\" />\n    <category id=\"100463\" name=\"Волшебные ПопПикси / PopPixie\" />\n    <category id=\"100048\" name=\"Воронины\" />\n    <category id=\"100673\" name=\"Воскресное время - Первый канал\" />\n    <category id=\"101064\" name=\"Время в 21:00\" />\n    <category id=\"101096\" name=\"Время Г\" />\n    <category id=\"101007\" name=\"Время покажет\" />\n    <category id=\"101056\" name=\"Все будет хорошо\" />\n    <category id=\"100632\" name=\"Вспышка-любовь / Popland!\" />\n    <category id=\"100065\" name=\"Вторая мировая война\" />\n    <category id=\"101061\" name=\"Второй шанс\" />\n    <category id=\"101231\" name=\"Вы все меня бесите\" />\n    <category id=\"101108\" name=\"Высокие ставки\" />\n    <category id=\"101181\" name=\"Вышибала\" />\n    <category id=\"100713\" name=\"Вышка\" />\n    <category id=\"100344\" name=\"Галилео\" />\n    <category id=\"101165\" name=\"Гастролеры (Беглецы)\" />\n    <category id=\"101124\" name=\"Где логика?\" />\n    <category id=\"100178\" name=\"Гимнастки\" />\n    <category id=\"101261\" name=\"ГИС, Системы навигации и карты\" />\n    <category id=\"100669\" name=\"Главная дорога\" />\n    <category id=\"100459\" name=\"Говорим и показываем\" />\n    <category id=\"100191\" name=\"Голые и смешные\" />\n    <category id=\"100146\" name=\"Гонки\" />\n    <category id=\"101205\" name=\"Гоночные симуляторы\" />\n    <category id=\"100585\" name=\"Городок\" />\n    <category id=\"100790\" name=\"Горюнов\" />\n    <category id=\"101202\" name=\"Горячие RePack'и\" />\n    <category id=\"100302\" name=\"Горячие Новинки\" />\n    <category id=\"100527\" name=\"Готовим с Алексеем Зиминым\" />\n    <category id=\"101150\" name=\"Гражданин Никто\" />\n    <category id=\"101052\" name=\"Граница времени\" />\n    <category id=\"100183\" name=\"Грань\" />\n    <category id=\"100400\" name=\"Графические редакторы, 3D моделирование\" />\n    <category id=\"101042\" name=\"Гречанка\" />\n    <category id=\"100791\" name=\"Груз (Фельдъегеря)\" />\n    <category id=\"100460\" name=\"Грязные деньги\" />\n    <category id=\"100190\" name=\"Давай поженимся\" />\n    <category id=\"100477\" name=\"Даешь молодежь\" />\n    <category id=\"100364\" name=\"Дайте Санни шанс / Sonny With A Chance\" />\n    <category id=\"100729\" name=\"Дачный ответ\" />\n    <category id=\"100319\" name=\"Два короля / Pair of Kings\" />\n    <category id=\"100509\" name=\"Два отца и два сына\" />\n    <category id=\"100659\" name=\"Два с половиной повара\" />\n    <category id=\"100579\" name=\"Две звезды\" />\n    <category id=\"100803\" name=\"Двойная жизнь\" />\n    <category id=\"100994\" name=\"Дворняжка Ляля / Красотка Ляля / Ляля. Возвращение\" />\n    <category id=\"100255\" name=\"Девчата\" />\n    <category id=\"100735\" name=\"Дело врачей\" />\n    <category id=\"100992\" name=\"Дело для двоих\" />\n    <category id=\"100748\" name=\"Дельта\" />\n    <category id=\"100334\" name=\"День космических историй\" />\n    <category id=\"100771\" name=\"Департамент\" />\n    <category id=\"100267\" name=\"Держись, Чарли / Good Luck\" />\n    <category id=\"101396\" name=\"Детектив\" />\n    <category id=\"101317\" name=\"Детская литература\" />\n    <category id=\"101349\" name=\"Детские журналы\" />\n    <category id=\"101331\" name=\"Детские книги\" />\n    <category id=\"100307\" name=\"Детские обучающие игры\" />\n    <category id=\"100656\" name=\"Деффчонки\" />\n    <category id=\"100634\" name=\"Дешево и сердито\" />\n    <category id=\"101087\" name=\"Дикие игры\" />\n    <category id=\"100501\" name=\"Дикий - 4\" />\n    <category id=\"100574\" name=\"Дневники шоугелз\" />\n    <category id=\"100764\" name=\"ДНК\" />\n    <category id=\"101484\" name=\"ДНК\" />\n    <category id=\"100976\" name=\"До свидания, мальчики\" />\n    <category id=\"100999\" name=\"Добров в эфире\" />\n    <category id=\"100637\" name=\"Доброго здоровьица\" />\n    <category id=\"100980\" name=\"Дознаватель\" />\n    <category id=\"101488\" name=\"Док-ток\" />\n    <category id=\"100024\" name=\"Документальные передачи\" />\n    <category id=\"101002\" name=\"Долгий путь домой\" />\n    <category id=\"100033\" name=\"ДОМ 2\" />\n    <category id=\"100964\" name=\"Дом с лилиями\" />\n    <category id=\"101346\" name=\"Домоводство / Своими руками\" />\n    <category id=\"100746\" name=\"Домработница\" />\n    <category id=\"100864\" name=\"Дополнения к играм\" />\n    <category id=\"100589\" name=\"Достояние республики. Новый сезон 2011!\" />\n    <category id=\"100405\" name=\"Драйвера и сопутствующий софт\" />\n    <category id=\"101128\" name=\"Другой майор Соколов\" />\n    <category id=\"100958\" name=\"Дружба народов\" />\n    <category id=\"100606\" name=\"Друзья ангелов\" />\n    <category id=\"100658\" name=\"Дурнушек.net\" />\n    <category id=\"100514\" name=\"Ералаш\" />\n    <category id=\"100209\" name=\"Ешь и худей\" />\n    <category id=\"100530\" name=\"Жди меня\" />\n    <category id=\"101192\" name=\"Жемчуга\" />\n    <category id=\"100475\" name=\"Женская Лига\" />\n    <category id=\"101338\" name=\"Женские журналы\" />\n    <category id=\"100800\" name=\"Женское счастье\" />\n    <category id=\"101006\" name=\"Женщины на грани\" />\n    <category id=\"101152\" name=\"Живая еда\" />\n    <category id=\"100332\" name=\"ЖКХ\" />\n    <category id=\"101037\" name=\"Журналы\" />\n    <category id=\"101483\" name=\"За гранью\" />\n    <category id=\"101307\" name=\"Загадки человечества\" />\n    <category id=\"101392\" name=\"Заготовки, виньетки, рамки\" />\n    <category id=\"100719\" name=\"ЗАГС\" />\n    <category id=\"100798\" name=\"Зайцев+1\" />\n    <category id=\"101481\" name=\"Закон и порядок\" />\n    <category id=\"101170\" name=\"Законы улиц\" />\n    <category id=\"101102\" name=\"Запретная любовь\" />\n    <category id=\"101329\" name=\"Зарубежная фантастика / фэнтези / мистика / ужасы\" />\n    <category id=\"100021\" name=\"Зарубежные мультсериалы\" />\n    <category id=\"100016\" name=\"Зарубежные мультфильмы\" />\n    <category id=\"100019\" name=\"Зарубежные сериалы\" />\n    <category id=\"100420\" name=\"Зарубежные фильмы\" />\n    <category id=\"101475\" name=\"Зарубежные фильмы 4К\" />\n    <category id=\"101476\" name=\"Зарубежные фильмы Blu-Ray\" />\n    <category id=\"100012\" name=\"Зарубежные фильмы до 2000го года...\" />\n    <category id=\"100013\" name=\"Зарубежные фильмы после 2000го года...\" />\n    <category id=\"100078\" name=\"Зарубежный\" />\n    <category id=\"101368\" name=\"Зарубежный - lossless\" />\n    <category id=\"101369\" name=\"Зарубежный - MP3\" />\n    <category id=\"100724\" name=\"Защита, Антивирусы и Файерволы\" />\n    <category id=\"100740\" name=\"Звезданутые\" />\n    <category id=\"101469\" name=\"Звезды сошлись\" />\n    <category id=\"100741\" name=\"Здравствуйте, я ваша Пятница\" />\n    <category id=\"100768\" name=\"Земский доктор - Возвращение\" />\n    <category id=\"100984\" name=\"Земский доктор. Любовь вопреки\" />\n    <category id=\"101183\" name=\"Игра. Реванш\" />\n    <category id=\"101211\" name=\"Игровое видео\" />\n    <category id=\"100089\" name=\"Игровое видео/Фильм о фильме\" />\n    <category id=\"100298\" name=\"Игры\" />\n    <category id=\"101480\" name=\"Игры - Android\" />\n    <category id=\"100300\" name=\"Игры для PC\" />\n    <category id=\"100701\" name=\"Идеальный ремонт\" />\n    <category id=\"100737\" name=\"Из песни слов не выкинешь\" />\n    <category id=\"100758\" name=\"Известия. Главное\" />\n    <category id=\"101251\" name=\"Изменение интерфейса и скринсейверы ОС Windows\" />\n    <category id=\"101092\" name=\"Измены\" />\n    <category id=\"100732\" name=\"Икорный барон\" />\n    <category id=\"100587\" name=\"Индустрия кино\" />\n    <category id=\"101070\" name=\"Инспектор Купер\" />\n    <category id=\"100152\" name=\"Интерны\" />\n    <category id=\"100323\" name=\"Информационно-аналитические и общественно-политические передачи\" />\n    <category id=\"101117\" name=\"Иные\" />\n    <category id=\"100718\" name=\"Истина где-то рядом\" />\n    <category id=\"101313\" name=\"История\" />\n    <category id=\"101011\" name=\"История Российской кухни\" />\n    <category id=\"100998\" name=\"Итоги дня\" />\n    <category id=\"101230\" name=\"Итоги недели\" />\n    <category id=\"101400\" name=\"Итоги недели с Сергеем Михеевым\" />\n    <category id=\"101228\" name=\"Казаки\" />\n    <category id=\"101479\" name=\"Как устроен мир с Тимофеем Баженовым\" />\n    <category id=\"101107\" name=\"Как я стал русским\" />\n    <category id=\"100480\" name=\"Камеди Woman\" />\n    <category id=\"100456\" name=\"Каникулы в Мексике\" />\n    <category id=\"100682\" name=\"Караоке киллер\" />\n    <category id=\"100628\" name=\"Карпов\" />\n    <category id=\"101468\" name=\"Квартирник НТВ у Маргулиса\" />\n    <category id=\"100696\" name=\"Квартирный вопрос\" />\n    <category id=\"101101\" name=\"Квест\" />\n    <category id=\"100469\" name=\"КВН - Клуб Веселых и Находчивых\" />\n    <category id=\"100643\" name=\"Кинематограф\" />\n    <category id=\"100532\" name=\"Кино в деталях\" />\n    <category id=\"101077\" name=\"Клан Ювелиров\" />\n    <category id=\"101319\" name=\"Классика\" />\n    <category id=\"101330\" name=\"Классическая литература и современная проза\" />\n    <category id=\"101036\" name=\"Книги\" />\n    <category id=\"100663\" name=\"Книги (Аудиокниги) и журналы\" />\n    <category id=\"101146\" name=\"Когда все дома\" />\n    <category id=\"100996\" name=\"Когда мы дома\" />\n    <category id=\"101083\" name=\"Код Константина\" />\n    <category id=\"100565\" name=\"Кодекс чести\" />\n    <category id=\"101118\" name=\"Команда\" />\n    <category id=\"101332\" name=\"Комедийные произведения, юмор, сатира\" />\n    <category id=\"101348\" name=\"Комиксы\" />\n    <category id=\"101341\" name=\"Компьютерные журналы\" />\n    <category id=\"100189\" name=\"Контрольная закупка\" />\n    <category id=\"100797\" name=\"Корабль\" />\n    <category id=\"100983\" name=\"Королева игры\" />\n    <category id=\"100594\" name=\"Корона Грешника / Guilty Crown\" />\n    <category id=\"101132\" name=\"Кости\" />\n    <category id=\"101186\" name=\"Кризис нежного возраста\" />\n    <category id=\"100063\" name=\"Криминал\" />\n    <category id=\"101156\" name=\"Крыша мира\" />\n    <category id=\"101402\" name=\"Кто против?\" />\n    <category id=\"100541\" name=\"Кто хочет стать миллионером\" />\n    <category id=\"100785\" name=\"Куб - Новый сезон\" />\n    <category id=\"101281\" name=\"Куба\" />\n    <category id=\"100774\" name=\"Кулинар-2\" />\n    <category id=\"101471\" name=\"Кулинария\" />\n    <category id=\"101342\" name=\"Кулинария\" />\n    <category id=\"100668\" name=\"Кулинарный поединок\" />\n    <category id=\"100989\" name=\"Курортная полиция\" />\n    <category id=\"100354\" name=\"Кухня\" />\n    <category id=\"100640\" name=\"Легавый\" />\n    <category id=\"101129\" name=\"ЛедиБаг и Супер кот / Miraculous Ladybug\" />\n    <category id=\"101060\" name=\"Ленинград 46\" />\n    <category id=\"100684\" name=\"Лесник\" />\n    <category id=\"101284\" name=\"Лига смеха\" />\n    <category id=\"101120\" name=\"Линия защиты\" />\n    <category id=\"101024\" name=\"Литейный\" />\n    <category id=\"100961\" name=\"Личное дело\" />\n    <category id=\"100639\" name=\"Ловушка\" />\n    <category id=\"101088\" name=\"Лондонград\" />\n    <category id=\"101048\" name=\"Луна\" />\n    <category id=\"100752\" name=\"Луч Света\" />\n    <category id=\"101013\" name=\"Лучшие враги\" />\n    <category id=\"100533\" name=\"Люди ХЭ\" />\n    <category id=\"101040\" name=\"Мажор\" />\n    <category id=\"101278\" name=\"Майор и магия\" />\n    <category id=\"100131\" name=\"Майор полиции\" />\n    <category id=\"100447\" name=\"Мама в законе\" />\n    <category id=\"101125\" name=\"Мамочки\" />\n    <category id=\"101494\" name=\"Манга / Комиксы\" />\n    <category id=\"100775\" name=\"МастерШеф\" />\n    <category id=\"101401\" name=\"Маша и Медведь\" />\n    <category id=\"100727\" name=\"Маяковский - Два дня\" />\n    <category id=\"101485\" name=\"Медицина\" />\n    <category id=\"101339\" name=\"Медицина и ЗОЖ\" />\n    <category id=\"101058\" name=\"Между двух огней\" />\n    <category id=\"101057\" name=\"Между нами, девочками\" />\n    <category id=\"101291\" name=\"Международная пилорама\" />\n    <category id=\"101155\" name=\"Мент в законе\" />\n    <category id=\"100641\" name=\"Мент в законе-7\" />\n    <category id=\"101015\" name=\"Ментовские войны\" />\n    <category id=\"101148\" name=\"Место встречи\" />\n    <category id=\"100796\" name=\"Место происшествия. О главном\" />\n    <category id=\"101104\" name=\"Метод\" />\n    <category id=\"100644\" name=\"Метод Лавровой-2\" />\n    <category id=\"101072\" name=\"Меч\" />\n    <category id=\"100303\" name=\"Мини-игры\" />\n    <category id=\"100529\" name=\"Минута для победы с М. Авериным\" />\n    <category id=\"100586\" name=\"Минута славы\" />\n    <category id=\"100793\" name=\"Мировой повар\" />\n    <category id=\"100614\" name=\"Мистические истории\" />\n    <category id=\"100660\" name=\"Михаил Жванецкий. Дежурный по стране\" />\n    <category id=\"101408\" name=\"Мобильные устройства\" />\n    <category id=\"100522\" name=\"Модный приговор\" />\n    <category id=\"100648\" name=\"Момент истины\" />\n    <category id=\"100654\" name=\"Морские дьяволы. Смерч\" />\n    <category id=\"101189\" name=\"Москва. Центральный округ\" />\n    <category id=\"101344\" name=\"Мужские журналы\" />\n    <category id=\"101018\" name=\"Мужское - женское\" />\n    <category id=\"100243\" name=\"Музыка\" />\n    <category id=\"100472\" name=\"Мульт Личности\" />\n    <category id=\"100423\" name=\"Мультфильмы\" />\n    <category id=\"101166\" name=\"Мушкетеры / The Musketeers\" />\n    <category id=\"101135\" name=\"На глубине\" />\n    <category id=\"101086\" name=\"На самом деле\" />\n    <category id=\"100769\" name=\"Наедине со всеми\" />\n    <category id=\"101151\" name=\"Напарницы\" />\n    <category id=\"101462\" name=\"Научно-популярная литература\" />\n    <category id=\"101345\" name=\"Научно-популярные журналы\" />\n    <category id=\"101009\" name=\"Наш выход\" />\n    <category id=\"101123\" name=\"НашПотребНадзор\" />\n    <category id=\"101131\" name=\"Не зарекайся\" />\n    <category id=\"100971\" name=\"Не спать!\" />\n    <category id=\"100779\" name=\"Неzлоб\" />\n    <category id=\"101461\" name=\"Невероятно интересные истории\" />\n    <category id=\"101160\" name=\"Невский\" />\n    <category id=\"100331\" name=\"Неделя с Марианной Максимовской\" />\n    <category id=\"101089\" name=\"Неподкупный\" />\n    <category id=\"101094\" name=\"Непридуманная жизнь\" />\n    <category id=\"101145\" name=\"Непутевые заметки с Дмитрием Крыловым\" />\n    <category id=\"100372\" name=\"Неравный брак\" />\n    <category id=\"100957\" name=\"Неформат\" />\n    <category id=\"100365\" name=\"Никита / Nikita\" />\n    <category id=\"101224\" name=\"Нити судьбы\" />\n    <category id=\"101137\" name=\"Новая звезда\" />\n    <category id=\"101324\" name=\"Новинки\" />\n    <category id=\"100238\" name=\"Новинки кино (2024-2025). Новые фильмы скачать бесплатно\" />\n    <category id=\"101497\" name=\"Новинки кино (2025). Новые фильмы скачать бесплатно\" />\n    <category id=\"101474\" name=\"Нон-фикшн\" />\n    <category id=\"100511\" name=\"Нонна, давай\" />\n    <category id=\"100531\" name=\"НТВшники\" />\n    <category id=\"100353\" name=\"Обитель Анубиса / House of Anubis\" />\n    <category id=\"101067\" name=\"Обложка\" />\n    <category id=\"101273\" name=\"Обои для рабочего стола\" />\n    <category id=\"101248\" name=\"Обслуживание и диагностика компьютера\" />\n    <category id=\"101276\" name=\"Один против всех\" />\n    <category id=\"100269\" name=\"Одна за всех\" />\n    <category id=\"101288\" name=\"Однажды\" />\n    <category id=\"101017\" name=\"Однажды в России\" />\n    <category id=\"101112\" name=\"Озабоченные или любовь зла\" />\n    <category id=\"101095\" name=\"Окрылённые\" />\n    <category id=\"101193\" name=\"Ольга\" />\n    <category id=\"100812\" name=\"Онлайновые игры\" />\n    <category id=\"101237\" name=\"Операционные системы\" />\n    <category id=\"100335\" name=\"Операция «Должник»\" />\n    <category id=\"100766\" name=\"ОСА\" />\n    <category id=\"100687\" name=\"Особый случай\" />\n    <category id=\"101119\" name=\"Осторожно, мошенники!\" />\n    <category id=\"100754\" name=\"Остров\" />\n    <category id=\"101080\" name=\"Отдел 44\" />\n    <category id=\"101227\" name=\"Отель Элеон\" />\n    <category id=\"101016\" name=\"Отец Матвей\" />\n    <category id=\"101328\" name=\"Отечественная фантастика / фэнтези / мистика / ужасы\" />\n    <category id=\"100077\" name=\"Отечественный\" />\n    <category id=\"101370\" name=\"Отечественный - lossless\" />\n    <category id=\"101371\" name=\"Отечественный - MP3\" />\n    <category id=\"101134\" name=\"Открытая студия\" />\n    <category id=\"101149\" name=\"Открытие Китая\" />\n    <category id=\"100991\" name=\"Отмена всех ограничений\" />\n    <category id=\"101257\" name=\"Офисные системы\" />\n    <category id=\"100739\" name=\"Очная ставка\" />\n    <category id=\"101054\" name=\"Папа на вырост\" />\n    <category id=\"100715\" name=\"Пародайс\" />\n    <category id=\"100761\" name=\"Пасечник\" />\n    <category id=\"101103\" name=\"Патруль Самооборона\" />\n    <category id=\"100653\" name=\"Патруль. Васильевский остров\" />\n    <category id=\"101212\" name=\"Патчи\" />\n    <category id=\"100551\" name=\"Паутина\" />\n    <category id=\"101309\" name=\"Пацанки\" />\n    <category id=\"100704\" name=\"Первая передача\" />\n    <category id=\"101279\" name=\"Первая студия\" />\n    <category id=\"100559\" name=\"Первый класс\" />\n    <category id=\"101157\" name=\"Перевозчик\" />\n    <category id=\"100765\" name=\"Перезагрузка\" />\n    <category id=\"101081\" name=\"Пес\" />\n    <category id=\"100801\" name=\"Пища богов\" />\n    <category id=\"100986\" name=\"Пляж\" />\n    <category id=\"101249\" name=\"ПО для Интернета и сетей\" />\n    <category id=\"101470\" name=\"По следу монстра\" />\n    <category id=\"100636\" name=\"Погоня\" />\n    <category id=\"100962\" name=\"Под прицелом\" />\n    <category id=\"101159\" name=\"Подкидыши\" />\n    <category id=\"100730\" name=\"Поедем, поедим\" />\n    <category id=\"100327\" name=\"Поединок с Владимиром Соловьевым\" />\n    <category id=\"101143\" name=\"Поздняков. Интервью с ...\" />\n    <category id=\"100965\" name=\"Познер. Интервью с...\" />\n    <category id=\"100679\" name=\"Пока еще не поздно\" />\n    <category id=\"100795\" name=\"Пока станица спит\" />\n    <category id=\"100493\" name=\"Поле чудес\" />\n    <category id=\"100974\" name=\"Политика\" />\n    <category id=\"101337\" name=\"Политика и бизнес\" />\n    <category id=\"100245\" name=\"Полнометражные Аниме\" />\n    <category id=\"100545\" name=\"Понять. Простить\" />\n    <category id=\"100537\" name=\"Последнее слово\" />\n    <category id=\"101477\" name=\"Последний герой\" />\n    <category id=\"100750\" name=\"Последний из Магикян\" />\n    <category id=\"101110\" name=\"Последний мент\" />\n    <category id=\"101163\" name=\"Последний москаль. Судный день\" />\n    <category id=\"101043\" name=\"Последний янычар\" />\n    <category id=\"100324\" name=\"Постскриптум с Алексеем Пушковым\" />\n    <category id=\"100683\" name=\"Поцелуй\" />\n    <category id=\"100708\" name=\"Поцелуйте невесту\" />\n    <category id=\"101320\" name=\"Поэзия\" />\n    <category id=\"100978\" name=\"ППС\" />\n    <category id=\"100792\" name=\"Правила моей кухни\" />\n    <category id=\"100026\" name=\"Правила раздела 'Музыка'\" />\n    <category id=\"100705\" name=\"Право голоса\" />\n    <category id=\"101029\" name=\"Право знать!\" />\n    <category id=\"100547\" name=\"Право на защиту\" />\n    <category id=\"100997\" name=\"Практика\" />\n    <category id=\"101326\" name=\"Приключения\" />\n    <category id=\"101398\" name=\"Приключения\" />\n    <category id=\"100311\" name=\"Приключения, Квесты, Логические\" />\n    <category id=\"100731\" name=\"Про декор\" />\n    <category id=\"101196\" name=\"Проводник\" />\n    <category id=\"100382\" name=\"Программное обеспечение\" />\n    <category id=\"101255\" name=\"Программы для настройки и оптимизации ОС\" />\n    <category id=\"100399\" name=\"Программы для работы с мультимедиа и 3D\" />\n    <category id=\"100468\" name=\"Прожекторперисхилтон\" />\n    <category id=\"101126\" name=\"Прокуроры\" />\n    <category id=\"100787\" name=\"Пропавшие без вести\" />\n    <category id=\"101100\" name=\"Пропаганда\" />\n    <category id=\"100710\" name=\"Проспект Бразилии / Avenida Brasil\" />\n    <category id=\"101026\" name=\"Профессионал\" />\n    <category id=\"101153\" name=\"Процесс\" />\n    <category id=\"101323\" name=\"Прочая литература\" />\n    <category id=\"100313\" name=\"Прочее\" />\n    <category id=\"101214\" name=\"Прочее\" />\n    <category id=\"100588\" name=\"Прямой эфир\" />\n    <category id=\"101321\" name=\"Психология\" />\n    <category id=\"100348\" name=\"Пусть говорят\" />\n    <category id=\"101179\" name=\"Пушкин\" />\n    <category id=\"100773\" name=\"Пыльная работа\" />\n    <category id=\"100671\" name=\"Пятая стража\" />\n    <category id=\"101019\" name=\"Пятницкий. Глава четвертая\" />\n    <category id=\"101259\" name=\"Работа с PDF и DjVu\" />\n    <category id=\"100407\" name=\"Работа с жёстким диском\" />\n    <category id=\"101247\" name=\"Работа с носителями информации\" />\n    <category id=\"101270\" name=\"Работа со звуком\" />\n    <category id=\"101115\" name=\"Ради любви я все смогу / Вечная любовь\" />\n    <category id=\"101393\" name=\"Разное\" />\n    <category id=\"100726\" name=\"Разное\" />\n    <category id=\"101333\" name=\"Разное\" />\n    <category id=\"101242\" name=\"Разное (Microsoft Windows OS)\" />\n    <category id=\"100403\" name=\"Разное (Программы для работы с мультимедиа и 3D)\" />\n    <category id=\"100408\" name=\"Разное (Системные программы)\" />\n    <category id=\"101233\" name=\"Райское место\" />\n    <category id=\"101023\" name=\"Раскаяние\" />\n    <category id=\"101391\" name=\"Растровые и Векторные Клипарты\" />\n    <category id=\"100225\" name=\"Реальные пацаны\" />\n    <category id=\"101158\" name=\"Ревизорро\" />\n    <category id=\"100401\" name=\"Редакторы видео\" />\n    <category id=\"101424\" name=\"Редакторы|Фоторедакторы - Android\" />\n    <category id=\"101245\" name=\"Резервирование и восстановление данных\" />\n    <category id=\"101316\" name=\"Религия\" />\n    <category id=\"100670\" name=\"Репортерские истории\" />\n    <category id=\"100799\" name=\"Ржавчина\" />\n    <category id=\"101076\" name=\"Родители\" />\n    <category id=\"100788\" name=\"Розыск\" />\n    <category id=\"100018\" name=\"Российские мультфильмы\" />\n    <category id=\"100015\" name=\"Российские фильмы\" />\n    <category id=\"101210\" name=\"Русификаторы\" />\n    <category id=\"100022\" name=\"Русские мультсериалы\" />\n    <category id=\"100650\" name=\"Русские сенсации\" />\n    <category id=\"100020\" name=\"Русские сериалы\" />\n    <category id=\"101122\" name=\"Русский вопрос\" />\n    <category id=\"101343\" name=\"Сад, огород, дача\" />\n    <category id=\"100490\" name=\"Сам себе режиссёр\" />\n    <category id=\"101198\" name=\"Самые шокирующие гипотезы\" />\n    <category id=\"100536\" name=\"Самый умный\" />\n    <category id=\"101260\" name=\"САПР, Софт для архитекторов и строителей\" />\n    <category id=\"100680\" name=\"СашаТаня\" />\n    <category id=\"100794\" name=\"Сашка\" />\n    <category id=\"100406\" name=\"Сборники программ, WPI\" />\n    <category id=\"100972\" name=\"Сватьи\" />\n    <category id=\"100266\" name=\"Сверхъестественное / Supernatural\" />\n    <category id=\"101044\" name=\"Свет и тень маяка\" />\n    <category id=\"100359\" name=\"Светофор\" />\n    <category id=\"100742\" name=\"Свидание со звездой\" />\n    <category id=\"101301\" name=\"Свидетели\" />\n    <category id=\"100544\" name=\"Свобода и справедливость\" />\n    <category id=\"100963\" name=\"Свободное время\" />\n    <category id=\"100457\" name=\"Своя игра\" />\n    <category id=\"101405\" name=\"Своя правда\" />\n    <category id=\"100786\" name=\"Сегодня вечером\" />\n    <category id=\"100329\" name=\"Сегодня. Итоговая программа\" />\n    <category id=\"101287\" name=\"Секрет на миллион\" />\n    <category id=\"100336\" name=\"Секретные территории\" />\n    <category id=\"100756\" name=\"Семейные обстоятельства\" />\n    <category id=\"101098\" name=\"Семейный бизнес\" />\n    <category id=\"100706\" name=\"Семин. Возмездие\" />\n    <category id=\"101003\" name=\"Сердце звезды\" />\n    <category id=\"100240\" name=\"Сериалы, мультсериалы\" />\n    <category id=\"100717\" name=\"Симуляторы\" />\n    <category id=\"100391\" name=\"Системные программы\" />\n    <category id=\"101258\" name=\"Системы для бизнеса\" />\n    <category id=\"101244\" name=\"Системы для бизнеса, офиса, научной и проектной работы\" />\n    <category id=\"101256\" name=\"Системы для научной работы\" />\n    <category id=\"100630\" name=\"Склифосовский (Склиф)\" />\n    <category id=\"100966\" name=\"Скорая помощь\" />\n    <category id=\"100226\" name=\"След\" />\n    <category id=\"101082\" name=\"Следователи\" />\n    <category id=\"100960\" name=\"Следователь Протасов\" />\n    <category id=\"101162\" name=\"Следователь Тихонов\" />\n    <category id=\"101085\" name=\"Следствие ведут...\" />\n    <category id=\"100652\" name=\"Следствие вели...\" />\n    <category id=\"100268\" name=\"Следствие по телу / Body of Proof\" />\n    <category id=\"100995\" name=\"Слепая\" />\n    <category id=\"101262\" name=\"Словари, переводчики\" />\n    <category id=\"100520\" name=\"Смак\" />\n    <category id=\"100576\" name=\"Смотреть всем!\" />\n    <category id=\"100575\" name=\"Снимите это немедленно!\" />\n    <category id=\"100702\" name=\"Собчак живьём\" />\n    <category id=\"100017\" name=\"Советские мультфильмы\" />\n    <category id=\"100014\" name=\"Советские фильмы\" />\n    <category id=\"100699\" name=\"Солдаты 17 (Солдаты. Снова в строю)\" />\n    <category id=\"101138\" name=\"Солнце в подарок\" />\n    <category id=\"101106\" name=\"Соль\" />\n    <category id=\"101213\" name=\"Софт для игр на PC\" />\n    <category id=\"101422\" name=\"Соцсети|Мессенджеры - Android\" />\n    <category id=\"100489\" name=\"Специальное задание\" />\n    <category id=\"100328\" name=\"Специальный корреспондент\" />\n    <category id=\"101460\" name=\"Специальный репортаж (ТК Звезда)\" />\n    <category id=\"101053\" name=\"Список Норкина\" />\n    <category id=\"100495\" name=\"Спокойной ночи, малыши!\" />\n    <category id=\"100025\" name=\"Спортивные передачи\" />\n    <category id=\"101206\" name=\"Спортивные симуляторы\" />\n    <category id=\"100252\" name=\"Среда обитания\" />\n    <category id=\"101353\" name=\"Стандартное оформление\" />\n    <category id=\"101207\" name=\"Старые игры\" />\n    <category id=\"101180\" name=\"Степные волки\" />\n    <category id=\"100714\" name=\"Стервы\" />\n    <category id=\"100496\" name=\"Сто к одному\" />\n    <category id=\"100689\" name=\"Страна в Shope\" />\n    <category id=\"100309\" name=\"Стратегии\" />\n    <category id=\"101336\" name=\"Строительство и дизайн\" />\n    <category id=\"101232\" name=\"Стройка\" />\n    <category id=\"101022\" name=\"Структура Момента\" />\n    <category id=\"100755\" name=\"Студия 17\" />\n    <category id=\"100515\" name=\"Стыдно, когда видно!\" />\n    <category id=\"100325\" name=\"Судите сами\" />\n    <category id=\"100492\" name=\"СуперИнтуиция\" />\n    <category id=\"100535\" name=\"Съешьте это немедленно!\" />\n    <category id=\"101133\" name=\"Сын моего отца\" />\n    <category id=\"101142\" name=\"Таблетка\" />\n    <category id=\"101039\" name=\"Тайны следствия\" />\n    <category id=\"100649\" name=\"Тайны Чапман\" />\n    <category id=\"101049\" name=\"Такая работа\" />\n    <category id=\"100360\" name=\"Такси\" />\n    <category id=\"101021\" name=\"Танцы\" />\n    <category id=\"100023\" name=\"ТВ-Шоу и развлекательные передачи\" />\n    <category id=\"100241\" name=\"ТВ-Шоу, документальные, спорт\" />\n    <category id=\"100346\" name=\"Театр\" />\n    <category id=\"100981\" name=\"Темный мир: Равновесие\" />\n    <category id=\"100160\" name=\"Теория большого взрыва\" />\n    <category id=\"100802\" name=\"Территория заблуждений с Игорем Прокопенко\" />\n    <category id=\"101046\" name=\"Тест на беременность\" />\n    <category id=\"100977\" name=\"Тихая охота\" />\n    <category id=\"100681\" name=\"Топтуны\" />\n    <category id=\"100675\" name=\"Торговый центр\" />\n    <category id=\"100789\" name=\"Тотали Спайс! / Totally Spies!\" />\n    <category id=\"101005\" name=\"Тотальная распродажа\" />\n    <category id=\"100988\" name=\"Три звезды\" />\n    <category id=\"100337\" name=\"Ты не поверишь!\" />\n    <category id=\"101286\" name=\"Ты супер!\" />\n    <category id=\"100281\" name=\"Удиви меня\" />\n    <category id=\"101399\" name=\"Ужасы / Мистика\" />\n    <category id=\"100521\" name=\"Украина чудес\" />\n    <category id=\"100451\" name=\"Улетное видео по русски\" />\n    <category id=\"101045\" name=\"Улицы разбитых фонарей\" />\n    <category id=\"101025\" name=\"Улыбка пересмешника\" />\n    <category id=\"100973\" name=\"Умник\" />\n    <category id=\"100445\" name=\"Универ. Новая общага.\" />\n    <category id=\"100470\" name=\"Уральские пельмени\" />\n    <category id=\"100698\" name=\"Устами младенца\" />\n    <category id=\"101290\" name=\"Устами младенца\" />\n    <category id=\"101419\" name=\"Утилиты|Система - Android\" />\n    <category id=\"101285\" name=\"Учитель в законе. Схватка\" />\n    <category id=\"101147\" name=\"Фазенда\" />\n    <category id=\"101302\" name=\"Фамильные ценности\" />\n    <category id=\"101318\" name=\"Фантастика / фэнтези\" />\n    <category id=\"100616\" name=\"Фигурное катание\" />\n    <category id=\"100970\" name=\"Физрук\" />\n    <category id=\"101299\" name=\"Филфак\" />\n    <category id=\"100239\" name=\"Фильмы, мультфильмы\" />\n    <category id=\"100694\" name=\"Фитнес\" />\n    <category id=\"100145\" name=\"Футбол\" />\n    <category id=\"100985\" name=\"Футбол. Чемпионат мира 2014 (Бразилия)\" />\n    <category id=\"100661\" name=\"Футбол.ru\" />\n    <category id=\"100162\" name=\"Футурама\" />\n    <category id=\"100151\" name=\"Хантик - Искатели секретов (Озвучка РиперАМ!)\" />\n    <category id=\"100697\" name=\"ХБ\" />\n    <category id=\"100762\" name=\"Хит\" />\n    <category id=\"100733\" name=\"Хмуров\" />\n    <category id=\"101350\" name=\"Хобби (Разное)\" />\n    <category id=\"100505\" name=\"Хозяйка моей судьбы\" />\n    <category id=\"100211\" name=\"Хоккей\" />\n    <category id=\"100677\" name=\"Холостяк\" />\n    <category id=\"100452\" name=\"Хочу знать\" />\n    <category id=\"101031\" name=\"Хроники ломбарда\" />\n    <category id=\"101121\" name=\"Хроники московского быта\" />\n    <category id=\"100497\" name=\"Ху из ху\" />\n    <category id=\"101322\" name=\"Художественная литература\" />\n    <category id=\"100127\" name=\"ХХII Зимние Олимпийские Игры в Сочи\" />\n    <category id=\"101063\" name=\"Цветок папоротника\" />\n    <category id=\"101185\" name=\"Центральная больница\" />\n    <category id=\"100188\" name=\"Центральное телевидение\" />\n    <category id=\"100990\" name=\"Человек - приманка\" />\n    <category id=\"101141\" name=\"Человек без прошлого\" />\n    <category id=\"100330\" name=\"Человек и закон\" />\n    <category id=\"101223\" name=\"Чёрная кошка\" />\n    <category id=\"101035\" name=\"Черно-белое\" />\n    <category id=\"100691\" name=\"Черные кошки\" />\n    <category id=\"100326\" name=\"Честный понедельник\" />\n    <category id=\"101034\" name=\"Чисто News\" />\n    <category id=\"100647\" name=\"Чистосердечное признание\" />\n    <category id=\"100192\" name=\"ЧМ-2010\" />\n    <category id=\"101062\" name=\"ЧОП\" />\n    <category id=\"100498\" name=\"Чрезвычайное происшествие\" />\n    <category id=\"101078\" name=\"Чтец\" />\n    <category id=\"100448\" name=\"Что делать?\" />\n    <category id=\"100543\" name=\"Что? Где? Когда?\" />\n    <category id=\"100728\" name=\"Чудо техники с Сергеем Малозёмовым\" />\n    <category id=\"101073\" name=\"Чужое гнездо\" />\n    <category id=\"101033\" name=\"Чужой\" />\n    <category id=\"100690\" name=\"Чужой район\" />\n    <category id=\"101030\" name=\"Чужой среди своих\" />\n    <category id=\"101310\" name=\"Шаблон RePack от xatab\" />\n    <category id=\"101406\" name=\"Шаблон RG Games\" />\n    <category id=\"101298\" name=\"Шаблон оформления VickNet\" />\n    <category id=\"101300\" name=\"Шаблон стандартного оформления\" />\n    <category id=\"101707\" name=\"Шаблоны BBCode таблиц\" />\n    <category id=\"101292\" name=\"Шаблоны оформления раздач\" />\n    <category id=\"100804\" name=\"Шаман\" />\n    <category id=\"101190\" name=\"Шаман. Новая угроза\" />\n    <category id=\"100780\" name=\"Шерлок Холмс\" />\n    <category id=\"100778\" name=\"Шеф. Игра на повышение / Шеф-4\" />\n    <category id=\"100494\" name=\"Школа злословия\" />\n    <category id=\"100738\" name=\"Школа ремонта\" />\n    <category id=\"100767\" name=\"Шурочка\" />\n    <category id=\"100059\" name=\"Э К С Т Р А С Е Н С Ы\" />\n    <category id=\"100811\" name=\"Экономические стратегии\" />\n    <category id=\"100280\" name=\"Экстрасенсы против ученых\" />\n    <category id=\"101347\" name=\"Эротические журналы\" />\n    <category id=\"101215\" name=\"Эротические игры\" />\n    <category id=\"100805\" name=\"Этаж\" />\n    <category id=\"101059\" name=\"Это любовь\" />\n    <category id=\"101315\" name=\"Юмор\" />\n    <category id=\"101191\" name=\"Я работаю в суде\" />\n    <category id=\"100763\" name=\"Я худею\" />\n    <category id=\"100743\" name=\"Ясмин\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "riperam",
   "file": "v11/riperam.yml",
+  "inputs": "fcc1daec587b523f81b8c27a8d1162f3ef6a8b40",
   "prowlarr": "2.7.0.5723",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2040,
+              "name": "Movies/HD",
+              "subCategories": []
+            },
+            {
+              "id": 2050,
+              "name": "Movies/BluRay",
+              "subCategories": []
+            },
+            {
+              "id": 2045,
+              "name": "Movies/UHD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100238,
+          "name": "Новинки кино (2024-2025). Новые фильмы скачать бесплатно",
+          "subCategories": []
+        },
+        {
+          "id": 100425,
+          "name": "DVDRip / DVD-5/DVD-9",
+          "subCategories": []
+        },
+        {
+          "id": 100050,
+          "name": "DVDRip",
+          "subCategories": []
+        },
+        {
+          "id": 100052,
+          "name": "DVD-5/DVD-9",
+          "subCategories": []
+        },
+        {
+          "id": 100424,
+          "name": "BDRip / HDRip / BD / HD / Blu - ray / Ultra HD (4K)",
+          "subCategories": []
+        },
+        {
+          "id": 100051,
+          "name": "BDRip/HDRip",
+          "subCategories": []
+        },
+        {
+          "id": 100371,
+          "name": "BD / HD",
+          "subCategories": []
+        },
+        {
+          "id": 100251,
+          "name": "Blu-ray",
+          "subCategories": []
+        },
+        {
+          "id": 101404,
+          "name": "Ultra HD (4K)",
+          "subCategories": []
+        },
+        {
+          "id": 100349,
+          "name": "Видео для мобильных устройств",
+          "subCategories": []
+        },
+        {
+          "id": 100350,
+          "name": "Видео (iPhone, iPod Touch)",
+          "subCategories": []
+        },
+        {
+          "id": 100351,
+          "name": "HD Видео (Apple TV, iPad)",
+          "subCategories": []
+        },
+        {
+          "id": 100352,
+          "name": "Видео для смартфонов и КПК",
+          "subCategories": []
+        },
+        {
+          "id": 101497,
+          "name": "Новинки кино (2025). Новые фильмы скачать бесплатно",
+          "subCategories": []
+        },
+        {
+          "id": 100239,
+          "name": "Фильмы, мультфильмы",
+          "subCategories": []
+        },
+        {
+          "id": 100420,
+          "name": "Зарубежные фильмы",
+          "subCategories": []
+        },
+        {
+          "id": 100012,
+          "name": "Зарубежные фильмы до 2000го года...",
+          "subCategories": []
+        },
+        {
+          "id": 100013,
+          "name": "Зарубежные фильмы после 2000го года...",
+          "subCategories": []
+        },
+        {
+          "id": 101476,
+          "name": "Зарубежные фильмы Blu-Ray",
+          "subCategories": []
+        },
+        {
+          "id": 101475,
+          "name": "Зарубежные фильмы 4К",
+          "subCategories": []
+        },
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5070,
+              "name": "TV/Anime",
+              "subCategories": []
+            },
+            {
+              "id": 5080,
+              "name": "TV/Documentary",
+              "subCategories": []
+            },
+            {
+              "id": 5060,
+              "name": "TV/Sport",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100423,
+          "name": "Мультфильмы",
+          "subCategories": []
+        },
+        {
+          "id": 100016,
+          "name": "Зарубежные мультфильмы",
+          "subCategories": []
+        },
+        {
+          "id": 100017,
+          "name": "Советские мультфильмы",
+          "subCategories": []
+        },
+        {
+          "id": 100018,
+          "name": "Российские мультфильмы",
+          "subCategories": []
+        },
+        {
+          "id": 100015,
+          "name": "Российские фильмы",
+          "subCategories": []
+        },
+        {
+          "id": 100014,
+          "name": "Советские фильмы",
+          "subCategories": []
+        },
+        {
+          "id": 100240,
+          "name": "Сериалы, мультсериалы",
+          "subCategories": []
+        },
+        {
+          "id": 100019,
+          "name": "Зарубежные сериалы",
+          "subCategories": []
+        },
+        {
+          "id": 100216,
+          "name": "!!! Полные завершенные сезоны !!!",
+          "subCategories": []
+        },
+        {
+          "id": 100118,
+          "name": "H2O - Просто добавь воды (3й сезон! Озвучка RiperAM!)",
+          "subCategories": []
+        },
+        {
+          "id": 100153,
+          "name": "Split. Тайна крови",
+          "subCategories": []
+        },
+        {
+          "id": 100363,
+          "name": "Адские кошки / Hellcats",
+          "subCategories": []
+        },
+        {
+          "id": 101055,
+          "name": "Виолетта / Violetta",
+          "subCategories": []
+        },
+        {
+          "id": 100632,
+          "name": "Вспышка-любовь / Popland!",
+          "subCategories": []
+        },
+        {
+          "id": 100183,
+          "name": "Грань",
+          "subCategories": []
+        },
+        {
+          "id": 100178,
+          "name": "Гимнастки",
+          "subCategories": []
+        },
+        {
+          "id": 100364,
+          "name": "Дайте Санни шанс / Sonny With A Chance",
+          "subCategories": []
+        },
+        {
+          "id": 100319,
+          "name": "Два короля / Pair of Kings",
+          "subCategories": []
+        },
+        {
+          "id": 100267,
+          "name": "Держись, Чарли / Good Luck",
+          "subCategories": []
+        },
+        {
+          "id": 101166,
+          "name": "Мушкетеры / The Musketeers",
+          "subCategories": []
+        },
+        {
+          "id": 100365,
+          "name": "Никита / Nikita",
+          "subCategories": []
+        },
+        {
+          "id": 100353,
+          "name": "Обитель Анубиса / House of Anubis",
+          "subCategories": []
+        },
+        {
+          "id": 100710,
+          "name": "Проспект Бразилии / Avenida Brasil",
+          "subCategories": []
+        },
+        {
+          "id": 100266,
+          "name": "Сверхъестественное / Supernatural",
+          "subCategories": []
+        },
+        {
+          "id": 100268,
+          "name": "Следствие по телу / Body of Proof",
+          "subCategories": []
+        },
+        {
+          "id": 100160,
+          "name": "Теория большого взрыва",
+          "subCategories": []
+        },
+        {
+          "id": 100020,
+          "name": "Русские сериалы",
+          "subCategories": []
+        },
+        {
+          "id": 100210,
+          "name": "!!! Полные завершенные сериалы !!!",
+          "subCategories": []
+        },
+        {
+          "id": 100969,
+          "name": "13",
+          "subCategories": []
+        },
+        {
+          "id": 100707,
+          "name": "Агент",
+          "subCategories": []
+        },
+        {
+          "id": 101028,
+          "name": "Белые волки",
+          "subCategories": []
+        },
+        {
+          "id": 100736,
+          "name": "Бомбила. Продолжение",
+          "subCategories": []
+        },
+        {
+          "id": 100550,
+          "name": "Брат за брата",
+          "subCategories": []
+        },
+        {
+          "id": 100601,
+          "name": "Братаны",
+          "subCategories": []
+        },
+        {
+          "id": 100979,
+          "name": "В Москве всегда солнечно",
+          "subCategories": []
+        },
+        {
+          "id": 100790,
+          "name": "Горюнов",
+          "subCategories": []
+        },
+        {
+          "id": 100791,
+          "name": "Груз (Фельдъегеря)",
+          "subCategories": []
+        },
+        {
+          "id": 100803,
+          "name": "Двойная жизнь",
+          "subCategories": []
+        },
+        {
+          "id": 100994,
+          "name": "Дворняжка Ляля / Красотка Ляля / Ляля. Возвращение",
+          "subCategories": []
+        },
+        {
+          "id": 100735,
+          "name": "Дело врачей",
+          "subCategories": []
+        },
+        {
+          "id": 100992,
+          "name": "Дело для двоих",
+          "subCategories": []
+        },
+        {
+          "id": 100771,
+          "name": "Департамент",
+          "subCategories": []
+        },
+        {
+          "id": 100964,
+          "name": "Дом с лилиями",
+          "subCategories": []
+        },
+        {
+          "id": 100746,
+          "name": "Домработница",
+          "subCategories": []
+        },
+        {
+          "id": 100976,
+          "name": "До свидания, мальчики",
+          "subCategories": []
+        },
+        {
+          "id": 100719,
+          "name": "ЗАГС",
+          "subCategories": []
+        },
+        {
+          "id": 101006,
+          "name": "Женщины на грани",
+          "subCategories": []
+        },
+        {
+          "id": 100768,
+          "name": "Земский доктор - Возвращение",
+          "subCategories": []
+        },
+        {
+          "id": 100984,
+          "name": "Земский доктор. Любовь вопреки",
+          "subCategories": []
+        },
+        {
+          "id": 100732,
+          "name": "Икорный барон",
+          "subCategories": []
+        },
+        {
+          "id": 100983,
+          "name": "Королева игры",
+          "subCategories": []
+        },
+        {
+          "id": 100774,
+          "name": "Кулинар-2",
+          "subCategories": []
+        },
+        {
+          "id": 100989,
+          "name": "Курортная полиция",
+          "subCategories": []
+        },
+        {
+          "id": 100961,
+          "name": "Личное дело",
+          "subCategories": []
+        },
+        {
+          "id": 100639,
+          "name": "Ловушка",
+          "subCategories": []
+        },
+        {
+          "id": 101013,
+          "name": "Лучшие враги",
+          "subCategories": []
+        },
+        {
+          "id": 100131,
+          "name": "Майор полиции",
+          "subCategories": []
+        },
+        {
+          "id": 100727,
+          "name": "Маяковский - Два дня",
+          "subCategories": []
+        },
+        {
+          "id": 101058,
+          "name": "Между двух огней",
+          "subCategories": []
+        },
+        {
+          "id": 100641,
+          "name": "Мент в законе-7",
+          "subCategories": []
+        },
+        {
+          "id": 100644,
+          "name": "Метод Лавровой-2",
+          "subCategories": []
+        },
+        {
+          "id": 100779,
+          "name": "Неzлоб",
+          "subCategories": []
+        },
+        {
+          "id": 100372,
+          "name": "Неравный брак",
+          "subCategories": []
+        },
+        {
+          "id": 100957,
+          "name": "Неформат",
+          "subCategories": []
+        },
+        {
+          "id": 100766,
+          "name": "ОСА",
+          "subCategories": []
+        },
+        {
+          "id": 100991,
+          "name": "Отмена всех ограничений",
+          "subCategories": []
+        },
+        {
+          "id": 100653,
+          "name": "Патруль. Васильевский остров",
+          "subCategories": []
+        },
+        {
+          "id": 100962,
+          "name": "Под прицелом",
+          "subCategories": []
+        },
+        {
+          "id": 100683,
+          "name": "Поцелуй",
+          "subCategories": []
+        },
+        {
+          "id": 100708,
+          "name": "Поцелуйте невесту",
+          "subCategories": []
+        },
+        {
+          "id": 101026,
+          "name": "Профессионал",
+          "subCategories": []
+        },
+        {
+          "id": 100787,
+          "name": "Пропавшие без вести",
+          "subCategories": []
+        },
+        {
+          "id": 100773,
+          "name": "Пыльная работа",
+          "subCategories": []
+        },
+        {
+          "id": 100799,
+          "name": "Ржавчина",
+          "subCategories": []
+        },
+        {
+          "id": 100794,
+          "name": "Сашка",
+          "subCategories": []
+        },
+        {
+          "id": 100756,
+          "name": "Семейные обстоятельства",
+          "subCategories": []
+        },
+        {
+          "id": 100706,
+          "name": "Семин. Возмездие",
+          "subCategories": []
+        },
+        {
+          "id": 100966,
+          "name": "Скорая помощь",
+          "subCategories": []
+        },
+        {
+          "id": 100960,
+          "name": "Следователь Протасов",
+          "subCategories": []
+        },
+        {
+          "id": 100714,
+          "name": "Стервы",
+          "subCategories": []
+        },
+        {
+          "id": 100755,
+          "name": "Студия 17",
+          "subCategories": []
+        },
+        {
+          "id": 101039,
+          "name": "Тайны следствия",
+          "subCategories": []
+        },
+        {
+          "id": 100360,
+          "name": "Такси",
+          "subCategories": []
+        },
+        {
+          "id": 100981,
+          "name": "Темный мир: Равновесие",
+          "subCategories": []
+        },
+        {
+          "id": 101046,
+          "name": "Тест на беременность",
+          "subCategories": []
+        },
+        {
+          "id": 100977,
+          "name": "Тихая охота",
+          "subCategories": []
+        },
+        {
+          "id": 100681,
+          "name": "Топтуны",
+          "subCategories": []
+        },
+        {
+          "id": 100675,
+          "name": "Торговый центр",
+          "subCategories": []
+        },
+        {
+          "id": 100988,
+          "name": "Три звезды",
+          "subCategories": []
+        },
+        {
+          "id": 101033,
+          "name": "Чужой",
+          "subCategories": []
+        },
+        {
+          "id": 100690,
+          "name": "Чужой район",
+          "subCategories": []
+        },
+        {
+          "id": 101030,
+          "name": "Чужой среди своих",
+          "subCategories": []
+        },
+        {
+          "id": 100804,
+          "name": "Шаман",
+          "subCategories": []
+        },
+        {
+          "id": 100780,
+          "name": "Шерлок Холмс",
+          "subCategories": []
+        },
+        {
+          "id": 100805,
+          "name": "Этаж",
+          "subCategories": []
+        },
+        {
+          "id": 100743,
+          "name": "Ясмин",
+          "subCategories": []
+        },
+        {
+          "id": 100973,
+          "name": "Умник",
+          "subCategories": []
+        },
+        {
+          "id": 100733,
+          "name": "Хмуров",
+          "subCategories": []
+        },
+        {
+          "id": 100505,
+          "name": "Хозяйка моей судьбы",
+          "subCategories": []
+        },
+        {
+          "id": 101004,
+          "name": "Анжелика",
+          "subCategories": []
+        },
+        {
+          "id": 101047,
+          "name": "Бессмертник",
+          "subCategories": []
+        },
+        {
+          "id": 101074,
+          "name": "Без свидетелей",
+          "subCategories": []
+        },
+        {
+          "id": 100692,
+          "name": "Верное средство",
+          "subCategories": []
+        },
+        {
+          "id": 101038,
+          "name": "Верни мою любовь",
+          "subCategories": []
+        },
+        {
+          "id": 100711,
+          "name": "Береговая охрана",
+          "subCategories": []
+        },
+        {
+          "id": 101052,
+          "name": "Граница времени",
+          "subCategories": []
+        },
+        {
+          "id": 101061,
+          "name": "Второй шанс",
+          "subCategories": []
+        },
+        {
+          "id": 101042,
+          "name": "Гречанка",
+          "subCategories": []
+        },
+        {
+          "id": 101108,
+          "name": "Высокие ставки",
+          "subCategories": []
+        },
+        {
+          "id": 100748,
+          "name": "Дельта",
+          "subCategories": []
+        },
+        {
+          "id": 100501,
+          "name": "Дикий - 4",
+          "subCategories": []
+        },
+        {
+          "id": 100980,
+          "name": "Дознаватель",
+          "subCategories": []
+        },
+        {
+          "id": 101002,
+          "name": "Долгий путь домой",
+          "subCategories": []
+        },
+        {
+          "id": 100958,
+          "name": "Дружба народов",
+          "subCategories": []
+        },
+        {
+          "id": 100798,
+          "name": "Зайцев+1",
+          "subCategories": []
+        },
+        {
+          "id": 101102,
+          "name": "Запретная любовь",
+          "subCategories": []
+        },
+        {
+          "id": 101083,
+          "name": "Код Константина",
+          "subCategories": []
+        },
+        {
+          "id": 101092,
+          "name": "Измены",
+          "subCategories": []
+        },
+        {
+          "id": 100565,
+          "name": "Кодекс чести",
+          "subCategories": []
+        },
+        {
+          "id": 100797,
+          "name": "Корабль",
+          "subCategories": []
+        },
+        {
+          "id": 101070,
+          "name": "Инспектор Купер",
+          "subCategories": []
+        },
+        {
+          "id": 100640,
+          "name": "Легавый",
+          "subCategories": []
+        },
+        {
+          "id": 101048,
+          "name": "Луна",
+          "subCategories": []
+        },
+        {
+          "id": 101060,
+          "name": "Ленинград 46",
+          "subCategories": []
+        },
+        {
+          "id": 100684,
+          "name": "Лесник",
+          "subCategories": []
+        },
+        {
+          "id": 101057,
+          "name": "Между нами, девочками",
+          "subCategories": []
+        },
+        {
+          "id": 100654,
+          "name": "Морские дьяволы. Смерч",
+          "subCategories": []
+        },
+        {
+          "id": 101089,
+          "name": "Неподкупный",
+          "subCategories": []
+        },
+        {
+          "id": 101095,
+          "name": "Окрылённые",
+          "subCategories": []
+        },
+        {
+          "id": 101016,
+          "name": "Отец Матвей",
+          "subCategories": []
+        },
+        {
+          "id": 100687,
+          "name": "Особый случай",
+          "subCategories": []
+        },
+        {
+          "id": 101054,
+          "name": "Папа на вырост",
+          "subCategories": []
+        },
+        {
+          "id": 101094,
+          "name": "Непридуманная жизнь",
+          "subCategories": []
+        },
+        {
+          "id": 100986,
+          "name": "Пляж",
+          "subCategories": []
+        },
+        {
+          "id": 100750,
+          "name": "Последний из Магикян",
+          "subCategories": []
+        },
+        {
+          "id": 101043,
+          "name": "Последний янычар",
+          "subCategories": []
+        },
+        {
+          "id": 100997,
+          "name": "Практика",
+          "subCategories": []
+        },
+        {
+          "id": 101031,
+          "name": "Хроники ломбарда",
+          "subCategories": []
+        },
+        {
+          "id": 101063,
+          "name": "Цветок папоротника",
+          "subCategories": []
+        },
+        {
+          "id": 100990,
+          "name": "Человек - приманка",
+          "subCategories": []
+        },
+        {
+          "id": 101044,
+          "name": "Свет и тень маяка",
+          "subCategories": []
+        },
+        {
+          "id": 101082,
+          "name": "Следователи",
+          "subCategories": []
+        },
+        {
+          "id": 100995,
+          "name": "Слепая",
+          "subCategories": []
+        },
+        {
+          "id": 100699,
+          "name": "Солдаты 17 (Солдаты. Снова в строю)",
+          "subCategories": []
+        },
+        {
+          "id": 101025,
+          "name": "Улыбка пересмешника",
+          "subCategories": []
+        },
+        {
+          "id": 101024,
+          "name": "Литейный",
+          "subCategories": []
+        },
+        {
+          "id": 101023,
+          "name": "Раскаяние",
+          "subCategories": []
+        },
+        {
+          "id": 101076,
+          "name": "Родители",
+          "subCategories": []
+        },
+        {
+          "id": 100972,
+          "name": "Сватьи",
+          "subCategories": []
+        },
+        {
+          "id": 101073,
+          "name": "Чужое гнездо",
+          "subCategories": []
+        },
+        {
+          "id": 101078,
+          "name": "Чтец",
+          "subCategories": []
+        },
+        {
+          "id": 100628,
+          "name": "Карпов",
+          "subCategories": []
+        },
+        {
+          "id": 100691,
+          "name": "Черные кошки",
+          "subCategories": []
+        },
+        {
+          "id": 101101,
+          "name": "Квест",
+          "subCategories": []
+        },
+        {
+          "id": 101088,
+          "name": "Лондонград",
+          "subCategories": []
+        },
+        {
+          "id": 101072,
+          "name": "Меч",
+          "subCategories": []
+        },
+        {
+          "id": 100795,
+          "name": "Пока станица спит",
+          "subCategories": []
+        },
+        {
+          "id": 100978,
+          "name": "ППС",
+          "subCategories": []
+        },
+        {
+          "id": 101003,
+          "name": "Сердце звезды",
+          "subCategories": []
+        },
+        {
+          "id": 101194,
+          "name": "Агентство скрытых камер",
+          "subCategories": []
+        },
+        {
+          "id": 101140,
+          "name": "Академия",
+          "subCategories": []
+        },
+        {
+          "id": 101178,
+          "name": "Беглые родственники",
+          "subCategories": []
+        },
+        {
+          "id": 101161,
+          "name": "Бедные люди",
+          "subCategories": []
+        },
+        {
+          "id": 101099,
+          "name": "Ботаны",
+          "subCategories": []
+        },
+        {
+          "id": 101136,
+          "name": "Бородач",
+          "subCategories": []
+        },
+        {
+          "id": 101184,
+          "name": "Вижу - знаю",
+          "subCategories": []
+        },
+        {
+          "id": 101127,
+          "name": "Владимирская, 15",
+          "subCategories": []
+        },
+        {
+          "id": 101181,
+          "name": "Вышибала",
+          "subCategories": []
+        },
+        {
+          "id": 101165,
+          "name": "Гастролеры (Беглецы)",
+          "subCategories": []
+        },
+        {
+          "id": 101150,
+          "name": "Гражданин Никто",
+          "subCategories": []
+        },
+        {
+          "id": 100509,
+          "name": "Два отца и два сына",
+          "subCategories": []
+        },
+        {
+          "id": 100656,
+          "name": "Деффчонки",
+          "subCategories": []
+        },
+        {
+          "id": 101128,
+          "name": "Другой майор Соколов",
+          "subCategories": []
+        },
+        {
+          "id": 101192,
+          "name": "Жемчуга",
+          "subCategories": []
+        },
+        {
+          "id": 101170,
+          "name": "Законы улиц",
+          "subCategories": []
+        },
+        {
+          "id": 101183,
+          "name": "Игра. Реванш",
+          "subCategories": []
+        },
+        {
+          "id": 101117,
+          "name": "Иные",
+          "subCategories": []
+        },
+        {
+          "id": 101228,
+          "name": "Казаки",
+          "subCategories": []
+        },
+        {
+          "id": 101107,
+          "name": "Как я стал русским",
+          "subCategories": []
+        },
+        {
+          "id": 101077,
+          "name": "Клан Ювелиров",
+          "subCategories": []
+        },
+        {
+          "id": 101118,
+          "name": "Команда",
+          "subCategories": []
+        },
+        {
+          "id": 101132,
+          "name": "Кости",
+          "subCategories": []
+        },
+        {
+          "id": 100354,
+          "name": "Кухня",
+          "subCategories": []
+        },
+        {
+          "id": 101040,
+          "name": "Мажор",
+          "subCategories": []
+        },
+        {
+          "id": 101104,
+          "name": "Метод",
+          "subCategories": []
+        },
+        {
+          "id": 101189,
+          "name": "Москва. Центральный округ",
+          "subCategories": []
+        },
+        {
+          "id": 101135,
+          "name": "На глубине",
+          "subCategories": []
+        },
+        {
+          "id": 101151,
+          "name": "Напарницы",
+          "subCategories": []
+        },
+        {
+          "id": 101131,
+          "name": "Не зарекайся",
+          "subCategories": []
+        },
+        {
+          "id": 101160,
+          "name": "Невский",
+          "subCategories": []
+        },
+        {
+          "id": 101224,
+          "name": "Нити судьбы",
+          "subCategories": []
+        },
+        {
+          "id": 101112,
+          "name": "Озабоченные или любовь зла",
+          "subCategories": []
+        },
+        {
+          "id": 101080,
+          "name": "Отдел 44",
+          "subCategories": []
+        },
+        {
+          "id": 100761,
+          "name": "Пасечник",
+          "subCategories": []
+        },
+        {
+          "id": 101103,
+          "name": "Патруль Самооборона",
+          "subCategories": []
+        },
+        {
+          "id": 101157,
+          "name": "Перевозчик",
+          "subCategories": []
+        },
+        {
+          "id": 101081,
+          "name": "Пес",
+          "subCategories": []
+        },
+        {
+          "id": 101110,
+          "name": "Последний мент",
+          "subCategories": []
+        },
+        {
+          "id": 101163,
+          "name": "Последний москаль. Судный день",
+          "subCategories": []
+        },
+        {
+          "id": 101126,
+          "name": "Прокуроры",
+          "subCategories": []
+        },
+        {
+          "id": 101179,
+          "name": "Пушкин",
+          "subCategories": []
+        },
+        {
+          "id": 100671,
+          "name": "Пятая стража",
+          "subCategories": []
+        },
+        {
+          "id": 101019,
+          "name": "Пятницкий. Глава четвертая",
+          "subCategories": []
+        },
+        {
+          "id": 101115,
+          "name": "Ради любви я все смогу / Вечная любовь",
+          "subCategories": []
+        },
+        {
+          "id": 100788,
+          "name": "Розыск",
+          "subCategories": []
+        },
+        {
+          "id": 100359,
+          "name": "Светофор",
+          "subCategories": []
+        },
+        {
+          "id": 101098,
+          "name": "Семейный бизнес",
+          "subCategories": []
+        },
+        {
+          "id": 101162,
+          "name": "Следователь Тихонов",
+          "subCategories": []
+        },
+        {
+          "id": 101138,
+          "name": "Солнце в подарок",
+          "subCategories": []
+        },
+        {
+          "id": 101180,
+          "name": "Степные волки",
+          "subCategories": []
+        },
+        {
+          "id": 101133,
+          "name": "Сын моего отца",
+          "subCategories": []
+        },
+        {
+          "id": 101049,
+          "name": "Такая работа",
+          "subCategories": []
+        },
+        {
+          "id": 101185,
+          "name": "Центральная больница",
+          "subCategories": []
+        },
+        {
+          "id": 101141,
+          "name": "Человек без прошлого",
+          "subCategories": []
+        },
+        {
+          "id": 101223,
+          "name": "Чёрная кошка",
+          "subCategories": []
+        },
+        {
+          "id": 101190,
+          "name": "Шаман. Новая угроза",
+          "subCategories": []
+        },
+        {
+          "id": 101191,
+          "name": "Я работаю в суде",
+          "subCategories": []
+        },
+        {
+          "id": 101235,
+          "name": "Василиса",
+          "subCategories": []
+        },
+        {
+          "id": 101154,
+          "name": "Вечный отпуск",
+          "subCategories": []
+        },
+        {
+          "id": 101231,
+          "name": "Вы все меня бесите",
+          "subCategories": []
+        },
+        {
+          "id": 100152,
+          "name": "Интерны",
+          "subCategories": []
+        },
+        {
+          "id": 101156,
+          "name": "Крыша мира",
+          "subCategories": []
+        },
+        {
+          "id": 101233,
+          "name": "Райское место",
+          "subCategories": []
+        },
+        {
+          "id": 101302,
+          "name": "Фамильные ценности",
+          "subCategories": []
+        },
+        {
+          "id": 101059,
+          "name": "Это любовь",
+          "subCategories": []
+        },
+        {
+          "id": 101280,
+          "name": "Адаптация",
+          "subCategories": []
+        },
+        {
+          "id": 100048,
+          "name": "Воронины",
+          "subCategories": []
+        },
+        {
+          "id": 101186,
+          "name": "Кризис нежного возраста",
+          "subCategories": []
+        },
+        {
+          "id": 101281,
+          "name": "Куба",
+          "subCategories": []
+        },
+        {
+          "id": 101278,
+          "name": "Майор и магия",
+          "subCategories": []
+        },
+        {
+          "id": 101125,
+          "name": "Мамочки",
+          "subCategories": []
+        },
+        {
+          "id": 101155,
+          "name": "Мент в законе",
+          "subCategories": []
+        },
+        {
+          "id": 101015,
+          "name": "Ментовские войны",
+          "subCategories": []
+        },
+        {
+          "id": 101276,
+          "name": "Один против всех",
+          "subCategories": []
+        },
+        {
+          "id": 101193,
+          "name": "Ольга",
+          "subCategories": []
+        },
+        {
+          "id": 101227,
+          "name": "Отель Элеон",
+          "subCategories": []
+        },
+        {
+          "id": 100551,
+          "name": "Паутина",
+          "subCategories": []
+        },
+        {
+          "id": 101159,
+          "name": "Подкидыши",
+          "subCategories": []
+        },
+        {
+          "id": 100225,
+          "name": "Реальные пацаны",
+          "subCategories": []
+        },
+        {
+          "id": 100680,
+          "name": "СашаТаня",
+          "subCategories": []
+        },
+        {
+          "id": 101301,
+          "name": "Свидетели",
+          "subCategories": []
+        },
+        {
+          "id": 100630,
+          "name": "Склифосовский (Склиф)",
+          "subCategories": []
+        },
+        {
+          "id": 100226,
+          "name": "След",
+          "subCategories": []
+        },
+        {
+          "id": 101232,
+          "name": "Стройка",
+          "subCategories": []
+        },
+        {
+          "id": 101045,
+          "name": "Улицы разбитых фонарей",
+          "subCategories": []
+        },
+        {
+          "id": 100445,
+          "name": "Универ. Новая общага.",
+          "subCategories": []
+        },
+        {
+          "id": 101285,
+          "name": "Учитель в законе. Схватка",
+          "subCategories": []
+        },
+        {
+          "id": 100970,
+          "name": "Физрук",
+          "subCategories": []
+        },
+        {
+          "id": 101299,
+          "name": "Филфак",
+          "subCategories": []
+        },
+        {
+          "id": 101062,
+          "name": "ЧОП",
+          "subCategories": []
+        },
+        {
+          "id": 100778,
+          "name": "Шеф. Игра на повышение / Шеф-4",
+          "subCategories": []
+        },
+        {
+          "id": 100021,
+          "name": "Зарубежные мультсериалы",
+          "subCategories": []
+        },
+        {
+          "id": 100185,
+          "name": "WINX CLUB - Школа волшебниц",
+          "subCategories": []
+        },
+        {
+          "id": 100463,
+          "name": "Волшебные ПопПикси / PopPixie",
+          "subCategories": []
+        },
+        {
+          "id": 100633,
+          "name": "Winx Club 5й сезон - За гранью Беливикса",
+          "subCategories": []
+        },
+        {
+          "id": 100772,
+          "name": "Winx Club 6й сезон - Загадка Легендариума",
+          "subCategories": []
+        },
+        {
+          "id": 101093,
+          "name": "Winx Club 7й сезон - Высшая сила животных",
+          "subCategories": []
+        },
+        {
+          "id": 100606,
+          "name": "Друзья ангелов",
+          "subCategories": []
+        },
+        {
+          "id": 101129,
+          "name": "ЛедиБаг и Супер кот / Miraculous Ladybug",
+          "subCategories": []
+        },
+        {
+          "id": 100789,
+          "name": "Тотали Спайс! / Totally Spies!",
+          "subCategories": []
+        },
+        {
+          "id": 100162,
+          "name": "Футурама",
+          "subCategories": []
+        },
+        {
+          "id": 100151,
+          "name": "Хантик - Искатели секретов (Озвучка РиперАМ!)",
+          "subCategories": []
+        },
+        {
+          "id": 100022,
+          "name": "Русские мультсериалы",
+          "subCategories": []
+        },
+        {
+          "id": 101401,
+          "name": "Маша и Медведь",
+          "subCategories": []
+        },
+        {
+          "id": 100198,
+          "name": "Архив Сериалов, Мультсериалов",
+          "subCategories": []
+        },
+        {
+          "id": 100232,
+          "name": "Аниме",
+          "subCategories": []
+        },
+        {
+          "id": 100245,
+          "name": "Полнометражные Аниме",
+          "subCategories": []
+        },
+        {
+          "id": 100246,
+          "name": "Аниме Сериалы",
+          "subCategories": []
+        },
+        {
+          "id": 100592,
+          "name": "High School DxD / Демоны старшей школы",
+          "subCategories": []
+        },
+        {
+          "id": 100594,
+          "name": "Корона Грешника / Guilty Crown",
+          "subCategories": []
+        },
+        {
+          "id": 100591,
+          "name": "Zero no Tsukaima TV-1 / Подручный бездарной Луизы ТВ-1",
+          "subCategories": []
+        },
+        {
+          "id": 100595,
+          "name": "Zero no Tsukaima: Futatsuki no Kishi TV-2 / Подручный бездарной Луизы: Рыцарь Двух Лун ТВ-2",
+          "subCategories": []
+        },
+        {
+          "id": 100596,
+          "name": "Zero no Tsukaima Princess no Rondo TV-3 / Подручный бездарной Луизы: Рондо Принцессы ТВ-3",
+          "subCategories": []
+        },
+        {
+          "id": 100597,
+          "name": "Zero no Tsukaima F TV-4 / Подручный бездарной Луизы Финал ТВ-4",
+          "subCategories": []
+        },
+        {
+          "id": 100242,
+          "name": "Без перевода",
+          "subCategories": []
+        },
+        {
+          "id": 100241,
+          "name": "ТВ-Шоу, документальные, спорт",
+          "subCategories": []
+        },
+        {
+          "id": 100023,
+          "name": "ТВ-Шоу и развлекательные передачи",
+          "subCategories": []
+        },
+        {
+          "id": 101075,
+          "name": "Архив ТВ-Шоу",
+          "subCategories": []
+        },
+        {
+          "id": 100491,
+          "name": "Yesterday Live",
+          "subCategories": []
+        },
+        {
+          "id": 100516,
+          "name": "X-Фактор",
+          "subCategories": []
+        },
+        {
+          "id": 100478,
+          "name": "Без башни",
+          "subCategories": []
+        },
+        {
+          "id": 100540,
+          "name": "Болеро",
+          "subCategories": []
+        },
+        {
+          "id": 101010,
+          "name": "Большие гонки",
+          "subCategories": []
+        },
+        {
+          "id": 100538,
+          "name": "Бункер News",
+          "subCategories": []
+        },
+        {
+          "id": 100561,
+          "name": "В черной-черной комнате",
+          "subCategories": []
+        },
+        {
+          "id": 100713,
+          "name": "Вышка",
+          "subCategories": []
+        },
+        {
+          "id": 100191,
+          "name": "Голые и смешные",
+          "subCategories": []
+        },
+        {
+          "id": 100527,
+          "name": "Готовим с Алексеем Зиминым",
+          "subCategories": []
+        },
+        {
+          "id": 100460,
+          "name": "Грязные деньги",
+          "subCategories": []
+        },
+        {
+          "id": 100659,
+          "name": "Два с половиной повара",
+          "subCategories": []
+        },
+        {
+          "id": 100255,
+          "name": "Девчата",
+          "subCategories": []
+        },
+        {
+          "id": 100634,
+          "name": "Дешево и сердито",
+          "subCategories": []
+        },
+        {
+          "id": 100574,
+          "name": "Дневники шоугелз",
+          "subCategories": []
+        },
+        {
+          "id": 100764,
+          "name": "ДНК",
+          "subCategories": []
+        },
+        {
+          "id": 100637,
+          "name": "Доброго здоровьица",
+          "subCategories": []
+        },
+        {
+          "id": 100658,
+          "name": "Дурнушек.net",
+          "subCategories": []
+        },
+        {
+          "id": 100209,
+          "name": "Ешь и худей",
+          "subCategories": []
+        },
+        {
+          "id": 100800,
+          "name": "Женское счастье",
+          "subCategories": []
+        },
+        {
+          "id": 100475,
+          "name": "Женская Лига",
+          "subCategories": []
+        },
+        {
+          "id": 100740,
+          "name": "Звезданутые",
+          "subCategories": []
+        },
+        {
+          "id": 100741,
+          "name": "Здравствуйте, я ваша Пятница",
+          "subCategories": []
+        },
+        {
+          "id": 100737,
+          "name": "Из песни слов не выкинешь",
+          "subCategories": []
+        },
+        {
+          "id": 100587,
+          "name": "Индустрия кино",
+          "subCategories": []
+        },
+        {
+          "id": 100718,
+          "name": "Истина где-то рядом",
+          "subCategories": []
+        },
+        {
+          "id": 101011,
+          "name": "История Российской кухни",
+          "subCategories": []
+        },
+        {
+          "id": 100456,
+          "name": "Каникулы в Мексике",
+          "subCategories": []
+        },
+        {
+          "id": 100682,
+          "name": "Караоке киллер",
+          "subCategories": []
+        },
+        {
+          "id": 100996,
+          "name": "Когда мы дома",
+          "subCategories": []
+        },
+        {
+          "id": 100785,
+          "name": "Куб - Новый сезон",
+          "subCategories": []
+        },
+        {
+          "id": 100668,
+          "name": "Кулинарный поединок",
+          "subCategories": []
+        },
+        {
+          "id": 100752,
+          "name": "Луч Света",
+          "subCategories": []
+        },
+        {
+          "id": 100533,
+          "name": "Люди ХЭ",
+          "subCategories": []
+        },
+        {
+          "id": 100447,
+          "name": "Мама в законе",
+          "subCategories": []
+        },
+        {
+          "id": 100529,
+          "name": "Минута для победы с М. Авериным",
+          "subCategories": []
+        },
+        {
+          "id": 100793,
+          "name": "Мировой повар",
+          "subCategories": []
+        },
+        {
+          "id": 100586,
+          "name": "Минута славы",
+          "subCategories": []
+        },
+        {
+          "id": 100472,
+          "name": "Мульт Личности",
+          "subCategories": []
+        },
+        {
+          "id": 101009,
+          "name": "Наш выход",
+          "subCategories": []
+        },
+        {
+          "id": 100511,
+          "name": "Нонна, давай",
+          "subCategories": []
+        },
+        {
+          "id": 100531,
+          "name": "НТВшники",
+          "subCategories": []
+        },
+        {
+          "id": 100754,
+          "name": "Остров",
+          "subCategories": []
+        },
+        {
+          "id": 100715,
+          "name": "Пародайс",
+          "subCategories": []
+        },
+        {
+          "id": 100559,
+          "name": "Первый класс",
+          "subCategories": []
+        },
+        {
+          "id": 100636,
+          "name": "Погоня",
+          "subCategories": []
+        },
+        {
+          "id": 100679,
+          "name": "Пока еще не поздно",
+          "subCategories": []
+        },
+        {
+          "id": 100545,
+          "name": "Понять. Простить",
+          "subCategories": []
+        },
+        {
+          "id": 100537,
+          "name": "Последнее слово",
+          "subCategories": []
+        },
+        {
+          "id": 100792,
+          "name": "Правила моей кухни",
+          "subCategories": []
+        },
+        {
+          "id": 100547,
+          "name": "Право на защиту",
+          "subCategories": []
+        },
+        {
+          "id": 100731,
+          "name": "Про декор",
+          "subCategories": []
+        },
+        {
+          "id": 100536,
+          "name": "Самый умный",
+          "subCategories": []
+        },
+        {
+          "id": 100742,
+          "name": "Свидание со звездой",
+          "subCategories": []
+        },
+        {
+          "id": 100544,
+          "name": "Свобода и справедливость",
+          "subCategories": []
+        },
+        {
+          "id": 100963,
+          "name": "Свободное время",
+          "subCategories": []
+        },
+        {
+          "id": 100575,
+          "name": "Снимите это немедленно!",
+          "subCategories": []
+        },
+        {
+          "id": 100489,
+          "name": "Специальное задание",
+          "subCategories": []
+        },
+        {
+          "id": 100495,
+          "name": "Спокойной ночи, малыши!",
+          "subCategories": []
+        },
+        {
+          "id": 100689,
+          "name": "Страна в Shope",
+          "subCategories": []
+        },
+        {
+          "id": 100492,
+          "name": "СуперИнтуиция",
+          "subCategories": []
+        },
+        {
+          "id": 100535,
+          "name": "Съешьте это немедленно!",
+          "subCategories": []
+        },
+        {
+          "id": 101005,
+          "name": "Тотальная распродажа",
+          "subCategories": []
+        },
+        {
+          "id": 100521,
+          "name": "Украина чудес",
+          "subCategories": []
+        },
+        {
+          "id": 100698,
+          "name": "Устами младенца",
+          "subCategories": []
+        },
+        {
+          "id": 100451,
+          "name": "Улетное видео по русски",
+          "subCategories": []
+        },
+        {
+          "id": 100697,
+          "name": "ХБ",
+          "subCategories": []
+        },
+        {
+          "id": 100497,
+          "name": "Ху из ху",
+          "subCategories": []
+        },
+        {
+          "id": 100494,
+          "name": "Школа злословия",
+          "subCategories": []
+        },
+        {
+          "id": 100448,
+          "name": "Что делать?",
+          "subCategories": []
+        },
+        {
+          "id": 100366,
+          "name": "6 кадров",
+          "subCategories": []
+        },
+        {
+          "id": 101032,
+          "name": "Автошкола 2: Девчонки рулят",
+          "subCategories": []
+        },
+        {
+          "id": 100471,
+          "name": "Большая Разница",
+          "subCategories": []
+        },
+        {
+          "id": 100744,
+          "name": "В наше время",
+          "subCategories": []
+        },
+        {
+          "id": 101056,
+          "name": "Все будет хорошо",
+          "subCategories": []
+        },
+        {
+          "id": 100344,
+          "name": "Галилео",
+          "subCategories": []
+        },
+        {
+          "id": 100477,
+          "name": "Даешь молодежь",
+          "subCategories": []
+        },
+        {
+          "id": 100514,
+          "name": "Ералаш",
+          "subCategories": []
+        },
+        {
+          "id": 100446,
+          "name": "+100500",
+          "subCategories": []
+        },
+        {
+          "id": 101164,
+          "name": "Битва риелторов",
+          "subCategories": []
+        },
+        {
+          "id": 100693,
+          "name": "Comedy Баттл. Без границ",
+          "subCategories": []
+        },
+        {
+          "id": 101071,
+          "name": "Взвешенные люди",
+          "subCategories": []
+        },
+        {
+          "id": 100229,
+          "name": "Comedy Баттл. Отбор, турнир",
+          "subCategories": []
+        },
+        {
+          "id": 101096,
+          "name": "Время Г",
+          "subCategories": []
+        },
+        {
+          "id": 100522,
+          "name": "Модный приговор",
+          "subCategories": []
+        },
+        {
+          "id": 100971,
+          "name": "Не спать!",
+          "subCategories": []
+        },
+        {
+          "id": 101137,
+          "name": "Новая звезда",
+          "subCategories": []
+        },
+        {
+          "id": 101142,
+          "name": "Таблетка",
+          "subCategories": []
+        },
+        {
+          "id": 100677,
+          "name": "Холостяк",
+          "subCategories": []
+        },
+        {
+          "id": 101034,
+          "name": "Чисто News",
+          "subCategories": []
+        },
+        {
+          "id": 100763,
+          "name": "Я худею",
+          "subCategories": []
+        },
+        {
+          "id": 101087,
+          "name": "Дикие игры",
+          "subCategories": []
+        },
+        {
+          "id": 100649,
+          "name": "Тайны Чапман",
+          "subCategories": []
+        },
+        {
+          "id": 100452,
+          "name": "Хочу знать",
+          "subCategories": []
+        },
+        {
+          "id": 101121,
+          "name": "Хроники московского быта",
+          "subCategories": []
+        },
+        {
+          "id": 100647,
+          "name": "Чистосердечное признание",
+          "subCategories": []
+        },
+        {
+          "id": 100643,
+          "name": "Кинематограф",
+          "subCategories": []
+        },
+        {
+          "id": 100532,
+          "name": "Кино в деталях",
+          "subCategories": []
+        },
+        {
+          "id": 100614,
+          "name": "Мистические истории",
+          "subCategories": []
+        },
+        {
+          "id": 100801,
+          "name": "Пища богов",
+          "subCategories": []
+        },
+        {
+          "id": 100974,
+          "name": "Политика",
+          "subCategories": []
+        },
+        {
+          "id": 100670,
+          "name": "Репортерские истории",
+          "subCategories": []
+        },
+        {
+          "id": 100252,
+          "name": "Среда обитания",
+          "subCategories": []
+        },
+        {
+          "id": 100089,
+          "name": "Игровое видео/Фильм о фильме",
+          "subCategories": []
+        },
+        {
+          "id": 100065,
+          "name": "Вторая мировая война",
+          "subCategories": []
+        },
+        {
+          "id": 100190,
+          "name": "Давай поженимся",
+          "subCategories": []
+        },
+        {
+          "id": 100530,
+          "name": "Жди меня",
+          "subCategories": []
+        },
+        {
+          "id": 101086,
+          "name": "На самом деле",
+          "subCategories": []
+        },
+        {
+          "id": 100526,
+          "name": "Вечерний квартал",
+          "subCategories": []
+        },
+        {
+          "id": 100605,
+          "name": "Вечерний Ургант",
+          "subCategories": []
+        },
+        {
+          "id": 101124,
+          "name": "Где логика?",
+          "subCategories": []
+        },
+        {
+          "id": 100480,
+          "name": "Камеди Woman",
+          "subCategories": []
+        },
+        {
+          "id": 100459,
+          "name": "Говорим и показываем",
+          "subCategories": []
+        },
+        {
+          "id": 100479,
+          "name": "Comedy Club - Камеди Клаб",
+          "subCategories": []
+        },
+        {
+          "id": 100033,
+          "name": "ДОМ 2",
+          "subCategories": []
+        },
+        {
+          "id": 100270,
+          "name": "Архив Дом-2",
+          "subCategories": []
+        },
+        {
+          "id": 101484,
+          "name": "ДНК",
+          "subCategories": []
+        },
+        {
+          "id": 101483,
+          "name": "За гранью",
+          "subCategories": []
+        },
+        {
+          "id": 101469,
+          "name": "Звезды сошлись",
+          "subCategories": []
+        },
+        {
+          "id": 100696,
+          "name": "Квартирный вопрос",
+          "subCategories": []
+        },
+        {
+          "id": 101468,
+          "name": "Квартирник НТВ у Маргулиса",
+          "subCategories": []
+        },
+        {
+          "id": 100469,
+          "name": "КВН - Клуб Веселых и Находчивых",
+          "subCategories": []
+        },
+        {
+          "id": 100541,
+          "name": "Кто хочет стать миллионером",
+          "subCategories": []
+        },
+        {
+          "id": 100189,
+          "name": "Контрольная закупка",
+          "subCategories": []
+        },
+        {
+          "id": 101284,
+          "name": "Лига смеха",
+          "subCategories": []
+        },
+        {
+          "id": 100775,
+          "name": "МастерШеф",
+          "subCategories": []
+        },
+        {
+          "id": 101291,
+          "name": "Международная пилорама",
+          "subCategories": []
+        },
+        {
+          "id": 101018,
+          "name": "Мужское - женское",
+          "subCategories": []
+        },
+        {
+          "id": 100769,
+          "name": "Наедине со всеми",
+          "subCategories": []
+        },
+        {
+          "id": 101123,
+          "name": "НашПотребНадзор",
+          "subCategories": []
+        },
+        {
+          "id": 101017,
+          "name": "Однажды в России",
+          "subCategories": []
+        },
+        {
+          "id": 101309,
+          "name": "Пацанки",
+          "subCategories": []
+        },
+        {
+          "id": 100765,
+          "name": "Перезагрузка",
+          "subCategories": []
+        },
+        {
+          "id": 100493,
+          "name": "Поле чудес",
+          "subCategories": []
+        },
+        {
+          "id": 100730,
+          "name": "Поедем, поедим",
+          "subCategories": []
+        },
+        {
+          "id": 101146,
+          "name": "Когда все дома",
+          "subCategories": []
+        },
+        {
+          "id": 101196,
+          "name": "Проводник",
+          "subCategories": []
+        },
+        {
+          "id": 100588,
+          "name": "Прямой эфир",
+          "subCategories": []
+        },
+        {
+          "id": 100348,
+          "name": "Пусть говорят",
+          "subCategories": []
+        },
+        {
+          "id": 101158,
+          "name": "Ревизорро",
+          "subCategories": []
+        },
+        {
+          "id": 100490,
+          "name": "Сам себе режиссёр",
+          "subCategories": []
+        },
+        {
+          "id": 100457,
+          "name": "Своя игра",
+          "subCategories": []
+        },
+        {
+          "id": 100520,
+          "name": "Смак",
+          "subCategories": []
+        },
+        {
+          "id": 101106,
+          "name": "Соль",
+          "subCategories": []
+        },
+        {
+          "id": 100975,
+          "name": "STAND UP",
+          "subCategories": []
+        },
+        {
+          "id": 100496,
+          "name": "Сто к одному",
+          "subCategories": []
+        },
+        {
+          "id": 100786,
+          "name": "Сегодня вечером",
+          "subCategories": []
+        },
+        {
+          "id": 100967,
+          "name": "Comedy Баттл. Последний сезон",
+          "subCategories": []
+        },
+        {
+          "id": 101287,
+          "name": "Секрет на миллион",
+          "subCategories": []
+        },
+        {
+          "id": 101021,
+          "name": "Танцы",
+          "subCategories": []
+        },
+        {
+          "id": 101286,
+          "name": "Ты супер!",
+          "subCategories": []
+        },
+        {
+          "id": 100470,
+          "name": "Уральские пельмени",
+          "subCategories": []
+        },
+        {
+          "id": 101290,
+          "name": "Устами младенца",
+          "subCategories": []
+        },
+        {
+          "id": 101147,
+          "name": "Фазенда",
+          "subCategories": []
+        },
+        {
+          "id": 100188,
+          "name": "Центральное телевидение",
+          "subCategories": []
+        },
+        {
+          "id": 100543,
+          "name": "Что? Где? Когда?",
+          "subCategories": []
+        },
+        {
+          "id": 100738,
+          "name": "Школа ремонта",
+          "subCategories": []
+        },
+        {
+          "id": 100059,
+          "name": "Э К С Т Р А С Е Н С Ы",
+          "subCategories": []
+        },
+        {
+          "id": 100281,
+          "name": "Удиви меня",
+          "subCategories": []
+        },
+        {
+          "id": 101035,
+          "name": "Черно-белое",
+          "subCategories": []
+        },
+        {
+          "id": 100280,
+          "name": "Экстрасенсы против ученых",
+          "subCategories": []
+        },
+        {
+          "id": 100279,
+          "name": "Битва экстрасенсов",
+          "subCategories": []
+        },
+        {
+          "id": 101461,
+          "name": "Невероятно интересные истории",
+          "subCategories": []
+        },
+        {
+          "id": 101477,
+          "name": "Последний герой",
+          "subCategories": []
+        },
+        {
+          "id": 101478,
+          "name": "Бородина против Бузовой",
+          "subCategories": []
+        },
+        {
+          "id": 101488,
+          "name": "Док-ток",
+          "subCategories": []
+        },
+        {
+          "id": 101493,
+          "name": "'Рожденные в СССР' Ностальгия",
+          "subCategories": []
+        },
+        {
+          "id": 100024,
+          "name": "Документальные передачи",
+          "subCategories": []
+        },
+        {
+          "id": 101460,
+          "name": "Специальный репортаж (ТК Звезда)",
+          "subCategories": []
+        },
+        {
+          "id": 100728,
+          "name": "Чудо техники с Сергеем Малозёмовым",
+          "subCategories": []
+        },
+        {
+          "id": 100069,
+          "name": "Авто",
+          "subCategories": []
+        },
+        {
+          "id": 100669,
+          "name": "Главная дорога",
+          "subCategories": []
+        },
+        {
+          "id": 100704,
+          "name": "Первая передача",
+          "subCategories": []
+        },
+        {
+          "id": 101111,
+          "name": "Без обмана",
+          "subCategories": []
+        },
+        {
+          "id": 100088,
+          "name": "Биографии. Личности и кумиры",
+          "subCategories": []
+        },
+        {
+          "id": 100068,
+          "name": "Военное дело",
+          "subCategories": []
+        },
+        {
+          "id": 100729,
+          "name": "Дачный ответ",
+          "subCategories": []
+        },
+        {
+          "id": 101152,
+          "name": "Живая еда",
+          "subCategories": []
+        },
+        {
+          "id": 100194,
+          "name": "Discovery / NatGeo / BBC / Viasat",
+          "subCategories": []
+        },
+        {
+          "id": 101307,
+          "name": "Загадки человечества",
+          "subCategories": []
+        },
+        {
+          "id": 100701,
+          "name": "Идеальный ремонт",
+          "subCategories": []
+        },
+        {
+          "id": 100063,
+          "name": "Криминал",
+          "subCategories": []
+        },
+        {
+          "id": 101481,
+          "name": "Закон и порядок",
+          "subCategories": []
+        },
+        {
+          "id": 100796,
+          "name": "Место происшествия. О главном",
+          "subCategories": []
+        },
+        {
+          "id": 101470,
+          "name": "По следу монстра",
+          "subCategories": []
+        },
+        {
+          "id": 101085,
+          "name": "Следствие ведут...",
+          "subCategories": []
+        },
+        {
+          "id": 100652,
+          "name": "Следствие вели...",
+          "subCategories": []
+        },
+        {
+          "id": 100498,
+          "name": "Чрезвычайное происшествие",
+          "subCategories": []
+        },
+        {
+          "id": 101120,
+          "name": "Линия защиты",
+          "subCategories": []
+        },
+        {
+          "id": 101145,
+          "name": "Непутевые заметки с Дмитрием Крыловым",
+          "subCategories": []
+        },
+        {
+          "id": 101067,
+          "name": "Обложка",
+          "subCategories": []
+        },
+        {
+          "id": 101288,
+          "name": "Однажды",
+          "subCategories": []
+        },
+        {
+          "id": 101119,
+          "name": "Осторожно, мошенники!",
+          "subCategories": []
+        },
+        {
+          "id": 101149,
+          "name": "Открытие Китая",
+          "subCategories": []
+        },
+        {
+          "id": 100739,
+          "name": "Очная ставка",
+          "subCategories": []
+        },
+        {
+          "id": 100965,
+          "name": "Познер. Интервью с...",
+          "subCategories": []
+        },
+        {
+          "id": 100650,
+          "name": "Русские сенсации",
+          "subCategories": []
+        },
+        {
+          "id": 101122,
+          "name": "Русский вопрос",
+          "subCategories": []
+        },
+        {
+          "id": 101198,
+          "name": "Самые шокирующие гипотезы",
+          "subCategories": []
+        },
+        {
+          "id": 100802,
+          "name": "Территория заблуждений с Игорем Прокопенко",
+          "subCategories": []
+        },
+        {
+          "id": 101479,
+          "name": "Как устроен мир с Тимофеем Баженовым",
+          "subCategories": []
+        },
+        {
+          "id": 100323,
+          "name": "Информационно-аналитические и общественно-политические передачи",
+          "subCategories": []
+        },
+        {
+          "id": 101195,
+          "name": "60 минут",
+          "subCategories": []
+        },
+        {
+          "id": 101041,
+          "name": "Вести",
+          "subCategories": []
+        },
+        {
+          "id": 100672,
+          "name": "Вести в субботу с Сергеем Брилевым",
+          "subCategories": []
+        },
+        {
+          "id": 100655,
+          "name": "Вести недели",
+          "subCategories": []
+        },
+        {
+          "id": 101007,
+          "name": "Время покажет",
+          "subCategories": []
+        },
+        {
+          "id": 100673,
+          "name": "Воскресное время - Первый канал",
+          "subCategories": []
+        },
+        {
+          "id": 100759,
+          "name": "В центре событий с Анной Прохоровой",
+          "subCategories": []
+        },
+        {
+          "id": 100999,
+          "name": "Добров в эфире",
+          "subCategories": []
+        },
+        {
+          "id": 100758,
+          "name": "Известия. Главное",
+          "subCategories": []
+        },
+        {
+          "id": 101230,
+          "name": "Итоги недели",
+          "subCategories": []
+        },
+        {
+          "id": 101400,
+          "name": "Итоги недели с Сергеем Михеевым",
+          "subCategories": []
+        },
+        {
+          "id": 101402,
+          "name": "Кто против?",
+          "subCategories": []
+        },
+        {
+          "id": 101148,
+          "name": "Место встречи",
+          "subCategories": []
+        },
+        {
+          "id": 100648,
+          "name": "Момент истины",
+          "subCategories": []
+        },
+        {
+          "id": 101279,
+          "name": "Первая студия",
+          "subCategories": []
+        },
+        {
+          "id": 100327,
+          "name": "Поединок с Владимиром Соловьевым",
+          "subCategories": []
+        },
+        {
+          "id": 100324,
+          "name": "Постскриптум с Алексеем Пушковым",
+          "subCategories": []
+        },
+        {
+          "id": 100705,
+          "name": "Право голоса",
+          "subCategories": []
+        },
+        {
+          "id": 101029,
+          "name": "Право знать!",
+          "subCategories": []
+        },
+        {
+          "id": 101153,
+          "name": "Процесс",
+          "subCategories": []
+        },
+        {
+          "id": 101405,
+          "name": "Своя правда",
+          "subCategories": []
+        },
+        {
+          "id": 100337,
+          "name": "Ты не поверишь!",
+          "subCategories": []
+        },
+        {
+          "id": 100330,
+          "name": "Человек и закон",
+          "subCategories": []
+        },
+        {
+          "id": 100025,
+          "name": "Спортивные передачи",
+          "subCategories": []
+        },
+        {
+          "id": 100127,
+          "name": "ХХII Зимние Олимпийские Игры в Сочи",
+          "subCategories": []
+        },
+        {
+          "id": 100616,
+          "name": "Фигурное катание",
+          "subCategories": []
+        },
+        {
+          "id": 100201,
+          "name": "Бокс, боевые единоборства , рестлинг",
+          "subCategories": []
+        },
+        {
+          "id": 100146,
+          "name": "Гонки",
+          "subCategories": []
+        },
+        {
+          "id": 100145,
+          "name": "Футбол",
+          "subCategories": []
+        },
+        {
+          "id": 100985,
+          "name": "Футбол. Чемпионат мира 2014 (Бразилия)",
+          "subCategories": []
+        },
+        {
+          "id": 100661,
+          "name": "Футбол.ru",
+          "subCategories": []
+        },
+        {
+          "id": 100211,
+          "name": "Хоккей",
+          "subCategories": []
+        },
+        {
+          "id": 100192,
+          "name": "ЧМ-2010",
+          "subCategories": []
+        },
+        {
+          "id": 100622,
+          "name": "XXIV Зимние Олимпийские игры 2022",
+          "subCategories": []
+        },
+        {
+          "id": 100346,
+          "name": "Театр",
+          "subCategories": []
+        },
+        {
+          "id": 100199,
+          "name": "Архив ТВ-Шоу, документальные, спорт",
+          "subCategories": []
+        },
+        {
+          "id": 100577,
+          "name": "Адская кухня - 2 (Россия)",
+          "subCategories": []
+        },
+        {
+          "id": 100674,
+          "name": "Большие танцы",
+          "subCategories": []
+        },
+        {
+          "id": 100579,
+          "name": "Две звезды",
+          "subCategories": []
+        },
+        {
+          "id": 100576,
+          "name": "Смотреть всем!",
+          "subCategories": []
+        },
+        {
+          "id": 100694,
+          "name": "Фитнес",
+          "subCategories": []
+        },
+        {
+          "id": 100589,
+          "name": "Достояние республики. Новый сезон 2011!",
+          "subCategories": []
+        },
+        {
+          "id": 100585,
+          "name": "Городок",
+          "subCategories": []
+        },
+        {
+          "id": 100584,
+          "name": "Адская кухня",
+          "subCategories": []
+        },
+        {
+          "id": 100269,
+          "name": "Одна за всех",
+          "subCategories": []
+        },
+        {
+          "id": 100515,
+          "name": "Стыдно, когда видно!",
+          "subCategories": []
+        },
+        {
+          "id": 100468,
+          "name": "Прожекторперисхилтон",
+          "subCategories": []
+        },
+        {
+          "id": 100762,
+          "name": "Хит",
+          "subCategories": []
+        },
+        {
+          "id": 100767,
+          "name": "Шурочка",
+          "subCategories": []
+        },
+        {
+          "id": 101113,
+          "name": "Акценты недели",
+          "subCategories": []
+        },
+        {
+          "id": 100333,
+          "name": "Брачное чтиво",
+          "subCategories": []
+        },
+        {
+          "id": 101097,
+          "name": "В теме",
+          "subCategories": []
+        },
+        {
+          "id": 101064,
+          "name": "Время в 21:00",
+          "subCategories": []
+        },
+        {
+          "id": 100332,
+          "name": "ЖКХ",
+          "subCategories": []
+        },
+        {
+          "id": 100660,
+          "name": "Михаил Жванецкий. Дежурный по стране",
+          "subCategories": []
+        },
+        {
+          "id": 100998,
+          "name": "Итоги дня",
+          "subCategories": []
+        },
+        {
+          "id": 100331,
+          "name": "Неделя с Марианной Максимовской",
+          "subCategories": []
+        },
+        {
+          "id": 100335,
+          "name": "Операция «Должник»",
+          "subCategories": []
+        },
+        {
+          "id": 101134,
+          "name": "Открытая студия",
+          "subCategories": []
+        },
+        {
+          "id": 101143,
+          "name": "Поздняков. Интервью с ...",
+          "subCategories": []
+        },
+        {
+          "id": 100336,
+          "name": "Секретные территории",
+          "subCategories": []
+        },
+        {
+          "id": 100702,
+          "name": "Собчак живьём",
+          "subCategories": []
+        },
+        {
+          "id": 100328,
+          "name": "Специальный корреспондент",
+          "subCategories": []
+        },
+        {
+          "id": 101053,
+          "name": "Список Норкина",
+          "subCategories": []
+        },
+        {
+          "id": 101022,
+          "name": "Структура Момента",
+          "subCategories": []
+        },
+        {
+          "id": 100325,
+          "name": "Судите сами",
+          "subCategories": []
+        },
+        {
+          "id": 100326,
+          "name": "Честный понедельник",
+          "subCategories": []
+        },
+        {
+          "id": 100329,
+          "name": "Сегодня. Итоговая программа",
+          "subCategories": []
+        },
+        {
+          "id": 101100,
+          "name": "Пропаганда",
+          "subCategories": []
+        },
+        {
+          "id": 101084,
+          "name": "'Точка' с Максимом Шевченко",
+          "subCategories": []
+        },
+        {
+          "id": 100334,
+          "name": "День космических историй",
+          "subCategories": []
+        },
+        {
+          "id": 101091,
+          "name": "50 оттенков. Белова",
+          "subCategories": []
+        },
+        {
+          "id": 1000,
+          "name": "Console",
+          "subCategories": []
+        },
+        {
+          "id": 100298,
+          "name": "Игры",
+          "subCategories": []
+        },
+        {
+          "id": 101202,
+          "name": "Горячие RePack'и",
+          "subCategories": []
+        },
+        {
+          "id": 100302,
+          "name": "Горячие Новинки",
+          "subCategories": []
+        },
+        {
+          "id": 101225,
+          "name": "Denuvo",
+          "subCategories": []
+        },
+        {
+          "id": 100300,
+          "name": "Игры для PC",
+          "subCategories": []
+        },
+        {
+          "id": 100312,
+          "name": "Action",
+          "subCategories": []
+        },
+        {
+          "id": 100807,
+          "name": "Action FPS (1st Person)",
+          "subCategories": []
+        },
+        {
+          "id": 100808,
+          "name": "Action TPS (3rd Person)",
+          "subCategories": []
+        },
+        {
+          "id": 100665,
+          "name": "Антологии",
+          "subCategories": []
+        },
+        {
+          "id": 100309,
+          "name": "Стратегии",
+          "subCategories": []
+        },
+        {
+          "id": 100810,
+          "name": "RTS (стратегии в реальном времени)",
+          "subCategories": []
+        },
+        {
+          "id": 100809,
+          "name": "TBS (пошаговые стратегии)",
+          "subCategories": []
+        },
+        {
+          "id": 100811,
+          "name": "Экономические стратегии",
+          "subCategories": []
+        },
+        {
+          "id": 100938,
+          "name": "Военные стратегии",
+          "subCategories": []
+        },
+        {
+          "id": 100338,
+          "name": "RPG",
+          "subCategories": []
+        },
+        {
+          "id": 101203,
+          "name": "MMORPG",
+          "subCategories": []
+        },
+        {
+          "id": 100305,
+          "name": "Аркады",
+          "subCategories": []
+        },
+        {
+          "id": 100717,
+          "name": "Симуляторы",
+          "subCategories": []
+        },
+        {
+          "id": 101204,
+          "name": "Авиасимуляторы",
+          "subCategories": []
+        },
+        {
+          "id": 101205,
+          "name": "Гоночные симуляторы",
+          "subCategories": []
+        },
+        {
+          "id": 101206,
+          "name": "Спортивные симуляторы",
+          "subCategories": []
+        },
+        {
+          "id": 100311,
+          "name": "Приключения, Квесты, Логические",
+          "subCategories": []
+        },
+        {
+          "id": 101207,
+          "name": "Старые игры",
+          "subCategories": []
+        },
+        {
+          "id": 100307,
+          "name": "Детские обучающие игры",
+          "subCategories": []
+        },
+        {
+          "id": 100812,
+          "name": "Онлайновые игры",
+          "subCategories": []
+        },
+        {
+          "id": 101215,
+          "name": "Эротические игры",
+          "subCategories": []
+        },
+        {
+          "id": 100303,
+          "name": "Мини-игры",
+          "subCategories": []
+        },
+        {
+          "id": 101208,
+          "name": "Demo, Alpha, Beta версии",
+          "subCategories": []
+        },
+        {
+          "id": 100313,
+          "name": "Прочее",
+          "subCategories": []
+        },
+        {
+          "id": 100864,
+          "name": "Дополнения к играм",
+          "subCategories": []
+        },
+        {
+          "id": 101209,
+          "name": "NoCD/NoDVD",
+          "subCategories": []
+        },
+        {
+          "id": 101210,
+          "name": "Русификаторы",
+          "subCategories": []
+        },
+        {
+          "id": 101211,
+          "name": "Игровое видео",
+          "subCategories": []
+        },
+        {
+          "id": 101212,
+          "name": "Патчи",
+          "subCategories": []
+        },
+        {
+          "id": 101213,
+          "name": "Софт для игр на PC",
+          "subCategories": []
+        },
+        {
+          "id": 101214,
+          "name": "Прочее",
+          "subCategories": []
+        },
+        {
+          "id": 101415,
+          "name": "VR",
+          "subCategories": []
+        },
+        {
+          "id": 101489,
+          "name": "S.T.A.L.K.E.R",
+          "subCategories": []
+        },
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": [
+            {
+              "id": 4040,
+              "name": "PC/Mobile-Other",
+              "subCategories": []
+            },
+            {
+              "id": 4070,
+              "name": "PC/Mobile-Android",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100382,
+          "name": "Программное обеспечение",
+          "subCategories": []
+        },
+        {
+          "id": 101237,
+          "name": "Операционные системы",
+          "subCategories": []
+        },
+        {
+          "id": 101486,
+          "name": "Windows 11",
+          "subCategories": []
+        },
+        {
+          "id": 101238,
+          "name": "Windows 10",
+          "subCategories": []
+        },
+        {
+          "id": 101239,
+          "name": "Windows 8, 8.1",
+          "subCategories": []
+        },
+        {
+          "id": 101240,
+          "name": "Windows 7",
+          "subCategories": []
+        },
+        {
+          "id": 101243,
+          "name": "Windows VISTA",
+          "subCategories": []
+        },
+        {
+          "id": 101241,
+          "name": "Windows XP",
+          "subCategories": []
+        },
+        {
+          "id": 101275,
+          "name": "Linux, Unix, Mac и другие ОС",
+          "subCategories": []
+        },
+        {
+          "id": 101242,
+          "name": "Разное (Microsoft Windows OS)",
+          "subCategories": []
+        },
+        {
+          "id": 100391,
+          "name": "Системные программы",
+          "subCategories": []
+        },
+        {
+          "id": 100405,
+          "name": "Драйвера и сопутствующий софт",
+          "subCategories": []
+        },
+        {
+          "id": 101254,
+          "name": "Архиваторы и файловые менеджеры",
+          "subCategories": []
+        },
+        {
+          "id": 101255,
+          "name": "Программы для настройки и оптимизации ОС",
+          "subCategories": []
+        },
+        {
+          "id": 100724,
+          "name": "Защита, Антивирусы и Файерволы",
+          "subCategories": []
+        },
+        {
+          "id": 100406,
+          "name": "Сборники программ, WPI",
+          "subCategories": []
+        },
+        {
+          "id": 100407,
+          "name": "Работа с жёстким диском",
+          "subCategories": []
+        },
+        {
+          "id": 101245,
+          "name": "Резервирование и восстановление данных",
+          "subCategories": []
+        },
+        {
+          "id": 101247,
+          "name": "Работа с носителями информации",
+          "subCategories": []
+        },
+        {
+          "id": 101248,
+          "name": "Обслуживание и диагностика компьютера",
+          "subCategories": []
+        },
+        {
+          "id": 101249,
+          "name": "ПО для Интернета и сетей",
+          "subCategories": []
+        },
+        {
+          "id": 101251,
+          "name": "Изменение интерфейса и скринсейверы ОС Windows",
+          "subCategories": []
+        },
+        {
+          "id": 100408,
+          "name": "Разное (Системные программы)",
+          "subCategories": []
+        },
+        {
+          "id": 100399,
+          "name": "Программы для работы с мультимедиа и 3D",
+          "subCategories": []
+        },
+        {
+          "id": 100400,
+          "name": "Графические редакторы, 3D моделирование",
+          "subCategories": []
+        },
+        {
+          "id": 100401,
+          "name": "Редакторы видео",
+          "subCategories": []
+        },
+        {
+          "id": 100402,
+          "name": "Видео- Аудио- конверторы",
+          "subCategories": []
+        },
+        {
+          "id": 100404,
+          "name": "Видео- Аудио- проигрыватели",
+          "subCategories": []
+        },
+        {
+          "id": 101270,
+          "name": "Работа со звуком",
+          "subCategories": []
+        },
+        {
+          "id": 101271,
+          "name": "Аудио- Видео Кодеки",
+          "subCategories": []
+        },
+        {
+          "id": 100403,
+          "name": "Разное (Программы для работы с мультимедиа и 3D)",
+          "subCategories": []
+        },
+        {
+          "id": 101244,
+          "name": "Системы для бизнеса, офиса, научной и проектной работы",
+          "subCategories": []
+        },
+        {
+          "id": 101261,
+          "name": "ГИС, Системы навигации и карты",
+          "subCategories": []
+        },
+        {
+          "id": 101256,
+          "name": "Системы для научной работы",
+          "subCategories": []
+        },
+        {
+          "id": 101257,
+          "name": "Офисные системы",
+          "subCategories": []
+        },
+        {
+          "id": 101263,
+          "name": "Веб-разработка и Программирование",
+          "subCategories": []
+        },
+        {
+          "id": 101258,
+          "name": "Системы для бизнеса",
+          "subCategories": []
+        },
+        {
+          "id": 101259,
+          "name": "Работа с PDF и DjVu",
+          "subCategories": []
+        },
+        {
+          "id": 101262,
+          "name": "Словари, переводчики",
+          "subCategories": []
+        },
+        {
+          "id": 101260,
+          "name": "САПР, Софт для архитекторов и строителей",
+          "subCategories": []
+        },
+        {
+          "id": 101393,
+          "name": "Разное",
+          "subCategories": []
+        },
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 100726,
+          "name": "Разное",
+          "subCategories": []
+        },
+        {
+          "id": 101273,
+          "name": "Обои для рабочего стола",
+          "subCategories": []
+        },
+        {
+          "id": 101390,
+          "name": "Аватары, Иконки, Смайлы",
+          "subCategories": []
+        },
+        {
+          "id": 101391,
+          "name": "Растровые и Векторные Клипарты",
+          "subCategories": []
+        },
+        {
+          "id": 101272,
+          "name": "Photoshop (Уроки) и Видеокурсы",
+          "subCategories": []
+        },
+        {
+          "id": 101392,
+          "name": "Заготовки, виньетки, рамки",
+          "subCategories": []
+        },
+        {
+          "id": 101408,
+          "name": "Мобильные устройства",
+          "subCategories": []
+        },
+        {
+          "id": 101409,
+          "name": "Android",
+          "subCategories": []
+        },
+        {
+          "id": 101411,
+          "name": "18+ -Android",
+          "subCategories": []
+        },
+        {
+          "id": 101418,
+          "name": "TV|Видео|IPTV - Android",
+          "subCategories": []
+        },
+        {
+          "id": 101419,
+          "name": "Утилиты|Система - Android",
+          "subCategories": []
+        },
+        {
+          "id": 101420,
+          "name": "Видеоплееры|Аудиоплееры - Android",
+          "subCategories": []
+        },
+        {
+          "id": 101421,
+          "name": "VPN|Интернет - Android",
+          "subCategories": []
+        },
+        {
+          "id": 101422,
+          "name": "Соцсети|Мессенджеры - Android",
+          "subCategories": []
+        },
+        {
+          "id": 101423,
+          "name": "Авто|Карты - Android",
+          "subCategories": []
+        },
+        {
+          "id": 101424,
+          "name": "Редакторы|Фоторедакторы - Android",
+          "subCategories": []
+        },
+        {
+          "id": 101480,
+          "name": "Игры - Android",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3040,
+              "name": "Audio/Lossless",
+              "subCategories": []
+            },
+            {
+              "id": 3010,
+              "name": "Audio/MP3",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100243,
+          "name": "Музыка",
+          "subCategories": []
+        },
+        {
+          "id": 100026,
+          "name": "Правила раздела 'Музыка'",
+          "subCategories": []
+        },
+        {
+          "id": 100096,
+          "name": "HD Видео",
+          "subCategories": []
+        },
+        {
+          "id": 100070,
+          "name": "Pop",
+          "subCategories": []
+        },
+        {
+          "id": 100097,
+          "name": "Видеоклипы / Концерты",
+          "subCategories": []
+        },
+        {
+          "id": 100072,
+          "name": "Retro/Bandstand",
+          "subCategories": []
+        },
+        {
+          "id": 101358,
+          "name": "Retro/Bandstand - lossless",
+          "subCategories": []
+        },
+        {
+          "id": 101359,
+          "name": "Retro/Bandstand - MP3",
+          "subCategories": []
+        },
+        {
+          "id": 100071,
+          "name": "Disco",
+          "subCategories": []
+        },
+        {
+          "id": 101356,
+          "name": "Disco - lossless",
+          "subCategories": []
+        },
+        {
+          "id": 101357,
+          "name": "Disco - MP3",
+          "subCategories": []
+        },
+        {
+          "id": 101354,
+          "name": "Pop - lossless",
+          "subCategories": []
+        },
+        {
+          "id": 101355,
+          "name": "Pop - MP3",
+          "subCategories": []
+        },
+        {
+          "id": 100073,
+          "name": "Rock",
+          "subCategories": []
+        },
+        {
+          "id": 100098,
+          "name": "Видеоклипы / Концерты",
+          "subCategories": []
+        },
+        {
+          "id": 101360,
+          "name": "Rock - lossless",
+          "subCategories": []
+        },
+        {
+          "id": 101361,
+          "name": "Rock - MP3",
+          "subCategories": []
+        },
+        {
+          "id": 100074,
+          "name": "Alternative",
+          "subCategories": []
+        },
+        {
+          "id": 100099,
+          "name": "Видеоклипы / Концерты",
+          "subCategories": []
+        },
+        {
+          "id": 101362,
+          "name": "Alternative - lossless",
+          "subCategories": []
+        },
+        {
+          "id": 101363,
+          "name": "Alternative - MP3",
+          "subCategories": []
+        },
+        {
+          "id": 100075,
+          "name": "Metal",
+          "subCategories": []
+        },
+        {
+          "id": 100100,
+          "name": "Видеоклипы / Концерты",
+          "subCategories": []
+        },
+        {
+          "id": 101364,
+          "name": "Metal - MP3",
+          "subCategories": []
+        },
+        {
+          "id": 101365,
+          "name": "Metal - lossless",
+          "subCategories": []
+        },
+        {
+          "id": 100076,
+          "name": "Rap, Hip-Hop, R'n'B",
+          "subCategories": []
+        },
+        {
+          "id": 100101,
+          "name": "Видеоклипы / Концерты",
+          "subCategories": []
+        },
+        {
+          "id": 100078,
+          "name": "Зарубежный",
+          "subCategories": []
+        },
+        {
+          "id": 101368,
+          "name": "Зарубежный - lossless",
+          "subCategories": []
+        },
+        {
+          "id": 101369,
+          "name": "Зарубежный - MP3",
+          "subCategories": []
+        },
+        {
+          "id": 100077,
+          "name": "Отечественный",
+          "subCategories": []
+        },
+        {
+          "id": 101370,
+          "name": "Отечественный - lossless",
+          "subCategories": []
+        },
+        {
+          "id": 101371,
+          "name": "Отечественный - MP3",
+          "subCategories": []
+        },
+        {
+          "id": 101366,
+          "name": "Rap, Hip-Hop, R'n'B - lossless",
+          "subCategories": []
+        },
+        {
+          "id": 101367,
+          "name": "Rap, Hip-Hop, R'n'B - MP3",
+          "subCategories": []
+        },
+        {
+          "id": 100085,
+          "name": "Jazz, Blues",
+          "subCategories": []
+        },
+        {
+          "id": 101380,
+          "name": "Jazz, Blues - lossless",
+          "subCategories": []
+        },
+        {
+          "id": 101381,
+          "name": "Jazz, Blues - MP3",
+          "subCategories": []
+        },
+        {
+          "id": 100082,
+          "name": "Chanson, Bard",
+          "subCategories": []
+        },
+        {
+          "id": 101386,
+          "name": "Chanson, Bard - lossless",
+          "subCategories": []
+        },
+        {
+          "id": 101387,
+          "name": "Chanson, Bard - MP3",
+          "subCategories": []
+        },
+        {
+          "id": 100086,
+          "name": "Classical",
+          "subCategories": []
+        },
+        {
+          "id": 101378,
+          "name": "Classical - lossless",
+          "subCategories": []
+        },
+        {
+          "id": 101379,
+          "name": "Classical - MP3",
+          "subCategories": []
+        },
+        {
+          "id": 100079,
+          "name": "Electronic",
+          "subCategories": []
+        },
+        {
+          "id": 100102,
+          "name": "Видеоклипы / Концерты",
+          "subCategories": []
+        },
+        {
+          "id": 101372,
+          "name": "Electronic - lossless",
+          "subCategories": []
+        },
+        {
+          "id": 101373,
+          "name": "Electronic - MP3",
+          "subCategories": []
+        },
+        {
+          "id": 100080,
+          "name": "Other genres",
+          "subCategories": []
+        },
+        {
+          "id": 100103,
+          "name": "Видеоклипы / Концерты",
+          "subCategories": []
+        },
+        {
+          "id": 100087,
+          "name": "Военная песня",
+          "subCategories": []
+        },
+        {
+          "id": 101376,
+          "name": "Военная песня - lossless",
+          "subCategories": []
+        },
+        {
+          "id": 101377,
+          "name": "Военная песня - MP3",
+          "subCategories": []
+        },
+        {
+          "id": 100084,
+          "name": "Reggae, Ska, Dub",
+          "subCategories": []
+        },
+        {
+          "id": 101382,
+          "name": "Reggae, Ska, Dub - lossless",
+          "subCategories": []
+        },
+        {
+          "id": 101383,
+          "name": "Reggae, Ska, Dub - MP3",
+          "subCategories": []
+        },
+        {
+          "id": 100083,
+          "name": "Funk, Soul, Country",
+          "subCategories": []
+        },
+        {
+          "id": 101384,
+          "name": "Funk, Soul, Country - lossless",
+          "subCategories": []
+        },
+        {
+          "id": 101385,
+          "name": "Funk, Soul, Country - MP3",
+          "subCategories": []
+        },
+        {
+          "id": 100081,
+          "name": "Folk, Ethnic, New Age, Meditative, Punk",
+          "subCategories": []
+        },
+        {
+          "id": 101388,
+          "name": "Folk, Ethnic, New Age, Meditative, Punk - lossless",
+          "subCategories": []
+        },
+        {
+          "id": 101389,
+          "name": "Folk, Ethnic, New Age, Meditative, Punk - MP3",
+          "subCategories": []
+        },
+        {
+          "id": 101374,
+          "name": "Other genres - lossless",
+          "subCategories": []
+        },
+        {
+          "id": 101375,
+          "name": "Other genres - MP3",
+          "subCategories": []
+        },
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": []
+        },
+        {
+          "id": 100663,
+          "name": "Книги (Аудиокниги) и журналы",
+          "subCategories": []
+        },
+        {
+          "id": 101036,
+          "name": "Книги",
+          "subCategories": []
+        },
+        {
+          "id": 101324,
+          "name": "Новинки",
+          "subCategories": []
+        },
+        {
+          "id": 101331,
+          "name": "Детские книги",
+          "subCategories": []
+        },
+        {
+          "id": 101325,
+          "name": "Боевики/Детективы/Триллеры",
+          "subCategories": []
+        },
+        {
+          "id": 101334,
+          "name": "Военная литература",
+          "subCategories": []
+        },
+        {
+          "id": 101326,
+          "name": "Приключения",
+          "subCategories": []
+        },
+        {
+          "id": 101332,
+          "name": "Комедийные произведения, юмор, сатира",
+          "subCategories": []
+        },
+        {
+          "id": 101328,
+          "name": "Отечественная фантастика / фэнтези / мистика / ужасы",
+          "subCategories": []
+        },
+        {
+          "id": 101329,
+          "name": "Зарубежная фантастика / фэнтези / мистика / ужасы",
+          "subCategories": []
+        },
+        {
+          "id": 101330,
+          "name": "Классическая литература и современная проза",
+          "subCategories": []
+        },
+        {
+          "id": 101462,
+          "name": "Научно-популярная литература",
+          "subCategories": []
+        },
+        {
+          "id": 101471,
+          "name": "Кулинария",
+          "subCategories": []
+        },
+        {
+          "id": 101333,
+          "name": "Разное",
+          "subCategories": []
+        },
+        {
+          "id": 101485,
+          "name": "Медицина",
+          "subCategories": []
+        },
+        {
+          "id": 101494,
+          "name": "Манга / Комиксы",
+          "subCategories": []
+        },
+        {
+          "id": 101312,
+          "name": "Аудиокниги",
+          "subCategories": []
+        },
+        {
+          "id": 101398,
+          "name": "Приключения",
+          "subCategories": []
+        },
+        {
+          "id": 101396,
+          "name": "Детектив",
+          "subCategories": []
+        },
+        {
+          "id": 101397,
+          "name": "Боевик / Триллер",
+          "subCategories": []
+        },
+        {
+          "id": 101313,
+          "name": "История",
+          "subCategories": []
+        },
+        {
+          "id": 101315,
+          "name": "Юмор",
+          "subCategories": []
+        },
+        {
+          "id": 101316,
+          "name": "Религия",
+          "subCategories": []
+        },
+        {
+          "id": 101399,
+          "name": "Ужасы / Мистика",
+          "subCategories": []
+        },
+        {
+          "id": 101318,
+          "name": "Фантастика / фэнтези",
+          "subCategories": []
+        },
+        {
+          "id": 101319,
+          "name": "Классика",
+          "subCategories": []
+        },
+        {
+          "id": 101320,
+          "name": "Поэзия",
+          "subCategories": []
+        },
+        {
+          "id": 101321,
+          "name": "Психология",
+          "subCategories": []
+        },
+        {
+          "id": 101317,
+          "name": "Детская литература",
+          "subCategories": []
+        },
+        {
+          "id": 101322,
+          "name": "Художественная литература",
+          "subCategories": []
+        },
+        {
+          "id": 101474,
+          "name": "Нон-фикшн",
+          "subCategories": []
+        },
+        {
+          "id": 101323,
+          "name": "Прочая литература",
+          "subCategories": []
+        },
+        {
+          "id": 101037,
+          "name": "Журналы",
+          "subCategories": []
+        },
+        {
+          "id": 101335,
+          "name": "Авто-мото журналы",
+          "subCategories": []
+        },
+        {
+          "id": 101336,
+          "name": "Строительство и дизайн",
+          "subCategories": []
+        },
+        {
+          "id": 101337,
+          "name": "Политика и бизнес",
+          "subCategories": []
+        },
+        {
+          "id": 101338,
+          "name": "Женские журналы",
+          "subCategories": []
+        },
+        {
+          "id": 101339,
+          "name": "Медицина и ЗОЖ",
+          "subCategories": []
+        },
+        {
+          "id": 101340,
+          "name": "Аудио-видео журналы",
+          "subCategories": []
+        },
+        {
+          "id": 101341,
+          "name": "Компьютерные журналы",
+          "subCategories": []
+        },
+        {
+          "id": 101342,
+          "name": "Кулинария",
+          "subCategories": []
+        },
+        {
+          "id": 101343,
+          "name": "Сад, огород, дача",
+          "subCategories": []
+        },
+        {
+          "id": 101344,
+          "name": "Мужские журналы",
+          "subCategories": []
+        },
+        {
+          "id": 101345,
+          "name": "Научно-популярные журналы",
+          "subCategories": []
+        },
+        {
+          "id": 101346,
+          "name": "Домоводство / Своими руками",
+          "subCategories": []
+        },
+        {
+          "id": 101347,
+          "name": "Эротические журналы",
+          "subCategories": []
+        },
+        {
+          "id": 101348,
+          "name": "Комиксы",
+          "subCategories": []
+        },
+        {
+          "id": 101349,
+          "name": "Детские журналы",
+          "subCategories": []
+        },
+        {
+          "id": 101351,
+          "name": "Военные журналы",
+          "subCategories": []
+        },
+        {
+          "id": 101350,
+          "name": "Хобби (Разное)",
+          "subCategories": []
+        },
+        {
+          "id": 101292,
+          "name": "Шаблоны оформления раздач",
+          "subCategories": []
+        },
+        {
+          "id": 101310,
+          "name": "Шаблон RePack от xatab",
+          "subCategories": []
+        },
+        {
+          "id": 101298,
+          "name": "Шаблон оформления VickNet",
+          "subCategories": []
+        },
+        {
+          "id": 101300,
+          "name": "Шаблон стандартного оформления",
+          "subCategories": []
+        },
+        {
+          "id": 101353,
+          "name": "Стандартное оформление",
+          "subCategories": []
+        },
+        {
+          "id": 101406,
+          "name": "Шаблон RG Games",
+          "subCategories": []
+        },
+        {
+          "id": 101707,
+          "name": "Шаблоны BBCode таблиц",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "riperam",
+    "description": "RiperAM is a RUSSIAN Semi-Private Torrent Tracker for MOVIES / TV",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "riperam"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 9,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Username",
+        "name": "username",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Password",
+        "name": "password",
+        "order": 1,
+        "privacy": "normal",
+        "type": "password"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Strip Cyrillic Letters",
+        "name": "stripcyrillic",
+        "order": 2,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Add RUS to end of all titles to improve language detection by Sonarr and Radarr. Will cause English-only results to be misidentified.",
+        "name": "addrussiantotitle",
+        "order": 3,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "title",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "size",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "created",
+            "order": 0,
+            "value": 2
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 3
+          }
+        ],
+        "type": "select",
+        "value": 2
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Order requested from site",
+        "name": "type",
+        "order": 5,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "asc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "desc",
+            "order": 0,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      },
+      {
+        "advanced": false,
+        "helpLink": "https://wiki.servarr.com/prowlarr/faq#can-i-use-flaresolverr-indexers",
+        "isFloat": false,
+        "label": "FlareSolverr Info",
+        "name": "info_flaresolverr",
+        "order": 6,
+        "privacy": "normal",
+        "type": "info",
+        "value": "This site may use Cloudflare DDoS Protection, therefore Prowlarr requires <a href=\"https://wiki.servarr.com/prowlarr/faq#can-i-use-flaresolverr-indexers\" target=\"_blank\" rel=\"noreferrer\">FlareSolverr</a> to access it."
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.28.168:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#riperam",
+    "language": "ru-RU",
+    "legacyUrls": [
+      "http://riperam.org/",
+      "https://riper.online/"
+    ],
+    "name": "RiperAM",
+    "presets": [],
+    "priority": 25,
+    "privacy": "semiPrivate",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "riperam",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
   "sha1": "655369b96b790cc9a5670c9113483bfa71cc8770",
   "status": 200
 }

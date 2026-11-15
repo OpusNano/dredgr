@@ -2,7 +2,526 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2070\" name=\"Movies/DVD\" />\n    </category>\n    <category id=\"4000\" name=\"PC\" />\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n    </category>\n    <category id=\"6000\" name=\"XXX\">\n      <subcat id=\"6010\" name=\"XXX/DVD\" />\n      <subcat id=\"6050\" name=\"XXX/Pack\" />\n      <subcat id=\"6060\" name=\"XXX/ImageSet\" />\n    </category>\n    <category id=\"7000\" name=\"Books\">\n      <subcat id=\"7030\" name=\"Books/Comics\" />\n    </category>\n    <category id=\"8000\" name=\"Other\">\n      <subcat id=\"8010\" name=\"Other/Misc\" />\n    </category>\n    <category id=\"125421\" name=\"Amateur\" />\n    <category id=\"115097\" name=\"Anal\" />\n    <category id=\"128534\" name=\"Anime\" />\n    <category id=\"164066\" name=\"Applications\" />\n    <category id=\"135525\" name=\"Asian\" />\n    <category id=\"114875\" name=\"Asian-BL\" />\n    <category id=\"126773\" name=\"Bareback\" />\n    <category id=\"159605\" name=\"Bears\" />\n    <category id=\"126279\" name=\"Bisexual\" />\n    <category id=\"155357\" name=\"Black-Men\" />\n    <category id=\"145702\" name=\"Chubs\" />\n    <category id=\"158891\" name=\"Clips\" />\n    <category id=\"154978\" name=\"Comedy\" />\n    <category id=\"159456\" name=\"Comics\" />\n    <category id=\"122629\" name=\"Coming-Out\" />\n    <category id=\"151897\" name=\"Cross-Generation\" />\n    <category id=\"138708\" name=\"Documentary\" />\n    <category id=\"145077\" name=\"Drama\" />\n    <category id=\"137293\" name=\"DVD-R\" />\n    <category id=\"102529\" name=\"DVD-R\" />\n    <category id=\"158090\" name=\"Fetish\" />\n    <category id=\"109430\" name=\"Gay-Movies\" />\n    <category id=\"134007\" name=\"Group-Sex\" />\n    <category id=\"153009\" name=\"HD-Movies\" />\n    <category id=\"154298\" name=\"Hunks\" />\n    <category id=\"133372\" name=\"Images\" />\n    <category id=\"117893\" name=\"Interracial\" />\n    <category id=\"119776\" name=\"Jocks\" />\n    <category id=\"128147\" name=\"Latino\" />\n    <category id=\"104531\" name=\"Mature\" />\n    <category id=\"159480\" name=\"Member\" />\n    <category id=\"115001\" name=\"MiddleEast\" />\n    <category id=\"164395\" name=\"Military\" />\n    <category id=\"164037\" name=\"Misc\" />\n    <category id=\"127146\" name=\"Muscle\" />\n    <category id=\"139274\" name=\"NonPorn\" />\n    <category id=\"138235\" name=\"Oral-Sex\" />\n    <category id=\"111714\" name=\"Porn\" />\n    <category id=\"118510\" name=\"Short-Film\" />\n    <category id=\"146175\" name=\"Softcore\" />\n    <category id=\"138667\" name=\"Solo\" />\n    <category id=\"106393\" name=\"Thriller\" />\n    <category id=\"137581\" name=\"Transsexual\" />\n    <category id=\"119616\" name=\"TV-Episode\" />\n    <category id=\"136935\" name=\"Twinks\" />\n    <category id=\"141085\" name=\"Vintage\" />\n    <category id=\"160421\" name=\"Wrestling\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "gay-torrents",
   "file": "v11/gay-torrents.yml",
+  "inputs": "515a0014d25cdd2265e3587c16c4158840793169",
   "prowlarr": "2.7.0.5723",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 6000,
+          "name": "XXX",
+          "subCategories": [
+            {
+              "id": 6050,
+              "name": "XXX/Pack",
+              "subCategories": []
+            },
+            {
+              "id": 6010,
+              "name": "XXX/DVD",
+              "subCategories": []
+            },
+            {
+              "id": 6060,
+              "name": "XXX/ImageSet",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 111714,
+          "name": "Porn",
+          "subCategories": []
+        },
+        {
+          "id": 125421,
+          "name": "Amateur",
+          "subCategories": []
+        },
+        {
+          "id": 115097,
+          "name": "Anal",
+          "subCategories": []
+        },
+        {
+          "id": 135525,
+          "name": "Asian",
+          "subCategories": []
+        },
+        {
+          "id": 126773,
+          "name": "Bareback",
+          "subCategories": []
+        },
+        {
+          "id": 159605,
+          "name": "Bears",
+          "subCategories": []
+        },
+        {
+          "id": 126279,
+          "name": "Bisexual",
+          "subCategories": []
+        },
+        {
+          "id": 155357,
+          "name": "Black-Men",
+          "subCategories": []
+        },
+        {
+          "id": 145702,
+          "name": "Chubs",
+          "subCategories": []
+        },
+        {
+          "id": 158891,
+          "name": "Clips",
+          "subCategories": []
+        },
+        {
+          "id": 151897,
+          "name": "Cross-Generation",
+          "subCategories": []
+        },
+        {
+          "id": 137293,
+          "name": "DVD-R",
+          "subCategories": []
+        },
+        {
+          "id": 158090,
+          "name": "Fetish",
+          "subCategories": []
+        },
+        {
+          "id": 134007,
+          "name": "Group-Sex",
+          "subCategories": []
+        },
+        {
+          "id": 153009,
+          "name": "HD-Movies",
+          "subCategories": []
+        },
+        {
+          "id": 154298,
+          "name": "Hunks",
+          "subCategories": []
+        },
+        {
+          "id": 133372,
+          "name": "Images",
+          "subCategories": []
+        },
+        {
+          "id": 117893,
+          "name": "Interracial",
+          "subCategories": []
+        },
+        {
+          "id": 119776,
+          "name": "Jocks",
+          "subCategories": []
+        },
+        {
+          "id": 128147,
+          "name": "Latino",
+          "subCategories": []
+        },
+        {
+          "id": 104531,
+          "name": "Mature",
+          "subCategories": []
+        },
+        {
+          "id": 159480,
+          "name": "Member",
+          "subCategories": []
+        },
+        {
+          "id": 115001,
+          "name": "MiddleEast",
+          "subCategories": []
+        },
+        {
+          "id": 164395,
+          "name": "Military",
+          "subCategories": []
+        },
+        {
+          "id": 127146,
+          "name": "Muscle",
+          "subCategories": []
+        },
+        {
+          "id": 138235,
+          "name": "Oral-Sex",
+          "subCategories": []
+        },
+        {
+          "id": 138667,
+          "name": "Solo",
+          "subCategories": []
+        },
+        {
+          "id": 137581,
+          "name": "Transsexual",
+          "subCategories": []
+        },
+        {
+          "id": 136935,
+          "name": "Twinks",
+          "subCategories": []
+        },
+        {
+          "id": 141085,
+          "name": "Vintage",
+          "subCategories": []
+        },
+        {
+          "id": 160421,
+          "name": "Wrestling",
+          "subCategories": []
+        },
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": [
+            {
+              "id": 8010,
+              "name": "Other/Misc",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 139274,
+          "name": "NonPorn",
+          "subCategories": []
+        },
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5070,
+              "name": "TV/Anime",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 128534,
+          "name": "Anime",
+          "subCategories": []
+        },
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": []
+        },
+        {
+          "id": 164066,
+          "name": "Applications",
+          "subCategories": []
+        },
+        {
+          "id": 114875,
+          "name": "Asian-BL",
+          "subCategories": []
+        },
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2070,
+              "name": "Movies/DVD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 154978,
+          "name": "Comedy",
+          "subCategories": []
+        },
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": [
+            {
+              "id": 7030,
+              "name": "Books/Comics",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 159456,
+          "name": "Comics",
+          "subCategories": []
+        },
+        {
+          "id": 122629,
+          "name": "Coming-Out",
+          "subCategories": []
+        },
+        {
+          "id": 138708,
+          "name": "Documentary",
+          "subCategories": []
+        },
+        {
+          "id": 145077,
+          "name": "Drama",
+          "subCategories": []
+        },
+        {
+          "id": 102529,
+          "name": "DVD-R",
+          "subCategories": []
+        },
+        {
+          "id": 109430,
+          "name": "Gay-Movies",
+          "subCategories": []
+        },
+        {
+          "id": 164037,
+          "name": "Misc",
+          "subCategories": []
+        },
+        {
+          "id": 118510,
+          "name": "Short-Film",
+          "subCategories": []
+        },
+        {
+          "id": 146175,
+          "name": "Softcore",
+          "subCategories": []
+        },
+        {
+          "id": 106393,
+          "name": "Thriller",
+          "subCategories": []
+        },
+        {
+          "id": 119616,
+          "name": "TV-Episode",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q",
+        "imdbId"
+      ],
+      "musicSearchParams": [],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep",
+        "imdbId"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "gay-torrents",
+    "description": "Gay-Torrents.net is a Private Torrent Tracker for GAY 3X",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "gay-torrents"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 9,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Username",
+        "name": "username",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Password",
+        "name": "password",
+        "order": 1,
+        "privacy": "normal",
+        "type": "password"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Search freeleech only",
+        "name": "freeleech",
+        "order": 2,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Strip release date from queries (for Whisparr v2 compatibility)",
+        "name": "whisparrv2",
+        "order": 3,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.30.112:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#gay-torrents",
+    "language": "en-US",
+    "legacyUrls": [],
+    "name": "Gay-Torrents.net",
+    "presets": [],
+    "priority": 25,
+    "privacy": "semiPrivate",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "gay torrents net",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
   "sha1": "f3a74327d847bb284b61c3f14f38e287bfdd61ea",
   "status": 200
 }

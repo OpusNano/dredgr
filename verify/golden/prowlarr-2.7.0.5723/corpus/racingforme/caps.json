@@ -2,7 +2,918 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"no\" supportedParams=\"q\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5060\" name=\"TV/Sport\" />\n    </category>\n    <category id=\"112000\" name=\"American open-wheelers\" />\n    <category id=\"112030\" name=\"American open-wheelers CART\" />\n    <category id=\"112010\" name=\"American open-wheelers CCWS\" />\n    <category id=\"112050\" name=\"American open-wheelers Indy Lights\" />\n    <category id=\"112040\" name=\"American open-wheelers Indycar Series\" />\n    <category id=\"112020\" name=\"American open-wheelers IRL\" />\n    <category id=\"112060\" name=\"American open-wheelers Other\" />\n    <category id=\"118010\" name=\"Documentaries\" />\n    <category id=\"119010\" name=\"Drag racing\" />\n    <category id=\"119040\" name=\"Drifting\" />\n    <category id=\"118030\" name=\"DVD covers\" />\n    <category id=\"118040\" name=\"E-books\" />\n    <category id=\"107010\" name=\"F1 current season (HD) Free practices\" />\n    <category id=\"107040\" name=\"F1 current season (HD) Highlights\" />\n    <category id=\"107050\" name=\"F1 current season (HD) Other\" />\n    <category id=\"107020\" name=\"F1 current season (HD) Qualifications\" />\n    <category id=\"107030\" name=\"F1 current season (HD) Races\" />\n    <category id=\"106010\" name=\"F1 current season Free practices\" />\n    <category id=\"106040\" name=\"F1 current season Highlights\" />\n    <category id=\"106050\" name=\"F1 current season Onboards\" />\n    <category id=\"106060\" name=\"F1 current season Other\" />\n    <category id=\"106020\" name=\"F1 current season Qualifications\" />\n    <category id=\"106030\" name=\"F1 current season Races\" />\n    <category id=\"103010\" name=\"F1 FP and quali 1950-1980\" />\n    <category id=\"103020\" name=\"F1 FP and quali 1981-1990\" />\n    <category id=\"103030\" name=\"F1 FP and quali 1991-2000\" />\n    <category id=\"103040\" name=\"F1 FP and quali 2001-2010\" />\n    <category id=\"103050\" name=\"F1 FP and quali 2011-2020\" />\n    <category id=\"103060\" name=\"F1 FP and quali 2011-2020 (HD)\" />\n    <category id=\"101020\" name=\"F1 Full Season 1950-1980\" />\n    <category id=\"101030\" name=\"F1 Full Season 1981-1990\" />\n    <category id=\"101040\" name=\"F1 Full Season 1991-2000\" />\n    <category id=\"101050\" name=\"F1 Full Season 2001-2010\" />\n    <category id=\"101060\" name=\"F1 Full Season 2011-2020\" />\n    <category id=\"101070\" name=\"F1 Full Season 2011-2020 (HD)\" />\n    <category id=\"101010\" name=\"F1 Full Seasons\" />\n    <category id=\"102010\" name=\"F1 Highlights 1950-1980\" />\n    <category id=\"102020\" name=\"F1 Highlights 1981-1990\" />\n    <category id=\"102030\" name=\"F1 Highlights 1991-2000\" />\n    <category id=\"102040\" name=\"F1 Highlights 2001-2010\" />\n    <category id=\"102050\" name=\"F1 Highlights 2011-2020\" />\n    <category id=\"102060\" name=\"F1 Highlights 2011-2020 (HD)\" />\n    <category id=\"105010\" name=\"F1 Misc Documentaries\" />\n    <category id=\"105020\" name=\"F1 Misc Driver/team specials\" />\n    <category id=\"105030\" name=\"F1 Misc Event specials\" />\n    <category id=\"105040\" name=\"F1 Misc Other\" />\n    <category id=\"104010\" name=\"F1 Onboard 1950-1980\" />\n    <category id=\"104020\" name=\"F1 Onboard 1981-1990\" />\n    <category id=\"104030\" name=\"F1 Onboard 1991-2000\" />\n    <category id=\"104040\" name=\"F1 Onboard 2001-2010\" />\n    <category id=\"104050\" name=\"F1 Onboard 2011-2020\" />\n    <category id=\"115010\" name=\"F2 1985-1990\" />\n    <category id=\"115020\" name=\"F2 1991-2000\" />\n    <category id=\"115030\" name=\"F2 2001-2011\" />\n    <category id=\"115040\" name=\"F2 2012-2019\" />\n    <category id=\"115050\" name=\"F2 GP2 Asia\" />\n    <category id=\"115000\" name=\"F3000 / GP2 / Formula 2\" />\n    <category id=\"106000\" name=\"Formula 1 - current season\" />\n    <category id=\"107000\" name=\"Formula 1 - current season (HD)\" />\n    <category id=\"103000\" name=\"Formula 1 - FP and quali\" />\n    <category id=\"101000\" name=\"Formula 1 - Full races\" />\n    <category id=\"102000\" name=\"Formula 1 - Highlights\" />\n    <category id=\"105000\" name=\"Formula 1 - Miscellaneous\" />\n    <category id=\"104000\" name=\"Formula 1 - Onboard\" />\n    <category id=\"118000\" name=\"Miscellaneous\" />\n    <category id=\"108010\" name=\"Moto 125cc\" />\n    <category id=\"108020\" name=\"Moto 250cc\" />\n    <category id=\"108040\" name=\"Moto Moto2\" />\n    <category id=\"108030\" name=\"Moto Moto3\" />\n    <category id=\"108050\" name=\"Moto MotoGP\" />\n    <category id=\"108000\" name=\"Moto3 / Moto2 / MotoGP\" />\n    <category id=\"109000\" name=\"Motorbikes\" />\n    <category id=\"109010\" name=\"Motorbikes AMA\" />\n    <category id=\"109050\" name=\"Motorbikes BSB\" />\n    <category id=\"109070\" name=\"Motorbikes MotoAmerica\" />\n    <category id=\"109060\" name=\"Motorbikes Other\" />\n    <category id=\"109020\" name=\"Motorbikes World Supersport\" />\n    <category id=\"109030\" name=\"Motorbikes World Superstock\" />\n    <category id=\"109040\" name=\"Motorbikes WSBK\" />\n    <category id=\"114000\" name=\"NASCAR / Stockcars\" />\n    <category id=\"114040\" name=\"NASCAR ARCA\" />\n    <category id=\"114030\" name=\"NASCAR CW Trucks\" />\n    <category id=\"114050\" name=\"NASCAR Other\" />\n    <category id=\"114010\" name=\"NASCAR Sprint Cup\" />\n    <category id=\"114020\" name=\"NASCAR XFINITY Series\" />\n    <category id=\"119030\" name=\"Off-road\" />\n    <category id=\"117060\" name=\"Other\" />\n    <category id=\"118050\" name=\"Other\" />\n    <category id=\"119000\" name=\"Other\" />\n    <category id=\"119050\" name=\"Other\" />\n    <category id=\"117010\" name=\"Other Formula 1\" />\n    <category id=\"117020\" name=\"Other Motorbikes\" />\n    <category id=\"117000\" name=\"Other Photographs\" />\n    <category id=\"117040\" name=\"Other Rally\" />\n    <category id=\"117050\" name=\"Other Sports cars\" />\n    <category id=\"117030\" name=\"Other Touring cars\" />\n    <category id=\"113000\" name=\"Rally\" />\n    <category id=\"113030\" name=\"Rally BRC\" />\n    <category id=\"113050\" name=\"Rally Enduro-rally\" />\n    <category id=\"113020\" name=\"Rally ERC\" />\n    <category id=\"113040\" name=\"Rally National series\" />\n    <category id=\"113070\" name=\"Rally Other\" />\n    <category id=\"113060\" name=\"Rally Rally cross\" />\n    <category id=\"113010\" name=\"Rally WRC\" />\n    <category id=\"116000\" name=\"Single seaters\" />\n    <category id=\"116060\" name=\"Single seaters British F3\" />\n    <category id=\"116020\" name=\"Single seaters FIA F3\" />\n    <category id=\"116010\" name=\"Single seaters Formula 2\" />\n    <category id=\"116070\" name=\"Single seaters Formula E\" />\n    <category id=\"116030\" name=\"Single seaters GP3\" />\n    <category id=\"116080\" name=\"Single seaters Other\" />\n    <category id=\"116040\" name=\"Single seaters WSBR 2.0\" />\n    <category id=\"116050\" name=\"Single seaters WSBR 3.5\" />\n    <category id=\"111000\" name=\"Sports cars\" />\n    <category id=\"111070\" name=\"Sports cars BES\" />\n    <category id=\"111010\" name=\"Sports cars BSS\" />\n    <category id=\"111040\" name=\"Sports cars IMSA\" />\n    <category id=\"111090\" name=\"Sports cars IMSA Pilot Challenge\" />\n    <category id=\"111020\" name=\"Sports cars Le Mans 24H\" />\n    <category id=\"111060\" name=\"Sports cars Other\" />\n    <category id=\"111080\" name=\"Sports cars Super GT\" />\n    <category id=\"111050\" name=\"Sports cars USC\" />\n    <category id=\"111030\" name=\"Sports cars WSC/WEC\" />\n    <category id=\"110000\" name=\"Touring cars\" />\n    <category id=\"110040\" name=\"Touring cars BTCC\" />\n    <category id=\"110020\" name=\"Touring cars DTM\" />\n    <category id=\"110060\" name=\"Touring cars Other\" />\n    <category id=\"110050\" name=\"Touring cars Porsche Supercup\" />\n    <category id=\"110030\" name=\"Touring cars V8 Supercars\" />\n    <category id=\"110010\" name=\"Touring cars WTCC\" />\n    <category id=\"119020\" name=\"Truck racing\" />\n    <category id=\"118020\" name=\"TV shows\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "racingforme",
   "file": "v11/racingforme.yml",
+  "inputs": "2f220ac017015cdc87c01fbc7607ca8dda7cd2ac",
   "prowlarr": "2.7.0.5723",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [],
+      "categories": [
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5060,
+              "name": "TV/Sport",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 101000,
+          "name": "Formula 1 - Full races",
+          "subCategories": []
+        },
+        {
+          "id": 101010,
+          "name": "F1 Full Seasons",
+          "subCategories": []
+        },
+        {
+          "id": 101020,
+          "name": "F1 Full Season 1950-1980",
+          "subCategories": []
+        },
+        {
+          "id": 101030,
+          "name": "F1 Full Season 1981-1990",
+          "subCategories": []
+        },
+        {
+          "id": 101040,
+          "name": "F1 Full Season 1991-2000",
+          "subCategories": []
+        },
+        {
+          "id": 101050,
+          "name": "F1 Full Season 2001-2010",
+          "subCategories": []
+        },
+        {
+          "id": 101060,
+          "name": "F1 Full Season 2011-2020",
+          "subCategories": []
+        },
+        {
+          "id": 101070,
+          "name": "F1 Full Season 2011-2020 (HD)",
+          "subCategories": []
+        },
+        {
+          "id": 102000,
+          "name": "Formula 1 - Highlights",
+          "subCategories": []
+        },
+        {
+          "id": 102010,
+          "name": "F1 Highlights 1950-1980",
+          "subCategories": []
+        },
+        {
+          "id": 102020,
+          "name": "F1 Highlights 1981-1990",
+          "subCategories": []
+        },
+        {
+          "id": 102030,
+          "name": "F1 Highlights 1991-2000",
+          "subCategories": []
+        },
+        {
+          "id": 102040,
+          "name": "F1 Highlights 2001-2010",
+          "subCategories": []
+        },
+        {
+          "id": 102050,
+          "name": "F1 Highlights 2011-2020",
+          "subCategories": []
+        },
+        {
+          "id": 102060,
+          "name": "F1 Highlights 2011-2020 (HD)",
+          "subCategories": []
+        },
+        {
+          "id": 103000,
+          "name": "Formula 1 - FP and quali",
+          "subCategories": []
+        },
+        {
+          "id": 103010,
+          "name": "F1 FP and quali 1950-1980",
+          "subCategories": []
+        },
+        {
+          "id": 103020,
+          "name": "F1 FP and quali 1981-1990",
+          "subCategories": []
+        },
+        {
+          "id": 103030,
+          "name": "F1 FP and quali 1991-2000",
+          "subCategories": []
+        },
+        {
+          "id": 103040,
+          "name": "F1 FP and quali 2001-2010",
+          "subCategories": []
+        },
+        {
+          "id": 103050,
+          "name": "F1 FP and quali 2011-2020",
+          "subCategories": []
+        },
+        {
+          "id": 103060,
+          "name": "F1 FP and quali 2011-2020 (HD)",
+          "subCategories": []
+        },
+        {
+          "id": 104000,
+          "name": "Formula 1 - Onboard",
+          "subCategories": []
+        },
+        {
+          "id": 104010,
+          "name": "F1 Onboard 1950-1980",
+          "subCategories": []
+        },
+        {
+          "id": 104020,
+          "name": "F1 Onboard 1981-1990",
+          "subCategories": []
+        },
+        {
+          "id": 104030,
+          "name": "F1 Onboard 1991-2000",
+          "subCategories": []
+        },
+        {
+          "id": 104040,
+          "name": "F1 Onboard 2001-2010",
+          "subCategories": []
+        },
+        {
+          "id": 104050,
+          "name": "F1 Onboard 2011-2020",
+          "subCategories": []
+        },
+        {
+          "id": 105000,
+          "name": "Formula 1 - Miscellaneous",
+          "subCategories": []
+        },
+        {
+          "id": 105010,
+          "name": "F1 Misc Documentaries",
+          "subCategories": []
+        },
+        {
+          "id": 105020,
+          "name": "F1 Misc Driver/team specials",
+          "subCategories": []
+        },
+        {
+          "id": 105030,
+          "name": "F1 Misc Event specials",
+          "subCategories": []
+        },
+        {
+          "id": 105040,
+          "name": "F1 Misc Other",
+          "subCategories": []
+        },
+        {
+          "id": 106000,
+          "name": "Formula 1 - current season",
+          "subCategories": []
+        },
+        {
+          "id": 106010,
+          "name": "F1 current season Free practices",
+          "subCategories": []
+        },
+        {
+          "id": 106020,
+          "name": "F1 current season Qualifications",
+          "subCategories": []
+        },
+        {
+          "id": 106030,
+          "name": "F1 current season Races",
+          "subCategories": []
+        },
+        {
+          "id": 106040,
+          "name": "F1 current season Highlights",
+          "subCategories": []
+        },
+        {
+          "id": 106050,
+          "name": "F1 current season Onboards",
+          "subCategories": []
+        },
+        {
+          "id": 106060,
+          "name": "F1 current season Other",
+          "subCategories": []
+        },
+        {
+          "id": 107000,
+          "name": "Formula 1 - current season (HD)",
+          "subCategories": []
+        },
+        {
+          "id": 107010,
+          "name": "F1 current season (HD) Free practices",
+          "subCategories": []
+        },
+        {
+          "id": 107020,
+          "name": "F1 current season (HD) Qualifications",
+          "subCategories": []
+        },
+        {
+          "id": 107030,
+          "name": "F1 current season (HD) Races",
+          "subCategories": []
+        },
+        {
+          "id": 107040,
+          "name": "F1 current season (HD) Highlights",
+          "subCategories": []
+        },
+        {
+          "id": 107050,
+          "name": "F1 current season (HD) Other",
+          "subCategories": []
+        },
+        {
+          "id": 108000,
+          "name": "Moto3 / Moto2 / MotoGP",
+          "subCategories": []
+        },
+        {
+          "id": 108010,
+          "name": "Moto 125cc",
+          "subCategories": []
+        },
+        {
+          "id": 108020,
+          "name": "Moto 250cc",
+          "subCategories": []
+        },
+        {
+          "id": 108030,
+          "name": "Moto Moto3",
+          "subCategories": []
+        },
+        {
+          "id": 108040,
+          "name": "Moto Moto2",
+          "subCategories": []
+        },
+        {
+          "id": 108050,
+          "name": "Moto MotoGP",
+          "subCategories": []
+        },
+        {
+          "id": 109000,
+          "name": "Motorbikes",
+          "subCategories": []
+        },
+        {
+          "id": 109010,
+          "name": "Motorbikes AMA",
+          "subCategories": []
+        },
+        {
+          "id": 109020,
+          "name": "Motorbikes World Supersport",
+          "subCategories": []
+        },
+        {
+          "id": 109030,
+          "name": "Motorbikes World Superstock",
+          "subCategories": []
+        },
+        {
+          "id": 109040,
+          "name": "Motorbikes WSBK",
+          "subCategories": []
+        },
+        {
+          "id": 109050,
+          "name": "Motorbikes BSB",
+          "subCategories": []
+        },
+        {
+          "id": 109060,
+          "name": "Motorbikes Other",
+          "subCategories": []
+        },
+        {
+          "id": 109070,
+          "name": "Motorbikes MotoAmerica",
+          "subCategories": []
+        },
+        {
+          "id": 110000,
+          "name": "Touring cars",
+          "subCategories": []
+        },
+        {
+          "id": 110010,
+          "name": "Touring cars WTCC",
+          "subCategories": []
+        },
+        {
+          "id": 110020,
+          "name": "Touring cars DTM",
+          "subCategories": []
+        },
+        {
+          "id": 110030,
+          "name": "Touring cars V8 Supercars",
+          "subCategories": []
+        },
+        {
+          "id": 110040,
+          "name": "Touring cars BTCC",
+          "subCategories": []
+        },
+        {
+          "id": 110050,
+          "name": "Touring cars Porsche Supercup",
+          "subCategories": []
+        },
+        {
+          "id": 110060,
+          "name": "Touring cars Other",
+          "subCategories": []
+        },
+        {
+          "id": 111000,
+          "name": "Sports cars",
+          "subCategories": []
+        },
+        {
+          "id": 111010,
+          "name": "Sports cars BSS",
+          "subCategories": []
+        },
+        {
+          "id": 111020,
+          "name": "Sports cars Le Mans 24H",
+          "subCategories": []
+        },
+        {
+          "id": 111030,
+          "name": "Sports cars WSC/WEC",
+          "subCategories": []
+        },
+        {
+          "id": 111040,
+          "name": "Sports cars IMSA",
+          "subCategories": []
+        },
+        {
+          "id": 111050,
+          "name": "Sports cars USC",
+          "subCategories": []
+        },
+        {
+          "id": 111070,
+          "name": "Sports cars BES",
+          "subCategories": []
+        },
+        {
+          "id": 111080,
+          "name": "Sports cars Super GT",
+          "subCategories": []
+        },
+        {
+          "id": 111090,
+          "name": "Sports cars IMSA Pilot Challenge",
+          "subCategories": []
+        },
+        {
+          "id": 111060,
+          "name": "Sports cars Other",
+          "subCategories": []
+        },
+        {
+          "id": 112000,
+          "name": "American open-wheelers",
+          "subCategories": []
+        },
+        {
+          "id": 112010,
+          "name": "American open-wheelers CCWS",
+          "subCategories": []
+        },
+        {
+          "id": 112020,
+          "name": "American open-wheelers IRL",
+          "subCategories": []
+        },
+        {
+          "id": 112030,
+          "name": "American open-wheelers CART",
+          "subCategories": []
+        },
+        {
+          "id": 112040,
+          "name": "American open-wheelers Indycar Series",
+          "subCategories": []
+        },
+        {
+          "id": 112050,
+          "name": "American open-wheelers Indy Lights",
+          "subCategories": []
+        },
+        {
+          "id": 112060,
+          "name": "American open-wheelers Other",
+          "subCategories": []
+        },
+        {
+          "id": 113000,
+          "name": "Rally",
+          "subCategories": []
+        },
+        {
+          "id": 113010,
+          "name": "Rally WRC",
+          "subCategories": []
+        },
+        {
+          "id": 113020,
+          "name": "Rally ERC",
+          "subCategories": []
+        },
+        {
+          "id": 113030,
+          "name": "Rally BRC",
+          "subCategories": []
+        },
+        {
+          "id": 113040,
+          "name": "Rally National series",
+          "subCategories": []
+        },
+        {
+          "id": 113050,
+          "name": "Rally Enduro-rally",
+          "subCategories": []
+        },
+        {
+          "id": 113060,
+          "name": "Rally Rally cross",
+          "subCategories": []
+        },
+        {
+          "id": 113070,
+          "name": "Rally Other",
+          "subCategories": []
+        },
+        {
+          "id": 114000,
+          "name": "NASCAR / Stockcars",
+          "subCategories": []
+        },
+        {
+          "id": 114010,
+          "name": "NASCAR Sprint Cup",
+          "subCategories": []
+        },
+        {
+          "id": 114020,
+          "name": "NASCAR XFINITY Series",
+          "subCategories": []
+        },
+        {
+          "id": 114030,
+          "name": "NASCAR CW Trucks",
+          "subCategories": []
+        },
+        {
+          "id": 114040,
+          "name": "NASCAR ARCA",
+          "subCategories": []
+        },
+        {
+          "id": 114050,
+          "name": "NASCAR Other",
+          "subCategories": []
+        },
+        {
+          "id": 115000,
+          "name": "F3000 / GP2 / Formula 2",
+          "subCategories": []
+        },
+        {
+          "id": 115010,
+          "name": "F2 1985-1990",
+          "subCategories": []
+        },
+        {
+          "id": 115020,
+          "name": "F2 1991-2000",
+          "subCategories": []
+        },
+        {
+          "id": 115030,
+          "name": "F2 2001-2011",
+          "subCategories": []
+        },
+        {
+          "id": 115040,
+          "name": "F2 2012-2019",
+          "subCategories": []
+        },
+        {
+          "id": 115050,
+          "name": "F2 GP2 Asia",
+          "subCategories": []
+        },
+        {
+          "id": 116000,
+          "name": "Single seaters",
+          "subCategories": []
+        },
+        {
+          "id": 116010,
+          "name": "Single seaters Formula 2",
+          "subCategories": []
+        },
+        {
+          "id": 116020,
+          "name": "Single seaters FIA F3",
+          "subCategories": []
+        },
+        {
+          "id": 116030,
+          "name": "Single seaters GP3",
+          "subCategories": []
+        },
+        {
+          "id": 116040,
+          "name": "Single seaters WSBR 2.0",
+          "subCategories": []
+        },
+        {
+          "id": 116050,
+          "name": "Single seaters WSBR 3.5",
+          "subCategories": []
+        },
+        {
+          "id": 116060,
+          "name": "Single seaters British F3",
+          "subCategories": []
+        },
+        {
+          "id": 116070,
+          "name": "Single seaters Formula E",
+          "subCategories": []
+        },
+        {
+          "id": 116080,
+          "name": "Single seaters Other",
+          "subCategories": []
+        },
+        {
+          "id": 117000,
+          "name": "Other Photographs",
+          "subCategories": []
+        },
+        {
+          "id": 117010,
+          "name": "Other Formula 1",
+          "subCategories": []
+        },
+        {
+          "id": 117020,
+          "name": "Other Motorbikes",
+          "subCategories": []
+        },
+        {
+          "id": 117030,
+          "name": "Other Touring cars",
+          "subCategories": []
+        },
+        {
+          "id": 117040,
+          "name": "Other Rally",
+          "subCategories": []
+        },
+        {
+          "id": 117050,
+          "name": "Other Sports cars",
+          "subCategories": []
+        },
+        {
+          "id": 117060,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 118000,
+          "name": "Miscellaneous",
+          "subCategories": []
+        },
+        {
+          "id": 118010,
+          "name": "Documentaries",
+          "subCategories": []
+        },
+        {
+          "id": 118020,
+          "name": "TV shows",
+          "subCategories": []
+        },
+        {
+          "id": 118030,
+          "name": "DVD covers",
+          "subCategories": []
+        },
+        {
+          "id": 118040,
+          "name": "E-books",
+          "subCategories": []
+        },
+        {
+          "id": 118050,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 119000,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 119010,
+          "name": "Drag racing",
+          "subCategories": []
+        },
+        {
+          "id": 119020,
+          "name": "Truck racing",
+          "subCategories": []
+        },
+        {
+          "id": 119030,
+          "name": "Off-road",
+          "subCategories": []
+        },
+        {
+          "id": 119040,
+          "name": "Drifting",
+          "subCategories": []
+        },
+        {
+          "id": 119050,
+          "name": "Other",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [],
+      "musicSearchParams": [],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "racingforme",
+    "description": "Racing For Me (RFM) is a Private Torrent Tracker for RACING",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "racingforme"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 9,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Username",
+        "name": "username",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Password",
+        "name": "password",
+        "order": 1,
+        "privacy": "normal",
+        "type": "password"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 2,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "created asc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "created desc",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "title asc",
+            "order": 0,
+            "value": 2
+          },
+          {
+            "name": "title desc",
+            "order": 0,
+            "value": 3
+          },
+          {
+            "name": "seeders asc",
+            "order": 0,
+            "value": 4
+          },
+          {
+            "name": "seeders desc",
+            "order": 0,
+            "value": 5
+          },
+          {
+            "name": "size asc",
+            "order": 0,
+            "value": 6
+          },
+          {
+            "name": "size desc",
+            "order": 0,
+            "value": 7
+          }
+        ],
+        "type": "select",
+        "value": 1
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.8.165:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#racingforme",
+    "language": "en-US",
+    "legacyUrls": [],
+    "name": "RacingForMe",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "racingforme",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
   "sha1": "c51e9cd169188b645869f8368930669c0ea26eab",
   "status": 200
 }

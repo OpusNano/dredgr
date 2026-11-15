@@ -2,7 +2,422 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2030\" name=\"Movies/SD\" />\n      <subcat id=\"2040\" name=\"Movies/HD\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5080\" name=\"TV/Documentary\" />\n    </category>\n    <category id=\"6000\" name=\"XXX\" />\n    <category id=\"7000\" name=\"Books\" />\n    <category id=\"100087\" name=\"Action Eng\" />\n    <category id=\"100088\" name=\"Action Hun\" />\n    <category id=\"100079\" name=\"Dokumentumfilm\" />\n    <category id=\"100089\" name=\"Horror Anime\" />\n    <category id=\"100078\" name=\"Horror Ebook\" />\n    <category id=\"100066\" name=\"Horror Eng\" />\n    <category id=\"100065\" name=\"Horror Hun\" />\n    <category id=\"100082\" name=\"Horror XXX\" />\n    <category id=\"100094\" name=\"Kamerás filmek\" />\n    <category id=\"100098\" name=\"MD-HD\" />\n    <category id=\"100086\" name=\"Mystery-Fantasy Eng\" />\n    <category id=\"100085\" name=\"Mystery-Fantasy Hun\" />\n    <category id=\"100083\" name=\"Punk Release\" />\n    <category id=\"100076\" name=\"Retro Film\" />\n    <category id=\"100070\" name=\"Scifi Eng\" />\n    <category id=\"100069\" name=\"Scifi Hun\" />\n    <category id=\"100075\" name=\"Sorozat Eng\" />\n    <category id=\"100074\" name=\"Sorozat Hun\" />\n    <category id=\"100100\" name=\"THC Release\" />\n    <category id=\"100068\" name=\"Thriller Eng\" />\n    <category id=\"100067\" name=\"Thriller Hun\" />\n    <category id=\"100084\" name=\"VHS Ritkaságok\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "punkshorror",
   "file": "v11/punkshorror.yml",
+  "inputs": "d18afee75cb4e023a308de17f5468115d10515bb",
   "prowlarr": "2.7.0.5723",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2040,
+              "name": "Movies/HD",
+              "subCategories": []
+            },
+            {
+              "id": 2030,
+              "name": "Movies/SD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100087,
+          "name": "Action Eng",
+          "subCategories": []
+        },
+        {
+          "id": 100088,
+          "name": "Action Hun",
+          "subCategories": []
+        },
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5080,
+              "name": "TV/Documentary",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100079,
+          "name": "Dokumentumfilm",
+          "subCategories": []
+        },
+        {
+          "id": 100089,
+          "name": "Horror Anime",
+          "subCategories": []
+        },
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": []
+        },
+        {
+          "id": 100078,
+          "name": "Horror Ebook",
+          "subCategories": []
+        },
+        {
+          "id": 100066,
+          "name": "Horror Eng",
+          "subCategories": []
+        },
+        {
+          "id": 100065,
+          "name": "Horror Hun",
+          "subCategories": []
+        },
+        {
+          "id": 6000,
+          "name": "XXX",
+          "subCategories": []
+        },
+        {
+          "id": 100082,
+          "name": "Horror XXX",
+          "subCategories": []
+        },
+        {
+          "id": 100094,
+          "name": "Kamerás filmek",
+          "subCategories": []
+        },
+        {
+          "id": 100098,
+          "name": "MD-HD",
+          "subCategories": []
+        },
+        {
+          "id": 100086,
+          "name": "Mystery-Fantasy Eng",
+          "subCategories": []
+        },
+        {
+          "id": 100085,
+          "name": "Mystery-Fantasy Hun",
+          "subCategories": []
+        },
+        {
+          "id": 100083,
+          "name": "Punk Release",
+          "subCategories": []
+        },
+        {
+          "id": 100076,
+          "name": "Retro Film",
+          "subCategories": []
+        },
+        {
+          "id": 100070,
+          "name": "Scifi Eng",
+          "subCategories": []
+        },
+        {
+          "id": 100069,
+          "name": "Scifi Hun",
+          "subCategories": []
+        },
+        {
+          "id": 100075,
+          "name": "Sorozat Eng",
+          "subCategories": []
+        },
+        {
+          "id": 100074,
+          "name": "Sorozat Hun",
+          "subCategories": []
+        },
+        {
+          "id": 100100,
+          "name": "THC Release",
+          "subCategories": []
+        },
+        {
+          "id": 100068,
+          "name": "Thriller Eng",
+          "subCategories": []
+        },
+        {
+          "id": 100067,
+          "name": "Thriller Hun",
+          "subCategories": []
+        },
+        {
+          "id": 100084,
+          "name": "VHS Ritkaságok",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q"
+      ],
+      "musicSearchParams": [],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "punkshorror",
+    "description": "Punk's Horror Tracker is a HUNGARIAN Private Tracker for Horror MOVIES / TV",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "punkshorror"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 9,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Cookie",
+        "name": "cookie",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "helpLink": "https://wiki.servarr.com/useful-tools#finding-cookies",
+        "isFloat": false,
+        "label": "How to get the Cookie",
+        "name": "info_cookie",
+        "order": 1,
+        "privacy": "normal",
+        "type": "info",
+        "value": "<ol><li>Login to this tracker with your browser</li><li>If present in the login page, ensure you have the <b>Remember me</b> ticked and the <b>Log Me Out if IP Changes</b> unticked when you login</li><li>Navigate to the web site's torrent search page to view the list of available torrents for download</li><li>Open the <b>DevTools</b> panel by pressing <b>F12</b></li><li>Select the <b>Network</b> tab</li><li>Click on the <b>Doc</b> button (Chrome Browser) or <b>HTML</b> button (FireFox)</li><li>Refresh the page by pressing <b>F5</b></li><li>Click on the first row entry</li><li>Select the <b>Headers</b> tab on the Right panel</li><li>Find <b>'cookie:'</b> in the <b>Request Headers</b> section</li><li><b>Select</b> and <b>Copy</b> the whole cookie string <i>(everything after 'cookie: ')</i> and <b>Paste</b> here.</li></ol>"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Filter freeleech only",
+        "name": "freeleech",
+        "order": 2,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 3,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "title",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "added",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "size",
+            "order": 0,
+            "value": 2
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 3
+          }
+        ],
+        "type": "select",
+        "value": 1
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Order requested from site",
+        "name": "type",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "asc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "desc",
+            "order": 0,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Results Per Page",
+        "name": "info",
+        "order": 5,
+        "privacy": "normal",
+        "type": "info",
+        "value": "For best results, change the <b>Torrentek száma egy oldalon</b> setting to <b>100</b> on your account profile."
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.73.116:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#punkshorror",
+    "language": "hu-HU",
+    "legacyUrls": [],
+    "name": "Punk's Horror Tracker",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "punk s horror tracker",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
   "sha1": "c51ad70d6f549b741b9f85b9bf61443926b01d36",
   "status": 200
 }

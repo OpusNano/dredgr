@@ -2,7 +2,436 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"no\" supportedParams=\"q\" />\n    <movie-search available=\"no\" supportedParams=\"q\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"6000\" name=\"XXX\">\n      <subcat id=\"6040\" name=\"XXX/x264\" />\n      <subcat id=\"6045\" name=\"XXX/UHD\" />\n      <subcat id=\"6050\" name=\"XXX/Pack\" />\n      <subcat id=\"6060\" name=\"XXX/ImageSet\" />\n      <subcat id=\"6080\" name=\"XXX/SD\" />\n    </category>\n    <category id=\"100003\" name=\"XXX Movies/1080p\" />\n    <category id=\"100004\" name=\"XXX Movies/1440p\" />\n    <category id=\"100005\" name=\"XXX Movies/2160p\" />\n    <category id=\"100006\" name=\"XXX Movies/4320p\" />\n    <category id=\"100002\" name=\"XXX Movies/720p\" />\n    <category id=\"100001\" name=\"XXX Movies/SD\" />\n    <category id=\"100013\" name=\"XXX Movies/VR180/1080p\" />\n    <category id=\"100014\" name=\"XXX Movies/VR180/1440p\" />\n    <category id=\"100015\" name=\"XXX Movies/VR180/2160p\" />\n    <category id=\"100016\" name=\"XXX Movies/VR180/2880p\" />\n    <category id=\"100017\" name=\"XXX Movies/VR180/3600p\" />\n    <category id=\"100018\" name=\"XXX Movies/VR180/4320p\" />\n    <category id=\"100026\" name=\"XXX Packs\" />\n    <category id=\"100025\" name=\"XXX Photo Sets\" />\n    <category id=\"100009\" name=\"XXX Scene/1080p\" />\n    <category id=\"100010\" name=\"XXX Scene/1440p\" />\n    <category id=\"100011\" name=\"XXX Scene/2160p\" />\n    <category id=\"100012\" name=\"XXX Scene/4320p\" />\n    <category id=\"100008\" name=\"XXX Scene/720p\" />\n    <category id=\"100007\" name=\"XXX Scene/SD\" />\n    <category id=\"100019\" name=\"XXX Scene/VR180/1080p\" />\n    <category id=\"100020\" name=\"XXX Scene/VR180/1440p\" />\n    <category id=\"100021\" name=\"XXX Scene/VR180/2160p\" />\n    <category id=\"100022\" name=\"XXX Scene/VR180/2880p\" />\n    <category id=\"100023\" name=\"XXX Scene/VR180/3600p\" />\n    <category id=\"100024\" name=\"XXX Scene/VR180/4320p\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "dirtybytes-api",
   "file": "v11/dirtybytes-api.yml",
+  "inputs": "882fa9d48b28f64562460197d6034a9d354c169d",
   "prowlarr": "2.7.0.5723",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [],
+      "categories": [
+        {
+          "id": 6000,
+          "name": "XXX",
+          "subCategories": [
+            {
+              "id": 6080,
+              "name": "XXX/SD",
+              "subCategories": []
+            },
+            {
+              "id": 6040,
+              "name": "XXX/x264",
+              "subCategories": []
+            },
+            {
+              "id": 6045,
+              "name": "XXX/UHD",
+              "subCategories": []
+            },
+            {
+              "id": 6060,
+              "name": "XXX/ImageSet",
+              "subCategories": []
+            },
+            {
+              "id": 6050,
+              "name": "XXX/Pack",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100001,
+          "name": "XXX Movies/SD",
+          "subCategories": []
+        },
+        {
+          "id": 100002,
+          "name": "XXX Movies/720p",
+          "subCategories": []
+        },
+        {
+          "id": 100003,
+          "name": "XXX Movies/1080p",
+          "subCategories": []
+        },
+        {
+          "id": 100004,
+          "name": "XXX Movies/1440p",
+          "subCategories": []
+        },
+        {
+          "id": 100005,
+          "name": "XXX Movies/2160p",
+          "subCategories": []
+        },
+        {
+          "id": 100006,
+          "name": "XXX Movies/4320p",
+          "subCategories": []
+        },
+        {
+          "id": 100007,
+          "name": "XXX Scene/SD",
+          "subCategories": []
+        },
+        {
+          "id": 100008,
+          "name": "XXX Scene/720p",
+          "subCategories": []
+        },
+        {
+          "id": 100009,
+          "name": "XXX Scene/1080p",
+          "subCategories": []
+        },
+        {
+          "id": 100010,
+          "name": "XXX Scene/1440p",
+          "subCategories": []
+        },
+        {
+          "id": 100011,
+          "name": "XXX Scene/2160p",
+          "subCategories": []
+        },
+        {
+          "id": 100012,
+          "name": "XXX Scene/4320p",
+          "subCategories": []
+        },
+        {
+          "id": 100013,
+          "name": "XXX Movies/VR180/1080p",
+          "subCategories": []
+        },
+        {
+          "id": 100014,
+          "name": "XXX Movies/VR180/1440p",
+          "subCategories": []
+        },
+        {
+          "id": 100015,
+          "name": "XXX Movies/VR180/2160p",
+          "subCategories": []
+        },
+        {
+          "id": 100016,
+          "name": "XXX Movies/VR180/2880p",
+          "subCategories": []
+        },
+        {
+          "id": 100017,
+          "name": "XXX Movies/VR180/3600p",
+          "subCategories": []
+        },
+        {
+          "id": 100018,
+          "name": "XXX Movies/VR180/4320p",
+          "subCategories": []
+        },
+        {
+          "id": 100019,
+          "name": "XXX Scene/VR180/1080p",
+          "subCategories": []
+        },
+        {
+          "id": 100020,
+          "name": "XXX Scene/VR180/1440p",
+          "subCategories": []
+        },
+        {
+          "id": 100021,
+          "name": "XXX Scene/VR180/2160p",
+          "subCategories": []
+        },
+        {
+          "id": 100022,
+          "name": "XXX Scene/VR180/2880p",
+          "subCategories": []
+        },
+        {
+          "id": 100023,
+          "name": "XXX Scene/VR180/3600p",
+          "subCategories": []
+        },
+        {
+          "id": 100024,
+          "name": "XXX Scene/VR180/4320p",
+          "subCategories": []
+        },
+        {
+          "id": 100025,
+          "name": "XXX Photo Sets",
+          "subCategories": []
+        },
+        {
+          "id": 100026,
+          "name": "XXX Packs",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [],
+      "musicSearchParams": [],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": []
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "dirtybytes-api",
+    "description": "DirtyBytes is a Private Torrent Tracker for 3X",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "dirtybytes-api"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 9,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "API Token",
+        "name": "apikey",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "About your API Token",
+        "name": "info_apikey",
+        "order": 1,
+        "privacy": "normal",
+        "type": "info",
+        "value": "Find/Generate an API key from your <a href=\"https://dirtybytes.net/\" target=\"_blank\">DirtyBytes</a> account settings page, at the <b>Security</b> tab, in the <b>API Key</b> section."
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Passkey",
+        "name": "passkey",
+        "order": 2,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "About your Passkey",
+        "name": "info_passkey",
+        "order": 3,
+        "privacy": "normal",
+        "type": "info",
+        "value": "Find the <b>Passkey</b> just above the <i>API key</i> section."
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Search freeleech only",
+        "name": "freeleech",
+        "order": 4,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 5,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "created",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "title",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "size",
+            "order": 0,
+            "value": 2
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 3
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Order requested from site",
+        "name": "type",
+        "order": 6,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "asc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "desc",
+            "order": 0,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.80.154:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#dirtybytes-api",
+    "language": "en-US",
+    "legacyUrls": [],
+    "name": "DirtyBytes (API)",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "dirtybytes api",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
   "sha1": "cc44a0e2cad3b4114f8d29bb0a664e647fc4e4c7",
   "status": 200
 }

@@ -2,7 +2,568 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"1000\" name=\"Console\">\n      <subcat id=\"1040\" name=\"Console/XBox\" />\n      <subcat id=\"1090\" name=\"Console/Other\" />\n    </category>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2030\" name=\"Movies/SD\" />\n      <subcat id=\"2040\" name=\"Movies/HD\" />\n      <subcat id=\"2070\" name=\"Movies/DVD\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n      <subcat id=\"3040\" name=\"Audio/Lossless\" />\n    </category>\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4010\" name=\"PC/0day\" />\n      <subcat id=\"4030\" name=\"PC/Mac\" />\n      <subcat id=\"4050\" name=\"PC/Games\" />\n      <subcat id=\"4070\" name=\"PC/Mobile-Android\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5030\" name=\"TV/SD\" />\n      <subcat id=\"5040\" name=\"TV/HD\" />\n      <subcat id=\"5060\" name=\"TV/Sport\" />\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n      <subcat id=\"5080\" name=\"TV/Documentary\" />\n    </category>\n    <category id=\"7000\" name=\"Books\" />\n    <category id=\"8000\" name=\"Other\">\n      <subcat id=\"8010\" name=\"Other/Misc\" />\n    </category>\n    <category id=\"100069\" name=\"Android\" />\n    <category id=\"100038\" name=\"Anime\" />\n    <category id=\"100032\" name=\"Appz\" />\n    <category id=\"100056\" name=\"Books\" />\n    <category id=\"100057\" name=\"Books LT\" />\n    <category id=\"100044\" name=\"Consoles\" />\n    <category id=\"100058\" name=\"Documentaries\" />\n    <category id=\"100025\" name=\"DVD\" />\n    <category id=\"100026\" name=\"DVD LT\" />\n    <category id=\"100041\" name=\"MAC\" />\n    <category id=\"100040\" name=\"Misc\" />\n    <category id=\"100043\" name=\"Misc LT\" />\n    <category id=\"100029\" name=\"Movies\" />\n    <category id=\"100052\" name=\"Movies HD\" />\n    <category id=\"100053\" name=\"Movies LT\" />\n    <category id=\"100061\" name=\"Movies LT HD\" />\n    <category id=\"100051\" name=\"Movies RU\" />\n    <category id=\"100064\" name=\"Movies RU HD\" />\n    <category id=\"100037\" name=\"Music\" />\n    <category id=\"100066\" name=\"Music Lossless\" />\n    <category id=\"100033\" name=\"Music LT\" />\n    <category id=\"100031\" name=\"Music Videos\" />\n    <category id=\"100045\" name=\"PC Games\" />\n    <category id=\"100063\" name=\"PC Games Misc\" />\n    <category id=\"100046\" name=\"Sports\" />\n    <category id=\"100030\" name=\"TV\" />\n    <category id=\"100060\" name=\"TV HD\" />\n    <category id=\"100028\" name=\"TV LT\" />\n    <category id=\"100062\" name=\"TV LT HD\" />\n    <category id=\"100065\" name=\"TV RU\" />\n    <category id=\"100042\" name=\"XBOX\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "linkomanija",
   "file": "v11/linkomanija.yml",
+  "inputs": "e2c85b6091b488cd6a25cc48f06355d82329dd24",
   "prowlarr": "2.7.0.5723",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2030,
+              "name": "Movies/SD",
+              "subCategories": []
+            },
+            {
+              "id": 2040,
+              "name": "Movies/HD",
+              "subCategories": []
+            },
+            {
+              "id": 2070,
+              "name": "Movies/DVD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100029,
+          "name": "Movies",
+          "subCategories": []
+        },
+        {
+          "id": 100052,
+          "name": "Movies HD",
+          "subCategories": []
+        },
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5030,
+              "name": "TV/SD",
+              "subCategories": []
+            },
+            {
+              "id": 5040,
+              "name": "TV/HD",
+              "subCategories": []
+            },
+            {
+              "id": 5060,
+              "name": "TV/Sport",
+              "subCategories": []
+            },
+            {
+              "id": 5080,
+              "name": "TV/Documentary",
+              "subCategories": []
+            },
+            {
+              "id": 5070,
+              "name": "TV/Anime",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100030,
+          "name": "TV",
+          "subCategories": []
+        },
+        {
+          "id": 100060,
+          "name": "TV HD",
+          "subCategories": []
+        },
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": [
+            {
+              "id": 4050,
+              "name": "PC/Games",
+              "subCategories": []
+            },
+            {
+              "id": 4030,
+              "name": "PC/Mac",
+              "subCategories": []
+            },
+            {
+              "id": 4070,
+              "name": "PC/Mobile-Android",
+              "subCategories": []
+            },
+            {
+              "id": 4010,
+              "name": "PC/0day",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100045,
+          "name": "PC Games",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3040,
+              "name": "Audio/Lossless",
+              "subCategories": []
+            },
+            {
+              "id": 3020,
+              "name": "Audio/Video",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100037,
+          "name": "Music",
+          "subCategories": []
+        },
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": []
+        },
+        {
+          "id": 100056,
+          "name": "Books",
+          "subCategories": []
+        },
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": [
+            {
+              "id": 8010,
+              "name": "Other/Misc",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100040,
+          "name": "Misc",
+          "subCategories": []
+        },
+        {
+          "id": 100053,
+          "name": "Movies LT",
+          "subCategories": []
+        },
+        {
+          "id": 100061,
+          "name": "Movies LT HD",
+          "subCategories": []
+        },
+        {
+          "id": 100028,
+          "name": "TV LT",
+          "subCategories": []
+        },
+        {
+          "id": 100062,
+          "name": "TV LT HD",
+          "subCategories": []
+        },
+        {
+          "id": 100063,
+          "name": "PC Games Misc",
+          "subCategories": []
+        },
+        {
+          "id": 100033,
+          "name": "Music LT",
+          "subCategories": []
+        },
+        {
+          "id": 100057,
+          "name": "Books LT",
+          "subCategories": []
+        },
+        {
+          "id": 100043,
+          "name": "Misc LT",
+          "subCategories": []
+        },
+        {
+          "id": 100051,
+          "name": "Movies RU",
+          "subCategories": []
+        },
+        {
+          "id": 100064,
+          "name": "Movies RU HD",
+          "subCategories": []
+        },
+        {
+          "id": 100065,
+          "name": "TV RU",
+          "subCategories": []
+        },
+        {
+          "id": 100025,
+          "name": "DVD",
+          "subCategories": []
+        },
+        {
+          "id": 1000,
+          "name": "Console",
+          "subCategories": [
+            {
+              "id": 1040,
+              "name": "Console/XBox",
+              "subCategories": []
+            },
+            {
+              "id": 1090,
+              "name": "Console/Other",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100042,
+          "name": "XBOX",
+          "subCategories": []
+        },
+        {
+          "id": 100066,
+          "name": "Music Lossless",
+          "subCategories": []
+        },
+        {
+          "id": 100041,
+          "name": "MAC",
+          "subCategories": []
+        },
+        {
+          "id": 100069,
+          "name": "Android",
+          "subCategories": []
+        },
+        {
+          "id": 100046,
+          "name": "Sports",
+          "subCategories": []
+        },
+        {
+          "id": 100058,
+          "name": "Documentaries",
+          "subCategories": []
+        },
+        {
+          "id": 100038,
+          "name": "Anime",
+          "subCategories": []
+        },
+        {
+          "id": 100026,
+          "name": "DVD LT",
+          "subCategories": []
+        },
+        {
+          "id": 100044,
+          "name": "Consoles",
+          "subCategories": []
+        },
+        {
+          "id": 100031,
+          "name": "Music Videos",
+          "subCategories": []
+        },
+        {
+          "id": 100032,
+          "name": "Appz",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q",
+        "imdbId"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep",
+        "imdbId"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "linkomanija",
+    "description": "LinkoManija is an LITHUANIAN Private Torrent Tracker for MOVIES / TV / GENERAL",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "linkomanija"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 9,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Username",
+        "name": "username",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Password",
+        "name": "password",
+        "order": 1,
+        "privacy": "normal",
+        "type": "password"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Search freeleech only",
+        "name": "freeleech",
+        "order": 2,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 3,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "created",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "title",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 2
+          },
+          {
+            "name": "size",
+            "order": 0,
+            "value": 3
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Order requested from site",
+        "name": "type",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "asc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "desc",
+            "order": 0,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Results Per Page",
+        "name": "info_tpp",
+        "order": 5,
+        "privacy": "normal",
+        "type": "info",
+        "value": "For best results, change the <b>Torrentų puslapyje</b> setting to <b>100</b> on your account profile."
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Account Inactivity",
+        "name": "info_activity",
+        "order": 6,
+        "privacy": "normal",
+        "type": "info",
+        "value": "Inactive users will be deleted after 90 days. The newly created account with 0 sent data will be deleted after 28 days."
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.6.95:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#linkomanija",
+    "language": "lt-LT",
+    "legacyUrls": [],
+    "name": "LinkoManija",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "linkomanija",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
   "sha1": "d0297a53082674ed92698ed3e2f6041671f43d1a",
   "status": 200
 }

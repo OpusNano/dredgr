@@ -56,7 +56,7 @@
             ],
             [
               "referer",
-              "http://127.10.0.160:18100/"
+              "http://127.10.229.160:18100/"
             ],
             [
               "accept-encoding",
@@ -95,7 +95,7 @@
             ],
             [
               "referer",
-              "http://127.10.0.160:18100/login"
+              "http://127.10.229.160:18100/login"
             ],
             [
               "accept-encoding",
@@ -146,7 +146,7 @@
             ],
             [
               "referer",
-              "http://127.10.0.160:18100/login"
+              "http://127.10.229.160:18100/login"
             ],
             [
               "accept-encoding",
@@ -243,7 +243,7 @@
             ],
             [
               "referer",
-              "http://127.10.0.160:18100/"
+              "http://127.10.229.160:18100/"
             ],
             [
               "accept-encoding",
@@ -282,7 +282,7 @@
             ],
             [
               "referer",
-              "http://127.10.0.160:18100/login"
+              "http://127.10.229.160:18100/login"
             ],
             [
               "accept-encoding",
@@ -333,7 +333,7 @@
             ],
             [
               "referer",
-              "http://127.10.0.160:18100/login"
+              "http://127.10.229.160:18100/login"
             ],
             [
               "accept-encoding",
@@ -430,7 +430,7 @@
             ],
             [
               "referer",
-              "http://127.10.0.160:18100/"
+              "http://127.10.229.160:18100/"
             ],
             [
               "accept-encoding",
@@ -469,7 +469,7 @@
             ],
             [
               "referer",
-              "http://127.10.0.160:18100/login"
+              "http://127.10.229.160:18100/login"
             ],
             [
               "accept-encoding",
@@ -520,7 +520,7 @@
             ],
             [
               "referer",
-              "http://127.10.0.160:18100/login"
+              "http://127.10.229.160:18100/login"
             ],
             [
               "accept-encoding",
@@ -625,7 +625,7 @@
             ],
             [
               "referer",
-              "http://127.10.0.160:18100/"
+              "http://127.10.229.160:18100/"
             ],
             [
               "accept-encoding",
@@ -664,7 +664,7 @@
             ],
             [
               "referer",
-              "http://127.10.0.160:18100/login"
+              "http://127.10.229.160:18100/login"
             ],
             [
               "accept-encoding",
@@ -715,7 +715,7 @@
             ],
             [
               "referer",
-              "http://127.10.0.160:18100/login"
+              "http://127.10.229.160:18100/login"
             ],
             [
               "accept-encoding",
@@ -816,7 +816,7 @@
             ],
             [
               "referer",
-              "http://127.10.0.160:18100/"
+              "http://127.10.229.160:18100/"
             ],
             [
               "accept-encoding",
@@ -855,7 +855,7 @@
             ],
             [
               "referer",
-              "http://127.10.0.160:18100/login"
+              "http://127.10.229.160:18100/login"
             ],
             [
               "accept-encoding",
@@ -906,7 +906,7 @@
             ],
             [
               "referer",
-              "http://127.10.0.160:18100/login"
+              "http://127.10.229.160:18100/login"
             ],
             [
               "accept-encoding",
@@ -1007,7 +1007,7 @@
             ],
             [
               "referer",
-              "http://127.10.0.160:18100/"
+              "http://127.10.229.160:18100/"
             ],
             [
               "accept-encoding",
@@ -1046,7 +1046,7 @@
             ],
             [
               "referer",
-              "http://127.10.0.160:18100/login"
+              "http://127.10.229.160:18100/login"
             ],
             [
               "accept-encoding",
@@ -1097,7 +1097,7 @@
             ],
             [
               "referer",
-              "http://127.10.0.160:18100/login"
+              "http://127.10.229.160:18100/login"
             ],
             [
               "accept-encoding",
@@ -1219,7 +1219,7 @@
             ],
             [
               "referer",
-              "http://127.10.0.160:18100/"
+              "http://127.10.229.160:18100/"
             ],
             [
               "accept-encoding",
@@ -1258,7 +1258,7 @@
             ],
             [
               "referer",
-              "http://127.10.0.160:18100/login"
+              "http://127.10.229.160:18100/login"
             ],
             [
               "accept-encoding",
@@ -1309,7 +1309,7 @@
             ],
             [
               "referer",
-              "http://127.10.0.160:18100/login"
+              "http://127.10.229.160:18100/login"
             ],
             [
               "accept-encoding",
@@ -1410,7 +1410,7 @@
             ],
             [
               "referer",
-              "http://127.10.0.160:18100/"
+              "http://127.10.229.160:18100/"
             ],
             [
               "accept-encoding",
@@ -1449,7 +1449,7 @@
             ],
             [
               "referer",
-              "http://127.10.0.160:18100/login"
+              "http://127.10.229.160:18100/login"
             ],
             [
               "accept-encoding",
@@ -1500,7 +1500,7 @@
             ],
             [
               "referer",
-              "http://127.10.0.160:18100/login"
+              "http://127.10.229.160:18100/login"
             ],
             [
               "accept-encoding",
@@ -1566,17 +1566,17 @@
       "upstream": []
     },
     {
-      "asked": 1794773267,
+      "asked": 1794776744,
       "case": "l3-rss",
       "error": null,
-      "feed": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</title>\n      <description>Verified: A generated description, row 0</description>\n      <guid>http://127.10.0.160:18100/torrents.php?action=download&amp;id=1001</guid>\n      <prowlarrindexer id=\"160\" type=\"private\">corpus femdomcult</prowlarrindexer>\n      <comments>http://127.10.0.160:18100/torrents.php?id=1001</comments>\n      <pubDate>Wed, 15 Jul 2026 22:30:00 +0200</pubDate>\n      <size>1288490189</size>\n      <link>http://127.0.0.1:9696/160/download?apikey={APIKEY}&amp;link=NU1QN0RkTElST1Y4bm1iU1psRGxuTlpOYm5lYnpycnZUckJqMjh0dGdEd3pHbnYwbGd0SGJtcnhvWjZWVElGeTMzQU11Z0dlVWhBUXpsT21BMXJQd2lVcGhvdVFCYzEzUHV3cFMvRzFDbFU9&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</link>\n      <category>6000</category>\n      <category>100058</category>\n      <enclosure url=\"http://127.0.0.1:9696/160/download?apikey={APIKEY}&amp;link=NU1QN0RkTElST1Y4bm1iU1psRGxuTlpOYm5lYnpycnZUckJqMjh0dGdEd3pHbnYwbGd0SGJtcnhvWjZWVElGeTMzQU11Z0dlVWhBUXpsT21BMXJQd2lVcGhvdVFCYzEzUHV3cFMvRzFDbFU9&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP\" length=\"1288490189\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6000\" />\n      <torznab:attr name=\"category\" value=\"100058\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"tag\" value=\"doubleupload\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"27\" />\n      <torznab:attr name=\"files\" value=\"0\" />\n      <torznab:attr name=\"grabs\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"10026\" />\n      <torznab:attr name=\"minimumratio\" value=\"0.5\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"2\" />\n    </item>\n    <item>\n      <title>A Movie (1999) 2160p UHD BluRay x265 HDR</title>\n      <description>Unverified: A generated description, row 1</description>\n      <guid>http://127.10.0.160:18100/torrents.php?action=download&amp;id=1002</guid>\n      <prowlarrindexer id=\"160\" type=\"private\">corpus femdomcult</prowlarrindexer>\n      <comments>http://127.10.0.160:18100/torrents.php?id=1002</comments>\n      <pubDate>Sat, 03 Jan 2026 08:05:00 +0100</pubDate>\n      <size>734003200</size>\n      <link>http://127.0.0.1:9696/160/download?apikey={APIKEY}&amp;link=YUFqNStITXRpcW9LWHh0ZWY2aEhSU1ozcmlUMGNQYnFVL1VLY1FTcURoTzdBR1FPME0yanRDR3MyMm1rMFJ5QmFMMlowVHZJZG0rcXpSWlZIcGVQaGVyY3ppaVh3NmZvVlZOVndJd3VvblE9&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR</link>\n      <category>6000</category>\n      <category>100060</category>\n      <enclosure url=\"http://127.0.0.1:9696/160/download?apikey={APIKEY}&amp;link=YUFqNStITXRpcW9LWHh0ZWY2aEhSU1ozcmlUMGNQYnFVL1VLY1FTcURoTzdBR1FPME0yanRDR3MyMm1rMFJ5QmFMMlowVHZJZG0rcXpSWlZIcGVQaGVyY3ppaVh3NmZvVlZOVndJd3VvblE9&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR\" length=\"734003200\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6000\" />\n      <torznab:attr name=\"category\" value=\"100060\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"tag\" value=\"doubleupload\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"9999\" />\n      <torznab:attr name=\"files\" value=\"345\" />\n      <torznab:attr name=\"grabs\" value=\"27\" />\n      <torznab:attr name=\"peers\" value=\"10004\" />\n      <torznab:attr name=\"minimumratio\" value=\"0.5\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"2\" />\n    </item>\n    <item>\n      <title>Artist Name - Album Title (2024) [FLAC 24-96]</title>\n      <description>Verified: A generated description, row 2</description>\n      <guid>http://127.10.0.160:18100/torrents.php?action=download&amp;id=1003</guid>\n      <prowlarrindexer id=\"160\" type=\"private\">corpus femdomcult</prowlarrindexer>\n      <comments>http://127.10.0.160:18100/torrents.php?id=1003</comments>\n      <pubDate>Tue, 10 Nov 2026 23:59:00 +0100</pubDate>\n      <size>52428800000</size>\n      <link>http://127.0.0.1:9696/160/download?apikey={APIKEY}&amp;link=bG5xZUt4cmFUdjN4MThGTTdiQno3ZlM5SnM5b3N6blRLcGJUMVl5dUJmYWw5cE1zZ3h2UjhnbmVhUHpyanRKS3JJU2RBaUR3eHFUbXA3Y25ORzkxeG9hS3pTTVY1dnI2aGloREJqTkhlT0E9&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D</link>\n      <category>6000</category>\n      <category>100073</category>\n      <enclosure url=\"http://127.0.0.1:9696/160/download?apikey={APIKEY}&amp;link=bG5xZUt4cmFUdjN4MThGTTdiQno3ZlM5SnM5b3N6blRLcGJUMVl5dUJmYWw5cE1zZ3h2UjhnbmVhUHpyanRKS3JJU2RBaUR3eHFUbXA3Y25ORzkxeG9hS3pTTVY1dnI2aGloREJqTkhlT0E9&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D\" length=\"52428800000\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6000\" />\n      <torznab:attr name=\"category\" value=\"100073\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"5\" />\n      <torznab:attr name=\"files\" value=\"3\" />\n      <torznab:attr name=\"grabs\" value=\"9999\" />\n      <torznab:attr name=\"peers\" value=\"17\" />\n      <torznab:attr name=\"minimumratio\" value=\"0.5\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>Ünïcode &amp; Co's Show S03 Complete 720p</title>\n      <description>Verified: A generated description, row 3</description>\n      <guid>http://127.10.0.160:18100/torrents.php?action=download&amp;id=1004</guid>\n      <prowlarrindexer id=\"160\" type=\"private\">corpus femdomcult</prowlarrindexer>\n      <comments>http://127.10.0.160:18100/torrents.php?id=1004</comments>\n      <pubDate>Sun, 29 Mar 2026 01:30:00 +0100</pubDate>\n      <size>1048576</size>\n      <link>http://127.0.0.1:9696/160/download?apikey={APIKEY}&amp;link=cmtNZVNMeXlwNW1rNHV6QjNYUURnRlo5SkV4UnRnbjN5UFRuSm9lcFFXVUNXcXl5UExOQnJhR0dWNEpYQy9LbG16OUxOcW5DUU9BcWR2akdZUmd2a3lZRGxVV2xXYVYrdWk0R0ltblFvNlU9&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p</link>\n      <category>6000</category>\n      <category>100061</category>\n      <enclosure url=\"http://127.0.0.1:9696/160/download?apikey={APIKEY}&amp;link=cmtNZVNMeXlwNW1rNHV6QjNYUURnRlo5SkV4UnRnbjN5UFRuSm9lcFFXVUNXcXl5UExOQnJhR0dWNEpYQy9LbG16OUxOcW5DUU9BcWR2akdZUmd2a3lZRGxVV2xXYVYrdWk0R0ltblFvNlU9&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p\" length=\"1048576\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6000\" />\n      <torznab:attr name=\"category\" value=\"100061\" />\n      <torznab:attr name=\"tag\" value=\"doubleupload\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"12\" />\n      <torznab:attr name=\"files\" value=\"1\" />\n      <torznab:attr name=\"grabs\" value=\"5\" />\n      <torznab:attr name=\"peers\" value=\"12\" />\n      <torznab:attr name=\"minimumratio\" value=\"0.5\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"2\" />\n    </item>\n    <item>\n      <title>Another.Movie.2023.720p.BluRay.x264-OTHER</title>\n      <description>Verified: A generated description, row 4</description>\n      <guid>http://127.10.0.160:18100/torrents.php?action=download&amp;id=1005</guid>\n      <prowlarrindexer id=\"160\" type=\"private\">corpus femdomcult</prowlarrindexer>\n      <comments>http://127.10.0.160:18100/torrents.php?id=1005</comments>\n      <pubDate>Tue, 15 Jul 2025 22:30:00 +0200</pubDate>\n      <size>4700000000</size>\n      <link>http://127.0.0.1:9696/160/download?apikey={APIKEY}&amp;link=cGRtbDhFZThoTVpEbGNscEJ5MWoyYk52Y1ZDbXFZV1UwbTE5S3lGMG95YXo1UTlEZWNtNk1xZ0hvY2szN1ZQMmhCeHp6NmluL2t0ZHZENkY2TTFoeTFoODIvT2lscnVMVUZxNnJjVGYvdjA9&amp;file=Another.Movie.2023.720p.BluRay.x264-OTHER</link>\n      <category>6000</category>\n      <category>100078</category>\n      <enclosure url=\"http://127.0.0.1:9696/160/download?apikey={APIKEY}&amp;link=cGRtbDhFZThoTVpEbGNscEJ5MWoyYk52Y1ZDbXFZV1UwbTE5S3lGMG95YXo1UTlEZWNtNk1xZ0hvY2szN1ZQMmhCeHp6NmluL2t0ZHZENkY2TTFoeTFoODIvT2lscnVMVUZxNnJjVGYvdjA9&amp;file=Another.Movie.2023.720p.BluRay.x264-OTHER\" length=\"4700000000\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6000\" />\n      <torznab:attr name=\"category\" value=\"100078\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"tag\" value=\"doubleupload\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"0\" />\n      <torznab:attr name=\"files\" value=\"27\" />\n      <torznab:attr name=\"grabs\" value=\"12\" />\n      <torznab:attr name=\"peers\" value=\"345\" />\n      <torznab:attr name=\"minimumratio\" value=\"0.5\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"2\" />\n    </item>\n  </channel>\n</rss>",
+      "feed": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</title>\n      <description>Verified: A generated description, row 0</description>\n      <guid>http://127.10.229.160:18100/torrents.php?action=download&amp;id=1001</guid>\n      <prowlarrindexer id=\"160\" type=\"private\">corpus femdomcult</prowlarrindexer>\n      <comments>http://127.10.229.160:18100/torrents.php?id=1001</comments>\n      <pubDate>Wed, 15 Jul 2026 22:30:00 +0200</pubDate>\n      <size>1288490189</size>\n      <link>http://127.0.0.1:9696/160/download?apikey={APIKEY}&amp;link=SWhsUlY3VWVka0hicUNKeVRaZWVHTGtBWlpJeDZja3FsZEtyTy9UNnE2MUZIREMvTEpoSUpOZzZTdXk5ZnBhL05aMFJrd0FsQ2pVWUxlTTZPa0dNaElpQmJyOUoxdWlqS3hGdHFOMUpuUXN6VHgwY0l4ZUVKZXlvK2QwK3kzZXc&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</link>\n      <category>6000</category>\n      <category>100058</category>\n      <enclosure url=\"http://127.0.0.1:9696/160/download?apikey={APIKEY}&amp;link=SWhsUlY3VWVka0hicUNKeVRaZWVHTGtBWlpJeDZja3FsZEtyTy9UNnE2MUZIREMvTEpoSUpOZzZTdXk5ZnBhL05aMFJrd0FsQ2pVWUxlTTZPa0dNaElpQmJyOUoxdWlqS3hGdHFOMUpuUXN6VHgwY0l4ZUVKZXlvK2QwK3kzZXc&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP\" length=\"1288490189\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6000\" />\n      <torznab:attr name=\"category\" value=\"100058\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"tag\" value=\"doubleupload\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"27\" />\n      <torznab:attr name=\"files\" value=\"0\" />\n      <torznab:attr name=\"grabs\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"10026\" />\n      <torznab:attr name=\"minimumratio\" value=\"0.5\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"2\" />\n    </item>\n    <item>\n      <title>A Movie (1999) 2160p UHD BluRay x265 HDR</title>\n      <description>Unverified: A generated description, row 1</description>\n      <guid>http://127.10.229.160:18100/torrents.php?action=download&amp;id=1002</guid>\n      <prowlarrindexer id=\"160\" type=\"private\">corpus femdomcult</prowlarrindexer>\n      <comments>http://127.10.229.160:18100/torrents.php?id=1002</comments>\n      <pubDate>Sat, 03 Jan 2026 08:05:00 +0100</pubDate>\n      <size>734003200</size>\n      <link>http://127.0.0.1:9696/160/download?apikey={APIKEY}&amp;link=cjNNd3Avak8ra01OMkxuRUJMbFRRblR4K3Q1MkwwRVNDL3UxWkYzS3o1WEQwNFJwTHp1R2hTWGh4RENmdHRsNVdSTVRxMkt2aUtqb2Y3ZlRsL3dJRnFSYjc4N3hMdmM3L2l6cDBoajBQUS9Wcy9JbW4zZVBOVTIxeFlSU0ZCWlY&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR</link>\n      <category>6000</category>\n      <category>100060</category>\n      <enclosure url=\"http://127.0.0.1:9696/160/download?apikey={APIKEY}&amp;link=cjNNd3Avak8ra01OMkxuRUJMbFRRblR4K3Q1MkwwRVNDL3UxWkYzS3o1WEQwNFJwTHp1R2hTWGh4RENmdHRsNVdSTVRxMkt2aUtqb2Y3ZlRsL3dJRnFSYjc4N3hMdmM3L2l6cDBoajBQUS9Wcy9JbW4zZVBOVTIxeFlSU0ZCWlY&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR\" length=\"734003200\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6000\" />\n      <torznab:attr name=\"category\" value=\"100060\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"tag\" value=\"doubleupload\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"9999\" />\n      <torznab:attr name=\"files\" value=\"345\" />\n      <torznab:attr name=\"grabs\" value=\"27\" />\n      <torznab:attr name=\"peers\" value=\"10004\" />\n      <torznab:attr name=\"minimumratio\" value=\"0.5\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"2\" />\n    </item>\n    <item>\n      <title>Artist Name - Album Title (2024) [FLAC 24-96]</title>\n      <description>Verified: A generated description, row 2</description>\n      <guid>http://127.10.229.160:18100/torrents.php?action=download&amp;id=1003</guid>\n      <prowlarrindexer id=\"160\" type=\"private\">corpus femdomcult</prowlarrindexer>\n      <comments>http://127.10.229.160:18100/torrents.php?id=1003</comments>\n      <pubDate>Tue, 10 Nov 2026 23:59:00 +0100</pubDate>\n      <size>52428800000</size>\n      <link>http://127.0.0.1:9696/160/download?apikey={APIKEY}&amp;link=ZVJHSHBUZ1VRM0I5a1dKMHozMFgyM2VHNktVdmtyeXNySmx4QXNKK0F5eXU0VERlVGFrMFVPRm1KcE1oVytmSjlIa2NQVHA5ZzN0NWFFWDBFZlVzU3RKLzlyWE94UGNJNS8xQlVpcHlNeko0QzI5djBHK0NVQTIxeVBYVHFEdVI&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D</link>\n      <category>6000</category>\n      <category>100073</category>\n      <enclosure url=\"http://127.0.0.1:9696/160/download?apikey={APIKEY}&amp;link=ZVJHSHBUZ1VRM0I5a1dKMHozMFgyM2VHNktVdmtyeXNySmx4QXNKK0F5eXU0VERlVGFrMFVPRm1KcE1oVytmSjlIa2NQVHA5ZzN0NWFFWDBFZlVzU3RKLzlyWE94UGNJNS8xQlVpcHlNeko0QzI5djBHK0NVQTIxeVBYVHFEdVI&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D\" length=\"52428800000\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6000\" />\n      <torznab:attr name=\"category\" value=\"100073\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"5\" />\n      <torznab:attr name=\"files\" value=\"3\" />\n      <torznab:attr name=\"grabs\" value=\"9999\" />\n      <torznab:attr name=\"peers\" value=\"17\" />\n      <torznab:attr name=\"minimumratio\" value=\"0.5\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>Ünïcode &amp; Co's Show S03 Complete 720p</title>\n      <description>Verified: A generated description, row 3</description>\n      <guid>http://127.10.229.160:18100/torrents.php?action=download&amp;id=1004</guid>\n      <prowlarrindexer id=\"160\" type=\"private\">corpus femdomcult</prowlarrindexer>\n      <comments>http://127.10.229.160:18100/torrents.php?id=1004</comments>\n      <pubDate>Sun, 29 Mar 2026 01:30:00 +0100</pubDate>\n      <size>1048576</size>\n      <link>http://127.0.0.1:9696/160/download?apikey={APIKEY}&amp;link=N0tQazFpRk1BU00xWEpqMVVRT3o2YXhkY0FQSjE0ZVhDTDR4N1o0U2xyS013MytVNCtVWDNPQkxCemIwZFRaUHN5WW4xbHFhU0xOcG9zc2M0eEN5ZEY0RFVDOEVKRmF3d3FVYk9GWkFKTzFhbnkxSGcxR3NMWEYzK1lZaVZsVFg&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p</link>\n      <category>6000</category>\n      <category>100061</category>\n      <enclosure url=\"http://127.0.0.1:9696/160/download?apikey={APIKEY}&amp;link=N0tQazFpRk1BU00xWEpqMVVRT3o2YXhkY0FQSjE0ZVhDTDR4N1o0U2xyS013MytVNCtVWDNPQkxCemIwZFRaUHN5WW4xbHFhU0xOcG9zc2M0eEN5ZEY0RFVDOEVKRmF3d3FVYk9GWkFKTzFhbnkxSGcxR3NMWEYzK1lZaVZsVFg&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p\" length=\"1048576\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6000\" />\n      <torznab:attr name=\"category\" value=\"100061\" />\n      <torznab:attr name=\"tag\" value=\"doubleupload\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"12\" />\n      <torznab:attr name=\"files\" value=\"1\" />\n      <torznab:attr name=\"grabs\" value=\"5\" />\n      <torznab:attr name=\"peers\" value=\"12\" />\n      <torznab:attr name=\"minimumratio\" value=\"0.5\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"2\" />\n    </item>\n    <item>\n      <title>Another.Movie.2023.720p.BluRay.x264-OTHER</title>\n      <description>Verified: A generated description, row 4</description>\n      <guid>http://127.10.229.160:18100/torrents.php?action=download&amp;id=1005</guid>\n      <prowlarrindexer id=\"160\" type=\"private\">corpus femdomcult</prowlarrindexer>\n      <comments>http://127.10.229.160:18100/torrents.php?id=1005</comments>\n      <pubDate>Tue, 15 Jul 2025 22:30:00 +0200</pubDate>\n      <size>4700000000</size>\n      <link>http://127.0.0.1:9696/160/download?apikey={APIKEY}&amp;link=Z1c4Ry9PNThCeG1SYjdnVlVnZ0ZTQUVjaXRZRHJ2NUVtbHZud3E3QWZERnd0enUvLzhCYjlXeC9kZFd4emxkbGErTFF3WEdHMHZSdWpueGlUd3NZMUExaFVmN0dNckk4UDdDaWVDVVhOVDkzS2dQYkZVYVp0Sk1aRmk4MFc3cCs&amp;file=Another.Movie.2023.720p.BluRay.x264-OTHER</link>\n      <category>6000</category>\n      <category>100078</category>\n      <enclosure url=\"http://127.0.0.1:9696/160/download?apikey={APIKEY}&amp;link=Z1c4Ry9PNThCeG1SYjdnVlVnZ0ZTQUVjaXRZRHJ2NUVtbHZud3E3QWZERnd0enUvLzhCYjlXeC9kZFd4emxkbGErTFF3WEdHMHZSdWpueGlUd3NZMUExaFVmN0dNckk4UDdDaWVDVVhOVDkzS2dQYkZVYVp0Sk1aRmk4MFc3cCs&amp;file=Another.Movie.2023.720p.BluRay.x264-OTHER\" length=\"4700000000\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6000\" />\n      <torznab:attr name=\"category\" value=\"100078\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"tag\" value=\"doubleupload\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"0\" />\n      <torznab:attr name=\"files\" value=\"27\" />\n      <torznab:attr name=\"grabs\" value=\"12\" />\n      <torznab:attr name=\"peers\" value=\"345\" />\n      <torznab:attr name=\"minimumratio\" value=\"0.5\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"2\" />\n    </item>\n  </channel>\n</rss>",
       "generated": {
         "pages_tried": 1,
         "rows_on_page": 5,
         "rows_read_by_dredgr": 5
       },
       "items": 5,
-      "now": 1794773268,
+      "now": 1794776745,
       "page": {
         "body": "<!DOCTYPE html>\n<html><head><title>Torrents</title></head><body><table id=\"torrent_table\"><tbody><tr class=\"torrent row1001\"><td><a href=\"action=download1001\"></a></td><td><script>src=http://127.0.0.1:9/posters/1001.jpg&gt;</script></td><td>0</td><td><a href=\"/torrents.php?action=download&amp;id=1001\"></a></td><td><span title=\"Jul 15 2026, 22:30\"></span></td><td>1288490189</td><td>1</td><td>27</td><td>9999</td><td><div class=\"tags\">A generated description, row 0</div></td><td><a href=\"/torrents.php?id=1001\">The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</a></td><td><a href=\"filter_cat58]=1\"></a></td><td><span class=\"icon\" title=\"okay1001\"></span></td><td><i class=\"unlimited_leech\"></i></td><td><span class=\"icon\" title=\"DoubleSeed1001\"></span></td></tr>\n<tr class=\"torrent row1001\"><td><a href=\"action=download1001\"></a></td><td><script>src=http://127.0.0.1:9/posters/1002.jpg&gt;</script></td><td>345</td><td><a href=\"/torrents.php?action=download&amp;id=1002\"></a></td><td><span title=\"Jan 03 2026, 08:05\"></span></td><td>734003200</td><td>27</td><td>9999</td><td>5</td><td><div class=\"tags\">A generated description, row 1</div></td><td><a href=\"/torrents.php?id=1002\">A Movie (1999) 2160p UHD BluRay x265 HDR</a></td><td><a href=\"filter_cat60]=1\"></a></td><td><i class=\"sitewide_leech\"></i></td><td><img alt=\"DoubleSeed\"></td></tr>\n<tr class=\"torrent row1001\"><td><a href=\"action=download1001\"></a></td><td><script>src=http://127.0.0.1:9/posters/1003.jpg&gt;</script></td><td>3</td><td><a href=\"/torrents.php?action=download&amp;id=1003\"></a></td><td><span title=\"Nov 10 2026, 23:59\"></span></td><td>52428800000</td><td>9999</td><td>5</td><td>12</td><td><div class=\"tags\">A generated description, row 2</div></td><td><a href=\"/torrents.php?id=1003\">Artist Name - Album Title (2024) [FLAC 24-96]</a></td><td><a href=\"filter_cat73]=1\"></a></td><td><span class=\"icon\" title=\"okay1001\"></span></td><td><img alt=\"Freeleech\"></td></tr>\n<tr class=\"torrent row1001\"><td><a href=\"action=download1001\"></a></td><td><script>src=http://127.0.0.1:9/posters/1004.jpg&gt;</script></td><td>1</td><td><a href=\"/torrents.php?action=download&amp;id=1004\"></a></td><td><span title=\"Mar 29 2026, 01:30\"></span></td><td>1048576</td><td>5</td><td>12</td><td>0</td><td><div class=\"tags\">A generated description, row 3</div></td><td><a href=\"/torrents.php?id=1004\">Ünïcode &amp; Co's Show S03 Complete 720p</a></td><td><a href=\"filter_cat61]=1\"></a></td><td><span class=\"icon\" title=\"okay1001\"></span></td><td><img alt=\"DoubleSeed\"></td></tr>\n<tr class=\"torrent row1001\"><td><a href=\"action=download1001\"></a></td><td><script>src=http://127.0.0.1:9/posters/1005.jpg&gt;</script></td><td>27</td><td><a href=\"/torrents.php?action=download&amp;id=1005\"></a></td><td><span title=\"Jul 15 2025, 22:30\"></span></td><td>4700000000</td><td>12</td><td>0</td><td>345</td><td><div class=\"tags\">A generated description, row 4</div></td><td><a href=\"/torrents.php?id=1005\">Another.Movie.2023.720p.BluRay.x264-OTHER</a></td><td><a href=\"filter_cat78]=1\"></a></td><td><span class=\"icon\" title=\"okay1001\"></span></td><td><i class=\"sitewide_leech\"></i></td><td><span class=\"icon\" title=\"DoubleSeed1001\"></span></td></tr>\n</tbody></table><span id=\"nav_userinfo\"></span></body></html>\n",
         "content_type": "text/html; charset=utf-8"
@@ -1623,7 +1623,9 @@
     "id": 160,
     "name": "corpus femdomcult"
   },
-  "now": 1794771599,
+  "inputs": "57329c1db6daf0b3452f8acae72481f1d0ebc6a4",
+  "inputs_l3": "ca2ce98c5086cd99d8d646272853f9095768ecc4",
+  "now": 1794775074,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"
@@ -1640,6 +1642,6 @@
     ]
   ],
   "sha1": "dc5529d6be5a738a54e7e1bc34864f2e11024bdb",
-  "url": "http://127.10.0.160:18100/",
+  "url": "http://127.10.229.160:18100/",
   "zone": "the rig's local zone, Central European time"
 }

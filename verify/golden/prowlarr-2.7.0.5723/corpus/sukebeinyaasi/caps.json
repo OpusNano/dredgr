@@ -2,7 +2,363 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"no\" supportedParams=\"q\" />\n    <movie-search available=\"no\" supportedParams=\"q\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"6000\" name=\"XXX\" />\n    <category id=\"125996\" name=\"Adult Anime\" />\n    <category id=\"140679\" name=\"Adult Art\" />\n    <category id=\"131088\" name=\"Adult Games\" />\n    <category id=\"134634\" name=\"Adult Manga\" />\n    <category id=\"118685\" name=\"Adult Photobooks and Pictures\" />\n    <category id=\"165165\" name=\"Adult Pictures\" />\n    <category id=\"145414\" name=\"Adult Real Life\" />\n    <category id=\"155285\" name=\"Adult Videos\" />\n    <category id=\"127720\" name=\"Doujinshi\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "sukebeinyaasi",
   "file": "v11/sukebeinyaasi.yml",
+  "inputs": "7ba0982e63b42d70eebba746c6078ef0c929ae5c",
   "prowlarr": "2.7.0.5723",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [],
+      "categories": [
+        {
+          "id": 6000,
+          "name": "XXX",
+          "subCategories": []
+        },
+        {
+          "id": 140679,
+          "name": "Adult Art",
+          "subCategories": []
+        },
+        {
+          "id": 125996,
+          "name": "Adult Anime",
+          "subCategories": []
+        },
+        {
+          "id": 127720,
+          "name": "Doujinshi",
+          "subCategories": []
+        },
+        {
+          "id": 131088,
+          "name": "Adult Games",
+          "subCategories": []
+        },
+        {
+          "id": 134634,
+          "name": "Adult Manga",
+          "subCategories": []
+        },
+        {
+          "id": 165165,
+          "name": "Adult Pictures",
+          "subCategories": []
+        },
+        {
+          "id": 145414,
+          "name": "Adult Real Life",
+          "subCategories": []
+        },
+        {
+          "id": 118685,
+          "name": "Adult Photobooks and Pictures",
+          "subCategories": []
+        },
+        {
+          "id": 155285,
+          "name": "Adult Videos",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [],
+      "musicSearchParams": [],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": []
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "sukebeinyaasi",
+    "description": "sukebei.nyaa is a Public torrent site focused on adult Eastern ASIAN media including anime, manga, games and JAV",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "sukebeinyaasi"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 9,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Filter",
+        "name": "filter-id",
+        "order": 0,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "No filter",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "No remakes",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "Trusted only",
+            "order": 0,
+            "value": 2
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Category",
+        "name": "cat-id",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "All categories",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "Art",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "Art - Anime",
+            "order": 0,
+            "value": 2
+          },
+          {
+            "name": "Art - Doujinshi",
+            "order": 0,
+            "value": 3
+          },
+          {
+            "name": "Art - Games",
+            "order": 0,
+            "value": 4
+          },
+          {
+            "name": "Art - Manga",
+            "order": 0,
+            "value": 5
+          },
+          {
+            "name": "Art - Pictures",
+            "order": 0,
+            "value": 6
+          },
+          {
+            "name": "Real Life",
+            "order": 0,
+            "value": 7
+          },
+          {
+            "name": "Real Life - Photobooks and Pictures",
+            "order": 0,
+            "value": 8
+          },
+          {
+            "name": "Real Life - Videos",
+            "order": 0,
+            "value": 9
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 2,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "created",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "size",
+            "order": 0,
+            "value": 2
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Order requested from site",
+        "name": "type",
+        "order": 3,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "asc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "desc",
+            "order": 0,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.106.123:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#sukebeinyaasi",
+    "language": "en-US",
+    "legacyUrls": [
+      "https://sukebei.nyaa.lol/"
+    ],
+    "name": "sukebei.nyaa.si",
+    "presets": [],
+    "priority": 25,
+    "privacy": "public",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "sukebei nyaa si",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
   "sha1": "fb10dc810548e0320dec23fea7a50e9d3f237667",
   "status": 200
 }

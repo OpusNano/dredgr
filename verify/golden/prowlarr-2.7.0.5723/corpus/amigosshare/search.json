@@ -1160,7 +1160,8 @@
   "cases_planned": 22,
   "definition": "amigosshare",
   "file": "v11/amigosshare.yml",
-  "now": 1794771599,
+  "inputs": "e3cd5fe7b55e29c5524aa0fc5734eb951f14fd36",
+  "now": 1794775074,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"
@@ -1173,6 +1174,6 @@
     ]
   ],
   "sha1": "f25f05f07ddc2e87e6976041288904c560b6b66f",
-  "url": "http://127.10.0.26:18100/",
+  "url": "http://127.10.143.104:18100/",
   "zone": "the rig's local zone, Central European time"
 }

@@ -2,7 +2,306 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"no\" supportedParams=\"q\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"100001\" name=\"Action\" />\n    <category id=\"100014\" name=\"Adventure\" />\n    <category id=\"100004\" name=\"Comedy\" />\n    <category id=\"100015\" name=\"Documentary\" />\n    <category id=\"100018\" name=\"Drama\" />\n    <category id=\"100019\" name=\"Ebooks\" />\n    <category id=\"100009\" name=\"Exploitation\" />\n    <category id=\"100017\" name=\"Family\" />\n    <category id=\"100008\" name=\"Gore\" />\n    <category id=\"100006\" name=\"Hidden Gems\" />\n    <category id=\"100002\" name=\"Horror\" />\n    <category id=\"100003\" name=\"Martial Arts\" />\n    <category id=\"100011\" name=\"OST\" />\n    <category id=\"100005\" name=\"Other\" />\n    <category id=\"100007\" name=\"Sci-Fi\" />\n    <category id=\"100020\" name=\"Softcore\" />\n    <category id=\"100013\" name=\"Thriller\" />\n    <category id=\"100021\" name=\"Tinfoil Hat\" />\n    <category id=\"100022\" name=\"Trailers\" />\n    <category id=\"100016\" name=\"Western\" />\n    <category id=\"100012\" name=\"XXX\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "cinemageddon",
   "file": "v11/cinemageddon.yml",
+  "inputs": "d11472e14c2f48b717576089956ffc0b056f3df4",
   "prowlarr": "2.7.0.5723",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [],
+      "categories": [
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": []
+        },
+        {
+          "id": 100001,
+          "name": "Action",
+          "subCategories": []
+        },
+        {
+          "id": 100002,
+          "name": "Horror",
+          "subCategories": []
+        },
+        {
+          "id": 100003,
+          "name": "Martial Arts",
+          "subCategories": []
+        },
+        {
+          "id": 100004,
+          "name": "Comedy",
+          "subCategories": []
+        },
+        {
+          "id": 100005,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 100006,
+          "name": "Hidden Gems",
+          "subCategories": []
+        },
+        {
+          "id": 100007,
+          "name": "Sci-Fi",
+          "subCategories": []
+        },
+        {
+          "id": 100008,
+          "name": "Gore",
+          "subCategories": []
+        },
+        {
+          "id": 100009,
+          "name": "Exploitation",
+          "subCategories": []
+        },
+        {
+          "id": 100011,
+          "name": "OST",
+          "subCategories": []
+        },
+        {
+          "id": 100012,
+          "name": "XXX",
+          "subCategories": []
+        },
+        {
+          "id": 100013,
+          "name": "Thriller",
+          "subCategories": []
+        },
+        {
+          "id": 100014,
+          "name": "Adventure",
+          "subCategories": []
+        },
+        {
+          "id": 100015,
+          "name": "Documentary",
+          "subCategories": []
+        },
+        {
+          "id": 100016,
+          "name": "Western",
+          "subCategories": []
+        },
+        {
+          "id": 100017,
+          "name": "Family",
+          "subCategories": []
+        },
+        {
+          "id": 100018,
+          "name": "Drama",
+          "subCategories": []
+        },
+        {
+          "id": 100019,
+          "name": "Ebooks",
+          "subCategories": []
+        },
+        {
+          "id": 100020,
+          "name": "Softcore",
+          "subCategories": []
+        },
+        {
+          "id": 100021,
+          "name": "Tinfoil Hat",
+          "subCategories": []
+        },
+        {
+          "id": 100022,
+          "name": "Trailers",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q",
+        "imdbId"
+      ],
+      "musicSearchParams": [],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": []
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "cinemageddon",
+    "description": "Cinemageddon is a Private Torrent Tracker for B-movies",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "cinemageddon"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 9,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Username",
+        "name": "username",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Password",
+        "name": "password",
+        "order": 1,
+        "privacy": "normal",
+        "type": "password"
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.45.21:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#cinemageddon",
+    "language": "en-US",
+    "legacyUrls": [
+      "http://cinemageddon.net/"
+    ],
+    "name": "Cinemageddon",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "cinemageddon",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
   "sha1": "cd59e662a011f420f8751261aee812a96dcf805e",
   "status": 200
 }

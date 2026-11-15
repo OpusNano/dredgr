@@ -2,7 +2,555 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"1000\" name=\"Console\" />\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2030\" name=\"Movies/SD\" />\n      <subcat id=\"2040\" name=\"Movies/HD\" />\n      <subcat id=\"2045\" name=\"Movies/UHD\" />\n      <subcat id=\"2050\" name=\"Movies/BluRay\" />\n      <subcat id=\"2070\" name=\"Movies/DVD\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n      <subcat id=\"3040\" name=\"Audio/Lossless\" />\n    </category>\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4040\" name=\"PC/Mobile-Other\" />\n      <subcat id=\"4050\" name=\"PC/Games\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5030\" name=\"TV/SD\" />\n      <subcat id=\"5040\" name=\"TV/HD\" />\n    </category>\n    <category id=\"6000\" name=\"XXX\">\n      <subcat id=\"6060\" name=\"XXX/ImageSet\" />\n    </category>\n    <category id=\"7000\" name=\"Books\" />\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100091\" name=\"4K Blu-Ray\" />\n    <category id=\"100062\" name=\"Bluray Disc\" />\n    <category id=\"100080\" name=\"CAM/Eng\" />\n    <category id=\"100079\" name=\"CAM/Hun\" />\n    <category id=\"100071\" name=\"DVD 9\" />\n    <category id=\"100067\" name=\"DVD 9 Hun\" />\n    <category id=\"100074\" name=\"Film HD/Eng\" />\n    <category id=\"100075\" name=\"Film HD/Hun\" />\n    <category id=\"100073\" name=\"Film x264/Eng\" />\n    <category id=\"100072\" name=\"Film x264/Hun\" />\n    <category id=\"100019\" name=\"Film Xvid/Eng\" />\n    <category id=\"100037\" name=\"Film Xvid/Hun\" />\n    <category id=\"100020\" name=\"Film/DVD-R\" />\n    <category id=\"100045\" name=\"Film/DVD-R Hun\" />\n    <category id=\"100047\" name=\"Játékok/ISO\" />\n    <category id=\"100064\" name=\"Játékok/Rip\" />\n    <category id=\"100048\" name=\"Képek\" />\n    <category id=\"100049\" name=\"Képek XXX\" />\n    <category id=\"100051\" name=\"Klip\" />\n    <category id=\"100039\" name=\"Könyvek/Eng\" />\n    <category id=\"100052\" name=\"Könyvek/Hun\" />\n    <category id=\"100033\" name=\"Konzol\" />\n    <category id=\"100001\" name=\"Lossless\" />\n    <category id=\"100055\" name=\"Mobil/PDA\" />\n    <category id=\"100085\" name=\"Sorozat HD/Eng\" />\n    <category id=\"100084\" name=\"Sorozat HD/Hun\" />\n    <category id=\"100008\" name=\"Sorozat/SD-x264/Eng\" />\n    <category id=\"100081\" name=\"Sorozat/SD-x264/Hun\" />\n    <category id=\"100083\" name=\"Sorozat/SD-Xvid/Eng\" />\n    <category id=\"100007\" name=\"Sorozat/SD-Xvid/Hun\" />\n    <category id=\"100046\" name=\"XXX\" />\n    <category id=\"100042\" name=\"Zene/Eng\" />\n    <category id=\"100053\" name=\"Zene/Hun\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "gigatorrents",
   "file": "v11/gigatorrents.yml",
+  "inputs": "ce87f769a8763a620a08f11449cc615b80ae2a0e",
   "prowlarr": "2.7.0.5723",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2045,
+              "name": "Movies/UHD",
+              "subCategories": []
+            },
+            {
+              "id": 2050,
+              "name": "Movies/BluRay",
+              "subCategories": []
+            },
+            {
+              "id": 2030,
+              "name": "Movies/SD",
+              "subCategories": []
+            },
+            {
+              "id": 2070,
+              "name": "Movies/DVD",
+              "subCategories": []
+            },
+            {
+              "id": 2040,
+              "name": "Movies/HD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100091,
+          "name": "4K Blu-Ray",
+          "subCategories": []
+        },
+        {
+          "id": 100062,
+          "name": "Bluray Disc",
+          "subCategories": []
+        },
+        {
+          "id": 100080,
+          "name": "CAM/Eng",
+          "subCategories": []
+        },
+        {
+          "id": 100079,
+          "name": "CAM/Hun",
+          "subCategories": []
+        },
+        {
+          "id": 100071,
+          "name": "DVD 9",
+          "subCategories": []
+        },
+        {
+          "id": 100067,
+          "name": "DVD 9 Hun",
+          "subCategories": []
+        },
+        {
+          "id": 100074,
+          "name": "Film HD/Eng",
+          "subCategories": []
+        },
+        {
+          "id": 100075,
+          "name": "Film HD/Hun",
+          "subCategories": []
+        },
+        {
+          "id": 100073,
+          "name": "Film x264/Eng",
+          "subCategories": []
+        },
+        {
+          "id": 100072,
+          "name": "Film x264/Hun",
+          "subCategories": []
+        },
+        {
+          "id": 100019,
+          "name": "Film Xvid/Eng",
+          "subCategories": []
+        },
+        {
+          "id": 100037,
+          "name": "Film Xvid/Hun",
+          "subCategories": []
+        },
+        {
+          "id": 100020,
+          "name": "Film/DVD-R",
+          "subCategories": []
+        },
+        {
+          "id": 100045,
+          "name": "Film/DVD-R Hun",
+          "subCategories": []
+        },
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": [
+            {
+              "id": 4050,
+              "name": "PC/Games",
+              "subCategories": []
+            },
+            {
+              "id": 4040,
+              "name": "PC/Mobile-Other",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100047,
+          "name": "Játékok/ISO",
+          "subCategories": []
+        },
+        {
+          "id": 100064,
+          "name": "Játékok/Rip",
+          "subCategories": []
+        },
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 100048,
+          "name": "Képek",
+          "subCategories": []
+        },
+        {
+          "id": 6000,
+          "name": "XXX",
+          "subCategories": [
+            {
+              "id": 6060,
+              "name": "XXX/ImageSet",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100049,
+          "name": "Képek XXX",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3020,
+              "name": "Audio/Video",
+              "subCategories": []
+            },
+            {
+              "id": 3040,
+              "name": "Audio/Lossless",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100051,
+          "name": "Klip",
+          "subCategories": []
+        },
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": []
+        },
+        {
+          "id": 100039,
+          "name": "Könyvek/Eng",
+          "subCategories": []
+        },
+        {
+          "id": 100052,
+          "name": "Könyvek/Hun",
+          "subCategories": []
+        },
+        {
+          "id": 1000,
+          "name": "Console",
+          "subCategories": []
+        },
+        {
+          "id": 100033,
+          "name": "Konzol",
+          "subCategories": []
+        },
+        {
+          "id": 100001,
+          "name": "Lossless",
+          "subCategories": []
+        },
+        {
+          "id": 100055,
+          "name": "Mobil/PDA",
+          "subCategories": []
+        },
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5040,
+              "name": "TV/HD",
+              "subCategories": []
+            },
+            {
+              "id": 5030,
+              "name": "TV/SD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100085,
+          "name": "Sorozat HD/Eng",
+          "subCategories": []
+        },
+        {
+          "id": 100084,
+          "name": "Sorozat HD/Hun",
+          "subCategories": []
+        },
+        {
+          "id": 100008,
+          "name": "Sorozat/SD-x264/Eng",
+          "subCategories": []
+        },
+        {
+          "id": 100081,
+          "name": "Sorozat/SD-x264/Hun",
+          "subCategories": []
+        },
+        {
+          "id": 100083,
+          "name": "Sorozat/SD-Xvid/Eng",
+          "subCategories": []
+        },
+        {
+          "id": 100007,
+          "name": "Sorozat/SD-Xvid/Hun",
+          "subCategories": []
+        },
+        {
+          "id": 100046,
+          "name": "XXX",
+          "subCategories": []
+        },
+        {
+          "id": 100042,
+          "name": "Zene/Eng",
+          "subCategories": []
+        },
+        {
+          "id": 100053,
+          "name": "Zene/Hun",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "gigatorrents",
+    "description": "GigaTorrents is a HUNGARIAN Private Torrent Tracker for MOVIES / TV / GENERAL",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "gigatorrents"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 9,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Username",
+        "name": "username",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Password",
+        "name": "password",
+        "order": 1,
+        "privacy": "normal",
+        "type": "password"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Search freeleech only",
+        "name": "freeleech",
+        "order": 2,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 3,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "title",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "created",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "size",
+            "order": 0,
+            "value": 2
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 3
+          }
+        ],
+        "type": "select",
+        "value": 1
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Order requested from site",
+        "name": "type",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "asc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "desc",
+            "order": 0,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Results Per Page",
+        "name": "info",
+        "order": 5,
+        "privacy": "normal",
+        "type": "info",
+        "value": "For best results, change the <b>Torrents per page:</b> setting to <b>100</b> on your account profile."
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Account Inactivity",
+        "name": "info_activity",
+        "order": 6,
+        "privacy": "normal",
+        "type": "info",
+        "value": "Rules for deletion:<ol><li>Users who have registered at least 4 weeks ago and have uploaded 0 bytes will be deleted</li><li>Users who have not accessed the site for 1 year will be permanently deleted</li><li>Users who have not accessed the site for 4 weeks will be deleted.</li></ol>"
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.65.177:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#gigatorrents",
+    "language": "hu-HU",
+    "legacyUrls": [],
+    "name": "GigaTorrents",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "gigatorrents",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
   "sha1": "57c94b4150c1425b5c28be3c2b02b969088c1ed7",
   "status": 200
 }

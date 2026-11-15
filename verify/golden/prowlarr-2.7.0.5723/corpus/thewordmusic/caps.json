@@ -2,7 +2,605 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2030\" name=\"Movies/SD\" />\n      <subcat id=\"2040\" name=\"Movies/HD\" />\n      <subcat id=\"2045\" name=\"Movies/UHD\" />\n      <subcat id=\"2060\" name=\"Movies/3D\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3030\" name=\"Audio/Audiobook\" />\n    </category>\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4010\" name=\"PC/0day\" />\n      <subcat id=\"4050\" name=\"PC/Games\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5030\" name=\"TV/SD\" />\n      <subcat id=\"5040\" name=\"TV/HD\" />\n      <subcat id=\"5045\" name=\"TV/UHD\" />\n      <subcat id=\"5060\" name=\"TV/Sport\" />\n      <subcat id=\"5080\" name=\"TV/Documentary\" />\n    </category>\n    <category id=\"6000\" name=\"XXX\">\n      <subcat id=\"6040\" name=\"XXX/x264\" />\n      <subcat id=\"6050\" name=\"XXX/Pack\" />\n      <subcat id=\"6080\" name=\"XXX/SD\" />\n    </category>\n    <category id=\"7000\" name=\"Books\">\n      <subcat id=\"7010\" name=\"Books/Mags\" />\n      <subcat id=\"7020\" name=\"Books/EBook\" />\n    </category>\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100166\" name=\"Alle Filme\" />\n    <category id=\"100157\" name=\"Doku 1080p\" />\n    <category id=\"100156\" name=\"Doku 720p\" />\n    <category id=\"100155\" name=\"Doku SD x264/x26\" />\n    <category id=\"100152\" name=\"E-Books\" />\n    <category id=\"100165\" name=\"Filme 3D\" />\n    <category id=\"100141\" name=\"Filme HD 1080p\" />\n    <category id=\"100154\" name=\"Filme HD 720p\" />\n    <category id=\"100139\" name=\"Filme Packs HD 1080p\" />\n    <category id=\"100106\" name=\"Filme Packs HD 720p\" />\n    <category id=\"100105\" name=\"Filme Packs SD x264/x265\" />\n    <category id=\"100153\" name=\"Filme SD x264/x265\" />\n    <category id=\"100140\" name=\"Filme UHD 2160p\" />\n    <category id=\"100118\" name=\"Hörbücher\" />\n    <category id=\"100129\" name=\"Musik MP3/FLAC\" />\n    <category id=\"100112\" name=\"Musik Packs MP3/FLAC\" />\n    <category id=\"100167\" name=\"Serie 2160\" />\n    <category id=\"100113\" name=\"Serie HD 1080p\" />\n    <category id=\"100125\" name=\"Serie HD 720p\" />\n    <category id=\"100138\" name=\"Serie Packs HD 1080p\" />\n    <category id=\"100116\" name=\"Serie Packs HD 720p\" />\n    <category id=\"100137\" name=\"Serie Packs SD x264/x265\" />\n    <category id=\"100133\" name=\"Serie SD x264/x265\" />\n    <category id=\"100168\" name=\"Serien Packs 2160\" />\n    <category id=\"100161\" name=\"Sonstige\" />\n    <category id=\"100163\" name=\"Sport\" />\n    <category id=\"100150\" name=\"Windows Apps\" />\n    <category id=\"100149\" name=\"Windows Spiele\" />\n    <category id=\"100147\" name=\"XXX HD 1080p\" />\n    <category id=\"100146\" name=\"XXX HD 720p\" />\n    <category id=\"100148\" name=\"XXX Packs\" />\n    <category id=\"100069\" name=\"XXX SD x264/x265\" />\n    <category id=\"100151\" name=\"Zeitschriften\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "thewordmusic",
   "file": "v11/thewordmusic.yml",
+  "inputs": "344551c15efda3f4f624f6fba3623a6ad3c99b66",
   "prowlarr": "2.7.0.5723",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2060,
+              "name": "Movies/3D",
+              "subCategories": []
+            },
+            {
+              "id": 2040,
+              "name": "Movies/HD",
+              "subCategories": []
+            },
+            {
+              "id": 2030,
+              "name": "Movies/SD",
+              "subCategories": []
+            },
+            {
+              "id": 2045,
+              "name": "Movies/UHD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100166,
+          "name": "Alle Filme",
+          "subCategories": []
+        },
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5080,
+              "name": "TV/Documentary",
+              "subCategories": []
+            },
+            {
+              "id": 5045,
+              "name": "TV/UHD",
+              "subCategories": []
+            },
+            {
+              "id": 5040,
+              "name": "TV/HD",
+              "subCategories": []
+            },
+            {
+              "id": 5030,
+              "name": "TV/SD",
+              "subCategories": []
+            },
+            {
+              "id": 5060,
+              "name": "TV/Sport",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100157,
+          "name": "Doku 1080p",
+          "subCategories": []
+        },
+        {
+          "id": 100156,
+          "name": "Doku 720p",
+          "subCategories": []
+        },
+        {
+          "id": 100155,
+          "name": "Doku SD x264/x26",
+          "subCategories": []
+        },
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": [
+            {
+              "id": 7020,
+              "name": "Books/EBook",
+              "subCategories": []
+            },
+            {
+              "id": 7010,
+              "name": "Books/Mags",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100152,
+          "name": "E-Books",
+          "subCategories": []
+        },
+        {
+          "id": 100165,
+          "name": "Filme 3D",
+          "subCategories": []
+        },
+        {
+          "id": 100141,
+          "name": "Filme HD 1080p",
+          "subCategories": []
+        },
+        {
+          "id": 100154,
+          "name": "Filme HD 720p",
+          "subCategories": []
+        },
+        {
+          "id": 100139,
+          "name": "Filme Packs HD 1080p",
+          "subCategories": []
+        },
+        {
+          "id": 100106,
+          "name": "Filme Packs HD 720p",
+          "subCategories": []
+        },
+        {
+          "id": 100105,
+          "name": "Filme Packs SD x264/x265",
+          "subCategories": []
+        },
+        {
+          "id": 100153,
+          "name": "Filme SD x264/x265",
+          "subCategories": []
+        },
+        {
+          "id": 100140,
+          "name": "Filme UHD 2160p",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3030,
+              "name": "Audio/Audiobook",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100118,
+          "name": "Hörbücher",
+          "subCategories": []
+        },
+        {
+          "id": 100129,
+          "name": "Musik MP3/FLAC",
+          "subCategories": []
+        },
+        {
+          "id": 100112,
+          "name": "Musik Packs MP3/FLAC",
+          "subCategories": []
+        },
+        {
+          "id": 100167,
+          "name": "Serie 2160",
+          "subCategories": []
+        },
+        {
+          "id": 100113,
+          "name": "Serie HD 1080p",
+          "subCategories": []
+        },
+        {
+          "id": 100125,
+          "name": "Serie HD 720p",
+          "subCategories": []
+        },
+        {
+          "id": 100138,
+          "name": "Serie Packs HD 1080p",
+          "subCategories": []
+        },
+        {
+          "id": 100116,
+          "name": "Serie Packs HD 720p",
+          "subCategories": []
+        },
+        {
+          "id": 100137,
+          "name": "Serie Packs SD x264/x265",
+          "subCategories": []
+        },
+        {
+          "id": 100133,
+          "name": "Serie SD x264/x265",
+          "subCategories": []
+        },
+        {
+          "id": 100168,
+          "name": "Serien Packs 2160",
+          "subCategories": []
+        },
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 100161,
+          "name": "Sonstige",
+          "subCategories": []
+        },
+        {
+          "id": 100163,
+          "name": "Sport",
+          "subCategories": []
+        },
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": [
+            {
+              "id": 4010,
+              "name": "PC/0day",
+              "subCategories": []
+            },
+            {
+              "id": 4050,
+              "name": "PC/Games",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100150,
+          "name": "Windows Apps",
+          "subCategories": []
+        },
+        {
+          "id": 100149,
+          "name": "Windows Spiele",
+          "subCategories": []
+        },
+        {
+          "id": 6000,
+          "name": "XXX",
+          "subCategories": [
+            {
+              "id": 6040,
+              "name": "XXX/x264",
+              "subCategories": []
+            },
+            {
+              "id": 6050,
+              "name": "XXX/Pack",
+              "subCategories": []
+            },
+            {
+              "id": 6080,
+              "name": "XXX/SD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100147,
+          "name": "XXX HD 1080p",
+          "subCategories": []
+        },
+        {
+          "id": 100146,
+          "name": "XXX HD 720p",
+          "subCategories": []
+        },
+        {
+          "id": 100148,
+          "name": "XXX Packs",
+          "subCategories": []
+        },
+        {
+          "id": 100069,
+          "name": "XXX SD x264/x265",
+          "subCategories": []
+        },
+        {
+          "id": 100151,
+          "name": "Zeitschriften",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "thewordmusic",
+    "description": "The Word Music is a Private GERMAN tracker for  MUSIC / MOVIES / TV / GENERAL",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "thewordmusic"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 9,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Username",
+        "name": "username",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Password",
+        "name": "password",
+        "order": 1,
+        "privacy": "normal",
+        "type": "password"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Pin",
+        "name": "pin",
+        "order": 2,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Filter OnlyUpload only",
+        "name": "onlyupload",
+        "order": 3,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "About OnlyUpload at The New Retro",
+        "name": "info_free",
+        "order": 4,
+        "privacy": "normal",
+        "type": "info",
+        "value": "<ul><li>OnlyUpload are torrents where download is not counted but upload is. Good for building your Ratio up. (On the Jackett dashboard search results these are tagged as Freeleech).</li></ul>"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 5,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "created",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "title",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 2
+          },
+          {
+            "name": "size",
+            "order": 0,
+            "value": 3
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Order requested from site",
+        "name": "type",
+        "order": 6,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "asc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "desc",
+            "order": 0,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Results Per Page",
+        "name": "info_tpp",
+        "order": 7,
+        "privacy": "normal",
+        "type": "info",
+        "value": "For best results, change the <b>Torrents pro Seite:</b> setting to <b>100</b> on your <b>UserCP</b> page. The default is <i>15</i>."
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Account Inactivity",
+        "name": "info_activity",
+        "order": 8,
+        "privacy": "normal",
+        "type": "info",
+        "value": "Inactive accounts are automatically deleted after 42 days."
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Seeding Hours",
+        "name": "info_seedhours",
+        "order": 9,
+        "privacy": "normal",
+        "type": "info",
+        "value": "Before using this indexer, make sure that you have set <b>Meine Seedzeit</b> on your <b>UserCP</b> page."
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.124.83:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#thewordmusic",
+    "language": "de-DE",
+    "legacyUrls": [],
+    "name": "The Word Music",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "word music",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
   "sha1": "f4c1e2595b73a8a6b10c5c7fa60ca4304788e54f",
   "status": 200
 }

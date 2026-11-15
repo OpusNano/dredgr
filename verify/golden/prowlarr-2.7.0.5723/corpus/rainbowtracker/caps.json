@@ -2,7 +2,664 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2010\" name=\"Movies/Foreign\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5050\" name=\"TV/Other\" />\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n      <subcat id=\"5080\" name=\"TV/Documentary\" />\n    </category>\n    <category id=\"6000\" name=\"XXX\">\n      <subcat id=\"6060\" name=\"XXX/ImageSet\" />\n      <subcat id=\"6070\" name=\"XXX/Other\" />\n    </category>\n    <category id=\"8000\" name=\"Other\">\n      <subcat id=\"8010\" name=\"Other/Misc\" />\n    </category>\n    <category id=\"100010\" name=\"Pron \" />\n    <category id=\"100059\" name=\"Pron - Pron с переводом\" />\n    <category id=\"100020\" name=\"Pron - Pron-Би\" />\n    <category id=\"100019\" name=\"Pron - Pron-Гетеро\" />\n    <category id=\"100017\" name=\"Pron - Pron-Лесбо\" />\n    <category id=\"100081\" name=\"Pron - Pron-Мультфильмы, Pron-Аниме\" />\n    <category id=\"100033\" name=\"Pron - Pron-Разное\" />\n    <category id=\"100053\" name=\"Pron - Pron-Ролики\" />\n    <category id=\"100018\" name=\"Pron - Pron-Транс\" />\n    <category id=\"100016\" name=\"Pron - Pron-Фильмы\" />\n    <category id=\"100086\" name=\"Pron - Pron-Фильмы (азиатские)\" />\n    <category id=\"100005\" name=\"Арт-хаус и авторское кино\" />\n    <category id=\"100007\" name=\"Документальные фильмы\" />\n    <category id=\"100076\" name=\"Документальные фильмы - Фильмы с элементами Pron \" />\n    <category id=\"100008\" name=\"Мультфильмы, Аниме\" />\n    <category id=\"100032\" name=\"Мусорка\" />\n    <category id=\"100013\" name=\"Разное\" />\n    <category id=\"100094\" name=\"Разное - Аудиокниги\" />\n    <category id=\"100046\" name=\"Разное - Игры\" />\n    <category id=\"100054\" name=\"Разное - Картинки\" />\n    <category id=\"100095\" name=\"Разное - Клипы, Трейлеры, Рекламма\" />\n    <category id=\"100047\" name=\"Разное - Книги\" />\n    <category id=\"100055\" name=\"Разное - Музыка\" />\n    <category id=\"100045\" name=\"Разное - Программы\" />\n    <category id=\"100057\" name=\"Разное - Сериалы\" />\n    <category id=\"100048\" name=\"Разное - Фильмы, мультфильмы\" />\n    <category id=\"100006\" name=\"Сериалы\" />\n    <category id=\"100087\" name=\"Сериалы - Бесстыжие / Shameless \" />\n    <category id=\"100015\" name=\"Сериалы - Близкие друзья / Queer as folk \" />\n    <category id=\"100034\" name=\"Сериалы - Бухта Данте\" />\n    <category id=\"100077\" name=\"Сериалы - В поиске / Looking \" />\n    <category id=\"100058\" name=\"Сериалы - Дрянные девчонки / Bad Girls \" />\n    <category id=\"100037\" name=\"Сериалы - Логово / The Lair \" />\n    <category id=\"100056\" name=\"Сериалы - Лузеры / Хор / Glee \" />\n    <category id=\"100026\" name=\"Сериалы - Маленькая Британия / Little Britain \" />\n    <category id=\"100021\" name=\"Сериалы - Молокососы / Skins. season \" />\n    <category id=\"100029\" name=\"Сериалы - Ноев ковчег / Noah's Arc \" />\n    <category id=\"100041\" name=\"Сериалы - Охота на парней / Manhunt \" />\n    <category id=\"100039\" name=\"Сериалы - Секс в другом городе / Мир Л / The L Word \" />\n    <category id=\"100049\" name=\"Сериалы - Физика или Химия\" />\n    <category id=\"100080\" name=\"Сериалы - Эпизод (серия) с гей-темой\" />\n    <category id=\"100044\" name=\"Сериалы - Юг нигде / South of nowhere \" />\n    <category id=\"100014\" name=\"Тестовый форум\" />\n    <category id=\"100025\" name=\"Фото, Картинки\" />\n    <category id=\"100003\" name=\"Художественные гей-фильмы\" />\n    <category id=\"100065\" name=\"Художественные гей-фильмы - Азиатские гей-фильмы\" />\n    <category id=\"100063\" name=\"Художественные гей-фильмы - Короткометражные гей-фильмы\" />\n    <category id=\"100066\" name=\"Художественные гей-фильмы - Ретро гей-фильмы\" />\n    <category id=\"100067\" name=\"Художественные гей-фильмы - Российское гей-кино\" />\n    <category id=\"100074\" name=\"Художественные гей-фильмы - Фильмы с элементами гей-Pron \" />\n    <category id=\"100082\" name=\"Художественные гей-фильмы - Фильмы с элементами гей-темы\" />\n    <category id=\"100004\" name=\"Художественные лесби-фильмы\" />\n    <category id=\"100078\" name=\"Художественные лесби-фильмы - Азиатское лесби-кино\" />\n    <category id=\"100064\" name=\"Художественные лесби-фильмы - Короткометражные лесби-фильмы\" />\n    <category id=\"100090\" name=\"Художественные лесби-фильмы - Ретро лесби-фильмы\" />\n    <category id=\"100089\" name=\"Художественные лесби-фильмы - Российское лесби-кино\" />\n    <category id=\"100091\" name=\"Художественные лесби-фильмы - Фильмы с элементами лесби-Pron \" />\n    <category id=\"100088\" name=\"Художественные лесби-фильмы - Фильмы с элементами лесби-темы\" />\n    <category id=\"100096\" name=\"Художественные фильмы Транс*тематики\" />\n    <category id=\"100011\" name=\"Шоу, Клипы, Музыка, Юмор и т.п.\" />\n    <category id=\"100009\" name=\"Эротическое видео\" />\n    <category id=\"100071\" name=\"Эротическое видео - Документальные фильмы\" />\n    <category id=\"100072\" name=\"Эротическое видео - Нудизм-Натуризм\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "rainbowtracker",
   "file": "v11/rainbowtracker.yml",
+  "inputs": "c0fab4f2ec2bd0dbc18afd5c57472a491d7a048f",
   "prowlarr": "2.7.0.5723",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [],
+      "categories": [
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2010,
+              "name": "Movies/Foreign",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100003,
+          "name": "Художественные гей-фильмы",
+          "subCategories": []
+        },
+        {
+          "id": 100067,
+          "name": "Художественные гей-фильмы - Российское гей-кино",
+          "subCategories": []
+        },
+        {
+          "id": 100066,
+          "name": "Художественные гей-фильмы - Ретро гей-фильмы",
+          "subCategories": []
+        },
+        {
+          "id": 100065,
+          "name": "Художественные гей-фильмы - Азиатские гей-фильмы",
+          "subCategories": []
+        },
+        {
+          "id": 100063,
+          "name": "Художественные гей-фильмы - Короткометражные гей-фильмы",
+          "subCategories": []
+        },
+        {
+          "id": 6000,
+          "name": "XXX",
+          "subCategories": [
+            {
+              "id": 6070,
+              "name": "XXX/Other",
+              "subCategories": []
+            },
+            {
+              "id": 6060,
+              "name": "XXX/ImageSet",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100074,
+          "name": "Художественные гей-фильмы - Фильмы с элементами гей-Pron ",
+          "subCategories": []
+        },
+        {
+          "id": 100082,
+          "name": "Художественные гей-фильмы - Фильмы с элементами гей-темы",
+          "subCategories": []
+        },
+        {
+          "id": 100004,
+          "name": "Художественные лесби-фильмы",
+          "subCategories": []
+        },
+        {
+          "id": 100089,
+          "name": "Художественные лесби-фильмы - Российское лесби-кино",
+          "subCategories": []
+        },
+        {
+          "id": 100090,
+          "name": "Художественные лесби-фильмы - Ретро лесби-фильмы",
+          "subCategories": []
+        },
+        {
+          "id": 100078,
+          "name": "Художественные лесби-фильмы - Азиатское лесби-кино",
+          "subCategories": []
+        },
+        {
+          "id": 100064,
+          "name": "Художественные лесби-фильмы - Короткометражные лесби-фильмы",
+          "subCategories": []
+        },
+        {
+          "id": 100091,
+          "name": "Художественные лесби-фильмы - Фильмы с элементами лесби-Pron ",
+          "subCategories": []
+        },
+        {
+          "id": 100088,
+          "name": "Художественные лесби-фильмы - Фильмы с элементами лесби-темы",
+          "subCategories": []
+        },
+        {
+          "id": 100096,
+          "name": "Художественные фильмы Транс*тематики",
+          "subCategories": []
+        },
+        {
+          "id": 100005,
+          "name": "Арт-хаус и авторское кино",
+          "subCategories": []
+        },
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5080,
+              "name": "TV/Documentary",
+              "subCategories": []
+            },
+            {
+              "id": 5070,
+              "name": "TV/Anime",
+              "subCategories": []
+            },
+            {
+              "id": 5050,
+              "name": "TV/Other",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100007,
+          "name": "Документальные фильмы",
+          "subCategories": []
+        },
+        {
+          "id": 100076,
+          "name": "Документальные фильмы - Фильмы с элементами Pron ",
+          "subCategories": []
+        },
+        {
+          "id": 100008,
+          "name": "Мультфильмы, Аниме",
+          "subCategories": []
+        },
+        {
+          "id": 100009,
+          "name": "Эротическое видео",
+          "subCategories": []
+        },
+        {
+          "id": 100071,
+          "name": "Эротическое видео - Документальные фильмы",
+          "subCategories": []
+        },
+        {
+          "id": 100072,
+          "name": "Эротическое видео - Нудизм-Натуризм",
+          "subCategories": []
+        },
+        {
+          "id": 100011,
+          "name": "Шоу, Клипы, Музыка, Юмор и т.п.",
+          "subCategories": []
+        },
+        {
+          "id": 100006,
+          "name": "Сериалы",
+          "subCategories": []
+        },
+        {
+          "id": 100080,
+          "name": "Сериалы - Эпизод (серия) с гей-темой",
+          "subCategories": []
+        },
+        {
+          "id": 100087,
+          "name": "Сериалы - Бесстыжие / Shameless ",
+          "subCategories": []
+        },
+        {
+          "id": 100077,
+          "name": "Сериалы - В поиске / Looking ",
+          "subCategories": []
+        },
+        {
+          "id": 100058,
+          "name": "Сериалы - Дрянные девчонки / Bad Girls ",
+          "subCategories": []
+        },
+        {
+          "id": 100056,
+          "name": "Сериалы - Лузеры / Хор / Glee ",
+          "subCategories": []
+        },
+        {
+          "id": 100049,
+          "name": "Сериалы - Физика или Химия",
+          "subCategories": []
+        },
+        {
+          "id": 100044,
+          "name": "Сериалы - Юг нигде / South of nowhere ",
+          "subCategories": []
+        },
+        {
+          "id": 100041,
+          "name": "Сериалы - Охота на парней / Manhunt ",
+          "subCategories": []
+        },
+        {
+          "id": 100039,
+          "name": "Сериалы - Секс в другом городе / Мир Л / The L Word ",
+          "subCategories": []
+        },
+        {
+          "id": 100037,
+          "name": "Сериалы - Логово / The Lair ",
+          "subCategories": []
+        },
+        {
+          "id": 100034,
+          "name": "Сериалы - Бухта Данте",
+          "subCategories": []
+        },
+        {
+          "id": 100029,
+          "name": "Сериалы - Ноев ковчег / Noah's Arc ",
+          "subCategories": []
+        },
+        {
+          "id": 100026,
+          "name": "Сериалы - Маленькая Британия / Little Britain ",
+          "subCategories": []
+        },
+        {
+          "id": 100021,
+          "name": "Сериалы - Молокососы / Skins. season ",
+          "subCategories": []
+        },
+        {
+          "id": 100015,
+          "name": "Сериалы - Близкие друзья / Queer as folk ",
+          "subCategories": []
+        },
+        {
+          "id": 100025,
+          "name": "Фото, Картинки",
+          "subCategories": []
+        },
+        {
+          "id": 100010,
+          "name": "Pron ",
+          "subCategories": []
+        },
+        {
+          "id": 100016,
+          "name": "Pron - Pron-Фильмы",
+          "subCategories": []
+        },
+        {
+          "id": 100086,
+          "name": "Pron - Pron-Фильмы (азиатские)",
+          "subCategories": []
+        },
+        {
+          "id": 100053,
+          "name": "Pron - Pron-Ролики",
+          "subCategories": []
+        },
+        {
+          "id": 100020,
+          "name": "Pron - Pron-Би",
+          "subCategories": []
+        },
+        {
+          "id": 100017,
+          "name": "Pron - Pron-Лесбо",
+          "subCategories": []
+        },
+        {
+          "id": 100018,
+          "name": "Pron - Pron-Транс",
+          "subCategories": []
+        },
+        {
+          "id": 100019,
+          "name": "Pron - Pron-Гетеро",
+          "subCategories": []
+        },
+        {
+          "id": 100059,
+          "name": "Pron - Pron с переводом",
+          "subCategories": []
+        },
+        {
+          "id": 100081,
+          "name": "Pron - Pron-Мультфильмы, Pron-Аниме",
+          "subCategories": []
+        },
+        {
+          "id": 100033,
+          "name": "Pron - Pron-Разное",
+          "subCategories": []
+        },
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": [
+            {
+              "id": 8010,
+              "name": "Other/Misc",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100013,
+          "name": "Разное",
+          "subCategories": []
+        },
+        {
+          "id": 100095,
+          "name": "Разное - Клипы, Трейлеры, Рекламма",
+          "subCategories": []
+        },
+        {
+          "id": 100048,
+          "name": "Разное - Фильмы, мультфильмы",
+          "subCategories": []
+        },
+        {
+          "id": 100057,
+          "name": "Разное - Сериалы",
+          "subCategories": []
+        },
+        {
+          "id": 100054,
+          "name": "Разное - Картинки",
+          "subCategories": []
+        },
+        {
+          "id": 100055,
+          "name": "Разное - Музыка",
+          "subCategories": []
+        },
+        {
+          "id": 100094,
+          "name": "Разное - Аудиокниги",
+          "subCategories": []
+        },
+        {
+          "id": 100047,
+          "name": "Разное - Книги",
+          "subCategories": []
+        },
+        {
+          "id": 100046,
+          "name": "Разное - Игры",
+          "subCategories": []
+        },
+        {
+          "id": 100045,
+          "name": "Разное - Программы",
+          "subCategories": []
+        },
+        {
+          "id": 100014,
+          "name": "Тестовый форум",
+          "subCategories": []
+        },
+        {
+          "id": 100032,
+          "name": "Мусорка",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q"
+      ],
+      "musicSearchParams": [],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "rainbowtracker",
+    "description": "Rainbow Tracker is a RUSSIAN Semi-Private Torrent Tracker for LGBTQ MOVIES / TV",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "rainbowtracker"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 9,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Username",
+        "name": "username",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Password",
+        "name": "password",
+        "order": 1,
+        "privacy": "normal",
+        "type": "password"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Strip Cyrillic Letters",
+        "name": "stripcyrillic",
+        "order": 2,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Add RUS to end of all titles to improve language detection by Sonarr and Radarr. Will cause English-only results to be misidentified.",
+        "name": "addrussiantotitle",
+        "order": 3,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Search freeleech only",
+        "name": "freeleech",
+        "order": 4,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 5,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "created",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "title",
+            "order": 0,
+            "value": 2
+          },
+          {
+            "name": "size",
+            "order": 0,
+            "value": 3
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Order requested from site",
+        "name": "type",
+        "order": 6,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "asc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "desc",
+            "order": 0,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "CAPTCHA",
+        "name": "cardigannCaptcha",
+        "order": 7,
+        "privacy": "normal",
+        "type": "cardigannCaptcha"
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.60.242:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#rainbowtracker",
+    "language": "ru-RU",
+    "legacyUrls": [],
+    "name": "Rainbow Tracker",
+    "presets": [],
+    "priority": 25,
+    "privacy": "semiPrivate",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "rainbow tracker",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
   "sha1": "70b7e66f0ee8eb03cbd046fca430a54656c72ee4",
   "status": 200
 }

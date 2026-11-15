@@ -2,7 +2,655 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2030\" name=\"Movies/SD\" />\n      <subcat id=\"2040\" name=\"Movies/HD\" />\n      <subcat id=\"2045\" name=\"Movies/UHD\" />\n      <subcat id=\"2070\" name=\"Movies/DVD\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3010\" name=\"Audio/MP3\" />\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n      <subcat id=\"3030\" name=\"Audio/Audiobook\" />\n      <subcat id=\"3050\" name=\"Audio/Other\" />\n    </category>\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4010\" name=\"PC/0day\" />\n      <subcat id=\"4030\" name=\"PC/Mac\" />\n      <subcat id=\"4040\" name=\"PC/Mobile-Other\" />\n      <subcat id=\"4050\" name=\"PC/Games\" />\n      <subcat id=\"4060\" name=\"PC/Mobile-iOS\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5060\" name=\"TV/Sport\" />\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n      <subcat id=\"5080\" name=\"TV/Documentary\" />\n    </category>\n    <category id=\"6000\" name=\"XXX\" />\n    <category id=\"7000\" name=\"Books\">\n      <subcat id=\"7040\" name=\"Books/Technical\" />\n    </category>\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100001\" name=\"@พระมหากษัตริย์ (@King)\" />\n    <category id=\"100075\" name=\"OS วินโดว์/ออฟฟิศ (OS Windows/Office)\" />\n    <category id=\"100901\" name=\"XXX-Anime\" />\n    <category id=\"100907\" name=\"XXX-Asia\" />\n    <category id=\"100906\" name=\"XXX-Asia censored\" />\n    <category id=\"100910\" name=\"XXX-clip\" />\n    <category id=\"100902\" name=\"XXX-Game\" />\n    <category id=\"100908\" name=\"XXX-Gay\" />\n    <category id=\"100905\" name=\"XXX-Guava\" />\n    <category id=\"100904\" name=\"XXX-Japan\" />\n    <category id=\"100903\" name=\"XXX-Japan censored\" />\n    <category id=\"100912\" name=\"XXX-magazine\" />\n    <category id=\"100911\" name=\"XXX-pictures\" />\n    <category id=\"100010\" name=\"การ์ตูน/อนิเมชั่น (Cartoons/Animation)\" />\n    <category id=\"100009\" name=\"กีฬา/ฟุตบอล (Sports/Football)\" />\n    <category id=\"100007\" name=\"เกมส์ (Games)\" />\n    <category id=\"100110\" name=\"เกมส์มือถือ (Mobile Games)\" />\n    <category id=\"100040\" name=\"คลิป (Clips)\" />\n    <category id=\"100016\" name=\"คอนเสิร์ต (Concert)\" />\n    <category id=\"100003\" name=\"คาราโอเกะ/MV (Karaoke/MV)\" />\n    <category id=\"100008\" name=\"ซอฟต์แวร์ (Software)\" />\n    <category id=\"100070\" name=\"ซอฟต์แวร์ AntiVirus/Antispyware (Software AntiVirus/Antispyware)\" />\n    <category id=\"100100\" name=\"ซอฟต์แวร์ มือถือ/ธีม/ริงโทน/mv (Software Mobile/Theme/Ringtone/MV)\" />\n    <category id=\"100085\" name=\"ซอฟต์แวร์ แม็ค (Mac Software)\" />\n    <category id=\"100105\" name=\"ซอฟต์แวร์ ลินุกซ์ (Linux Software)\" />\n    <category id=\"100056\" name=\"ดิกชันเนอรี่/แผนที่ (Dictionary/Map)\" />\n    <category id=\"100019\" name=\"ทอล์คโชว์/ตลก/วิทยุ (Talk Show/Comedy/Radio)\" />\n    <category id=\"100020\" name=\"ทั่วไป (General)\" />\n    <category id=\"100055\" name=\"แท็ปเล็ต/iPhone (Tablet/iPhone)\" />\n    <category id=\"100021\" name=\"ธรรมะ (Dharma)\" />\n    <category id=\"100002\" name=\"เพลง (Music)\" />\n    <category id=\"100130\" name=\"เพลงคุณภาพสูง (Lossless) (High Quality Music (Lossless))\" />\n    <category id=\"100060\" name=\"ฟอนต์/ไอคอน/คลิปอาร์ท/เทมเพลท (Fonts/Icons/Clip Art/Templates)\" />\n    <category id=\"100090\" name=\"ภาพยนตร์ 4K UHD (4K UHD Movies)\" />\n    <category id=\"100091\" name=\"ภาพยนตร์ DVD (DVD Movies)\" />\n    <category id=\"100092\" name=\"ภาพยนตร์ Hi-Def (Hi-Def Movies)\" />\n    <category id=\"100089\" name=\"ภาพยนตร์ VCD (VCD Movies)\" />\n    <category id=\"100093\" name=\"แม่และเด็ก@/สื่อเรียนรู้สำหรับเด็ก (Mother and Child@/Learning Materials for Children)\" />\n    <category id=\"100004\" name=\"รายการทีวี/วาไรตี้/เกมโชว์ (TV Shows/Variety/Game Shows)\" />\n    <category id=\"100050\" name=\"รูปภาพ (Images)\" />\n    <category id=\"100018\" name=\"เว็บไซต์ (Website)\" />\n    <category id=\"100017\" name=\"สารคดี (Documentary)\" />\n    <category id=\"100011\" name=\"สื่อเรียนรู้/หนังสือ/Ebook (Learning Materials/Books/Ebook)\" />\n    <category id=\"100005\" name=\"หนังชุด/ซีรีส์ [เกาหลี] (Movies/Series [Korea])\" />\n    <category id=\"100054\" name=\"หนังชุด/ซีรีส์ [จีน] (Movies/Series [China])\" />\n    <category id=\"100051\" name=\"หนังชุด/ซีรีส์ [ญี่ปุ่น] (Movies/Series [Japan])\" />\n    <category id=\"100052\" name=\"หนังชุด/ซีรีส์ [ฝรั่ง] (Movies/Series [Western])\" />\n    <category id=\"100057\" name=\"หนังชุด/ซีรีส์ [อื่นๆ] (Movies/Series [other])\" />\n    <category id=\"100053\" name=\"หนังชุด/ซีรีส์/ละคร [ไทย] (Movie Series/Series/Drama [Thai])\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "siambit",
   "file": "v11/siambit.yml",
+  "inputs": "f50a8da1ccdb3c63cff4a9986014918243df218e",
   "prowlarr": "2.7.0.5723",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 100001,
+          "name": "@พระมหากษัตริย์ (@King)",
+          "subCategories": []
+        },
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": [
+            {
+              "id": 4010,
+              "name": "PC/0day",
+              "subCategories": []
+            },
+            {
+              "id": 4050,
+              "name": "PC/Games",
+              "subCategories": []
+            },
+            {
+              "id": 4040,
+              "name": "PC/Mobile-Other",
+              "subCategories": []
+            },
+            {
+              "id": 4030,
+              "name": "PC/Mac",
+              "subCategories": []
+            },
+            {
+              "id": 4060,
+              "name": "PC/Mobile-iOS",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100075,
+          "name": "OS วินโดว์/ออฟฟิศ (OS Windows/Office)",
+          "subCategories": []
+        },
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5070,
+              "name": "TV/Anime",
+              "subCategories": []
+            },
+            {
+              "id": 5060,
+              "name": "TV/Sport",
+              "subCategories": []
+            },
+            {
+              "id": 5080,
+              "name": "TV/Documentary",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100010,
+          "name": "การ์ตูน/อนิเมชั่น (Cartoons/Animation)",
+          "subCategories": []
+        },
+        {
+          "id": 100009,
+          "name": "กีฬา/ฟุตบอล (Sports/Football)",
+          "subCategories": []
+        },
+        {
+          "id": 100110,
+          "name": "เกมส์มือถือ (Mobile Games)",
+          "subCategories": []
+        },
+        {
+          "id": 100007,
+          "name": "เกมส์ (Games)",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3020,
+              "name": "Audio/Video",
+              "subCategories": []
+            },
+            {
+              "id": 3050,
+              "name": "Audio/Other",
+              "subCategories": []
+            },
+            {
+              "id": 3010,
+              "name": "Audio/MP3",
+              "subCategories": []
+            },
+            {
+              "id": 3030,
+              "name": "Audio/Audiobook",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100040,
+          "name": "คลิป (Clips)",
+          "subCategories": []
+        },
+        {
+          "id": 100016,
+          "name": "คอนเสิร์ต (Concert)",
+          "subCategories": []
+        },
+        {
+          "id": 100003,
+          "name": "คาราโอเกะ/MV (Karaoke/MV)",
+          "subCategories": []
+        },
+        {
+          "id": 100070,
+          "name": "ซอฟต์แวร์ AntiVirus/Antispyware (Software AntiVirus/Antispyware)",
+          "subCategories": []
+        },
+        {
+          "id": 100100,
+          "name": "ซอฟต์แวร์ มือถือ/ธีม/ริงโทน/mv (Software Mobile/Theme/Ringtone/MV)",
+          "subCategories": []
+        },
+        {
+          "id": 100085,
+          "name": "ซอฟต์แวร์ แม็ค (Mac Software)",
+          "subCategories": []
+        },
+        {
+          "id": 100105,
+          "name": "ซอฟต์แวร์ ลินุกซ์ (Linux Software)",
+          "subCategories": []
+        },
+        {
+          "id": 100008,
+          "name": "ซอฟต์แวร์ (Software)",
+          "subCategories": []
+        },
+        {
+          "id": 100056,
+          "name": "ดิกชันเนอรี่/แผนที่ (Dictionary/Map)",
+          "subCategories": []
+        },
+        {
+          "id": 100019,
+          "name": "ทอล์คโชว์/ตลก/วิทยุ (Talk Show/Comedy/Radio)",
+          "subCategories": []
+        },
+        {
+          "id": 100020,
+          "name": "ทั่วไป (General)",
+          "subCategories": []
+        },
+        {
+          "id": 100055,
+          "name": "แท็ปเล็ต/iPhone (Tablet/iPhone)",
+          "subCategories": []
+        },
+        {
+          "id": 100021,
+          "name": "ธรรมะ (Dharma)",
+          "subCategories": []
+        },
+        {
+          "id": 100002,
+          "name": "เพลง (Music)",
+          "subCategories": []
+        },
+        {
+          "id": 100130,
+          "name": "เพลงคุณภาพสูง (Lossless) (High Quality Music (Lossless))",
+          "subCategories": []
+        },
+        {
+          "id": 100060,
+          "name": "ฟอนต์/ไอคอน/คลิปอาร์ท/เทมเพลท (Fonts/Icons/Clip Art/Templates)",
+          "subCategories": []
+        },
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2045,
+              "name": "Movies/UHD",
+              "subCategories": []
+            },
+            {
+              "id": 2070,
+              "name": "Movies/DVD",
+              "subCategories": []
+            },
+            {
+              "id": 2040,
+              "name": "Movies/HD",
+              "subCategories": []
+            },
+            {
+              "id": 2030,
+              "name": "Movies/SD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100090,
+          "name": "ภาพยนตร์ 4K UHD (4K UHD Movies)",
+          "subCategories": []
+        },
+        {
+          "id": 100091,
+          "name": "ภาพยนตร์ DVD (DVD Movies)",
+          "subCategories": []
+        },
+        {
+          "id": 100092,
+          "name": "ภาพยนตร์ Hi-Def (Hi-Def Movies)",
+          "subCategories": []
+        },
+        {
+          "id": 100089,
+          "name": "ภาพยนตร์ VCD (VCD Movies)",
+          "subCategories": []
+        },
+        {
+          "id": 100093,
+          "name": "แม่และเด็ก@/สื่อเรียนรู้สำหรับเด็ก (Mother and Child@/Learning Materials for Children)",
+          "subCategories": []
+        },
+        {
+          "id": 100004,
+          "name": "รายการทีวี/วาไรตี้/เกมโชว์ (TV Shows/Variety/Game Shows)",
+          "subCategories": []
+        },
+        {
+          "id": 100050,
+          "name": "รูปภาพ (Images)",
+          "subCategories": []
+        },
+        {
+          "id": 100018,
+          "name": "เว็บไซต์ (Website)",
+          "subCategories": []
+        },
+        {
+          "id": 100017,
+          "name": "สารคดี (Documentary)",
+          "subCategories": []
+        },
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": [
+            {
+              "id": 7040,
+              "name": "Books/Technical",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100011,
+          "name": "สื่อเรียนรู้/หนังสือ/Ebook (Learning Materials/Books/Ebook)",
+          "subCategories": []
+        },
+        {
+          "id": 100005,
+          "name": "หนังชุด/ซีรีส์ [เกาหลี] (Movies/Series [Korea])",
+          "subCategories": []
+        },
+        {
+          "id": 100054,
+          "name": "หนังชุด/ซีรีส์ [จีน] (Movies/Series [China])",
+          "subCategories": []
+        },
+        {
+          "id": 100051,
+          "name": "หนังชุด/ซีรีส์ [ญี่ปุ่น] (Movies/Series [Japan])",
+          "subCategories": []
+        },
+        {
+          "id": 100052,
+          "name": "หนังชุด/ซีรีส์ [ฝรั่ง] (Movies/Series [Western])",
+          "subCategories": []
+        },
+        {
+          "id": 100057,
+          "name": "หนังชุด/ซีรีส์ [อื่นๆ] (Movies/Series [other])",
+          "subCategories": []
+        },
+        {
+          "id": 100053,
+          "name": "หนังชุด/ซีรีส์/ละคร [ไทย] (Movie Series/Series/Drama [Thai])",
+          "subCategories": []
+        },
+        {
+          "id": 6000,
+          "name": "XXX",
+          "subCategories": []
+        },
+        {
+          "id": 100901,
+          "name": "XXX-Anime",
+          "subCategories": []
+        },
+        {
+          "id": 100902,
+          "name": "XXX-Game",
+          "subCategories": []
+        },
+        {
+          "id": 100903,
+          "name": "XXX-Japan censored",
+          "subCategories": []
+        },
+        {
+          "id": 100904,
+          "name": "XXX-Japan",
+          "subCategories": []
+        },
+        {
+          "id": 100905,
+          "name": "XXX-Guava",
+          "subCategories": []
+        },
+        {
+          "id": 100906,
+          "name": "XXX-Asia censored",
+          "subCategories": []
+        },
+        {
+          "id": 100907,
+          "name": "XXX-Asia",
+          "subCategories": []
+        },
+        {
+          "id": 100908,
+          "name": "XXX-Gay",
+          "subCategories": []
+        },
+        {
+          "id": 100910,
+          "name": "XXX-clip",
+          "subCategories": []
+        },
+        {
+          "id": 100911,
+          "name": "XXX-pictures",
+          "subCategories": []
+        },
+        {
+          "id": 100912,
+          "name": "XXX-magazine",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "siambit",
+    "description": "SiamBIT is a THAI PAY2DL Private Torrent Tracker for GENERAL",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "siambit"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 9,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Username",
+        "name": "username",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Password",
+        "name": "password",
+        "order": 1,
+        "privacy": "normal",
+        "type": "password"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Filter freeleech only",
+        "name": "freeleech",
+        "order": 2,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 3,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "title desc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "title asc",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "created",
+            "order": 0,
+            "value": 2
+          },
+          {
+            "name": "size",
+            "order": 0,
+            "value": 3
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 4
+          }
+        ],
+        "type": "select",
+        "value": 2
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Search results",
+        "name": "info_results",
+        "order": 4,
+        "privacy": "normal",
+        "type": "info",
+        "value": "If you are getting the error <b>Found no results while trying to browse this tracker</b> then the most likely reason is that you have <b>Important news from the team</b> on the Web Site that must be read before you can proceed to the torrent search page."
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Account Inactivity",
+        "name": "info_activity",
+        "order": 5,
+        "privacy": "normal",
+        "type": "info",
+        "value": "Accounts can use the park system for up to 180 days."
+      },
+      {
+        "advanced": false,
+        "helpLink": "https://wiki.servarr.com/prowlarr/faq#can-i-use-flaresolverr-indexers",
+        "isFloat": false,
+        "label": "FlareSolverr Info",
+        "name": "info_flaresolverr",
+        "order": 6,
+        "privacy": "normal",
+        "type": "info",
+        "value": "This site may use Cloudflare DDoS Protection, therefore Prowlarr requires <a href=\"https://wiki.servarr.com/prowlarr/faq#can-i-use-flaresolverr-indexers\" target=\"_blank\" rel=\"noreferrer\">FlareSolverr</a> to access it."
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.233.171:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#siambit",
+    "language": "th-TH",
+    "legacyUrls": [
+      "https://www.siambit.me/",
+      "https://siambit.io/",
+      "https://thaibit.net/",
+      "https://bearbit.co/",
+      "https://bearbit.cc/"
+    ],
+    "name": "SiamBIT",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "siambit",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
   "sha1": "d4e0640b4f9c97153a992c158af78bbd6c4d6752",
   "status": 200
 }

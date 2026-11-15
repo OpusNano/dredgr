@@ -2,7 +2,375 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"1000\" name=\"Console\" />\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2010\" name=\"Movies/Foreign\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n    </category>\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4040\" name=\"PC/Mobile-Other\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5060\" name=\"TV/Sport\" />\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n      <subcat id=\"5080\" name=\"TV/Documentary\" />\n    </category>\n    <category id=\"7000\" name=\"Books\">\n      <subcat id=\"7020\" name=\"Books/EBook\" />\n      <subcat id=\"7030\" name=\"Books/Comics\" />\n    </category>\n    <category id=\"164215\" name=\"게임 (Games)\" />\n    <category id=\"119531\" name=\"넷플릭스 시리즈 (Netflix TV)\" />\n    <category id=\"101954\" name=\"넷플릭스 영화 (Netflix Movies)\" />\n    <category id=\"147681\" name=\"다큐·교양 (Documentary)\" />\n    <category id=\"143830\" name=\"만화 (Manga)\" />\n    <category id=\"153480\" name=\"모바일 (Mobile)\" />\n    <category id=\"103299\" name=\"스포츠 (Sport)\" />\n    <category id=\"142931\" name=\"애니메이션 (Anime)\" />\n    <category id=\"162437\" name=\"예능·오락 (Entertainment)\" />\n    <category id=\"146184\" name=\"유아·어린이 (Children)\" />\n    <category id=\"160678\" name=\"유튜브 (Youtube)\" />\n    <category id=\"143857\" name=\"유틸리티 (Software)\" />\n    <category id=\"129006\" name=\"음악 (Music)\" />\n    <category id=\"110546\" name=\"전자북·강좌 (EBooks)\" />\n    <category id=\"161982\" name=\"한국드라마 (Korean TV)\" />\n    <category id=\"147559\" name=\"한국영화 (Korean Movies)\" />\n    <category id=\"104099\" name=\"해외드라마 (Foreign TV)\" />\n    <category id=\"125905\" name=\"해외영화 (Foreign Movies)\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "torrenttip",
   "file": "v11/torrenttip.yml",
+  "inputs": "187a9ed79df761a7d3785b271c277a2fa1db6266",
   "prowlarr": "2.7.0.5723",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2010,
+              "name": "Movies/Foreign",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 147559,
+          "name": "한국영화 (Korean Movies)",
+          "subCategories": []
+        },
+        {
+          "id": 125905,
+          "name": "해외영화 (Foreign Movies)",
+          "subCategories": []
+        },
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5080,
+              "name": "TV/Documentary",
+              "subCategories": []
+            },
+            {
+              "id": 5060,
+              "name": "TV/Sport",
+              "subCategories": []
+            },
+            {
+              "id": 5070,
+              "name": "TV/Anime",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 104099,
+          "name": "해외드라마 (Foreign TV)",
+          "subCategories": []
+        },
+        {
+          "id": 161982,
+          "name": "한국드라마 (Korean TV)",
+          "subCategories": []
+        },
+        {
+          "id": 101954,
+          "name": "넷플릭스 영화 (Netflix Movies)",
+          "subCategories": []
+        },
+        {
+          "id": 119531,
+          "name": "넷플릭스 시리즈 (Netflix TV)",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3020,
+              "name": "Audio/Video",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 162437,
+          "name": "예능·오락 (Entertainment)",
+          "subCategories": []
+        },
+        {
+          "id": 147681,
+          "name": "다큐·교양 (Documentary)",
+          "subCategories": []
+        },
+        {
+          "id": 103299,
+          "name": "스포츠 (Sport)",
+          "subCategories": []
+        },
+        {
+          "id": 129006,
+          "name": "음악 (Music)",
+          "subCategories": []
+        },
+        {
+          "id": 146184,
+          "name": "유아·어린이 (Children)",
+          "subCategories": []
+        },
+        {
+          "id": 160678,
+          "name": "유튜브 (Youtube)",
+          "subCategories": []
+        },
+        {
+          "id": 142931,
+          "name": "애니메이션 (Anime)",
+          "subCategories": []
+        },
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": [
+            {
+              "id": 7030,
+              "name": "Books/Comics",
+              "subCategories": []
+            },
+            {
+              "id": 7020,
+              "name": "Books/EBook",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 143830,
+          "name": "만화 (Manga)",
+          "subCategories": []
+        },
+        {
+          "id": 1000,
+          "name": "Console",
+          "subCategories": []
+        },
+        {
+          "id": 164215,
+          "name": "게임 (Games)",
+          "subCategories": []
+        },
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": [
+            {
+              "id": 4040,
+              "name": "PC/Mobile-Other",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 153480,
+          "name": "모바일 (Mobile)",
+          "subCategories": []
+        },
+        {
+          "id": 143857,
+          "name": "유틸리티 (Software)",
+          "subCategories": []
+        },
+        {
+          "id": 110546,
+          "name": "전자북·강좌 (EBooks)",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "torrenttip",
+    "description": "Torrenttip (토렌트팁) is a Public KOREAN tracker for Korean media.",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "torrenttip"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 9,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "helpLink": "https://wiki.servarr.com/prowlarr/faq#can-i-use-flaresolverr-indexers",
+        "isFloat": false,
+        "label": "FlareSolverr Info",
+        "name": "info_flaresolverr",
+        "order": 0,
+        "privacy": "normal",
+        "type": "info",
+        "value": "This site may use Cloudflare DDoS Protection, therefore Prowlarr requires <a href=\"https://wiki.servarr.com/prowlarr/faq#can-i-use-flaresolverr-indexers\" target=\"_blank\" rel=\"noreferrer\">FlareSolverr</a> to access it."
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.13.49:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#torrenttip",
+    "language": "ko-KR",
+    "legacyUrls": [
+      "https://torrenttip236.top/",
+      "https://torrenttip237.top/",
+      "https://torrenttip238.top/",
+      "https://torrenttip239.top/",
+      "https://torrenttip240.top/",
+      "https://torrenttip241.top/",
+      "https://torrenttip242.top/",
+      "https://torrenttip243.top/",
+      "https://torrenttip244.top/",
+      "https://torrenttip245.top/",
+      "https://torrenttip246.top/",
+      "https://torrenttip247.top/",
+      "https://torrenttip248.top/",
+      "https://torrenttip249.top/",
+      "https://torrenttip250.top/"
+    ],
+    "name": "Torrenttip",
+    "presets": [],
+    "priority": 25,
+    "privacy": "public",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "torrenttip",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
   "sha1": "c719ac4e98d65e02bb53a26382c4c88b7c5ace54",
   "status": 200
 }

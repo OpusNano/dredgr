@@ -2,7 +2,7 @@
   "cases": [
     {
       "case": "rss",
-      "error": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/15/2026 21:04:38 due to recent failures.\" />",
+      "error": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/15/2026 22:02:34 due to recent failures.\" />",
       "items": null,
       "params": [
         [
@@ -17,7 +17,8 @@
   "cases_planned": 24,
   "definition": "world-of-tomorrow-api",
   "file": "v11/world-of-tomorrow-api.yml",
-  "now": 1794771599,
+  "inputs": "3e4fd2fe5bc3e3cd4c37e58a2dd17c35ba88e5b4",
+  "now": 1794775074,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"
@@ -30,6 +31,6 @@
     ]
   ],
   "sha1": "f28683ede56d5f7e3672ec2a3ffa3c8a65d43458",
-  "url": "http://127.10.2.155:18100/",
+  "url": "http://127.10.61.176:18100/",
   "zone": "the rig's local zone, Central European time"
 }

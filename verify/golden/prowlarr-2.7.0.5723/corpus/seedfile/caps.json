@@ -2,7 +2,479 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"1000\" name=\"Console\" />\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2030\" name=\"Movies/SD\" />\n      <subcat id=\"2040\" name=\"Movies/HD\" />\n      <subcat id=\"2045\" name=\"Movies/UHD\" />\n      <subcat id=\"2050\" name=\"Movies/BluRay\" />\n      <subcat id=\"2060\" name=\"Movies/3D\" />\n      <subcat id=\"2070\" name=\"Movies/DVD\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n    </category>\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4040\" name=\"PC/Mobile-Other\" />\n      <subcat id=\"4050\" name=\"PC/Games\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5030\" name=\"TV/SD\" />\n      <subcat id=\"5040\" name=\"TV/HD\" />\n      <subcat id=\"5045\" name=\"TV/UHD\" />\n      <subcat id=\"5060\" name=\"TV/Sport\" />\n    </category>\n    <category id=\"6000\" name=\"XXX\" />\n    <category id=\"7000\" name=\"Books\">\n      <subcat id=\"7010\" name=\"Books/Mags\" />\n    </category>\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100024\" name=\"Adult 18+\" />\n    <category id=\"100001\" name=\"Cărți/Reviste\" />\n    <category id=\"100002\" name=\"Desene SD\" />\n    <category id=\"100003\" name=\"Diverse n/a\" />\n    <category id=\"100037\" name=\"Filme 4K\" />\n    <category id=\"100038\" name=\"Filme 4K RO\" />\n    <category id=\"100005\" name=\"Filme Blu-Ray\" />\n    <category id=\"100040\" name=\"Filme Blu-Ray RO\" />\n    <category id=\"100006\" name=\"Filme DVD\" />\n    <category id=\"100007\" name=\"Filme DVD-RO\" />\n    <category id=\"100008\" name=\"Filme HD\" />\n    <category id=\"100009\" name=\"Filme HD-RO\" />\n    <category id=\"100010\" name=\"Filme SD\" />\n    <category id=\"100011\" name=\"Filme SD-RO\" />\n    <category id=\"100012\" name=\"Imagini\" />\n    <category id=\"100013\" name=\"Jocuri Console\" />\n    <category id=\"100014\" name=\"Jocuri PC\" />\n    <category id=\"100016\" name=\"Mobile\" />\n    <category id=\"100015\" name=\"Muzică\" />\n    <category id=\"100017\" name=\"Programe\" />\n    <category id=\"100041\" name=\"Seriale 4K\" />\n    <category id=\"100018\" name=\"Seriale HD\" />\n    <category id=\"100019\" name=\"Seriale HD-RO\" />\n    <category id=\"100020\" name=\"Seriale TV\" />\n    <category id=\"100021\" name=\"Seriale TV-RO\" />\n    <category id=\"100022\" name=\"Sport\" />\n    <category id=\"100036\" name=\"Video 3D\" />\n    <category id=\"100023\" name=\"Video Clip\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "seedfile",
   "file": "v11/seedfile.yml",
+  "inputs": "9ed5a78774d7d4b5bb56d9908897b88372569fff",
   "prowlarr": "2.7.0.5723",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": [
+            {
+              "id": 7010,
+              "name": "Books/Mags",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100001,
+          "name": "Cărți/Reviste",
+          "subCategories": []
+        },
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 100002,
+          "name": "Desene SD",
+          "subCategories": []
+        },
+        {
+          "id": 100003,
+          "name": "Diverse n/a",
+          "subCategories": []
+        },
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2050,
+              "name": "Movies/BluRay",
+              "subCategories": []
+            },
+            {
+              "id": 2070,
+              "name": "Movies/DVD",
+              "subCategories": []
+            },
+            {
+              "id": 2040,
+              "name": "Movies/HD",
+              "subCategories": []
+            },
+            {
+              "id": 2030,
+              "name": "Movies/SD",
+              "subCategories": []
+            },
+            {
+              "id": 2060,
+              "name": "Movies/3D",
+              "subCategories": []
+            },
+            {
+              "id": 2045,
+              "name": "Movies/UHD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100005,
+          "name": "Filme Blu-Ray",
+          "subCategories": []
+        },
+        {
+          "id": 100006,
+          "name": "Filme DVD",
+          "subCategories": []
+        },
+        {
+          "id": 100007,
+          "name": "Filme DVD-RO",
+          "subCategories": []
+        },
+        {
+          "id": 100008,
+          "name": "Filme HD",
+          "subCategories": []
+        },
+        {
+          "id": 100009,
+          "name": "Filme HD-RO",
+          "subCategories": []
+        },
+        {
+          "id": 100010,
+          "name": "Filme SD",
+          "subCategories": []
+        },
+        {
+          "id": 100011,
+          "name": "Filme SD-RO",
+          "subCategories": []
+        },
+        {
+          "id": 100012,
+          "name": "Imagini",
+          "subCategories": []
+        },
+        {
+          "id": 1000,
+          "name": "Console",
+          "subCategories": []
+        },
+        {
+          "id": 100013,
+          "name": "Jocuri Console",
+          "subCategories": []
+        },
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": [
+            {
+              "id": 4050,
+              "name": "PC/Games",
+              "subCategories": []
+            },
+            {
+              "id": 4040,
+              "name": "PC/Mobile-Other",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100014,
+          "name": "Jocuri PC",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3020,
+              "name": "Audio/Video",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100015,
+          "name": "Muzică",
+          "subCategories": []
+        },
+        {
+          "id": 100016,
+          "name": "Mobile",
+          "subCategories": []
+        },
+        {
+          "id": 100017,
+          "name": "Programe",
+          "subCategories": []
+        },
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5040,
+              "name": "TV/HD",
+              "subCategories": []
+            },
+            {
+              "id": 5030,
+              "name": "TV/SD",
+              "subCategories": []
+            },
+            {
+              "id": 5060,
+              "name": "TV/Sport",
+              "subCategories": []
+            },
+            {
+              "id": 5045,
+              "name": "TV/UHD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100018,
+          "name": "Seriale HD",
+          "subCategories": []
+        },
+        {
+          "id": 100019,
+          "name": "Seriale HD-RO",
+          "subCategories": []
+        },
+        {
+          "id": 100020,
+          "name": "Seriale TV",
+          "subCategories": []
+        },
+        {
+          "id": 100021,
+          "name": "Seriale TV-RO",
+          "subCategories": []
+        },
+        {
+          "id": 100022,
+          "name": "Sport",
+          "subCategories": []
+        },
+        {
+          "id": 100023,
+          "name": "Video Clip",
+          "subCategories": []
+        },
+        {
+          "id": 6000,
+          "name": "XXX",
+          "subCategories": []
+        },
+        {
+          "id": 100024,
+          "name": "Adult 18+",
+          "subCategories": []
+        },
+        {
+          "id": 100036,
+          "name": "Video 3D",
+          "subCategories": []
+        },
+        {
+          "id": 100037,
+          "name": "Filme 4K",
+          "subCategories": []
+        },
+        {
+          "id": 100038,
+          "name": "Filme 4K RO",
+          "subCategories": []
+        },
+        {
+          "id": 100040,
+          "name": "Filme Blu-Ray RO",
+          "subCategories": []
+        },
+        {
+          "id": 100041,
+          "name": "Seriale 4K",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "seedfile",
+    "description": "SeedFile (SF) is a ROMANIAN Private Torrent Tracker for 0DAY / GENERAL",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "seedfile"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 9,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Username",
+        "name": "username",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Password",
+        "name": "password",
+        "order": 1,
+        "privacy": "normal",
+        "type": "password"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Search freeleech only",
+        "name": "freeleech",
+        "order": 2,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Account Inactivity",
+        "name": "info_activity",
+        "order": 3,
+        "privacy": "normal",
+        "type": "info",
+        "value": "Typically, (unparked) accounts are deleted after one year from last access. With account parking, the maximum period of inactivity is 2 years, after which the account will be deleted."
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.157.2:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#seedfile",
+    "language": "ro-RO",
+    "legacyUrls": [
+      "https://www.seedfile.io/",
+      "https://www.seedfile.ro/"
+    ],
+    "name": "SeedFile",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "seedfile",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
   "sha1": "c4c5a9ae71c528fdd82cd6c111871c2fcfb02e96",
   "status": 200
 }

@@ -2,7 +2,520 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"1000\" name=\"Console\" />\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2030\" name=\"Movies/SD\" />\n      <subcat id=\"2040\" name=\"Movies/HD\" />\n      <subcat id=\"2045\" name=\"Movies/UHD\" />\n      <subcat id=\"2060\" name=\"Movies/3D\" />\n      <subcat id=\"2070\" name=\"Movies/DVD\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\" />\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4030\" name=\"PC/Mac\" />\n      <subcat id=\"4040\" name=\"PC/Mobile-Other\" />\n      <subcat id=\"4050\" name=\"PC/Games\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5060\" name=\"TV/Sport\" />\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n    </category>\n    <category id=\"6000\" name=\"XXX\" />\n    <category id=\"7000\" name=\"Books\" />\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100907\" name=\"Anime\" />\n    <category id=\"100015\" name=\"Dla Dzieci\" />\n    <category id=\"100008\" name=\"Erotyka\" />\n    <category id=\"101072\" name=\"Filmy - WAREZY\" />\n    <category id=\"101298\" name=\"Filmy - Zwiastuny\" />\n    <category id=\"100769\" name=\"Filmy 1080p AVC\" />\n    <category id=\"100005\" name=\"Filmy 3D\" />\n    <category id=\"100723\" name=\"Filmy 4K UHD\" />\n    <category id=\"100003\" name=\"Filmy DVD\" />\n    <category id=\"100362\" name=\"Filmy IVO\" />\n    <category id=\"100696\" name=\"Filmy TS/CAM\" />\n    <category id=\"100770\" name=\"Filmy x264/1080p\" />\n    <category id=\"100004\" name=\"Filmy x264/720p\" />\n    <category id=\"100642\" name=\"Filmy x264/h264\" />\n    <category id=\"101116\" name=\"Filmy x265/1080p\" />\n    <category id=\"101160\" name=\"Filmy x265/2160p\" />\n    <category id=\"101204\" name=\"Filmy x265/720p\" />\n    <category id=\"100596\" name=\"Filmy x265/h265\" />\n    <category id=\"100001\" name=\"Filmy XviD/DivX\" />\n    <category id=\"100014\" name=\"Gry PC\" />\n    <category id=\"101045\" name=\"Gry PC - Warezy\" />\n    <category id=\"100012\" name=\"GSM/PDA\" />\n    <category id=\"100021\" name=\"Inne\" />\n    <category id=\"100013\" name=\"Konsole\" />\n    <category id=\"100016\" name=\"Książki\" />\n    <category id=\"100018\" name=\"Linux\" />\n    <category id=\"100525\" name=\"Mac\" />\n    <category id=\"100010\" name=\"Muzyka\" />\n    <category id=\"100011\" name=\"Programy\" />\n    <category id=\"100019\" name=\"Sport\" />\n    <category id=\"100007\" name=\"TV/Seriale\" />\n    <category id=\"101255\" name=\"TV/Seriale - Warezy\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "electro-torrent",
   "file": "v11/electro-torrent.yml",
+  "inputs": "0d2dda62b4b2b451bcc808bdcf24e8d814c10215",
   "prowlarr": "2.7.0.5723",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2030,
+              "name": "Movies/SD",
+              "subCategories": []
+            },
+            {
+              "id": 2040,
+              "name": "Movies/HD",
+              "subCategories": []
+            },
+            {
+              "id": 2045,
+              "name": "Movies/UHD",
+              "subCategories": []
+            },
+            {
+              "id": 2070,
+              "name": "Movies/DVD",
+              "subCategories": []
+            },
+            {
+              "id": 2060,
+              "name": "Movies/3D",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 101298,
+          "name": "Filmy - Zwiastuny",
+          "subCategories": []
+        },
+        {
+          "id": 100001,
+          "name": "Filmy XviD/DivX",
+          "subCategories": []
+        },
+        {
+          "id": 100769,
+          "name": "Filmy 1080p AVC",
+          "subCategories": []
+        },
+        {
+          "id": 100770,
+          "name": "Filmy x264/1080p",
+          "subCategories": []
+        },
+        {
+          "id": 100004,
+          "name": "Filmy x264/720p",
+          "subCategories": []
+        },
+        {
+          "id": 100642,
+          "name": "Filmy x264/h264",
+          "subCategories": []
+        },
+        {
+          "id": 100723,
+          "name": "Filmy 4K UHD",
+          "subCategories": []
+        },
+        {
+          "id": 101160,
+          "name": "Filmy x265/2160p",
+          "subCategories": []
+        },
+        {
+          "id": 101116,
+          "name": "Filmy x265/1080p",
+          "subCategories": []
+        },
+        {
+          "id": 101204,
+          "name": "Filmy x265/720p",
+          "subCategories": []
+        },
+        {
+          "id": 100596,
+          "name": "Filmy x265/h265",
+          "subCategories": []
+        },
+        {
+          "id": 101072,
+          "name": "Filmy - WAREZY",
+          "subCategories": []
+        },
+        {
+          "id": 100003,
+          "name": "Filmy DVD",
+          "subCategories": []
+        },
+        {
+          "id": 100005,
+          "name": "Filmy 3D",
+          "subCategories": []
+        },
+        {
+          "id": 100362,
+          "name": "Filmy IVO",
+          "subCategories": []
+        },
+        {
+          "id": 100696,
+          "name": "Filmy TS/CAM",
+          "subCategories": []
+        },
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5060,
+              "name": "TV/Sport",
+              "subCategories": []
+            },
+            {
+              "id": 5070,
+              "name": "TV/Anime",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 101255,
+          "name": "TV/Seriale - Warezy",
+          "subCategories": []
+        },
+        {
+          "id": 100007,
+          "name": "TV/Seriale",
+          "subCategories": []
+        },
+        {
+          "id": 6000,
+          "name": "XXX",
+          "subCategories": []
+        },
+        {
+          "id": 100008,
+          "name": "Erotyka",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": []
+        },
+        {
+          "id": 100010,
+          "name": "Muzyka",
+          "subCategories": []
+        },
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": [
+            {
+              "id": 4040,
+              "name": "PC/Mobile-Other",
+              "subCategories": []
+            },
+            {
+              "id": 4050,
+              "name": "PC/Games",
+              "subCategories": []
+            },
+            {
+              "id": 4030,
+              "name": "PC/Mac",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100011,
+          "name": "Programy",
+          "subCategories": []
+        },
+        {
+          "id": 100012,
+          "name": "GSM/PDA",
+          "subCategories": []
+        },
+        {
+          "id": 1000,
+          "name": "Console",
+          "subCategories": []
+        },
+        {
+          "id": 100013,
+          "name": "Konsole",
+          "subCategories": []
+        },
+        {
+          "id": 100014,
+          "name": "Gry PC",
+          "subCategories": []
+        },
+        {
+          "id": 101045,
+          "name": "Gry PC - Warezy",
+          "subCategories": []
+        },
+        {
+          "id": 100015,
+          "name": "Dla Dzieci",
+          "subCategories": []
+        },
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": []
+        },
+        {
+          "id": 100016,
+          "name": "Książki",
+          "subCategories": []
+        },
+        {
+          "id": 100525,
+          "name": "Mac",
+          "subCategories": []
+        },
+        {
+          "id": 100018,
+          "name": "Linux",
+          "subCategories": []
+        },
+        {
+          "id": 100019,
+          "name": "Sport",
+          "subCategories": []
+        },
+        {
+          "id": 100907,
+          "name": "Anime",
+          "subCategories": []
+        },
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 100021,
+          "name": "Inne",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "electro-torrent",
+    "description": "Electro-Torrent is a POLISH Semi-Private Torrent Tracker for MOVIES / TV / GENERAL",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "electro-torrent"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 9,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Cookie",
+        "name": "cookie",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "helpLink": "https://wiki.servarr.com/useful-tools#finding-cookies",
+        "isFloat": false,
+        "label": "How to get the Cookie",
+        "name": "info_cookie",
+        "order": 1,
+        "privacy": "normal",
+        "type": "info",
+        "value": "<ol><li>Login to this tracker with your browser</li><li>If present in the login page, ensure you have the <b>Remember me</b> ticked and the <b>Log Me Out if IP Changes</b> unticked when you login</li><li>Navigate to the web site's torrent search page to view the list of available torrents for download</li><li>Open the <b>DevTools</b> panel by pressing <b>F12</b></li><li>Select the <b>Network</b> tab</li><li>Click on the <b>Doc</b> button (Chrome Browser) or <b>HTML</b> button (FireFox)</li><li>Refresh the page by pressing <b>F5</b></li><li>Click on the first row entry</li><li>Select the <b>Headers</b> tab on the Right panel</li><li>Find <b>'cookie:'</b> in the <b>Request Headers</b> section</li><li><b>Select</b> and <b>Copy</b> the whole cookie string <i>(everything after 'cookie: ')</i> and <b>Paste</b> here.</li></ol>"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "User-Agent",
+        "name": "useragent",
+        "order": 2,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "helpLink": "https://wiki.servarr.com/useful-tools#finding-cookies",
+        "isFloat": false,
+        "label": "How to get the User-Agent",
+        "name": "info_useragent",
+        "order": 3,
+        "privacy": "normal",
+        "type": "info",
+        "value": "<ol><li>From the same place you fetched the cookie,</li><li>Find <b>'user-agent:'</b> in the <b>Request Headers</b> section</li><li><b>Select</b> and <b>Copy</b> the whole user-agent string <i>(everything after 'user-agent: ')</i> and <b>Paste</b> here.</li></ol>"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Replace MULTi by another language in release name",
+        "name": "multilang",
+        "order": 4,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Replace MULTi by this language",
+        "name": "multilanguage",
+        "order": 5,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "MULTi POLISH",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "POLISH",
+            "order": 0,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Download Limit",
+        "name": "info_limit",
+        "order": 6,
+        "privacy": "normal",
+        "type": "info",
+        "value": "Electro-Torrent has a limit on downloads. If downloads <b>fail</b> then you have exceeded your limit. Try again after a few hours."
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.177.96:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#electro-torrent",
+    "language": "pl-PL",
+    "legacyUrls": [
+      "http://electro-torrent.pl/"
+    ],
+    "name": "Electro-Torrent",
+    "presets": [],
+    "priority": 25,
+    "privacy": "semiPrivate",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "electro torrent",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
   "sha1": "9bc41c8af9234cd0c0ebe994d35e3611b4eaf16e",
   "status": 200
 }

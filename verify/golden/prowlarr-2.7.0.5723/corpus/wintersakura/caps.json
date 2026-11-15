@@ -2,7 +2,460 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,doubanid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,doubanid\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n    </category>\n    <category id=\"4000\" name=\"PC\" />\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5060\" name=\"TV/Sport\" />\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n      <subcat id=\"5080\" name=\"TV/Documentary\" />\n    </category>\n    <category id=\"7000\" name=\"Books\">\n      <subcat id=\"7020\" name=\"Books/EBook\" />\n      <subcat id=\"7040\" name=\"Books/Technical\" />\n    </category>\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100422\" name=\"Animation flims动漫电影\" />\n    <category id=\"100423\" name=\"Animation series动漫剧集(Packs合集)\" />\n    <category id=\"100413\" name=\"Animation series动漫剧集(分集)\" />\n    <category id=\"100428\" name=\"Books图书\" />\n    <category id=\"100424\" name=\"Course课程\" />\n    <category id=\"100425\" name=\"Database数据/数据库\" />\n    <category id=\"100410\" name=\"Documentaries纪录片\" />\n    <category id=\"100408\" name=\"HQ Audio无损音乐\" />\n    <category id=\"100409\" name=\"Misc其他\" />\n    <category id=\"100401\" name=\"Movies电影\" />\n    <category id=\"100406\" name=\"Music Videos音乐MV\" />\n    <category id=\"100426\" name=\"Papers期刊/论文\" />\n    <category id=\"100427\" name=\"Software软件/程序/代码\" />\n    <category id=\"100407\" name=\"Sports体育\" />\n    <category id=\"100414\" name=\"TV Series剧集(Packs合集)\" />\n    <category id=\"100402\" name=\"TV Series剧集(分集)\" />\n    <category id=\"100403\" name=\"TV Shows综艺(Packs合集)\" />\n    <category id=\"100418\" name=\"TV Shows综艺(分集)\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "wintersakura",
   "file": "v11/wintersakura.yml",
+  "inputs": "93f47ff989971e50e1bdc758ec805ded9523f31e",
   "prowlarr": "2.7.0.5723",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 100409,
+          "name": "Misc其他",
+          "subCategories": []
+        },
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5060,
+              "name": "TV/Sport",
+              "subCategories": []
+            },
+            {
+              "id": 5070,
+              "name": "TV/Anime",
+              "subCategories": []
+            },
+            {
+              "id": 5080,
+              "name": "TV/Documentary",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100407,
+          "name": "Sports体育",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3020,
+              "name": "Audio/Video",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100406,
+          "name": "Music Videos音乐MV",
+          "subCategories": []
+        },
+        {
+          "id": 100408,
+          "name": "HQ Audio无损音乐",
+          "subCategories": []
+        },
+        {
+          "id": 100418,
+          "name": "TV Shows综艺(分集)",
+          "subCategories": []
+        },
+        {
+          "id": 100403,
+          "name": "TV Shows综艺(Packs合集)",
+          "subCategories": []
+        },
+        {
+          "id": 100402,
+          "name": "TV Series剧集(分集)",
+          "subCategories": []
+        },
+        {
+          "id": 100414,
+          "name": "TV Series剧集(Packs合集)",
+          "subCategories": []
+        },
+        {
+          "id": 100413,
+          "name": "Animation series动漫剧集(分集)",
+          "subCategories": []
+        },
+        {
+          "id": 100423,
+          "name": "Animation series动漫剧集(Packs合集)",
+          "subCategories": []
+        },
+        {
+          "id": 100422,
+          "name": "Animation flims动漫电影",
+          "subCategories": []
+        },
+        {
+          "id": 100410,
+          "name": "Documentaries纪录片",
+          "subCategories": []
+        },
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": []
+        },
+        {
+          "id": 100401,
+          "name": "Movies电影",
+          "subCategories": []
+        },
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": []
+        },
+        {
+          "id": 100427,
+          "name": "Software软件/程序/代码",
+          "subCategories": []
+        },
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": [
+            {
+              "id": 7040,
+              "name": "Books/Technical",
+              "subCategories": []
+            },
+            {
+              "id": 7020,
+              "name": "Books/EBook",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100426,
+          "name": "Papers期刊/论文",
+          "subCategories": []
+        },
+        {
+          "id": 100428,
+          "name": "Books图书",
+          "subCategories": []
+        },
+        {
+          "id": 100425,
+          "name": "Database数据/数据库",
+          "subCategories": []
+        },
+        {
+          "id": 100424,
+          "name": "Course课程",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q",
+        "imdbId",
+        "doubanId"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep",
+        "imdbId",
+        "doubanId"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "wintersakura",
+    "description": "WinterSakura is a CHINESE Private Torrent Tracker for MOVIES / TV / GENERAL",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "wintersakura"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 9,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Username",
+        "name": "username",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Password",
+        "name": "password",
+        "order": 1,
+        "privacy": "normal",
+        "type": "password"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "2FA code",
+        "name": "2facode",
+        "order": 2,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "About 2FA code",
+        "name": "info_2fa",
+        "order": 3,
+        "privacy": "normal",
+        "type": "info",
+        "value": "Only fill in the <b>2FA code</b> box if you have enabled <b>2FA</b> on the WinterSakura Web Site. Otherwise just leave it empty."
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Search freeleech only",
+        "name": "freeleech",
+        "order": 4,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 5,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "title",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "created",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "size",
+            "order": 0,
+            "value": 2
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 3
+          }
+        ],
+        "type": "select",
+        "value": 1
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Order requested from site",
+        "name": "type",
+        "order": 6,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "asc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "desc",
+            "order": 0,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Results Per Page",
+        "name": "info_tpp",
+        "order": 7,
+        "privacy": "normal",
+        "type": "info",
+        "value": "For best results, change the <b>Torrents per page:</b> setting to <b>100</b> on your account profile."
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "CAPTCHA",
+        "name": "cardigannCaptcha",
+        "order": 8,
+        "privacy": "normal",
+        "type": "cardigannCaptcha"
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.162.226:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#wintersakura",
+    "language": "zh-CN",
+    "legacyUrls": [],
+    "name": "WinterSakura",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "wintersakura",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
   "sha1": "762e7634ff9e74eba1ed849c416b1899c3d4cbfa",
   "status": 200
 }

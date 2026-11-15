@@ -2,7 +2,719 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2030\" name=\"Movies/SD\" />\n      <subcat id=\"2040\" name=\"Movies/HD\" />\n      <subcat id=\"2045\" name=\"Movies/UHD\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n      <subcat id=\"3030\" name=\"Audio/Audiobook\" />\n    </category>\n    <category id=\"4000\" name=\"PC\" />\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5030\" name=\"TV/SD\" />\n      <subcat id=\"5040\" name=\"TV/HD\" />\n      <subcat id=\"5045\" name=\"TV/UHD\" />\n      <subcat id=\"5060\" name=\"TV/Sport\" />\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n      <subcat id=\"5080\" name=\"TV/Documentary\" />\n    </category>\n    <category id=\"7000\" name=\"Books\">\n      <subcat id=\"7030\" name=\"Books/Comics\" />\n    </category>\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100189\" name=\"Автоспорт\" />\n    <category id=\"100182\" name=\"Автоспорт Євро 2024\" />\n    <category id=\"100046\" name=\"Автоспорт Єврокубки\" />\n    <category id=\"100053\" name=\"Автоспорт Закордонні чемпіонати\" />\n    <category id=\"100049\" name=\"Автоспорт Чемпіонат Європи\" />\n    <category id=\"100048\" name=\"Автоспорт Чемпіонат Світу\" />\n    <category id=\"100047\" name=\"Автоспорт Чемпіонат та кубок України\" />\n    <category id=\"100016\" name=\"Аніме\" />\n    <category id=\"100023\" name=\"Архів\" />\n    <category id=\"100084\" name=\"Аудіокниги українською\" />\n    <category id=\"100095\" name=\"Аудіокниги українською Зарубіжна художня література\" />\n    <category id=\"100094\" name=\"Аудіокниги українською Історія, біографістика, спогади\" />\n    <category id=\"100096\" name=\"Аудіокниги українською Українська художня література\" />\n    <category id=\"100019\" name=\"Бокс\" />\n    <category id=\"100029\" name=\"Концерти, відеокліпи\" />\n    <category id=\"100086\" name=\"Література Батькам та малятам\" />\n    <category id=\"100085\" name=\"Література Графіка (комікси, манґа, BD та інше)\" />\n    <category id=\"100091\" name=\"Література Зарубіжна художня література\" />\n    <category id=\"100088\" name=\"Література Навчальна та довідкова\" />\n    <category id=\"100090\" name=\"Література Наукова література (гуманітарні дисципліни)\" />\n    <category id=\"100089\" name=\"Література Наукова література (природничі дисципліни)\" />\n    <category id=\"100087\" name=\"Література Періодика\" />\n    <category id=\"100092\" name=\"Література Українська художня література (після 1991 р.)\" />\n    <category id=\"100093\" name=\"Література Українська художня література [до 1991 р.]\" />\n    <category id=\"100077\" name=\"Мотоперегони\" />\n    <category id=\"100061\" name=\"Музика Джаз, Блюз\" />\n    <category id=\"100067\" name=\"Музика Електронна\" />\n    <category id=\"100060\" name=\"Музика Класична, Інструментальна\" />\n    <category id=\"100082\" name=\"Музика Невидане\" />\n    <category id=\"100063\" name=\"Музика Поп, Диско\" />\n    <category id=\"100064\" name=\"Музика Реп\" />\n    <category id=\"100065\" name=\"Музика Рок\" />\n    <category id=\"100066\" name=\"Музика Фольк, Етно, Народна, Бардівська\" />\n    <category id=\"100042\" name=\"Озвучений Документальне HD\" />\n    <category id=\"100015\" name=\"Озвучений Документальне SD\" />\n    <category id=\"100157\" name=\"Озвучений Документальне UHD\" />\n    <category id=\"100043\" name=\"Озвучений контент Мультсеріали HD\" />\n    <category id=\"100011\" name=\"Озвучений контент Мультсеріали SD\" />\n    <category id=\"100041\" name=\"Озвучений контент Мультфільми HD\" />\n    <category id=\"100010\" name=\"Озвучений контент Мультфільми SD\" />\n    <category id=\"100155\" name=\"Озвучений контент Мультфільми UHD\" />\n    <category id=\"100175\" name=\"Озвучений контент Новинки фільмів HD, UHD\" />\n    <category id=\"100044\" name=\"Озвучений контент Серіали HD\" />\n    <category id=\"100014\" name=\"Озвучений контент Серіали SD\" />\n    <category id=\"100152\" name=\"Озвучений контент Серіали UHD\" />\n    <category id=\"100174\" name=\"Озвучений контент Субтитровані фільми\" />\n    <category id=\"100012\" name=\"Озвучений контент Фільми HD\" />\n    <category id=\"100013\" name=\"Озвучений контент Фільми SD\" />\n    <category id=\"100147\" name=\"Озвучений контент Фільми UHD\" />\n    <category id=\"100171\" name=\"Програмне забезпечення Аудіо, відео обробка\" />\n    <category id=\"100185\" name=\"Програмне забезпечення Ігри\" />\n    <category id=\"100173\" name=\"Програмне забезпечення Інше\" />\n    <category id=\"100168\" name=\"Програмне забезпечення Операційні системи\" />\n    <category id=\"100170\" name=\"Програмне забезпечення Офіс, текстові редактори\" />\n    <category id=\"100169\" name=\"Програмне забезпечення Системні програми\" />\n    <category id=\"100167\" name=\"Спорт Формула 1 Сезон 2022-2024\" />\n    <category id=\"100188\" name=\"Спорт Формула 1 Сезон 2025\" />\n    <category id=\"100020\" name=\"Спорт Формула 1 Сезон 2026\" />\n    <category id=\"100021\" name=\"Спорт Формула 1 Сезони 2007-2016\" />\n    <category id=\"100079\" name=\"Спорт Формула 1 Сезони 2017-2021\" />\n    <category id=\"100075\" name=\"Спорт Формула 1 Сезони до 2006\" />\n    <category id=\"100030\" name=\"Теле-Шоу\" />\n    <category id=\"100039\" name=\"Українські документальні HD, UHD\" />\n    <category id=\"100009\" name=\"Українські документальні SD\" />\n    <category id=\"100036\" name=\"Українські мультсеріали HD, UHD\" />\n    <category id=\"100006\" name=\"Українські мультсеріали SD\" />\n    <category id=\"100035\" name=\"Українські мультфільми HD, UHD\" />\n    <category id=\"100005\" name=\"Українські мультфільми SD\" />\n    <category id=\"100038\" name=\"Українські серіали HD, UHD\" />\n    <category id=\"100008\" name=\"Українські серіали SD\" />\n    <category id=\"100037\" name=\"Українські фільми HD, UHD\" />\n    <category id=\"100007\" name=\"Українські фільми SD\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "mazepa",
   "file": "v11/mazepa.yml",
+  "inputs": "22122cc5c66f4e14ac1cc892123f6938aa8d7e8e",
   "prowlarr": "2.7.0.5723",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2045,
+              "name": "Movies/UHD",
+              "subCategories": []
+            },
+            {
+              "id": 2030,
+              "name": "Movies/SD",
+              "subCategories": []
+            },
+            {
+              "id": 2040,
+              "name": "Movies/HD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100037,
+          "name": "Українські фільми HD, UHD",
+          "subCategories": []
+        },
+        {
+          "id": 100007,
+          "name": "Українські фільми SD",
+          "subCategories": []
+        },
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5045,
+              "name": "TV/UHD",
+              "subCategories": []
+            },
+            {
+              "id": 5030,
+              "name": "TV/SD",
+              "subCategories": []
+            },
+            {
+              "id": 5080,
+              "name": "TV/Documentary",
+              "subCategories": []
+            },
+            {
+              "id": 5040,
+              "name": "TV/HD",
+              "subCategories": []
+            },
+            {
+              "id": 5070,
+              "name": "TV/Anime",
+              "subCategories": []
+            },
+            {
+              "id": 5060,
+              "name": "TV/Sport",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100038,
+          "name": "Українські серіали HD, UHD",
+          "subCategories": []
+        },
+        {
+          "id": 100008,
+          "name": "Українські серіали SD",
+          "subCategories": []
+        },
+        {
+          "id": 100035,
+          "name": "Українські мультфільми HD, UHD",
+          "subCategories": []
+        },
+        {
+          "id": 100005,
+          "name": "Українські мультфільми SD",
+          "subCategories": []
+        },
+        {
+          "id": 100036,
+          "name": "Українські мультсеріали HD, UHD",
+          "subCategories": []
+        },
+        {
+          "id": 100006,
+          "name": "Українські мультсеріали SD",
+          "subCategories": []
+        },
+        {
+          "id": 100039,
+          "name": "Українські документальні HD, UHD",
+          "subCategories": []
+        },
+        {
+          "id": 100009,
+          "name": "Українські документальні SD",
+          "subCategories": []
+        },
+        {
+          "id": 100175,
+          "name": "Озвучений контент Новинки фільмів HD, UHD",
+          "subCategories": []
+        },
+        {
+          "id": 100147,
+          "name": "Озвучений контент Фільми UHD",
+          "subCategories": []
+        },
+        {
+          "id": 100012,
+          "name": "Озвучений контент Фільми HD",
+          "subCategories": []
+        },
+        {
+          "id": 100013,
+          "name": "Озвучений контент Фільми SD",
+          "subCategories": []
+        },
+        {
+          "id": 100174,
+          "name": "Озвучений контент Субтитровані фільми",
+          "subCategories": []
+        },
+        {
+          "id": 100152,
+          "name": "Озвучений контент Серіали UHD",
+          "subCategories": []
+        },
+        {
+          "id": 100044,
+          "name": "Озвучений контент Серіали HD",
+          "subCategories": []
+        },
+        {
+          "id": 100014,
+          "name": "Озвучений контент Серіали SD",
+          "subCategories": []
+        },
+        {
+          "id": 100155,
+          "name": "Озвучений контент Мультфільми UHD",
+          "subCategories": []
+        },
+        {
+          "id": 100041,
+          "name": "Озвучений контент Мультфільми HD",
+          "subCategories": []
+        },
+        {
+          "id": 100010,
+          "name": "Озвучений контент Мультфільми SD",
+          "subCategories": []
+        },
+        {
+          "id": 100043,
+          "name": "Озвучений контент Мультсеріали HD",
+          "subCategories": []
+        },
+        {
+          "id": 100011,
+          "name": "Озвучений контент Мультсеріали SD",
+          "subCategories": []
+        },
+        {
+          "id": 100016,
+          "name": "Аніме",
+          "subCategories": []
+        },
+        {
+          "id": 100157,
+          "name": "Озвучений Документальне UHD",
+          "subCategories": []
+        },
+        {
+          "id": 100042,
+          "name": "Озвучений Документальне HD",
+          "subCategories": []
+        },
+        {
+          "id": 100015,
+          "name": "Озвучений Документальне SD",
+          "subCategories": []
+        },
+        {
+          "id": 100020,
+          "name": "Спорт Формула 1 Сезон 2026",
+          "subCategories": []
+        },
+        {
+          "id": 100188,
+          "name": "Спорт Формула 1 Сезон 2025",
+          "subCategories": []
+        },
+        {
+          "id": 100167,
+          "name": "Спорт Формула 1 Сезон 2022-2024",
+          "subCategories": []
+        },
+        {
+          "id": 100079,
+          "name": "Спорт Формула 1 Сезони 2017-2021",
+          "subCategories": []
+        },
+        {
+          "id": 100021,
+          "name": "Спорт Формула 1 Сезони 2007-2016",
+          "subCategories": []
+        },
+        {
+          "id": 100075,
+          "name": "Спорт Формула 1 Сезони до 2006",
+          "subCategories": []
+        },
+        {
+          "id": 100077,
+          "name": "Мотоперегони",
+          "subCategories": []
+        },
+        {
+          "id": 100189,
+          "name": "Автоспорт",
+          "subCategories": []
+        },
+        {
+          "id": 100047,
+          "name": "Автоспорт Чемпіонат та кубок України",
+          "subCategories": []
+        },
+        {
+          "id": 100046,
+          "name": "Автоспорт Єврокубки",
+          "subCategories": []
+        },
+        {
+          "id": 100048,
+          "name": "Автоспорт Чемпіонат Світу",
+          "subCategories": []
+        },
+        {
+          "id": 100182,
+          "name": "Автоспорт Євро 2024",
+          "subCategories": []
+        },
+        {
+          "id": 100049,
+          "name": "Автоспорт Чемпіонат Європи",
+          "subCategories": []
+        },
+        {
+          "id": 100053,
+          "name": "Автоспорт Закордонні чемпіонати",
+          "subCategories": []
+        },
+        {
+          "id": 100019,
+          "name": "Бокс",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3020,
+              "name": "Audio/Video",
+              "subCategories": []
+            },
+            {
+              "id": 3030,
+              "name": "Audio/Audiobook",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100029,
+          "name": "Концерти, відеокліпи",
+          "subCategories": []
+        },
+        {
+          "id": 100030,
+          "name": "Теле-Шоу",
+          "subCategories": []
+        },
+        {
+          "id": 100065,
+          "name": "Музика Рок",
+          "subCategories": []
+        },
+        {
+          "id": 100063,
+          "name": "Музика Поп, Диско",
+          "subCategories": []
+        },
+        {
+          "id": 100066,
+          "name": "Музика Фольк, Етно, Народна, Бардівська",
+          "subCategories": []
+        },
+        {
+          "id": 100064,
+          "name": "Музика Реп",
+          "subCategories": []
+        },
+        {
+          "id": 100067,
+          "name": "Музика Електронна",
+          "subCategories": []
+        },
+        {
+          "id": 100061,
+          "name": "Музика Джаз, Блюз",
+          "subCategories": []
+        },
+        {
+          "id": 100060,
+          "name": "Музика Класична, Інструментальна",
+          "subCategories": []
+        },
+        {
+          "id": 100082,
+          "name": "Музика Невидане",
+          "subCategories": []
+        },
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": [
+            {
+              "id": 7030,
+              "name": "Books/Comics",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100093,
+          "name": "Література Українська художня література [до 1991 р.]",
+          "subCategories": []
+        },
+        {
+          "id": 100092,
+          "name": "Література Українська художня література (після 1991 р.)",
+          "subCategories": []
+        },
+        {
+          "id": 100091,
+          "name": "Література Зарубіжна художня література",
+          "subCategories": []
+        },
+        {
+          "id": 100090,
+          "name": "Література Наукова література (гуманітарні дисципліни)",
+          "subCategories": []
+        },
+        {
+          "id": 100089,
+          "name": "Література Наукова література (природничі дисципліни)",
+          "subCategories": []
+        },
+        {
+          "id": 100088,
+          "name": "Література Навчальна та довідкова",
+          "subCategories": []
+        },
+        {
+          "id": 100087,
+          "name": "Література Періодика",
+          "subCategories": []
+        },
+        {
+          "id": 100086,
+          "name": "Література Батькам та малятам",
+          "subCategories": []
+        },
+        {
+          "id": 100085,
+          "name": "Література Графіка (комікси, манґа, BD та інше)",
+          "subCategories": []
+        },
+        {
+          "id": 100084,
+          "name": "Аудіокниги українською",
+          "subCategories": []
+        },
+        {
+          "id": 100096,
+          "name": "Аудіокниги українською Українська художня література",
+          "subCategories": []
+        },
+        {
+          "id": 100095,
+          "name": "Аудіокниги українською Зарубіжна художня література",
+          "subCategories": []
+        },
+        {
+          "id": 100094,
+          "name": "Аудіокниги українською Історія, біографістика, спогади",
+          "subCategories": []
+        },
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": []
+        },
+        {
+          "id": 100168,
+          "name": "Програмне забезпечення Операційні системи",
+          "subCategories": []
+        },
+        {
+          "id": 100169,
+          "name": "Програмне забезпечення Системні програми",
+          "subCategories": []
+        },
+        {
+          "id": 100170,
+          "name": "Програмне забезпечення Офіс, текстові редактори",
+          "subCategories": []
+        },
+        {
+          "id": 100171,
+          "name": "Програмне забезпечення Аудіо, відео обробка",
+          "subCategories": []
+        },
+        {
+          "id": 100173,
+          "name": "Програмне забезпечення Інше",
+          "subCategories": []
+        },
+        {
+          "id": 100185,
+          "name": "Програмне забезпечення Ігри",
+          "subCategories": []
+        },
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 100023,
+          "name": "Архів",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "mazepa",
+    "description": "Mazepa is an UKRAINIAN Semi-Private Torrent Tracker for Videos with Ukrainian soundtracks",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "mazepa"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 9,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Username",
+        "name": "username",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Password",
+        "name": "password",
+        "order": 1,
+        "privacy": "normal",
+        "type": "password"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Strip Cyrillic Letters",
+        "name": "stripcyrillic",
+        "order": 2,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 3,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "created",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "title",
+            "order": 0,
+            "value": 2
+          },
+          {
+            "name": "size",
+            "order": 0,
+            "value": 3
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Order requested from site",
+        "name": "type",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "asc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "desc",
+            "order": 0,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.47.223:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#mazepa",
+    "language": "uk-UA",
+    "legacyUrls": [],
+    "name": "Mazepa",
+    "presets": [],
+    "priority": 25,
+    "privacy": "semiPrivate",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "mazepa",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
   "sha1": "97685632be60b3fdce2c5a97675d9bbeaa8a781e",
   "status": 200
 }

@@ -2,7 +2,539 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"no\" supportedParams=\"q\" />\n    <movie-search available=\"no\" supportedParams=\"q\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100063\" name=\"Academic / Reference\" />\n    <category id=\"100051\" name=\"African/African Diaspora Relig\" />\n    <category id=\"100010\" name=\"Alchemy\" />\n    <category id=\"100069\" name=\"Ancient Languages\" />\n    <category id=\"100009\" name=\"Astrology\" />\n    <category id=\"100025\" name=\"Buddhism \" />\n    <category id=\"100032\" name=\"Chaos Magic \" />\n    <category id=\"100066\" name=\"Energy Healing\" />\n    <category id=\"100004\" name=\"Enochian\" />\n    <category id=\"100011\" name=\"Entheogens\" />\n    <category id=\"100029\" name=\"Esoteric Christianity\" />\n    <category id=\"100021\" name=\"Everything Else\" />\n    <category id=\"100030\" name=\"Fourth Way\" />\n    <category id=\"100007\" name=\"Freemasonry\" />\n    <category id=\"100006\" name=\"Golden Dawn\" />\n    <category id=\"100035\" name=\"Grimoires\" />\n    <category id=\"100026\" name=\"Hinduism\" />\n    <category id=\"100064\" name=\"Lovecraft Mythos\" />\n    <category id=\"100013\" name=\"Lucid Dreams/Astral Projection\" />\n    <category id=\"100014\" name=\"Meditation\" />\n    <category id=\"100053\" name=\"Middle Eastern Magic\" />\n    <category id=\"100065\" name=\"Modern Grimoires\" />\n    <category id=\"100068\" name=\"Mythology and Folklore\" />\n    <category id=\"100017\" name=\"Native American\" />\n    <category id=\"100054\" name=\"New Age\" />\n    <category id=\"100076\" name=\"Non-Dualism\" />\n    <category id=\"100052\" name=\"Northern European Paganism\" />\n    <category id=\"100070\" name=\"Other Divination\" />\n    <category id=\"100067\" name=\"Other Eastern Traditions\" />\n    <category id=\"100049\" name=\"Paranormal\" />\n    <category id=\"100033\" name=\"Parapsychology\" />\n    <category id=\"100015\" name=\"Philosophy\" />\n    <category id=\"100012\" name=\"Qabalah / Kabbalah / Cabala\" />\n    <category id=\"100061\" name=\"Rajneesh\" />\n    <category id=\"100057\" name=\"Ritual Magic\" />\n    <category id=\"100034\" name=\"Rosicrucian\" />\n    <category id=\"100075\" name=\"Sacred Geometry\" />\n    <category id=\"100031\" name=\"Satanism\" />\n    <category id=\"100028\" name=\"Shamanism\" />\n    <category id=\"100056\" name=\"Southern European Paganism\" />\n    <category id=\"100072\" name=\"Specialty Presses\" />\n    <category id=\"100058\" name=\"Sufism\" />\n    <category id=\"100055\" name=\"Taoism / Daoism\" />\n    <category id=\"100018\" name=\"Tarot / Oracle Cards\" />\n    <category id=\"100001\" name=\"Thelema / Crowley\" />\n    <category id=\"100074\" name=\"Theosophy / Anthroposophy\" />\n    <category id=\"100073\" name=\"Traditional Left-Hand Path\" />\n    <category id=\"100071\" name=\"Traditional Witchcraft\" />\n    <category id=\"100077\" name=\"Transpersonal Psychology\" />\n    <category id=\"100019\" name=\"Wicca / NeoWicca / Eclectic\" />\n    <category id=\"100020\" name=\"Yoga / Tantra\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "theoccult",
   "file": "v11/theoccult.yml",
+  "inputs": "25501631cb7c018ffa8dcc3344f87b45c6f18c20",
   "prowlarr": "2.7.0.5723",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [],
+      "categories": [
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 100063,
+          "name": "Academic / Reference",
+          "subCategories": []
+        },
+        {
+          "id": 100021,
+          "name": "Everything Else",
+          "subCategories": []
+        },
+        {
+          "id": 100068,
+          "name": "Mythology and Folklore",
+          "subCategories": []
+        },
+        {
+          "id": 100061,
+          "name": "Rajneesh",
+          "subCategories": []
+        },
+        {
+          "id": 100001,
+          "name": "Thelema / Crowley",
+          "subCategories": []
+        },
+        {
+          "id": 100051,
+          "name": "African/African Diaspora Relig",
+          "subCategories": []
+        },
+        {
+          "id": 100030,
+          "name": "Fourth Way",
+          "subCategories": []
+        },
+        {
+          "id": 100017,
+          "name": "Native American",
+          "subCategories": []
+        },
+        {
+          "id": 100057,
+          "name": "Ritual Magic",
+          "subCategories": []
+        },
+        {
+          "id": 100074,
+          "name": "Theosophy / Anthroposophy",
+          "subCategories": []
+        },
+        {
+          "id": 100010,
+          "name": "Alchemy",
+          "subCategories": []
+        },
+        {
+          "id": 100007,
+          "name": "Freemasonry",
+          "subCategories": []
+        },
+        {
+          "id": 100054,
+          "name": "New Age",
+          "subCategories": []
+        },
+        {
+          "id": 100034,
+          "name": "Rosicrucian",
+          "subCategories": []
+        },
+        {
+          "id": 100073,
+          "name": "Traditional Left-Hand Path",
+          "subCategories": []
+        },
+        {
+          "id": 100069,
+          "name": "Ancient Languages",
+          "subCategories": []
+        },
+        {
+          "id": 100006,
+          "name": "Golden Dawn",
+          "subCategories": []
+        },
+        {
+          "id": 100076,
+          "name": "Non-Dualism",
+          "subCategories": []
+        },
+        {
+          "id": 100075,
+          "name": "Sacred Geometry",
+          "subCategories": []
+        },
+        {
+          "id": 100071,
+          "name": "Traditional Witchcraft",
+          "subCategories": []
+        },
+        {
+          "id": 100009,
+          "name": "Astrology",
+          "subCategories": []
+        },
+        {
+          "id": 100035,
+          "name": "Grimoires",
+          "subCategories": []
+        },
+        {
+          "id": 100052,
+          "name": "Northern European Paganism",
+          "subCategories": []
+        },
+        {
+          "id": 100031,
+          "name": "Satanism",
+          "subCategories": []
+        },
+        {
+          "id": 100077,
+          "name": "Transpersonal Psychology",
+          "subCategories": []
+        },
+        {
+          "id": 100025,
+          "name": "Buddhism ",
+          "subCategories": []
+        },
+        {
+          "id": 100026,
+          "name": "Hinduism",
+          "subCategories": []
+        },
+        {
+          "id": 100070,
+          "name": "Other Divination",
+          "subCategories": []
+        },
+        {
+          "id": 100028,
+          "name": "Shamanism",
+          "subCategories": []
+        },
+        {
+          "id": 100019,
+          "name": "Wicca / NeoWicca / Eclectic",
+          "subCategories": []
+        },
+        {
+          "id": 100032,
+          "name": "Chaos Magic ",
+          "subCategories": []
+        },
+        {
+          "id": 100064,
+          "name": "Lovecraft Mythos",
+          "subCategories": []
+        },
+        {
+          "id": 100067,
+          "name": "Other Eastern Traditions",
+          "subCategories": []
+        },
+        {
+          "id": 100056,
+          "name": "Southern European Paganism",
+          "subCategories": []
+        },
+        {
+          "id": 100020,
+          "name": "Yoga / Tantra",
+          "subCategories": []
+        },
+        {
+          "id": 100066,
+          "name": "Energy Healing",
+          "subCategories": []
+        },
+        {
+          "id": 100013,
+          "name": "Lucid Dreams/Astral Projection",
+          "subCategories": []
+        },
+        {
+          "id": 100049,
+          "name": "Paranormal",
+          "subCategories": []
+        },
+        {
+          "id": 100072,
+          "name": "Specialty Presses",
+          "subCategories": []
+        },
+        {
+          "id": 100004,
+          "name": "Enochian",
+          "subCategories": []
+        },
+        {
+          "id": 100014,
+          "name": "Meditation",
+          "subCategories": []
+        },
+        {
+          "id": 100033,
+          "name": "Parapsychology",
+          "subCategories": []
+        },
+        {
+          "id": 100058,
+          "name": "Sufism",
+          "subCategories": []
+        },
+        {
+          "id": 100011,
+          "name": "Entheogens",
+          "subCategories": []
+        },
+        {
+          "id": 100053,
+          "name": "Middle Eastern Magic",
+          "subCategories": []
+        },
+        {
+          "id": 100015,
+          "name": "Philosophy",
+          "subCategories": []
+        },
+        {
+          "id": 100055,
+          "name": "Taoism / Daoism",
+          "subCategories": []
+        },
+        {
+          "id": 100029,
+          "name": "Esoteric Christianity",
+          "subCategories": []
+        },
+        {
+          "id": 100065,
+          "name": "Modern Grimoires",
+          "subCategories": []
+        },
+        {
+          "id": 100012,
+          "name": "Qabalah / Kabbalah / Cabala",
+          "subCategories": []
+        },
+        {
+          "id": 100018,
+          "name": "Tarot / Oracle Cards",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [],
+      "musicSearchParams": [],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": []
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "theoccult",
+    "description": "TheOccult (TO) is a Private Torrent Tracker for CULT / MYTHOLOGY E-LEARNING",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "theoccult"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 9,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Cookie",
+        "name": "cookie",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "helpLink": "https://wiki.servarr.com/useful-tools#finding-cookies",
+        "isFloat": false,
+        "label": "How to get the Cookie",
+        "name": "info_cookie",
+        "order": 1,
+        "privacy": "normal",
+        "type": "info",
+        "value": "<ol><li>Login to this tracker with your browser</li><li>If present in the login page, ensure you have the <b>Remember me</b> ticked and the <b>Log Me Out if IP Changes</b> unticked when you login</li><li>Navigate to the web site's torrent search page to view the list of available torrents for download</li><li>Open the <b>DevTools</b> panel by pressing <b>F12</b></li><li>Select the <b>Network</b> tab</li><li>Click on the <b>Doc</b> button (Chrome Browser) or <b>HTML</b> button (FireFox)</li><li>Refresh the page by pressing <b>F5</b></li><li>Click on the first row entry</li><li>Select the <b>Headers</b> tab on the Right panel</li><li>Find <b>'cookie:'</b> in the <b>Request Headers</b> section</li><li><b>Select</b> and <b>Copy</b> the whole cookie string <i>(everything after 'cookie: ')</i> and <b>Paste</b> here.</li></ol>"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 2,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "created",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "title",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 2
+          },
+          {
+            "name": "size",
+            "order": 0,
+            "value": 3
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Order requested from site",
+        "name": "type",
+        "order": 3,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "asc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "desc",
+            "order": 0,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Results Per Page",
+        "name": "info_tpp",
+        "order": 4,
+        "privacy": "normal",
+        "type": "info",
+        "value": "For best results, change the <b>Torrents per page:</b> setting to <b>100</b> on your account profile."
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Message from the TCG staff",
+        "name": "info_tcg",
+        "order": 5,
+        "privacy": "normal",
+        "type": "info",
+        "value": "We wish to encourage all members to participate in the communities we are creating. We have worked with the Jackett maintainers to ensure that the security and longevity of our trackers continues, and as such some torrents are removed from the results in Jackett."
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Account Inactivity",
+        "name": "info_activity",
+        "order": 6,
+        "privacy": "normal",
+        "type": "info",
+        "value": "Unparked accounts that haven't visited (read: browsed) the site for 38 days (and are over 28 days old) are pruned. Parked accounts are pruned when 112 days have elapsed since the last recorded activity (read: browsed). Seeding activity does NOT count, you must BROWSE the site. Donators with a star (and ONLY donators with a star) are immune to auto-pruning. Power Users and above are also immune. We regularly clean out accounts with very low share ratios that are subject to the Ratio Watch system."
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.118.3:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#theoccult",
+    "language": "en-US",
+    "legacyUrls": [
+      "http://theoccult.click/"
+    ],
+    "name": "The Occult",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "occult",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
   "sha1": "d6e8746babb63b15ea7f96903693bc62d8f57ef2",
   "status": 200
 }

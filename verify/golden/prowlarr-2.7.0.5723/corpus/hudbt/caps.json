@@ -2,7 +2,568 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,doubanid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,doubanid\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"1000\" name=\"Console\" />\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n    </category>\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4010\" name=\"PC/0day\" />\n      <subcat id=\"4030\" name=\"PC/Mac\" />\n      <subcat id=\"4050\" name=\"PC/Games\" />\n      <subcat id=\"4060\" name=\"PC/Mobile-iOS\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5060\" name=\"TV/Sport\" />\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n      <subcat id=\"5080\" name=\"TV/Documentary\" />\n    </category>\n    <category id=\"7000\" name=\"Books\">\n      <subcat id=\"7020\" name=\"Books/EBook\" />\n    </category>\n    <category id=\"8000\" name=\"Other\">\n      <subcat id=\"8010\" name=\"Other/Misc\" />\n    </category>\n    <category id=\"101037\" name=\"HUST\" />\n    <category id=\"100430\" name=\"iPad\" />\n    <category id=\"100426\" name=\"MAC\" />\n    <category id=\"100416\" name=\"亚洲剧集\" />\n    <category id=\"100414\" name=\"亚洲电影\" />\n    <category id=\"100420\" name=\"亚洲综艺\" />\n    <category id=\"100407\" name=\"体育\" />\n    <category id=\"100409\" name=\"其他\" />\n    <category id=\"100428\" name=\"剧场OVA\" />\n    <category id=\"100429\" name=\"动漫周边\" />\n    <category id=\"100408\" name=\"华语音乐\" />\n    <category id=\"100425\" name=\"原声音乐\" />\n    <category id=\"100424\" name=\"古典音乐\" />\n    <category id=\"100402\" name=\"大陆剧集\" />\n    <category id=\"100401\" name=\"大陆电影\" />\n    <category id=\"100403\" name=\"大陆综艺\" />\n    <category id=\"100412\" name=\"学习\" />\n    <category id=\"100405\" name=\"完结动漫\" />\n    <category id=\"100433\" name=\"抢先视频\" />\n    <category id=\"100422\" name=\"日韩音乐\" />\n    <category id=\"100418\" name=\"欧美剧集\" />\n    <category id=\"100415\" name=\"欧美电影\" />\n    <category id=\"100421\" name=\"欧美综艺\" />\n    <category id=\"100423\" name=\"欧美音乐\" />\n    <category id=\"100417\" name=\"港台剧集\" />\n    <category id=\"100413\" name=\"港台电影\" />\n    <category id=\"100419\" name=\"港台综艺\" />\n    <category id=\"100410\" name=\"游戏\" />\n    <category id=\"100431\" name=\"游戏视频\" />\n    <category id=\"100432\" name=\"电子书\" />\n    <category id=\"100404\" name=\"纪录片\" />\n    <category id=\"100411\" name=\"软件\" />\n    <category id=\"100427\" name=\"连载动漫\" />\n    <category id=\"100406\" name=\"音乐MV\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "hudbt",
   "file": "v11/hudbt.yml",
+  "inputs": "35c88d13d6cc7ff73932cd24001288f87861f9d3",
   "prowlarr": "2.7.0.5723",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": []
+        },
+        {
+          "id": 100401,
+          "name": "大陆电影",
+          "subCategories": []
+        },
+        {
+          "id": 100413,
+          "name": "港台电影",
+          "subCategories": []
+        },
+        {
+          "id": 100414,
+          "name": "亚洲电影",
+          "subCategories": []
+        },
+        {
+          "id": 100415,
+          "name": "欧美电影",
+          "subCategories": []
+        },
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": [
+            {
+              "id": 4060,
+              "name": "PC/Mobile-iOS",
+              "subCategories": []
+            },
+            {
+              "id": 4050,
+              "name": "PC/Games",
+              "subCategories": []
+            },
+            {
+              "id": 4010,
+              "name": "PC/0day",
+              "subCategories": []
+            },
+            {
+              "id": 4030,
+              "name": "PC/Mac",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100430,
+          "name": "iPad",
+          "subCategories": []
+        },
+        {
+          "id": 100433,
+          "name": "抢先视频",
+          "subCategories": []
+        },
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5080,
+              "name": "TV/Documentary",
+              "subCategories": []
+            },
+            {
+              "id": 5060,
+              "name": "TV/Sport",
+              "subCategories": []
+            },
+            {
+              "id": 5070,
+              "name": "TV/Anime",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100402,
+          "name": "大陆剧集",
+          "subCategories": []
+        },
+        {
+          "id": 100417,
+          "name": "港台剧集",
+          "subCategories": []
+        },
+        {
+          "id": 100416,
+          "name": "亚洲剧集",
+          "subCategories": []
+        },
+        {
+          "id": 100418,
+          "name": "欧美剧集",
+          "subCategories": []
+        },
+        {
+          "id": 100404,
+          "name": "纪录片",
+          "subCategories": []
+        },
+        {
+          "id": 100407,
+          "name": "体育",
+          "subCategories": []
+        },
+        {
+          "id": 100403,
+          "name": "大陆综艺",
+          "subCategories": []
+        },
+        {
+          "id": 100419,
+          "name": "港台综艺",
+          "subCategories": []
+        },
+        {
+          "id": 100420,
+          "name": "亚洲综艺",
+          "subCategories": []
+        },
+        {
+          "id": 100421,
+          "name": "欧美综艺",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3020,
+              "name": "Audio/Video",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100408,
+          "name": "华语音乐",
+          "subCategories": []
+        },
+        {
+          "id": 100422,
+          "name": "日韩音乐",
+          "subCategories": []
+        },
+        {
+          "id": 100423,
+          "name": "欧美音乐",
+          "subCategories": []
+        },
+        {
+          "id": 100424,
+          "name": "古典音乐",
+          "subCategories": []
+        },
+        {
+          "id": 100425,
+          "name": "原声音乐",
+          "subCategories": []
+        },
+        {
+          "id": 100406,
+          "name": "音乐MV",
+          "subCategories": []
+        },
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": [
+            {
+              "id": 8010,
+              "name": "Other/Misc",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100409,
+          "name": "其他",
+          "subCategories": []
+        },
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": [
+            {
+              "id": 7020,
+              "name": "Books/EBook",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100432,
+          "name": "电子书",
+          "subCategories": []
+        },
+        {
+          "id": 100405,
+          "name": "完结动漫",
+          "subCategories": []
+        },
+        {
+          "id": 100427,
+          "name": "连载动漫",
+          "subCategories": []
+        },
+        {
+          "id": 100428,
+          "name": "剧场OVA",
+          "subCategories": []
+        },
+        {
+          "id": 100429,
+          "name": "动漫周边",
+          "subCategories": []
+        },
+        {
+          "id": 100410,
+          "name": "游戏",
+          "subCategories": []
+        },
+        {
+          "id": 1000,
+          "name": "Console",
+          "subCategories": []
+        },
+        {
+          "id": 100431,
+          "name": "游戏视频",
+          "subCategories": []
+        },
+        {
+          "id": 100411,
+          "name": "软件",
+          "subCategories": []
+        },
+        {
+          "id": 100412,
+          "name": "学习",
+          "subCategories": []
+        },
+        {
+          "id": 100426,
+          "name": "MAC",
+          "subCategories": []
+        },
+        {
+          "id": 101037,
+          "name": "HUST",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q",
+        "imdbId",
+        "doubanId"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep",
+        "imdbId",
+        "doubanId"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "hudbt",
+    "description": "HUDBT (蝴蝶) is a CHINESE Private Torrent Tracker for MOVIES / TV / GENERAL",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "hudbt"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 9,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "IPv6 only",
+        "name": "info_ipv6",
+        "order": 0,
+        "privacy": "normal",
+        "type": "info",
+        "value": "This site only accepts IPv6 addresses. If you are using IPv4 you will get a DNS Lookup Error OR a Connection Failure."
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Username",
+        "name": "username",
+        "order": 1,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Password",
+        "name": "password",
+        "order": 2,
+        "privacy": "normal",
+        "type": "password"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Search freeleech only",
+        "name": "freeleech",
+        "order": 3,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "title",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "created",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "size",
+            "order": 0,
+            "value": 2
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 3
+          }
+        ],
+        "type": "select",
+        "value": 1
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Order requested from site",
+        "name": "type",
+        "order": 5,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "asc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "desc",
+            "order": 0,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Results Per Page",
+        "name": "info_tpp",
+        "order": 6,
+        "privacy": "normal",
+        "type": "info",
+        "value": "For best results, change the <b>Torrents per page:</b> setting to <b>100</b> on your account profile."
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Account Inactivity",
+        "name": "info_activity",
+        "order": 7,
+        "privacy": "normal",
+        "type": "info",
+        "value": "Account retention rules:<ol><li>Veteran User and above will be retained forever</li><li>Elite User and above will not be deleted after parking (in the control panel)</li><li>Users with a parked account who do not log in for 240 consecutive days will be deleted</li><li>Users with non-parked account will be deleted if they do not log in for 120 consecutive days</li><li>Users with no traffic (that is, upload/download data are both 0) will be deleted if they do not log in for 30 consecutive days, or if the registration time reaches 60 days.</li></ol>"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "CAPTCHA",
+        "name": "cardigannCaptcha",
+        "order": 8,
+        "privacy": "normal",
+        "type": "cardigannCaptcha"
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.51.7:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#hudbt",
+    "language": "zh-CN",
+    "legacyUrls": [],
+    "name": "HUDBT (蝴蝶)",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "hudbt 蝴蝶",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
   "sha1": "fed53ee98f76897d61509248aa82dabc26cddafd",
   "status": 200
 }

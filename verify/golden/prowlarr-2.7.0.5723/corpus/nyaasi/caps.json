@@ -2,7 +2,638 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" searchEngine=\"raw\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\" />\n    <music-search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\" />\n    <book-search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2020\" name=\"Movies/Other\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\" />\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4020\" name=\"PC/ISO\" />\n      <subcat id=\"4050\" name=\"PC/Games\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n    </category>\n    <category id=\"7000\" name=\"Books\" />\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"140679\" name=\"Anime\" />\n    <category id=\"140679\" name=\"Anime\" />\n    <category id=\"125996\" name=\"Anime - Anime Music Video\" />\n    <category id=\"125996\" name=\"Anime - Anime Music Video\" />\n    <category id=\"127720\" name=\"Anime - English-translated\" />\n    <category id=\"127720\" name=\"Anime - English-translated\" />\n    <category id=\"131088\" name=\"Anime - Non-English-translated\" />\n    <category id=\"131088\" name=\"Anime - Non-English-translated\" />\n    <category id=\"134634\" name=\"Anime - Raw\" />\n    <category id=\"134634\" name=\"Anime - Raw\" />\n    <category id=\"145414\" name=\"Audio\" />\n    <category id=\"118685\" name=\"Audio - Lossless\" />\n    <category id=\"155285\" name=\"Audio - Lossy\" />\n    <category id=\"100920\" name=\"Literature\" />\n    <category id=\"156719\" name=\"Literature  English-translated\" />\n    <category id=\"111160\" name=\"Literature - Non-English-translated\" />\n    <category id=\"117084\" name=\"Literature - Raw\" />\n    <category id=\"129933\" name=\"Live Action\" />\n    <category id=\"101340\" name=\"Live Action - English-translated\" />\n    <category id=\"150332\" name=\"Live Action - Idol/Promotional Video\" />\n    <category id=\"150562\" name=\"Live Action - Non-English-translated\" />\n    <category id=\"150452\" name=\"Live Action - Raw\" />\n    <category id=\"134686\" name=\"Pictures\" />\n    <category id=\"131360\" name=\"Pictures - Graphics\" />\n    <category id=\"109829\" name=\"Pictures - Photos\" />\n    <category id=\"117318\" name=\"Software\" />\n    <category id=\"130420\" name=\"Software - Applications\" />\n    <category id=\"103955\" name=\"Software - Games\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "nyaasi",
   "file": "v11/nyaasi.yml",
+  "inputs": "d36aaeee3a2e0881f05c19de98e3d70dd8a13644",
   "prowlarr": "2.7.0.5723",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5070,
+              "name": "TV/Anime",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 140679,
+          "name": "Anime",
+          "subCategories": []
+        },
+        {
+          "id": 125996,
+          "name": "Anime - Anime Music Video",
+          "subCategories": []
+        },
+        {
+          "id": 127720,
+          "name": "Anime - English-translated",
+          "subCategories": []
+        },
+        {
+          "id": 131088,
+          "name": "Anime - Non-English-translated",
+          "subCategories": []
+        },
+        {
+          "id": 134634,
+          "name": "Anime - Raw",
+          "subCategories": []
+        },
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2020,
+              "name": "Movies/Other",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 140679,
+          "name": "Anime",
+          "subCategories": []
+        },
+        {
+          "id": 125996,
+          "name": "Anime - Anime Music Video",
+          "subCategories": []
+        },
+        {
+          "id": 127720,
+          "name": "Anime - English-translated",
+          "subCategories": []
+        },
+        {
+          "id": 131088,
+          "name": "Anime - Non-English-translated",
+          "subCategories": []
+        },
+        {
+          "id": 134634,
+          "name": "Anime - Raw",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": []
+        },
+        {
+          "id": 145414,
+          "name": "Audio",
+          "subCategories": []
+        },
+        {
+          "id": 118685,
+          "name": "Audio - Lossless",
+          "subCategories": []
+        },
+        {
+          "id": 155285,
+          "name": "Audio - Lossy",
+          "subCategories": []
+        },
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": []
+        },
+        {
+          "id": 100920,
+          "name": "Literature",
+          "subCategories": []
+        },
+        {
+          "id": 156719,
+          "name": "Literature  English-translated",
+          "subCategories": []
+        },
+        {
+          "id": 111160,
+          "name": "Literature - Non-English-translated",
+          "subCategories": []
+        },
+        {
+          "id": 117084,
+          "name": "Literature - Raw",
+          "subCategories": []
+        },
+        {
+          "id": 129933,
+          "name": "Live Action",
+          "subCategories": []
+        },
+        {
+          "id": 101340,
+          "name": "Live Action - English-translated",
+          "subCategories": []
+        },
+        {
+          "id": 150332,
+          "name": "Live Action - Idol/Promotional Video",
+          "subCategories": []
+        },
+        {
+          "id": 150562,
+          "name": "Live Action - Non-English-translated",
+          "subCategories": []
+        },
+        {
+          "id": 150452,
+          "name": "Live Action - Raw",
+          "subCategories": []
+        },
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 134686,
+          "name": "Pictures",
+          "subCategories": []
+        },
+        {
+          "id": 131360,
+          "name": "Pictures - Graphics",
+          "subCategories": []
+        },
+        {
+          "id": 109829,
+          "name": "Pictures - Photos",
+          "subCategories": []
+        },
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": [
+            {
+              "id": 4020,
+              "name": "PC/ISO",
+              "subCategories": []
+            },
+            {
+              "id": 4050,
+              "name": "PC/Games",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 117318,
+          "name": "Software",
+          "subCategories": []
+        },
+        {
+          "id": 130420,
+          "name": "Software - Applications",
+          "subCategories": []
+        },
+        {
+          "id": 103955,
+          "name": "Software - Games",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": true,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "nyaasi",
+    "description": "Nyaa is a Public torrent site focused on Eastern ASIAN media including anime, manga, literature and music",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "nyaasi"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 9,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Prefer Magnet Links",
+        "name": "prefer_magnet_links",
+        "order": 0,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": true
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Improve Sonarr compatibility by trying to add Season information into Release Titles",
+        "name": "sonarr_compatibility",
+        "order": 1,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Remove first season keywords (S1/S01/Season 1), as some results do not include this for first/single season releases",
+        "name": "strip_s01",
+        "order": 2,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Improve Radarr compatibility by removing year information from keywords and adding it to Release Titles",
+        "name": "radarr_compatibility",
+        "order": 3,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Filter",
+        "name": "filter-id",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "No filter",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "No remakes",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "Trusted only",
+            "order": 0,
+            "value": 2
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Category",
+        "name": "cat-id",
+        "order": 5,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "All categories",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "Anime",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "Anime - Anime Music Video",
+            "order": 0,
+            "value": 2
+          },
+          {
+            "name": "Anime - English-translated",
+            "order": 0,
+            "value": 3
+          },
+          {
+            "name": "Anime - Non-English-translated",
+            "order": 0,
+            "value": 4
+          },
+          {
+            "name": "Anime - Raw",
+            "order": 0,
+            "value": 5
+          },
+          {
+            "name": "Audio",
+            "order": 0,
+            "value": 6
+          },
+          {
+            "name": "Audio - Lossless",
+            "order": 0,
+            "value": 7
+          },
+          {
+            "name": "Audio - Lossy",
+            "order": 0,
+            "value": 8
+          },
+          {
+            "name": "Literature",
+            "order": 0,
+            "value": 9
+          },
+          {
+            "name": "Literature - English-translated",
+            "order": 0,
+            "value": 10
+          },
+          {
+            "name": "Literature - Non-English-translated",
+            "order": 0,
+            "value": 11
+          },
+          {
+            "name": "Literature - Lossy",
+            "order": 0,
+            "value": 12
+          },
+          {
+            "name": "Live Action",
+            "order": 0,
+            "value": 13
+          },
+          {
+            "name": "Live Action - English",
+            "order": 0,
+            "value": 14
+          },
+          {
+            "name": "Live Action - Idol/PV",
+            "order": 0,
+            "value": 15
+          },
+          {
+            "name": "Live Action - Non-English",
+            "order": 0,
+            "value": 16
+          },
+          {
+            "name": "Live Action - Raw",
+            "order": 0,
+            "value": 17
+          },
+          {
+            "name": "Pictures",
+            "order": 0,
+            "value": 18
+          },
+          {
+            "name": "Pictures  - Graphics",
+            "order": 0,
+            "value": 19
+          },
+          {
+            "name": "Pictures  - Photos",
+            "order": 0,
+            "value": 20
+          },
+          {
+            "name": "Software",
+            "order": 0,
+            "value": 21
+          },
+          {
+            "name": "Software - Applications",
+            "order": 0,
+            "value": 22
+          },
+          {
+            "name": "Software - Games",
+            "order": 0,
+            "value": 23
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 6,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "created",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "size",
+            "order": 0,
+            "value": 2
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Order requested from site",
+        "name": "type",
+        "order": 7,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "asc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "desc",
+            "order": 0,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.194.253:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#nyaasi",
+    "language": "en-US",
+    "legacyUrls": [
+      "https://nyaa.black-mirror.xyz/",
+      "https://nyaa.unblocked.casa/",
+      "https://nyaa.proxyportal.fun/",
+      "https://nyaa.uk-unblock.xyz/",
+      "https://nyaa.ind-unblock.xyz/",
+      "https://nyaa.unblocked.bar/",
+      "https://nyaa.proxyportal.pw/",
+      "https://nyaa.uk-unblock.pro/",
+      "https://nyaa.root.yt/",
+      "https://nyaa.lol/",
+      "https://nyaa.mrunblock.bond/",
+      "https://nyaa.nocensor.cloud/",
+      "https://nyaa.unblockninja.com/"
+    ],
+    "name": "Nyaa.si",
+    "presets": [],
+    "priority": 25,
+    "privacy": "public",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "nyaa si",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
   "sha1": "85b285251b0cf2013498cc18ce880f31f3f43ad8",
   "status": 200
 }

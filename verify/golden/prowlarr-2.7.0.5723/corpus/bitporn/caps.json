@@ -2,7 +2,531 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"no\" supportedParams=\"q\" />\n    <movie-search available=\"no\" supportedParams=\"q\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"6000\" name=\"XXX\" />\n    <category id=\"100054\" name=\"Ai Generated&quot;\" />\n    <category id=\"100004\" name=\"Amateur&quot;\" />\n    <category id=\"100005\" name=\"Anal&quot;\" />\n    <category id=\"100006\" name=\"Asian&quot;\" />\n    <category id=\"100007\" name=\"BBW&quot;\" />\n    <category id=\"100008\" name=\"BDSM&quot;\" />\n    <category id=\"100009\" name=\"Big Ass&quot;\" />\n    <category id=\"100010\" name=\"Big Tits&quot;\" />\n    <category id=\"100011\" name=\"Black&quot;\" />\n    <category id=\"100012\" name=\"Cartoon&quot;\" />\n    <category id=\"100013\" name=\"Casting&quot;\" />\n    <category id=\"100014\" name=\"Classic&quot;\" />\n    <category id=\"100015\" name=\"Collection&quot;\" />\n    <category id=\"100016\" name=\"Creampie&quot;\" />\n    <category id=\"100018\" name=\"Deepthroat&quot;\" />\n    <category id=\"100019\" name=\"Extreme&quot;\" />\n    <category id=\"100021\" name=\"Family&quot;\" />\n    <category id=\"100020\" name=\"Fansite&quot;\" />\n    <category id=\"100022\" name=\"Feature&quot;\" />\n    <category id=\"100023\" name=\"Fetish&quot;\" />\n    <category id=\"100024\" name=\"Fisting&quot;\" />\n    <category id=\"100026\" name=\"Game&quot;\" />\n    <category id=\"100025\" name=\"Gangbang&quot;\" />\n    <category id=\"100027\" name=\"Gay / Bi&quot;\" />\n    <category id=\"100028\" name=\"Hair&quot;\" />\n    <category id=\"100029\" name=\"Hardcore&quot;\" />\n    <category id=\"100030\" name=\"HiddenCam&quot;\" />\n    <category id=\"100031\" name=\"Homemade&quot;\" />\n    <category id=\"100032\" name=\"Interracial&quot;\" />\n    <category id=\"100033\" name=\"Lesbian&quot;\" />\n    <category id=\"100034\" name=\"Magyar&quot;\" />\n    <category id=\"100035\" name=\"Masturbation&quot;\" />\n    <category id=\"100036\" name=\"Mature&quot;\" />\n    <category id=\"100037\" name=\"Milf&quot;\" />\n    <category id=\"100053\" name=\"Movie&quot;\" />\n    <category id=\"100038\" name=\"Old and Young&quot;\" />\n    <category id=\"100017\" name=\"Oral / Cumshot&quot;\" />\n    <category id=\"100039\" name=\"Parody&quot;\" />\n    <category id=\"100040\" name=\"Pictures&quot;\" />\n    <category id=\"100041\" name=\"Pissing&quot;\" />\n    <category id=\"100055\" name=\"PMV&quot;\" />\n    <category id=\"100042\" name=\"POV&quot;\" />\n    <category id=\"100043\" name=\"Pregnant&quot;\" />\n    <category id=\"100044\" name=\"Public&quot;\" />\n    <category id=\"100048\" name=\"Scat&quot;\" />\n    <category id=\"100045\" name=\"Shemale&quot;\" />\n    <category id=\"100046\" name=\"Softcore&quot;\" />\n    <category id=\"100047\" name=\"Squirt&quot;\" />\n    <category id=\"100049\" name=\"Teen&quot;\" />\n    <category id=\"100050\" name=\"Threesome&quot;\" />\n    <category id=\"100052\" name=\"Uncategorized&quot;\" />\n    <category id=\"100051\" name=\"VR&quot;\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "bitporn",
   "file": "v11/bitporn.yml",
+  "inputs": "3c4364d78dc80302471ef95b405522cf7d5797c7",
   "prowlarr": "2.7.0.5723",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [],
+      "categories": [
+        {
+          "id": 6000,
+          "name": "XXX",
+          "subCategories": []
+        },
+        {
+          "id": 100054,
+          "name": "Ai Generated\"",
+          "subCategories": []
+        },
+        {
+          "id": 100004,
+          "name": "Amateur\"",
+          "subCategories": []
+        },
+        {
+          "id": 100005,
+          "name": "Anal\"",
+          "subCategories": []
+        },
+        {
+          "id": 100006,
+          "name": "Asian\"",
+          "subCategories": []
+        },
+        {
+          "id": 100007,
+          "name": "BBW\"",
+          "subCategories": []
+        },
+        {
+          "id": 100008,
+          "name": "BDSM\"",
+          "subCategories": []
+        },
+        {
+          "id": 100009,
+          "name": "Big Ass\"",
+          "subCategories": []
+        },
+        {
+          "id": 100010,
+          "name": "Big Tits\"",
+          "subCategories": []
+        },
+        {
+          "id": 100011,
+          "name": "Black\"",
+          "subCategories": []
+        },
+        {
+          "id": 100012,
+          "name": "Cartoon\"",
+          "subCategories": []
+        },
+        {
+          "id": 100013,
+          "name": "Casting\"",
+          "subCategories": []
+        },
+        {
+          "id": 100014,
+          "name": "Classic\"",
+          "subCategories": []
+        },
+        {
+          "id": 100015,
+          "name": "Collection\"",
+          "subCategories": []
+        },
+        {
+          "id": 100016,
+          "name": "Creampie\"",
+          "subCategories": []
+        },
+        {
+          "id": 100018,
+          "name": "Deepthroat\"",
+          "subCategories": []
+        },
+        {
+          "id": 100019,
+          "name": "Extreme\"",
+          "subCategories": []
+        },
+        {
+          "id": 100020,
+          "name": "Fansite\"",
+          "subCategories": []
+        },
+        {
+          "id": 100021,
+          "name": "Family\"",
+          "subCategories": []
+        },
+        {
+          "id": 100022,
+          "name": "Feature\"",
+          "subCategories": []
+        },
+        {
+          "id": 100023,
+          "name": "Fetish\"",
+          "subCategories": []
+        },
+        {
+          "id": 100024,
+          "name": "Fisting\"",
+          "subCategories": []
+        },
+        {
+          "id": 100025,
+          "name": "Gangbang\"",
+          "subCategories": []
+        },
+        {
+          "id": 100026,
+          "name": "Game\"",
+          "subCategories": []
+        },
+        {
+          "id": 100027,
+          "name": "Gay / Bi\"",
+          "subCategories": []
+        },
+        {
+          "id": 100028,
+          "name": "Hair\"",
+          "subCategories": []
+        },
+        {
+          "id": 100029,
+          "name": "Hardcore\"",
+          "subCategories": []
+        },
+        {
+          "id": 100030,
+          "name": "HiddenCam\"",
+          "subCategories": []
+        },
+        {
+          "id": 100031,
+          "name": "Homemade\"",
+          "subCategories": []
+        },
+        {
+          "id": 100032,
+          "name": "Interracial\"",
+          "subCategories": []
+        },
+        {
+          "id": 100033,
+          "name": "Lesbian\"",
+          "subCategories": []
+        },
+        {
+          "id": 100034,
+          "name": "Magyar\"",
+          "subCategories": []
+        },
+        {
+          "id": 100035,
+          "name": "Masturbation\"",
+          "subCategories": []
+        },
+        {
+          "id": 100036,
+          "name": "Mature\"",
+          "subCategories": []
+        },
+        {
+          "id": 100037,
+          "name": "Milf\"",
+          "subCategories": []
+        },
+        {
+          "id": 100053,
+          "name": "Movie\"",
+          "subCategories": []
+        },
+        {
+          "id": 100038,
+          "name": "Old and Young\"",
+          "subCategories": []
+        },
+        {
+          "id": 100017,
+          "name": "Oral / Cumshot\"",
+          "subCategories": []
+        },
+        {
+          "id": 100039,
+          "name": "Parody\"",
+          "subCategories": []
+        },
+        {
+          "id": 100040,
+          "name": "Pictures\"",
+          "subCategories": []
+        },
+        {
+          "id": 100041,
+          "name": "Pissing\"",
+          "subCategories": []
+        },
+        {
+          "id": 100055,
+          "name": "PMV\"",
+          "subCategories": []
+        },
+        {
+          "id": 100042,
+          "name": "POV\"",
+          "subCategories": []
+        },
+        {
+          "id": 100043,
+          "name": "Pregnant\"",
+          "subCategories": []
+        },
+        {
+          "id": 100044,
+          "name": "Public\"",
+          "subCategories": []
+        },
+        {
+          "id": 100048,
+          "name": "Scat\"",
+          "subCategories": []
+        },
+        {
+          "id": 100045,
+          "name": "Shemale\"",
+          "subCategories": []
+        },
+        {
+          "id": 100046,
+          "name": "Softcore\"",
+          "subCategories": []
+        },
+        {
+          "id": 100047,
+          "name": "Squirt\"",
+          "subCategories": []
+        },
+        {
+          "id": 100049,
+          "name": "Teen\"",
+          "subCategories": []
+        },
+        {
+          "id": 100050,
+          "name": "Threesome\"",
+          "subCategories": []
+        },
+        {
+          "id": 100051,
+          "name": "VR\"",
+          "subCategories": []
+        },
+        {
+          "id": 100052,
+          "name": "Uncategorized\"",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [],
+      "musicSearchParams": [],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": []
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "bitporn",
+    "description": "BitPorn (Malacka) is a HUNGARIAN Private Torrent Tracker for 3X",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "bitporn"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 9,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "APIKey",
+        "name": "apikey",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "About your API key",
+        "name": "info_key",
+        "order": 1,
+        "privacy": "normal",
+        "type": "info",
+        "value": "Find or Generate a new API Token by accessing your <a href=\"https://bitporn.eu/\" target=\"_blank\">BitPorn</a> account <i>My Settings</i> page and clicking on the <b>API Key</b> tab."
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Search freeleech only",
+        "name": "freeleech",
+        "order": 2,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 3,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "created",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "title",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 2
+          },
+          {
+            "name": "size",
+            "order": 0,
+            "value": 3
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Order requested from site",
+        "name": "type",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "asc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "desc",
+            "order": 0,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Account Inactivity",
+        "name": "info_activity",
+        "order": 5,
+        "privacy": "normal",
+        "type": "info",
+        "value": "You must log in to the site at least once a month; otherwise, your account will be suspended."
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.30.55:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#bitporn",
+    "language": "hu-HU",
+    "legacyUrls": [],
+    "name": "BitPorn (API)",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "bitporn api",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
   "sha1": "02b5f824dc461616e5ad6931adfe1e83763e9ce5",
   "status": 200
 }

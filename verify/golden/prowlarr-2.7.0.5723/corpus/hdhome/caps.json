@@ -2,7 +2,682 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2030\" name=\"Movies/SD\" />\n      <subcat id=\"2040\" name=\"Movies/HD\" />\n      <subcat id=\"2045\" name=\"Movies/UHD\" />\n      <subcat id=\"2050\" name=\"Movies/BluRay\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n      <subcat id=\"3040\" name=\"Audio/Lossless\" />\n      <subcat id=\"3050\" name=\"Audio/Other\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5030\" name=\"TV/SD\" />\n      <subcat id=\"5040\" name=\"TV/HD\" />\n      <subcat id=\"5045\" name=\"TV/UHD\" />\n      <subcat id=\"5060\" name=\"TV/Sport\" />\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n      <subcat id=\"5080\" name=\"TV/Documentary\" />\n    </category>\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100447\" name=\"Anime 1080p\" />\n    <category id=\"100449\" name=\"Anime 2160p\" />\n    <category id=\"100446\" name=\"Anime 720p\" />\n    <category id=\"100510\" name=\"Anime 8K UHD BD\" />\n    <category id=\"100509\" name=\"Anime 8K/4320p\" />\n    <category id=\"100454\" name=\"Anime Bluray\" />\n    <category id=\"100445\" name=\"Anime IPad\" />\n    <category id=\"100448\" name=\"Anime REMUX\" />\n    <category id=\"100444\" name=\"Anime SD\" />\n    <category id=\"100501\" name=\"Anime UHD Blu-ray\" />\n    <category id=\"100531\" name=\"Anime UHD REMUX\" />\n    <category id=\"100420\" name=\"Doc 1080p\" />\n    <category id=\"100422\" name=\"Doc 2160p\" />\n    <category id=\"100419\" name=\"Doc 720p\" />\n    <category id=\"100508\" name=\"Doc 8K UHD BD\" />\n    <category id=\"100529\" name=\"Doc 8K UHD BD REMUX\" />\n    <category id=\"100507\" name=\"Doc 8K/4320p\" />\n    <category id=\"100451\" name=\"Doc Bluray\" />\n    <category id=\"100418\" name=\"Doc IPad\" />\n    <category id=\"100421\" name=\"Doc REMUX\" />\n    <category id=\"100417\" name=\"Doc SD\" />\n    <category id=\"100500\" name=\"Doc UHD Blu-ray\" />\n    <category id=\"100409\" name=\"Misc\" />\n    <category id=\"100414\" name=\"Movies 1080p\" />\n    <category id=\"100416\" name=\"Movies 2160p\" />\n    <category id=\"100413\" name=\"Movies 720p\" />\n    <category id=\"100506\" name=\"Movies 8K UHD BD\" />\n    <category id=\"100505\" name=\"Movies 8K/4320p\" />\n    <category id=\"100450\" name=\"Movies Bluray\" />\n    <category id=\"100412\" name=\"Movies IPad\" />\n    <category id=\"100415\" name=\"Movies REMUX\" />\n    <category id=\"100411\" name=\"Movies SD\" />\n    <category id=\"100499\" name=\"Movies UHD Blu-ray\" />\n    <category id=\"100518\" name=\"Movies UHD REMUX\" />\n    <category id=\"100439\" name=\"Musics APE\" />\n    <category id=\"100503\" name=\"Musics Bluray\" />\n    <category id=\"100440\" name=\"Musics FLAC\" />\n    <category id=\"100441\" name=\"Musics MV\" />\n    <category id=\"100511\" name=\"Sport 8K/4320p\" />\n    <category id=\"100443\" name=\"Sports 1080i\" />\n    <category id=\"100504\" name=\"Sports 2160p\" />\n    <category id=\"100442\" name=\"Sports 720p\" />\n    <category id=\"100424\" name=\"TVMusic 1080i\" />\n    <category id=\"100423\" name=\"TVMusic 720p\" />\n    <category id=\"100453\" name=\"TVSereis Bluray\" />\n    <category id=\"100435\" name=\"TVSeries 1080i\" />\n    <category id=\"100436\" name=\"TVSeries 1080p\" />\n    <category id=\"100438\" name=\"TVSeries 2160p\" />\n    <category id=\"100526\" name=\"TVSeries 4320p\" />\n    <category id=\"100502\" name=\"TVSeries 4K Bluray\" />\n    <category id=\"100434\" name=\"TVSeries 720p\" />\n    <category id=\"100523\" name=\"TVSeries 8KUHD\" />\n    <category id=\"100433\" name=\"TVSeries IPad\" />\n    <category id=\"100437\" name=\"TVSeries REMUX\" />\n    <category id=\"100432\" name=\"TVSeries SD\" />\n    <category id=\"100428\" name=\"TVShow 1080i\" />\n    <category id=\"100429\" name=\"TVShow 1080p\" />\n    <category id=\"100431\" name=\"TVShow 2160p\" />\n    <category id=\"100427\" name=\"TVShow 720p\" />\n    <category id=\"100426\" name=\"TVShow IPad\" />\n    <category id=\"100430\" name=\"TVShow REMUX\" />\n    <category id=\"100425\" name=\"TVShow SD\" />\n    <category id=\"100452\" name=\"TVShows Bluray\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "hdhome",
   "file": "v11/hdhome.yml",
+  "inputs": "3baea900bb2a4eed1f83de8bf4989efd8f08e848",
   "prowlarr": "2.7.0.5723",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [],
+      "categories": [
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2050,
+              "name": "Movies/BluRay",
+              "subCategories": []
+            },
+            {
+              "id": 2045,
+              "name": "Movies/UHD",
+              "subCategories": []
+            },
+            {
+              "id": 2040,
+              "name": "Movies/HD",
+              "subCategories": []
+            },
+            {
+              "id": 2030,
+              "name": "Movies/SD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100506,
+          "name": "Movies 8K UHD BD",
+          "subCategories": []
+        },
+        {
+          "id": 100499,
+          "name": "Movies UHD Blu-ray",
+          "subCategories": []
+        },
+        {
+          "id": 100518,
+          "name": "Movies UHD REMUX",
+          "subCategories": []
+        },
+        {
+          "id": 100450,
+          "name": "Movies Bluray",
+          "subCategories": []
+        },
+        {
+          "id": 100415,
+          "name": "Movies REMUX",
+          "subCategories": []
+        },
+        {
+          "id": 100505,
+          "name": "Movies 8K/4320p",
+          "subCategories": []
+        },
+        {
+          "id": 100416,
+          "name": "Movies 2160p",
+          "subCategories": []
+        },
+        {
+          "id": 100414,
+          "name": "Movies 1080p",
+          "subCategories": []
+        },
+        {
+          "id": 100413,
+          "name": "Movies 720p",
+          "subCategories": []
+        },
+        {
+          "id": 100411,
+          "name": "Movies SD",
+          "subCategories": []
+        },
+        {
+          "id": 100412,
+          "name": "Movies IPad",
+          "subCategories": []
+        },
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5045,
+              "name": "TV/UHD",
+              "subCategories": []
+            },
+            {
+              "id": 5080,
+              "name": "TV/Documentary",
+              "subCategories": []
+            },
+            {
+              "id": 5040,
+              "name": "TV/HD",
+              "subCategories": []
+            },
+            {
+              "id": 5030,
+              "name": "TV/SD",
+              "subCategories": []
+            },
+            {
+              "id": 5060,
+              "name": "TV/Sport",
+              "subCategories": []
+            },
+            {
+              "id": 5070,
+              "name": "TV/Anime",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100523,
+          "name": "TVSeries 8KUHD",
+          "subCategories": []
+        },
+        {
+          "id": 100502,
+          "name": "TVSeries 4K Bluray",
+          "subCategories": []
+        },
+        {
+          "id": 100451,
+          "name": "Doc Bluray",
+          "subCategories": []
+        },
+        {
+          "id": 100421,
+          "name": "Doc REMUX",
+          "subCategories": []
+        },
+        {
+          "id": 100526,
+          "name": "TVSeries 4320p",
+          "subCategories": []
+        },
+        {
+          "id": 100431,
+          "name": "TVShow 2160p",
+          "subCategories": []
+        },
+        {
+          "id": 100433,
+          "name": "TVSeries IPad",
+          "subCategories": []
+        },
+        {
+          "id": 100434,
+          "name": "TVSeries 720p",
+          "subCategories": []
+        },
+        {
+          "id": 100435,
+          "name": "TVSeries 1080i",
+          "subCategories": []
+        },
+        {
+          "id": 100436,
+          "name": "TVSeries 1080p",
+          "subCategories": []
+        },
+        {
+          "id": 100437,
+          "name": "TVSeries REMUX",
+          "subCategories": []
+        },
+        {
+          "id": 100453,
+          "name": "TVSereis Bluray",
+          "subCategories": []
+        },
+        {
+          "id": 100438,
+          "name": "TVSeries 2160p",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3050,
+              "name": "Audio/Other",
+              "subCategories": []
+            },
+            {
+              "id": 3040,
+              "name": "Audio/Lossless",
+              "subCategories": []
+            },
+            {
+              "id": 3020,
+              "name": "Audio/Video",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100439,
+          "name": "Musics APE",
+          "subCategories": []
+        },
+        {
+          "id": 100432,
+          "name": "TVSeries SD",
+          "subCategories": []
+        },
+        {
+          "id": 100440,
+          "name": "Musics FLAC",
+          "subCategories": []
+        },
+        {
+          "id": 100441,
+          "name": "Musics MV",
+          "subCategories": []
+        },
+        {
+          "id": 100503,
+          "name": "Musics Bluray",
+          "subCategories": []
+        },
+        {
+          "id": 100442,
+          "name": "Sports 720p",
+          "subCategories": []
+        },
+        {
+          "id": 100510,
+          "name": "Anime 8K UHD BD",
+          "subCategories": []
+        },
+        {
+          "id": 100443,
+          "name": "Sports 1080i",
+          "subCategories": []
+        },
+        {
+          "id": 100444,
+          "name": "Anime SD",
+          "subCategories": []
+        },
+        {
+          "id": 100445,
+          "name": "Anime IPad",
+          "subCategories": []
+        },
+        {
+          "id": 100446,
+          "name": "Anime 720p",
+          "subCategories": []
+        },
+        {
+          "id": 100447,
+          "name": "Anime 1080p",
+          "subCategories": []
+        },
+        {
+          "id": 100448,
+          "name": "Anime REMUX",
+          "subCategories": []
+        },
+        {
+          "id": 100454,
+          "name": "Anime Bluray",
+          "subCategories": []
+        },
+        {
+          "id": 100531,
+          "name": "Anime UHD REMUX",
+          "subCategories": []
+        },
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 100409,
+          "name": "Misc",
+          "subCategories": []
+        },
+        {
+          "id": 100449,
+          "name": "Anime 2160p",
+          "subCategories": []
+        },
+        {
+          "id": 100509,
+          "name": "Anime 8K/4320p",
+          "subCategories": []
+        },
+        {
+          "id": 100501,
+          "name": "Anime UHD Blu-ray",
+          "subCategories": []
+        },
+        {
+          "id": 100504,
+          "name": "Sports 2160p",
+          "subCategories": []
+        },
+        {
+          "id": 100511,
+          "name": "Sport 8K/4320p",
+          "subCategories": []
+        },
+        {
+          "id": 100508,
+          "name": "Doc 8K UHD BD",
+          "subCategories": []
+        },
+        {
+          "id": 100529,
+          "name": "Doc 8K UHD BD REMUX",
+          "subCategories": []
+        },
+        {
+          "id": 100500,
+          "name": "Doc UHD Blu-ray",
+          "subCategories": []
+        },
+        {
+          "id": 100507,
+          "name": "Doc 8K/4320p",
+          "subCategories": []
+        },
+        {
+          "id": 100422,
+          "name": "Doc 2160p",
+          "subCategories": []
+        },
+        {
+          "id": 100420,
+          "name": "Doc 1080p",
+          "subCategories": []
+        },
+        {
+          "id": 100419,
+          "name": "Doc 720p",
+          "subCategories": []
+        },
+        {
+          "id": 100417,
+          "name": "Doc SD",
+          "subCategories": []
+        },
+        {
+          "id": 100418,
+          "name": "Doc IPad",
+          "subCategories": []
+        },
+        {
+          "id": 100424,
+          "name": "TVMusic 1080i",
+          "subCategories": []
+        },
+        {
+          "id": 100423,
+          "name": "TVMusic 720p",
+          "subCategories": []
+        },
+        {
+          "id": 100452,
+          "name": "TVShows Bluray",
+          "subCategories": []
+        },
+        {
+          "id": 100430,
+          "name": "TVShow REMUX",
+          "subCategories": []
+        },
+        {
+          "id": 100429,
+          "name": "TVShow 1080p",
+          "subCategories": []
+        },
+        {
+          "id": 100428,
+          "name": "TVShow 1080i",
+          "subCategories": []
+        },
+        {
+          "id": 100427,
+          "name": "TVShow 720p",
+          "subCategories": []
+        },
+        {
+          "id": 100425,
+          "name": "TVShow SD",
+          "subCategories": []
+        },
+        {
+          "id": 100426,
+          "name": "TVShow IPad",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q",
+        "imdbId"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep",
+        "imdbId"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "hdhome",
+    "description": "HDHome is a CHINESE Private Torrent Tracker for HD MOVIES / TV",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "hdhome"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 9,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Cookie",
+        "name": "cookie",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "helpLink": "https://wiki.servarr.com/useful-tools#finding-cookies",
+        "isFloat": false,
+        "label": "How to get the Cookie",
+        "name": "info_cookie",
+        "order": 1,
+        "privacy": "normal",
+        "type": "info",
+        "value": "<ol><li>Login to this tracker with your browser</li><li>If present in the login page, ensure you have the <b>Remember me</b> ticked and the <b>Log Me Out if IP Changes</b> unticked when you login</li><li>Navigate to the web site's torrent search page to view the list of available torrents for download</li><li>Open the <b>DevTools</b> panel by pressing <b>F12</b></li><li>Select the <b>Network</b> tab</li><li>Click on the <b>Doc</b> button (Chrome Browser) or <b>HTML</b> button (FireFox)</li><li>Refresh the page by pressing <b>F5</b></li><li>Click on the first row entry</li><li>Select the <b>Headers</b> tab on the Right panel</li><li>Find <b>'cookie:'</b> in the <b>Request Headers</b> section</li><li><b>Select</b> and <b>Copy</b> the whole cookie string <i>(everything after 'cookie: ')</i> and <b>Paste</b> here.</li></ol>"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Search freeleech only",
+        "name": "freeleech",
+        "order": 2,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Results Per Page",
+        "name": "info_tpp",
+        "order": 3,
+        "privacy": "normal",
+        "type": "info",
+        "value": "For best results, change the <b>Torrents per page:</b> setting to <b>100</b> on your account profile."
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "title",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "created",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "size",
+            "order": 0,
+            "value": 2
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 3
+          }
+        ],
+        "type": "select",
+        "value": 1
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Order requested from site",
+        "name": "type",
+        "order": 5,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "asc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "desc",
+            "order": 0,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.106.71:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#hdhome",
+    "language": "zh-CN",
+    "legacyUrls": [
+      "http://hdhome.org/"
+    ],
+    "name": "HDHome",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "hdhome",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
   "sha1": "c71ad889a43dbe5c921a5bb7b736c148412ad613",
   "status": 200
 }

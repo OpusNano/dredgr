@@ -2,7 +2,553 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2010\" name=\"Movies/Foreign\" />\n      <subcat id=\"2030\" name=\"Movies/SD\" />\n      <subcat id=\"2040\" name=\"Movies/HD\" />\n      <subcat id=\"2045\" name=\"Movies/UHD\" />\n      <subcat id=\"2070\" name=\"Movies/DVD\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3010\" name=\"Audio/MP3\" />\n      <subcat id=\"3030\" name=\"Audio/Audiobook\" />\n      <subcat id=\"3060\" name=\"Audio/Foreign\" />\n    </category>\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4020\" name=\"PC/ISO\" />\n      <subcat id=\"4050\" name=\"PC/Games\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5020\" name=\"TV/Foreign\" />\n      <subcat id=\"5030\" name=\"TV/SD\" />\n      <subcat id=\"5040\" name=\"TV/HD\" />\n    </category>\n    <category id=\"6000\" name=\"XXX\">\n      <subcat id=\"6060\" name=\"XXX/ImageSet\" />\n      <subcat id=\"6080\" name=\"XXX/SD\" />\n    </category>\n    <category id=\"7000\" name=\"Books\">\n      <subcat id=\"7020\" name=\"Books/EBook\" />\n      <subcat id=\"7060\" name=\"Books/Foreign\" />\n    </category>\n    <category id=\"100027\" name=\"Animáció/DVD/Eng\" />\n    <category id=\"100026\" name=\"Animáció/DVD/Hun\" />\n    <category id=\"100025\" name=\"Animáció/HD/Eng\" />\n    <category id=\"100024\" name=\"Animáció/HD/Hun\" />\n    <category id=\"100028\" name=\"Animáció/SD/Hun\" />\n    <category id=\"100012\" name=\"Film/Cam/Eng\" />\n    <category id=\"100011\" name=\"Film/Cam/Hun\" />\n    <category id=\"100004\" name=\"Film/DVD-R/Eng\" />\n    <category id=\"100003\" name=\"Film/DVD-R/Hun\" />\n    <category id=\"100006\" name=\"Film/DVD9/Eng\" />\n    <category id=\"100005\" name=\"Film/DVD9/Hun\" />\n    <category id=\"100002\" name=\"Film/HD/Eng\" />\n    <category id=\"100001\" name=\"Film/HD/Hun\" />\n    <category id=\"100008\" name=\"Film/SD/Eng\" />\n    <category id=\"100007\" name=\"Film/SD/Hun\" />\n    <category id=\"100047\" name=\"Film/UHD/Eng\" />\n    <category id=\"100046\" name=\"Film/UHD/Hun\" />\n    <category id=\"100031\" name=\"Hangoskönyv\" />\n    <category id=\"100042\" name=\"Játék/ISO\" />\n    <category id=\"100043\" name=\"Játék/RIP\" />\n    <category id=\"100030\" name=\"Könyv/Eng\" />\n    <category id=\"100029\" name=\"Könyv/Hun\" />\n    <category id=\"100044\" name=\"Program/ISO\" />\n    <category id=\"100045\" name=\"Program/RIP\" />\n    <category id=\"100049\" name=\"Sorozat/DVD/Eng\" />\n    <category id=\"100048\" name=\"Sorozat/DVD/Hun\" />\n    <category id=\"100014\" name=\"Sorozat/HD/Eng\" />\n    <category id=\"100013\" name=\"Sorozat/HD/Hun\" />\n    <category id=\"100016\" name=\"Sorozat/SD/Eng\" />\n    <category id=\"100015\" name=\"Sorozat/SD/hun\" />\n    <category id=\"100038\" name=\"XXX/HD\" />\n    <category id=\"100041\" name=\"XXX/Kép\" />\n    <category id=\"100040\" name=\"XXX/SD\" />\n    <category id=\"100020\" name=\"Zene/Mp3/Eng\" />\n    <category id=\"100019\" name=\"Zene/Mp3/Hun\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "beload",
   "file": "v11/beload.yml",
+  "inputs": "afafa82497caff883be67ee64d799bbfa92ad247",
   "prowlarr": "2.7.0.5723",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2070,
+              "name": "Movies/DVD",
+              "subCategories": []
+            },
+            {
+              "id": 2040,
+              "name": "Movies/HD",
+              "subCategories": []
+            },
+            {
+              "id": 2030,
+              "name": "Movies/SD",
+              "subCategories": []
+            },
+            {
+              "id": 2010,
+              "name": "Movies/Foreign",
+              "subCategories": []
+            },
+            {
+              "id": 2045,
+              "name": "Movies/UHD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100027,
+          "name": "Animáció/DVD/Eng",
+          "subCategories": []
+        },
+        {
+          "id": 100026,
+          "name": "Animáció/DVD/Hun",
+          "subCategories": []
+        },
+        {
+          "id": 100025,
+          "name": "Animáció/HD/Eng",
+          "subCategories": []
+        },
+        {
+          "id": 100024,
+          "name": "Animáció/HD/Hun",
+          "subCategories": []
+        },
+        {
+          "id": 100028,
+          "name": "Animáció/SD/Hun",
+          "subCategories": []
+        },
+        {
+          "id": 100012,
+          "name": "Film/Cam/Eng",
+          "subCategories": []
+        },
+        {
+          "id": 100011,
+          "name": "Film/Cam/Hun",
+          "subCategories": []
+        },
+        {
+          "id": 100004,
+          "name": "Film/DVD-R/Eng",
+          "subCategories": []
+        },
+        {
+          "id": 100003,
+          "name": "Film/DVD-R/Hun",
+          "subCategories": []
+        },
+        {
+          "id": 100006,
+          "name": "Film/DVD9/Eng",
+          "subCategories": []
+        },
+        {
+          "id": 100005,
+          "name": "Film/DVD9/Hun",
+          "subCategories": []
+        },
+        {
+          "id": 100002,
+          "name": "Film/HD/Eng",
+          "subCategories": []
+        },
+        {
+          "id": 100001,
+          "name": "Film/HD/Hun",
+          "subCategories": []
+        },
+        {
+          "id": 100008,
+          "name": "Film/SD/Eng",
+          "subCategories": []
+        },
+        {
+          "id": 100007,
+          "name": "Film/SD/Hun",
+          "subCategories": []
+        },
+        {
+          "id": 100047,
+          "name": "Film/UHD/Eng",
+          "subCategories": []
+        },
+        {
+          "id": 100046,
+          "name": "Film/UHD/Hun",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3030,
+              "name": "Audio/Audiobook",
+              "subCategories": []
+            },
+            {
+              "id": 3060,
+              "name": "Audio/Foreign",
+              "subCategories": []
+            },
+            {
+              "id": 3010,
+              "name": "Audio/MP3",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100031,
+          "name": "Hangoskönyv",
+          "subCategories": []
+        },
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": [
+            {
+              "id": 4050,
+              "name": "PC/Games",
+              "subCategories": []
+            },
+            {
+              "id": 4020,
+              "name": "PC/ISO",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100042,
+          "name": "Játék/ISO",
+          "subCategories": []
+        },
+        {
+          "id": 100043,
+          "name": "Játék/RIP",
+          "subCategories": []
+        },
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": [
+            {
+              "id": 7060,
+              "name": "Books/Foreign",
+              "subCategories": []
+            },
+            {
+              "id": 7020,
+              "name": "Books/EBook",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100030,
+          "name": "Könyv/Eng",
+          "subCategories": []
+        },
+        {
+          "id": 100029,
+          "name": "Könyv/Hun",
+          "subCategories": []
+        },
+        {
+          "id": 100044,
+          "name": "Program/ISO",
+          "subCategories": []
+        },
+        {
+          "id": 100045,
+          "name": "Program/RIP",
+          "subCategories": []
+        },
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5020,
+              "name": "TV/Foreign",
+              "subCategories": []
+            },
+            {
+              "id": 5030,
+              "name": "TV/SD",
+              "subCategories": []
+            },
+            {
+              "id": 5040,
+              "name": "TV/HD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100049,
+          "name": "Sorozat/DVD/Eng",
+          "subCategories": []
+        },
+        {
+          "id": 100048,
+          "name": "Sorozat/DVD/Hun",
+          "subCategories": []
+        },
+        {
+          "id": 100014,
+          "name": "Sorozat/HD/Eng",
+          "subCategories": []
+        },
+        {
+          "id": 100013,
+          "name": "Sorozat/HD/Hun",
+          "subCategories": []
+        },
+        {
+          "id": 100016,
+          "name": "Sorozat/SD/Eng",
+          "subCategories": []
+        },
+        {
+          "id": 100015,
+          "name": "Sorozat/SD/hun",
+          "subCategories": []
+        },
+        {
+          "id": 100020,
+          "name": "Zene/Mp3/Eng",
+          "subCategories": []
+        },
+        {
+          "id": 100019,
+          "name": "Zene/Mp3/Hun",
+          "subCategories": []
+        },
+        {
+          "id": 6000,
+          "name": "XXX",
+          "subCategories": [
+            {
+              "id": 6080,
+              "name": "XXX/SD",
+              "subCategories": []
+            },
+            {
+              "id": 6060,
+              "name": "XXX/ImageSet",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100038,
+          "name": "XXX/HD",
+          "subCategories": []
+        },
+        {
+          "id": 100041,
+          "name": "XXX/Kép",
+          "subCategories": []
+        },
+        {
+          "id": 100040,
+          "name": "XXX/SD",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "beload",
+    "description": "Beload is a HUNGARIAN Private Torrent Tracker for MOVIES / TV / GENERAL",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "beload"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 9,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Cookie",
+        "name": "cookie",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "helpLink": "https://wiki.servarr.com/useful-tools#finding-cookies",
+        "isFloat": false,
+        "label": "How to get the Cookie",
+        "name": "info_cookie",
+        "order": 1,
+        "privacy": "normal",
+        "type": "info",
+        "value": "<ol><li>Login to this tracker with your browser</li><li>If present in the login page, ensure you have the <b>Remember me</b> ticked and the <b>Log Me Out if IP Changes</b> unticked when you login</li><li>Navigate to the web site's torrent search page to view the list of available torrents for download</li><li>Open the <b>DevTools</b> panel by pressing <b>F12</b></li><li>Select the <b>Network</b> tab</li><li>Click on the <b>Doc</b> button (Chrome Browser) or <b>HTML</b> button (FireFox)</li><li>Refresh the page by pressing <b>F5</b></li><li>Click on the first row entry</li><li>Select the <b>Headers</b> tab on the Right panel</li><li>Find <b>'cookie:'</b> in the <b>Request Headers</b> section</li><li><b>Select</b> and <b>Copy</b> the whole cookie string <i>(everything after 'cookie: ')</i> and <b>Paste</b> here.</li></ol>"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 2,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "title",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "created",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "size",
+            "order": 0,
+            "value": 2
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 3
+          }
+        ],
+        "type": "select",
+        "value": 1
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Order requested from site",
+        "name": "type",
+        "order": 3,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "asc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "desc",
+            "order": 0,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.14.87:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#beload",
+    "language": "hu-HU",
+    "legacyUrls": [],
+    "name": "Beload",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "beload",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
   "sha1": "06741edc7f70b9fb70347ff862dd4daf2e904488",
   "status": 200
 }

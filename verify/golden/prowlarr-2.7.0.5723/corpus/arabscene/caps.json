@@ -2,7 +2,677 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2010\" name=\"Movies/Foreign\" />\n      <subcat id=\"2020\" name=\"Movies/Other\" />\n      <subcat id=\"2080\" name=\"Movies/WEB-DL\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3010\" name=\"Audio/MP3\" />\n      <subcat id=\"3040\" name=\"Audio/Lossless\" />\n    </category>\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4010\" name=\"PC/0day\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5010\" name=\"TV/WEB-DL\" />\n      <subcat id=\"5020\" name=\"TV/Foreign\" />\n      <subcat id=\"5050\" name=\"TV/Other\" />\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n      <subcat id=\"5080\" name=\"TV/Documentary\" />\n    </category>\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100122\" name=\"  |--  beIN \" />\n    <category id=\"100095\" name=\"  |-- 2000s\" />\n    <category id=\"100137\" name=\"  |-- 2010s\" />\n    <category id=\"100049\" name=\"  |-- 2020s\" />\n    <category id=\"100098\" name=\"  |-- 40s\" />\n    <category id=\"100090\" name=\"  |-- 50s\" />\n    <category id=\"100091\" name=\"  |-- 60s\" />\n    <category id=\"100092\" name=\"  |-- 70s\" />\n    <category id=\"100093\" name=\"  |-- 80s\" />\n    <category id=\"100094\" name=\"  |-- 90s\" />\n    <category id=\"100065\" name=\"  |-- Arabic Movies\" />\n    <category id=\"100066\" name=\"  |-- Arabic Series\" />\n    <category id=\"100121\" name=\"  |-- beIN\" />\n    <category id=\"100149\" name=\"  |-- beIN\" />\n    <category id=\"100067\" name=\"  |-- Dubbed Series\" />\n    <category id=\"100110\" name=\"  |-- FLAC\" />\n    <category id=\"100081\" name=\"  |-- Full-Pack\" />\n    <category id=\"100073\" name=\"  |-- Full-Pack \" />\n    <category id=\"100111\" name=\"  |-- Mp3\" />\n    <category id=\"100123\" name=\"  |-- OSN\" />\n    <category id=\"100125\" name=\"  |-- OSN\" />\n    <category id=\"100148\" name=\"  |-- OSN\" />\n    <category id=\"100128\" name=\"  |-- اجنبى\" />\n    <category id=\"100140\" name=\"  |-- اجنبى\" />\n    <category id=\"100114\" name=\"  |-- اجنبى\" />\n    <category id=\"100146\" name=\"  |-- اجنبى\" />\n    <category id=\"100104\" name=\"  |-- اسلاميات \" />\n    <category id=\"100057\" name=\"  |-- افلام عربية \" />\n    <category id=\"100054\" name=\"  |-- الكرتون والانمى \" />\n    <category id=\"100160\" name=\"  |-- تركى\" />\n    <category id=\"100173\" name=\"  |-- تركى\" />\n    <category id=\"100161\" name=\"  |-- تركى\" />\n    <category id=\"100144\" name=\"  |-- تركى\" />\n    <category id=\"100120\" name=\"  |-- توك شــو\" />\n    <category id=\"100138\" name=\"  |-- تونسية\" />\n    <category id=\"100174\" name=\"  |-- حلقات منفردة\" />\n    <category id=\"100175\" name=\"  |-- حلقات منفردة\" />\n    <category id=\"100172\" name=\"  |-- حلقات منفردة\" />\n    <category id=\"100101\" name=\"  |-- خليجية\" />\n    <category id=\"100106\" name=\"  |-- دورات تعليمية \" />\n    <category id=\"100102\" name=\"  |-- سورية\" />\n    <category id=\"100087\" name=\"  |-- عربية \" />\n    <category id=\"100112\" name=\"  |-- كليبات\" />\n    <category id=\"100005\" name=\"  |-- مترجم\" />\n    <category id=\"100085\" name=\"  |-- مترجمة\" />\n    <category id=\"100006\" name=\"  |-- مدبلج\" />\n    <category id=\"100105\" name=\"  |-- مسرحيات\" />\n    <category id=\"100055\" name=\"  |-- مسلسلات عربية \" />\n    <category id=\"100053\" name=\"  |-- مسلسلات مدبلجة \" />\n    <category id=\"100100\" name=\"  |-- مصرية\" />\n    <category id=\"100139\" name=\"  |-- مغربية\" />\n    <category id=\"100136\" name=\"  |-- هندى\" />\n    <category id=\"100145\" name=\"  |-- هندى\" />\n    <category id=\"100115\" name=\"  |-- هندى  \" />\n    <category id=\"100056\" name=\"VIP\" />\n    <category id=\"100058\" name=\"Web-DL\" />\n    <category id=\"100113\" name=\"افلام مترجمة \" />\n    <category id=\"100143\" name=\"افلام مدبلجة\" />\n    <category id=\"100089\" name=\"الافلام العربية\" />\n    <category id=\"100004\" name=\"الرسوم المتحركة\" />\n    <category id=\"100099\" name=\"المسلسلات العربية\" />\n    <category id=\"100109\" name=\"الموسيقى العربية \" />\n    <category id=\"100084\" name=\"الوثائقيات \" />\n    <category id=\"100117\" name=\"مسلسلات مترجمة \" />\n    <category id=\"100133\" name=\"مسلسلات مدبلجة\" />\n    <category id=\"100103\" name=\"منوعات\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "arabscene",
   "file": "v11/arabscene.yml",
+  "inputs": "9235cc01ab7b2f8ad8b3b74220c6f84356604e70",
   "prowlarr": "2.7.0.5723",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [],
+      "categories": [
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 100103,
+          "name": "منوعات",
+          "subCategories": []
+        },
+        {
+          "id": 100105,
+          "name": "  |-- مسرحيات",
+          "subCategories": []
+        },
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5050,
+              "name": "TV/Other",
+              "subCategories": []
+            },
+            {
+              "id": 5020,
+              "name": "TV/Foreign",
+              "subCategories": []
+            },
+            {
+              "id": 5070,
+              "name": "TV/Anime",
+              "subCategories": []
+            },
+            {
+              "id": 5010,
+              "name": "TV/WEB-DL",
+              "subCategories": []
+            },
+            {
+              "id": 5080,
+              "name": "TV/Documentary",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100104,
+          "name": "  |-- اسلاميات ",
+          "subCategories": []
+        },
+        {
+          "id": 100120,
+          "name": "  |-- توك شــو",
+          "subCategories": []
+        },
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": [
+            {
+              "id": 4010,
+              "name": "PC/0day",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100106,
+          "name": "  |-- دورات تعليمية ",
+          "subCategories": []
+        },
+        {
+          "id": 100117,
+          "name": "مسلسلات مترجمة ",
+          "subCategories": []
+        },
+        {
+          "id": 100122,
+          "name": "  |--  beIN ",
+          "subCategories": []
+        },
+        {
+          "id": 100123,
+          "name": "  |-- OSN",
+          "subCategories": []
+        },
+        {
+          "id": 100128,
+          "name": "  |-- اجنبى",
+          "subCategories": []
+        },
+        {
+          "id": 100160,
+          "name": "  |-- تركى",
+          "subCategories": []
+        },
+        {
+          "id": 100174,
+          "name": "  |-- حلقات منفردة",
+          "subCategories": []
+        },
+        {
+          "id": 100133,
+          "name": "مسلسلات مدبلجة",
+          "subCategories": []
+        },
+        {
+          "id": 100136,
+          "name": "  |-- هندى",
+          "subCategories": []
+        },
+        {
+          "id": 100140,
+          "name": "  |-- اجنبى",
+          "subCategories": []
+        },
+        {
+          "id": 100173,
+          "name": "  |-- تركى",
+          "subCategories": []
+        },
+        {
+          "id": 100175,
+          "name": "  |-- حلقات منفردة",
+          "subCategories": []
+        },
+        {
+          "id": 100056,
+          "name": "VIP",
+          "subCategories": []
+        },
+        {
+          "id": 100081,
+          "name": "  |-- Full-Pack",
+          "subCategories": []
+        },
+        {
+          "id": 100053,
+          "name": "  |-- مسلسلات مدبلجة ",
+          "subCategories": []
+        },
+        {
+          "id": 100055,
+          "name": "  |-- مسلسلات عربية ",
+          "subCategories": []
+        },
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2080,
+              "name": "Movies/WEB-DL",
+              "subCategories": []
+            },
+            {
+              "id": 2010,
+              "name": "Movies/Foreign",
+              "subCategories": []
+            },
+            {
+              "id": 2020,
+              "name": "Movies/Other",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100057,
+          "name": "  |-- افلام عربية ",
+          "subCategories": []
+        },
+        {
+          "id": 100054,
+          "name": "  |-- الكرتون والانمى ",
+          "subCategories": []
+        },
+        {
+          "id": 100058,
+          "name": "Web-DL",
+          "subCategories": []
+        },
+        {
+          "id": 100065,
+          "name": "  |-- Arabic Movies",
+          "subCategories": []
+        },
+        {
+          "id": 100066,
+          "name": "  |-- Arabic Series",
+          "subCategories": []
+        },
+        {
+          "id": 100067,
+          "name": "  |-- Dubbed Series",
+          "subCategories": []
+        },
+        {
+          "id": 100073,
+          "name": "  |-- Full-Pack ",
+          "subCategories": []
+        },
+        {
+          "id": 100113,
+          "name": "افلام مترجمة ",
+          "subCategories": []
+        },
+        {
+          "id": 100121,
+          "name": "  |-- beIN",
+          "subCategories": []
+        },
+        {
+          "id": 100125,
+          "name": "  |-- OSN",
+          "subCategories": []
+        },
+        {
+          "id": 100115,
+          "name": "  |-- هندى  ",
+          "subCategories": []
+        },
+        {
+          "id": 100114,
+          "name": "  |-- اجنبى",
+          "subCategories": []
+        },
+        {
+          "id": 100161,
+          "name": "  |-- تركى",
+          "subCategories": []
+        },
+        {
+          "id": 100143,
+          "name": "افلام مدبلجة",
+          "subCategories": []
+        },
+        {
+          "id": 100149,
+          "name": "  |-- beIN",
+          "subCategories": []
+        },
+        {
+          "id": 100148,
+          "name": "  |-- OSN",
+          "subCategories": []
+        },
+        {
+          "id": 100145,
+          "name": "  |-- هندى",
+          "subCategories": []
+        },
+        {
+          "id": 100146,
+          "name": "  |-- اجنبى",
+          "subCategories": []
+        },
+        {
+          "id": 100144,
+          "name": "  |-- تركى",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3040,
+              "name": "Audio/Lossless",
+              "subCategories": []
+            },
+            {
+              "id": 3010,
+              "name": "Audio/MP3",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100109,
+          "name": "الموسيقى العربية ",
+          "subCategories": []
+        },
+        {
+          "id": 100110,
+          "name": "  |-- FLAC",
+          "subCategories": []
+        },
+        {
+          "id": 100111,
+          "name": "  |-- Mp3",
+          "subCategories": []
+        },
+        {
+          "id": 100112,
+          "name": "  |-- كليبات",
+          "subCategories": []
+        },
+        {
+          "id": 100099,
+          "name": "المسلسلات العربية",
+          "subCategories": []
+        },
+        {
+          "id": 100100,
+          "name": "  |-- مصرية",
+          "subCategories": []
+        },
+        {
+          "id": 100139,
+          "name": "  |-- مغربية",
+          "subCategories": []
+        },
+        {
+          "id": 100138,
+          "name": "  |-- تونسية",
+          "subCategories": []
+        },
+        {
+          "id": 100172,
+          "name": "  |-- حلقات منفردة",
+          "subCategories": []
+        },
+        {
+          "id": 100101,
+          "name": "  |-- خليجية",
+          "subCategories": []
+        },
+        {
+          "id": 100102,
+          "name": "  |-- سورية",
+          "subCategories": []
+        },
+        {
+          "id": 100084,
+          "name": "الوثائقيات ",
+          "subCategories": []
+        },
+        {
+          "id": 100085,
+          "name": "  |-- مترجمة",
+          "subCategories": []
+        },
+        {
+          "id": 100087,
+          "name": "  |-- عربية ",
+          "subCategories": []
+        },
+        {
+          "id": 100089,
+          "name": "الافلام العربية",
+          "subCategories": []
+        },
+        {
+          "id": 100095,
+          "name": "  |-- 2000s",
+          "subCategories": []
+        },
+        {
+          "id": 100137,
+          "name": "  |-- 2010s",
+          "subCategories": []
+        },
+        {
+          "id": 100049,
+          "name": "  |-- 2020s",
+          "subCategories": []
+        },
+        {
+          "id": 100098,
+          "name": "  |-- 40s",
+          "subCategories": []
+        },
+        {
+          "id": 100090,
+          "name": "  |-- 50s",
+          "subCategories": []
+        },
+        {
+          "id": 100091,
+          "name": "  |-- 60s",
+          "subCategories": []
+        },
+        {
+          "id": 100092,
+          "name": "  |-- 70s",
+          "subCategories": []
+        },
+        {
+          "id": 100093,
+          "name": "  |-- 80s",
+          "subCategories": []
+        },
+        {
+          "id": 100094,
+          "name": "  |-- 90s",
+          "subCategories": []
+        },
+        {
+          "id": 100004,
+          "name": "الرسوم المتحركة",
+          "subCategories": []
+        },
+        {
+          "id": 100005,
+          "name": "  |-- مترجم",
+          "subCategories": []
+        },
+        {
+          "id": 100006,
+          "name": "  |-- مدبلج",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "arabscene",
+    "description": "ArabScene is an ARABIC Private Torrent Tracker for MOVIES / TV / GENERAL",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "arabscene"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 9,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Username",
+        "name": "username",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Password",
+        "name": "password",
+        "order": 1,
+        "privacy": "normal",
+        "type": "password"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 2,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "created",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "title",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 2
+          },
+          {
+            "name": "size",
+            "order": 0,
+            "value": 3
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Order requested from site",
+        "name": "type",
+        "order": 3,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "asc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "desc",
+            "order": 0,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Account Inactivity",
+        "name": "info_activity",
+        "order": 4,
+        "privacy": "normal",
+        "type": "info",
+        "value": "All inactive accounts will be deleted after 60 days of inactivity."
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.73.105:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#arabscene",
+    "language": "ar-AE",
+    "legacyUrls": [],
+    "name": "ArabScene",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "arabscene",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
   "sha1": "e6585d2a334728b8ea0f6ce7fbc653d2094bead3",
   "status": 200
 }

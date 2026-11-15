@@ -2,7 +2,523 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2010\" name=\"Movies/Foreign\" />\n      <subcat id=\"2020\" name=\"Movies/Other\" />\n      <subcat id=\"2045\" name=\"Movies/UHD\" />\n      <subcat id=\"2050\" name=\"Movies/BluRay\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3010\" name=\"Audio/MP3\" />\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n      <subcat id=\"3030\" name=\"Audio/Audiobook\" />\n      <subcat id=\"3050\" name=\"Audio/Other\" />\n    </category>\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4010\" name=\"PC/0day\" />\n      <subcat id=\"4050\" name=\"PC/Games\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5060\" name=\"TV/Sport\" />\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n      <subcat id=\"5080\" name=\"TV/Documentary\" />\n    </category>\n    <category id=\"7000\" name=\"Books\" />\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100081\" name=\"Albums : Mp3-Flac-Wav\" />\n    <category id=\"100088\" name=\"All Anime: All Anime\" />\n    <category id=\"100087\" name=\"Apps: Window-Linux-Mac-Android\" />\n    <category id=\"100084\" name=\"Audio Books: Audio Books\" />\n    <category id=\"100074\" name=\"Discography: Collection\" />\n    <category id=\"100080\" name=\"DMC: DMC\" />\n    <category id=\"100112\" name=\"Documentaries: Documentaries\" />\n    <category id=\"100085\" name=\"Ebook-Mag-Comic: Ebook-Mag-Comic\" />\n    <category id=\"100090\" name=\"Games: Pc / console / Retro\" />\n    <category id=\"100024\" name=\"Karaoke: All Karaoke\" />\n    <category id=\"100099\" name=\"KZ Internal: Internal\" />\n    <category id=\"100076\" name=\"KZN-Exclusive: Exclusive vip\" />\n    <category id=\"100079\" name=\"Mastermix: Mastermix\" />\n    <category id=\"100109\" name=\"Movies 4K Ultra: Movies 4K UHD - Remuxes\" />\n    <category id=\"100047\" name=\"Movies: All Movies-Bluray-Webdl-Webrip\" />\n    <category id=\"100022\" name=\"Movies: Foreign\" />\n    <category id=\"100110\" name=\"Movies: Movie Packs\" />\n    <category id=\"100107\" name=\"Movies: Movies 2026\" />\n    <category id=\"100098\" name=\"Mp3 Music: All Mp3 Weekly\" />\n    <category id=\"100046\" name=\"Music Video: Music Video\" />\n    <category id=\"100106\" name=\"SalsTopTorrents: Never Forgotten\" />\n    <category id=\"100042\" name=\"TV Packs: TV Packs &amp; Full Seasons\" />\n    <category id=\"100007\" name=\"TV-Episodes: All Episodes\" />\n    <category id=\"100026\" name=\"TV-Sport: Sports\" />\n    <category id=\"100091\" name=\"Wallpapers: Wallpapers\" />\n    <category id=\"100093\" name=\"Xmas Movies : Xmas Movies &amp; Packs\" />\n    <category id=\"100094\" name=\"Xmas Music: Xmas Music Albums &amp; Packs\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "krazyzone",
   "file": "v11/krazyzone.yml",
+  "inputs": "700125d494465ba32f1cbe3a9f6e32dbdd2eb960",
   "prowlarr": "2.7.0.5723",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3010,
+              "name": "Audio/MP3",
+              "subCategories": []
+            },
+            {
+              "id": 3020,
+              "name": "Audio/Video",
+              "subCategories": []
+            },
+            {
+              "id": 3030,
+              "name": "Audio/Audiobook",
+              "subCategories": []
+            },
+            {
+              "id": 3050,
+              "name": "Audio/Other",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100079,
+          "name": "Mastermix: Mastermix",
+          "subCategories": []
+        },
+        {
+          "id": 100080,
+          "name": "DMC: DMC",
+          "subCategories": []
+        },
+        {
+          "id": 100076,
+          "name": "KZN-Exclusive: Exclusive vip",
+          "subCategories": []
+        },
+        {
+          "id": 100098,
+          "name": "Mp3 Music: All Mp3 Weekly",
+          "subCategories": []
+        },
+        {
+          "id": 100099,
+          "name": "KZ Internal: Internal",
+          "subCategories": []
+        },
+        {
+          "id": 100074,
+          "name": "Discography: Collection",
+          "subCategories": []
+        },
+        {
+          "id": 100081,
+          "name": "Albums : Mp3-Flac-Wav",
+          "subCategories": []
+        },
+        {
+          "id": 100046,
+          "name": "Music Video: Music Video",
+          "subCategories": []
+        },
+        {
+          "id": 100024,
+          "name": "Karaoke: All Karaoke",
+          "subCategories": []
+        },
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2050,
+              "name": "Movies/BluRay",
+              "subCategories": []
+            },
+            {
+              "id": 2010,
+              "name": "Movies/Foreign",
+              "subCategories": []
+            },
+            {
+              "id": 2045,
+              "name": "Movies/UHD",
+              "subCategories": []
+            },
+            {
+              "id": 2020,
+              "name": "Movies/Other",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100047,
+          "name": "Movies: All Movies-Bluray-Webdl-Webrip",
+          "subCategories": []
+        },
+        {
+          "id": 100110,
+          "name": "Movies: Movie Packs",
+          "subCategories": []
+        },
+        {
+          "id": 100022,
+          "name": "Movies: Foreign",
+          "subCategories": []
+        },
+        {
+          "id": 100107,
+          "name": "Movies: Movies 2026",
+          "subCategories": []
+        },
+        {
+          "id": 100109,
+          "name": "Movies 4K Ultra: Movies 4K UHD - Remuxes",
+          "subCategories": []
+        },
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5080,
+              "name": "TV/Documentary",
+              "subCategories": []
+            },
+            {
+              "id": 5060,
+              "name": "TV/Sport",
+              "subCategories": []
+            },
+            {
+              "id": 5070,
+              "name": "TV/Anime",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100007,
+          "name": "TV-Episodes: All Episodes",
+          "subCategories": []
+        },
+        {
+          "id": 100112,
+          "name": "Documentaries: Documentaries",
+          "subCategories": []
+        },
+        {
+          "id": 100026,
+          "name": "TV-Sport: Sports",
+          "subCategories": []
+        },
+        {
+          "id": 100042,
+          "name": "TV Packs: TV Packs & Full Seasons",
+          "subCategories": []
+        },
+        {
+          "id": 100084,
+          "name": "Audio Books: Audio Books",
+          "subCategories": []
+        },
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": []
+        },
+        {
+          "id": 100085,
+          "name": "Ebook-Mag-Comic: Ebook-Mag-Comic",
+          "subCategories": []
+        },
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": [
+            {
+              "id": 4010,
+              "name": "PC/0day",
+              "subCategories": []
+            },
+            {
+              "id": 4050,
+              "name": "PC/Games",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100087,
+          "name": "Apps: Window-Linux-Mac-Android",
+          "subCategories": []
+        },
+        {
+          "id": 100088,
+          "name": "All Anime: All Anime",
+          "subCategories": []
+        },
+        {
+          "id": 100090,
+          "name": "Games: Pc / console / Retro",
+          "subCategories": []
+        },
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 100091,
+          "name": "Wallpapers: Wallpapers",
+          "subCategories": []
+        },
+        {
+          "id": 100093,
+          "name": "Xmas Movies : Xmas Movies & Packs",
+          "subCategories": []
+        },
+        {
+          "id": 100094,
+          "name": "Xmas Music: Xmas Music Albums & Packs",
+          "subCategories": []
+        },
+        {
+          "id": 100106,
+          "name": "SalsTopTorrents: Never Forgotten",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "krazyzone",
+    "description": "KrazyZone is a Private Torrent Tracker for MOVIES / TV / GENERAL",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "krazyzone"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 9,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Cookie",
+        "name": "cookie",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "helpLink": "https://wiki.servarr.com/useful-tools#finding-cookies",
+        "isFloat": false,
+        "label": "How to get the Cookie",
+        "name": "info_cookie",
+        "order": 1,
+        "privacy": "normal",
+        "type": "info",
+        "value": "<ol><li>Login to this tracker with your browser</li><li>If present in the login page, ensure you have the <b>Remember me</b> ticked and the <b>Log Me Out if IP Changes</b> unticked when you login</li><li>Navigate to the web site's torrent search page to view the list of available torrents for download</li><li>Open the <b>DevTools</b> panel by pressing <b>F12</b></li><li>Select the <b>Network</b> tab</li><li>Click on the <b>Doc</b> button (Chrome Browser) or <b>HTML</b> button (FireFox)</li><li>Refresh the page by pressing <b>F5</b></li><li>Click on the first row entry</li><li>Select the <b>Headers</b> tab on the Right panel</li><li>Find <b>'cookie:'</b> in the <b>Request Headers</b> section</li><li><b>Select</b> and <b>Copy</b> the whole cookie string <i>(everything after 'cookie: ')</i> and <b>Paste</b> here.</li></ol>"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Search freeleech only",
+        "name": "freeleech",
+        "order": 2,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 3,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "created",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "title",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 2
+          },
+          {
+            "name": "size",
+            "order": 0,
+            "value": 3
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Order requested from site",
+        "name": "type",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "asc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "desc",
+            "order": 0,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Search results",
+        "name": "info_results",
+        "order": 5,
+        "privacy": "normal",
+        "type": "info",
+        "value": "If you are getting <b>0 results</b> then access the site with your browser and <b>mark as read</b> all PMs."
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Account Inactivity",
+        "name": "info_activity",
+        "order": 6,
+        "privacy": "normal",
+        "type": "info",
+        "value": "Be active here, you must login at least once a month. Also, not downloading anything is considered being inactive (except if you're an uploader or VIP). Accounts that are inactive for 30 days are deleted unless you have told staff in advance."
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.168.37:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#krazyzone",
+    "language": "en-US",
+    "legacyUrls": [
+      "http://krazyzone.net/"
+    ],
+    "name": "KrazyZone",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "krazyzone",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
   "sha1": "016890f45acc75c749fb911bdef088ebe0a86b4c",
   "status": 200
 }

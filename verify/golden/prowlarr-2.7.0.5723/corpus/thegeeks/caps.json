@@ -2,7 +2,692 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"no\" supportedParams=\"q\" />\n    <movie-search available=\"no\" supportedParams=\"q\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100212\" name=\"AudioBook : Fiction\" />\n    <category id=\"100213\" name=\"AudioBook : Non-Fiction\" />\n    <category id=\"100207\" name=\"Business : Economics\" />\n    <category id=\"100211\" name=\"Business : Investing\" />\n    <category id=\"100208\" name=\"Business : Marketing\" />\n    <category id=\"100209\" name=\"Business : Startup/Dev\" />\n    <category id=\"100028\" name=\"Business :Misc\" />\n    <category id=\"100214\" name=\"Comp: Artificial Intelligence\" />\n    <category id=\"100040\" name=\"Comp: Certification Courses\" />\n    <category id=\"100044\" name=\"Comp: Digital Audio/Video\" />\n    <category id=\"100048\" name=\"Comp: Games Dev/Guides\" />\n    <category id=\"100003\" name=\"Comp: Graphics \" />\n    <category id=\"100042\" name=\"Comp: Lang/DBs\" />\n    <category id=\"100049\" name=\"Comp: Network/Hardware\" />\n    <category id=\"100043\" name=\"Comp: Operating Systems\" />\n    <category id=\"100046\" name=\"Comp: Security/Encryption\" />\n    <category id=\"100052\" name=\"Comp: Software Training\" />\n    <category id=\"100041\" name=\"Comp: Theory/Ref/Mags\" />\n    <category id=\"100047\" name=\"Comp: Web Development\" />\n    <category id=\"100068\" name=\"Crafts/Jewelry\" />\n    <category id=\"100021\" name=\"DIY / Workshop\" />\n    <category id=\"100071\" name=\"Docu : Antiques / Collecting\" />\n    <category id=\"100082\" name=\"Docu : Architecture/Building\" />\n    <category id=\"100072\" name=\"Docu : Astronomy / Space\" />\n    <category id=\"100085\" name=\"Docu : Childrens Ed\" />\n    <category id=\"100038\" name=\"Docu : Crime/ Investigation\" />\n    <category id=\"100059\" name=\"Docu : Earth / Environment\" />\n    <category id=\"100018\" name=\"Docu : Engineering\" />\n    <category id=\"100004\" name=\"Docu : Fine/Visual Arts\" />\n    <category id=\"100039\" name=\"Docu : FlyOnWall Docus\" />\n    <category id=\"100216\" name=\"Docu : FlyOnWall Medical\" />\n    <category id=\"100084\" name=\"Docu : FrontLine\" />\n    <category id=\"100036\" name=\"Docu : Gardening/Agriculture\" />\n    <category id=\"100058\" name=\"Docu : History - Biographies\" />\n    <category id=\"100055\" name=\"Docu : History - Civilization\" />\n    <category id=\"100031\" name=\"Docu : History - Misc\" />\n    <category id=\"100056\" name=\"Docu : History - War/Politics\" />\n    <category id=\"100035\" name=\"Docu : Home / Property\" />\n    <category id=\"100078\" name=\"Docu : Horizon\" />\n    <category id=\"100069\" name=\"Docu : Misc\" />\n    <category id=\"100075\" name=\"Docu : Nature\" />\n    <category id=\"100054\" name=\"Docu : News/World Reports\" />\n    <category id=\"100083\" name=\"Docu : Nova\" />\n    <category id=\"100027\" name=\"Docu : Paleontology\" />\n    <category id=\"100067\" name=\"Docu : Pets/Animal Keeping\" />\n    <category id=\"100053\" name=\"Docu : Social Experiment\" />\n    <category id=\"100073\" name=\"Docu : Survivalism\" />\n    <category id=\"100060\" name=\"Docu : The Arts: Acting/ Filmmaking\" />\n    <category id=\"100217\" name=\"Docu : The Arts: Dance/Singing/Voice\" />\n    <category id=\"100026\" name=\"Docu : The Arts: Music History/Theory\" />\n    <category id=\"100015\" name=\"Docu : The Arts: Music Learn/Courses\" />\n    <category id=\"100045\" name=\"Docu : The Arts: Photography\" />\n    <category id=\"100032\" name=\"Docu : Travel / Culture\" />\n    <category id=\"100080\" name=\"Docu : Travelogues\" />\n    <category id=\"100034\" name=\"Docu : Vehicles/Transport\" />\n    <category id=\"100025\" name=\"Exam Prep / Education\" />\n    <category id=\"100009\" name=\"Food/Cooking/Nutrition\" />\n    <category id=\"100037\" name=\"Game Shows / Quiz Shows\" />\n    <category id=\"100002\" name=\"Games: Cards/Tabletop/etc\" />\n    <category id=\"100023\" name=\"Hobbies: Misc\" />\n    <category id=\"100001\" name=\"Languages / Linguistics\" />\n    <category id=\"100020\" name=\"Law &amp; Justice\" />\n    <category id=\"100030\" name=\"Literature\" />\n    <category id=\"100016\" name=\"Magic &amp; Illusion\" />\n    <category id=\"100206\" name=\"Native American Studies\" />\n    <category id=\"100201\" name=\"Occultism: Academic / Referenc\" />\n    <category id=\"100210\" name=\"Occultism: Bashar\" />\n    <category id=\"100202\" name=\"Occultism: Mythology Folklore\" />\n    <category id=\"100203\" name=\"Paranormal\" />\n    <category id=\"100204\" name=\"Parapsychology\" />\n    <category id=\"100011\" name=\"Political Studies\" />\n    <category id=\"100061\" name=\"Science: Biology\" />\n    <category id=\"100077\" name=\"Science: Chemistry\" />\n    <category id=\"100012\" name=\"Science: Math/Statistics\" />\n    <category id=\"100010\" name=\"Science: Medicine/Health \" />\n    <category id=\"100029\" name=\"Science: Philosophy\" />\n    <category id=\"100076\" name=\"Science: Physics\" />\n    <category id=\"100014\" name=\"Science: Psych/Sociolgy\" />\n    <category id=\"100215\" name=\"Sexuality/Seductn/Body Img\" />\n    <category id=\"100022\" name=\"Sports/Exercise/Outdoors\" />\n    <category id=\"100024\" name=\"Stock Media\" />\n    <category id=\"100033\" name=\"Style &amp; Fashion\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "thegeeks",
   "file": "v11/thegeeks.yml",
+  "inputs": "55e7d58d2d349ee0ce9fd1218cea6d98eb49fd0b",
   "prowlarr": "2.7.0.5723",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [],
+      "categories": [
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 100212,
+          "name": "AudioBook : Fiction",
+          "subCategories": []
+        },
+        {
+          "id": 100213,
+          "name": "AudioBook : Non-Fiction",
+          "subCategories": []
+        },
+        {
+          "id": 100071,
+          "name": "Docu : Antiques / Collecting",
+          "subCategories": []
+        },
+        {
+          "id": 100082,
+          "name": "Docu : Architecture/Building",
+          "subCategories": []
+        },
+        {
+          "id": 100072,
+          "name": "Docu : Astronomy / Space",
+          "subCategories": []
+        },
+        {
+          "id": 100085,
+          "name": "Docu : Childrens Ed",
+          "subCategories": []
+        },
+        {
+          "id": 100038,
+          "name": "Docu : Crime/ Investigation",
+          "subCategories": []
+        },
+        {
+          "id": 100059,
+          "name": "Docu : Earth / Environment",
+          "subCategories": []
+        },
+        {
+          "id": 100018,
+          "name": "Docu : Engineering",
+          "subCategories": []
+        },
+        {
+          "id": 100004,
+          "name": "Docu : Fine/Visual Arts",
+          "subCategories": []
+        },
+        {
+          "id": 100039,
+          "name": "Docu : FlyOnWall Docus",
+          "subCategories": []
+        },
+        {
+          "id": 100216,
+          "name": "Docu : FlyOnWall Medical",
+          "subCategories": []
+        },
+        {
+          "id": 100084,
+          "name": "Docu : FrontLine",
+          "subCategories": []
+        },
+        {
+          "id": 100036,
+          "name": "Docu : Gardening/Agriculture",
+          "subCategories": []
+        },
+        {
+          "id": 100058,
+          "name": "Docu : History - Biographies",
+          "subCategories": []
+        },
+        {
+          "id": 100055,
+          "name": "Docu : History - Civilization",
+          "subCategories": []
+        },
+        {
+          "id": 100031,
+          "name": "Docu : History - Misc",
+          "subCategories": []
+        },
+        {
+          "id": 100056,
+          "name": "Docu : History - War/Politics",
+          "subCategories": []
+        },
+        {
+          "id": 100035,
+          "name": "Docu : Home / Property",
+          "subCategories": []
+        },
+        {
+          "id": 100078,
+          "name": "Docu : Horizon",
+          "subCategories": []
+        },
+        {
+          "id": 100069,
+          "name": "Docu : Misc",
+          "subCategories": []
+        },
+        {
+          "id": 100075,
+          "name": "Docu : Nature",
+          "subCategories": []
+        },
+        {
+          "id": 100054,
+          "name": "Docu : News/World Reports",
+          "subCategories": []
+        },
+        {
+          "id": 100083,
+          "name": "Docu : Nova",
+          "subCategories": []
+        },
+        {
+          "id": 100027,
+          "name": "Docu : Paleontology",
+          "subCategories": []
+        },
+        {
+          "id": 100067,
+          "name": "Docu : Pets/Animal Keeping",
+          "subCategories": []
+        },
+        {
+          "id": 100053,
+          "name": "Docu : Social Experiment",
+          "subCategories": []
+        },
+        {
+          "id": 100032,
+          "name": "Docu : Travel / Culture",
+          "subCategories": []
+        },
+        {
+          "id": 100080,
+          "name": "Docu : Travelogues",
+          "subCategories": []
+        },
+        {
+          "id": 100034,
+          "name": "Docu : Vehicles/Transport",
+          "subCategories": []
+        },
+        {
+          "id": 100207,
+          "name": "Business : Economics",
+          "subCategories": []
+        },
+        {
+          "id": 100211,
+          "name": "Business : Investing",
+          "subCategories": []
+        },
+        {
+          "id": 100208,
+          "name": "Business : Marketing",
+          "subCategories": []
+        },
+        {
+          "id": 100209,
+          "name": "Business : Startup/Dev",
+          "subCategories": []
+        },
+        {
+          "id": 100028,
+          "name": "Business :Misc",
+          "subCategories": []
+        },
+        {
+          "id": 100214,
+          "name": "Comp: Artificial Intelligence",
+          "subCategories": []
+        },
+        {
+          "id": 100040,
+          "name": "Comp: Certification Courses",
+          "subCategories": []
+        },
+        {
+          "id": 100044,
+          "name": "Comp: Digital Audio/Video",
+          "subCategories": []
+        },
+        {
+          "id": 100048,
+          "name": "Comp: Games Dev/Guides",
+          "subCategories": []
+        },
+        {
+          "id": 100003,
+          "name": "Comp: Graphics ",
+          "subCategories": []
+        },
+        {
+          "id": 100042,
+          "name": "Comp: Lang/DBs",
+          "subCategories": []
+        },
+        {
+          "id": 100049,
+          "name": "Comp: Network/Hardware",
+          "subCategories": []
+        },
+        {
+          "id": 100043,
+          "name": "Comp: Operating Systems",
+          "subCategories": []
+        },
+        {
+          "id": 100046,
+          "name": "Comp: Security/Encryption",
+          "subCategories": []
+        },
+        {
+          "id": 100052,
+          "name": "Comp: Software Training",
+          "subCategories": []
+        },
+        {
+          "id": 100041,
+          "name": "Comp: Theory/Ref/Mags",
+          "subCategories": []
+        },
+        {
+          "id": 100047,
+          "name": "Comp: Web Development",
+          "subCategories": []
+        },
+        {
+          "id": 100068,
+          "name": "Crafts/Jewelry",
+          "subCategories": []
+        },
+        {
+          "id": 100021,
+          "name": "DIY / Workshop",
+          "subCategories": []
+        },
+        {
+          "id": 100025,
+          "name": "Exam Prep / Education",
+          "subCategories": []
+        },
+        {
+          "id": 100009,
+          "name": "Food/Cooking/Nutrition",
+          "subCategories": []
+        },
+        {
+          "id": 100037,
+          "name": "Game Shows / Quiz Shows",
+          "subCategories": []
+        },
+        {
+          "id": 100002,
+          "name": "Games: Cards/Tabletop/etc",
+          "subCategories": []
+        },
+        {
+          "id": 100023,
+          "name": "Hobbies: Misc",
+          "subCategories": []
+        },
+        {
+          "id": 100001,
+          "name": "Languages / Linguistics",
+          "subCategories": []
+        },
+        {
+          "id": 100020,
+          "name": "Law & Justice",
+          "subCategories": []
+        },
+        {
+          "id": 100030,
+          "name": "Literature",
+          "subCategories": []
+        },
+        {
+          "id": 100016,
+          "name": "Magic & Illusion",
+          "subCategories": []
+        },
+        {
+          "id": 100206,
+          "name": "Native American Studies",
+          "subCategories": []
+        },
+        {
+          "id": 100201,
+          "name": "Occultism: Academic / Referenc",
+          "subCategories": []
+        },
+        {
+          "id": 100210,
+          "name": "Occultism: Bashar",
+          "subCategories": []
+        },
+        {
+          "id": 100202,
+          "name": "Occultism: Mythology Folklore",
+          "subCategories": []
+        },
+        {
+          "id": 100203,
+          "name": "Paranormal",
+          "subCategories": []
+        },
+        {
+          "id": 100204,
+          "name": "Parapsychology",
+          "subCategories": []
+        },
+        {
+          "id": 100011,
+          "name": "Political Studies",
+          "subCategories": []
+        },
+        {
+          "id": 100061,
+          "name": "Science: Biology",
+          "subCategories": []
+        },
+        {
+          "id": 100077,
+          "name": "Science: Chemistry",
+          "subCategories": []
+        },
+        {
+          "id": 100012,
+          "name": "Science: Math/Statistics",
+          "subCategories": []
+        },
+        {
+          "id": 100010,
+          "name": "Science: Medicine/Health ",
+          "subCategories": []
+        },
+        {
+          "id": 100029,
+          "name": "Science: Philosophy",
+          "subCategories": []
+        },
+        {
+          "id": 100076,
+          "name": "Science: Physics",
+          "subCategories": []
+        },
+        {
+          "id": 100014,
+          "name": "Science: Psych/Sociolgy",
+          "subCategories": []
+        },
+        {
+          "id": 100215,
+          "name": "Sexuality/Seductn/Body Img",
+          "subCategories": []
+        },
+        {
+          "id": 100022,
+          "name": "Sports/Exercise/Outdoors",
+          "subCategories": []
+        },
+        {
+          "id": 100024,
+          "name": "Stock Media",
+          "subCategories": []
+        },
+        {
+          "id": 100033,
+          "name": "Style & Fashion",
+          "subCategories": []
+        },
+        {
+          "id": 100073,
+          "name": "Docu : Survivalism",
+          "subCategories": []
+        },
+        {
+          "id": 100060,
+          "name": "Docu : The Arts: Acting/ Filmmaking",
+          "subCategories": []
+        },
+        {
+          "id": 100217,
+          "name": "Docu : The Arts: Dance/Singing/Voice",
+          "subCategories": []
+        },
+        {
+          "id": 100026,
+          "name": "Docu : The Arts: Music History/Theory",
+          "subCategories": []
+        },
+        {
+          "id": 100015,
+          "name": "Docu : The Arts: Music Learn/Courses",
+          "subCategories": []
+        },
+        {
+          "id": 100045,
+          "name": "Docu : The Arts: Photography",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [],
+      "musicSearchParams": [],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": []
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "thegeeks",
+    "description": "The Geeks is a Private Torrent Tracker for Technology E-LEARNING",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "thegeeks"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 9,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Cookie",
+        "name": "cookie",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "helpLink": "https://wiki.servarr.com/useful-tools#finding-cookies",
+        "isFloat": false,
+        "label": "How to get the Cookie",
+        "name": "info_cookie",
+        "order": 1,
+        "privacy": "normal",
+        "type": "info",
+        "value": "<ol><li>Login to this tracker with your browser</li><li>If present in the login page, ensure you have the <b>Remember me</b> ticked and the <b>Log Me Out if IP Changes</b> unticked when you login</li><li>Navigate to the web site's torrent search page to view the list of available torrents for download</li><li>Open the <b>DevTools</b> panel by pressing <b>F12</b></li><li>Select the <b>Network</b> tab</li><li>Click on the <b>Doc</b> button (Chrome Browser) or <b>HTML</b> button (FireFox)</li><li>Refresh the page by pressing <b>F5</b></li><li>Click on the first row entry</li><li>Select the <b>Headers</b> tab on the Right panel</li><li>Find <b>'cookie:'</b> in the <b>Request Headers</b> section</li><li><b>Select</b> and <b>Copy</b> the whole cookie string <i>(everything after 'cookie: ')</i> and <b>Paste</b> here.</li></ol>"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 2,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "created",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "title",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 2
+          },
+          {
+            "name": "size",
+            "order": 0,
+            "value": 3
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Order requested from site",
+        "name": "type",
+        "order": 3,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "asc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "desc",
+            "order": 0,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Results Per Page",
+        "name": "info_tpp",
+        "order": 4,
+        "privacy": "normal",
+        "type": "info",
+        "value": "For best results, change the <b>Torrents per page:</b> setting to <b>100</b> on your account profile."
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Message from TCG staff",
+        "name": "info_tcg",
+        "order": 5,
+        "privacy": "normal",
+        "type": "info",
+        "value": "We wish to encourage all members to participate in the communities we are creating. We have worked with the Jackett maintainers to ensure that the security and longevity of our trackers continues, and as such some torrents are removed from the results in Jackett."
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Account Inactivity",
+        "name": "info_activity",
+        "order": 6,
+        "privacy": "normal",
+        "type": "info",
+        "value": "Unparked accounts that haven't visited (read: browsed) the site for 38 days (and are over 28 days old) are pruned. Parked accounts are pruned when 112 days have elapsed since the last recorded activity (read: browsed). Seeding activity does NOT count, you must BROWSE the site. Donators with a star (and ONLY donators with a star) are immune to auto-pruning. Power Users and above are also immune. We regularly clean out accounts with very low share ratios that are subject to the Ratio Watch system."
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.242.114:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#thegeeks",
+    "language": "en-US",
+    "legacyUrls": [],
+    "name": "The Geeks",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "geeks",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
   "sha1": "503fc89ad85c8bbb92a16820151904c544bdca97",
   "status": 200
 }

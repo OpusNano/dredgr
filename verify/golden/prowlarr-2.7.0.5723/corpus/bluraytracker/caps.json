@@ -2,7 +2,545 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"1000\" name=\"Console\">\n      <subcat id=\"1010\" name=\"Console/NDS\" />\n      <subcat id=\"1030\" name=\"Console/Wii\" />\n      <subcat id=\"1040\" name=\"Console/XBox\" />\n      <subcat id=\"1080\" name=\"Console/PS3\" />\n    </category>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2020\" name=\"Movies/Other\" />\n      <subcat id=\"2040\" name=\"Movies/HD\" />\n      <subcat id=\"2045\" name=\"Movies/UHD\" />\n      <subcat id=\"2050\" name=\"Movies/BluRay\" />\n      <subcat id=\"2060\" name=\"Movies/3D\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3010\" name=\"Audio/MP3\" />\n      <subcat id=\"3030\" name=\"Audio/Audiobook\" />\n      <subcat id=\"3040\" name=\"Audio/Lossless\" />\n      <subcat id=\"3050\" name=\"Audio/Other\" />\n    </category>\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4010\" name=\"PC/0day\" />\n      <subcat id=\"4030\" name=\"PC/Mac\" />\n      <subcat id=\"4050\" name=\"PC/Games\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5060\" name=\"TV/Sport\" />\n      <subcat id=\"5080\" name=\"TV/Documentary\" />\n    </category>\n    <category id=\"7000\" name=\"Books\" />\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100051\" name=\" |- 3D Filmy\" />\n    <category id=\"100017\" name=\" |- 4k/UHD Filmy \" />\n    <category id=\"100031\" name=\" |- Bluray DB/BD/DVD\" />\n    <category id=\"100038\" name=\" |- Dokumenty / TV Reality\" />\n    <category id=\"100034\" name=\" |- Filmy CZ/SK Dabing\" />\n    <category id=\"100033\" name=\" |- Filmy CZ/SK Titulky\" />\n    <category id=\"100053\" name=\" |- Flac\" />\n    <category id=\"100049\" name=\" |- HD/FHD Filmy\" />\n    <category id=\"100045\" name=\" |- Kreslené/Anime\" />\n    <category id=\"100039\" name=\" |- Mluvene Slovo\" />\n    <category id=\"100021\" name=\" |- MP3\" />\n    <category id=\"100028\" name=\" |- Nintendo\" />\n    <category id=\"100027\" name=\" |- PC\" />\n    <category id=\"100019\" name=\" |- Programy MacOS\" />\n    <category id=\"100018\" name=\" |- Programy PC\" />\n    <category id=\"100048\" name=\" |- RLS\" />\n    <category id=\"100047\" name=\" |- Serialy\" />\n    <category id=\"100032\" name=\" |- Serialy CZ/SK/EN\" />\n    <category id=\"100003\" name=\" |- Sony PS\" />\n    <category id=\"100043\" name=\" |- SoundTrack\" />\n    <category id=\"100035\" name=\" |- Sport\" />\n    <category id=\"100004\" name=\" |- Wii\" />\n    <category id=\"100026\" name=\" |- XboX\" />\n    <category id=\"100001\" name=\"-----Filmy-----\" />\n    <category id=\"100007\" name=\"-----Hudba-----\" />\n    <category id=\"100040\" name=\"-----TV-----\" />\n    <category id=\"100002\" name=\"--Hry--\" />\n    <category id=\"100006\" name=\"Aplikace/Programy\" />\n    <category id=\"100042\" name=\"Knihy A Časopisy\" />\n    <category id=\"100036\" name=\"Ostatní\" />\n    <category id=\"100041\" name=\"VIP Torrent\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "bluraytracker",
   "file": "v11/bluraytracker.yml",
+  "inputs": "d33ccdc4636a2c42ff20f9c55939ae50c5d4e0ef",
   "prowlarr": "2.7.0.5723",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2040,
+              "name": "Movies/HD",
+              "subCategories": []
+            },
+            {
+              "id": 2045,
+              "name": "Movies/UHD",
+              "subCategories": []
+            },
+            {
+              "id": 2050,
+              "name": "Movies/BluRay",
+              "subCategories": []
+            },
+            {
+              "id": 2060,
+              "name": "Movies/3D",
+              "subCategories": []
+            },
+            {
+              "id": 2020,
+              "name": "Movies/Other",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100001,
+          "name": "-----Filmy-----",
+          "subCategories": []
+        },
+        {
+          "id": 100034,
+          "name": " |- Filmy CZ/SK Dabing",
+          "subCategories": []
+        },
+        {
+          "id": 100033,
+          "name": " |- Filmy CZ/SK Titulky",
+          "subCategories": []
+        },
+        {
+          "id": 100049,
+          "name": " |- HD/FHD Filmy",
+          "subCategories": []
+        },
+        {
+          "id": 100017,
+          "name": " |- 4k/UHD Filmy ",
+          "subCategories": []
+        },
+        {
+          "id": 100031,
+          "name": " |- Bluray DB/BD/DVD",
+          "subCategories": []
+        },
+        {
+          "id": 100051,
+          "name": " |- 3D Filmy",
+          "subCategories": []
+        },
+        {
+          "id": 100045,
+          "name": " |- Kreslené/Anime",
+          "subCategories": []
+        },
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5080,
+              "name": "TV/Documentary",
+              "subCategories": []
+            },
+            {
+              "id": 5060,
+              "name": "TV/Sport",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100040,
+          "name": "-----TV-----",
+          "subCategories": []
+        },
+        {
+          "id": 100032,
+          "name": " |- Serialy CZ/SK/EN",
+          "subCategories": []
+        },
+        {
+          "id": 100047,
+          "name": " |- Serialy",
+          "subCategories": []
+        },
+        {
+          "id": 100038,
+          "name": " |- Dokumenty / TV Reality",
+          "subCategories": []
+        },
+        {
+          "id": 100035,
+          "name": " |- Sport",
+          "subCategories": []
+        },
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": [
+            {
+              "id": 4010,
+              "name": "PC/0day",
+              "subCategories": []
+            },
+            {
+              "id": 4030,
+              "name": "PC/Mac",
+              "subCategories": []
+            },
+            {
+              "id": 4050,
+              "name": "PC/Games",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100006,
+          "name": "Aplikace/Programy",
+          "subCategories": []
+        },
+        {
+          "id": 100018,
+          "name": " |- Programy PC",
+          "subCategories": []
+        },
+        {
+          "id": 100019,
+          "name": " |- Programy MacOS",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3030,
+              "name": "Audio/Audiobook",
+              "subCategories": []
+            },
+            {
+              "id": 3010,
+              "name": "Audio/MP3",
+              "subCategories": []
+            },
+            {
+              "id": 3050,
+              "name": "Audio/Other",
+              "subCategories": []
+            },
+            {
+              "id": 3040,
+              "name": "Audio/Lossless",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100007,
+          "name": "-----Hudba-----",
+          "subCategories": []
+        },
+        {
+          "id": 100039,
+          "name": " |- Mluvene Slovo",
+          "subCategories": []
+        },
+        {
+          "id": 100021,
+          "name": " |- MP3",
+          "subCategories": []
+        },
+        {
+          "id": 100043,
+          "name": " |- SoundTrack",
+          "subCategories": []
+        },
+        {
+          "id": 100053,
+          "name": " |- Flac",
+          "subCategories": []
+        },
+        {
+          "id": 100002,
+          "name": "--Hry--",
+          "subCategories": []
+        },
+        {
+          "id": 1000,
+          "name": "Console",
+          "subCategories": [
+            {
+              "id": 1080,
+              "name": "Console/PS3",
+              "subCategories": []
+            },
+            {
+              "id": 1030,
+              "name": "Console/Wii",
+              "subCategories": []
+            },
+            {
+              "id": 1040,
+              "name": "Console/XBox",
+              "subCategories": []
+            },
+            {
+              "id": 1010,
+              "name": "Console/NDS",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100003,
+          "name": " |- Sony PS",
+          "subCategories": []
+        },
+        {
+          "id": 100004,
+          "name": " |- Wii",
+          "subCategories": []
+        },
+        {
+          "id": 100026,
+          "name": " |- XboX",
+          "subCategories": []
+        },
+        {
+          "id": 100027,
+          "name": " |- PC",
+          "subCategories": []
+        },
+        {
+          "id": 100028,
+          "name": " |- Nintendo",
+          "subCategories": []
+        },
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": []
+        },
+        {
+          "id": 100042,
+          "name": "Knihy A Časopisy",
+          "subCategories": []
+        },
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 100036,
+          "name": "Ostatní",
+          "subCategories": []
+        },
+        {
+          "id": 100041,
+          "name": "VIP Torrent",
+          "subCategories": []
+        },
+        {
+          "id": 100048,
+          "name": " |- RLS",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "bluraytracker",
+    "description": "BlurayTracker is a CZECH Private Torrent Tracker for MOVIES / TV / GENERAL",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "bluraytracker"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 9,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Username",
+        "name": "username",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Password",
+        "name": "password",
+        "order": 1,
+        "privacy": "normal",
+        "type": "password"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Filter freeleech only",
+        "name": "freeleech",
+        "order": 2,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 3,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "created",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "size",
+            "order": 0,
+            "value": 2
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Order requested from site",
+        "name": "type",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "asc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "desc",
+            "order": 0,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.244.6:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#bluraytracker",
+    "language": "cs-CZ",
+    "legacyUrls": [],
+    "name": "BlurayTracker",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "bluraytracker",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
   "sha1": "581692f000b8ed5e6a69a9e4618b06d8b65675d0",
   "status": 200
 }

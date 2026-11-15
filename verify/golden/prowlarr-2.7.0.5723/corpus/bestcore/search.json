@@ -1251,7 +1251,8 @@
   "cases_planned": 24,
   "definition": "bestcore",
   "file": "v11/bestcore.yml",
-  "now": 1794771599,
+  "inputs": "8233df30678d184769060cdd10fdd72d25d130db",
+  "now": 1794775074,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=ISO-8859-2"
@@ -1264,6 +1265,6 @@
     ]
   ],
   "sha1": "5e1c120d2693c0277124dd28904543b77fe79a8c",
-  "url": "http://127.10.0.53:18100/",
+  "url": "http://127.10.240.208:18100/",
   "zone": "the rig's local zone, Central European time"
 }

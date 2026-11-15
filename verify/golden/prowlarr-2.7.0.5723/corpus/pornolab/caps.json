@@ -2,7 +2,955 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"no\" supportedParams=\"q\" />\n    <movie-search available=\"no\" supportedParams=\"q\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"6000\" name=\"XXX\">\n      <subcat id=\"6010\" name=\"XXX/DVD\" />\n      <subcat id=\"6050\" name=\"XXX/Pack\" />\n      <subcat id=\"6060\" name=\"XXX/ImageSet\" />\n    </category>\n    <category id=\"101726\" name=\"MetArt &amp; MetModels\" />\n    <category id=\"101787\" name=\"Азиатские гей-фильмы в высоком качестве (DVD и HD) / High-Quality Full Length Asian Movies (Gay DVD &amp; HD)\" />\n    <category id=\"101682\" name=\"БДСМ / BDSM\" />\n    <category id=\"101791\" name=\"Беременные / Pregnant\" />\n    <category id=\"101758\" name=\"Бисексуалы / Bisexual\" />\n    <category id=\"100509\" name=\"Буккаке / Bukkake\" />\n    <category id=\"101646\" name=\"Видео для телефонов и КПК / Pocket РС &amp; Phone Video\" />\n    <category id=\"101692\" name=\"Гей-журналы, фото, разное / Magazines, Photo, Rest (Gay)\" />\n    <category id=\"101688\" name=\"Гей-порно / Gay Forum\" />\n    <category id=\"101777\" name=\"Гей-ролики в высоком качестве (HD Video) / Gay Clips (HD Video)\" />\n    <category id=\"101755\" name=\"Гей-фильмы в высоком качестве (DVD и HD) / High-Quality Full Length Movies (Gay DVD &amp; HD)\" />\n    <category id=\"101845\" name=\"Гонзо-фильмы 1991-2010 / Gonzo 1991-2010\" />\n    <category id=\"101673\" name=\"Гонзо-фильмы 2011-2026 / Gonzo 2011-2026\" />\n    <category id=\"100512\" name=\"Гонзо, Лесбо и Фильмы без сюжета (DVD) / Gonzo, All Girl &amp; Solo, All Sex (DVD)\" />\n    <category id=\"101450\" name=\"Гонзо, Лесбо и Фильмы без сюжета (HD Video) / Gonzo, All Girl &amp; Solo, All Sex (HD Video)\" />\n    <category id=\"101859\" name=\"Гэнг-бэнг / GangBang\" />\n    <category id=\"101681\" name=\"Дефекация / Scat\" />\n    <category id=\"100060\" name=\"Документальные фильмы / Documentary &amp; Reality\" />\n    <category id=\"101733\" name=\"Женское доминирование и страпон / Femdom &amp; Strapon\" />\n    <category id=\"101731\" name=\"Журналы / Magazines\" />\n    <category id=\"101677\" name=\"Зарубежные порноролики / Clips\" />\n    <category id=\"101672\" name=\"Зарубежные порнофильмы / Full Length Movies\" />\n    <category id=\"101717\" name=\"Зарубежные фильмы в высоком качестве (DVD&amp;HD) / Full Length Movies High-Quality\" />\n    <category id=\"101838\" name=\"Игры / Games\" />\n    <category id=\"101790\" name=\"Игры и Софт: Анимация / Software: Animation\" />\n    <category id=\"101870\" name=\"Игры: В разработке и Демо (визуальные новеллы - независимый разработчик) / Games: In Progress and Demo (visual novels - Indie)\" />\n    <category id=\"101827\" name=\"Игры: В разработке и Демо (основной подраздел) / Games: In Progress and Demo (main subsection)\" />\n    <category id=\"101828\" name=\"Игры: В разработке и Демо (ролевые) / Games: In Progress and Demo (role-playing) [RPG Maker / WOLF RPG Editor]\" />\n    <category id=\"101869\" name=\"Игры: визуальные новеллы (независимый разработчик) / Games: Visual Novels (Indie)\" />\n    <category id=\"101756\" name=\"Игры: визуальные новеллы (профессиональная студия) / Games: Visual Novels (Pro)\" />\n    <category id=\"101750\" name=\"Игры: основной подраздел / Games: main subsection\" />\n    <category id=\"101785\" name=\"Игры: ролевые / Games: role-playing [RPG Maker / WOLF RPG Editor]\" />\n    <category id=\"101849\" name=\"Китайские фильмы и сайтрипы (DVD и HD Video) / Chinese Movies &amp; SiteRip's (DVD &amp; HD Video)\" />\n    <category id=\"101767\" name=\"Классические гей-фильмы (до 1990 года) / Classic Gay Films (Pre-1990's)\" />\n    <category id=\"100508\" name=\"Классические фильмы / Classic\" />\n    <category id=\"101296\" name=\"Комиксы, рисунки, аудио / Comics, Artwork &amp; Audio\" />\n    <category id=\"101853\" name=\"Компиляции и Музыкальные порно клипы / Compilations &amp; Porn Music Video (PMV)\" />\n    <category id=\"100553\" name=\"Лесбо-фильмы / All Girl &amp; Solo\" />\n    <category id=\"101728\" name=\"Любительское фото / Amateur Picture Gallery\" />\n    <category id=\"101685\" name=\"Мочеиспускание / Peeing\" />\n    <category id=\"101711\" name=\"Мультфильмы / Cartoons\" />\n    <category id=\"100011\" name=\"Нетрадиционное порно / Special Interest Movies &amp; Clips\" />\n    <category id=\"101644\" name=\"Нудизм-Натуризм / Nudity\" />\n    <category id=\"101863\" name=\"Обсуждение / Discussion\" />\n    <category id=\"101829\" name=\"Обсуждение игр / Games Discussion\" />\n    <category id=\"101763\" name=\"ПАКи гей-роликов и сайтрипов / Clip's &amp; SiteRip's Packs (Gay)\" />\n    <category id=\"101111\" name=\"Паки полных фильмов / Full Length Movies Packs\" />\n    <category id=\"101678\" name=\"Паки порнороликов по актрисам / Actresses Clips Packs\" />\n    <category id=\"101675\" name=\"Паки русских порнороликов / Russian Clips Packs\" />\n    <category id=\"101780\" name=\"Паки сайтрипов (HD Video) / SiteRip's Packs (HD Video)\" />\n    <category id=\"101110\" name=\"Паки сайтрипов (SD Video) / SiteRip's Packs (SD Video)\" />\n    <category id=\"101801\" name=\"Паки японских фильмов и сайтрипов / Full Length Japanese Movies Packs &amp; SiteRip's Packs\" />\n    <category id=\"101729\" name=\"Подборки по актрисам / Actresses Picture Packs\" />\n    <category id=\"100038\" name=\"Подборки сайтрипов / SiteRip's Picture Packs\" />\n    <category id=\"101757\" name=\"Подборки сетов / Picture Sets Packs\" />\n    <category id=\"101754\" name=\"Подглядывание / Voyeur\" />\n    <category id=\"101765\" name=\"Полнометражные азиатские гей-фильмы / Full-length Asian Films (Gay)\" />\n    <category id=\"100903\" name=\"Полнометражные гей-фильмы / Full Length Movies (Gay)\" />\n    <category id=\"101823\" name=\"Порноролики в 3D и Virtual Reality (VR) / 3D &amp; Virtual Reality Videos\" />\n    <category id=\"100284\" name=\"Порноролики Разное / Clips (various)\" />\n    <category id=\"101874\" name=\"Порноролики с переводом / Clips with translation\" />\n    <category id=\"101691\" name=\"Ролики, SiteRip'ы и сцены из гей-фильмов / Clips &amp; Movie Scenes (Gay)\" />\n    <category id=\"101741\" name=\"Русские Порноролики Разное / Russian Clips (various)\" />\n    <category id=\"100902\" name=\"Русские порнофильмы / Russian Full Length Movies\" />\n    <category id=\"101676\" name=\"Русское любительское видео / Russian Amateur Video\" />\n    <category id=\"101674\" name=\"Русское порно / Russian Video\" />\n    <category id=\"101124\" name=\"Сайтрипы 1991-2010 (HD Video) / SiteRip's 1991-2010 (HD Video)\" />\n    <category id=\"101451\" name=\"Сайтрипы 1991-2010 / SiteRip's 1991-2010\" />\n    <category id=\"101784\" name=\"Сайтрипы 2011-2012 (HD Video) / SiteRip's 2011-2012 (HD Video)\" />\n    <category id=\"101788\" name=\"Сайтрипы 2011-2012 / SiteRip's 2011-2012\" />\n    <category id=\"101769\" name=\"Сайтрипы 2013 (HD Video) / SiteRip's 2013 (HD Video)\" />\n    <category id=\"101789\" name=\"Сайтрипы 2013 / SiteRip's 2013\" />\n    <category id=\"101793\" name=\"Сайтрипы 2014 (HD Video) / SiteRip's 2014 (HD Video)\" />\n    <category id=\"101792\" name=\"Сайтрипы 2014 / SiteRip's 2014\" />\n    <category id=\"101797\" name=\"Сайтрипы 2015 (HD Video) / SiteRip's 2015 (HD Video)\" />\n    <category id=\"101798\" name=\"Сайтрипы 2015 / SiteRip's 2015\" />\n    <category id=\"101804\" name=\"Сайтрипы 2016 (HD Video) / SiteRip's 2016 (HD Video)\" />\n    <category id=\"101805\" name=\"Сайтрипы 2016 / SiteRip's 2016\" />\n    <category id=\"101819\" name=\"Сайтрипы 2017 (HD Video) / SiteRip's 2017 (HD Video)\" />\n    <category id=\"101820\" name=\"Сайтрипы 2017 / SiteRip's 2017\" />\n    <category id=\"101825\" name=\"Сайтрипы 2018 (HD Video) / SiteRip's 2018 (HD Video)\" />\n    <category id=\"101826\" name=\"Сайтрипы 2018 / SiteRip's 2018\" />\n    <category id=\"101836\" name=\"Сайтрипы 2019 (HD Video) / SiteRip's 2019 (HD Video)\" />\n    <category id=\"101837\" name=\"Сайтрипы 2019 / SiteRip's 2019\" />\n    <category id=\"101842\" name=\"Сайтрипы 2020 (HD Video) / SiteRip's 2020 (HD Video)\" />\n    <category id=\"101843\" name=\"Сайтрипы 2020 / SiteRip's 2020\" />\n    <category id=\"101846\" name=\"Сайтрипы 2021 (HD Video) / SiteRip's 2021 (HD Video)\" />\n    <category id=\"101847\" name=\"Сайтрипы 2021 / SiteRip's 2021\" />\n    <category id=\"101857\" name=\"Сайтрипы 2022 (HD Video) / SiteRip's 2022 (HD Video)\" />\n    <category id=\"101856\" name=\"Сайтрипы 2022 / SiteRip's 2022\" />\n    <category id=\"101861\" name=\"Сайтрипы 2023 (HD Video) / SiteRip's 2023 (HD Video)\" />\n    <category id=\"101862\" name=\"Сайтрипы 2023 / SiteRip's 2023\" />\n    <category id=\"101867\" name=\"Сайтрипы 2024 (HD Video) / SiteRip's 2024 (HD Video)\" />\n    <category id=\"101868\" name=\"Сайтрипы 2024 / SiteRip's 2024\" />\n    <category id=\"101872\" name=\"Сайтрипы 2025 (HD Video) / SiteRip's 2025 (HD Video)\" />\n    <category id=\"101873\" name=\"Сайтрипы 2025 / SiteRip's 2025\" />\n    <category id=\"101875\" name=\"Сайтрипы 2026 (HD Video) / SiteRip's 2026 (HD Video)\" />\n    <category id=\"101876\" name=\"Сайтрипы 2026 / SiteRip's 2026\" />\n    <category id=\"101830\" name=\"Сайтрипы с русскими актрисами 1991-2015 (HD Video) / Russian SiteRip's 1991-2015 (HD Video)\" />\n    <category id=\"100036\" name=\"Сайтрипы с русскими актрисами 1991-2015 / Russian SiteRip's 1991-2015\" />\n    <category id=\"101831\" name=\"Сайтрипы с русскими актрисами 2016-2025 (HD Video) / Russian SiteRip's 2016-2025 (HD Video)\" />\n    <category id=\"101803\" name=\"Сайтрипы с русскими актрисами 2016-2025 / Russian SiteRip's 2016-2025\" />\n    <category id=\"101878\" name=\"Сайтрипы с русскими актрисами 2026 (HD Video) / Russian SiteRip's 2026 (HD Video)\" />\n    <category id=\"101877\" name=\"Сайтрипы с русскими актрисами 2026 / Russian SiteRip's 2026\" />\n    <category id=\"101707\" name=\"Сцены из фильмов / Movie Scenes (кроме SiteRip)\" />\n    <category id=\"101735\" name=\"Тематическое и нетрадиционное фото / Misc &amp; Special Interest Picture Packs\" />\n    <category id=\"101715\" name=\"Транссексуалы (DVD и HD) / Transsexual (DVD &amp; HD)\" />\n    <category id=\"101680\" name=\"Транссексуалы / Transsexual\" />\n    <category id=\"101762\" name=\"Фетиш / Fetish\" />\n    <category id=\"101112\" name=\"Фильмы без сюжета 1991-2010 / All Sex &amp; Amateur 1991-2010\" />\n    <category id=\"101718\" name=\"Фильмы без сюжета 2011-2026 / All Sex &amp; Amateur 2011-2026\" />\n    <category id=\"100555\" name=\"Фильмы с сюжетом / Feature &amp; Vignettes\" />\n    <category id=\"101713\" name=\"Фильмы с сюжетом, Классические (DVD) / Feature &amp; Vignettes, Classic (DVD)\" />\n    <category id=\"101775\" name=\"Фильмы с сюжетом, Классические (HD Video) / Feature &amp; Vignettes, Classic (HD Video)\" />\n    <category id=\"101734\" name=\"Фистинг и дилдо / Fisting &amp; Dildo\" />\n    <category id=\"101723\" name=\"Фото и журналы / Photos &amp; Magazines\" />\n    <category id=\"101740\" name=\"Хентай в высоком качестве (DVD и HD) / Hentai DVD &amp; HD\" />\n    <category id=\"101745\" name=\"Хентай и Манга, Мультфильмы и Комиксы, Рисунки, Аудио / Hentai &amp; Manga, Cartoons &amp; Comics, Artwork &amp; Audio\" />\n    <category id=\"101781\" name=\"Хентай: Арт и HCG / Hentai: Artwork &amp; HCG\" />\n    <category id=\"101760\" name=\"Хентай: Манга / Hentai: Manga\" />\n    <category id=\"101679\" name=\"Хентай: основной подраздел / Hentai: main subsection\" />\n    <category id=\"101834\" name=\"Хентай: ролики 2D / Hentai: 2D video\" />\n    <category id=\"101752\" name=\"Хентай: ролики 3D / Hentai: 3D video\" />\n    <category id=\"101851\" name=\"Эротические и Документальные видео (DVD) / Erotic, Documentary &amp; Reality (DVD)\" />\n    <category id=\"101712\" name=\"Эротические и Документальные видео (HD Video) / Erotic, Documentary &amp; Reality (HD Video)\" />\n    <category id=\"101671\" name=\"Эротические ролики и сайтрипы / Erotic Clips &amp; SiteRips\" />\n    <category id=\"100883\" name=\"Эротические студии Разное / Erotic Picture Gallery (various)\" />\n    <category id=\"101768\" name=\"Эротические фильмы / Erotic Movies\" />\n    <category id=\"101670\" name=\"Эротическое видео / Erotic &amp; Softcore\" />\n    <category id=\"101143\" name=\"Этнические фильмы / Ethnic-Themed\" />\n    <category id=\"101719\" name=\"Японские фильмы и сайтрипы (DVD и HD Video) / Japanese Movies &amp; SiteRip's (DVD &amp; HD Video)\" />\n    <category id=\"100997\" name=\"Японские фильмы и сайтрипы 1991-2014 / Japanese Movies &amp; SiteRip's 1991-2014\" />\n    <category id=\"101818\" name=\"Японские фильмы и сайтрипы 2015-2026 / Japanese Movies &amp; SiteRip's 2015-2026\" />\n    <category id=\"101800\" name=\"Японское и китайское порно / Japanese &amp; Chinese Adult Video (JAV)\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "pornolab",
   "file": "v11/pornolab.yml",
+  "inputs": "39c730ea0ebfd30a529a8755acfce679da66ec42",
   "prowlarr": "2.7.0.5723",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [],
+      "categories": [
+        {
+          "id": 6000,
+          "name": "XXX",
+          "subCategories": [
+            {
+              "id": 6050,
+              "name": "XXX/Pack",
+              "subCategories": []
+            },
+            {
+              "id": 6010,
+              "name": "XXX/DVD",
+              "subCategories": []
+            },
+            {
+              "id": 6060,
+              "name": "XXX/ImageSet",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 101670,
+          "name": "Эротическое видео / Erotic & Softcore",
+          "subCategories": []
+        },
+        {
+          "id": 101768,
+          "name": "Эротические фильмы / Erotic Movies",
+          "subCategories": []
+        },
+        {
+          "id": 100060,
+          "name": "Документальные фильмы / Documentary & Reality",
+          "subCategories": []
+        },
+        {
+          "id": 101671,
+          "name": "Эротические ролики и сайтрипы / Erotic Clips & SiteRips",
+          "subCategories": []
+        },
+        {
+          "id": 101644,
+          "name": "Нудизм-Натуризм / Nudity",
+          "subCategories": []
+        },
+        {
+          "id": 101672,
+          "name": "Зарубежные порнофильмы / Full Length Movies",
+          "subCategories": []
+        },
+        {
+          "id": 101111,
+          "name": "Паки полных фильмов / Full Length Movies Packs",
+          "subCategories": []
+        },
+        {
+          "id": 100508,
+          "name": "Классические фильмы / Classic",
+          "subCategories": []
+        },
+        {
+          "id": 100555,
+          "name": "Фильмы с сюжетом / Feature & Vignettes",
+          "subCategories": []
+        },
+        {
+          "id": 101845,
+          "name": "Гонзо-фильмы 1991-2010 / Gonzo 1991-2010",
+          "subCategories": []
+        },
+        {
+          "id": 101673,
+          "name": "Гонзо-фильмы 2011-2026 / Gonzo 2011-2026",
+          "subCategories": []
+        },
+        {
+          "id": 101112,
+          "name": "Фильмы без сюжета 1991-2010 / All Sex & Amateur 1991-2010",
+          "subCategories": []
+        },
+        {
+          "id": 101718,
+          "name": "Фильмы без сюжета 2011-2026 / All Sex & Amateur 2011-2026",
+          "subCategories": []
+        },
+        {
+          "id": 100553,
+          "name": "Лесбо-фильмы / All Girl & Solo",
+          "subCategories": []
+        },
+        {
+          "id": 101143,
+          "name": "Этнические фильмы / Ethnic-Themed",
+          "subCategories": []
+        },
+        {
+          "id": 101646,
+          "name": "Видео для телефонов и КПК / Pocket РС & Phone Video",
+          "subCategories": []
+        },
+        {
+          "id": 101717,
+          "name": "Зарубежные фильмы в высоком качестве (DVD&HD) / Full Length Movies High-Quality",
+          "subCategories": []
+        },
+        {
+          "id": 101851,
+          "name": "Эротические и Документальные видео (DVD) / Erotic, Documentary & Reality (DVD)",
+          "subCategories": []
+        },
+        {
+          "id": 101713,
+          "name": "Фильмы с сюжетом, Классические (DVD) / Feature & Vignettes, Classic (DVD)",
+          "subCategories": []
+        },
+        {
+          "id": 100512,
+          "name": "Гонзо, Лесбо и Фильмы без сюжета (DVD) / Gonzo, All Girl & Solo, All Sex (DVD)",
+          "subCategories": []
+        },
+        {
+          "id": 101712,
+          "name": "Эротические и Документальные видео (HD Video) / Erotic, Documentary & Reality (HD Video)",
+          "subCategories": []
+        },
+        {
+          "id": 101775,
+          "name": "Фильмы с сюжетом, Классические (HD Video) / Feature & Vignettes, Classic (HD Video)",
+          "subCategories": []
+        },
+        {
+          "id": 101450,
+          "name": "Гонзо, Лесбо и Фильмы без сюжета (HD Video) / Gonzo, All Girl & Solo, All Sex (HD Video)",
+          "subCategories": []
+        },
+        {
+          "id": 101674,
+          "name": "Русское порно / Russian Video",
+          "subCategories": []
+        },
+        {
+          "id": 100902,
+          "name": "Русские порнофильмы / Russian Full Length Movies",
+          "subCategories": []
+        },
+        {
+          "id": 101675,
+          "name": "Паки русских порнороликов / Russian Clips Packs",
+          "subCategories": []
+        },
+        {
+          "id": 100036,
+          "name": "Сайтрипы с русскими актрисами 1991-2015 / Russian SiteRip's 1991-2015",
+          "subCategories": []
+        },
+        {
+          "id": 101830,
+          "name": "Сайтрипы с русскими актрисами 1991-2015 (HD Video) / Russian SiteRip's 1991-2015 (HD Video)",
+          "subCategories": []
+        },
+        {
+          "id": 101803,
+          "name": "Сайтрипы с русскими актрисами 2016-2025 / Russian SiteRip's 2016-2025",
+          "subCategories": []
+        },
+        {
+          "id": 101831,
+          "name": "Сайтрипы с русскими актрисами 2016-2025 (HD Video) / Russian SiteRip's 2016-2025 (HD Video)",
+          "subCategories": []
+        },
+        {
+          "id": 101877,
+          "name": "Сайтрипы с русскими актрисами 2026 / Russian SiteRip's 2026",
+          "subCategories": []
+        },
+        {
+          "id": 101878,
+          "name": "Сайтрипы с русскими актрисами 2026 (HD Video) / Russian SiteRip's 2026 (HD Video)",
+          "subCategories": []
+        },
+        {
+          "id": 101741,
+          "name": "Русские Порноролики Разное / Russian Clips (various)",
+          "subCategories": []
+        },
+        {
+          "id": 101676,
+          "name": "Русское любительское видео / Russian Amateur Video",
+          "subCategories": []
+        },
+        {
+          "id": 101677,
+          "name": "Зарубежные порноролики / Clips",
+          "subCategories": []
+        },
+        {
+          "id": 101780,
+          "name": "Паки сайтрипов (HD Video) / SiteRip's Packs (HD Video)",
+          "subCategories": []
+        },
+        {
+          "id": 101110,
+          "name": "Паки сайтрипов (SD Video) / SiteRip's Packs (SD Video)",
+          "subCategories": []
+        },
+        {
+          "id": 101678,
+          "name": "Паки порнороликов по актрисам / Actresses Clips Packs",
+          "subCategories": []
+        },
+        {
+          "id": 101124,
+          "name": "Сайтрипы 1991-2010 (HD Video) / SiteRip's 1991-2010 (HD Video)",
+          "subCategories": []
+        },
+        {
+          "id": 101784,
+          "name": "Сайтрипы 2011-2012 (HD Video) / SiteRip's 2011-2012 (HD Video)",
+          "subCategories": []
+        },
+        {
+          "id": 101769,
+          "name": "Сайтрипы 2013 (HD Video) / SiteRip's 2013 (HD Video)",
+          "subCategories": []
+        },
+        {
+          "id": 101793,
+          "name": "Сайтрипы 2014 (HD Video) / SiteRip's 2014 (HD Video)",
+          "subCategories": []
+        },
+        {
+          "id": 101797,
+          "name": "Сайтрипы 2015 (HD Video) / SiteRip's 2015 (HD Video)",
+          "subCategories": []
+        },
+        {
+          "id": 101804,
+          "name": "Сайтрипы 2016 (HD Video) / SiteRip's 2016 (HD Video)",
+          "subCategories": []
+        },
+        {
+          "id": 101819,
+          "name": "Сайтрипы 2017 (HD Video) / SiteRip's 2017 (HD Video)",
+          "subCategories": []
+        },
+        {
+          "id": 101825,
+          "name": "Сайтрипы 2018 (HD Video) / SiteRip's 2018 (HD Video)",
+          "subCategories": []
+        },
+        {
+          "id": 101836,
+          "name": "Сайтрипы 2019 (HD Video) / SiteRip's 2019 (HD Video)",
+          "subCategories": []
+        },
+        {
+          "id": 101842,
+          "name": "Сайтрипы 2020 (HD Video) / SiteRip's 2020 (HD Video)",
+          "subCategories": []
+        },
+        {
+          "id": 101846,
+          "name": "Сайтрипы 2021 (HD Video) / SiteRip's 2021 (HD Video)",
+          "subCategories": []
+        },
+        {
+          "id": 101857,
+          "name": "Сайтрипы 2022 (HD Video) / SiteRip's 2022 (HD Video)",
+          "subCategories": []
+        },
+        {
+          "id": 101861,
+          "name": "Сайтрипы 2023 (HD Video) / SiteRip's 2023 (HD Video)",
+          "subCategories": []
+        },
+        {
+          "id": 101867,
+          "name": "Сайтрипы 2024 (HD Video) / SiteRip's 2024 (HD Video)",
+          "subCategories": []
+        },
+        {
+          "id": 101872,
+          "name": "Сайтрипы 2025 (HD Video) / SiteRip's 2025 (HD Video)",
+          "subCategories": []
+        },
+        {
+          "id": 101875,
+          "name": "Сайтрипы 2026 (HD Video) / SiteRip's 2026 (HD Video)",
+          "subCategories": []
+        },
+        {
+          "id": 101451,
+          "name": "Сайтрипы 1991-2010 / SiteRip's 1991-2010",
+          "subCategories": []
+        },
+        {
+          "id": 101788,
+          "name": "Сайтрипы 2011-2012 / SiteRip's 2011-2012",
+          "subCategories": []
+        },
+        {
+          "id": 101789,
+          "name": "Сайтрипы 2013 / SiteRip's 2013",
+          "subCategories": []
+        },
+        {
+          "id": 101792,
+          "name": "Сайтрипы 2014 / SiteRip's 2014",
+          "subCategories": []
+        },
+        {
+          "id": 101798,
+          "name": "Сайтрипы 2015 / SiteRip's 2015",
+          "subCategories": []
+        },
+        {
+          "id": 101805,
+          "name": "Сайтрипы 2016 / SiteRip's 2016",
+          "subCategories": []
+        },
+        {
+          "id": 101820,
+          "name": "Сайтрипы 2017 / SiteRip's 2017",
+          "subCategories": []
+        },
+        {
+          "id": 101826,
+          "name": "Сайтрипы 2018 / SiteRip's 2018",
+          "subCategories": []
+        },
+        {
+          "id": 101837,
+          "name": "Сайтрипы 2019 / SiteRip's 2019",
+          "subCategories": []
+        },
+        {
+          "id": 101843,
+          "name": "Сайтрипы 2020 / SiteRip's 2020",
+          "subCategories": []
+        },
+        {
+          "id": 101847,
+          "name": "Сайтрипы 2021 / SiteRip's 2021",
+          "subCategories": []
+        },
+        {
+          "id": 101856,
+          "name": "Сайтрипы 2022 / SiteRip's 2022",
+          "subCategories": []
+        },
+        {
+          "id": 101862,
+          "name": "Сайтрипы 2023 / SiteRip's 2023",
+          "subCategories": []
+        },
+        {
+          "id": 101868,
+          "name": "Сайтрипы 2024 / SiteRip's 2024",
+          "subCategories": []
+        },
+        {
+          "id": 101873,
+          "name": "Сайтрипы 2025 / SiteRip's 2025",
+          "subCategories": []
+        },
+        {
+          "id": 101876,
+          "name": "Сайтрипы 2026 / SiteRip's 2026",
+          "subCategories": []
+        },
+        {
+          "id": 101707,
+          "name": "Сцены из фильмов / Movie Scenes (кроме SiteRip)",
+          "subCategories": []
+        },
+        {
+          "id": 101874,
+          "name": "Порноролики с переводом / Clips with translation",
+          "subCategories": []
+        },
+        {
+          "id": 100284,
+          "name": "Порноролики Разное / Clips (various)",
+          "subCategories": []
+        },
+        {
+          "id": 101853,
+          "name": "Компиляции и Музыкальные порно клипы / Compilations & Porn Music Video (PMV)",
+          "subCategories": []
+        },
+        {
+          "id": 101823,
+          "name": "Порноролики в 3D и Virtual Reality (VR) / 3D & Virtual Reality Videos",
+          "subCategories": []
+        },
+        {
+          "id": 101800,
+          "name": "Японское и китайское порно / Japanese & Chinese Adult Video (JAV)",
+          "subCategories": []
+        },
+        {
+          "id": 101801,
+          "name": "Паки японских фильмов и сайтрипов / Full Length Japanese Movies Packs & SiteRip's Packs",
+          "subCategories": []
+        },
+        {
+          "id": 101719,
+          "name": "Японские фильмы и сайтрипы (DVD и HD Video) / Japanese Movies & SiteRip's (DVD & HD Video)",
+          "subCategories": []
+        },
+        {
+          "id": 100997,
+          "name": "Японские фильмы и сайтрипы 1991-2014 / Japanese Movies & SiteRip's 1991-2014",
+          "subCategories": []
+        },
+        {
+          "id": 101818,
+          "name": "Японские фильмы и сайтрипы 2015-2026 / Japanese Movies & SiteRip's 2015-2026",
+          "subCategories": []
+        },
+        {
+          "id": 101849,
+          "name": "Китайские фильмы и сайтрипы (DVD и HD Video) / Chinese Movies & SiteRip's (DVD & HD Video)",
+          "subCategories": []
+        },
+        {
+          "id": 101723,
+          "name": "Фото и журналы / Photos & Magazines",
+          "subCategories": []
+        },
+        {
+          "id": 101726,
+          "name": "MetArt & MetModels",
+          "subCategories": []
+        },
+        {
+          "id": 100883,
+          "name": "Эротические студии Разное / Erotic Picture Gallery (various)",
+          "subCategories": []
+        },
+        {
+          "id": 101728,
+          "name": "Любительское фото / Amateur Picture Gallery",
+          "subCategories": []
+        },
+        {
+          "id": 101729,
+          "name": "Подборки по актрисам / Actresses Picture Packs",
+          "subCategories": []
+        },
+        {
+          "id": 100038,
+          "name": "Подборки сайтрипов / SiteRip's Picture Packs",
+          "subCategories": []
+        },
+        {
+          "id": 101757,
+          "name": "Подборки сетов / Picture Sets Packs",
+          "subCategories": []
+        },
+        {
+          "id": 101735,
+          "name": "Тематическое и нетрадиционное фото / Misc & Special Interest Picture Packs",
+          "subCategories": []
+        },
+        {
+          "id": 101731,
+          "name": "Журналы / Magazines",
+          "subCategories": []
+        },
+        {
+          "id": 101745,
+          "name": "Хентай и Манга, Мультфильмы и Комиксы, Рисунки, Аудио / Hentai & Manga, Cartoons & Comics, Artwork & Audio",
+          "subCategories": []
+        },
+        {
+          "id": 101679,
+          "name": "Хентай: основной подраздел / Hentai: main subsection",
+          "subCategories": []
+        },
+        {
+          "id": 101740,
+          "name": "Хентай в высоком качестве (DVD и HD) / Hentai DVD & HD",
+          "subCategories": []
+        },
+        {
+          "id": 101834,
+          "name": "Хентай: ролики 2D / Hentai: 2D video",
+          "subCategories": []
+        },
+        {
+          "id": 101752,
+          "name": "Хентай: ролики 3D / Hentai: 3D video",
+          "subCategories": []
+        },
+        {
+          "id": 101760,
+          "name": "Хентай: Манга / Hentai: Manga",
+          "subCategories": []
+        },
+        {
+          "id": 101781,
+          "name": "Хентай: Арт и HCG / Hentai: Artwork & HCG",
+          "subCategories": []
+        },
+        {
+          "id": 101711,
+          "name": "Мультфильмы / Cartoons",
+          "subCategories": []
+        },
+        {
+          "id": 101296,
+          "name": "Комиксы, рисунки, аудио / Comics, Artwork & Audio",
+          "subCategories": []
+        },
+        {
+          "id": 101863,
+          "name": "Обсуждение / Discussion",
+          "subCategories": []
+        },
+        {
+          "id": 101838,
+          "name": "Игры / Games",
+          "subCategories": []
+        },
+        {
+          "id": 101750,
+          "name": "Игры: основной подраздел / Games: main subsection",
+          "subCategories": []
+        },
+        {
+          "id": 101756,
+          "name": "Игры: визуальные новеллы (профессиональная студия) / Games: Visual Novels (Pro)",
+          "subCategories": []
+        },
+        {
+          "id": 101869,
+          "name": "Игры: визуальные новеллы (независимый разработчик) / Games: Visual Novels (Indie)",
+          "subCategories": []
+        },
+        {
+          "id": 101785,
+          "name": "Игры: ролевые / Games: role-playing [RPG Maker / WOLF RPG Editor]",
+          "subCategories": []
+        },
+        {
+          "id": 101790,
+          "name": "Игры и Софт: Анимация / Software: Animation",
+          "subCategories": []
+        },
+        {
+          "id": 101827,
+          "name": "Игры: В разработке и Демо (основной подраздел) / Games: In Progress and Demo (main subsection)",
+          "subCategories": []
+        },
+        {
+          "id": 101870,
+          "name": "Игры: В разработке и Демо (визуальные новеллы - независимый разработчик) / Games: In Progress and Demo (visual novels - Indie)",
+          "subCategories": []
+        },
+        {
+          "id": 101828,
+          "name": "Игры: В разработке и Демо (ролевые) / Games: In Progress and Demo (role-playing) [RPG Maker / WOLF RPG Editor]",
+          "subCategories": []
+        },
+        {
+          "id": 101829,
+          "name": "Обсуждение игр / Games Discussion",
+          "subCategories": []
+        },
+        {
+          "id": 100011,
+          "name": "Нетрадиционное порно / Special Interest Movies & Clips",
+          "subCategories": []
+        },
+        {
+          "id": 101715,
+          "name": "Транссексуалы (DVD и HD) / Transsexual (DVD & HD)",
+          "subCategories": []
+        },
+        {
+          "id": 101680,
+          "name": "Транссексуалы / Transsexual",
+          "subCategories": []
+        },
+        {
+          "id": 101758,
+          "name": "Бисексуалы / Bisexual",
+          "subCategories": []
+        },
+        {
+          "id": 101682,
+          "name": "БДСМ / BDSM",
+          "subCategories": []
+        },
+        {
+          "id": 101733,
+          "name": "Женское доминирование и страпон / Femdom & Strapon",
+          "subCategories": []
+        },
+        {
+          "id": 101754,
+          "name": "Подглядывание / Voyeur",
+          "subCategories": []
+        },
+        {
+          "id": 101734,
+          "name": "Фистинг и дилдо / Fisting & Dildo",
+          "subCategories": []
+        },
+        {
+          "id": 101791,
+          "name": "Беременные / Pregnant",
+          "subCategories": []
+        },
+        {
+          "id": 100509,
+          "name": "Буккаке / Bukkake",
+          "subCategories": []
+        },
+        {
+          "id": 101859,
+          "name": "Гэнг-бэнг / GangBang",
+          "subCategories": []
+        },
+        {
+          "id": 101685,
+          "name": "Мочеиспускание / Peeing",
+          "subCategories": []
+        },
+        {
+          "id": 101762,
+          "name": "Фетиш / Fetish",
+          "subCategories": []
+        },
+        {
+          "id": 101681,
+          "name": "Дефекация / Scat",
+          "subCategories": []
+        },
+        {
+          "id": 101688,
+          "name": "Гей-порно / Gay Forum",
+          "subCategories": []
+        },
+        {
+          "id": 100903,
+          "name": "Полнометражные гей-фильмы / Full Length Movies (Gay)",
+          "subCategories": []
+        },
+        {
+          "id": 101765,
+          "name": "Полнометражные азиатские гей-фильмы / Full-length Asian Films (Gay)",
+          "subCategories": []
+        },
+        {
+          "id": 101767,
+          "name": "Классические гей-фильмы (до 1990 года) / Classic Gay Films (Pre-1990's)",
+          "subCategories": []
+        },
+        {
+          "id": 101755,
+          "name": "Гей-фильмы в высоком качестве (DVD и HD) / High-Quality Full Length Movies (Gay DVD & HD)",
+          "subCategories": []
+        },
+        {
+          "id": 101787,
+          "name": "Азиатские гей-фильмы в высоком качестве (DVD и HD) / High-Quality Full Length Asian Movies (Gay DVD & HD)",
+          "subCategories": []
+        },
+        {
+          "id": 101763,
+          "name": "ПАКи гей-роликов и сайтрипов / Clip's & SiteRip's Packs (Gay)",
+          "subCategories": []
+        },
+        {
+          "id": 101777,
+          "name": "Гей-ролики в высоком качестве (HD Video) / Gay Clips (HD Video)",
+          "subCategories": []
+        },
+        {
+          "id": 101691,
+          "name": "Ролики, SiteRip'ы и сцены из гей-фильмов / Clips & Movie Scenes (Gay)",
+          "subCategories": []
+        },
+        {
+          "id": 101692,
+          "name": "Гей-журналы, фото, разное / Magazines, Photo, Rest (Gay)",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [],
+      "musicSearchParams": [],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": []
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "pornolab",
+    "description": "PornoLab is a Semi-Private Russian site for 3X",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "pornolab"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 9,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Username",
+        "name": "username",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Password",
+        "name": "password",
+        "order": 1,
+        "privacy": "normal",
+        "type": "password"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Strip Cyrillic Letters",
+        "name": "stripcyrillic",
+        "order": 2,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 3,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "created",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "title",
+            "order": 0,
+            "value": 2
+          },
+          {
+            "name": "size",
+            "order": 0,
+            "value": 3
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Order requested from site",
+        "name": "type",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "asc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "desc",
+            "order": 0,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "CAPTCHA",
+        "name": "cardigannCaptcha",
+        "order": 5,
+        "privacy": "normal",
+        "type": "cardigannCaptcha"
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.7.183:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#pornolab",
+    "language": "ru-RU",
+    "legacyUrls": [],
+    "name": "PornoLab",
+    "presets": [],
+    "priority": 25,
+    "privacy": "semiPrivate",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "pornolab",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
   "sha1": "a20a0ab72db30c43764013086dde4a385697e632",
   "status": 200
 }
