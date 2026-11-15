@@ -80,7 +80,7 @@ pub(crate) fn json_page(def: &Definition, cats: &CategoryMap, config: &Config, s
 
     let mut last = String::new();
     for tries in 1..=MAX_TRIES {
-        let page = Page { content_type: "application/json; charset=utf-8".into(), body: build(&rows_path, attribute.as_deref(), multiple, count.as_deref(), &slots, n, omit) };
+        let page = Page { content_type: "application/json; charset=utf-8".into(), body: build(&rows_path, attribute.as_deref(), multiple, count.as_deref(), &slots, n, omit).into_bytes() };
         let failed_field = match check(&page) {
             Ok(o) if o.releases.len() == n => return Ok(Generated { page, rows: n, planned: n, tries }),
             Ok(o) => {
@@ -300,7 +300,7 @@ fn slots(def: &Definition, cats: &CategoryMap, site: &str, n: usize, rows_contai
     }
     for (k, (slot, fields)) in slots.iter_mut().zip(&readers).enumerate() {
         let last = slot.path.iter().rev().find_map(|s| if let Step::Member(m) = s { Some(m.as_str()) } else { None }).unwrap_or("");
-        slot.candidates = candidates(fields, last, cats, site, n, k);
+        slot.candidates = candidates(fields, last, cats, site, &def.encoding, n, k);
     }
     for (parent, path, text) in needs {
         let i = match slots.iter().position(|x| x.parent == parent && x.path == path) {
@@ -405,8 +405,25 @@ pub(crate) fn role(field: &str, member: &str) -> (Role, bool) {
     }
 }
 
-/// The candidates of one path: each a value per row, the likeliest first.
-pub(crate) fn candidates(fields: &[&Field], member: &str, cats: &CategoryMap, site: &str, n: usize, k: usize) -> Vec<Vec<Value>> {
+/// The fourth title of a page: text in the site's own script, written in its encoding (D-122), and
+/// `Ünïcode`, which windows-1251, -1255, -1256 and -874 lack (written as character references
+/// there). UTF-8 sites keep the title they always had.
+fn local_title(encoding: &str) -> &'static str {
+    match encoding.trim().to_ascii_lowercase().as_str() {
+        "windows-1251" => "Шоу «Ёлки» Ünïcode & Co's S03 Complete 720p",
+        "iso-8859-2" | "windows-1250" => "Árvíztűrő tükörfúrógép Łódź Ünïcode & Co's S03 Complete 720p",
+        "iso-8859-1" | "windows-1252" => "Þórður & Ñandú Ünïcode & Co's S03 Complete 720p €",
+        "windows-1255" => "סדרה חדשה Ünïcode & Co's S03 Complete 720p",
+        "windows-1256" => "مسلسل جديد Ünïcode & Co's S03 Complete 720p",
+        "windows-874" | "tis-620" => "ซีรีส์ใหม่ Ünïcode & Co's S03 Complete 720p",
+        _ => "Ünïcode & Co's Show S03 Complete 720p",
+    }
+}
+
+/// The candidates of one path: each a value per row, the likeliest first. `encoding` is the
+/// definition's (one title is written in its script).
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn candidates(fields: &[&Field], member: &str, cats: &CategoryMap, site: &str, encoding: &str, n: usize, k: usize) -> Vec<Vec<Value>> {
     let per_row = |f: &dyn Fn(usize) -> Value| -> Vec<Value> { (0..n).map(f).collect() };
     let strings = |c: &Vec<Value>| -> Vec<Value> { c.iter().map(|v| json!(text_of(v))).collect() };
 
@@ -543,17 +560,17 @@ pub(crate) fn candidates(fields: &[&Field], member: &str, cats: &CategoryMap, si
             c.push(per_row(&|i| json!(format!("http://127.0.0.1:9/posters/{}.jpg", 1001 + i))));
         }
         Role::Title => {
-            const V: [&str; 8] = [
+            let v: [&str; 8] = [
                 "The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP",
                 "A Movie (1999) 2160p UHD BluRay x265 HDR",
                 "Artist Name - Album Title (2024) [FLAC 24-96]",
-                "Ünïcode & Co's Show S03 Complete 720p",
+                local_title(encoding),
                 "Another.Movie.2023.720p.BluRay.x264-OTHER",
                 "Daily Show 2024 01 15 480p",
                 "Book Author - A Title (EPUB)",
                 "Plain title",
             ];
-            c.push(per_row(&|i| json!(V[i % V.len()])));
+            c.push(per_row(&|i| json!(v[i % v.len()])));
         }
         Role::Description => {
             c.push(per_row(&|i| json!(format!("A generated description, row {i}"))));
@@ -802,5 +819,40 @@ mod tests {
         let mut v = Value::Null;
         put(&mut v, &[Step::Member("a".into()), Step::Index(1), Step::Member("b".into())], json!(3));
         assert_eq!(v, json!({"a": [{}, {"b": 3}]}));
+    }
+}
+
+#[cfg(test)]
+mod local_titles {
+    use super::local_title;
+    use crate::corpus_search::in_encoding;
+
+    /// Each encoding's title is written in its own bytes: only the characters of `Ünïcode` and
+    /// `€` may be missing from it (and become character references), never the site's own script.
+    #[test]
+    fn local_titles_are_in_their_encodings() {
+        for name in ["windows-1251", "ISO-8859-2", "windows-1250", "iso-8859-1", "ISO-8859-1", "windows-1252", "windows-1255", "windows-1256", "windows-874", "tis-620", "UTF-8"] {
+            let title = local_title(name);
+            let (_, bytes) = in_encoding(name, title);
+            let text = String::from_utf8_lossy(&bytes);
+            let mut refs = Vec::new();
+            for part in text.split("&#").skip(1) {
+                let n: u32 = part.split(';').next().unwrap().parse().unwrap();
+                refs.push(char::from_u32(n).unwrap());
+            }
+            assert!(refs.iter().all(|c| "Üï€".contains(*c)), "{name}: {refs:?} written as references");
+            // Read back as a page is: the bytes decoded, then the references.
+            let decoded = dredgr_engine::encoding::lookup(name).unwrap().decode(&bytes).into_owned();
+            let mut read = String::new();
+            let mut rest = decoded.as_str();
+            while let Some(at) = rest.find("&#") {
+                read.push_str(&rest[..at]);
+                let end = at + rest[at..].find(';').unwrap();
+                read.push(char::from_u32(rest[at + 2..end].parse().unwrap()).unwrap());
+                rest = &rest[end + 1..];
+            }
+            read.push_str(rest);
+            assert_eq!(read, title, "{name}");
+        }
     }
 }

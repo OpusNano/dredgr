@@ -1,0 +1,727 @@
+{
+  "cases": [
+    {
+      "case": "rss",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/login"
+            ]
+          ],
+          "status": 302,
+          "uri": "/browse.php?cat=0&year=0&format=0"
+        },
+        {
+          "body": "username=dredgr&password=dredgr",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "referer",
+              "http://127.10.2.122:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "31"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/dredgr-welcome"
+            ],
+            [
+              "set-cookie",
+              "dredgrsess=s3ss10n; path=/"
+            ]
+          ],
+          "status": 302,
+          "uri": "/takelogin.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "referer",
+              "http://127.10.2.122:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p><a href=\"logout.php\">Logout</a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=windows-1251"
+            ]
+          ],
+          "status": 200,
+          "uri": "/dredgr-welcome"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/browse.php?cat=0&year=0&format=0"
+        }
+      ]
+    },
+    {
+      "case": "keyword",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "hello world"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/browse.php?search=hello+world&cat=0&year=0&format=0"
+        },
+        {
+          "body": "username=dredgr&password=dredgr",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "referer",
+              "http://127.10.2.122:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "31"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/dredgr-welcome"
+            ],
+            [
+              "set-cookie",
+              "dredgrsess=s3ss10n; path=/"
+            ]
+          ],
+          "status": 302,
+          "uri": "/takelogin.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "referer",
+              "http://127.10.2.122:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p><a href=\"logout.php\">Logout</a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=windows-1251"
+            ]
+          ],
+          "status": 200,
+          "uri": "/dredgr-welcome"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/browse.php?search=hello+world&cat=0&year=0&format=0"
+        }
+      ]
+    },
+    {
+      "case": "punctuation",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "Hello, World! (2024) - Ünïcode & more's"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/browse.php?search=Hello%2C+World!+(2024)+-+Unicode+%26+more%27s&cat=0&year=0&format=0"
+        },
+        {
+          "body": "username=dredgr&password=dredgr",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "referer",
+              "http://127.10.2.122:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "31"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/dredgr-welcome"
+            ],
+            [
+              "set-cookie",
+              "dredgrsess=s3ss10n; path=/"
+            ]
+          ],
+          "status": 302,
+          "uri": "/takelogin.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "referer",
+              "http://127.10.2.122:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p><a href=\"logout.php\">Logout</a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=windows-1251"
+            ]
+          ],
+          "status": 200,
+          "uri": "/dredgr-welcome"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/browse.php?search=Hello%2C+World!+(2024)+-+Unicode+%26+more%27s&cat=0&year=0&format=0"
+        }
+      ]
+    },
+    {
+      "case": "limit",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "limit",
+          "50"
+        ],
+        [
+          "offset",
+          "0"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/browse.php?search=x&cat=0&year=0&format=0"
+        },
+        {
+          "body": "username=dredgr&password=dredgr",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "referer",
+              "http://127.10.2.122:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "31"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/dredgr-welcome"
+            ],
+            [
+              "set-cookie",
+              "dredgrsess=s3ss10n; path=/"
+            ]
+          ],
+          "status": 302,
+          "uri": "/takelogin.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "referer",
+              "http://127.10.2.122:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p><a href=\"logout.php\">Logout</a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=windows-1251"
+            ]
+          ],
+          "status": 200,
+          "uri": "/dredgr-welcome"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/browse.php?search=x&cat=0&year=0&format=0"
+        }
+      ]
+    },
+    {
+      "case": "cat-child-of-mapped-parent",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "6040"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "cat-unmapped",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "7000"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "asked": 1794757892,
+      "case": "l3-rss",
+      "error": null,
+      "feed": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</title>\n      <description>A generated description, row 0</description>\n      <guid>http://127.10.2.122:18100/download.php?id=1001&amp;ok=</guid>\n      <prowlarrindexer id=\"520\" type=\"semi-private\">corpus traht</prowlarrindexer>\n      <comments>http://127.10.2.122:18100/details.php?id=1001</comments>\n      <pubDate>Sun, 15 Nov 2026 15:51:33 +0000</pubDate>\n      <size>1288490189</size>\n      <link>http://127.0.0.1:9696/520/download?apikey={APIKEY}&amp;link=M0hKT0lMOGR3d3AzQjVxQjg4dlBxMDV1QmVYc1pBV2VlSXNIZjN4ZXE5M1lacU1LUXg5UEpWenB5SWU4YkpkR0UrbllyMXFCV1JsUVJPYW90SWhFM2tCOGpHNWlrTzlYbE1ITUsvUExFQVE9&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</link>\n      <category>6000</category>\n      <enclosure url=\"http://127.0.0.1:9696/520/download?apikey={APIKEY}&amp;link=M0hKT0lMOGR3d3AzQjVxQjg4dlBxMDV1QmVYc1pBV2VlSXNIZjN4ZXE5M1lacU1LUXg5UEpWenB5SWU4YkpkR0UrbllyMXFCV1JsUVJPYW90SWhFM2tCOGpHNWlrTzlYbE1ITUsvUExFQVE9&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP\" length=\"1288490189\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6000\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"0\" />\n      <torznab:attr name=\"peers\" value=\"0\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>A Movie (1999) 2160p UHD BluRay x265 HDR</title>\n      <description>A generated description, row 1</description>\n      <guid>http://127.10.2.122:18100/download.php?id=1002&amp;ok=</guid>\n      <prowlarrindexer id=\"520\" type=\"semi-private\">corpus traht</prowlarrindexer>\n      <comments>http://127.10.2.122:18100/details.php?id=1002</comments>\n      <pubDate>Sun, 15 Nov 2026 15:51:33 +0000</pubDate>\n      <size>734003200</size>\n      <link>http://127.0.0.1:9696/520/download?apikey={APIKEY}&amp;link=M2RsVmxlU0ZucXVFM2NaemYzK0FWN0MvbjV1TG5nTWtJK21iNHppdFRTY2crYStQU1AyUWFWSmtac0tJN1JTSEtRM2habmpHSXpOakVKUGkzZ2Y0Z1ZuVDZEK0E4QjB6SXZhbENKc3hVZG89&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR</link>\n      <category>6000</category>\n      <enclosure url=\"http://127.0.0.1:9696/520/download?apikey={APIKEY}&amp;link=M2RsVmxlU0ZucXVFM2NaemYzK0FWN0MvbjV1TG5nTWtJK21iNHppdFRTY2crYStQU1AyUWFWSmtac0tJN1JTSEtRM2habmpHSXpOakVKUGkzZ2Y0Z1ZuVDZEK0E4QjB6SXZhbENKc3hVZG89&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR\" length=\"734003200\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6000\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"345\" />\n      <torznab:attr name=\"peers\" value=\"690\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>Artist Name - Album Title (2024) [FLAC 24-96]</title>\n      <description>A generated description, row 2</description>\n      <guid>http://127.10.2.122:18100/download.php?id=1003&amp;ok=</guid>\n      <prowlarrindexer id=\"520\" type=\"semi-private\">corpus traht</prowlarrindexer>\n      <comments>http://127.10.2.122:18100/details.php?id=1003</comments>\n      <pubDate>Sun, 15 Nov 2026 15:51:33 +0000</pubDate>\n      <size>52428800000</size>\n      <link>http://127.0.0.1:9696/520/download?apikey={APIKEY}&amp;link=c3NrZEZBRDUybzZ1a2FaZFFsMW14V1ZSSGdycWtxSk1kOTdwWUxkMFFCeXhvVGV3eFZBMVh3Y1lrRzZaT3UyVlJSZHViclVwclBzZ3NIZ1FJeWJKMFhEV1RycGdLTHlMSlNCem4vYXNCa0E9&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D</link>\n      <category>6000</category>\n      <enclosure url=\"http://127.0.0.1:9696/520/download?apikey={APIKEY}&amp;link=c3NrZEZBRDUybzZ1a2FaZFFsMW14V1ZSSGdycWtxSk1kOTdwWUxkMFFCeXhvVGV3eFZBMVh3Y1lrRzZaT3UyVlJSZHViclVwclBzZ3NIZ1FJeWJKMFhEV1RycGdLTHlMSlNCem4vYXNCa0E9&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D\" length=\"52428800000\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6000\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"3\" />\n      <torznab:attr name=\"peers\" value=\"6\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>Шоу «Ёлки» Ünïcode &amp; Co's S03 Complete 720p</title>\n      <description>A generated description, row 3</description>\n      <guid>http://127.10.2.122:18100/download.php?id=1004&amp;ok=</guid>\n      <prowlarrindexer id=\"520\" type=\"semi-private\">corpus traht</prowlarrindexer>\n      <comments>http://127.10.2.122:18100/details.php?id=1004</comments>\n      <pubDate>Sun, 15 Nov 2026 15:51:33 +0000</pubDate>\n      <size>1048576</size>\n      <link>http://127.0.0.1:9696/520/download?apikey={APIKEY}&amp;link=OWhML21GR0hMOHcxK0pZZERqSXJIQzJTVUZ2emwyUnowN2w3ZjhxUzNlNWJSeEQyb2xYUHNSa0dNQVMvR1pkckNGMWdyZWFKRkxLZ091WkwyR0hhS1hhMEh4S2tLaHJJR1dNNVRLWmVsWW89&amp;file=%D0%A8%D0%BE%D1%83+%C2%AB%D0%81%D0%BB%D0%BA%D0%B8%C2%BB+%C3%9Cn%C3%AFcode+%26+Co%27s+S03+Complete+720p</link>\n      <category>6000</category>\n      <enclosure url=\"http://127.0.0.1:9696/520/download?apikey={APIKEY}&amp;link=OWhML21GR0hMOHcxK0pZZERqSXJIQzJTVUZ2emwyUnowN2w3ZjhxUzNlNWJSeEQyb2xYUHNSa0dNQVMvR1pkckNGMWdyZWFKRkxLZ091WkwyR0hhS1hhMEh4S2tLaHJJR1dNNVRLWmVsWW89&amp;file=%D0%A8%D0%BE%D1%83+%C2%AB%D0%81%D0%BB%D0%BA%D0%B8%C2%BB+%C3%9Cn%C3%AFcode+%26+Co%27s+S03+Complete+720p\" length=\"1048576\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6000\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"2\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n  </channel>\n</rss>",
+      "generated": {
+        "pages_tried": 2,
+        "rows_on_page": 4,
+        "rows_read_by_dredgr": 4
+      },
+      "items": 4,
+      "now": 1794757893,
+      "page": {
+        "body": {
+          "latin1": "<!DOCTYPE html>\n<html><head><title>Torrents</title></head><body><div id=\"releases-table1001\"><table class=\"embedded\"><tbody><tr><td><a href=\"download.php?id=1001\"></a></td><td><a href=\"details.php?id=1001\">The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</a></td><td><img title=\"A generated description, row 0\"></td><td></td><td>1288490189</td><td>0|0</td></tr>\n<tr><td><a href=\"download.php?id=1002\"></a></td><td><a href=\"details.php?id=1002\">A Movie (1999) 2160p UHD BluRay x265 HDR</a></td><td><img title=\"A generated description, row 1\"></td><td></td><td>734003200</td><td>345|345</td></tr>\n<tr><td><a href=\"download.php?id=1003\"></a></td><td><a href=\"details.php?id=1003\">Artist Name - Album Title (2024) [FLAC 24-96]</a></td><td><img title=\"A generated description, row 2\"></td><td></td><td>52428800000</td><td>3|3</td></tr>\n<tr><td><a href=\"download.php?id=1004\"></a></td><td><a href=\"details.php?id=1004\">Øîó «¨ëêè» &#220;n&#239;code &amp; Co's S03 Complete 720p</a></td><td><img title=\"A generated description, row 3\"></td><td></td><td>1048576</td><td>1|1</td></tr>\n</tbody></table></div><a href=\"logout.php1001\"></a></body></html>\n"
+        },
+        "content_type": "text/html; charset=windows-1251"
+      },
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/browse.php?cat=0&year=0&format=0"
+        }
+      ]
+    }
+  ],
+  "cases_planned": 7,
+  "definition": "traht",
+  "file": "v11/traht.yml",
+  "indexer": {
+    "id": 520,
+    "name": "corpus traht"
+  },
+  "now": 1794756478,
+  "page": {
+    "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
+    "content_type": "text/html; charset=windows-1251"
+  },
+  "prowlarr": "2.7.0.5723",
+  "settings": [
+    [
+      "username",
+      "dredgr"
+    ],
+    [
+      "password",
+      "dredgr"
+    ]
+  ],
+  "sha1": "705d39a07f1d13ea3e1ca26849225fb3ae10bcc9",
+  "url": "http://127.10.2.122:18100/",
+  "zone": "the rig's local zone, Central European time"
+}

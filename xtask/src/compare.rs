@@ -334,17 +334,17 @@ const PATH_PROBES: &[(&str, [&str; 3])] = &[("full", ["a", "b", "c"]), ("gap", [
 /// which also answers the keyword search `enc-keyword`). A variant is `dredgrprobeenc.yml` with
 /// its `id`, `name` and `encoding` replaced ([`definition_text`]).
 const ENC_PROBES: &[(&str, &str, &[&str])] = &[
-    ("dredgrprobeenc", "windows-1251", &["plain", "hdrutf8", "hdrlatin2", "hdrbogus", "hdrquoted", "utf8hdr", "utf8bare", "utf8bom", "metautf8", "meta1252", "bytes"]),
-    ("dredgrprobeenclatin1", "ISO-8859-1", &["bytes"]),
+    ("dredgrprobeenc", "windows-1251", &["plain", "hdrutf8", "hdrlatin2", "hdrbogus", "hdrquoted", "utf8hdr", "utf8bare", "utf8bom", "metautf8", "meta1252", "bytes", "dec"]),
+    ("dredgrprobeenclatin1", "ISO-8859-1", &["bytes", "dec"]),
     ("dredgrprobeenclatin1l", "iso-8859-1", &["bytes"]),
-    ("dredgrprobeenclatin2", "ISO-8859-2", &["bytes"]),
+    ("dredgrprobeenclatin2", "ISO-8859-2", &["bytes", "dec"]),
     ("dredgrprobeenc1250", "windows-1250", &["bytes"]),
     ("dredgrprobeenc1252", "windows-1252", &["bytes"]),
     ("dredgrprobeenc1255", "windows-1255", &["bytes"]),
     ("dredgrprobeenc1256", "windows-1256", &["bytes"]),
     ("dredgrprobeenc874", "windows-874", &["bytes"]),
     ("dredgrprobeenctis620", "tis-620", &["bytes"]),
-    ("dredgrprobeencutf8", "UTF-8", &["hdr1251", "bare1251", "meta1251"]),
+    ("dredgrprobeencutf8", "UTF-8", &["hdr1251", "bare1251", "meta1251", "dec"]),
 ];
 
 /// The page (`rig/pages/probeenc-<page>.html`, bytes in the encoding it is named after) and the
@@ -368,6 +368,35 @@ fn enc_mode_page(mode: &str) -> (Vec<u8>, &'static str) {
         "fit" => (fit_page().into_bytes(), "text/html"),
         _ => panic!("no page for encoding probe mode {mode}"),
     }
+}
+
+/// The page of the encoding probe's mode `dec` in encoding `enc` (D-124): per row a URL-like
+/// text in `td.dec` (`x.php?n=<value>&m=1`) whose value `urldecode` and `querystring` read; the
+/// page's own characters as its bytes, others as character references (`corpus_search::in_encoding`).
+fn dec_page(enc: &str) -> Vec<u8> {
+    const VALUES: &[&str] = &[
+        // windows-1251 bytes of `При вет`, UTF-8 bytes of `При`, ISO-8859-1 bytes of `Þóß`.
+        "%CF%F0%E8+%E2%E5%F2",
+        "%D0%9F%D1%80%D0%B8",
+        "%DE%F3%DF",
+        // Characters as they stand: the page's own bytes where it has them.
+        "Ёж Þó Łą",
+        // Characters few of these encodings have: €, 日, 😀, Ü (best fit `U` in windows-1251).
+        "&#8364; &#26085; &#128512; &#220;",
+        // `%2B`, `%25`, a malformed and a dangling escape; UTF-8 bytes of `€`; a lone lead byte.
+        "a%2Bb+c%25d%zz%",
+        "%E2%82%AC",
+        "%C3x%C3%28",
+    ];
+    let mut out = String::from("<!DOCTYPE html>\n<html><head><title>Dec</title></head><body>\n<table id=\"t\">\n");
+    for (i, v) in VALUES.iter().enumerate() {
+        out.push_str(&format!(
+            "<tr class=\"r\"><td><a class=\"t\" href=\"details.php?id={n}\">dec {n}</a></td><td class=\"dec\">x.php?n={v}&amp;m=1</td><td><a class=\"dl\" href=\"dl.php?id={n}\">get</a></td></tr>\n",
+            n = i + 1
+        ));
+    }
+    out.push_str("</table>\n</body></html>\n");
+    crate::corpus_search::in_encoding(enc, &out).1
 }
 
 /// The page of the encoding probe's mode `fit`: every character from U+00A0 to U+FFFD but the
@@ -1222,7 +1251,7 @@ pub fn run() -> bool {
             let site = format!("{def_name}{mode}").replacen("dredgrprobe", "probe", 1);
             // Every byte as one character: the mock sends it back as that byte.
             let route = |mode: &str| {
-                let (bytes, content_type) = enc_mode_page(mode);
+                let (bytes, content_type) = if mode == "dec" { (dec_page(enc), "text/html") } else { enc_mode_page(mode) };
                 json!({"path": "", "content_type": content_type, "body": bytes.iter().map(|&b| char::from(b)).collect::<String>(), "body_latin1": true})
             };
             targets.push(Target {

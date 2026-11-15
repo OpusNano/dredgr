@@ -217,8 +217,10 @@ impl Model {
         if self.xml { Vec::new() } else { wrapper_chain(parent, child) }
     }
 
-    fn content_type(&self) -> &'static str {
-        if self.xml { "application/rss+xml; charset=utf-8" } else { "text/html; charset=utf-8" }
+    /// The page as served: XML as UTF-8 (its declaration says so; no XML definition names
+    /// another encoding), HTML in the definition's encoding (D-122).
+    fn page(&self, def: &Definition, body: &str) -> Page {
+        if self.xml { Page { content_type: "application/rss+xml; charset=utf-8".into(), body: body.as_bytes().to_vec() } } else { Page::html(def, body) }
     }
 
     fn add(&mut self, node: Node) -> usize {
@@ -1530,7 +1532,7 @@ fn page_of(def: &Definition, cats: &CategoryMap, config: &Config, site: &str, xm
             debug_page(&m);
             return Err(last);
         }
-        let page = Page { content_type: m.content_type().into(), body };
+        let page = m.page(def, &body);
         let failed_field = match check(&page) {
             Ok(o) if o.releases.len() == n => return Ok(Generated { page, rows: n, planned: n, tries }),
             Ok(o) => {
@@ -1554,7 +1556,7 @@ fn page_of(def: &Definition, cats: &CategoryMap, config: &Config, site: &str, xm
         if std::env::var_os("CORPUS_DEBUG").is_some() {
             eprintln!("try {tries}: {last}");
             if std::env::var("CORPUS_DEBUG").is_ok_and(|v| v == "pages") {
-                eprintln!("{}", page.body);
+                eprintln!("{body}");
             }
         }
         // A field of an element with alternatives: the failing row's alternative moves on.
@@ -1588,7 +1590,7 @@ fn page_of(def: &Definition, cats: &CategoryMap, config: &Config, site: &str, xm
             // Every row read, none kept (a category the engine does not map): Prowlarr is asked
             // anyway, as it may keep them.
             if last == "no release came out" {
-                let page = Page { content_type: m.content_type().into(), body: m.render(false) };
+                let page = m.page(def, &m.render(false));
                 return Ok(Generated { page, rows: 0, planned: n, tries });
             }
             return Err(format!("no candidate left: {last}"));
@@ -1664,7 +1666,7 @@ fn slot_candidates(def: &Definition, fields: &[&Field], attr: &str, cats: &Categ
         let lead: Vec<&str> = texts.iter().map(String::as_str).filter(|t| !v.contains(t)).collect();
         if lead.is_empty() { v } else { format!("{} {v}", lead.join(" ")) }
     };
-    let raw: Vec<Vec<String>> = candidates(fields, attr, cats, site, n, k).into_iter().filter(|c| c.iter().all(|v| !v.is_array() && !v.is_object())).map(|c| c.iter().map(|v| with_texts(text_of(v))).collect()).collect();
+    let raw: Vec<Vec<String>> = candidates(fields, attr, cats, site, &def.encoding, n, k).into_iter().filter(|c| c.iter().all(|v| !v.is_array() && !v.is_object())).map(|c| c.iter().map(|v| with_texts(text_of(v))).collect()).collect();
     // Values that went into their pattern whole first (a date the pattern samples around
     // instead, `1111-11-11`, reads as a date no site shows).
     let shaped: Vec<(Vec<String>, bool)> = raw
@@ -1689,7 +1691,7 @@ fn slot_candidates(def: &Definition, fields: &[&Field], attr: &str, cats: &Categ
         let Some(first) = g.selector.filters.first().filter(|x| x.name == "regexp") else { continue };
         let Some(pattern) = first.args.first() else { continue };
         let Ok(re) = dredgr_engine::regex::Regex::new(pattern) else { continue };
-        let Some(own) = candidates(&[*g], attr, cats, site, n, k).into_iter().next() else { continue };
+        let Some(own) = candidates(&[*g], attr, cats, site, &def.encoding, n, k).into_iter().next() else { continue };
         for c in &mut all {
             for (r, v) in c.iter_mut().enumerate() {
                 let finds = re.captures(v).ok().flatten().is_some_and(|m| m.get(if re.group_count() > 0 { 1 } else { 0 }).is_some_and(|x| !x.trim().is_empty()));
@@ -1725,7 +1727,7 @@ fn slot_candidates(def: &Definition, fields: &[&Field], attr: &str, cats: &Categ
                 }
                 let mut rest = (*g).clone();
                 rest.selector.filters.remove(0);
-                let Some(values) = candidates(&[*g], attr, cats, site, n, k).into_iter().next() else { continue };
+                let Some(values) = candidates(&[*g], attr, cats, site, &def.encoding, n, k).into_iter().next() else { continue };
                 own[*i] = Some(values.iter().map(|v| shape_value(&text_of(v), &[&rest]).0).collect());
             }
             for c in &mut all {
@@ -1742,7 +1744,7 @@ fn slot_candidates(def: &Definition, fields: &[&Field], attr: &str, cats: &Categ
     for g in fields.iter().skip(1) {
         let Some(first) = g.selector.filters.first().filter(|x| x.name == "querystring") else { continue };
         let Some(param) = first.args.first() else { continue };
-        let Some(own) = candidates(&[*g], attr, cats, site, n, k).into_iter().next() else { continue };
+        let Some(own) = candidates(&[*g], attr, cats, site, &def.encoding, n, k).into_iter().next() else { continue };
         for c in &mut all {
             for (r, v) in c.iter_mut().enumerate() {
                 if !v.contains(&format!("{param}=")) {

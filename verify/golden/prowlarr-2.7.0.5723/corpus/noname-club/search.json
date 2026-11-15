@@ -1,0 +1,1045 @@
+{
+  "cases": [
+    {
+      "case": "rss",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "f[]=-1&o=1&s=2&tm=-1&shf=1&sha=1&ta=-1&sns=-1&sds=4&submit=%CF%EE%E8%F1%EA",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "74"
+            ]
+          ],
+          "method": "POST",
+          "status": 200,
+          "uri": "/forum/tracker.php"
+        }
+      ]
+    },
+    {
+      "case": "keyword",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "hello world"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "f[]=-1&o=1&s=2&tm=-1&shf=1&sha=1&ta=-1&sns=-1&sds=4&nm=hello+world&submit=%CF%EE%E8%F1%EA",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "89"
+            ]
+          ],
+          "method": "POST",
+          "status": 200,
+          "uri": "/forum/tracker.php"
+        }
+      ]
+    },
+    {
+      "case": "punctuation",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "Hello, World! (2024) - Ünïcode & more's"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "f[]=-1&o=1&s=2&tm=-1&shf=1&sha=1&ta=-1&sns=-1&sds=4&nm=Hello%2C+World!+(2024)+-+Unicode+%26+more%27s&submit=%CF%EE%E8%F1%EA",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "123"
+            ]
+          ],
+          "method": "POST",
+          "status": 200,
+          "uri": "/forum/tracker.php"
+        }
+      ]
+    },
+    {
+      "case": "limit",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "limit",
+          "50"
+        ],
+        [
+          "offset",
+          "0"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "f[]=-1&o=1&s=2&tm=-1&shf=1&sha=1&ta=-1&sns=-1&sds=4&nm=x&submit=%CF%EE%E8%F1%EA",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "79"
+            ]
+          ],
+          "method": "POST",
+          "status": 200,
+          "uri": "/forum/tracker.php"
+        }
+      ]
+    },
+    {
+      "case": "cat-child",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "5070"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "f[]=615&f[]=616&f[]=617&f[]=648&f[]=619&f[]=620&f[]=623&f[]=622&f[]=621&f[]=632&f[]=624&f[]=627&f[]=626&f[]=625&f[]=644&f[]=628&f[]=635&f[]=634&f[]=638&f[]=646&f[]=645&f[]=639&f[]=640&o=1&s=2&tm=-1&shf=1&sha=1&ta=-1&sns=-1&sds=4&nm=x&submit=%CF%EE%E8%F1%EA",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "256"
+            ]
+          ],
+          "method": "POST",
+          "status": 200,
+          "uri": "/forum/tracker.php"
+        }
+      ]
+    },
+    {
+      "case": "cat-parent",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "5000"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "f[]=724&f[]=725&f[]=729&f[]=731&f[]=1345&f[]=733&f[]=1346&f[]=1329&f[]=1330&f[]=1331&f[]=1332&f[]=1340&f[]=658&f[]=890&f[]=1336&f[]=1337&f[]=1338&f[]=1339&f[]=660&f[]=1219&f[]=1221&f[]=1220&f[]=722&f[]=768&f[]=779&f[]=1288&f[]=787&f[]=1141&f[]=777&f[]=786&f[]=776&f[]=785&f[]=775&f[]=1265&f[]=1242&f[]=1140&f[]=782&f[]=773&f[]=1142&f[]=772&f[]=771&f[]=783&f[]=1144&f[]=804&f[]=1290&f[]=1300&f[]=784&f[]=774&f[]=922&f[]=770&f[]=1320&f[]=780&f[]=781&f[]=1322&f[]=769&f[]=799&f[]=800&f[]=791&f[]=793&f[]=794&f[]=796&f[]=795&f[]=713&f[]=706&f[]=577&f[]=894&f[]=578&f[]=580&f[]=579&f[]=953&f[]=581&f[]=806&f[]=714&f[]=761&f[]=809&f[]=924&f[]=812&f[]=576&f[]=590&f[]=591&f[]=588&f[]=589&f[]=598&f[]=652&f[]=599&f[]=959&f[]=956&f[]=597&f[]=593&f[]=594&f[]=819&f[]=595&f[]=587&f[]=584&f[]=586&f[]=585&f[]=600&f[]=596&f[]=1295&f[]=614&f[]=603&f[]=1308&f[]=1309&f[]=1206&f[]=1194&f[]=1062&f[]=974&f[]=609&f[]=1263&f[]=951&f[]=975&f[]=608&f[]=607&f[]=606&f[]=750&f[]=605&f[]=604&f[]=950&f[]=610&f[]=613&f[]=612&f[]=653&f[]=654&f[]=611&f[]=656&f[]=615&f[]=616&f[]=617&f[]=648&f[]=619&f[]=620&f[]=623&f[]=622&f[]=621&f[]=632&f[]=624&f[]=627&f[]=626&f[]=625&f[]=644&f[]=628&f[]=635&f[]=634&f[]=638&f[]=646&f[]=645&f[]=639&f[]=640&f[]=466&f[]=1319&f[]=463&f[]=958&f[]=1223&f[]=467&f[]=464&f[]=465&f[]=1348&f[]=469&o=1&s=2&tm=-1&shf=1&sha=1&ta=-1&sns=-1&sds=4&nm=x&submit=%CF%EE%E8%F1%EA",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "1371"
+            ]
+          ],
+          "method": "POST",
+          "status": 200,
+          "uri": "/forum/tracker.php"
+        }
+      ]
+    },
+    {
+      "case": "cat-child-of-mapped-parent",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "8040"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "cat-custom",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "100048"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "f[]=48&o=1&s=2&tm=-1&shf=1&sha=1&ta=-1&sns=-1&sds=4&nm=x&submit=%CF%EE%E8%F1%EA",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "79"
+            ]
+          ],
+          "method": "POST",
+          "status": 200,
+          "uri": "/forum/tracker.php"
+        }
+      ]
+    },
+    {
+      "case": "cat-two-reversed",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "3040,8000"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "f[]=48&f[]=925&f[]=872&f[]=232&f[]=734&f[]=742&f[]=735&f[]=738&f[]=967&f[]=907&f[]=739&f[]=1109&f[]=736&f[]=737&f[]=898&f[]=935&f[]=871&f[]=973&f[]=960&f[]=1239&f[]=740&f[]=741&f[]=503&f[]=504&f[]=506&f[]=763&f[]=1335&f[]=1241&f[]=1023&f[]=717&f[]=509&f[]=508&f[]=510&f[]=1254&f[]=1042&f[]=511&f[]=916&f[]=512&f[]=561&f[]=1284&f[]=562&f[]=513&f[]=514&f[]=515&f[]=516&f[]=517&f[]=518&f[]=519&f[]=520&f[]=521&f[]=522&f[]=523&f[]=524&f[]=532&f[]=533&f[]=535&f[]=530&f[]=529&f[]=525&f[]=526&f[]=527&f[]=545&f[]=764&f[]=765&f[]=820&f[]=552&f[]=553&f[]=554&f[]=550&f[]=549&f[]=548&f[]=1344&f[]=1285&f[]=1260&f[]=1261&f[]=1259&f[]=1257&f[]=1258&f[]=1160&f[]=1255&f[]=359&f[]=1188&f[]=1180&f[]=364&f[]=1179&f[]=962&f[]=965&f[]=337&f[]=963&f[]=961&f[]=1165&f[]=1167&f[]=1162&f[]=1164&f[]=1161&f[]=1327&f[]=1325&f[]=1323&f[]=976&f[]=977&f[]=979&f[]=1224&f[]=980&f[]=1316&f[]=981&f[]=983&f[]=982&f[]=1187&f[]=1186&f[]=1185&f[]=369&f[]=1218&f[]=1217&f[]=1215&f[]=1213&f[]=1157&f[]=1159&f[]=1158&f[]=380&f[]=361&f[]=410&f[]=411&f[]=412&f[]=1008&f[]=415&f[]=746&f[]=428&f[]=1009&f[]=413&f[]=414&f[]=1010&f[]=1012&f[]=1014&f[]=416&f[]=1013&f[]=1015&f[]=268&f[]=1016&f[]=1041&f[]=1018&f[]=1017&f[]=972&f[]=971&f[]=970&f[]=969&f[]=968&f[]=1146&f[]=418&f[]=1061&f[]=1060&f[]=1059&f[]=1058&f[]=1057&f[]=1056&f[]=1054&f[]=1053&f[]=1052&f[]=1051&f[]=1050&f[]=1049&f[]=1048&f[]=1047&f[]=1046&f[]=1045&f[]=1044&f[]=382&f[]=390&f[]=387&f[]=388&f[]=1264&f[]=1318&f[]=385&f[]=386&f[]=848&f[]=1321&f[]=383&f[]=384&f[]=1292&f[]=389&f[]=391&f[]=1240&f[]=830&f[]=833&f[]=839&f[]=1233&f[]=1236&f[]=832&f[]=829&f[]=828&f[]=1231&f[]=840&f[]=1232&f[]=841&f[]=1238&f[]=844&f[]=842&f[]=843&f[]=537&f[]=538&f[]=1151&f[]=1083&f[]=1029&f[]=1082&f[]=1028&f[]=1087&f[]=1030&f[]=1039&f[]=1038&f[]=1037&f[]=1036&f[]=1035&f[]=1034&f[]=822&f[]=1093&f[]=1092&f[]=1091&f[]=834&f[]=831&f[]=1155&f[]=1156&f[]=1099&f[]=1098&f[]=1097&f[]=536&f[]=563&f[]=1032&f[]=1031&f[]=1025&f[]=1026&f[]=564&f[]=1137&f[]=417&f[]=1193&f[]=1192&f[]=1102&f[]=1070&f[]=534&f[]=676&f[]=1077&f[]=267&f[]=1071&f[]=1134&f[]=1107&f[]=1075&f[]=1105&f[]=1072&f[]=166&f[]=1078&f[]=1074&f[]=1076&f[]=1266&f[]=1267&f[]=1268&f[]=1269&f[]=1270&f[]=1277&f[]=1271&f[]=1272&f[]=1273&f[]=1274&f[]=1275&f[]=1372&f[]=1276&f[]=1103&f[]=1114&f[]=1113&f[]=1115&f[]=1129&f[]=1111&f[]=1116&f[]=808&f[]=1139&f[]=988&f[]=1073&f[]=892&f[]=91&f[]=668&f[]=1143&f[]=802&f[]=669&f[]=400&f[]=169&f[]=94&f[]=303&f[]=92&f[]=93&f[]=1333&f[]=95&f[]=184&f[]=1080&f[]=180&o=1&s=2&tm=-1&shf=1&sha=1&ta=-1&sns=-1&sds=4&nm=x&submit=%CF%EE%E8%F1%EA",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "2538"
+            ]
+          ],
+          "method": "POST",
+          "status": 200,
+          "uri": "/forum/tracker.php"
+        }
+      ]
+    },
+    {
+      "case": "cat-unmapped",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "6000"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "tv-episode",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ],
+        [
+          "imdbid",
+          "tt0944947"
+        ],
+        [
+          "tvdbid",
+          "121361"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "f[]=-1&o=1&s=2&tm=-1&shf=1&sha=1&ta=-1&sns=-1&sds=4&nm=The+Show+%F1%E5%E7%EE%ED+1+%F1%E5%F0%E8+2&submit=%CF%EE%E8%F1%EA",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "119"
+            ]
+          ],
+          "method": "POST",
+          "status": 200,
+          "uri": "/forum/tracker.php"
+        }
+      ]
+    },
+    {
+      "case": "tv-season",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "3"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "f[]=-1&o=1&s=2&tm=-1&shf=1&sha=1&ta=-1&sns=-1&sds=4&nm=The+Show+%F1%E5%E7%EE%ED+3&submit=%CF%EE%E8%F1%EA",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "104"
+            ]
+          ],
+          "method": "POST",
+          "status": 200,
+          "uri": "/forum/tracker.php"
+        }
+      ]
+    },
+    {
+      "case": "tv-daily",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "Daily Show"
+        ],
+        [
+          "season",
+          "2024"
+        ],
+        [
+          "ep",
+          "01/15"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "f[]=-1&o=1&s=2&tm=-1&shf=1&sha=1&ta=-1&sns=-1&sds=4&nm=Daily+Show+2024.01.15&submit=%CF%EE%E8%F1%EA",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "99"
+            ]
+          ],
+          "method": "POST",
+          "status": 200,
+          "uri": "/forum/tracker.php"
+        }
+      ]
+    },
+    {
+      "case": "tv-ids-only",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "tvdbid",
+          "121361"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "tv-rss",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "f[]=-1&o=1&s=2&tm=-1&shf=1&sha=1&ta=-1&sns=-1&sds=4&submit=%CF%EE%E8%F1%EA",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "74"
+            ]
+          ],
+          "method": "POST",
+          "status": 200,
+          "uri": "/forum/tracker.php"
+        }
+      ]
+    },
+    {
+      "case": "tv-partial-ids",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "imdbid",
+          "tt0944947"
+        ],
+        [
+          "tvmazeid",
+          "82"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "movie-ids",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "movie"
+        ],
+        [
+          "imdbid",
+          "0133093"
+        ],
+        [
+          "tmdbid",
+          "603"
+        ],
+        [
+          "year",
+          "1999"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "movie-keyword",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "movie"
+        ],
+        [
+          "q",
+          "The Matrix"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "f[]=-1&o=1&s=2&tm=-1&shf=1&sha=1&ta=-1&sns=-1&sds=4&nm=The+Matrix&submit=%CF%EE%E8%F1%EA",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "88"
+            ]
+          ],
+          "method": "POST",
+          "status": 200,
+          "uri": "/forum/tracker.php"
+        }
+      ]
+    },
+    {
+      "case": "movie-year",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "movie"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "year",
+          "1999"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "movie-genre",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "movie"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "genre",
+          "Action"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "music-keyword",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "music"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "artist",
+          "An Artist"
+        ],
+        [
+          "album",
+          "An Album"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "music-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "music"
+        ],
+        [
+          "q",
+          "x"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "f[]=-1&o=1&s=2&tm=-1&shf=1&sha=1&ta=-1&sns=-1&sds=4&nm=x&submit=%CF%EE%E8%F1%EA",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "79"
+            ]
+          ],
+          "method": "POST",
+          "status": 200,
+          "uri": "/forum/tracker.php"
+        }
+      ]
+    },
+    {
+      "case": "book-keyword",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "book"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "author",
+          "An Author"
+        ],
+        [
+          "title",
+          "A Title"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "book-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "book"
+        ],
+        [
+          "q",
+          "x"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "f[]=-1&o=1&s=2&tm=-1&shf=1&sha=1&ta=-1&sns=-1&sds=4&nm=x&submit=%CF%EE%E8%F1%EA",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "79"
+            ]
+          ],
+          "method": "POST",
+          "status": 200,
+          "uri": "/forum/tracker.php"
+        }
+      ]
+    },
+    {
+      "asked": 1794757882,
+      "case": "l3-rss",
+      "error": null,
+      "feed": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</title>\n      <description>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</description>\n      <guid>http://127.10.1.128:18100/forum/download.php?id=1001</guid>\n      <prowlarrindexer id=\"327\" type=\"public\">corpus noname-club</prowlarrindexer>\n      <comments>http://127.10.1.128:18100/forum/viewtopic.php?t=1001</comments>\n      <pubDate>Wed, 15 Jul 2026 22:30:05 +0200</pubDate>\n      <size>1288490189</size>\n      <link>http://127.0.0.1:9696/327/download?apikey={APIKEY}&amp;link=SFN0M1djZUw0UWlUczVwbm9qYUl3aUdLTmU1NDNQaGVFNnhGSmpRQzZBdjF6ZUlzK2oxUWxBUUZhZm5XK2hnN09Hbk9WVU9aOEFQaDJJb2JZNDl0b2RpcGpZbGRNV3h5SVk0anlKWFFvNkU9&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</link>\n      <category>8000</category>\n      <category>100048</category>\n      <enclosure url=\"http://127.0.0.1:9696/327/download?apikey={APIKEY}&amp;link=SFN0M1djZUw0UWlUczVwbm9qYUl3aUdLTmU1NDNQaGVFNnhGSmpRQzZBdjF6ZUlzK2oxUWxBUUZhZm5XK2hnN09Hbk9WVU9aOEFQaDJJb2JZNDl0b2RpcGpZbGRNV3h5SVk0anlKWFFvNkU9&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP\" length=\"1288490189\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"8000\" />\n      <torznab:attr name=\"category\" value=\"100048\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"5\" />\n      <torznab:attr name=\"grabs\" value=\"0\" />\n      <torznab:attr name=\"peers\" value=\"17\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>A Movie (1999) 2160p UHD BluRay x265 HDR</title>\n      <description>A Movie (1999) 2160p UHD BluRay x265 HDR</description>\n      <guid>http://127.10.1.128:18100/forum/download.php?id=1002</guid>\n      <prowlarrindexer id=\"327\" type=\"public\">corpus noname-club</prowlarrindexer>\n      <comments>http://127.10.1.128:18100/forum/viewtopic.php?t=1002</comments>\n      <pubDate>Sat, 03 Jan 2026 08:05:09 +0100</pubDate>\n      <size>734003200</size>\n      <link>http://127.0.0.1:9696/327/download?apikey={APIKEY}&amp;link=WWhXYkpsa3VhcEh1RjUvaDZxSUFtZ2x1K1dHODA0bkE3QkhIbjdlWDNWSWhvZlpCOHVacTJiY2VtcG1vaDRXM3daWk9uQnBoa2JQK0N1YnZLS29tRnU0ck8vKzl2REkycHVDa2xIdUNoa289&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR</link>\n      <category>8000</category>\n      <category>100925</category>\n      <enclosure url=\"http://127.0.0.1:9696/327/download?apikey={APIKEY}&amp;link=WWhXYkpsa3VhcEh1RjUvaDZxSUFtZ2x1K1dHODA0bkE3QkhIbjdlWDNWSWhvZlpCOHVacTJiY2VtcG1vaDRXM3daWk9uQnBoa2JQK0N1YnZLS29tRnU0ck8vKzl2REkycHVDa2xIdUNoa289&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR\" length=\"734003200\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"8000\" />\n      <torznab:attr name=\"category\" value=\"100925\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"12\" />\n      <torznab:attr name=\"grabs\" value=\"345\" />\n      <torznab:attr name=\"peers\" value=\"12\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>Artist Name - Album Title (2024) [FLAC 24-96]</title>\n      <description>Artist Name - Album Title (2024) [FLAC 24-96]</description>\n      <guid>http://127.10.1.128:18100/forum/download.php?id=1003</guid>\n      <prowlarrindexer id=\"327\" type=\"public\">corpus noname-club</prowlarrindexer>\n      <comments>http://127.10.1.128:18100/forum/viewtopic.php?t=1003</comments>\n      <pubDate>Tue, 10 Nov 2026 23:59:59 +0100</pubDate>\n      <size>52428800000</size>\n      <link>http://127.0.0.1:9696/327/download?apikey={APIKEY}&amp;link=S1JOQm5wdTZsejl3aTBYQ0NjbktsU3ZUWmN5MFVvN05QNHhpTHJzc1dPdjJMUXF2eVNNcGNUT21TZ0dVWkh2Ylp0QmoxUHVteHR4dzd6cHlLYnNVdWdkSlhSeFJ0QW9WTVJuOVZBSjFqcXM9&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D</link>\n      <category>8000</category>\n      <category>100872</category>\n      <enclosure url=\"http://127.0.0.1:9696/327/download?apikey={APIKEY}&amp;link=S1JOQm5wdTZsejl3aTBYQ0NjbktsU3ZUWmN5MFVvN05QNHhpTHJzc1dPdjJMUXF2eVNNcGNUT21TZ0dVWkh2Ylp0QmoxUHVteHR4dzd6cHlLYnNVdWdkSlhSeFJ0QW9WTVJuOVZBSjFqcXM9&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D\" length=\"52428800000\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"8000\" />\n      <torznab:attr name=\"category\" value=\"100872\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"0\" />\n      <torznab:attr name=\"grabs\" value=\"3\" />\n      <torznab:attr name=\"peers\" value=\"345\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>Шоу «Ёлки» Ünïcode &amp; Co's S03 Complete 720p</title>\n      <description>Шоу «Ёлки» Ünïcode &amp; Co's S03 Complete 720p</description>\n      <guid>http://127.10.1.128:18100/forum/download.php?id=1004</guid>\n      <prowlarrindexer id=\"327\" type=\"public\">corpus noname-club</prowlarrindexer>\n      <comments>http://127.10.1.128:18100/forum/viewtopic.php?t=1004</comments>\n      <pubDate>Sun, 29 Mar 2026 01:30:00 +0100</pubDate>\n      <size>1048576</size>\n      <link>http://127.0.0.1:9696/327/download?apikey={APIKEY}&amp;link=SktZK0RzK0toWVpqY25HcDZnSURQekVPbnE1V2IxNmRiOGVpMUFSbEtvZUxoeVJjR1ExczJOWUlSN3pCZGEwT3VKT2hYSXg1S3JzOThaOXZiMDIxbmEwN2JwczcxSk5WZnNpU0dwTnpkZzg9&amp;file=%D0%A8%D0%BE%D1%83+%C2%AB%D0%81%D0%BB%D0%BA%D0%B8%C2%BB+%C3%9Cn%C3%AFcode+%26+Co%27s+S03+Complete+720p</link>\n      <category>5000</category>\n      <category>100724</category>\n      <enclosure url=\"http://127.0.0.1:9696/327/download?apikey={APIKEY}&amp;link=SktZK0RzK0toWVpqY25HcDZnSURQekVPbnE1V2IxNmRiOGVpMUFSbEtvZUxoeVJjR1ExczJOWUlSN3pCZGEwT3VKT2hYSXg1S3JzOThaOXZiMDIxbmEwN2JwczcxSk5WZnNpU0dwTnpkZzg9&amp;file=%D0%A8%D0%BE%D1%83+%C2%AB%D0%81%D0%BB%D0%BA%D0%B8%C2%BB+%C3%9Cn%C3%AFcode+%26+Co%27s+S03+Complete+720p\" length=\"1048576\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"5000\" />\n      <torznab:attr name=\"category\" value=\"100724\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"345\" />\n      <torznab:attr name=\"grabs\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"348\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n  </channel>\n</rss>",
+      "generated": {
+        "pages_tried": 2,
+        "rows_on_page": 4,
+        "rows_read_by_dredgr": 4
+      },
+      "items": 4,
+      "now": 1794757884,
+      "page": {
+        "body": {
+          "latin1": "<!DOCTYPE html>\n<html><head><title>Torrents</title></head><body><table class=\"forumline tablesorter\"><tbody><tr><td><a href=\"viewtopic.php?t=1001\"><b>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</b></a></td><td><a href=\"download.php?id=1001\"></a></td><td><a href=\"tracker.php?f=48\"></a></td><td class=\"seedmed\"><b>5</b></td><td class=\"leechmed\"><b>12</b></td><td><u>1288490189</u></td><td></td><td></td><td>0</td><td><u>2026-07-15T22:30:05.000000Z</u></td></tr>\n<tr><td><a href=\"viewtopic.php?t=1002\"><b>A Movie (1999) 2160p UHD BluRay x265 HDR</b></a></td><td><a href=\"download.php?id=1002\"></a></td><td><a href=\"tracker.php?f=925\"></a></td><td class=\"seedmed\"><b>12</b></td><td class=\"leechmed\"><b>0</b></td><td><u>734003200</u></td><td></td><td></td><td>345</td><td><u>2026-01-03T08:05:09.000000Z</u></td></tr>\n<tr><td><a href=\"viewtopic.php?t=1003\"><b>Artist Name - Album Title (2024) [FLAC 24-96]</b></a></td><td><a href=\"download.php?id=1003\"></a></td><td><a href=\"tracker.php?f=872\"></a></td><td class=\"seedmed\"><b>0</b></td><td class=\"leechmed\"><b>345</b></td><td><u>52428800000</u></td><td></td><td></td><td>3</td><td><u>2026-11-10T23:59:59.000000Z</u></td></tr>\n<tr><td><a href=\"viewtopic.php?t=1004\"><b>Øîó «¨ëêè» &#220;n&#239;code &amp; Co's S03 Complete 720p</b></a></td><td><a href=\"download.php?id=1004\"></a></td><td><a href=\"tracker.php?f=724\"></a></td><td class=\"seedmed\"><b>345</b></td><td class=\"leechmed\"><b>3</b></td><td><u>1048576</u></td><td></td><td></td><td>1</td><td><u>2026-03-29T01:30:00.000000Z</u></td></tr>\n</tbody></table></body></html>\n"
+        },
+        "content_type": "text/html; charset=windows-1251"
+      },
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "f[]=-1&o=1&s=2&tm=-1&shf=1&sha=1&ta=-1&sns=-1&sds=4&submit=%CF%EE%E8%F1%EA",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "74"
+            ]
+          ],
+          "method": "POST",
+          "status": 200,
+          "uri": "/forum/tracker.php"
+        }
+      ]
+    }
+  ],
+  "cases_planned": 26,
+  "definition": "noname-club",
+  "file": "v11/noname-club.yml",
+  "indexer": {
+    "id": 327,
+    "name": "corpus noname-club"
+  },
+  "now": 1794756478,
+  "page": {
+    "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
+    "content_type": "text/html; charset=windows-1251"
+  },
+  "prowlarr": "2.7.0.5723",
+  "settings": [],
+  "sha1": "7d83b12e862566dd4dfd1f9444393c37c5d62e5a",
+  "url": "http://127.10.1.128:18100/",
+  "zone": "the rig's local zone, Central European time"
+}

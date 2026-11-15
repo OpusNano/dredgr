@@ -4,8 +4,8 @@
     "application/json"
   ],
   "definition": "dredgrfeedhash",
-  "items": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/15/2026 14:44:05 due to recent failures.\" />",
-  "now": 1794750185,
+  "items": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/15/2026 16:24:35 due to recent failures.\" />",
+  "now": 1794756215,
   "params": [
     [
       "t",

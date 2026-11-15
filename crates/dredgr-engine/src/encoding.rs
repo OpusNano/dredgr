@@ -121,6 +121,29 @@ impl Encoding {
         }
     }
 
+    /// The `urldecode` filter in this encoding (observed 2026-11-15, `cargo xtask compare`,
+    /// `dredgrprobeenc` mode `dec`, D-124): the text is first written in the encoding as a form
+    /// value is (best fit, `?` for the rest, `??` outside the Basic Multilingual Plane; on a
+    /// windows-1251 site `Þó` becomes `?o`), then `+` is a space and `%XX` a byte, and the bytes
+    /// are read in the encoding (`%CF%F0%E8` is `При` there). UTF-8: [`crate::filter::url_decode`].
+    pub fn url_decode<'a>(&self, text: &'a str) -> Cow<'a, str> {
+        let Some(high) = self.high else {
+            return crate::filter::url_decode(text);
+        };
+        if text.is_ascii() && !text.contains(['%', '+']) {
+            return Cow::Borrowed(text);
+        }
+        let mut bytes = Vec::with_capacity(text.len());
+        for c in text.chars() {
+            if u32::from(c) > 0xFFFF {
+                bytes.extend_from_slice(b"??");
+            } else {
+                bytes.push(self.byte(c, high));
+            }
+        }
+        Cow::Owned(self.decode(&crate::filter::percent_decode(&bytes)).into_owned())
+    }
+
     /// A form field's name as a login sends it, appended to `out` (D-123). Prowlarr writes names
     /// unescaped, its bytes in this encoding (observed: `a b&c+d=e%41` went out as written, a
     /// Cyrillic name as raw windows-1251 bytes); dredgr does too, except for what would make the
@@ -153,6 +176,24 @@ impl Encoding {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// What Prowlarr 2.7.0's `urldecode` gave in `dredgrprobeenc` mode `dec` (D-124).
+    #[test]
+    fn url_decode_reads_bytes_in_the_encoding() {
+        let dec = |name: &str, text: &str| lookup(name).unwrap().url_decode(text).into_owned();
+        let rows = ["%CF%F0%E8+%E2%E5%F2", "%D0%9F%D1%80%D0%B8", "%DE%F3%DF", "Ёж Þó Łą", "€ 日 😀 Ü", "a%2Bb+c%25d%zz%", "%E2%82%AC", "%C3x%C3%28"];
+        let seen: [(&str, [&str; 8]); 4] = [
+            ("windows-1251", ["При вет", "РџСЂРё", "ЮуЯ", "Ёж ?o La", "€ ? ?? U", "a+b c%d%zz%", "в‚¬", "ГxГ("]),
+            ("ISO-8859-1", ["Ïðè âåò", "Ð\u{9f}Ñ\u{80}Ð¸", "Þóß", "?? Þó La", "? ? ?? Ü", "a+b c%d%zz%", "â\u{82}¬", "ÃxÃ("]),
+            ("ISO-8859-2", ["Ďđč âĺň", "Đ\u{9f}Ń\u{80}Đ¸", "Ţóß", "?? ?ó Łą", "? ? ?? Ü", "a+b c%d%zz%", "â\u{82}Ź", "ĂxĂ("]),
+            ("UTF-8", ["\u{fffd}\u{fffd}\u{fffd} \u{fffd}\u{fffd}\u{fffd}", "При", "\u{fffd}\u{fffd}\u{fffd}", "Ёж Þó Łą", "€ 日 😀 Ü", "a+b c%d%zz%", "€", "\u{fffd}x\u{fffd}("]),
+        ];
+        for (name, want) in seen {
+            for (row, want) in rows.iter().zip(want) {
+                assert_eq!(dec(name, row), want, "{name}: {row}");
+            }
+        }
+    }
 
     fn enc(name: &str, text: &str) -> String {
         let mut out = String::new();

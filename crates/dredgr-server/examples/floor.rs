@@ -862,13 +862,21 @@ fn corpus_floor(part: &str, iters: usize, key: &LinkKey) {
     names.sort();
     let zone = LocalZone::from_host().expect("host zone");
     let pairs = |v: &Value| -> Vec<(String, String)> { v.as_array().expect("pairs").iter().map(|kv| (kv[0].as_str().unwrap().to_string(), kv[1].as_str().unwrap().to_string())).collect() };
+    // A golden body: a text, or `{"latin1": ...}` with one character per byte (a page in a
+    // legacy encoding, as xtask's `compare::golden_body` keeps it).
+    let body_bytes = |v: &Value| -> Vec<u8> {
+        match v.as_str() {
+            Some(text) => text.as_bytes().to_vec(),
+            None => v["latin1"].as_str().expect("a text or {\"latin1\": ...}").chars().map(|c| u8::try_from(u32::from(c)).expect("latin1 body")).collect(),
+        }
+    };
     let answer = |r: &Value, page: &Response| -> Response {
         let status = r["status"].as_u64().unwrap_or(200) as u16;
         match r.get("resp_body") {
             Some(body) => Response {
                 status,
                 headers: r["resp_headers"].as_array().map(|h| h.iter().filter_map(|kv| Some((kv[0].as_str()?.to_string(), kv[1].as_str()?.to_string()))).collect()).unwrap_or_default(),
-                body: body.as_str().unwrap_or("").as_bytes().to_vec(),
+                body: body_bytes(body),
             },
             None => Response { status, headers: page.headers.clone(), body: page.body.clone() },
         }
@@ -926,8 +934,8 @@ fn corpus_floor(part: &str, iters: usize, key: &LinkKey) {
         for (k, v) in pairs(&g["settings"]) {
             config.set(&k, &v);
         }
-        let l2_page = Response { status: 200, headers: vec![("Content-Type".into(), g["page"]["content_type"].as_str().expect("type").into())], body: g["page"]["body"].as_str().expect("body").as_bytes().to_vec() };
-        let page = Response { status: 200, headers: vec![("Content-Type".into(), case["page"]["content_type"].as_str().expect("type").into())], body: case["page"]["body"].as_str().expect("body").as_bytes().to_vec() };
+        let l2_page = Response { status: 200, headers: vec![("Content-Type".into(), g["page"]["content_type"].as_str().expect("type").into())], body: body_bytes(&g["page"]["body"]) };
+        let page = Response { status: 200, headers: vec![("Content-Type".into(), case["page"]["content_type"].as_str().expect("type").into())], body: body_bytes(&case["page"]["body"]) };
         // The first case logs in where the definition does, on the recorded answers.
         let first = &g["cases"][0];
         let rec: Vec<Response> = first["upstream"].as_array().expect("upstream").iter().map(|r| answer(r, &l2_page)).collect();

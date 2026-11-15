@@ -1,0 +1,1346 @@
+{
+  "cases": [
+    {
+      "case": "rss",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder; tr_simple=0"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker?f[]=-1&prev_my=0&prev_new=0&prev_oop=0&prev_sg=1&o=1&s=2&tm=-1"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder; tr_simple=0"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker?f[]=-1&prev_my=0&prev_new=0&prev_oop=0&prev_sg=1&o=1&s=2&tm=-1"
+        }
+      ]
+    },
+    {
+      "case": "keyword",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "hello world"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder; tr_simple=0"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker?f[]=-1&prev_my=0&prev_new=0&prev_oop=0&prev_sg=1&o=1&s=2&tm=-1&nm=hello+world"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder; tr_simple=0"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker?f[]=-1&prev_my=0&prev_new=0&prev_oop=0&prev_sg=1&o=1&s=2&tm=-1&nm=hello+world"
+        }
+      ]
+    },
+    {
+      "case": "punctuation",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "Hello, World! (2024) - Ünïcode & more's"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder; tr_simple=0"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker?f[]=-1&prev_my=0&prev_new=0&prev_oop=0&prev_sg=1&o=1&s=2&tm=-1&nm=Hello%2C+World!+(2024)+-+Unicode+%26+more%27s"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder; tr_simple=0"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker?f[]=-1&prev_my=0&prev_new=0&prev_oop=0&prev_sg=1&o=1&s=2&tm=-1&nm=Hello%2C+World!+(2024)+-+Unicode+%26+more%27s"
+        }
+      ]
+    },
+    {
+      "case": "limit",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "limit",
+          "50"
+        ],
+        [
+          "offset",
+          "0"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder; tr_simple=0"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker?f[]=-1&prev_my=0&prev_new=0&prev_oop=0&prev_sg=1&o=1&s=2&tm=-1&nm=x"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder; tr_simple=0"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker?f[]=-1&prev_my=0&prev_new=0&prev_oop=0&prev_sg=1&o=1&s=2&tm=-1&nm=x"
+        }
+      ]
+    },
+    {
+      "case": "cat-child",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "4020"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder; tr_simple=0"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker?f[]=10&f[]=46&prev_my=0&prev_new=0&prev_oop=0&prev_sg=1&o=1&s=2&tm=-1&nm=x"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder; tr_simple=0"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker?f[]=10&f[]=46&prev_my=0&prev_new=0&prev_oop=0&prev_sg=1&o=1&s=2&tm=-1&nm=x"
+        }
+      ]
+    },
+    {
+      "case": "cat-parent",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "4000"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder; tr_simple=0"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker?f[]=10&f[]=46&f[]=2&f[]=3&f[]=4&f[]=95&f[]=5&f[]=23&f[]=6&f[]=7&f[]=63&f[]=8&f[]=9&f[]=64&f[]=91&f[]=32&f[]=97&f[]=33&prev_my=0&prev_new=0&prev_oop=0&prev_sg=1&o=1&s=2&tm=-1&nm=x"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder; tr_simple=0"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker?f[]=10&f[]=46&f[]=2&f[]=3&f[]=4&f[]=95&f[]=5&f[]=23&f[]=6&f[]=7&f[]=63&f[]=8&f[]=9&f[]=64&f[]=91&f[]=32&f[]=97&f[]=33&prev_my=0&prev_new=0&prev_oop=0&prev_sg=1&o=1&s=2&tm=-1&nm=x"
+        }
+      ]
+    },
+    {
+      "case": "cat-child-of-mapped-parent",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "7040"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "cat-custom",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "100010"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder; tr_simple=0"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker?f[]=10&prev_my=0&prev_new=0&prev_oop=0&prev_sg=1&o=1&s=2&tm=-1&nm=x"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder; tr_simple=0"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker?f[]=10&prev_my=0&prev_new=0&prev_oop=0&prev_sg=1&o=1&s=2&tm=-1&nm=x"
+        }
+      ]
+    },
+    {
+      "case": "cat-two-reversed",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "8010,4020"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder; tr_simple=0"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker?f[]=10&f[]=46&f[]=55&f[]=56&prev_my=0&prev_new=0&prev_oop=0&prev_sg=1&o=1&s=2&tm=-1&nm=x"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder; tr_simple=0"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker?f[]=10&f[]=46&f[]=55&f[]=56&prev_my=0&prev_new=0&prev_oop=0&prev_sg=1&o=1&s=2&tm=-1&nm=x"
+        }
+      ]
+    },
+    {
+      "case": "cat-unmapped",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "6000"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "tv-episode",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ],
+        [
+          "imdbid",
+          "tt0944947"
+        ],
+        [
+          "tvdbid",
+          "121361"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder; tr_simple=0"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker?f[]=-1&prev_my=0&prev_new=0&prev_oop=0&prev_sg=1&o=1&s=2&tm=-1&nm=The+Show+%F1%E5%E7%EE%ED+1+%F1%E5%F0%E8+2"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder; tr_simple=0"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker?f[]=-1&prev_my=0&prev_new=0&prev_oop=0&prev_sg=1&o=1&s=2&tm=-1&nm=The+Show+%F1%E5%E7%EE%ED+1+%F1%E5%F0%E8+2"
+        }
+      ]
+    },
+    {
+      "case": "tv-season",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "3"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder; tr_simple=0"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker?f[]=-1&prev_my=0&prev_new=0&prev_oop=0&prev_sg=1&o=1&s=2&tm=-1&nm=The+Show+%F1%E5%E7%EE%ED+3"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder; tr_simple=0"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker?f[]=-1&prev_my=0&prev_new=0&prev_oop=0&prev_sg=1&o=1&s=2&tm=-1&nm=The+Show+%F1%E5%E7%EE%ED+3"
+        }
+      ]
+    },
+    {
+      "case": "tv-daily",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "Daily Show"
+        ],
+        [
+          "season",
+          "2024"
+        ],
+        [
+          "ep",
+          "01/15"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder; tr_simple=0"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker?f[]=-1&prev_my=0&prev_new=0&prev_oop=0&prev_sg=1&o=1&s=2&tm=-1&nm=Daily+Show+2024.01.15"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder; tr_simple=0"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker?f[]=-1&prev_my=0&prev_new=0&prev_oop=0&prev_sg=1&o=1&s=2&tm=-1&nm=Daily+Show+2024.01.15"
+        }
+      ]
+    },
+    {
+      "case": "tv-ids-only",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "tvdbid",
+          "121361"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "tv-rss",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder; tr_simple=0"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker?f[]=-1&prev_my=0&prev_new=0&prev_oop=0&prev_sg=1&o=1&s=2&tm=-1"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder; tr_simple=0"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker?f[]=-1&prev_my=0&prev_new=0&prev_oop=0&prev_sg=1&o=1&s=2&tm=-1"
+        }
+      ]
+    },
+    {
+      "case": "tv-partial-ids",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "imdbid",
+          "tt0944947"
+        ],
+        [
+          "tvmazeid",
+          "82"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "movie-ids",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "movie"
+        ],
+        [
+          "imdbid",
+          "0133093"
+        ],
+        [
+          "tmdbid",
+          "603"
+        ],
+        [
+          "year",
+          "1999"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "movie-keyword",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "movie"
+        ],
+        [
+          "q",
+          "The Matrix"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder; tr_simple=0"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker?f[]=-1&prev_my=0&prev_new=0&prev_oop=0&prev_sg=1&o=1&s=2&tm=-1&nm=The+Matrix"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder; tr_simple=0"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker?f[]=-1&prev_my=0&prev_new=0&prev_oop=0&prev_sg=1&o=1&s=2&tm=-1&nm=The+Matrix"
+        }
+      ]
+    },
+    {
+      "case": "movie-year",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "movie"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "year",
+          "1999"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "movie-genre",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "movie"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "genre",
+          "Action"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "music-keyword",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "music"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "artist",
+          "An Artist"
+        ],
+        [
+          "album",
+          "An Album"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "music-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "music"
+        ],
+        [
+          "q",
+          "x"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder; tr_simple=0"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker?f[]=-1&prev_my=0&prev_new=0&prev_oop=0&prev_sg=1&o=1&s=2&tm=-1&nm=x"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder; tr_simple=0"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker?f[]=-1&prev_my=0&prev_new=0&prev_oop=0&prev_sg=1&o=1&s=2&tm=-1&nm=x"
+        }
+      ]
+    },
+    {
+      "case": "book-keyword",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "book"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "author",
+          "An Author"
+        ],
+        [
+          "title",
+          "A Title"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "book-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "book"
+        ],
+        [
+          "q",
+          "x"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder; tr_simple=0"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker?f[]=-1&prev_my=0&prev_new=0&prev_oop=0&prev_sg=1&o=1&s=2&tm=-1&nm=x"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder; tr_simple=0"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker?f[]=-1&prev_my=0&prev_new=0&prev_oop=0&prev_sg=1&o=1&s=2&tm=-1&nm=x"
+        }
+      ]
+    },
+    {
+      "asked": 1794757890,
+      "case": "l3-rss",
+      "error": null,
+      "feed": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</title>\n      <description>Verified: The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</description>\n      <guid>http://127.10.2.90:18100/dl?t=1001</guid>\n      <prowlarrindexer id=\"488\" type=\"private\">corpus tormac</prowlarrindexer>\n      <comments>http://127.10.2.90:18100/details.php?id=1001</comments>\n      <pubDate>Wed, 15 Jul 2026 22:30:05 +0200</pubDate>\n      <size>1288490189</size>\n      <link>http://127.0.0.1:9696/488/download?apikey={APIKEY}&amp;link=OE9VOE95OHNiamMxNEpwVW12TFVmcllPUHVUU3VmaEFIalRYVWRoS29QSHhlcDZxQ3E4dFc5ZytObW8wWjVlaFB2UG5qQjh5NHJ0MG8xSCtIaFhQbUE9PQ&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</link>\n      <category>4020</category>\n      <category>100010</category>\n      <enclosure url=\"http://127.0.0.1:9696/488/download?apikey={APIKEY}&amp;link=OE9VOE95OHNiamMxNEpwVW12TFVmcllPUHVUU3VmaEFIalRYVWRoS29QSHhlcDZxQ3E4dFc5ZytObW8wWjVlaFB2UG5qQjh5NHJ0MG8xSCtIaFhQbUE9PQ&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP\" length=\"1288490189\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"4020\" />\n      <torznab:attr name=\"category\" value=\"100010\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"9999\" />\n      <torznab:attr name=\"grabs\" value=\"12\" />\n      <torznab:attr name=\"peers\" value=\"10004\" />\n      <torznab:attr name=\"minimumratio\" value=\"0.31\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>A Movie (1999) 2160p UHD BluRay x265 HDR</title>\n      <description>Unverified: A Movie (1999) 2160p UHD BluRay x265 HDR</description>\n      <guid>http://127.10.2.90:18100/dl?t=1002</guid>\n      <prowlarrindexer id=\"488\" type=\"private\">corpus tormac</prowlarrindexer>\n      <comments>http://127.10.2.90:18100/details.php?id=1002</comments>\n      <pubDate>Sat, 03 Jan 2026 08:05:09 +0100</pubDate>\n      <size>734003200</size>\n      <link>http://127.0.0.1:9696/488/download?apikey={APIKEY}&amp;link=YUlibU1QU0U0UXowS3B6b1NCbmZhNC9nY25ZaWd5ZVQ5RElVVjBycVBtU29QeXdEcUNhVFpER3pjdVBlRXVhM1hDSGswTTBxT1VIVnhPNTNZenFZZmc9PQ&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR</link>\n      <category>4020</category>\n      <category>100046</category>\n      <enclosure url=\"http://127.0.0.1:9696/488/download?apikey={APIKEY}&amp;link=YUlibU1QU0U0UXowS3B6b1NCbmZhNC9nY25ZaWd5ZVQ5RElVVjBycVBtU29QeXdEcUNhVFpER3pjdVBlRXVhM1hDSGswTTBxT1VIVnhPNTNZenFZZmc9PQ&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR\" length=\"734003200\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"4020\" />\n      <torznab:attr name=\"category\" value=\"100046\" />\n      <torznab:attr name=\"tag\" value=\"halfleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"5\" />\n      <torznab:attr name=\"grabs\" value=\"0\" />\n      <torznab:attr name=\"peers\" value=\"17\" />\n      <torznab:attr name=\"minimumratio\" value=\"0.31\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0.5\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>Artist Name - Album Title (2024) [FLAC 24-96]</title>\n      <description>Temporary: Artist Name - Album Title (2024) [FLAC 24-96]</description>\n      <guid>http://127.10.2.90:18100/dl?t=1003</guid>\n      <prowlarrindexer id=\"488\" type=\"private\">corpus tormac</prowlarrindexer>\n      <comments>http://127.10.2.90:18100/details.php?id=1003</comments>\n      <pubDate>Tue, 10 Nov 2026 23:59:59 +0100</pubDate>\n      <size>52428800000</size>\n      <link>http://127.0.0.1:9696/488/download?apikey={APIKEY}&amp;link=dmhmc29Zd0hDSlA1M2hHVU1tamVvNmtOQngzT29YQU9LdEtYZzN5NW1QMmRVTDZWbDlJa3BsRUplSzVDQ205Z0w5Nnc2T0llaUg3d2xzMW1CR01xa1E9PQ&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D</link>\n      <category>4030</category>\n      <category>100002</category>\n      <enclosure url=\"http://127.0.0.1:9696/488/download?apikey={APIKEY}&amp;link=dmhmc29Zd0hDSlA1M2hHVU1tamVvNmtOQngzT29YQU9LdEtYZzN5NW1QMmRVTDZWbDlJa3BsRUplSzVDQ205Z0w5Nnc2T0llaUg3d2xzMW1CR01xa1E9PQ&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D\" length=\"52428800000\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"4030\" />\n      <torznab:attr name=\"category\" value=\"100002\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"12\" />\n      <torznab:attr name=\"grabs\" value=\"345\" />\n      <torznab:attr name=\"peers\" value=\"12\" />\n      <torznab:attr name=\"minimumratio\" value=\"0.31\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>Шоу «Ёлки» Ünïcode &amp; Co's S03 Complete 720p</title>\n      <description>Verified: Шоу «Ёлки» Ünïcode &amp; Co's S03 Complete 720p</description>\n      <guid>http://127.10.2.90:18100/dl?t=1004</guid>\n      <prowlarrindexer id=\"488\" type=\"private\">corpus tormac</prowlarrindexer>\n      <comments>http://127.10.2.90:18100/details.php?id=1004</comments>\n      <pubDate>Sun, 29 Mar 2026 01:30:00 +0100</pubDate>\n      <size>1048576</size>\n      <link>http://127.0.0.1:9696/488/download?apikey={APIKEY}&amp;link=Tmc2VGJJYm5KbSt4SDFrYU9QRmxXaTREcDZKNlZ0a0Fkb3NKVmFmdERJb1h4TzRuaHVMS3QvTlZ6MmNWeER5clhGeFJxS21nWFZZMkxNd0FkTlV3Q0E9PQ&amp;file=%D0%A8%D0%BE%D1%83+%C2%AB%D0%81%D0%BB%D0%BA%D0%B8%C2%BB+%C3%9Cn%C3%AFcode+%26+Co%27s+S03+Complete+720p</link>\n      <category>4030</category>\n      <category>100003</category>\n      <enclosure url=\"http://127.0.0.1:9696/488/download?apikey={APIKEY}&amp;link=Tmc2VGJJYm5KbSt4SDFrYU9QRmxXaTREcDZKNlZ0a0Fkb3NKVmFmdERJb1h4TzRuaHVMS3QvTlZ6MmNWeER5clhGeFJxS21nWFZZMkxNd0FkTlV3Q0E9PQ&amp;file=%D0%A8%D0%BE%D1%83+%C2%AB%D0%81%D0%BB%D0%BA%D0%B8%C2%BB+%C3%9Cn%C3%AFcode+%26+Co%27s+S03+Complete+720p\" length=\"1048576\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"4030\" />\n      <torznab:attr name=\"category\" value=\"100003\" />\n      <torznab:attr name=\"tag\" value=\"halfleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"0\" />\n      <torznab:attr name=\"grabs\" value=\"0\" />\n      <torznab:attr name=\"peers\" value=\"345\" />\n      <torznab:attr name=\"minimumratio\" value=\"0.31\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0.5\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n  </channel>\n</rss>",
+      "generated": {
+        "pages_tried": 1,
+        "rows_on_page": 4,
+        "rows_read_by_dredgr": 4
+      },
+      "items": 4,
+      "now": 1794757892,
+      "page": {
+        "body": {
+          "latin1": "<!DOCTYPE html>\n<html><head><title>Torrents</title></head><body><table><tbody><tr class=\"tCenter\"><td><a href=\"/dl?t=1001\"></a></td><td><a href=\"/tracker?f=10\"></a></td><td><a class=\"hl-tags\" href=\"details.php?id=1001\">The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</a></td><td class=\"tor-size\"><u>1288490189</u></td><td title=\"Ñèäû\"><b>9999</b></td><td class=\"leechmed\"><b>5</b></td><td title=\"Äîáàâëåí\"><u>2026-07-15T22:30:05.000000Z</u></td><td></td><td>12</td><td><img src=\"default/images/tor_gold.gif\"></td><td><span class=\"tor-approved\"></span></td></tr>\n<tr class=\"tCenter\"><td><a href=\"/dl?t=1002\"></a></td><td><a href=\"/tracker?f=46\"></a></td><td><a class=\"hl-tags\" href=\"http://127.10.2.90:18100/details.php?id=1002\">A Movie (1999) 2160p UHD BluRay x265 HDR</a></td><td class=\"tor-size\"><u>734003200</u></td><td title=\"Ñèäû\"><b>5</b></td><td class=\"leechmed\"><b>12</b></td><td title=\"Äîáàâëåí\"><u>2026-01-03T08:05:09.000000Z</u></td><td></td><td>0</td><td><img src=\"default/images/tor_silver.gif\"></td><td><span class=\"tor-not-approved\"></span></td></tr>\n<tr class=\"tCenter\"><td><a href=\"/dl?t=1003\"></a></td><td><a href=\"/tracker?f=2\"></a></td><td><a class=\"hl-tags\" href=\"http://127.10.2.90:18100/details.php?id=1003\">Artist Name - Album Title (2024) [FLAC 24-96]</a></td><td class=\"tor-size\"><u>52428800000</u></td><td title=\"Ñèäû\"><b>12</b></td><td class=\"leechmed\"><b>0</b></td><td title=\"Äîáàâëåí\"><u>2026-11-10T23:59:59.000000Z</u></td><td></td><td>345</td><td><span class=\"tor-dup\"></span></td></tr>\n<tr class=\"tCenter\"><td><a href=\"/dl?t=1004\"></a></td><td><a href=\"/tracker?f=3\"></a></td><td><a class=\"hl-tags\" href=\"http://127.10.2.90:18100/details.php?id=1004\">Øîó «¨ëêè» &#220;n&#239;code &amp; Co's S03 Complete 720p</a></td><td class=\"tor-size\"><u>1048576</u></td><td title=\"Ñèäû\"><b>íèêîãäà</b></td><td class=\"leechmed\"><b>345</b></td><td title=\"Äîáàâëåí\"><u>2026-03-29T01:30:00.000000Z</u></td><td>3</td><td><img src=\"default/images/tor_silver.gif\"></td><td><span class=\"tor-approved\"></span></td></tr>\n</tbody></table><a onclick=\"return post2url('/login', {logout: 1});\"></a></body></html>\n"
+        },
+        "content_type": "text/html; charset=windows-1251"
+      },
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder; tr_simple=0"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/tracker?f[]=-1&prev_my=0&prev_new=0&prev_oop=0&prev_sg=1&o=1&s=2&tm=-1"
+        }
+      ]
+    }
+  ],
+  "cases_planned": 26,
+  "definition": "tormac",
+  "file": "v11/tormac.yml",
+  "indexer": {
+    "id": 488,
+    "name": "corpus tormac"
+  },
+  "now": 1794756478,
+  "page": {
+    "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
+    "content_type": "text/html; charset=windows-1251"
+  },
+  "prowlarr": "2.7.0.5723",
+  "settings": [
+    [
+      "cookie",
+      "dredgr=placeholder"
+    ]
+  ],
+  "sha1": "5cab013be7c651cb889abfddc1b3143388dbd2b6",
+  "url": "http://127.10.2.90:18100/",
+  "zone": "the rig's local zone, Central European time"
+}

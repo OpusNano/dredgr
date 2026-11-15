@@ -19,6 +19,10 @@
 # Mode `fit` (only with COMPARE_ENC_FIT=1: large) sends every character of the Basic Multilingual
 # Plane as a character reference through `urlencode`: how each encoding writes the characters it
 # lacks (`tools/gen_encodings.py` makes dredgr's tables from that run).
+# Mode `dec` (D-124): text in `td.dec` read through `urldecode` (`_ud`) and through `querystring`
+# (`_qs`, argument `n`): percent escapes of windows-1251, ISO-8859-1 and UTF-8 bytes, characters
+# written as the page's bytes, character references to characters the encoding lacks, and
+# malformed escapes (`compare.rs` `dec_page`).
 id: dredgrprobeenc
 name: dredgr probe enc
 description: "Probe for the dredgr rig, served by dredgr-mock"
@@ -55,6 +59,7 @@ settings:
       bare1251: bare1251
       meta1251: meta1251
       fit: fit
+      dec: dec
 
 search:
   paths:
@@ -94,8 +99,19 @@ search:
       optional: true
       filters:
         - name: urlencode
+    _ud:
+      selector: td.dec
+      optional: true
+      filters:
+        - name: urldecode
+    _qs:
+      selector: td.dec
+      optional: true
+      filters:
+        - name: querystring
+          args: n
     description:
-      text: "u={{ .Result._u }} c={{ .Result._c1 }} f={{ .Result._fit }} t={{ .Result.title }}"
+      text: "u={{ .Result._u }} c={{ .Result._c1 }} f={{ .Result._fit }} t={{ .Result.title }} d={{ .Result._ud }} q={{ .Result._qs }}"
     size:
       text: "1 GB"
     seeders:

@@ -483,7 +483,7 @@ pub fn run() -> bool {
         let page = &generated.page;
         let g = e.l2_golden.as_mut().unwrap();
         let mut case = corpus_search::case_json(&answer);
-        case["page"] = json!({"content_type": page.content_type, "body": page.body});
+        case["page"] = page.to_json();
         case["generated"] = json!({"rows_on_page": generated.planned, "rows_read_by_dredgr": generated.rows, "pages_tried": generated.tries});
         case["now"] = json!(now);
         case["asked"] = json!(start);
@@ -702,7 +702,7 @@ fn l2_scope(e: &Entry) -> bool {
 /// The definition's mock site: the page without rows for every request, answers recorded (the
 /// golden keeps those other than the page), plus a login's session and routes.
 fn put_site(e: &Entry, kind: &str, page: &Page, login: Option<&Value>) {
-    let mut cfg = json!({"kind": kind, "total": 0, "host": e.host, "record": true, "fallback": {"content_type": page.content_type, "body": page.body}});
+    let mut cfg = json!({"kind": kind, "total": 0, "host": e.host, "record": true, "fallback": page.to_mock()});
     if let Some(extra) = login {
         cfg["session"] = extra["session"].clone();
         cfg["routes"] = extra["routes"].clone();
@@ -806,7 +806,8 @@ mod replay {
         pages_dry_run("json");
     }
 
-    /// The same for HTML definitions (`CORPUS_ONLY=a,b` prints their pages).
+    /// The same for HTML definitions (`CORPUS_ONLY=a,b` prints their pages; `CORPUS_FROM=<dir>`
+    /// reads a `CORPUS_DUMP` directory instead of the goldens).
     /// `cargo test -p xtask html_pages_dry_run -- --ignored --nocapture`
     #[test]
     #[ignore]
@@ -827,10 +828,16 @@ mod replay {
         let sources: BTreeMap<String, Source> = sources().into_iter().map(|s| (s.id.clone(), s)).collect();
         let only: Option<Vec<String>> = std::env::var("CORPUS_ONLY").ok().map(|v| v.split(',').map(str::to_string).collect());
         let (mut ok, mut failed) = (0, Vec::new());
-        let mut entries: Vec<_> = std::fs::read_dir(&dir).expect("goldens").map(|e| e.expect("entry").path()).collect();
+        // `CORPUS_FROM=<dir>`: the `<id>.search.json` documents of a `CORPUS_DUMP` run instead.
+        let from = std::env::var("CORPUS_FROM").ok();
+        let mut entries: Vec<_> = std::fs::read_dir(from.as_deref().map_or(dir.as_path(), Path::new)).expect("goldens").map(|e| e.expect("entry").path()).collect();
         entries.sort();
         for path in entries {
-            let Ok(text) = std::fs::read_to_string(path.join("search.json")) else { continue };
+            if from.is_some() && !path.to_string_lossy().ends_with(".search.json") {
+                continue;
+            }
+            let file = if from.is_some() { path.clone() } else { path.join("search.json") };
+            let Ok(text) = std::fs::read_to_string(file) else { continue };
             let g: Value = serde_json::from_str(&text).expect("json");
             let id = g["definition"].as_str().expect("definition");
             if only.as_ref().is_some_and(|o| !o.iter().any(|x| x == id)) {
@@ -858,7 +865,7 @@ mod replay {
                 Ok(p) => {
                     ok += 1;
                     if only.is_some() {
-                        println!("{id}: {} rows, {} tries\n{}", p.rows, p.tries, p.page.body);
+                        println!("{id}: {} rows, {} tries\n{}", p.rows, p.tries, String::from_utf8_lossy(&p.page.body));
                     } else if p.tries > 1 || p.rows < p.planned {
                         println!("{id}: {} of {} rows, {} tries", p.rows, p.planned, p.tries);
                     }
@@ -889,7 +896,7 @@ mod replay {
             let url = g["url"].as_str().expect("url");
             let compiled = CompiledDefinition::compile(&rewrite_hosts(&sources[&id].text, url)).expect("loads");
             let case = g["cases"].as_array().expect("cases").last().expect("a case").clone();
-            let page = corpus_search::Page { content_type: case["page"]["content_type"].as_str().expect("page").into(), body: case["page"]["body"].as_str().expect("page").into() };
+            let page = corpus_search::Page::from_json(&case["page"]);
             let pairs = |v: &Value| -> Vec<(String, String)> { v.as_array().expect("pairs").iter().map(|kv| (kv[0].as_str().unwrap().to_string(), kv[1].as_str().unwrap().to_string())).collect() };
             let upstream = case["upstream"].as_array().expect("upstream");
             let (_, outcome) = corpus_search::dredgr_case(&compiled, url, &pairs(&g["settings"]), &pairs(&case["params"]), &page, case["now"].as_i64().expect("now"), &crate::compare::CentralEurope, &mut dredgr_engine::login::Session::new(), upstream);

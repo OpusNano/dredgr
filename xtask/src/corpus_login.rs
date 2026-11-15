@@ -80,10 +80,9 @@ pub(crate) fn site(compiled: &CompiledDefinition, url: &str, settings: &[(String
         sent.push(req.clone());
         let (path, q) = split(&req.url);
         let n = sent.len();
-        let html = |status: u16, headers: Vec<(&str, &str)>, body: &str| Response {
-            status,
-            headers: std::iter::once(("Content-Type", "text/html; charset=utf-8")).chain(headers).map(|(k, v)| (k.to_string(), v.to_string())).collect(),
-            body: body.as_bytes().to_vec(),
+        let html = |status: u16, headers: Vec<(&str, &str)>, body: &str| {
+            let page = Page::html(def, body);
+            Response { status, headers: std::iter::once(("Content-Type".to_string(), page.content_type)).chain(headers.into_iter().map(|(k, v)| (k.to_string(), v.to_string()))).collect(), body: page.body }
         };
         if n == 1 {
             return html(302, vec![("Location", LOGGED_OUT_TO)], "");
@@ -109,7 +108,7 @@ pub(crate) fn site(compiled: &CompiledDefinition, url: &str, settings: &[(String
         if path == WELCOME {
             return html(200, vec![], &welcome);
         }
-        Response { status: 200, headers: vec![("Content-Type".into(), page.content_type.clone())], body: page.body.clone().into_bytes() }
+        Response { status: 200, headers: vec![("Content-Type".into(), page.content_type.clone())], body: page.body.clone() }
     });
     match outcome {
         Ok(_) => {}
@@ -121,18 +120,25 @@ pub(crate) fn site(compiled: &CompiledDefinition, url: &str, settings: &[(String
     if (path.as_str(), q.as_str()) == (search_path.as_str(), search_q.as_str()) && m == method_name(&sent[0]) {
         return Err(format!("the login request is the search request ({m} /{path}?{q})"));
     }
+    // Pages in the definition's encoding, sent with its charset (D-122).
+    let with_page = |mut route: Value, text: &str| {
+        for (k, v) in Page::html(def, text).to_mock().as_object().expect("mock route") {
+            route[k] = v.clone();
+        }
+        route
+    };
     let mut routes = Vec::new();
     if let (Some((path, q)), Some(body)) = (landing, landing_page) {
-        routes.push(json!({"method": "GET", "path": path, "query": q, "body": body, "headers": [["Set-Cookie", format!("{PRE}; path=/")]]}));
+        routes.push(with_page(json!({"method": "GET", "path": path, "query": q, "headers": [["Set-Cookie", format!("{PRE}; path=/")]]}), &body));
     }
     if method == "get" {
-        routes.push(json!({"method": m, "path": path, "query": q, "login": true, "body": welcome}));
+        routes.push(with_page(json!({"method": m, "path": path, "query": q, "login": true}), &welcome));
     } else {
         routes.push(json!({"method": m, "path": path, "query": q, "login": true, "status": 302, "headers": [["Location", format!("/{WELCOME}")]]}));
     }
-    routes.push(json!({"method": "GET", "path": WELCOME, "needs_session": true, "body": welcome}));
+    routes.push(with_page(json!({"method": "GET", "path": WELCOME, "needs_session": true}), &welcome));
     // Last, so that a login page at the same address comes first.
-    routes.push(json!({"method": "GET", "path": &LOGGED_OUT_TO[1..], "query": "", "body": LOGGED_OUT_PAGE}));
+    routes.push(with_page(json!({"method": "GET", "path": &LOGGED_OUT_TO[1..], "query": ""}), LOGGED_OUT_PAGE));
     Ok(json!({
         "session": {"cookie": SESSION, "logged_out": {"status": 302, "headers": [["Location", LOGGED_OUT_TO]]}},
         "routes": routes,

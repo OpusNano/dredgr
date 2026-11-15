@@ -431,7 +431,9 @@ impl Filter {
             }
             Filter::HtmlDecode => html_decode(&input),
             Filter::HtmlEncode => html_encode(&input),
-            Filter::UrlDecode => url_decode(&input).into_owned(),
+            // In the definition's encoding (observed, D-124: `%CF%F0%E8` is `При` on a
+            // windows-1251 site, `Ïðè` on an ISO-8859-1 one).
+            Filter::UrlDecode => env.encoding.url_decode(&input).into_owned(),
             // In the definition's encoding (observed, D-122: `Ü` is `%DC` on a windows-1252 site,
             // `U` on a windows-1251 one).
             Filter::UrlEncode => {
@@ -512,7 +514,7 @@ impl Filter {
         if query.split('&').any(|pair| query_key(pair).eq_ignore_ascii_case(key)) {
             return false;
         }
-        !query.split('&').any(|pair| url_decode(query_key(pair)).eq_ignore_ascii_case(key))
+        !query.split('&').any(|pair| query_decode(query_key(pair)).eq_ignore_ascii_case(key))
     }
 }
 
@@ -523,7 +525,8 @@ fn query_key(pair: &str) -> &str {
 
 /// The value of `key` in the query part of a URL or relative link. Keys compare without regard to
 /// case; a key given more than once yields its values joined by commas; a missing key yields the
-/// empty string. **Probe**: all three, which follow .NET's `ParseQueryString` collection.
+/// empty string. **Probe**: all three, which follow .NET's `ParseQueryString` collection. Keys
+/// and values are decoded by [`query_decode`].
 fn query_value(mut url: String, key: &str) -> String {
     let Some((_, query)) = url.split_once('?') else {
         url.clear();
@@ -537,10 +540,10 @@ fn query_value(mut url: String, key: &str) -> String {
     let mut plain: Option<std::ops::Range<usize>> = None;
     for pair in query.split('&') {
         let (k, v) = pair.split_once('=').unwrap_or((pair, ""));
-        if url_decode(k).eq_ignore_ascii_case(key) {
+        if query_decode(k).eq_ignore_ascii_case(key) {
             let v_at = base + (v.as_ptr() as usize - query.as_ptr() as usize);
             matches += 1;
-            let decoded = url_decode(v);
+            let decoded = query_decode(v);
             if matches == 1 && matches!(decoded, std::borrow::Cow::Borrowed(_)) {
                 plain = Some(v_at..v_at + v.len());
             } else {
@@ -566,19 +569,25 @@ fn query_value(mut url: String, key: &str) -> String {
 }
 
 /// `+` is a space and `%XX` a byte; the bytes are UTF-8 (invalid sequences become U+FFFD). A `%`
-/// not followed by two hex digits stays as it is.
+/// not followed by two hex digits stays as it is. The `urldecode` filter of a UTF-8 definition
+/// (a legacy encoding's: [`crate::encoding::Encoding::url_decode`]).
 pub fn url_decode(text: &str) -> std::borrow::Cow<'_, str> {
     if !text.contains(['%', '+']) {
         return text.into();
     }
-    let b = text.as_bytes();
+    String::from_utf8_lossy(&percent_decode(text.as_bytes())).into_owned().into()
+}
+
+/// `bytes` with `+` as a space and each `%XX` as its byte; a `%` not followed by two hex digits
+/// stays as it is.
+pub(crate) fn percent_decode(b: &[u8]) -> Vec<u8> {
     let mut out = Vec::with_capacity(b.len());
     let mut i = 0;
     while i < b.len() {
         match b[i] {
             b'+' => out.push(b' '),
-            b'%' if i + 2 < b.len() && hex(b[i + 1]).is_some() && hex(b[i + 2]).is_some() => {
-                out.push(hex(b[i + 1]).unwrap() << 4 | hex(b[i + 2]).unwrap());
+            b'%' if let Some(v) = escape_at(b, i) => {
+                out.push(v);
                 i += 3;
                 continue;
             }
@@ -586,7 +595,68 @@ pub fn url_decode(text: &str) -> std::borrow::Cow<'_, str> {
         }
         i += 1;
     }
-    String::from_utf8_lossy(&out).into_owned().into()
+    out
+}
+
+/// The byte of a `%XX` escape at `i`.
+fn escape_at(b: &[u8], i: usize) -> Option<u8> {
+    if b.get(i) != Some(&b'%') || i + 2 >= b.len() {
+        return None;
+    }
+    Some(hex(b[i + 1])? << 4 | hex(b[i + 2])?)
+}
+
+/// How `querystring` decodes a key or value, in every encoding (observed 2026-11-15, `cargo
+/// xtask compare`, `dredgrprobeenc` mode `dec`, D-124): `+` is a space, a run of `%XX` escapes
+/// is UTF-8, and the escapes of bytes that are not valid UTF-8 stay as written (`%CF%F0%E8`
+/// stays, `%C3x` too); characters stand for themselves, and a `%` not followed by two hex
+/// digits stays.
+pub fn query_decode(text: &str) -> std::borrow::Cow<'_, str> {
+    if !text.contains(['%', '+']) {
+        return text.into();
+    }
+    let b = text.as_bytes();
+    let mut out = String::with_capacity(b.len());
+    let mut run = Vec::new();
+    let mut i = 0;
+    while i < b.len() {
+        if escape_at(b, i).is_some() {
+            let start = i;
+            run.clear();
+            while let Some(v) = escape_at(b, i) {
+                run.push(v);
+                i += 3;
+            }
+            push_utf8_or_escapes(&run, &text[start..i], &mut out);
+            continue;
+        }
+        let c = text[i..].chars().next().expect("a character boundary");
+        out.push(if c == '+' { ' ' } else { c });
+        i += c.len_utf8();
+    }
+    out.into()
+}
+
+/// `bytes`, decoded from the escapes `written` (three characters a byte), as UTF-8: each
+/// invalid sequence as the escapes it was written as.
+fn push_utf8_or_escapes(bytes: &[u8], written: &str, out: &mut String) {
+    let mut at = 0;
+    while at < bytes.len() {
+        match std::str::from_utf8(&bytes[at..]) {
+            Ok(s) => {
+                out.push_str(s);
+                return;
+            }
+            Err(e) => {
+                let good = e.valid_up_to();
+                out.push_str(std::str::from_utf8(&bytes[at..at + good]).expect("valid up to here"));
+                let bad = e.error_len().unwrap_or(bytes.len() - at - good);
+                let from = at + good;
+                out.push_str(&written[from * 3..(from + bad) * 3]);
+                at = from + bad;
+            }
+        }
+    }
 }
 
 fn hex(b: u8) -> Option<u8> {
@@ -914,6 +984,23 @@ mod tests {
         assert_eq!(run("querystring", &["category[0]"], "b.php?category%5B0%5D=7"), "7");
         assert_eq!(run("querystring", &["cat"], "browse.php"), "");
         assert_eq!(run("querystring", &["cat"], "browse.php?dog=1"), "");
+        // Observed in Prowlarr 2.7.0, the same in every encoding (D-124): escapes of bytes that
+        // are not UTF-8 stay as written.
+        let rows = [
+            ("%CF%F0%E8+%E2%E5%F2", "%CF%F0%E8 %E2%E5%F2"),
+            ("%D0%9F%D1%80%D0%B8", "При"),
+            ("%DE%F3%DF", "%DE%F3%DF"),
+            ("Ёж Þó Łą", "Ёж Þó Łą"),
+            ("€ 日 😀 Ü", "€ 日 😀 Ü"),
+            ("a%2Bb+c%25d%zz%", "a+b c%d%zz%"),
+            ("%E2%82%AC", "€"),
+            ("%C3x%C3%28", "%C3x%C3("),
+        ];
+        for (value, want) in rows {
+            assert_eq!(run("querystring", &["n"], &format!("x.php?n={value}&m=1")), want, "{value}");
+        }
+        assert_eq!(query_decode("%E2%82%ACa%E2%82"), "€a%E2%82");
+        assert_eq!(query_decode("%e2%82%ac%FF%41"), "€%FFA");
     }
 
     #[test]

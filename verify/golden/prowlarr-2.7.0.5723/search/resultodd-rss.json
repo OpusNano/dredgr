@@ -34,7 +34,7 @@
       "attr:year": "1999",
       "category": "2000",
       "comments": "http://127.0.3.71:18100/details.php?id=1#frag",
-      "description": "dp=Thu, 07 Nov 2024 09:00:00 +1|dpsummer=Sun, 07 Jul 2024 10:00:00 +2|ta=Sun, 15 Nov 2026 12:43:05 +1|fz=Sat, 14 Nov 2026 10:00:00 +1|rawif=2024-11-07T10:00:00+02:00 a+b %20 c&amp;d \\ e|raw=2024-11-07T10:00:00+02:00 a+b %20 c&amp;d \\ e|category=System.Collections.Generic.List`1[NzbDrone.Core.Indexers.IndexerCategory]|title=  Odd   Title  |download=http://127.0.3.71:18100/site/resultodd/api/dl.php?id=1&x=a%20b%20%C3%A9|details=http://127.0.3.71:18100/details.php?id=1#frag|comments=http://127.0.3.71:18100/site/resultodd/api/comments.php?id=1 x|poster=http://cdn.example.invalid/p%201.jpg|magnet=magnet:?xt=urn:btih:abc&dn=a b|infohash=  ABCDEF0123456789ABCDEF0123456789ABCDEF01 |categorydesc=System.Collections.Generic.List`1[NzbDrone.Core.Indexers.IndexerCategory]|size=1610612736|leechers=1234|grabs=12|files=7|seeders=30|date=Thu, 07 Nov 2024 10:00:00 +1|downloadvolumefactor=0.5|uploadvolumefactor=2|minimumratio=0.8|minimumseedtime=3600|imdbid=133093|tmdbid=603|tvdbid=121361|rageid=7|tvmazeid=82|traktid=12|doubanid=12|year=1999|genre=Action Drama, Comedy|author=  An  Author  |booktitle=  A  Book  |publisher=  A  Publisher  |album=  An  Album  |artist=  An  Artist  |label=  A  Label  |track=  A  Track  ",
+      "description": "dp=Thu, 07 Nov 2024 09:00:00 +1|dpsummer=Sun, 07 Jul 2024 10:00:00 +2|ta=Sun, 15 Nov 2026 14:23:35 +1|fz=Sat, 14 Nov 2026 10:00:00 +1|rawif=2024-11-07T10:00:00+02:00 a+b %20 c&amp;d \\ e|raw=2024-11-07T10:00:00+02:00 a+b %20 c&amp;d \\ e|category=System.Collections.Generic.List`1[NzbDrone.Core.Indexers.IndexerCategory]|title=  Odd   Title  |download=http://127.0.3.71:18100/site/resultodd/api/dl.php?id=1&x=a%20b%20%C3%A9|details=http://127.0.3.71:18100/details.php?id=1#frag|comments=http://127.0.3.71:18100/site/resultodd/api/comments.php?id=1 x|poster=http://cdn.example.invalid/p%201.jpg|magnet=magnet:?xt=urn:btih:abc&dn=a b|infohash=  ABCDEF0123456789ABCDEF0123456789ABCDEF01 |categorydesc=System.Collections.Generic.List`1[NzbDrone.Core.Indexers.IndexerCategory]|size=1610612736|leechers=1234|grabs=12|files=7|seeders=30|date=Thu, 07 Nov 2024 10:00:00 +1|downloadvolumefactor=0.5|uploadvolumefactor=2|minimumratio=0.8|minimumseedtime=3600|imdbid=133093|tmdbid=603|tvdbid=121361|rageid=7|tvmazeid=82|traktid=12|doubanid=12|year=1999|genre=Action Drama, Comedy|author=  An  Author  |booktitle=  A  Book  |publisher=  A  Publisher  |album=  An  Album  |artist=  An  Artist  |label=  A  Label  |track=  A  Track  ",
       "enclosure": "length=1610612736 type=application/x-bittorrent",
       "guid": "http://127.0.3.71:18100/site/resultodd/api/dl.php?id=1&x=a%20b%20%C3%A9",
       "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:tag attr:genre attr:rageid attr:tvdbid attr:imdb attr:tmdbid attr:traktid attr:tvmazeid attr:doubanid attr:seeders attr:files attr:grabs attr:peers attr:year attr:author attr:booktitle attr:artist attr:album attr:label attr:track attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
@@ -44,7 +44,7 @@
       "title": "  Odd   Title  "
     }
   ],
-  "now": 1794750185,
+  "now": 1794756215,
   "params": [
     [
       "t",

@@ -274,8 +274,8 @@ pub fn corpus() -> bool {
             let compiled = CompiledDefinition::new(loaded.definition.expect("the corpus copy loads"), loaded.diagnostics);
             let settings = crate::corpus_search::pairs(&g["settings"]);
             let kind = if crate::corpus::kind_of(&compiled.definition) == "json" { "json" } else { "html" };
-            let page = &p.case["page"];
-            let mut site = json!({"kind": kind, "total": 0, "host": host, "fallback": {"content_type": page["content_type"], "body": page["body"]}});
+            let page = crate::corpus_search::Page::from_json(&p.case["page"]);
+            let mut site = json!({"kind": kind, "total": 0, "host": host, "fallback": page.to_mock()});
             if matches!(crate::corpus::login_of(&compiled.definition).as_str(), "get" | "post" | "form") {
                 let empty = crate::corpus_search::empty_page(&compiled.definition);
                 let login = crate::corpus_login::site(&compiled, url, &settings, &empty, now, &zone).unwrap_or_else(|e| panic!("{}: login site: {e}", p.id));

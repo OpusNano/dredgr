@@ -30,7 +30,66 @@ const SPACING: Duration = Duration::from_millis(2100);
 #[derive(Clone, Debug)]
 pub(crate) struct Page {
     pub content_type: String,
-    pub body: String,
+    /// The bytes as sent: in the definition's encoding (D-122).
+    pub body: Vec<u8>,
+}
+
+impl Page {
+    /// An HTML page of a definition: `text` written in its encoding (characters the encoding
+    /// lacks as character references), its name in the charset as a site in it sends it.
+    pub(crate) fn html(def: &Definition, text: &str) -> Page {
+        let (charset, body) = in_encoding(&def.encoding, text);
+        Page { content_type: format!("text/html; charset={charset}"), body }
+    }
+
+    /// As a golden document keeps it: `{"content_type": ..., "body": ...}`, the body a text or
+    /// `{"latin1": ...}` (`compare::golden_body`).
+    pub(crate) fn to_json(&self) -> Value {
+        json!({"content_type": self.content_type, "body": crate::compare::golden_body(&self.body)})
+    }
+
+    /// The page of a golden document (`to_json`'s form).
+    pub(crate) fn from_json(v: &Value) -> Page {
+        Page { content_type: v["content_type"].as_str().expect("content type").into(), body: crate::compare::golden_body_bytes(&v["body"]) }
+    }
+
+    /// As the mock takes a route or fallback answer: a body that is not UTF-8 one character per
+    /// byte, flagged `body_latin1`.
+    pub(crate) fn to_mock(&self) -> Value {
+        mock_route(&self.content_type, &self.body)
+    }
+}
+
+/// A mock answer's `content_type`, `body` and `body_latin1` for a body of bytes.
+pub(crate) fn mock_route(content_type: &str, body: &[u8]) -> Value {
+    match std::str::from_utf8(body) {
+        Ok(text) => json!({"content_type": content_type, "body": text}),
+        Err(_) => json!({"content_type": content_type, "body": body.iter().map(|&b| char::from(b)).collect::<String>(), "body_latin1": true}),
+    }
+}
+
+/// `text` (a page) written in the encoding named `encoding`, and the charset to send it with:
+/// UTF-8 as it is; a single-byte encoding byte by byte by the engine's decoding table inverted,
+/// a character it lacks as a character reference (`&#1234;`), which the page then reads as that
+/// character in text and attribute values, as a site in that encoding writes it. Corpus pages
+/// hold no raw text elements where a reference would stay as written.
+pub(crate) fn in_encoding(encoding: &str, text: &str) -> (String, Vec<u8>) {
+    let e = dredgr_engine::encoding::lookup(encoding).unwrap_or_else(|| panic!("encoding {encoding} is not known"));
+    if e.is_utf8() {
+        return ("utf-8".into(), text.as_bytes().to_vec());
+    }
+    let high: Vec<(char, u8)> = (0x80..=0xFFu8).filter_map(|b| e.decode(&[b]).chars().next().map(|c| (c, b))).collect();
+    let mut out = Vec::with_capacity(text.len());
+    for c in text.chars() {
+        if c.is_ascii() {
+            out.push(c as u8);
+        } else if let Some(&(_, b)) = high.iter().find(|(h, _)| *h == c) {
+            out.push(b);
+        } else {
+            out.extend_from_slice(format!("&#{};", u32::from(c)).as_bytes());
+        }
+    }
+    (encoding.trim().to_string(), out)
 }
 
 /// A page of the definition's response kind with no rows in it: for HTML a page with nothing on
@@ -40,13 +99,10 @@ pub(crate) struct Page {
 pub(crate) fn empty_page(def: &Definition) -> Page {
     let json = !def.search.paths.is_empty() && def.search.paths.iter().all(|p| p.response == ResponseKind::Json);
     if !json {
-        return Page {
-            content_type: "text/html; charset=utf-8".into(),
-            body: "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n".into(),
-        };
+        return Page::html(def, "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n");
     }
     let selector = def.search.rows.selector.as_deref().unwrap_or("");
-    Page { content_type: "application/json; charset=utf-8".into(), body: empty_json(selector) }
+    Page { content_type: "application/json; charset=utf-8".into(), body: empty_json(selector).into_bytes() }
 }
 
 fn empty_json(selector: &str) -> String {
@@ -180,7 +236,7 @@ fn answer_of(recorded: Option<&Value>, page: &Page) -> Response {
             headers: r["resp_headers"].as_array().map(|h| h.iter().filter_map(|kv| Some((kv[0].as_str()?.to_string(), kv[1].as_str()?.to_string()))).collect()).unwrap_or_default(),
             body: crate::compare::golden_body_bytes(&r["resp_body"]),
         },
-        None => Response { status, headers: vec![("Content-Type".into(), page.content_type.clone())], body: page.body.clone().into_bytes() },
+        None => Response { status, headers: vec![("Content-Type".into(), page.content_type.clone())], body: page.body.clone() },
     }
 }
 
@@ -344,7 +400,8 @@ fn run_job(job: &Job<'_>, key: &str) -> Vec<Answer> {
 /// One case through Prowlarr's feed, with the requests its site logged meanwhile (`seen`: the
 /// log entries already taken). Answers other than `page` are kept with the headers a client acts
 /// on.
-pub(crate) fn ask(site: &str, prowlarr_id: u64, key: &str, case: String, params: Vec<(String, String)>, page: &str, seen: &mut usize) -> Answer {
+pub(crate) fn ask(site: &str, prowlarr_id: u64, key: &str, case: String, params: Vec<(String, String)>, page: &[u8], seen: &mut usize) -> Answer {
+    let page = crate::compare::golden_body(page);
     let p: Vec<(&str, &str)> = params.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
     let url = rig::prowlarr_url(&format!("/{prowlarr_id}/api?{}&extended=1&apikey={key}", crate::compare::encode(&p)));
     let mut reply = http::get(&url, 180).unwrap_or_else(|e| panic!("{site} {case}: Prowlarr feed: {e}"));
@@ -365,7 +422,7 @@ pub(crate) fn ask(site: &str, prowlarr_id: u64, key: &str, case: String, params:
             let mut entry = json!({"method": e["method"], "uri": e["uri"], "body": crate::compare::logged_body(e, "body"), "headers": headers, "status": e["status"]});
             // Answers other than the page (logged out, the login's pages) are kept, with the
             // headers a client acts on.
-            if e["status"] != 200 || e["resp_body"].as_str() != Some(page) {
+            if e["status"] != 200 || crate::compare::logged_body(e, "resp_body") != page {
                 let kept: Vec<Value> = e["resp_headers"]
                     .as_array()
                     .map(|h| h.iter().filter(|kv| kv[0].as_str().is_some_and(|k| matches!(k.to_ascii_lowercase().as_str(), "content-type" | "location" | "set-cookie"))).cloned().collect())
@@ -410,7 +467,7 @@ pub(crate) fn golden(version: &str, src: &crate::corpus::Source, url: &str, sett
         "sha1": src.sha1,
         "url": url,
         "settings": settings.iter().map(|(k, v)| json!([k, v])).collect::<Vec<_>>(),
-        "page": {"content_type": page.content_type, "body": page.body},
+        "page": page.to_json(),
         "now": now,
         "zone": "the rig's local zone, Central European time",
         "cases": answers.iter().map(case_json).collect::<Vec<_>>(),
@@ -476,7 +533,7 @@ pub(crate) fn replay(g: &Value, compiled: &CompiledDefinition, zone: &dyn Zone) 
     let url = g["url"].as_str().expect("url");
     let pairs = |v: &Value| -> Vec<(String, String)> { v.as_array().expect("pairs").iter().map(|kv| (kv[0].as_str().unwrap().to_string(), kv[1].as_str().unwrap().to_string())).collect() };
     let settings = pairs(&g["settings"]);
-    let page = Page { content_type: g["page"]["content_type"].as_str().expect("content type").into(), body: g["page"]["body"].as_str().expect("page body").into() };
+    let page = Page::from_json(&g["page"]);
     let now = g["now"].as_i64().expect("now");
     let mut failures = Vec::new();
     let cases = g["cases"].as_array().expect("cases");
@@ -485,7 +542,7 @@ pub(crate) fn replay(g: &Value, compiled: &CompiledDefinition, zone: &dyn Zone) 
         let case = c["case"].as_str().expect("case");
         let upstream = c["upstream"].as_array().expect("upstream");
         // An L3 case carries its own page and clock, and Prowlarr's feed.
-        let case_page = c.get("page").map(|p| Page { content_type: p["content_type"].as_str().expect("content type").into(), body: p["body"].as_str().expect("page body").into() });
+        let case_page = c.get("page").map(Page::from_json);
         let case_now = c["now"].as_i64().unwrap_or(now);
         let (sent, outcome) = dredgr_case(compiled, url, &settings, &pairs(&c["params"]), case_page.as_ref().unwrap_or(&page), case_now, zone, &mut session, upstream);
         for d in diff_requests(upstream, &sent) {
