@@ -1,0 +1,98 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/16/2026 00:26:15 due to recent failures.\" />",
+  "case": "rss",
+  "elapsed_ms": 4321,
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Mon, 26 Oct 2026 18:06:59 GMT"
+    ],
+    [
+      "retry-after",
+      "60"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "implementation": "Torznab",
+  "items": [],
+  "params": [
+    [
+      "t",
+      "search"
+    ]
+  ],
+  "prowlarr": "2.7.0.5723",
+  "query": "/20/api?t=search&extended=1&apikey={APIKEY}",
+  "site": "tzhttp500xml",
+  "status": 429,
+  "upstream": [
+    {
+      "body_bytes": 1232,
+      "body_file": "bodies/1c7f18f5c9187b5374c983f7b95355eb06a460e2",
+      "content_type": "application/xml",
+      "headers": [
+        [
+          "accept",
+          "application/rss+xml, text/rss+xml, application/xml, text/xml"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "response_headers": [],
+      "status": 500,
+      "uri": "/site/tzhttp500xml/api?t=search&extended=1"
+    },
+    {
+      "body_bytes": 1232,
+      "body_file": "bodies/1c7f18f5c9187b5374c983f7b95355eb06a460e2",
+      "content_type": "application/xml",
+      "headers": [
+        [
+          "accept",
+          "application/rss+xml, text/rss+xml, application/xml, text/xml"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "response_headers": [],
+      "status": 500,
+      "uri": "/site/tzhttp500xml/api?t=search&extended=1"
+    },
+    {
+      "body_bytes": 1232,
+      "body_file": "bodies/1c7f18f5c9187b5374c983f7b95355eb06a460e2",
+      "content_type": "application/xml",
+      "headers": [
+        [
+          "accept",
+          "application/rss+xml, text/rss+xml, application/xml, text/xml"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "response_headers": [],
+      "status": 500,
+      "uri": "/site/tzhttp500xml/api?t=search&extended=1"
+    }
+  ]
+}

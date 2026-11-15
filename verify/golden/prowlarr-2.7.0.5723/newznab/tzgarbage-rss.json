@@ -1,0 +1,60 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/16/2026 00:26:25 due to recent failures.\" />",
+  "case": "rss",
+  "elapsed_ms": 18,
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Mon, 26 Oct 2026 18:06:59 GMT"
+    ],
+    [
+      "retry-after",
+      "60"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "implementation": "Torznab",
+  "items": [],
+  "params": [
+    [
+      "t",
+      "search"
+    ]
+  ],
+  "prowlarr": "2.7.0.5723",
+  "query": "/25/api?t=search&extended=1&apikey={APIKEY}",
+  "site": "tzgarbage",
+  "status": 429,
+  "upstream": [
+    {
+      "body_bytes": 22,
+      "body_file": "bodies/45c7a9c62cd037d117c6ed70705e5b3d78dae5c5",
+      "content_type": "application/rss+xml; charset=utf-8",
+      "headers": [
+        [
+          "accept",
+          "application/rss+xml, text/rss+xml, application/xml, text/xml"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "response_headers": [],
+      "status": 200,
+      "uri": "/site/tzgarbage/api?t=search&extended=1"
+    }
+  ]
+}

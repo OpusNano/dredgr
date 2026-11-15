@@ -1,0 +1,909 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:torznab="http://torznab.com/schemas/2015/feed">
+<channel>
+<title>Mock Torznab</title>
+<description>Mock Torznab feed</description>
+<link>http://127.0.6.1:18100/site/tzfull/</link>
+<torznab:response offset="100" total="150"/>
+<item>
+<title>Mock.Release.0101.S06E01.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/101</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/101.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/101</comments>
+<pubDate>Wed, 04 Nov 2026 19:20:00 +0000</pubDate>
+<size>2291911300</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/101.torrent" length="2291911300" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="5000"/>
+<torznab:attr name="category" value="5040"/>
+<torznab:attr name="size" value="2291911300"/>
+<torznab:attr name="seeders" value="111"/>
+<torznab:attr name="peers" value="214"/>
+<torznab:attr name="grabs" value="107"/>
+<torznab:attr name="infohash" value="e3b0590939f872e9e5d6b87220fdf871d7498cd7"/>
+<torznab:attr name="downloadvolumefactor" value="1"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0102.S06E02.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/102</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/102.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/102</comments>
+<pubDate>Wed, 04 Nov 2026 18:50:00 +0000</pubDate>
+<size>2299830413</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/102.torrent" length="2299830413" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="5000"/>
+<torznab:attr name="category" value="5040"/>
+<torznab:attr name="size" value="2299830413"/>
+<torznab:attr name="seeders" value="148"/>
+<torznab:attr name="peers" value="264"/>
+<torznab:attr name="grabs" value="208"/>
+<torznab:attr name="infohash" value="d31769c0f56bdb7a46e0ce2a7d06f35a73c25bdc"/>
+<torznab:attr name="downloadvolumefactor" value="1"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0103.S06E03.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/103</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/103.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/103</comments>
+<pubDate>Wed, 04 Nov 2026 18:20:00 +0000</pubDate>
+<size>2307749526</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/103.torrent" length="2307749526" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="2000"/>
+<torznab:attr name="category" value="2040"/>
+<torznab:attr name="size" value="2307749526"/>
+<torznab:attr name="seeders" value="185"/>
+<torznab:attr name="peers" value="194"/>
+<torznab:attr name="grabs" value="309"/>
+<torznab:attr name="infohash" value="b5ab0e29d4c5d180e7704e30919fbca7ba33d311"/>
+<torznab:attr name="downloadvolumefactor" value="1"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0104.S06E04.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/104</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/104.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/104</comments>
+<pubDate>Wed, 04 Nov 2026 17:50:00 +0000</pubDate>
+<size>2315668639</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/104.torrent" length="2315668639" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="5000"/>
+<torznab:attr name="category" value="5040"/>
+<torznab:attr name="size" value="2315668639"/>
+<torznab:attr name="seeders" value="222"/>
+<torznab:attr name="peers" value="244"/>
+<torznab:attr name="grabs" value="410"/>
+<torznab:attr name="infohash" value="9cafbddf30aeb786cdf357af39a10c254dfc810a"/>
+<torznab:attr name="downloadvolumefactor" value="1"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0105.S06E05.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/105</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/105.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/105</comments>
+<pubDate>Wed, 04 Nov 2026 17:20:00 +0000</pubDate>
+<size>2323587752</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/105.torrent" length="2323587752" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="5000"/>
+<torznab:attr name="category" value="5040"/>
+<torznab:attr name="size" value="2323587752"/>
+<torznab:attr name="seeders" value="259"/>
+<torznab:attr name="peers" value="294"/>
+<torznab:attr name="grabs" value="511"/>
+<torznab:attr name="infohash" value="c4df212f7bf5c71db8355c66ae4e8022bbe68359"/>
+<torznab:attr name="downloadvolumefactor" value="0"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0106.S06E06.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/106</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/106.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/106</comments>
+<pubDate>Wed, 04 Nov 2026 16:50:00 +0000</pubDate>
+<size>2331506865</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/106.torrent" length="2331506865" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="2000"/>
+<torznab:attr name="category" value="2040"/>
+<torznab:attr name="size" value="2331506865"/>
+<torznab:attr name="seeders" value="296"/>
+<torznab:attr name="peers" value="344"/>
+<torznab:attr name="grabs" value="612"/>
+<torznab:attr name="infohash" value="1f79080a6c4910141e55caca6d1b0d040f652ea3"/>
+<torznab:attr name="downloadvolumefactor" value="1"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0107.S06E07.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/107</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/107.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/107</comments>
+<pubDate>Wed, 04 Nov 2026 16:20:00 +0000</pubDate>
+<size>2339425978</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/107.torrent" length="2339425978" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="5000"/>
+<torznab:attr name="category" value="5040"/>
+<torznab:attr name="size" value="2339425978"/>
+<torznab:attr name="seeders" value="333"/>
+<torznab:attr name="peers" value="394"/>
+<torznab:attr name="grabs" value="713"/>
+<torznab:attr name="infohash" value="e96d527b21fee1ccac87904a2fde9cd6c9b0c941"/>
+<torznab:attr name="downloadvolumefactor" value="1"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0108.S06E08.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/108</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/108.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/108</comments>
+<pubDate>Wed, 04 Nov 2026 15:50:00 +0000</pubDate>
+<size>2347345091</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/108.torrent" length="2347345091" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="5000"/>
+<torznab:attr name="category" value="5040"/>
+<torznab:attr name="size" value="2347345091"/>
+<torznab:attr name="seeders" value="370"/>
+<torznab:attr name="peers" value="444"/>
+<torznab:attr name="grabs" value="814"/>
+<torznab:attr name="infohash" value="1aa2699f1fc3bc8173eef07d976bdb9c3c522450"/>
+<torznab:attr name="downloadvolumefactor" value="1"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0109.S06E09.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/109</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/109.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/109</comments>
+<pubDate>Wed, 04 Nov 2026 15:20:00 +0000</pubDate>
+<size>2355264204</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/109.torrent" length="2355264204" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="2000"/>
+<torznab:attr name="category" value="2040"/>
+<torznab:attr name="size" value="2355264204"/>
+<torznab:attr name="seeders" value="407"/>
+<torznab:attr name="peers" value="494"/>
+<torznab:attr name="grabs" value="915"/>
+<torznab:attr name="infohash" value="38ffefbc9e59ffae9af39223f141a0059fa18edc"/>
+<torznab:attr name="downloadvolumefactor" value="1"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0110.S06E10.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/110</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/110.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/110</comments>
+<pubDate>Wed, 04 Nov 2026 14:50:00 +0000</pubDate>
+<size>2363183317</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/110.torrent" length="2363183317" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="5000"/>
+<torznab:attr name="category" value="5040"/>
+<torznab:attr name="size" value="2363183317"/>
+<torznab:attr name="seeders" value="444"/>
+<torznab:attr name="peers" value="544"/>
+<torznab:attr name="grabs" value="1016"/>
+<torznab:attr name="infohash" value="9b466cdd27f0f745311e58c6a208057b7b3b02e6"/>
+<torznab:attr name="downloadvolumefactor" value="0"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0111.S06E11.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/111</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/111.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/111</comments>
+<pubDate>Wed, 04 Nov 2026 14:20:00 +0000</pubDate>
+<size>2371102430</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/111.torrent" length="2371102430" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="5000"/>
+<torznab:attr name="category" value="5040"/>
+<torznab:attr name="size" value="2371102430"/>
+<torznab:attr name="seeders" value="481"/>
+<torznab:attr name="peers" value="594"/>
+<torznab:attr name="grabs" value="1117"/>
+<torznab:attr name="infohash" value="164c2a5a536fc33c7d28a3e3dde078f0afed9308"/>
+<torznab:attr name="downloadvolumefactor" value="1"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0112.S06E12.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/112</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/112.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/112</comments>
+<pubDate>Wed, 04 Nov 2026 13:50:00 +0000</pubDate>
+<size>2379021543</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/112.torrent" length="2379021543" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="2000"/>
+<torznab:attr name="category" value="2040"/>
+<torznab:attr name="size" value="2379021543"/>
+<torznab:attr name="seeders" value="518"/>
+<torznab:attr name="peers" value="524"/>
+<torznab:attr name="grabs" value="1218"/>
+<torznab:attr name="infohash" value="e41ff58f8818d6bf9db7be6dd3ac19b25a424df5"/>
+<torznab:attr name="downloadvolumefactor" value="1"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0113.S06E13.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/113</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/113.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/113</comments>
+<pubDate>Wed, 04 Nov 2026 13:20:00 +0000</pubDate>
+<size>2386940656</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/113.torrent" length="2386940656" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="5000"/>
+<torznab:attr name="category" value="5040"/>
+<torznab:attr name="size" value="2386940656"/>
+<torznab:attr name="seeders" value="555"/>
+<torznab:attr name="peers" value="574"/>
+<torznab:attr name="grabs" value="1319"/>
+<torznab:attr name="infohash" value="75b6727a82510913f7ab5dfd5e189f8cf8d92e62"/>
+<torznab:attr name="downloadvolumefactor" value="1"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0114.S06E14.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/114</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/114.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/114</comments>
+<pubDate>Wed, 04 Nov 2026 12:50:00 +0000</pubDate>
+<size>2394859769</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/114.torrent" length="2394859769" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="5000"/>
+<torznab:attr name="category" value="5040"/>
+<torznab:attr name="size" value="2394859769"/>
+<torznab:attr name="seeders" value="592"/>
+<torznab:attr name="peers" value="624"/>
+<torznab:attr name="grabs" value="1420"/>
+<torznab:attr name="infohash" value="53958eaf4760c6ea0dbb9cd97aa4af9580ff80ec"/>
+<torznab:attr name="downloadvolumefactor" value="1"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0115.S06E15.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/115</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/115.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/115</comments>
+<pubDate>Wed, 04 Nov 2026 12:20:00 +0000</pubDate>
+<size>2402778882</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/115.torrent" length="2402778882" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="2000"/>
+<torznab:attr name="category" value="2040"/>
+<torznab:attr name="size" value="2402778882"/>
+<torznab:attr name="seeders" value="629"/>
+<torznab:attr name="peers" value="674"/>
+<torznab:attr name="grabs" value="1521"/>
+<torznab:attr name="infohash" value="743583af7bfe759f92e4f67bd1fedf9f9a0a75de"/>
+<torznab:attr name="downloadvolumefactor" value="0"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0116.S06E16.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/116</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/116.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/116</comments>
+<pubDate>Wed, 04 Nov 2026 11:50:00 +0000</pubDate>
+<size>2410697995</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/116.torrent" length="2410697995" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="5000"/>
+<torznab:attr name="category" value="5040"/>
+<torznab:attr name="size" value="2410697995"/>
+<torznab:attr name="seeders" value="666"/>
+<torznab:attr name="peers" value="724"/>
+<torznab:attr name="grabs" value="1622"/>
+<torznab:attr name="infohash" value="4232a2d8af881530becdd7e5388b16cbfe522bb0"/>
+<torznab:attr name="downloadvolumefactor" value="1"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0117.S06E17.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/117</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/117.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/117</comments>
+<pubDate>Wed, 04 Nov 2026 11:20:00 +0000</pubDate>
+<size>2418617108</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/117.torrent" length="2418617108" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="5000"/>
+<torznab:attr name="category" value="5040"/>
+<torznab:attr name="size" value="2418617108"/>
+<torznab:attr name="seeders" value="703"/>
+<torznab:attr name="peers" value="774"/>
+<torznab:attr name="grabs" value="1723"/>
+<torznab:attr name="infohash" value="6cdd41b4eb59615a78fa830705b59d0632933d7e"/>
+<torznab:attr name="downloadvolumefactor" value="1"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0118.S06E18.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/118</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/118.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/118</comments>
+<pubDate>Wed, 04 Nov 2026 10:50:00 +0000</pubDate>
+<size>2426536221</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/118.torrent" length="2426536221" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="2000"/>
+<torznab:attr name="category" value="2040"/>
+<torznab:attr name="size" value="2426536221"/>
+<torznab:attr name="seeders" value="740"/>
+<torznab:attr name="peers" value="824"/>
+<torznab:attr name="grabs" value="1824"/>
+<torznab:attr name="infohash" value="64d916f408479ee7133cb3f3f2763dcdcb7a5bc1"/>
+<torznab:attr name="downloadvolumefactor" value="1"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0119.S06E19.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/119</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/119.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/119</comments>
+<pubDate>Wed, 04 Nov 2026 10:20:00 +0000</pubDate>
+<size>2434455334</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/119.torrent" length="2434455334" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="5000"/>
+<torznab:attr name="category" value="5040"/>
+<torznab:attr name="size" value="2434455334"/>
+<torznab:attr name="seeders" value="777"/>
+<torznab:attr name="peers" value="874"/>
+<torznab:attr name="grabs" value="1925"/>
+<torznab:attr name="infohash" value="0f2f76c6d128e212417bea827564f5eda84bf596"/>
+<torznab:attr name="downloadvolumefactor" value="1"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0120.S06E20.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/120</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/120.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/120</comments>
+<pubDate>Wed, 04 Nov 2026 09:50:00 +0000</pubDate>
+<size>2442374447</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/120.torrent" length="2442374447" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="5000"/>
+<torznab:attr name="category" value="5040"/>
+<torznab:attr name="size" value="2442374447"/>
+<torznab:attr name="seeders" value="814"/>
+<torznab:attr name="peers" value="924"/>
+<torznab:attr name="grabs" value="2026"/>
+<torznab:attr name="infohash" value="5dbc69b0dcb5f1d9bc9d9b7c6e965f2c423c5cc9"/>
+<torznab:attr name="downloadvolumefactor" value="0"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0121.S07E01.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/121</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/121.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/121</comments>
+<pubDate>Wed, 04 Nov 2026 09:20:00 +0000</pubDate>
+<size>2450293560</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/121.torrent" length="2450293560" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="2000"/>
+<torznab:attr name="category" value="2040"/>
+<torznab:attr name="size" value="2450293560"/>
+<torznab:attr name="seeders" value="851"/>
+<torznab:attr name="peers" value="854"/>
+<torznab:attr name="grabs" value="2127"/>
+<torznab:attr name="infohash" value="2c0042b2f5964e1f59b373d12bf9f468264414e1"/>
+<torznab:attr name="downloadvolumefactor" value="1"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0122.S07E02.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/122</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/122.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/122</comments>
+<pubDate>Wed, 04 Nov 2026 08:50:00 +0000</pubDate>
+<size>2458212673</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/122.torrent" length="2458212673" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="5000"/>
+<torznab:attr name="category" value="5040"/>
+<torznab:attr name="size" value="2458212673"/>
+<torznab:attr name="seeders" value="888"/>
+<torznab:attr name="peers" value="904"/>
+<torznab:attr name="grabs" value="2228"/>
+<torznab:attr name="infohash" value="209f4e8698a359730ef7247a6fe125b88e4747d1"/>
+<torznab:attr name="downloadvolumefactor" value="1"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0123.S07E03.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/123</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/123.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/123</comments>
+<pubDate>Wed, 04 Nov 2026 08:20:00 +0000</pubDate>
+<size>2466131786</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/123.torrent" length="2466131786" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="5000"/>
+<torznab:attr name="category" value="5040"/>
+<torznab:attr name="size" value="2466131786"/>
+<torznab:attr name="seeders" value="25"/>
+<torznab:attr name="peers" value="54"/>
+<torznab:attr name="grabs" value="2329"/>
+<torznab:attr name="infohash" value="e705080853b68ab4816ba1778f2ff967f76df867"/>
+<torznab:attr name="downloadvolumefactor" value="1"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0124.S07E04.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/124</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/124.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/124</comments>
+<pubDate>Wed, 04 Nov 2026 07:50:00 +0000</pubDate>
+<size>2474050899</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/124.torrent" length="2474050899" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="2000"/>
+<torznab:attr name="category" value="2040"/>
+<torznab:attr name="size" value="2474050899"/>
+<torznab:attr name="seeders" value="62"/>
+<torznab:attr name="peers" value="104"/>
+<torznab:attr name="grabs" value="2430"/>
+<torznab:attr name="infohash" value="c032c7cd6d985125a73a146516f4ad5d59d4558d"/>
+<torznab:attr name="downloadvolumefactor" value="1"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0125.S07E05.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/125</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/125.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/125</comments>
+<pubDate>Wed, 04 Nov 2026 07:20:00 +0000</pubDate>
+<size>2481970012</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/125.torrent" length="2481970012" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="5000"/>
+<torznab:attr name="category" value="5040"/>
+<torznab:attr name="size" value="2481970012"/>
+<torznab:attr name="seeders" value="99"/>
+<torznab:attr name="peers" value="154"/>
+<torznab:attr name="grabs" value="2531"/>
+<torznab:attr name="infohash" value="cfca59ee2998ee5e48b083f1e531b46039e294ec"/>
+<torznab:attr name="downloadvolumefactor" value="0"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0126.S07E06.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/126</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/126.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/126</comments>
+<pubDate>Wed, 04 Nov 2026 06:50:00 +0000</pubDate>
+<size>2489889125</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/126.torrent" length="2489889125" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="5000"/>
+<torznab:attr name="category" value="5040"/>
+<torznab:attr name="size" value="2489889125"/>
+<torznab:attr name="seeders" value="136"/>
+<torznab:attr name="peers" value="204"/>
+<torznab:attr name="grabs" value="2632"/>
+<torznab:attr name="infohash" value="ee4f7d21a36ee6ab225bd5001ac6cadc9b0431fc"/>
+<torznab:attr name="downloadvolumefactor" value="1"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0127.S07E07.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/127</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/127.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/127</comments>
+<pubDate>Wed, 04 Nov 2026 06:20:00 +0000</pubDate>
+<size>2497808238</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/127.torrent" length="2497808238" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="2000"/>
+<torznab:attr name="category" value="2040"/>
+<torznab:attr name="size" value="2497808238"/>
+<torznab:attr name="seeders" value="173"/>
+<torznab:attr name="peers" value="254"/>
+<torznab:attr name="grabs" value="2733"/>
+<torznab:attr name="infohash" value="77a499c46fc2643720f4e61e55b8c08a8f0f4e4c"/>
+<torznab:attr name="downloadvolumefactor" value="1"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0128.S07E08.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/128</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/128.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/128</comments>
+<pubDate>Wed, 04 Nov 2026 05:50:00 +0000</pubDate>
+<size>2505727351</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/128.torrent" length="2505727351" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="5000"/>
+<torznab:attr name="category" value="5040"/>
+<torznab:attr name="size" value="2505727351"/>
+<torznab:attr name="seeders" value="210"/>
+<torznab:attr name="peers" value="304"/>
+<torznab:attr name="grabs" value="2834"/>
+<torznab:attr name="infohash" value="dfbcb44081cc23f0bf39a0d3cb9609fad9b2fd3d"/>
+<torznab:attr name="downloadvolumefactor" value="1"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0129.S07E09.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/129</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/129.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/129</comments>
+<pubDate>Wed, 04 Nov 2026 05:20:00 +0000</pubDate>
+<size>2513646464</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/129.torrent" length="2513646464" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="5000"/>
+<torznab:attr name="category" value="5040"/>
+<torznab:attr name="size" value="2513646464"/>
+<torznab:attr name="seeders" value="247"/>
+<torznab:attr name="peers" value="354"/>
+<torznab:attr name="grabs" value="2935"/>
+<torznab:attr name="infohash" value="bba90c9c95c9b003140e3b152329649bdfb134b0"/>
+<torznab:attr name="downloadvolumefactor" value="1"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0130.S07E10.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/130</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/130.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/130</comments>
+<pubDate>Wed, 04 Nov 2026 04:50:00 +0000</pubDate>
+<size>2521565577</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/130.torrent" length="2521565577" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="2000"/>
+<torznab:attr name="category" value="2040"/>
+<torznab:attr name="size" value="2521565577"/>
+<torznab:attr name="seeders" value="284"/>
+<torznab:attr name="peers" value="284"/>
+<torznab:attr name="grabs" value="3036"/>
+<torznab:attr name="infohash" value="a1d5826c01cb7709105b6982f3cdd44457cb8b28"/>
+<torznab:attr name="downloadvolumefactor" value="0"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0131.S07E11.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/131</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/131.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/131</comments>
+<pubDate>Wed, 04 Nov 2026 04:20:00 +0000</pubDate>
+<size>2529484690</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/131.torrent" length="2529484690" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="5000"/>
+<torznab:attr name="category" value="5040"/>
+<torznab:attr name="size" value="2529484690"/>
+<torznab:attr name="seeders" value="321"/>
+<torznab:attr name="peers" value="334"/>
+<torznab:attr name="grabs" value="3137"/>
+<torznab:attr name="infohash" value="3d180da28bd7635376febe959f0e64708cff3638"/>
+<torznab:attr name="downloadvolumefactor" value="1"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0132.S07E12.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/132</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/132.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/132</comments>
+<pubDate>Wed, 04 Nov 2026 03:50:00 +0000</pubDate>
+<size>2537403803</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/132.torrent" length="2537403803" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="5000"/>
+<torznab:attr name="category" value="5040"/>
+<torznab:attr name="size" value="2537403803"/>
+<torznab:attr name="seeders" value="358"/>
+<torznab:attr name="peers" value="384"/>
+<torznab:attr name="grabs" value="3238"/>
+<torznab:attr name="infohash" value="ac38f31cd1354339c7bd4d8adf339dcbeadfc2f5"/>
+<torznab:attr name="downloadvolumefactor" value="1"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0133.S07E13.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/133</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/133.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/133</comments>
+<pubDate>Wed, 04 Nov 2026 03:20:00 +0000</pubDate>
+<size>2545322916</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/133.torrent" length="2545322916" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="2000"/>
+<torznab:attr name="category" value="2040"/>
+<torznab:attr name="size" value="2545322916"/>
+<torznab:attr name="seeders" value="395"/>
+<torznab:attr name="peers" value="434"/>
+<torznab:attr name="grabs" value="3339"/>
+<torznab:attr name="infohash" value="aeb9e36cec89ff7c71ccade215e78a6a7845abd8"/>
+<torznab:attr name="downloadvolumefactor" value="1"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0134.S07E14.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/134</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/134.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/134</comments>
+<pubDate>Wed, 04 Nov 2026 02:50:00 +0000</pubDate>
+<size>2553242029</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/134.torrent" length="2553242029" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="5000"/>
+<torznab:attr name="category" value="5040"/>
+<torznab:attr name="size" value="2553242029"/>
+<torznab:attr name="seeders" value="432"/>
+<torznab:attr name="peers" value="484"/>
+<torznab:attr name="grabs" value="3440"/>
+<torznab:attr name="infohash" value="20b84bc2d7c921209527e36f7a53a5f9989f1284"/>
+<torznab:attr name="downloadvolumefactor" value="1"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0135.S07E15.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/135</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/135.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/135</comments>
+<pubDate>Wed, 04 Nov 2026 02:20:00 +0000</pubDate>
+<size>2561161142</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/135.torrent" length="2561161142" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="5000"/>
+<torznab:attr name="category" value="5040"/>
+<torznab:attr name="size" value="2561161142"/>
+<torznab:attr name="seeders" value="469"/>
+<torznab:attr name="peers" value="534"/>
+<torznab:attr name="grabs" value="3541"/>
+<torznab:attr name="infohash" value="10d446dc5b5e1f90a7cffbc764385ad31d3dc3db"/>
+<torznab:attr name="downloadvolumefactor" value="0"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0136.S07E16.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/136</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/136.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/136</comments>
+<pubDate>Wed, 04 Nov 2026 01:50:00 +0000</pubDate>
+<size>2569080255</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/136.torrent" length="2569080255" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="2000"/>
+<torznab:attr name="category" value="2040"/>
+<torznab:attr name="size" value="2569080255"/>
+<torznab:attr name="seeders" value="506"/>
+<torznab:attr name="peers" value="584"/>
+<torznab:attr name="grabs" value="3642"/>
+<torznab:attr name="infohash" value="6e93d867a87cabb686f28631d76277cd1bee0775"/>
+<torznab:attr name="downloadvolumefactor" value="1"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0137.S07E17.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/137</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/137.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/137</comments>
+<pubDate>Wed, 04 Nov 2026 01:20:00 +0000</pubDate>
+<size>2576999368</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/137.torrent" length="2576999368" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="5000"/>
+<torznab:attr name="category" value="5040"/>
+<torznab:attr name="size" value="2576999368"/>
+<torznab:attr name="seeders" value="543"/>
+<torznab:attr name="peers" value="634"/>
+<torznab:attr name="grabs" value="3743"/>
+<torznab:attr name="infohash" value="387c88749c30c2d50acd687bc0eff32316f374da"/>
+<torznab:attr name="downloadvolumefactor" value="1"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0138.S07E18.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/138</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/138.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/138</comments>
+<pubDate>Wed, 04 Nov 2026 00:50:00 +0000</pubDate>
+<size>2584918481</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/138.torrent" length="2584918481" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="5000"/>
+<torznab:attr name="category" value="5040"/>
+<torznab:attr name="size" value="2584918481"/>
+<torznab:attr name="seeders" value="580"/>
+<torznab:attr name="peers" value="684"/>
+<torznab:attr name="grabs" value="3844"/>
+<torznab:attr name="infohash" value="c678aa91a9e3e7ef706d234fbc4b5cb54febd836"/>
+<torznab:attr name="downloadvolumefactor" value="1"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0139.S07E19.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/139</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/139.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/139</comments>
+<pubDate>Wed, 04 Nov 2026 00:20:00 +0000</pubDate>
+<size>2592837594</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/139.torrent" length="2592837594" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="2000"/>
+<torznab:attr name="category" value="2040"/>
+<torznab:attr name="size" value="2592837594"/>
+<torznab:attr name="seeders" value="617"/>
+<torznab:attr name="peers" value="734"/>
+<torznab:attr name="grabs" value="3945"/>
+<torznab:attr name="infohash" value="095f7d23bd5dff6d346eecb3dabcd2af9dc96b2e"/>
+<torznab:attr name="downloadvolumefactor" value="1"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0140.S07E20.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/140</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/140.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/140</comments>
+<pubDate>Tue, 03 Nov 2026 23:50:00 +0000</pubDate>
+<size>2600756707</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/140.torrent" length="2600756707" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="5000"/>
+<torznab:attr name="category" value="5040"/>
+<torznab:attr name="size" value="2600756707"/>
+<torznab:attr name="seeders" value="654"/>
+<torznab:attr name="peers" value="664"/>
+<torznab:attr name="grabs" value="4046"/>
+<torznab:attr name="infohash" value="6333c589932d88441a1fa36f48ab2bfb31516888"/>
+<torznab:attr name="downloadvolumefactor" value="0"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0141.S08E01.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/141</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/141.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/141</comments>
+<pubDate>Tue, 03 Nov 2026 23:20:00 +0000</pubDate>
+<size>2608675820</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/141.torrent" length="2608675820" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="5000"/>
+<torznab:attr name="category" value="5040"/>
+<torznab:attr name="size" value="2608675820"/>
+<torznab:attr name="seeders" value="691"/>
+<torznab:attr name="peers" value="714"/>
+<torznab:attr name="grabs" value="4147"/>
+<torznab:attr name="infohash" value="2ea4426e22d3c116cafcbc237494690a2bcad2fd"/>
+<torznab:attr name="downloadvolumefactor" value="1"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0142.S08E02.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/142</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/142.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/142</comments>
+<pubDate>Tue, 03 Nov 2026 22:50:00 +0000</pubDate>
+<size>2616594933</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/142.torrent" length="2616594933" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="2000"/>
+<torznab:attr name="category" value="2040"/>
+<torznab:attr name="size" value="2616594933"/>
+<torznab:attr name="seeders" value="728"/>
+<torznab:attr name="peers" value="764"/>
+<torznab:attr name="grabs" value="4248"/>
+<torznab:attr name="infohash" value="6c101b6a6075365c0286ab0a054272c0edd93847"/>
+<torznab:attr name="downloadvolumefactor" value="1"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0143.S08E03.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/143</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/143.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/143</comments>
+<pubDate>Tue, 03 Nov 2026 22:20:00 +0000</pubDate>
+<size>2624514046</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/143.torrent" length="2624514046" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="5000"/>
+<torznab:attr name="category" value="5040"/>
+<torznab:attr name="size" value="2624514046"/>
+<torznab:attr name="seeders" value="765"/>
+<torznab:attr name="peers" value="814"/>
+<torznab:attr name="grabs" value="4349"/>
+<torznab:attr name="infohash" value="7e08508b4d0303d0c46428acf95efcb19f4d25d5"/>
+<torznab:attr name="downloadvolumefactor" value="1"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0144.S08E04.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/144</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/144.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/144</comments>
+<pubDate>Tue, 03 Nov 2026 21:50:00 +0000</pubDate>
+<size>2632433159</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/144.torrent" length="2632433159" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="5000"/>
+<torznab:attr name="category" value="5040"/>
+<torznab:attr name="size" value="2632433159"/>
+<torznab:attr name="seeders" value="802"/>
+<torznab:attr name="peers" value="864"/>
+<torznab:attr name="grabs" value="4450"/>
+<torznab:attr name="infohash" value="bc5256da70283e270597a2a49f6ddea1b9b3d880"/>
+<torznab:attr name="downloadvolumefactor" value="1"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0145.S08E05.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/145</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/145.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/145</comments>
+<pubDate>Tue, 03 Nov 2026 21:20:00 +0000</pubDate>
+<size>2640352272</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/145.torrent" length="2640352272" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="2000"/>
+<torznab:attr name="category" value="2040"/>
+<torznab:attr name="size" value="2640352272"/>
+<torznab:attr name="seeders" value="839"/>
+<torznab:attr name="peers" value="914"/>
+<torznab:attr name="grabs" value="4551"/>
+<torznab:attr name="infohash" value="78f2d28d73a94013907f1c3d266a974342feed68"/>
+<torznab:attr name="downloadvolumefactor" value="0"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0146.S08E06.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/146</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/146.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/146</comments>
+<pubDate>Tue, 03 Nov 2026 20:50:00 +0000</pubDate>
+<size>2648271385</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/146.torrent" length="2648271385" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="5000"/>
+<torznab:attr name="category" value="5040"/>
+<torznab:attr name="size" value="2648271385"/>
+<torznab:attr name="seeders" value="876"/>
+<torznab:attr name="peers" value="964"/>
+<torznab:attr name="grabs" value="4652"/>
+<torznab:attr name="infohash" value="f0f2dfec70f429e33d4a5c4d69ab99005499ddb3"/>
+<torznab:attr name="downloadvolumefactor" value="1"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0147.S08E07.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/147</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/147.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/147</comments>
+<pubDate>Tue, 03 Nov 2026 20:20:00 +0000</pubDate>
+<size>2656190498</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/147.torrent" length="2656190498" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="5000"/>
+<torznab:attr name="category" value="5040"/>
+<torznab:attr name="size" value="2656190498"/>
+<torznab:attr name="seeders" value="13"/>
+<torznab:attr name="peers" value="114"/>
+<torznab:attr name="grabs" value="4753"/>
+<torznab:attr name="infohash" value="24e8ec4a70f211e50f059d2004896d23e6348276"/>
+<torznab:attr name="downloadvolumefactor" value="1"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0148.S08E08.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/148</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/148.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/148</comments>
+<pubDate>Tue, 03 Nov 2026 19:50:00 +0000</pubDate>
+<size>2664109611</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/148.torrent" length="2664109611" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="2000"/>
+<torznab:attr name="category" value="2040"/>
+<torznab:attr name="size" value="2664109611"/>
+<torznab:attr name="seeders" value="50"/>
+<torznab:attr name="peers" value="164"/>
+<torznab:attr name="grabs" value="4854"/>
+<torznab:attr name="infohash" value="1043bc67fec1d428a2333f0da28dab46d7accb70"/>
+<torznab:attr name="downloadvolumefactor" value="1"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0149.S08E09.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/149</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/149.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/149</comments>
+<pubDate>Tue, 03 Nov 2026 19:20:00 +0000</pubDate>
+<size>2672028724</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/149.torrent" length="2672028724" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="5000"/>
+<torznab:attr name="category" value="5040"/>
+<torznab:attr name="size" value="2672028724"/>
+<torznab:attr name="seeders" value="87"/>
+<torznab:attr name="peers" value="94"/>
+<torznab:attr name="grabs" value="4955"/>
+<torznab:attr name="infohash" value="7e5bd04db478b68c42310df0c68ac5ae30689259"/>
+<torznab:attr name="downloadvolumefactor" value="1"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+<item>
+<title>Mock.Release.0150.S08E10.1080p.WEB-DL.DDP5.1.H.264-MOCK</title>
+<guid isPermaLink="true">http://127.0.6.1:18100/site/tzfull/details/150</guid>
+<link>http://127.0.6.1:18100/site/tzfull/download/150.torrent</link>
+<comments>http://127.0.6.1:18100/site/tzfull/details/150</comments>
+<pubDate>Tue, 03 Nov 2026 18:50:00 +0000</pubDate>
+<size>2679947837</size>
+<enclosure url="http://127.0.6.1:18100/site/tzfull/download/150.torrent" length="2679947837" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="5000"/>
+<torznab:attr name="category" value="5040"/>
+<torznab:attr name="size" value="2679947837"/>
+<torznab:attr name="seeders" value="124"/>
+<torznab:attr name="peers" value="144"/>
+<torznab:attr name="grabs" value="56"/>
+<torznab:attr name="infohash" value="2bc7eec1317aaa689c406ce51d8ca6fc171f9ad1"/>
+<torznab:attr name="downloadvolumefactor" value="0"/>
+<torznab:attr name="uploadvolumefactor" value="1"/>
+</item>
+</channel>
+</rss>

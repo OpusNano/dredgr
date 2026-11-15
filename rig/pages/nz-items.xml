@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:newznab="http://www.newznab.com/DTD/2010/feeds/attributes/">
+<channel>
+<title>dredgr Newznab probe</title>
+<description>Usenet items with every field and the edges of each</description>
+<link>http://usenet.invalid/</link>
+<newznab:response offset="0" total="12"/>
+<item>
+  <title>01 Every.Field.S01E02.1080p.WEB.h264-GRP</title>
+  <guid isPermaLink="true">http://usenet.invalid/details/aaaa1</guid>
+  <link>http://usenet.invalid/getnzb/aaaa1.nzb&amp;i=1&amp;r=x</link>
+  <comments>http://usenet.invalid/details/aaaa1#comments</comments>
+  <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>
+  <category>TV &gt; HD</category>
+  <description>Every field</description>
+  <enclosure url="http://usenet.invalid/getnzb/aaaa1.nzb&amp;i=1&amp;r=x" length="1500000000" type="application/x-nzb"/>
+  <newznab:attr name="category" value="5000"/>
+  <newznab:attr name="category" value="5040"/>
+  <newznab:attr name="size" value="1500000000"/>
+  <newznab:attr name="files" value="40"/>
+  <newznab:attr name="grabs" value="12"/>
+  <newznab:attr name="poster" value="poster@example.invalid"/>
+  <newznab:attr name="group" value="alt.binaries.teevee"/>
+  <newznab:attr name="usenetdate" value="Mon, 09 Nov 2026 22:00:00 +0000"/>
+  <newznab:attr name="imdb" value="0944947"/>
+  <newznab:attr name="tvdbid" value="121361"/>
+  <newznab:attr name="rageid" value="24493"/>
+  <newznab:attr name="tvmazeid" value="82"/>
+  <newznab:attr name="tmdbid" value="1399"/>
+  <newznab:attr name="traktid" value="1390"/>
+  <newznab:attr name="season" value="S01"/>
+  <newznab:attr name="episode" value="E02"/>
+  <newznab:attr name="coverurl" value="http://usenet.invalid/covers/1.jpg"/>
+  <newznab:attr name="language" value="English, French"/>
+  <newznab:attr name="password" value="0"/>
+  <newznab:attr name="seeders" value="99"/>
+</item>
+<item>
+  <title>02 Size from enclosure, no usenetdate</title>
+  <guid>http://usenet.invalid/details/aaaa2</guid>
+  <link>http://usenet.invalid/getnzb/aaaa2.nzb</link>
+  <pubDate>Tue, 10 Nov 2026 09:00:00 +0000</pubDate>
+  <enclosure url="http://usenet.invalid/getnzb/aaaa2.nzb" length="2000000" type="application/x-nzb"/>
+  <newznab:attr name="category" value="2000"/>
+</item>
+<item>
+  <title>03 Torrent enclosure in a Newznab feed</title>
+  <guid>http://usenet.invalid/details/aaaa3</guid>
+  <link>http://usenet.invalid/getnzb/aaaa3.torrent</link>
+  <pubDate>Tue, 10 Nov 2026 08:00:00 +0000</pubDate>
+  <enclosure url="http://usenet.invalid/getnzb/aaaa3.torrent" length="3000" type="application/x-bittorrent"/>
+  <newznab:attr name="category" value="5000"/>
+</item>
+<item>
+  <title>04 Enclosure without a type</title>
+  <guid>http://usenet.invalid/details/aaaa4</guid>
+  <link>http://usenet.invalid/getnzb/aaaa4.nzb</link>
+  <pubDate>Tue, 10 Nov 2026 07:00:00 +0000</pubDate>
+  <enclosure url="http://usenet.invalid/getnzb/aaaa4.nzb" length="4000"/>
+  <newznab:attr name="category" value="5000"/>
+  <newznab:attr name="size" value="4000"/>
+</item>
+<item>
+  <title>05 No enclosure</title>
+  <guid>http://usenet.invalid/details/aaaa5</guid>
+  <link>http://usenet.invalid/getnzb/aaaa5.nzb</link>
+  <pubDate>Tue, 10 Nov 2026 06:00:00 +0000</pubDate>
+  <newznab:attr name="category" value="5000"/>
+  <newznab:attr name="size" value="5000"/>
+</item>
+<item>
+  <title>06 Relative links and category elements</title>
+  <guid>details/aaaa6</guid>
+  <link>getnzb/aaaa6.nzb</link>
+  <comments>details/aaaa6#comments</comments>
+  <pubDate>Tue, 10 Nov 2026 05:00:00 +0000</pubDate>
+  <category>2040</category>
+  <category>9999</category>
+  <enclosure url="getnzb/aaaa6.nzb" length="6000" type="application/x-nzb"/>
+  <newznab:attr name="size" value="6000"/>
+</item>
+<item>
+  <title>07 usenetdate in another form</title>
+  <guid>http://usenet.invalid/details/aaaa7</guid>
+  <link>http://usenet.invalid/getnzb/aaaa7.nzb</link>
+  <pubDate>Tue, 10 Nov 2026 04:00:00 +0000</pubDate>
+  <enclosure url="http://usenet.invalid/getnzb/aaaa7.nzb" length="7000" type="application/x-nzb"/>
+  <newznab:attr name="category" value="5030"/>
+  <newznab:attr name="usenetdate" value="2026-11-01 12:34:56"/>
+</item>
+<item>
+  <title>08 Size not a number, imdb with tt</title>
+  <guid>http://usenet.invalid/details/aaaa8</guid>
+  <link>http://usenet.invalid/getnzb/aaaa8.nzb</link>
+  <pubDate>Tue, 10 Nov 2026 03:00:00 +0000</pubDate>
+  <enclosure url="http://usenet.invalid/getnzb/aaaa8.nzb" length="8000" type="application/x-nzb"/>
+  <newznab:attr name="category" value="2045"/>
+  <newznab:attr name="size" value="8 GB"/>
+  <newznab:attr name="imdb" value="tt0133093"/>
+</item>
+<item>
+  <title>09 Two enclosures, torrent first</title>
+  <guid>http://usenet.invalid/details/aaaa9</guid>
+  <link>http://usenet.invalid/getnzb/aaaa9.nzb</link>
+  <pubDate>Tue, 10 Nov 2026 02:00:00 +0000</pubDate>
+  <enclosure url="http://usenet.invalid/getnzb/aaaa9.torrent" length="9001" type="application/x-bittorrent"/>
+  <enclosure url="http://usenet.invalid/getnzb/aaaa9.nzb" length="9000" type="application/x-nzb"/>
+  <newznab:attr name="category" value="5000"/>
+</item>
+<item>
+  <title>10 Torznab attributes in a Newznab feed</title>
+  <guid>http://usenet.invalid/details/aaaa10</guid>
+  <link>http://usenet.invalid/getnzb/aaaa10.nzb</link>
+  <pubDate>Tue, 10 Nov 2026 01:00:00 +0000</pubDate>
+  <enclosure url="http://usenet.invalid/getnzb/aaaa10.nzb" length="10000" type="application/x-nzb"/>
+  <torznab:attr xmlns:torznab="http://torznab.com/schemas/2015/feed" name="category" value="2000"/>
+  <torznab:attr xmlns:torznab="http://torznab.com/schemas/2015/feed" name="size" value="10001"/>
+</item>
+<item>
+  <title>11 Language element, no attribute</title>
+  <guid>http://usenet.invalid/details/aaaa11</guid>
+  <link>http://usenet.invalid/getnzb/aaaa11.nzb</link>
+  <pubDate>Mon, 09 Nov 2026 23:00:00 +0000</pubDate>
+  <language>German</language>
+  <enclosure url="http://usenet.invalid/getnzb/aaaa11.nzb" length="11000" type="application/x-nzb"/>
+  <newznab:attr name="category" value="5000"/>
+</item>
+<item>
+  <title>12 Grabs and files not numbers</title>
+  <guid>http://usenet.invalid/details/aaaa12</guid>
+  <link>http://usenet.invalid/getnzb/aaaa12.nzb</link>
+  <pubDate>Mon, 09 Nov 2026 22:00:00 +0000</pubDate>
+  <enclosure url="http://usenet.invalid/getnzb/aaaa12.nzb" length="12000" type="application/x-nzb"/>
+  <newznab:attr name="category" value="5000"/>
+  <newznab:attr name="grabs" value="many"/>
+  <newznab:attr name="files" value=""/>
+</item>
+</channel>
+</rss>

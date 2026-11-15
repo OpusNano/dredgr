@@ -1,0 +1,144 @@
+{
+  "caps": {
+    "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,tvdbid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2040\" name=\"Movies/HD\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5040\" name=\"TV/HD\" />\n    </category>\n    <category id=\"102000\" name=\"Movies\" />\n    <category id=\"102040\" name=\"Movies/HD\" />\n    <category id=\"105000\" name=\"TV\" />\n    <category id=\"105040\" name=\"TV/HD\" />\n  </categories>\n  <tags />\n</caps>",
+    "headers": [
+      [
+        "cache-control",
+        "max-age=31536000, public"
+      ],
+      [
+        "content-type",
+        "application/rss+xml"
+      ],
+      [
+        "last-modified",
+        "Mon, 26 Oct 2026 18:06:59 GMT"
+      ],
+      [
+        "server",
+        "Kestrel"
+      ]
+    ],
+    "status": 200
+  },
+  "caps_page": null,
+  "implementation": "Torznab",
+  "indexer_id": 1,
+  "prowlarr": "2.7.0.5723",
+  "settings": {
+    "additionalParameters": null,
+    "apiKey": null,
+    "apiPath": "/api",
+    "baseUrl": "http://127.0.6.1:18100/site/tzfull"
+  },
+  "site": "tzfull",
+  "stored": {
+    "capabilities": {
+      "bookSearchParams": [],
+      "categories": [
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2040,
+              "name": "Movies/HD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 102040,
+          "name": "Movies/HD",
+          "subCategories": []
+        },
+        {
+          "id": 102000,
+          "name": "Movies",
+          "subCategories": []
+        },
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5040,
+              "name": "TV/HD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 105040,
+          "name": "TV/HD",
+          "subCategories": []
+        },
+        {
+          "id": 105000,
+          "name": "TV",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q",
+        "imdbId"
+      ],
+      "musicSearchParams": [],
+      "searchParams": [
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep",
+        "tvdbId"
+      ]
+    },
+    "privacy": "private",
+    "protocol": "torrent",
+    "supportsPagination": true
+  },
+  "upstream": [
+    {
+      "body_bytes": 534,
+      "body_file": "bodies/f029e6069260a64abd5f3d9186a40056af7fda02",
+      "content_type": "application/xml",
+      "headers": [
+        [
+          "accept",
+          "application/rss+xml, text/rss+xml, application/xml, text/xml"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "response_headers": [],
+      "status": 200,
+      "uri": "/site/tzfull/api?t=caps"
+    },
+    {
+      "body_bytes": 95268,
+      "body_file": "bodies/b9c15f581ffef933685a772f98f8d851c954ab99",
+      "content_type": "application/rss+xml",
+      "headers": [
+        [
+          "accept",
+          "application/rss+xml, text/rss+xml, application/xml, text/xml"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "response_headers": [],
+      "status": 200,
+      "uri": "/site/tzfull/api?t=search&extended=1"
+    }
+  ]
+}

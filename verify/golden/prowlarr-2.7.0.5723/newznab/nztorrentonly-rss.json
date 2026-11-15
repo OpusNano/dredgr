@@ -1,0 +1,56 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n  </channel>\n</rss>",
+  "case": "rss",
+  "elapsed_ms": 17,
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Mon, 26 Oct 2026 18:06:59 GMT"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "implementation": "Newznab",
+  "items": [],
+  "params": [
+    [
+      "t",
+      "search"
+    ]
+  ],
+  "prowlarr": "2.7.0.5723",
+  "query": "/31/api?t=search&extended=1&apikey={APIKEY}",
+  "site": "nztorrentonly",
+  "status": 200,
+  "upstream": [
+    {
+      "body_bytes": 2336,
+      "body_file": "bodies/d9990bf0f20526cd6cd2f1a6d851a5a87231353f",
+      "content_type": "application/rss+xml; charset=utf-8",
+      "headers": [
+        [
+          "accept",
+          "application/rss+xml, text/rss+xml, application/xml, text/xml"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "response_headers": [],
+      "status": 200,
+      "uri": "/site/nztorrentonly/api?t=search&extended=1&apikey=dredgrfakekey"
+    }
+  ]
+}

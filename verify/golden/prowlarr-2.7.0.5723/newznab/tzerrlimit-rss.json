@@ -1,0 +1,60 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/16/2026 01:25:11 due to recent failures.\" />",
+  "case": "rss",
+  "elapsed_ms": 18,
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Mon, 26 Oct 2026 18:06:59 GMT"
+    ],
+    [
+      "retry-after",
+      "3600"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "implementation": "Torznab",
+  "items": [],
+  "params": [
+    [
+      "t",
+      "search"
+    ]
+  ],
+  "prowlarr": "2.7.0.5723",
+  "query": "/14/api?t=search&extended=1&apikey={APIKEY}",
+  "site": "tzerrlimit",
+  "status": 429,
+  "upstream": [
+    {
+      "body_bytes": 95,
+      "body_file": "bodies/7f7175f4c34374376680ec98da23aaa70fc07204",
+      "content_type": "application/xml",
+      "headers": [
+        [
+          "accept",
+          "application/rss+xml, text/rss+xml, application/xml, text/xml"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "response_headers": [],
+      "status": 200,
+      "uri": "/site/tzerrlimit/api?t=search&extended=1"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:torznab="http://torznab.com/schemas/2015/feed">
+<channel>
+<title>dredgr Torznab probe</title>
+<link>http://tracker.invalid/</link>
+<item>
+  <title>Usenet 1</title>
+  <guid>http://tracker.invalid/details/1</guid>
+  <link>http://tracker.invalid/download/1.nzb</link>
+  <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>
+  <enclosure url="http://tracker.invalid/download/1.nzb" length="1000" type="application/x-nzb"/>
+  <torznab:attr name="category" value="5000"/>
+</item>
+<item>
+  <title>Usenet 2</title>
+  <guid>http://tracker.invalid/details/2</guid>
+  <link>http://tracker.invalid/download/2.nzb</link>
+  <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>
+  <enclosure url="http://tracker.invalid/download/2.nzb" length="1000" type="application/x-nzb"/>
+  <torznab:attr name="category" value="5000"/>
+</item>
+</channel>
+</rss>

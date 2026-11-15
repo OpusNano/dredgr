@@ -4,6 +4,7 @@ mod arr;
 mod arr_bench;
 mod baseline;
 mod compare;
+mod compare_newznab;
 mod corpus;
 mod corpus_html;
 mod corpus_login;
@@ -46,7 +47,8 @@ fn main() -> std::process::ExitCode {
             if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
         }
         "compare" => {
-            if compare::run() { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
+            let ok = if std::env::args().nth(2).as_deref() == Some("newznab") { compare_newznab::run() } else { compare::run() };
+            if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
         }
         "corpus" => {
             if corpus::run() { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
@@ -88,7 +90,8 @@ fn main() -> std::process::ExitCode {
                             `ab A B b` only G1 and the B rows (about 90 s)\n  \
                  arr        real Sonarr and Radarr against dredgr and Prowlarr in the rig: Test and RSS sync;\n  \
                             `arr bench`: row F3, their searches and RSS syncs timed (about 6 min)\n  \
-                 compare    compare dredgr's engine with the pinned Prowlarr on the rig's JSON definitions\n  \
+                 compare    compare dredgr's engine with the pinned Prowlarr on the rig's JSON definitions;\n             \
+                 `compare newznab`: record Prowlarr's Generic Torznab and Newznab on mock sites\n  \
                  corpus     run every upstream definition through Prowlarr and dredgr (caps so far), write coverage\n  \
                  login      observe and compare how Prowlarr and dredgr log in, on the rig's login probes\n  \
                  defs       run the strict loader over the upstream definitions and list diagnostics\n  \

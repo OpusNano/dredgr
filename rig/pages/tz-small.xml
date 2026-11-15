@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:torznab="http://torznab.com/schemas/2015/feed">
+<channel>
+<title>dredgr Torznab probe</title>
+<link>http://tracker.invalid/</link>
+<item>
+  <title>Small One S01E02</title>
+  <guid>http://tracker.invalid/details/1</guid>
+  <link>http://tracker.invalid/download/1.torrent</link>
+  <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>
+  <enclosure url="http://tracker.invalid/download/1.torrent" length="1000" type="application/x-bittorrent"/>
+  <torznab:attr name="category" value="5000"/>
+  <torznab:attr name="size" value="1000"/>
+  <torznab:attr name="seeders" value="1"/>
+  <torznab:attr name="peers" value="1"/>
+</item>
+<item>
+  <title>Small Two 2024</title>
+  <guid>http://tracker.invalid/details/2</guid>
+  <link>http://tracker.invalid/download/2.torrent</link>
+  <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>
+  <enclosure url="http://tracker.invalid/download/2.torrent" length="2000" type="application/x-bittorrent"/>
+  <torznab:attr name="category" value="2000"/>
+  <torznab:attr name="size" value="2000"/>
+  <torznab:attr name="seeders" value="2"/>
+  <torznab:attr name="peers" value="2"/>
+</item>
+</channel>
+</rss>

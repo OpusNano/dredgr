@@ -513,7 +513,7 @@ pub(crate) fn golden_body_bytes(v: &Value) -> Vec<u8> {
 }
 
 /// The query matrix. Each entry is a name and the Torznab parameters a client would send.
-fn matrix() -> Vec<(&'static str, Vec<(&'static str, &'static str)>)> {
+pub(crate) fn matrix() -> Vec<(&'static str, Vec<(&'static str, &'static str)>)> {
     vec![
         ("rss", vec![("t", "search")]),
         ("keyword", vec![("t", "search"), ("q", "hello world")]),
@@ -728,12 +728,12 @@ fn contract_probes(prowlarr: &rig::Prowlarr, targets: &[Target], feed_dir: &Path
 }
 
 /// The rig instance's API key is random per run; documents keep a placeholder instead.
-fn scrub_key(body: &str, key: &str) -> String {
+pub(crate) fn scrub_key(body: &str, key: &str) -> String {
     body.replace(key, "{APIKEY}")
 }
 
 /// Response headers that belong to the contract (not `Date`, not the connection's).
-fn kept_headers(reply: &Reply) -> Vec<Value> {
+pub(crate) fn kept_headers(reply: &Reply) -> Vec<Value> {
     let mut h: Vec<Value> = reply
         .headers
         .iter()
@@ -798,11 +798,13 @@ pub(crate) fn feed_items(body: &str) -> Vec<Item> {
         let mut cats: Vec<String> = Vec::new();
         let mut repeated: BTreeMap<String, Vec<String>> = BTreeMap::new();
         for (name, start, text) in item_elements(chunk) {
-            if name == "torznab:attr" {
+            if name == "torznab:attr" || name == "newznab:attr" {
                 let (Some(n), Some(v)) = (attr(start, "name"), attr(start, "value")) else { continue };
-                order.push(format!("attr:{n}"));
+                // Prowlarr writes Usenet releases with `newznab:attr` (Generic Newznab, D-137).
+                let key = if name == "torznab:attr" { format!("attr:{n}") } else { format!("newznab:attr:{n}") };
+                order.push(key.clone());
                 if n != "category" {
-                    repeated.entry(format!("attr:{n}")).or_default().push(unescape(v));
+                    repeated.entry(key).or_default().push(unescape(v));
                 }
                 continue;
             }

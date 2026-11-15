@@ -1,0 +1,269 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:torznab="http://torznab.com/schemas/2015/feed">
+<channel>
+<title>dredgr Torznab probe</title>
+<description>Items with every field and the edges of each</description>
+<link>http://tracker.invalid/</link>
+<torznab:response offset="0" total="26"/>
+<item>
+  <title>01 Every.Field.S01E02.1080p.WEB.h264-GRP</title>
+  <guid isPermaLink="true">http://tracker.invalid/details/1</guid>
+  <link>http://tracker.invalid/download/1.torrent?key=x</link>
+  <comments>http://tracker.invalid/details/1#comments</comments>
+  <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>
+  <size>1500000000</size>
+  <description>A description with &lt;b&gt;markup&lt;/b&gt;</description>
+  <enclosure url="http://tracker.invalid/download/1.torrent?key=x" length="1500000000" type="application/x-bittorrent"/>
+  <torznab:attr name="category" value="5000"/>
+  <torznab:attr name="category" value="5040"/>
+  <torznab:attr name="size" value="1500000000"/>
+  <torznab:attr name="seeders" value="10"/>
+  <torznab:attr name="leechers" value="5"/>
+  <torznab:attr name="grabs" value="3"/>
+  <torznab:attr name="files" value="2"/>
+  <torznab:attr name="infohash" value="ABCDEF0123456789ABCDEF0123456789ABCDEF01"/>
+  <torznab:attr name="magneturl" value="magnet:?xt=urn:btih:ABCDEF0123456789ABCDEF0123456789ABCDEF01&amp;dn=x"/>
+  <torznab:attr name="imdbid" value="tt0944947"/>
+  <torznab:attr name="tmdbid" value="1399"/>
+  <torznab:attr name="tvdbid" value="121361"/>
+  <torznab:attr name="tvmazeid" value="82"/>
+  <torznab:attr name="traktid" value="1390"/>
+  <torznab:attr name="rageid" value="24493"/>
+  <torznab:attr name="coverurl" value="http://tracker.invalid/poster/1.jpg"/>
+  <torznab:attr name="downloadvolumefactor" value="0.5"/>
+  <torznab:attr name="uploadvolumefactor" value="2"/>
+  <torznab:attr name="tag" value="internal"/>
+  <torznab:attr name="tag" value="freeleech"/>
+  <torznab:attr name="minimumratio" value="1"/>
+  <torznab:attr name="minimumseedtime" value="172800"/>
+  <torznab:attr name="language" value="English"/>
+  <torznab:attr name="language" value="French"/>
+  <torznab:attr name="genre" value="Drama"/>
+  <torznab:attr name="year" value="2011"/>
+  <torznab:attr name="season" value="1"/>
+  <torznab:attr name="episode" value="2"/>
+</item>
+<item>
+  <title>02 Size From Enclosure, seeders only</title>
+  <guid>http://tracker.invalid/details/2</guid>
+  <link>http://tracker.invalid/download/2.torrent</link>
+  <pubDate>Tue, 10 Nov 2026 09:00:00 +0000</pubDate>
+  <enclosure url="http://tracker.invalid/download/2.torrent" length="2000000" type="application/x-bittorrent"/>
+  <torznab:attr name="category" value="2000"/>
+  <torznab:attr name="seeders" value="7"/>
+</item>
+<item>
+  <title>03 Peers only</title>
+  <guid>http://tracker.invalid/details/3</guid>
+  <link>http://tracker.invalid/download/3.torrent</link>
+  <pubDate>Tue, 10 Nov 2026 08:00:00 +0000</pubDate>
+  <enclosure url="http://tracker.invalid/download/3.torrent" length="3000" type="application/x-bittorrent"/>
+  <torznab:attr name="category" value="2040"/>
+  <torznab:attr name="size" value="3000"/>
+  <torznab:attr name="peers" value="9"/>
+</item>
+<item>
+  <title>04 Magnet only</title>
+  <guid>magnet-4</guid>
+  <pubDate>Tue, 10 Nov 2026 07:00:00 +0000</pubDate>
+  <enclosure url="magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&amp;dn=four" length="4000" type="application/x-bittorrent;x-scheme-handler/magnet"/>
+  <torznab:attr name="category" value="5000"/>
+  <torznab:attr name="size" value="4000"/>
+  <torznab:attr name="seeders" value="1"/>
+  <torznab:attr name="peers" value="2"/>
+</item>
+<item>
+  <title>05 Category elements, unknown and custom ids</title>
+  <guid>http://tracker.invalid/details/5</guid>
+  <link>http://tracker.invalid/download/5.torrent</link>
+  <pubDate>Tue, 10 Nov 2026 06:00:00 +0000</pubDate>
+  <category>5000</category>
+  <category>9999</category>
+  <category>100001</category>
+  <enclosure url="http://tracker.invalid/download/5.torrent" length="5000" type="application/x-bittorrent"/>
+  <torznab:attr name="size" value="5000"/>
+</item>
+<item>
+  <title>06 Unknown category attribute only</title>
+  <guid>http://tracker.invalid/details/6</guid>
+  <link>http://tracker.invalid/download/6.torrent</link>
+  <pubDate>Tue, 10 Nov 2026 05:00:00 +0000</pubDate>
+  <enclosure url="http://tracker.invalid/download/6.torrent" length="6000" type="application/x-bittorrent"/>
+  <torznab:attr name="category" value="9999"/>
+  <torznab:attr name="size" value="6000"/>
+</item>
+<item>
+  <title>07 Relative links</title>
+  <guid>details/7</guid>
+  <link>download/7.torrent</link>
+  <comments>details/7#comments</comments>
+  <pubDate>Tue, 10 Nov 2026 04:00:00 +0000</pubDate>
+  <enclosure url="download/7.torrent" length="7000" type="application/x-bittorrent"/>
+  <torznab:attr name="category" value="5000"/>
+  <torznab:attr name="size" value="7000"/>
+</item>
+<item>
+  <title>08 Date GMT</title>
+  <guid>http://tracker.invalid/details/8</guid>
+  <link>http://tracker.invalid/download/8.torrent</link>
+  <pubDate>Tue, 10 Nov 2026 10:00:00 GMT</pubDate>
+  <enclosure url="http://tracker.invalid/download/8.torrent" length="8000" type="application/x-bittorrent"/>
+  <torznab:attr name="category" value="5000"/>
+</item>
+<item>
+  <title>09 Date with offset, no weekday</title>
+  <guid>http://tracker.invalid/details/9</guid>
+  <link>http://tracker.invalid/download/9.torrent</link>
+  <pubDate>10 Nov 2026 10:00:00 +0530</pubDate>
+  <enclosure url="http://tracker.invalid/download/9.torrent" length="9000" type="application/x-bittorrent"/>
+  <torznab:attr name="category" value="5000"/>
+</item>
+<item>
+  <title>10 Date ISO</title>
+  <guid>http://tracker.invalid/details/10</guid>
+  <link>http://tracker.invalid/download/10.torrent</link>
+  <pubDate>2026-11-10T10:00:00Z</pubDate>
+  <enclosure url="http://tracker.invalid/download/10.torrent" length="10000" type="application/x-bittorrent"/>
+  <torznab:attr name="category" value="5000"/>
+</item>
+<item>
+  <title>11 Date named zone EST</title>
+  <guid>http://tracker.invalid/details/11</guid>
+  <link>http://tracker.invalid/download/11.torrent</link>
+  <pubDate>Tue, 10 Nov 2026 10:00:00 EST</pubDate>
+  <enclosure url="http://tracker.invalid/download/11.torrent" length="11000" type="application/x-bittorrent"/>
+  <torznab:attr name="category" value="5000"/>
+</item>
+<item>
+  <title>12 Seeders not a number</title>
+  <guid>http://tracker.invalid/details/12</guid>
+  <link>http://tracker.invalid/download/12.torrent</link>
+  <pubDate>Tue, 10 Nov 2026 03:00:00 +0000</pubDate>
+  <enclosure url="http://tracker.invalid/download/12.torrent" length="12000" type="application/x-bittorrent"/>
+  <torznab:attr name="category" value="5000"/>
+  <torznab:attr name="seeders" value="abc"/>
+</item>
+<item>
+  <title>13 Size attribute with a unit</title>
+  <guid>http://tracker.invalid/details/13</guid>
+  <link>http://tracker.invalid/download/13.torrent</link>
+  <pubDate>Tue, 10 Nov 2026 02:00:00 +0000</pubDate>
+  <enclosure url="http://tracker.invalid/download/13.torrent" length="13000" type="application/x-bittorrent"/>
+  <torznab:attr name="category" value="5000"/>
+  <torznab:attr name="size" value="1.5 GB"/>
+</item>
+<item>
+  <title>14 Freeleech, attribute names in capitals, scene tag</title>
+  <guid>http://tracker.invalid/details/14</guid>
+  <link>http://tracker.invalid/download/14.torrent</link>
+  <pubDate>Tue, 10 Nov 2026 01:00:00 +0000</pubDate>
+  <enclosure url="http://tracker.invalid/download/14.torrent" length="14000" type="application/x-bittorrent"/>
+  <torznab:attr name="Category" value="5000"/>
+  <torznab:attr name="SEEDERS" value="14"/>
+  <torznab:attr name="Leechers" value="1"/>
+  <torznab:attr name="downloadvolumefactor" value="0"/>
+  <torznab:attr name="uploadvolumefactor" value="1"/>
+  <torznab:attr name="tag" value="Scene"/>
+</item>
+<item>
+  <title>15 IMDb id without tt</title>
+  <guid>http://tracker.invalid/details/15</guid>
+  <link>http://tracker.invalid/download/15.torrent</link>
+  <pubDate>Mon, 09 Nov 2026 23:00:00 +0000</pubDate>
+  <enclosure url="http://tracker.invalid/download/15.torrent" length="15000" type="application/x-bittorrent"/>
+  <torznab:attr name="category" value="2000"/>
+  <torznab:attr name="imdb" value="0133093"/>
+  <torznab:attr name="infohash" value="0123456789abcdef0123456789abcdef01234567"/>
+</item>
+<item>
+  <title>16 Entities &amp; more &lt;b&gt; caf&#233; &nbsp; &eacute; done</title>
+  <guid>http://tracker.invalid/details/16</guid>
+  <link>http://tracker.invalid/download/16.torrent</link>
+  <pubDate>Mon, 09 Nov 2026 22:00:00 +0000</pubDate>
+  <description><![CDATA[CDATA <i>text</i> & stuff]]></description>
+  <enclosure url="http://tracker.invalid/download/16.torrent" length="16000" type="application/x-bittorrent"/>
+  <torznab:attr name="category" value="5000"/>
+</item>
+<item>
+  <title>17 Usenet enclosure among torrents</title>
+  <guid>http://tracker.invalid/details/17</guid>
+  <link>http://tracker.invalid/download/17.nzb</link>
+  <pubDate>Mon, 09 Nov 2026 21:00:00 +0000</pubDate>
+  <enclosure url="http://tracker.invalid/download/17.nzb" length="17000" type="application/x-nzb"/>
+  <torznab:attr name="category" value="5000"/>
+</item>
+<item>
+  <title>18 Two enclosures, nzb first</title>
+  <guid>http://tracker.invalid/details/18</guid>
+  <link>http://tracker.invalid/download/18.torrent</link>
+  <pubDate>Mon, 09 Nov 2026 20:00:00 +0000</pubDate>
+  <enclosure url="http://tracker.invalid/download/18.nzb" length="18001" type="application/x-nzb"/>
+  <enclosure url="http://tracker.invalid/download/18.torrent" length="18000" type="application/x-bittorrent"/>
+  <torznab:attr name="category" value="5000"/>
+</item>
+<item>
+  <title>19 Enclosure without a type</title>
+  <guid>http://tracker.invalid/details/19</guid>
+  <link>http://tracker.invalid/download/19.torrent</link>
+  <pubDate>Mon, 09 Nov 2026 19:00:00 +0000</pubDate>
+  <enclosure url="http://tracker.invalid/download/19.torrent" length="19000"/>
+  <torznab:attr name="category" value="5000"/>
+</item>
+<item>
+  <title>20 No enclosure, link only</title>
+  <guid>http://tracker.invalid/details/20</guid>
+  <link>http://tracker.invalid/download/20.torrent</link>
+  <pubDate>Mon, 09 Nov 2026 18:00:00 +0000</pubDate>
+  <torznab:attr name="category" value="5000"/>
+  <torznab:attr name="size" value="20000"/>
+</item>
+<item>
+  <guid>http://tracker.invalid/details/21</guid>
+  <link>http://tracker.invalid/download/21.torrent</link>
+  <pubDate>Mon, 09 Nov 2026 17:00:00 +0000</pubDate>
+  <enclosure url="http://tracker.invalid/download/21.torrent" length="21000" type="application/x-bittorrent"/>
+  <torznab:attr name="category" value="5000"/>
+</item>
+<item>
+  <title>22 Magnet in the link, no enclosure</title>
+  <guid>http://tracker.invalid/details/22</guid>
+  <link>magnet:?xt=urn:btih:2222222222222222222222222222222222222222</link>
+  <pubDate>Mon, 09 Nov 2026 16:00:00 +0000</pubDate>
+  <torznab:attr name="category" value="5000"/>
+</item>
+<item>
+  <title>23 Torznab attributes in another namespace prefix</title>
+  <guid>http://tracker.invalid/details/23</guid>
+  <link>http://tracker.invalid/download/23.torrent</link>
+  <pubDate>Mon, 09 Nov 2026 15:00:00 +0000</pubDate>
+  <enclosure url="http://tracker.invalid/download/23.torrent" length="23000" type="application/x-bittorrent"/>
+  <tz:attr xmlns:tz="http://torznab.com/schemas/2015/feed" name="category" value="2000"/>
+  <tz:attr xmlns:tz="http://torznab.com/schemas/2015/feed" name="seeders" value="23"/>
+</item>
+<item>
+  <title>24 Newznab attributes in a Torznab feed</title>
+  <guid>http://tracker.invalid/details/24</guid>
+  <link>http://tracker.invalid/download/24.torrent</link>
+  <pubDate>Mon, 09 Nov 2026 14:00:00 +0000</pubDate>
+  <enclosure url="http://tracker.invalid/download/24.torrent" length="24000" type="application/x-bittorrent"/>
+  <newznab:attr xmlns:newznab="http://www.newznab.com/DTD/2010/feeds/attributes/" name="category" value="2000"/>
+  <newznab:attr xmlns:newznab="http://www.newznab.com/DTD/2010/feeds/attributes/" name="seeders" value="24"/>
+</item>
+<item>
+  <title>25 Wrong weekday in the date</title>
+  <guid>http://tracker.invalid/details/25</guid>
+  <link>http://tracker.invalid/download/25.torrent</link>
+  <pubDate>Mon, 10 Nov 2026 10:00:00 +0000</pubDate>
+  <enclosure url="http://tracker.invalid/download/25.torrent" length="25000" type="application/x-bittorrent"/>
+  <torznab:attr name="category" value="5000"/>
+</item>
+<item>
+  <title>26 Date without seconds, single-digit day</title>
+  <guid>http://tracker.invalid/details/26</guid>
+  <link>http://tracker.invalid/download/26.torrent</link>
+  <pubDate>Mon, 9 Nov 2026 10:00 +0000</pubDate>
+  <enclosure url="http://tracker.invalid/download/26.torrent" length="26000" type="application/x-bittorrent"/>
+  <torznab:attr name="category" value="5000"/>
+</item>
+</channel>
+</rss>

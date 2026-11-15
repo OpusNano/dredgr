@@ -1,0 +1,44 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/16/2026 00:30:25 due to recent failures.\" />",
+  "case": "keyword",
+  "elapsed_ms": 1,
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Mon, 26 Oct 2026 18:06:59 GMT"
+    ],
+    [
+      "retry-after",
+      "298"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "implementation": "Torznab",
+  "items": [],
+  "params": [
+    [
+      "t",
+      "search"
+    ],
+    [
+      "q",
+      "hello world"
+    ]
+  ],
+  "prowlarr": "2.7.0.5723",
+  "query": "/29/api?t=search&q=hello+world&extended=1&apikey={APIKEY}",
+  "site": "tzhttp429",
+  "status": 429,
+  "upstream": []
+}

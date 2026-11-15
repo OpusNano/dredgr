@@ -1,0 +1,60 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/16/2026 00:26:25 due to recent failures.\" />",
+  "case": "rss",
+  "elapsed_ms": 16,
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Mon, 26 Oct 2026 18:06:59 GMT"
+    ],
+    [
+      "retry-after",
+      "60"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "implementation": "Torznab",
+  "items": [],
+  "params": [
+    [
+      "t",
+      "search"
+    ]
+  ],
+  "prowlarr": "2.7.0.5723",
+  "query": "/28/api?t=search&extended=1&apikey={APIKEY}",
+  "site": "tzjson",
+  "status": 429,
+  "upstream": [
+    {
+      "body_bytes": 34,
+      "body_file": "bodies/a6c48c14feee174b0d8339a3ef05cb8cf883d7b6",
+      "content_type": "application/json",
+      "headers": [
+        [
+          "accept",
+          "application/rss+xml, text/rss+xml, application/xml, text/xml"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "response_headers": [],
+      "status": 200,
+      "uri": "/site/tzjson/api?t=search&extended=1"
+    }
+  ]
+}

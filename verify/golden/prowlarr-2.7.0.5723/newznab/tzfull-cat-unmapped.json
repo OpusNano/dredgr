@@ -1,0 +1,43 @@
+{
+  "case": "cat-unmapped",
+  "elapsed_ms": 12,
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Mon, 26 Oct 2026 18:06:59 GMT"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "implementation": "Torznab",
+  "items": [],
+  "params": [
+    [
+      "t",
+      "search"
+    ],
+    [
+      "q",
+      "x"
+    ],
+    [
+      "cat",
+      "7000"
+    ]
+  ],
+  "prowlarr": "2.7.0.5723",
+  "query": "/1/api?t=search&q=x&cat=7000&extended=1&apikey={APIKEY}",
+  "site": "tzfull",
+  "status": 200,
+  "upstream": []
+}

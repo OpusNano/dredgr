@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:torznab="http://torznab.com/schemas/2015/feed">
+<channel>
+<title>Mock Torznab</title>
+<description>Mock Torznab feed</description>
+<link>http://127.0.6.1:18100/site/tzfull/</link>
+<torznab:response offset="150" total="150"/>
+</channel>
+</rss>
