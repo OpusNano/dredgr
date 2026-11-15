@@ -97,6 +97,12 @@ fn spawn(name: &'static str, cmd: &mut Command, log: &Path) -> Proc {
     assert!(contained(), "refusing to start {name} outside the rig namespace");
     let out = std::fs::File::create(log).expect("create log file");
     let err = out.try_clone().expect("clone log handle");
+    let core = SUT_CORE.load(std::sync::atomic::Ordering::Relaxed);
+    if core != usize::MAX && matches!(name, "dredgr" | "prowlarr") {
+        use std::os::unix::process::CommandExt as _;
+        // SAFETY: the closure makes one system call (async-signal-safe) and allocates nothing.
+        unsafe { cmd.pre_exec(move || set_cores(0, &[core])) };
+    }
     let child = cmd
         .stdin(Stdio::null())
         .stdout(out)
@@ -395,4 +401,101 @@ pub fn start_arr(app: &'static str, data: &Path, fresh: bool) -> Arr {
         .map(|(k, _)| k.to_string())
         .expect("ApiKey in config.xml");
     Arr { name: app, version, _proc: proc, key, port, data: data.to_path_buf(), ready_after }
+}
+
+/// The core every system under test started from here on runs on alone (`OneCore`); `usize::MAX`
+/// when none.
+static SUT_CORE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(usize::MAX);
+
+/// The cores a thread (0: the calling one) may run on.
+fn cores_of(tid: libc::pid_t) -> Vec<usize> {
+    // SAFETY: an all-zero cpu_set_t is a valid empty set; the call only writes into it.
+    let mut set: libc::cpu_set_t = unsafe { std::mem::zeroed() };
+    // SAFETY: `set` is a valid cpu_set_t of the size passed.
+    let ok = unsafe { libc::sched_getaffinity(tid, std::mem::size_of::<libc::cpu_set_t>(), &mut set) } == 0;
+    assert!(ok, "sched_getaffinity: {}", std::io::Error::last_os_error());
+    // SAFETY: CPU_ISSET only reads the set.
+    (0..libc::CPU_SETSIZE as usize).filter(|&c| unsafe { libc::CPU_ISSET(c, &set) }).collect()
+}
+
+/// Restrict a thread (0: the calling one) to these cores. Async-signal-safe (one system call), so
+/// it may run between fork and exec.
+fn set_cores(tid: libc::pid_t, cores: &[usize]) -> std::io::Result<()> {
+    // SAFETY: an all-zero cpu_set_t is a valid empty set.
+    let mut set: libc::cpu_set_t = unsafe { std::mem::zeroed() };
+    for &c in cores {
+        // SAFETY: c < CPU_SETSIZE (every core comes from `cores_of`).
+        unsafe { libc::CPU_SET(c, &mut set) };
+    }
+    // SAFETY: `set` is a valid cpu_set_t of the size passed.
+    if unsafe { libc::sched_setaffinity(tid, std::mem::size_of::<libc::cpu_set_t>(), &set) } == 0 { Ok(()) } else { Err(std::io::Error::last_os_error()) }
+}
+
+/// Restrict every thread a process has now to these cores (threads it starts later inherit the
+/// mask of the thread that starts them).
+fn set_process_cores(pid: u32, cores: &[usize]) {
+    let tasks = std::fs::read_dir(format!("/proc/{pid}/task")).unwrap_or_else(|e| panic!("threads of {pid}: {e}"));
+    for t in tasks.flatten() {
+        let Some(tid) = t.file_name().to_str().and_then(|n| n.parse::<libc::pid_t>().ok()) else { continue };
+        // A thread may end between the listing and the call.
+        if let Err(e) = set_cores(tid, cores) {
+            assert!(e.raw_os_error() == Some(libc::ESRCH), "affinity of thread {tid} of {pid}: {e}");
+        }
+    }
+}
+
+/// The slow machine of row D7: while it lives, every system under test started (dredgr or
+/// Prowlarr) runs on one core from its first instruction, and the bench client (this process)
+/// and the mock run on the other cores only, so the system has that core to itself as far as
+/// the rig goes. Dropping it gives the client and the mock all their cores back.
+pub struct OneCore {
+    pub core: usize,
+    all: Vec<usize>,
+}
+
+impl OneCore {
+    pub fn take() -> OneCore {
+        let all = cores_of(0);
+        assert!(all.len() >= 2, "one core for the system and at least one for the client and mock: this process may use {all:?}");
+        // The last core: the first tends to take more of the machine's interrupts.
+        let core = *all.last().expect("cores");
+        let rest: Vec<usize> = all.iter().copied().filter(|&c| c != core).collect();
+        set_process_cores(std::process::id(), &rest);
+        set_process_cores(mock_pid(), &rest);
+        SUT_CORE.store(core, std::sync::atomic::Ordering::Relaxed);
+        OneCore { core, all }
+    }
+
+    /// Busy time of this core since boot (everything but idle and iowait), ms: what the system
+    /// under test used on it plus what anything else did there (other processes, interrupts).
+    pub fn busy_ms(&self) -> u64 {
+        let stat = std::fs::read_to_string("/proc/stat").unwrap_or_default();
+        let name = format!("cpu{} ", self.core);
+        stat.lines()
+            .find_map(|l| l.strip_prefix(&name))
+            .map(|r| {
+                let f: Vec<u64> = r.split_whitespace().filter_map(|v| v.parse().ok()).collect();
+                [0, 1, 2, 5, 6, 7].iter().filter_map(|&i| f.get(i)).sum::<u64>() * 10
+            })
+            .unwrap_or(0)
+    }
+}
+
+impl Drop for OneCore {
+    fn drop(&mut self) {
+        SUT_CORE.store(usize::MAX, std::sync::atomic::Ordering::Relaxed);
+        set_process_cores(std::process::id(), &self.all);
+        set_process_cores(mock_pid(), &self.all);
+    }
+}
+
+/// The cores a process's first thread may run on, as `/proc` lists them (`0-3`, `3`).
+pub fn allowed_cores(pid: u32) -> String {
+    let status = std::fs::read_to_string(format!("/proc/{pid}/status")).unwrap_or_default();
+    status.lines().find_map(|l| l.strip_prefix("Cpus_allowed_list:")).map_or_else(String::new, |v| v.trim().to_string())
+}
+
+/// How many threads a process has.
+pub fn threads(pid: u32) -> usize {
+    std::fs::read_dir(format!("/proc/{pid}/task")).map_or(0, |t| t.count())
 }

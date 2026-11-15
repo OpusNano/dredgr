@@ -50,13 +50,13 @@ fn main() {
     };
     let workers = std::thread::available_parallelism().map_or(2, |n| n.get());
     let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(workers).enable_all().build().expect("tokio runtime");
-    if let Err(e) = runtime.block_on(serve(config)) {
+    if let Err(e) = runtime.block_on(serve(config, workers)) {
         eprintln!("dredgr: {e}");
         std::process::exit(1);
     }
 }
 
-async fn serve(config: ServiceConfig) -> Result<(), String> {
+async fn serve(config: ServiceConfig, workers: usize) -> Result<(), String> {
     let listener = api::listen(config.listen).map_err(|e| format!("cannot listen on {}: {e}", config.listen))?;
     let zone = LocalZone::from_host().unwrap_or_else(|e| {
         eprintln!("dredgr: time zone: {e}; using UTC");
@@ -66,7 +66,9 @@ async fn serve(config: ServiceConfig) -> Result<(), String> {
     let deadline = config.deadline();
     let indexers: HashMap<u32, Arc<Indexer>> = config.indexers.into_iter().map(|c| (c.id, Arc::new(Indexer::new(c)))).collect();
     let state = Arc::new(State { api_key: config.api_key, url_base: config.url_base, deadline, indexers, hosts: HostQueue::default(), zone, links });
-    eprintln!("dredgr {}: listening on {}, {} indexer(s), zone {}", env!("CARGO_PKG_VERSION"), config.listen, state.indexers.len(), state.zone.name);
+    // The worker count follows the cores the process may use (its affinity mask), which the
+    // one-core bench row checks here (D-115).
+    eprintln!("dredgr {}: listening on {}, {} indexer(s), zone {}, {workers} worker(s)", env!("CARGO_PKG_VERSION"), config.listen, state.indexers.len(), state.zone.name);
 
     // SIGTERM and SIGINT end the process through `exit`, so exit handlers run (the training
     // build of profile-guided optimisation writes its profile there, D-075; persistence will

@@ -1154,12 +1154,13 @@ pub fn run() {
     let _mock = rig::start_mock();
     let date = chrono_free_date();
     let runs = run_systems(vec![Ctx::setup(System::Prowlarr, BASELINE, None, &date)], false);
-    let runs = with_d6(runs, &[(System::Prowlarr, None)]);
+    let runs = with_own_starts(runs, &[(System::Prowlarr, None)]);
     for run in &runs {
         run.append(
             &rig::root().join("bench"),
             "Baseline of the pinned Prowlarr, default configuration, against `dredgr-mock` on loopback inside the rig namespace. \
-             4-core machine, nothing pinned to cores in this run. D6, G1-200 and G2-200: a second start with 200 indexers.",
+             4-core machine, nothing pinned to cores in this run except in D7. D6, G1-200 and G2-200: a second start with 200 indexers. \
+             D7-B2, D7-D1 and D7-D1w: a third start with 60 indexers on one core alone (the bench client and the mock on the other three).",
         );
         eprintln!("appended {} rows to bench/LOG.md and bench/log.jsonl", run.rows.len());
     }
@@ -1168,32 +1169,37 @@ pub fn run() {
 const BENCH_NOTE: &str = "`cargo xtask bench`: the bench scenarios against `dredgr-mock` on loopback inside the rig namespace. \
                           30 JSON and 30 HTML indexers plus 16 HTML ones for the failure probes, as in the baseline. \
                           D6, G1-200 and G2-200: a second start with 100 JSON and 100 HTML indexers. \
-                          4-core machine, nothing pinned to cores.";
+                          D7-B2, D7-D1 and D7-D1w: a third start with 30 JSON and 30 HTML indexers, the system on one core alone \
+                          (the bench client and the mock on the other three). \
+                          4-core machine, nothing else pinned to cores.";
 
-/// `cargo xtask bench [dredgr|b|d6|prowlarr|both|d6-prowlarr]`: dredgr alone by default.
-/// Prowlarr's rows change only with its pin or the rig, so it is measured again only when asked;
-/// the summary compares dredgr with the latest Prowlarr rows in the log. `d6` and `d6-prowlarr`:
-/// only D6 and its G rows (a start with 200 indexers).
+/// `cargo xtask bench [dredgr|b|d6|d7|prowlarr|both|d6-prowlarr|d7-prowlarr]`: dredgr alone by
+/// default. Prowlarr's rows change only with its pin or the rig, so it is measured again only when
+/// asked; the summary compares dredgr with the latest Prowlarr rows in the log. `d6` and
+/// `d6-prowlarr`: only D6 and its G rows (a start with 200 indexers); `d7` and `d7-prowlarr`: only
+/// D7 (a start on one core).
 pub fn bench(which: &str) -> bool {
-    let (mut b_only, mut d6_only) = (false, false);
+    let mut b_only = false;
+    // A row of its own start alone: D6 or D7.
+    let mut alone: Option<&str> = None;
     let systems: &[System] = match which {
         "" | "dredgr" => &[System::Dredgr],
         "b" => {
             b_only = true;
             &[System::Dredgr]
         }
-        "d6" => {
-            d6_only = true;
+        "d6" | "d7" => {
+            alone = Some(which);
             &[System::Dredgr]
         }
-        "d6-prowlarr" => {
-            d6_only = true;
+        "d6-prowlarr" | "d7-prowlarr" => {
+            alone = which.split('-').next();
             &[System::Prowlarr]
         }
         "prowlarr" => &[System::Prowlarr],
         "both" => &[System::Prowlarr, System::Dredgr],
         other => {
-            eprintln!("unknown bench target `{other}`: use dredgr (default), b (dredgr's B rows only), d6, prowlarr, both or d6-prowlarr");
+            eprintln!("unknown bench target `{other}`: use dredgr (default), b (dredgr's B rows only), d6, d7, prowlarr, both, d6-prowlarr or d7-prowlarr");
             return false;
         }
     };
@@ -1207,17 +1213,21 @@ pub fn bench(which: &str) -> bool {
     };
     let note = if std::env::var("BENCH_PROBE").is_ok_and(|v| v == "1") { format!("{note} Probe run (BENCH_PROBE=1): /proc read around every B search.") } else { note };
     let note = if b_only { format!("{note} B rows only (`cargo xtask bench b`), for working on the local overhead; G1 as usual.") } else { note };
-    let note = if d6_only { format!("{note} D6 and its G rows only (`cargo xtask bench {which}`).") } else { note };
+    let note = match alone {
+        Some("d6") => format!("{note} D6 and its G rows only (`cargo xtask bench {which}`)."),
+        Some(_) => format!("{note} D7 only (`cargo xtask bench {which}`)."),
+        None => note,
+    };
     for &system in systems {
         let started = Instant::now();
         let build = Build { bin: rig::dredgr_bin(), tag: "" };
         let sut = [(system, (system == System::Dredgr).then_some(&build))];
-        let runs = if d6_only {
-            many_indexers(&sut, &chrono_free_date())
+        let runs = if let Some(row) = alone {
+            if row == "d6" { many_indexers(&sut, &chrono_free_date()) } else { one_core(&sut, &chrono_free_date()) }
         } else {
             let ctx = Ctx::setup(system, BENCH, sut[0].1, &chrono_free_date());
             let runs = run_systems(vec![ctx], b_only);
-            if b_only { runs } else { with_d6(runs, &sut) }
+            if b_only { runs } else { with_own_starts(runs, &sut) }
         };
         let previous = crate::summary::load_log(&rig::root().join("bench/log.jsonl"));
         for run in &runs {
@@ -1252,7 +1262,7 @@ pub fn ab(args: &[String]) -> bool {
     let builds = [Build { bin: bins[0].clone(), tag: "" }, Build { bin: bins[1].clone(), tag: "b" }];
     let cs: Vec<Ctx> = builds.iter().map(|b| Ctx::setup(System::Dredgr, BENCH, Some(b), &date)).collect();
     let runs = run_systems(cs, b_only);
-    let runs = if b_only { runs } else { with_d6(runs, &[(System::Dredgr, Some(&builds[0])), (System::Dredgr, Some(&builds[1]))]) };
+    let runs = if b_only { runs } else { with_own_starts(runs, &[(System::Dredgr, Some(&builds[0])), (System::Dredgr, Some(&builds[1]))]) };
     let what = if b_only { "G1 and the B rows" } else { "the bench scenarios" };
     for (run, (b, other)) in runs.iter().zip([(&bins[0], &bins[1]), (&bins[1], &bins[0])]) {
         let note = format!(
@@ -1401,11 +1411,69 @@ fn many_indexers(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     cs.into_iter().map(|c| c.run).collect()
 }
 
-/// The main runs with D6's rows after their own.
-fn with_d6(mut runs: Vec<Run>, systems: &[(System, Option<&Build>)]) -> Vec<Run> {
+/// D7's indexers: the bench's 30 JSON and 30 HTML ones (B2 in rounds of 30 and D1's 25 + 25, as on
+/// four cores), without the failure probes' spares.
+const D7: Profile = Profile { json: 30, html: 30, spare: 0, spare_kind: "html" };
+
+/// D7 (VERIFICATION 3.3), the slow machine: each system started again on one core of its own
+/// (`rig::OneCore`: the system runs on one core from its first instruction, the bench client and
+/// the mock on the others), then B2 and D1 as on four cores, as rows `D7-B2`, `D7-D1` and
+/// `D7-D1w`. Each row records the busy time of that core not charged to the system (other
+/// processes, interrupts), the system's allowed cores, and for dredgr its runtime's worker
+/// threads, which it sizes from the cores it may use.
+fn one_core(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
+    let started = Instant::now();
+    let pin = rig::OneCore::take();
+    let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, D7, b, date)).collect();
+    let mut checks = Vec::new();
+    for c in &cs {
+        let pid = c.sut.proc.pid();
+        let allowed = rig::allowed_cores(pid);
+        assert_eq!(allowed, pin.core.to_string(), "{} is not pinned to core {}", c.sut.name, pin.core);
+        let mut check = json!({"core": pin.core, "system_cores_allowed": allowed, "client_cores_allowed": rig::allowed_cores(std::process::id()), "mock_cores_allowed": rig::allowed_cores(rig::mock_pid())});
+        if c.sut.name == "dredgr" {
+            // dredgr names its worker count in its first log line.
+            let log = std::fs::read_to_string(rig::run_dir().join(&c.log_name)).unwrap_or_default();
+            let workers = log.lines().find_map(|l| l.strip_suffix(" worker(s)")?.rsplit(' ').next()?.parse::<usize>().ok());
+            assert_eq!(workers, Some(1), "dredgr on one core: runtime workers {workers:?} (log line missing or not 1)");
+            check["runtime_workers"] = json!(1);
+        }
+        check["system_threads"] = json!(rig::threads(pid));
+        checks.push(check);
+    }
+    // Busy time of the core and the systems' CPU over each scenario: what the core did besides
+    // the system (with two systems both are on that core, so both are subtracted).
+    let measure = |cs: &mut [Ctx], f: &mut dyn FnMut(&mut [Ctx])| -> f64 {
+        let busy = pin.busy_ms();
+        let cpu: u64 = cs.iter().map(|c| rig::cpu_us(c.sut.proc.pid())).sum();
+        let t = Instant::now();
+        f(cs);
+        let others_ms = (pin.busy_ms() - busy) as f64 - (cs.iter().map(|c| rig::cpu_us(c.sut.proc.pid())).sum::<u64>() - cpu) as f64 / 1000.0;
+        (others_ms.max(0.0) / (t.elapsed().as_secs_f64() * 1000.0) * 100.0).round() / 100.0
+    };
+    let b2 = measure(&mut cs, &mut |cs| overhead(cs, "D7-B2", "one core: local overhead per search, HTML definition, 100 rows (168 kB)", "html", 300));
+    let d1 = measure(&mut cs, &mut |cs| fan_out(cs, "D7-D1", "one core: fan-out overhead, 50 healthy indexers at 200 ms", mixed, flat_200, None, 0, 10));
+    for (c, check) in cs.iter_mut().zip(checks) {
+        let n = c.run.rows.len();
+        for (row, others) in c.run.rows[n - 3..].iter_mut().zip([b2, d1, d1]) {
+            row.extra["one_core"] = check.clone();
+            row.extra["one_core"]["core_busy_not_system_cores"] = json!(others);
+        }
+    }
+    drop(pin);
+    eprintln!("  (D7 with its start: {:.1} s)", started.elapsed().as_secs_f64());
+    cs.into_iter().map(|c| c.run).collect()
+}
+
+/// The main runs with the rows of their own starts after their own: D6 (200 indexers) and D7 (one
+/// core).
+fn with_own_starts(mut runs: Vec<Run>, systems: &[(System, Option<&Build>)]) -> Vec<Run> {
     let date = runs[0].date.clone();
     for (run, d6) in runs.iter_mut().zip(many_indexers(systems, &date)) {
         run.rows.extend(d6.rows);
+    }
+    for (run, d7) in runs.iter_mut().zip(one_core(systems, &date)) {
+        run.rows.extend(d7.rows);
     }
     runs
 }

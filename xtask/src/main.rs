@@ -79,7 +79,8 @@ fn main() -> std::process::ExitCode {
                  baseline   measure the pinned Prowlarr against the mock and append to bench/LOG.md\n  \
                  bench      the bench scenarios against dredgr (about 3 min), appended to bench/LOG.md;\n             \
                  `bench b` only the B rows (about 90 s); `bench d6` only the 200-indexer rows (30 s);\n             \
-                 `bench prowlarr`, `bench both` or `bench d6-prowlarr` measures Prowlarr again\n             \
+                 `bench d7` only the one-core rows; `bench prowlarr`, `bench both`, `bench d6-prowlarr`\n             \
+                 or `bench d7-prowlarr` measures Prowlarr again\n             \
                  (after a pin or rig change)\n  \
                  ab         two dredgr builds side by side, every scenario alternating between them (about 3 min);\n  \
                             `ab A B b` only G1 and the B rows (about 90 s)\n  \
