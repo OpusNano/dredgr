@@ -418,6 +418,114 @@ mod tests {
         assert_eq!(r.status(), StatusCode::NOT_FOUND, "a token of another indexer");
     }
 
+    /// A local site answering every request with `answer` on kept-alive connections; counts
+    /// the requests.
+    async fn fixed_site(answer: &'static [u8]) -> (String, Arc<std::sync::atomic::AtomicUsize>) {
+        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
+        let base = format!("http://{}/", listener.local_addr().expect("addr"));
+        let count = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let counted = Arc::clone(&count);
+        tokio::spawn(async move {
+            loop {
+                let (mut s, _) = listener.accept().await.expect("accept");
+                let counted = Arc::clone(&counted);
+                tokio::spawn(async move {
+                    let mut head = Vec::new();
+                    let mut chunk = [0u8; 4096];
+                    loop {
+                        while let Some(end) = head.windows(4).position(|w| w == b"\r\n\r\n") {
+                            head.drain(..end + 4);
+                            counted.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                            if s.write_all(answer).await.is_err() {
+                                return;
+                            }
+                        }
+                        match s.read(&mut chunk).await {
+                            Ok(0) | Err(_) => return,
+                            Ok(n) => head.extend_from_slice(&chunk[..n]),
+                        }
+                    }
+                });
+            }
+        });
+        (base, count)
+    }
+
+    fn one_indexer(base: String, deadline: Duration) -> Arc<State> {
+        let definition = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchhtml.yml"));
+        let cfg = crate::config::IndexerConfig { id: 1, name: "x".into(), definition, base_url: base, settings: Vec::new(), request_timeout_s: None };
+        Arc::new(State {
+            api_key: "k".into(),
+            url_base: String::new(),
+            deadline,
+            indexers: HashMap::from([(1, Arc::new(Indexer::new(cfg)))]),
+            hosts: HostQueue::default(),
+            zone: LocalZone::utc(),
+            links: LinkKey::from_bytes([7; crate::links::KEY_LEN]),
+        })
+    }
+
+    fn search_for(q: &str) -> Query {
+        query_from(&params(Some(&format!("t=search&q={q}"))), SearchType::Search)
+    }
+
+    /// Row D5 (D-132): five different searches at once to a site that answers 429 with
+    /// `Retry-After: 120`. The first is sent; the four queued behind it (2 s apart) end unsent the
+    /// moment the indexer goes into back-off (the ladder's 5 min step), and nothing more reaches
+    /// the site. Prowlarr sends all of them.
+    #[tokio::test]
+    async fn searches_queued_behind_a_429_are_not_sent() {
+        let (base, count) = fixed_site(b"HTTP/1.1 429 Too Many Requests\r\nretry-after: 120\r\ncontent-length: 4\r\n\r\nslow").await;
+        let state = one_indexer(base, Duration::from_secs(60));
+        let ix = Arc::clone(&state.indexers[&1]);
+        ix.ready().await.expect("definition");
+        let started = std::time::Instant::now();
+        let deadline = Instant::now() + state.deadline;
+        let searches: Vec<_> = (0..5).map(|i| ix.search(&state, search_for(&format!("q{i}")), flight_key(&search_for(&format!("q{i}"))), deadline)).collect();
+        let done = futures_join_all(searches).await;
+        let took = started.elapsed();
+        assert!(took < Duration::from_secs(1), "the queued searches waited for their turns: {took:?}");
+        assert_eq!(count.load(std::sync::atomic::Ordering::SeqCst), 1, "requests that reached the site");
+        let (led, rest): (Vec<_>, Vec<_>) = done.iter().partition(|(s, _)| s.result.as_ref().is_err_and(|f| f.upstream_429.is_some()));
+        assert_eq!(led.len(), 1);
+        assert!(rest.iter().all(|(s, _)| s.result.as_ref().is_err_and(|f| f.local)), "the others end as dredgr's own, unsent");
+        let (left, _) = ix.disabled(unix_now()).expect("in back-off");
+        assert!((298..=300).contains(&left), "back-off left: {left} s");
+    }
+
+    /// A search whose turn at the site would come after its deadline is refused unsent, and that
+    /// is not held against the site: no back-off (D-132).
+    #[tokio::test]
+    async fn a_search_without_a_turn_before_its_deadline_is_no_site_failure() {
+        let (base, count) = fixed_site(b"HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: 13\r\n\r\n<html></html>").await;
+        let state = one_indexer(base, Duration::from_secs(1));
+        let ix = Arc::clone(&state.indexers[&1]);
+        ix.ready().await.expect("definition");
+        let deadline = Instant::now() + state.deadline;
+        let (a, b) = (search_for("a"), search_for("b"));
+        let (ka, kb) = (flight_key(&a), flight_key(&b));
+        let done = futures_join_all(vec![ix.search(&state, a, ka, deadline), ix.search(&state, b, kb, deadline)]).await;
+        assert_eq!(count.load(std::sync::atomic::Ordering::SeqCst), 1);
+        let refused: Vec<_> = done.iter().filter_map(|(s, _)| s.result.as_ref().err()).collect();
+        assert_eq!(refused.len(), 1, "one search had no turn");
+        assert!(refused[0].local, "{:?}", refused[0]);
+        assert!(ix.disabled(unix_now()).is_none(), "no back-off for dredgr's own queue");
+    }
+
+    /// Await every future, in order (no `futures` dependency for one test helper).
+    async fn futures_join_all<F: Future + Send + 'static>(fs: Vec<F>) -> Vec<F::Output>
+    where
+        F::Output: Send,
+    {
+        let handles: Vec<_> = fs.into_iter().map(tokio::spawn).collect();
+        let mut out = Vec::new();
+        for h in handles {
+            out.push(h.await.expect("task"));
+        }
+        out
+    }
+
     #[test]
     fn form_decoding() {
         assert_eq!(form_decode("a+b%26c%3d"), "a b&c=");

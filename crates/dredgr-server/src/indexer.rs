@@ -8,8 +8,10 @@
 //!   request, where Prowlarr sends three, 2 s apart.
 //! - A failed search puts the indexer in back-off, as Prowlarr does (measured): the first failure
 //!   for 60 s, an upstream 429 for the next step of the ladder at or above its `Retry-After`
-//!   (1 h without one). While in back-off every request, caps included, is answered at once with
-//!   Prowlarr's signal and nothing is sent upstream.
+//!   (1 h without one; a date is read as the seconds until it, as Prowlarr does, row D5-date).
+//!   While in back-off every request, caps included, is answered at once with Prowlarr's signal
+//!   and nothing is sent upstream: also the searches already waiting for their turn at the site
+//!   end at once, unsent (D-132; Prowlarr sends them all, 2 s apart, row D5).
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -23,7 +25,7 @@ use tokio::sync::OnceCell;
 use tokio::time::Instant;
 
 use crate::config::IndexerConfig;
-use crate::transport::{HOST_SPACING, Limits, SendTimes, Transport, TransportError, host_of};
+use crate::transport::{HOST_SPACING, Limits, SendTimes, Stop, Transport, TransportError, host_of};
 use crate::tz::LocalZone;
 
 /// The back-off ladder in seconds. The first step (60 s) and the 5 min and 1 h steps for an
@@ -40,11 +42,19 @@ pub struct Failure {
     /// The definition cannot be run by this version of dredgr; not the site's fault, so no
     /// back-off.
     pub unsupported: bool,
+    /// Not sent because of dredgr's own queue (too long for the deadline, or the indexer went
+    /// into back-off meanwhile): not the site's doing, so no back-off is recorded (D-132).
+    pub local: bool,
 }
 
 impl Failure {
     fn new(message: impl Into<String>) -> Failure {
-        Failure { message: message.into(), upstream_429: None, unsupported: false }
+        Failure { message: message.into(), upstream_429: None, unsupported: false, local: false }
+    }
+
+    fn transport(e: TransportError) -> Failure {
+        let local = matches!(e, TransportError::NoTurn | TransportError::Stopped);
+        Failure { local, ..Failure::new(e.to_string()) }
     }
 }
 
@@ -99,6 +109,8 @@ pub struct Indexer {
     ready: OnceCell<Result<Arc<Ready>, String>>,
     session: Mutex<Session>,
     backoff: Mutex<Backoff>,
+    /// Fired whenever a failure is recorded: searches waiting for their turn check the back-off.
+    failed: tokio::sync::Notify,
     flights: Mutex<HashMap<Query, Arc<Flight>>>,
     transport: Transport,
 }
@@ -122,6 +134,7 @@ impl Indexer {
             ready: OnceCell::new(),
             session: Mutex::new(Session::new()),
             backoff: Mutex::new(Backoff::default()),
+            failed: tokio::sync::Notify::new(),
             flights: Mutex::new(HashMap::new()),
             transport: Transport::new(limits),
         }
@@ -153,7 +166,7 @@ impl Indexer {
                 // Assumed, as in the apps: each success steps the ladder down by one.
                 b.level = b.level.saturating_sub(1);
             }
-            Err(f) if f.unsupported => {}
+            Err(f) if f.unsupported || f.local => {}
             Err(f) => {
                 let secs = match f.upstream_429 {
                     // Observed: Retry-After 120 gave 300, none gave 3600.
@@ -172,6 +185,8 @@ impl Indexer {
                     }
                 };
                 b.until = Some(now + secs as i64);
+                drop(b);
+                self.failed.notify_waiters();
             }
         }
     }
@@ -232,6 +247,8 @@ impl Indexer {
         let zone: &LocalZone = &ctx.zone;
         let clock = Clock { now: Timestamp(unix_now()), zone };
         let mut last_429: Option<Option<u64>> = None;
+        let stopped = || self.disabled(unix_now()).is_some();
+        let stop = Stop { wake: &self.failed, stopped: &stopped };
         let outcome = {
             let t = std::time::Instant::now();
             let mut run = ready.def.search(&ready.config, &mut session, query, clock);
@@ -241,14 +258,14 @@ impl Indexer {
                 let step = run.step();
                 times.engine += t.elapsed();
                 match step {
-                    Step::Request(req) => match self.transport.send(&ctx.hosts, ready.gap, &req, deadline, &mut times.send).await {
+                    Step::Request(req) => match self.transport.send(&ctx.hosts, ready.gap, &req, deadline, Some(&stop), &mut times.send).await {
                         Ok(resp) => {
-                            last_429 = (resp.status == 429).then(|| resp.header("retry-after").and_then(|v| v.trim().parse().ok()));
+                            last_429 = (resp.status == 429).then(|| resp.header("retry-after").and_then(|v| retry_after_s(v, unix_now())));
                             let t = std::time::Instant::now();
                             run.feed(resp);
                             times.engine += t.elapsed();
                         }
-                        Err(e) => break Err(Failure::new(e.to_string())),
+                        Err(e) => break Err(Failure::transport(e)),
                     },
                     Step::Done(Ok(o)) => break Ok(o.releases),
                     Step::Done(Err(e)) => {
@@ -284,8 +301,51 @@ impl Indexer {
 
     /// One request through this indexer's transport, with the usual spacing and retries.
     pub async fn fetch(&self, ctx: &crate::api::State, req: &dredgr_engine::search::Request, deadline: Instant, gap: Duration) -> Result<dredgr_engine::search::Response, TransportError> {
-        self.transport.send(&ctx.hosts, gap, req, deadline, &mut SendTimes::default()).await
+        self.transport.send(&ctx.hosts, gap, req, deadline, None, &mut SendTimes::default()).await
     }
+}
+
+/// A `Retry-After` value as seconds from `now` (Unix seconds): delay-seconds, or an HTTP date in
+/// any of RFC 9110's three formats (5.6.7), a date in the past being 0. Prowlarr reads a date as
+/// well: one 120 s ahead put the indexer into the same 5 min back-off as `120` (row D5-date).
+pub fn retry_after_s(value: &str, now: i64) -> Option<u64> {
+    let v = value.trim();
+    if !v.is_empty() && v.bytes().all(|b| b.is_ascii_digit()) {
+        // Too many digits for a u64 is still "a very long time".
+        return Some(v.parse().unwrap_or(u64::MAX));
+    }
+    http_date(v).map(|at| (at - now).max(0) as u64)
+}
+
+/// An HTTP date (RFC 9110 5.6.7) as Unix seconds: IMF-fixdate (`Sun, 06 Nov 1994 08:49:37 GMT`),
+/// the obsolete RFC 850 form (`Sunday, 06-Nov-94 08:49:37 GMT`) or asctime's
+/// (`Sun Nov  6 08:49:37 1994`).
+fn http_date(v: &str) -> Option<i64> {
+    const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    let month = |s: &str| MONTHS.iter().position(|m| *m == s).map(|i| i as u32 + 1);
+    let number = |s: &str| if !s.is_empty() && s.len() <= 4 && s.bytes().all(|b| b.is_ascii_digit()) { s.parse::<i64>().ok() } else { None };
+    let parts: Vec<&str> = v.split_ascii_whitespace().collect();
+    let (year, mon, day, time) = match parts.as_slice() {
+        [wd, d, mo, y, t, "GMT"] if wd.ends_with(',') && y.len() == 4 => (number(y)?, month(mo)?, number(d)?, *t),
+        [wd, dmy, t, "GMT"] if wd.ends_with(',') => {
+            let mut it = dmy.split('-');
+            let (d, mo, y) = (number(it.next()?)?, month(it.next()?)?, it.next()?);
+            if it.next().is_some() || y.len() != 2 {
+                return None;
+            }
+            // RFC 9110: a two-digit year more than 50 years ahead is in the past century.
+            let yy = number(y)?;
+            (if yy < 70 { 2000 + yy } else { 1900 + yy }, mo, d, *t)
+        }
+        [wd, mo, d, t, y] if !wd.ends_with(',') && y.len() == 4 => (number(y)?, month(mo)?, number(d)?, *t),
+        _ => return None,
+    };
+    let mut hms = time.split(':');
+    let (h, m, s) = (number(hms.next()?)?, number(hms.next()?)?, number(hms.next()?)?);
+    if hms.next().is_some() || !(1..=31).contains(&day) || h > 23 || m > 59 || s > 60 {
+        return None;
+    }
+    Some(dredgr_engine::date::days_from_civil(year, mon, day as u32) * 86_400 + h * 3600 + m * 60 + s)
 }
 
 fn compile(path: &std::path::Path, base: &str, settings: &[(String, String)]) -> Result<Arc<Ready>, String> {
@@ -309,4 +369,25 @@ fn compile(path: &std::path::Path, base: &str, settings: &[(String, String)]) ->
     let gap = delay.map_or(HOST_SPACING, |d| d.max(HOST_SPACING));
     let unsupported = def.unsupported().map(str::to_string);
     Ok(Arc::new(Ready { def, config, caps, unsupported, gap }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn retry_after_in_seconds_or_as_a_date() {
+        let now = 784_111_777 - 120; // two minutes before RFC 9110's example date
+        assert_eq!(retry_after_s("120", now), Some(120));
+        assert_eq!(retry_after_s(" 0 ", now), Some(0));
+        assert_eq!(retry_after_s("99999999999999999999999", now), Some(u64::MAX));
+        assert_eq!(retry_after_s("Sun, 06 Nov 1994 08:49:37 GMT", now), Some(120));
+        assert_eq!(retry_after_s("Sunday, 06-Nov-94 08:49:37 GMT", now), Some(120));
+        assert_eq!(retry_after_s("Sun Nov  6 08:49:37 1994", now), Some(120));
+        assert_eq!(retry_after_s("Sun, 06 Nov 1994 08:47:37 GMT", now), Some(0), "now");
+        assert_eq!(retry_after_s("Sun, 06 Nov 1994 08:00:00 GMT", now), Some(0), "a date in the past");
+        for bad in ["", "-5", "1.5", "soon", "Sun, 06 Nov 1994 08:49:37 CET", "Sun, 32 Nov 1994 08:49:37 GMT", "Sun, 06 Nov 1994 24:00:00 GMT", "Sun, 06 Foo 1994 08:49:37 GMT"] {
+            assert_eq!(retry_after_s(bad, now), None, "{bad:?}");
+        }
+    }
 }

@@ -61,10 +61,13 @@ struct Profile {
     html: usize,
     spare: usize,
     spare_kind: &'static str,
+    /// dredgr's answer deadline: the bench's short one, or its default (95 s, D-024) where a
+    /// row's requests may queue at one site for longer than the bench's (D5).
+    default_deadline: bool,
 }
 
 /// The baseline of 2026-11-10: 30 JSON, 30 HTML and 16 spare HTML indexers.
-const BASELINE: Profile = Profile { json: 30, html: 30, spare: 16, spare_kind: "html" };
+const BASELINE: Profile = Profile { json: 30, html: 30, spare: 16, spare_kind: "html", default_deadline: false };
 /// `cargo xtask bench`: the baseline's indexers, now that dredgr runs HTML definitions too.
 const BENCH: Profile = BASELINE;
 
@@ -1270,9 +1273,10 @@ const BENCH_NOTE: &str = "`cargo xtask bench`: the bench scenarios against `dred
                           (the bench client and the mock on the other three). \
                           4-core machine, nothing else pinned to cores.";
 
-/// `cargo xtask bench [dredgr|b|d6|d7|h1|prowlarr|both|d6-prowlarr|d7-prowlarr|h1-prowlarr]`: dredgr alone by
+/// `cargo xtask bench [dredgr|b|d5|d6|d7|h1|prowlarr|both|d5-prowlarr|d6-prowlarr|d7-prowlarr|h1-prowlarr]`: dredgr alone by
 /// default. Prowlarr's rows change only with its pin or the rig, so it is measured again only when
-/// asked; the summary compares dredgr with the latest Prowlarr rows in the log. `d6` and
+/// asked; the summary compares dredgr with the latest Prowlarr rows in the log. `d5` and
+/// `d5-prowlarr`: only D5 (a start with two sites answering 429); `d6` and
 /// `d6-prowlarr`: only D6 and its G rows (a start with 200 indexers); `d7` and `d7-prowlarr`: only
 /// D7 (a start on one core); `h1` and `h1-prowlarr`: only H1 (a start with 30 JSON indexers).
 pub fn bench(which: &str) -> bool {
@@ -1285,18 +1289,18 @@ pub fn bench(which: &str) -> bool {
             b_only = true;
             &[System::Dredgr]
         }
-        "d6" | "d7" | "h1" => {
+        "d5" | "d6" | "d7" | "h1" => {
             alone = Some(which);
             &[System::Dredgr]
         }
-        "d6-prowlarr" | "d7-prowlarr" | "h1-prowlarr" => {
+        "d5-prowlarr" | "d6-prowlarr" | "d7-prowlarr" | "h1-prowlarr" => {
             alone = which.split('-').next();
             &[System::Prowlarr]
         }
         "prowlarr" => &[System::Prowlarr],
         "both" => &[System::Prowlarr, System::Dredgr],
         other => {
-            eprintln!("unknown bench target `{other}`: use dredgr (default), b (dredgr's B rows only), d6, d7, h1, prowlarr, both, d6-prowlarr, d7-prowlarr or h1-prowlarr");
+            eprintln!("unknown bench target `{other}`: use dredgr (default), b (dredgr's B rows only), d5, d6, d7, h1, prowlarr, both, d5-prowlarr, d6-prowlarr, d7-prowlarr or h1-prowlarr");
             return false;
         }
     };
@@ -1311,6 +1315,7 @@ pub fn bench(which: &str) -> bool {
     let note = if std::env::var("BENCH_PROBE").is_ok_and(|v| v == "1") { format!("{note} Probe run (BENCH_PROBE=1): /proc read around every B search.") } else { note };
     let note = if b_only { format!("{note} B rows only (`cargo xtask bench b`), for working on the local overhead; G1 as usual.") } else { note };
     let note = match alone {
+        Some("d5") => format!("{note} D5 only (`cargo xtask bench {which}`), on a start with one HTML site per case."),
         Some("d6") => format!("{note} D6 and its G rows only (`cargo xtask bench {which}`)."),
         Some("h1") => format!("{note} H1 only (`cargo xtask bench {which}`), on a start with the 30 JSON indexers alone."),
         Some(_) => format!("{note} D7 only (`cargo xtask bench {which}`)."),
@@ -1322,6 +1327,7 @@ pub fn bench(which: &str) -> bool {
         let sut = [(system, (system == System::Dredgr).then_some(&build))];
         let runs = if let Some(row) = alone {
             match row {
+                "d5" => retry_burst(&sut, &chrono_free_date()),
                 "d6" => many_indexers(&sut, &chrono_free_date()),
                 "h1" => grab_only(&sut, &chrono_free_date()),
                 _ => one_core(&sut, &chrono_free_date()),
@@ -1401,13 +1407,16 @@ fn write_dredgr_config(all: &[(&str, usize)], profile: Profile, tag: &str) -> Pa
             })
         })
         .collect();
-    let config = json!({
+    let mut config = json!({
         "listen": format!("127.0.0.1:{port}"),
         "api_key": "benchkey0123456789abcdef",
         "deadline_s": DREDGR_BENCH_DEADLINE_S,
         "data_dir": dir.join("data"),
         "indexers": indexers,
     });
+    if profile.default_deadline {
+        config.as_object_mut().expect("config object").remove("deadline_s");
+    }
     let path = dir.join("dredgr.json");
     std::fs::write(&path, serde_json::to_string_pretty(&config).expect("json")).expect("write dredgr config");
     path
@@ -1477,7 +1486,7 @@ fn settle_rss(cs: &[Ctx]) -> Vec<(u64, u64)> {
 }
 
 /// D6's indexers: 100 JSON and 100 HTML ones, on their own start of the system.
-const D6: Profile = Profile { json: 100, html: 100, spare: 0, spare_kind: "html" };
+const D6: Profile = Profile { json: 100, html: 100, spare: 0, spare_kind: "html", default_deadline: false };
 
 /// D6's latency mix: F3's (D-113 (1)), 60 ms to 1.5 s with 10% jitter, spread over the 200
 /// indexers so that every latency has 10 JSON and 10 HTML sites.
@@ -1516,7 +1525,7 @@ fn many_indexers(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
 /// `cargo xtask bench h1` (`h1-prowlarr`): H1 alone, on a start with the bench's 30 JSON
 /// indexers only (H1 grabs from those), for a quick look or Prowlarr's baseline column.
 fn grab_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
-    const H1_ALONE: Profile = Profile { json: 30, html: 0, spare: 0, spare_kind: "html" };
+    const H1_ALONE: Profile = Profile { json: 30, html: 0, spare: 0, spare_kind: "html", default_deadline: false };
     let started = Instant::now();
     let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, H1_ALONE, b, date)).collect();
     grabs(&mut cs, H1_ROUNDS);
@@ -1524,9 +1533,106 @@ fn grab_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     cs.into_iter().map(|c| c.run).collect()
 }
 
+/// D5's indexers: one HTML site per case (HTML like the failure matrix's spares).
+// The default deadline: the burst's last turns come after 38 s, past the bench's 35 s.
+const D5: Profile = Profile { json: 0, html: 2, spare: 0, spare_kind: "html", default_deadline: true };
+
+/// D5's burst: 20 different searches to one indexer at once (VERIFICATION 3.3).
+const D5_BURST: usize = 20;
+
+/// The `Retry-After` of D5's sites, in seconds: the window inside which they must not be asked
+/// again. The failure matrix's 429 case uses the same.
+const D5_RETRY_AFTER_S: u64 = 120;
+
+/// D5's cases: row id, label, and the site's answer to every request.
+fn d5_cases() -> [(&'static str, String, Value); 2] {
+    [
+        ("D5", format!("burst of {D5_BURST} to a site answering 429 with Retry-After {D5_RETRY_AFTER_S}: upstream requests inside its window after the first"), json!({"status": 429, "retry_after_s": D5_RETRY_AFTER_S})),
+        (
+            "D5-date",
+            format!("the same with Retry-After as an HTTP date {D5_RETRY_AFTER_S} s ahead: upstream requests inside its window after the first"),
+            json!({"status": 429, "retry_after_date_s": D5_RETRY_AFTER_S}),
+        ),
+    ]
+}
+
+/// D5 (VERIFICATION 3.3), 429 with `Retry-After`: each system started with one site per case.
+/// The site answers every request 429 with a `Retry-After` of 120 s (seconds, or an HTTP date).
+/// A burst of 20 different searches to its indexer, then, 3 s after the last answer, a second
+/// burst of 20, well inside the window. The row's value is the number of requests that reached
+/// the site within 120 s of the first one, not counting it (target 0); the extras hold what the
+/// clients were told in each burst (status, `Retry-After`, the error document) and how long
+/// they waited, since the apps back off for the `Retry-After` they are given. dredgr runs with
+/// its default deadline here (`D5`), Prowlarr as always; D-132.
+fn retry_burst(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
+    let started = Instant::now();
+    let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, D5, b, date)).collect();
+    let fleet = Fleet::new(D5_BURST);
+    for (n, (id, label, site)) in d5_cases().into_iter().enumerate() {
+        for c in cs.iter_mut() {
+            let ix = c.html[n].clone();
+            configure(&ix, site.clone());
+            // Prowlarr tested the indexer against its site when it was added.
+            sleep_until(Instant::now() + HOST_SPACING);
+            let mark = log_mark();
+            let burst = |c: &Ctx| -> Value {
+                let urls: Vec<(String, u64)> = (0..D5_BURST).map(|_| (c.feed_url(&ix, &format!("t=search&q={}", token("r"))), 150)).collect();
+                let t = Instant::now();
+                let answers = fleet.run(urls);
+                let wall = t.elapsed().as_secs_f64() * 1000.0;
+                let mut statuses: BTreeMap<String, usize> = BTreeMap::new();
+                let mut retry_after: BTreeMap<String, usize> = BTreeMap::new();
+                let mut ms: Vec<f64> = Vec::new();
+                let mut bodies: BTreeMap<String, usize> = BTreeMap::new();
+                for a in &answers {
+                    match a {
+                        Ok(r) => {
+                            *statuses.entry(r.status.to_string()).or_default() += 1;
+                            *retry_after.entry(r.header("Retry-After").unwrap_or("none").to_string()).or_default() += 1;
+                            // The error documents differ only in their time of day.
+                            let body: String = r.body.chars().filter(|ch| !ch.is_ascii_digit()).take(200).collect();
+                            *bodies.entry(body.replace('\n', " ")).or_default() += 1;
+                            ms.push(r.total_ms());
+                        }
+                        Err(e) => *statuses.entry(format!("client error: {e}")).or_default() += 1,
+                    }
+                }
+                ms.sort_by(f64::total_cmp);
+                let r1 = |x: f64| (x * 10.0).round() / 10.0;
+                json!({
+                    "statuses": statuses,
+                    "retry_after": retry_after,
+                    "bodies_without_digits": bodies,
+                    "answer_ms_p50": ms.get(ms.len() / 2).copied().map(r1),
+                    "answer_ms_max": ms.last().copied().map(r1),
+                    "wall_ms": r1(wall),
+                })
+            };
+            let first = burst(c);
+            std::thread::sleep(Duration::from_secs(3));
+            let second = burst(c);
+            let log = mock_log_since(mark);
+            let recv: Vec<u64> = log.iter().filter(|e| e["site"] == ix.site.as_str()).filter_map(|e| e["recv_us"].as_u64()).collect();
+            let offsets_ms: Vec<f64> = recv.iter().map(|&t| ((t - recv[0]) as f64 / 1000.0).round()).collect();
+            let inside = offsets_ms.iter().skip(1).filter(|&&o| o < (D5_RETRY_AFTER_S * 1000) as f64).count();
+            c.run.value(
+                "D",
+                id,
+                &label,
+                "requests",
+                inside as f64,
+                json!({"upstream_requests": recv.len(), "upstream_offsets_ms": offsets_ms, "first_burst": first, "second_burst": second}),
+            );
+        }
+    }
+    drop(fleet);
+    eprintln!("  (D5 with its start: {:.1} s)", started.elapsed().as_secs_f64());
+    cs.into_iter().map(|c| c.run).collect()
+}
+
 /// D7's indexers: the bench's 30 JSON and 30 HTML ones (B2 in rounds of 30 and D1's 25 + 25, as on
 /// four cores), without the failure probes' spares.
-const D7: Profile = Profile { json: 30, html: 30, spare: 0, spare_kind: "html" };
+const D7: Profile = Profile { json: 30, html: 30, spare: 0, spare_kind: "html", default_deadline: false };
 
 /// D7 (VERIFICATION 3.3), the slow machine: each system started again on one core of its own
 /// (`rig::OneCore`: the system runs on one core from its first instruction, the bench client and
@@ -1578,10 +1684,13 @@ fn one_core(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     cs.into_iter().map(|c| c.run).collect()
 }
 
-/// The main runs with the rows of their own starts after their own: D6 (200 indexers) and D7 (one
-/// core).
+/// The main runs with the rows of their own starts after their own: D5 (429 sites), D6 (200
+/// indexers) and D7 (one core).
 fn with_own_starts(mut runs: Vec<Run>, systems: &[(System, Option<&Build>)]) -> Vec<Run> {
     let date = runs[0].date.clone();
+    for (run, d5) in runs.iter_mut().zip(retry_burst(systems, &date)) {
+        run.rows.extend(d5.rows);
+    }
     for (run, d6) in runs.iter_mut().zip(many_indexers(systems, &date)) {
         run.rows.extend(d6.rows);
     }

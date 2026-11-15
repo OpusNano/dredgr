@@ -89,6 +89,15 @@ pub fn fmt_datetime(unix: u64) -> String {
 
 /// RFC 822 date in UTC, as used by RSS `pubDate`.
 pub fn fmt_rfc822(unix: u64) -> String {
+    rfc822_with_zone(unix, "+0000")
+}
+
+/// HTTP's IMF-fixdate (RFC 9110 5.6.7), as in a `Retry-After` header: `Sun, 06 Nov 1994 08:49:37 GMT`.
+pub fn fmt_http_date(unix: u64) -> String {
+    rfc822_with_zone(unix, "GMT")
+}
+
+fn rfc822_with_zone(unix: u64, zone: &str) -> String {
     const DOW: [&str; 7] = ["Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed"];
     const MON: [&str; 12] =
         ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -96,7 +105,7 @@ pub fn fmt_rfc822(unix: u64) -> String {
     let (y, m, d) = civil(days as i64);
     let s = unix % 86_400;
     format!(
-        "{}, {d:02} {} {y:04} {:02}:{:02}:{:02} +0000",
+        "{}, {d:02} {} {y:04} {:02}:{:02}:{:02} {zone}",
         DOW[(days % 7) as usize],
         MON[(m - 1) as usize],
         s / 3600,
@@ -564,6 +573,7 @@ mod tests {
         assert_eq!(fmt_datetime(1_794_000_000), "2026-11-06 21:20:00");
         assert_eq!(fmt_rfc822(0), "Thu, 01 Jan 1970 00:00:00 +0000");
         assert_eq!(fmt_rfc822(1_794_000_000), "Fri, 06 Nov 2026 21:20:00 +0000");
+        assert_eq!(fmt_http_date(784_111_777), "Sun, 06 Nov 1994 08:49:37 GMT", "RFC 9110's own example");
     }
 
     #[test]

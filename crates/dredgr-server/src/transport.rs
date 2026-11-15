@@ -20,6 +20,11 @@
 //! D-024) caps all of them. Each cut is a timeout: one attempt, no retry, as Prowlarr treats
 //! timeouts (D-012).
 //!
+//! A request waiting for its host's turn is dropped, unsent, as soon as its indexer goes into
+//! back-off ([`Stop`], D-132): a site that answered 429 is not asked again by the requests queued
+//! behind that answer, where Prowlarr sends every one of them, 2 s apart (measured, row D5). A
+//! request whose turn would come after its deadline is not queued at all ([`TransportError::NoTurn`]).
+//!
 //! Not yet: HTTPS (sites with `https` links are refused with a clear error), compressed
 //! answers (no `Accept-Encoding` is sent), proxies, cookies persisted across restarts.
 
@@ -89,6 +94,11 @@ pub enum TransportError {
     TooLarge,
     /// Something the transport cannot do yet (HTTPS) or a URL it cannot send.
     Unsupported(String),
+    /// Not sent: the host's next free turn comes after the request's deadline (too many requests
+    /// queued for this host). Not the site's doing.
+    NoTurn,
+    /// Not sent: the indexer went into back-off while the request waited for its turn.
+    Stopped,
 }
 
 impl std::fmt::Display for TransportError {
@@ -107,6 +117,8 @@ impl std::fmt::Display for TransportError {
             TransportError::Connection(e) => write!(f, "connection failed: {e}"),
             TransportError::TooLarge => write!(f, "the answer is larger than {} MiB", MAX_BODY >> 20),
             TransportError::Unsupported(e) => write!(f, "{e}"),
+            TransportError::NoTurn => f.write_str("not sent: too many requests are queued for this site; its next turn comes after this request's deadline"),
+            TransportError::Stopped => f.write_str("not sent: the indexer went into back-off while this request waited for its turn"),
         }
     }
 }
@@ -141,27 +153,72 @@ impl HostQueue {
         *slot = (*slot).max(when);
     }
 
-    /// Wait for this host's turn. Returns `false` (without waiting) if the turn comes after the
-    /// deadline.
-    pub async fn wait_turn(&self, host: &str, gap: Duration, deadline: Instant) -> bool {
-        let start = {
-            let mut next = self.next.lock().expect("host queue lock");
-            let now = Instant::now();
-            let slot = next.entry(host.to_string()).or_insert(now);
-            let start = (*slot).max(now);
-            if start > deadline {
-                return false;
-            }
-            *slot = start + gap;
-            (start > now).then_some(start)
-        };
+    /// Take this host's next turn, unless it comes after the deadline. The turn stays taken if
+    /// the caller then gives up waiting for it (a [`Stop`]): later turns were counted from it.
+    pub fn reserve(&self, host: &str, gap: Duration, deadline: Instant) -> Turn {
+        let mut next = self.next.lock().expect("host queue lock");
+        let now = Instant::now();
+        let slot = next.entry(host.to_string()).or_insert(now);
+        let start = (*slot).max(now);
+        if start > deadline {
+            return Turn::AfterDeadline;
+        }
+        *slot = start + gap;
         // Only sleep when the turn is in the future: tokio's timer has 1 ms ticks, so sleeping
         // until an instant that has already come still waits for the next tick (measured: p50
         // 1.11 ms, `examples/sleep_now.rs`), which was most of B1's overhead.
-        if let Some(start) = start {
-            tokio::time::sleep_until(start).await;
+        if start > now { Turn::At(start) } else { Turn::Now }
+    }
+
+    /// Wait for this host's turn. Returns `false` (without waiting) if the turn comes after the
+    /// deadline.
+    pub async fn wait_turn(&self, host: &str, gap: Duration, deadline: Instant) -> bool {
+        match self.reserve(host, gap, deadline) {
+            Turn::AfterDeadline => false,
+            Turn::Now => true,
+            Turn::At(start) => {
+                tokio::time::sleep_until(start).await;
+                true
+            }
         }
-        true
+    }
+}
+
+/// A host's turn as [`HostQueue::reserve`] hands it out.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Turn {
+    Now,
+    At(Instant),
+    AfterDeadline,
+}
+
+/// What ends a request's wait for its turn early: its indexer going into back-off (D-132).
+/// `stopped` is asked before the wait and each time `wake` fires; the indexer fires it whenever
+/// it records a failure.
+pub struct Stop<'a> {
+    pub wake: &'a tokio::sync::Notify,
+    pub stopped: &'a (dyn Fn() -> bool + Sync),
+}
+
+impl Stop<'_> {
+    /// Sleep until `until`; `false` as soon as the wait is stopped (also at the end).
+    async fn sleep(&self, until: Instant) -> bool {
+        let sleep = tokio::time::sleep_until(until);
+        tokio::pin!(sleep);
+        loop {
+            // Registered before asking, so a failure recorded in between still wakes this.
+            let woken = self.wake.notified();
+            tokio::pin!(woken);
+            woken.as_mut().enable();
+            if (self.stopped)() {
+                return false;
+            }
+            tokio::select! {
+                biased;
+                () = &mut sleep => return !(self.stopped)(),
+                () = woken => {}
+            }
+        }
     }
 }
 
@@ -328,8 +385,9 @@ impl Transport {
     }
 
     /// Send a request with Prowlarr's spacing and retries, and return the site's answer
-    /// (whatever its status) or a transport failure.
-    pub async fn send(&self, queue: &HostQueue, gap: Duration, req: &Request, deadline: Instant, times: &mut SendTimes) -> Result<Response, TransportError> {
+    /// (whatever its status) or a transport failure. With a `stop`, a request (or a retry) that
+    /// waits for its turn is dropped unsent once the stop says so.
+    pub async fn send(&self, queue: &HostQueue, gap: Duration, req: &Request, deadline: Instant, stop: Option<&Stop<'_>>, times: &mut SendTimes) -> Result<Response, TransportError> {
         let host = host_of(&req.url).ok_or_else(|| TransportError::Unsupported(format!("not an absolute URL: {}", req.url)))?;
         if req.url.starts_with("https:") {
             return Err(TransportError::Unsupported("HTTPS sites are not supported yet".into()));
@@ -338,8 +396,22 @@ impl Transport {
         let mut wait = true;
         loop {
             let waited = Instant::now();
-            if wait && !queue.wait_turn(host, gap, deadline).await {
-                return Err(TransportError::Timeout(Cut::Deadline));
+            if wait {
+                if stop.is_some_and(|s| (s.stopped)()) {
+                    return Err(TransportError::Stopped);
+                }
+                match queue.reserve(host, gap, deadline) {
+                    Turn::AfterDeadline => return Err(TransportError::NoTurn),
+                    Turn::Now => {}
+                    Turn::At(start) => match stop {
+                        None => tokio::time::sleep_until(start).await,
+                        Some(s) => {
+                            if !s.sleep(start).await {
+                                return Err(TransportError::Stopped);
+                            }
+                        }
+                    },
+                }
             }
             let started = Instant::now();
             times.queue += started - waited;
@@ -557,7 +629,7 @@ mod tests {
 
     async fn get(t: &Transport, url: &str, within: Duration) -> Result<Response, TransportError> {
         let req = Request { method: Method::Get, url: url.to_string(), headers: Vec::new(), body: None };
-        t.send(&HostQueue::default(), Duration::ZERO, &req, Instant::now() + within, &mut SendTimes::default()).await
+        t.send(&HostQueue::default(), Duration::ZERO, &req, Instant::now() + within, None, &mut SendTimes::default()).await
     }
 
     #[tokio::test]
@@ -652,7 +724,7 @@ mod tests {
         let started = Instant::now();
         let mut times = SendTimes::default();
         let req = Request { method: Method::Get, url: format!("http://{addr}/x"), headers: Vec::new(), body: None };
-        let r = t.send(&HostQueue::default(), Duration::ZERO, &req, Instant::now() + Duration::from_secs(10), &mut times).await;
+        let r = t.send(&HostQueue::default(), Duration::ZERO, &req, Instant::now() + Duration::from_secs(10), None, &mut times).await;
         assert_eq!(r.unwrap_err(), TransportError::Timeout(Cut::Connect(Duration::from_millis(300))));
         assert_eq!(times.attempts, 1, "a connect timeout is not retried");
         let took = started.elapsed();
@@ -715,7 +787,7 @@ mod tests {
         for _ in 0..3 {
             let mut times = SendTimes::default();
             let req = Request { method: Method::Get, url: url.clone(), headers: Vec::new(), body: None };
-            let r = t.send(&HostQueue::default(), Duration::ZERO, &req, Instant::now() + Duration::from_secs(5), &mut times).await;
+            let r = t.send(&HostQueue::default(), Duration::ZERO, &req, Instant::now() + Duration::from_secs(5), None, &mut times).await;
             assert_eq!(r.expect("answer").body, b"ok");
             assert_eq!(times.attempts, 1);
         }
@@ -728,7 +800,7 @@ mod tests {
             let req = Request { method: Method::Get, url: url.clone(), headers: Vec::new(), body: None };
             // Give the site's close time to arrive.
             tokio::time::sleep(Duration::from_millis(20)).await;
-            let r = t.send(&HostQueue::default(), Duration::ZERO, &req, Instant::now() + Duration::from_secs(5), &mut times).await;
+            let r = t.send(&HostQueue::default(), Duration::ZERO, &req, Instant::now() + Duration::from_secs(5), None, &mut times).await;
             assert_eq!(r.expect("answer").body, b"ok");
             assert_eq!(times.attempts, 1, "no failed attempt on a closed idle connection");
         }

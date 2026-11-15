@@ -136,3 +136,10 @@ prowlarr = "\"Found captcha during automatic login, aborting\""
 dredgr = "\"the site asks for a captcha: answer it in the indexer's settings, then the next login sends it\""
 reason = "Says what the user has to do. Both stop at the same point, after the image (D-128)."
 compared = "xtask login.rs replay: a step where Prowlarr's answer has its message must end in LoginError::Captcha and the other way round (cap-none, cap-blind, cap-error, cap-test)"
+
+[[difference]]
+what = "searches to one indexer queued behind a search whose site answers 429 (or fails otherwise) and so puts the indexer into back-off"
+prowlarr = "sends every queued search to the site anyway, 2 s apart, and answers each client 429 only after its own request came back (row D5: a burst of 20 to a site saying `Retry-After: 120`, 20 requests reach it within 38 s, the last client waits 38 s)"
+dredgr = "sends the first; the searches waiting for their turn end unsent the moment the indexer goes into back-off and are answered with the same 429 and `Retry-After` at once (row D5: 1 request, every client answered within 1.2 ms)"
+reason = "The site asked not to be asked again for 120 s; sending 19 more requests inside that window is the pattern that gets accounts banned (correctness first). The clients get the same signal as from Prowlarr, only sooner. D-132."
+compared = "row D5 and D5-date (`cargo xtask bench d5`, `d5-prowlarr`); dredgr-server tests searches_queued_behind_a_429_are_not_sent"

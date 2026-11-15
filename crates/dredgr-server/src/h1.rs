@@ -622,6 +622,7 @@ mod tests {
             TransportError::TooLarge => Outcome::TooLarge,
             TransportError::Timeout(_) => Outcome::Stall,
             TransportError::Unsupported(e) => panic!("{e}"),
+            TransportError::NoTurn | TransportError::Stopped => panic!("{e}: h1 never queues"),
         }
     }
 

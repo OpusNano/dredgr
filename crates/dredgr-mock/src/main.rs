@@ -96,6 +96,8 @@ struct SiteConfig {
     status: Option<u16>,
     /// `Retry-After` header value in seconds, sent with `status`.
     retry_after_s: Option<u64>,
+    /// `Retry-After` as an HTTP date this many seconds after the answer, sent with `status`.
+    retry_after_date_s: Option<u64>,
     fault: Fault,
     /// Fixed answers, checked before the generated pages (login pages, test pages, error pages).
     routes: Vec<Route>,
@@ -225,6 +227,7 @@ impl Default for SiteConfig {
             chunk_delay_ms: 0,
             status: None,
             retry_after_s: None,
+            retry_after_date_s: None,
             fault: Fault::None,
             routes: Vec::new(),
             session: None,
@@ -632,6 +635,10 @@ async fn handle(state: Arc<State>, conn: u64, conn_req: u64, req: Request<Incomi
         let mut resp = respond(status, "text/plain", format!("mock status {code}"));
         if let Some(secs) = cfg.retry_after_s {
             resp.headers_mut().insert(RETRY_AFTER, HeaderValue::from(secs));
+        }
+        if let Some(secs) = cfg.retry_after_date_s {
+            let at = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs()) + secs;
+            resp.headers_mut().insert(RETRY_AFTER, HeaderValue::from_str(&sites::fmt_http_date(at)).expect("an HTTP date is a header value"));
         }
         resp
     } else {
