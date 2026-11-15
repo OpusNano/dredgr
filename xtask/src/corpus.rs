@@ -18,12 +18,15 @@
 //! Outputs, all rewritten by every run and never edited by hand: Prowlarr's answers in
 //! `verify/golden/prowlarr-<version>/corpus/<id>/` (which `cargo test` replays), the coverage
 //! record `coverage/definitions.json` and its rendering `docs/COVERAGE.md`.
+//! Prowlarr's answers in the committed records are reused wherever the run would send what they
+//! were asked with (their `inputs` digests); only the rest is asked (D-129, D-131).
 //! Nothing here leaves loopback; the run happens inside the rig namespace.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
+use dredgr_engine::date::Zone;
 use dredgr_engine::definition::{Definition, ResponseKind, Severity, load};
 use dredgr_engine::search::CompiledDefinition;
 use dredgr_server::torznab;
@@ -225,6 +228,17 @@ impl Phases {
     }
 }
 
+/// What Prowlarr must still be asked about a definition in this run (D-129).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Ask {
+    /// Nothing: its record answers everything (or it does not load, and nothing is asked).
+    Nothing,
+    /// Everything: caps, the L2 cases and L3, in one session of Prowlarr's.
+    Whole,
+    /// L3 alone: caps and L2 come from the record. Only definitions without a login (D-130 (4)).
+    L3,
+}
+
 /// One definition's way through the run.
 struct Entry {
     src: Source,
@@ -259,13 +273,21 @@ struct Entry {
     /// Prowlarr's schema entry the indexer item was made of (kept with the caps, so that the
     /// item can be made again without Prowlarr, D-129).
     schema: Option<Value>,
-    /// Every configuration of the mock site as PUT, in order.
+    /// Every configuration of the mock site, as PUT or as it would be, in order.
     sent: Vec<String>,
     /// `inputs` digests (D-129): up to the caps (definition copy, indexer item), up to L2 (and the
     /// site and the cases), and up to L3 (and its page and parameters).
     inputs_caps: Option<String>,
     inputs_l2: Option<String>,
     inputs_l3: Option<String>,
+    /// The clock of its L2 cases and login site: the run's, or its record's when reused.
+    now: i64,
+    /// The committed record (`caps.json`, `search.json`) the run may reuse.
+    recorded: Option<(Value, Option<Value>)>,
+    ask: Ask,
+    /// Reused, but asked again to check that Prowlarr still answers as recorded (`CORPUS_SPOT`);
+    /// its record is what is written.
+    spot: bool,
 }
 
 /// Fill Prowlarr's schema entry for a definition: the mock's URL, and every empty text setting
@@ -402,8 +424,16 @@ pub fn run() -> bool {
     let version = rig::pin("PROWLARR_VERSION");
     // `CORPUS_ONLY=a,b`: those definitions only (their hosts stay the same).
     let only: Option<Vec<String>> = std::env::var("CORPUS_ONLY").ok().map(|v| v.split(',').map(str::to_string).collect());
+    // `CORPUS_FRESH=1`: reuse no record; `CORPUS_REASK=a,b`: not those; `CORPUS_SPOT=n`: how many
+    // reused definitions are asked again whenever Prowlarr runs (D-129).
+    let fresh = std::env::var("CORPUS_FRESH").is_ok_and(|v| v == "1");
+    let reask: Vec<String> = std::env::var("CORPUS_REASK").ok().map(|v| v.split(',').filter(|s| !s.is_empty()).map(str::to_string).collect()).unwrap_or_default();
+    let spot_count: usize = std::env::var("CORPUS_SPOT").ok().map(|v| v.parse().expect("CORPUS_SPOT is a number")).unwrap_or(8);
     let mut phases = Phases { last: Instant::now(), done: Vec::new() };
     let run_inputs = run_inputs();
+    let golden = golden_dir();
+    let zone = SystemZone::new();
+    let now = http::now_us() as i64 / 1_000_000;
     let all = sources();
     let mut hosts = hosts(all.iter().map(|s| s.id.as_str()));
     let mut entries: Vec<Entry> = all
@@ -413,7 +443,7 @@ pub fn run() -> bool {
             let host = hosts.remove(&src.id).expect("a host per definition");
             let url = format!("http://{host}:{}/", rig::MOCK_PORT);
             #[rustfmt::skip]
-            let e = Entry { src, host, url, load_error: None, compiled: None, rewritten: None, prowlarr_id: None, prowlarr_error: None, caps: None, l1: None, page: None, settings: Vec::new(), login_site: None, l2_golden: None, l2: None, l3_page: None, l3: None, schema: None, sent: Vec::new(), inputs_caps: None, inputs_l2: None, inputs_l3: None };
+            let e = Entry { src, host, url, load_error: None, compiled: None, rewritten: None, prowlarr_id: None, prowlarr_error: None, caps: None, l1: None, page: None, settings: Vec::new(), login_site: None, l2_golden: None, l2: None, l3_page: None, l3: None, schema: None, sent: Vec::new(), inputs_caps: None, inputs_l2: None, inputs_l3: None, now, recorded: None, ask: Ask::Nothing, spot: false };
             e
         })
         .collect();
@@ -438,218 +468,47 @@ pub fn run() -> bool {
         e.page = Some(corpus_search::empty_page(&def));
         e.compiled = Some(CompiledDefinition::new(def, loaded.diagnostics));
         e.rewritten = Some(text);
+        let sent = site_config(e, e.page.as_ref().expect("page"), None);
+        e.sent.push(sent);
+        e.ask = Ask::Whole;
     }
     eprintln!("corpus: {} definitions, {} load in dredgr", entries.len(), entries.iter().filter(|e| e.compiled.is_some()).count());
     phases.done("L0");
 
-    let _mock = rig::start_mock();
-    for e in entries.iter_mut().filter(|e| e.compiled.is_some()) {
-        let kind = if kind_of(&e.compiled.as_ref().unwrap().definition) == "json" { "json" } else { "html" };
-        let sent = put_site(e, kind, e.page.as_ref().expect("page"), None);
-        e.sent.push(sent);
+    // What the records answer: caps, L2 and L3 wherever this run would send what they were
+    // asked with (D-129).
+    for e in entries.iter_mut().filter(|e| e.ask == Ask::Whole) {
+        if !fresh && !reask.contains(&e.src.id) {
+            e.recorded = read_record(&golden, &e.src.id);
+        }
+        reuse(e, &run_inputs, now, &zone);
     }
-    phases.done("mock setup");
+    let count = |ask: Ask| entries.iter().filter(|e| e.ask == ask).count();
+    let (whole, l3_only) = (count(Ask::Whole), count(Ask::L3));
+    eprintln!("corpus: {} reused whole, {l3_only} with L3 to ask again, {whole} to ask whole", entries.iter().filter(|e| e.ask == Ask::Nothing && e.caps.is_some()).count());
+    phases.done("reuse");
 
-    let data = rig::run_dir().join("prowlarr-corpus");
-    let _ = std::fs::remove_dir_all(&data);
-    let custom = data.join("Definitions/Custom");
-    std::fs::create_dir_all(&custom).expect("custom definitions dir");
-    for e in entries.iter().filter(|e| e.rewritten.is_some()) {
-        let name = Path::new(&e.src.file).file_name().expect("file name");
-        std::fs::write(custom.join(name), e.rewritten.as_deref().unwrap()).expect("write definition");
-    }
-    let prowlarr = rig::start_prowlarr_at(&data);
-    eprintln!("Prowlarr {} is up after {:.1} s", prowlarr.version, prowlarr.ready_after.as_secs_f64());
-    phases.done("Prowlarr start");
-    let schema = api(&prowlarr.key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
-    let by_name: BTreeMap<&str, &Value> = schema.iter().filter_map(|s| Some((s["definitionName"].as_str()?, s))).collect();
-
-    for e in entries.iter_mut().filter(|e| e.compiled.is_some()) {
-        let Some(s) = by_name.get(e.src.id.as_str()) else {
-            e.prowlarr_error = Some("Prowlarr did not load the definition".into());
-            continue;
-        };
-        let (item, settings) = indexer_item(s, e);
-        e.settings = settings;
-        let body = item.to_string();
-        let name = Path::new(&e.src.file).file_name().expect("file name").to_string_lossy();
-        let mut inputs = Inputs::new();
-        inputs.add("run", run_inputs.as_bytes()).add("definition file", name.as_bytes()).add("definition", e.rewritten.as_deref().unwrap().as_bytes()).add("indexer", body.as_bytes());
-        e.inputs_caps = Some(inputs.digest());
-        e.schema = Some((*s).clone());
-        let r = api(&prowlarr.key, "POST", "/api/v1/indexer?forceSave=true", Some(&body));
-        if r.status == 201 {
-            e.prowlarr_id = r.json()["id"].as_u64();
-        } else {
-            let v = r.json();
-            let message = v[0]["errorMessage"].as_str().map_or_else(|| format!("{} {:.300}", r.status, r.body), str::to_string);
-            e.prowlarr_error = Some(format!("adding the indexer failed: {message}"));
+    // Prowlarr, for what the records do not answer; then also for a few reused definitions, to
+    // check that it still answers them as recorded.
+    let mut spot_failures: Vec<String> = Vec::new();
+    if whole + l3_only > 0 {
+        let state = std::collections::hash_map::RandomState::new();
+        let mut reused: Vec<usize> = (0..entries.len()).filter(|&i| entries[i].ask == Ask::Nothing && entries[i].caps.is_some()).collect();
+        reused.sort_by_key(|&i| std::hash::BuildHasher::hash_one(&state, &entries[i].src.id));
+        for &i in reused.iter().take(spot_count) {
+            entries[i].spot = true;
+            entries[i].ask = Ask::Whole;
         }
-    }
-    let ids: Vec<u64> = entries.iter().filter_map(|e| e.prowlarr_id).collect();
-    let r = api(&prowlarr.key, "PUT", "/api/v1/indexer/bulk", Some(&json!({"ids": ids, "enable": true}).to_string()));
-    assert!(r.status / 100 == 2, "enabling the indexers failed: {} {:.500}", r.status, r.body);
-    eprintln!("corpus: {} indexers added to Prowlarr", ids.len());
-    phases.done("adding indexers");
-
-    // L1: caps.
-    for e in entries.iter_mut() {
-        let Some(id) = e.prowlarr_id else { continue };
-        let url = rig::prowlarr_url(&format!("/{id}/api?t=caps&apikey={}", prowlarr.key));
-        let reply = http::get(&url, 60).unwrap_or_else(|err| panic!("caps of {}: {err}", e.src.id));
-        let ours = dredgr_caps(e.compiled.as_ref().unwrap());
-        if let Ok(dir) = std::env::var("CORPUS_DUMP")
-            && reply.body != ours
-        {
-            std::fs::create_dir_all(&dir).expect("dump dir");
-            std::fs::write(Path::new(&dir).join(format!("{}.prowlarr.xml", e.src.id)), &reply.body).expect("dump");
-            std::fs::write(Path::new(&dir).join(format!("{}.dredgr.xml", e.src.id)), &ours).expect("dump");
-        }
-        e.l1 = Some(if reply.status != 200 {
-            Err(format!("Prowlarr answered {}", reply.status))
-        } else {
-            caps_compare(&reply.body, &ours)
-        });
-        e.caps = Some((reply.status, reply.body.replace(&prowlarr.key, "{APIKEY}")));
-    }
-    phases.done("L1");
-
-    // L2: the requests. Sites of definitions with a `get`, `post` or `form` login get a session
-    // and the login's routes first.
-    let zone = SystemZone::new();
-    let now = http::now_us() as i64 / 1_000_000;
-    for e in entries.iter_mut().filter(|e| e.prowlarr_id.is_some() && matches!(e.l1, Some(Ok(_)))) {
-        let c = e.compiled.as_ref().unwrap();
-        if c.unsupported().is_some() || !matches!(login_of(&c.definition).as_str(), "get" | "post" | "form") {
-            continue;
-        }
-        let page = e.page.as_ref().unwrap();
-        let site = corpus_login::site(c, &e.url, &e.settings, page, now, &zone);
-        if let Ok(extra) = &site {
-            let kind = if kind_of(&c.definition) == "json" { "json" } else { "html" };
-            let sent = put_site(e, kind, page, Some(extra));
-            e.sent.push(sent);
-        }
-        e.login_site = Some(site);
-    }
-    phases.done("login sites");
-    let in_l2: Vec<usize> = (0..entries.len()).filter(|&i| l2_scope(&entries[i])).collect();
-    for &i in &in_l2 {
-        let e = &mut entries[i];
-        let c = e.compiled.as_ref().unwrap();
-        let mut inputs = Inputs::new();
-        inputs.add("caps", e.inputs_caps.as_deref().expect("caps inputs").as_bytes());
-        for sent in &e.sent {
-            inputs.add("site", sent.as_bytes());
-        }
-        let cases: Vec<Value> = corpus_search::cases(&c.definition, &c.categories).into_iter().map(|(name, params)| json!([name, params])).collect();
-        inputs.add("cases", Value::from(cases).to_string().as_bytes());
-        e.inputs_l2 = Some(inputs.digest());
-    }
-    let jobs: Vec<Job<'_>> = in_l2
-        .iter()
-        .map(|&i| {
-            let e = &entries[i];
-            let c = e.compiled.as_ref().unwrap();
-            Job { site: format!("corpus-{}", e.src.id), prowlarr_id: e.prowlarr_id.unwrap(), definition: &c.definition, categories: &c.categories, page: e.page.as_ref().unwrap() }
-        })
-        .collect();
-    let threads = std::env::var("CORPUS_THREADS").ok().and_then(|v| v.parse().ok()).unwrap_or(32);
-    eprintln!("corpus L2: {} definitions, {threads} at a time", jobs.len());
-    let answers = corpus_search::run_prowlarr(&jobs, &prowlarr.key, threads);
-    drop(jobs);
-    phases.done("L2");
-    for (&i, answers) in in_l2.iter().zip(&answers) {
-        let e = &mut entries[i];
-        let c = e.compiled.as_ref().unwrap();
-        let planned = corpus_search::cases(&c.definition, &c.categories).len();
-        let mut g = corpus_search::golden(&version, &e.src, &e.url, &e.settings, e.page.as_ref().unwrap(), now, answers);
-        g["cases_planned"] = json!(planned);
-        g["inputs"] = json!(e.inputs_l2);
-        e.l2 = Some(corpus_search::replay(&g, c, &zone));
-        if let Ok(dir) = std::env::var("CORPUS_DUMP") {
-            std::fs::create_dir_all(&dir).expect("dump dir");
-            std::fs::write(Path::new(&dir).join(format!("{}.search.json", e.src.id)), serde_json::to_string_pretty(&g).expect("json")).expect("dump");
-        }
-        e.l2_golden = Some(g);
-    }
-    phases.done("L2 replay");
-
-    // L3 (definitions whose requests are equal): a page generated from the definition's
-    // selectors, checked against dredgr's engine, then served to Prowlarr for the `rss` case.
-    let in_l3: Vec<usize> = (0..entries.len()).filter(|&i| matches!(entries[i].l2, Some(Ok(true)))).collect();
-    for &i in &in_l3 {
-        let e = &mut entries[i];
-        let c = e.compiled.as_ref().unwrap();
-        let g = e.l2_golden.as_ref().unwrap();
-        let config = corpus_search::config_of(g, c);
-        let kind = if kind_of(&c.definition) == "json" { "json" } else { "html" };
-        let mut check = |page: &Page| corpus_search::first_case_on(g, c, page, &zone);
-        let generated = match kind_of(&c.definition) {
-            "json" => corpus_pages::json_page(&c.definition, &c.categories, &config, &e.url, &mut check),
-            "xml" => corpus_html::xml_page(&c.definition, &c.categories, &config, &e.url, &mut check),
-            _ => corpus_html::html_page(&c.definition, &c.categories, &config, &e.url, &mut check),
-        };
-        if let Ok(p) = &generated {
-            let login = e.login_site.as_ref().and_then(|l| l.as_ref().ok());
-            let sent = put_site(e, kind, &p.page, login);
-            // L3's ask follows the L2 cases in the same session of Prowlarr's (a login's cookie
-            // is kept), so its digest covers L2's (D-129).
-            let mut inputs = Inputs::new();
-            inputs.add("l2", e.inputs_l2.as_deref().expect("L2 inputs").as_bytes()).add("site", sent.as_bytes());
-            inputs.add("params", g["cases"][0]["params"].to_string().as_bytes());
-            e.inputs_l3 = Some(inputs.digest());
-            e.sent.push(sent);
-        }
-        e.l3_page = Some(generated);
-    }
-    phases.done("L3 generation");
-    let asked: Vec<usize> = in_l3.iter().copied().filter(|&i| matches!(entries[i].l3_page, Some(Ok(_)))).collect();
-    eprintln!("corpus L3: {} definitions, {} pages generated", in_l3.len(), asked.len());
-    // Prowlarr's spacing of requests to one indexer, since its last L2 case.
-    std::thread::sleep(std::time::Duration::from_millis(2100));
-    let answers = corpus_search::par_map(&asked, threads, |&i| {
-        let e = &entries[i];
-        let site = format!("corpus-{}", e.src.id);
-        let mut seen = corpus_search::site_log(&site).len();
-        let page = &e.l3_page.as_ref().unwrap().as_ref().unwrap().page;
-        let g = e.l2_golden.as_ref().unwrap();
-        let params = corpus_search::pairs(&g["cases"][0]["params"]);
-        let start = http::now_us() as i64 / 1_000_000;
-        let answer = corpus_search::ask(&site, e.prowlarr_id.unwrap(), &prowlarr.key, "l3-rss".into(), params, &page.body, &mut seen);
-        // The clock when the answer came: `now` and `2 hours ago` on the page are read then (an
-        // ask can first wait out Prowlarr's spacing of requests, seconds before it reads them);
-        // Prowlarr read them at some time since `start`.
-        (start, http::now_us() as i64 / 1_000_000, answer)
-    });
-    phases.done("L3 asks");
-    for (&i, (start, now, answer)) in asked.iter().zip(answers) {
-        let e = &mut entries[i];
-        let c = e.compiled.as_ref().unwrap();
-        let generated = e.l3_page.as_ref().unwrap().as_ref().unwrap();
-        let page = &generated.page;
-        let g = e.l2_golden.as_mut().unwrap();
-        let mut case = corpus_search::case_json(&answer);
-        case["page"] = page.to_json();
-        case["generated"] = json!({"rows_on_page": generated.planned, "rows_read_by_dredgr": generated.rows, "pages_tried": generated.tries});
-        case["now"] = json!(now);
-        case["asked"] = json!(start);
-        if answer.status == 200 {
-            case["feed"] = json!(answer.body);
-        }
-        g["cases"].as_array_mut().unwrap().push(case);
-        g["cases_planned"] = json!(g["cases_planned"].as_u64().unwrap_or(0) + 1);
-        g["indexer"] = json!({"id": e.prowlarr_id, "name": format!("corpus {}", e.src.id)});
-        g["inputs_l3"] = json!(e.inputs_l3);
-        e.l3 = Some(corpus_search::replay(g, c, &zone));
-        if let Ok(dir) = std::env::var("CORPUS_DUMP") {
-            std::fs::write(Path::new(&dir).join(format!("{}.search.json", e.src.id)), serde_json::to_string_pretty(g).expect("json")).expect("dump");
+        let spot: Vec<&str> = entries.iter().filter(|e| e.spot).map(|e| e.src.id.as_str()).collect();
+        eprintln!("corpus: asked again to check the records: {}", spot.join(", "));
+        ask_prowlarr(&mut entries, &version, &run_inputs, now, &zone, &mut phases);
+        for e in entries.iter().filter(|e| e.spot) {
+            spot_failures.extend(spot_check(e, &version).into_iter().map(|d| format!("{}: {d}", e.src.id)));
         }
     }
 
-    phases.done("L3 replay");
-    let golden = golden_dir();
-    if only.is_none() {
+    let write = only.is_none() && spot_failures.is_empty();
+    if write {
         write_outputs(&entries, &version, &golden);
     }
     phases.done("writing");
@@ -662,8 +521,16 @@ pub fn run() -> bool {
     }
     println!("corpus: {} definitions against Prowlarr {version} in {:.0} s", entries.len(), started.elapsed().as_secs_f64());
     println!("  phases (s): {}", phases.done.iter().map(|(name, s)| format!("{name} {s:.1}")).collect::<Vec<_>>().join(", "));
+    println!(
+        "  records reused: {} whole, {} but for L3; asked whole: {}; asked again to check: {}{}",
+        entries.iter().filter(|e| e.ask == Ask::Nothing && e.caps.is_some()).count(),
+        l3_only,
+        whole,
+        entries.iter().filter(|e| e.spot).count(),
+        if fresh { " (CORPUS_FRESH=1)" } else { "" }
+    );
     println!("  L0 (load): {}", entries.iter().filter(|e| e.compiled.is_some()).count());
-    println!("  in Prowlarr: {}", entries.iter().filter(|e| e.prowlarr_id.is_some()).count());
+    println!("  in Prowlarr: {}", entries.iter().filter(|e| e.caps.is_some()).count());
     println!("  L1 (caps equal): {}", entries.iter().filter(|e| matches!(e.l1, Some(Ok(_)))).count());
     println!("    of them equal but for the order of custom categories (declared): {}", entries.iter().filter(|e| matches!(e.l1, Some(Ok(Some(_))))).count());
     println!("  L2 run (search flow runs it, login none, cookie, get, post or form): {}", entries.iter().filter(|e| e.l2.is_some()).count());
@@ -717,20 +584,444 @@ pub fn run() -> bool {
     for (why, ids) in &l3_kinds {
         println!("  x{:<3} {why}\n        {}", ids.len(), ids.join(", "));
     }
-    println!("\nwritten: {}, coverage/definitions.json, docs/COVERAGE.md", golden.display());
-    differences.is_empty() && entries.iter().all(|e| e.load_error.is_some() || e.prowlarr_id.is_some()) && entries.iter().all(|e| !matches!(e.l2, Some(Err(_))) && !matches!(e.l3, Some(Err(_))))
+    if !spot_failures.is_empty() {
+        println!("\nPROWLARR NO LONGER ANSWERS {} REUSED RECORD(S) AS RECORDED; nothing written. Find what the inputs digest misses (D-129), or run with CORPUS_FRESH=1:", spot_failures.len());
+        for f in &spot_failures {
+            println!("  {f}");
+        }
+        return false;
+    }
+    if write {
+        println!("\nwritten: {}, coverage/definitions.json, docs/COVERAGE.md", golden.display());
+    }
+    differences.is_empty() && entries.iter().all(|e| e.load_error.is_some() || e.caps.is_some()) && entries.iter().all(|e| !matches!(e.l2, Some(Err(_))) && !matches!(e.l3, Some(Err(_))))
+}
+
+/// A definition's committed record, if it has one: `caps.json` and `search.json`.
+fn read_record(golden: &Path, id: &str) -> Option<(Value, Option<Value>)> {
+    let dir = golden.join(id);
+    let read = |name: &str| std::fs::read_to_string(dir.join(name)).ok().map(|t| serde_json::from_str::<Value>(&t).unwrap_or_else(|e| panic!("{id}/{name}: {e}")));
+    Some((read("caps.json")?, read("search.json")))
+}
+
+/// Takes from a definition's record what this run would ask again with the same inputs, by the
+/// same code as a run that asks (D-129): the caps when the indexer item made of the recorded
+/// schema entry digests the same, the L2 cases when the sites (the login site made at the
+/// record's clock) and cases do, and L3 when its page does. Sets `ask` to what is left.
+fn reuse(e: &mut Entry, run_inputs: &str, now: i64, zone: &dyn Zone) {
+    let Some((caps, search)) = e.recorded.clone() else { return };
+    if caps["schema"].is_null() {
+        return;
+    }
+    caps_inputs(e, &caps["schema"], run_inputs);
+    if caps["inputs"].as_str() != e.inputs_caps.as_deref() {
+        return;
+    }
+    let status = caps["status"].as_u64().and_then(|s| u16::try_from(s).ok()).expect("caps status");
+    take_caps(e, status, caps["body"].as_str().expect("caps body").to_string());
+    prepare_l2(e, search.as_ref().and_then(|g| g["now"].as_i64()).unwrap_or(now), zone);
+    if !l2_scope(e) {
+        e.ask = Ask::Nothing;
+        return;
+    }
+    let Some(g) = search.filter(|g| g["inputs"].as_str() == e.inputs_l2.as_deref()) else { return };
+    let (g, l3) = without_l3(g);
+    finish_l2(e, g, zone);
+    if matches!(e.l2, Some(Ok(true))) {
+        generate_l3(e, zone);
+        if matches!(e.l3_page, Some(Ok(_))) {
+            match l3 {
+                Some((case, indexer, inputs)) if inputs.as_str() == e.inputs_l3.as_deref() => add_l3_case(e, case, indexer, zone),
+                _ => {
+                    // A login's L3 follows its L2 cases in one session (D-130 (4)).
+                    let login = login_of(&e.compiled.as_ref().unwrap().definition);
+                    e.ask = if login == "none" { Ask::L3 } else { Ask::Whole };
+                    return;
+                }
+            }
+        }
+    }
+    e.ask = Ask::Nothing;
+}
+
+/// A recorded L2 golden without its L3 case, as the L2 cases left it; and that case, the
+/// indexer it names and its `inputs_l3`.
+fn without_l3(mut g: Value) -> (Value, Option<(Value, Value, Value)>) {
+    let cases = g["cases"].as_array_mut().expect("cases");
+    if cases.last().is_none_or(|c| c["case"] != "l3-rss") {
+        return (g, None);
+    }
+    let case = cases.pop().expect("the L3 case");
+    g["cases_planned"] = json!(g["cases_planned"].as_u64().expect("cases_planned") - 1);
+    let map = g.as_object_mut().expect("an object");
+    let indexer = map.remove("indexer").unwrap_or_default();
+    let inputs = map.remove("inputs_l3").unwrap_or_default();
+    (g, Some((case, indexer, inputs)))
+}
+
+/// Everything the records did not answer, through Prowlarr: `Whole` definitions from the caps
+/// on, `L3` ones their L3 case alone.
+fn ask_prowlarr(entries: &mut [Entry], version: &str, run_inputs: &str, now: i64, zone: &dyn Zone, phases: &mut Phases) {
+    let _mock = rig::start_mock();
+    for e in entries.iter_mut().filter(|e| e.ask != Ask::Nothing) {
+        if e.ask == Ask::Whole {
+            (e.caps, e.l1, e.login_site, e.l2_golden, e.l2, e.l3_page, e.l3) = (None, None, None, None, None, None, None);
+            (e.schema, e.inputs_caps, e.inputs_l2, e.inputs_l3) = (None, None, None, None);
+            e.settings.clear();
+            e.sent.truncate(1);
+            e.now = now;
+        }
+        put(&e.sent[0]);
+    }
+    phases.done("mock setup");
+
+    let data = rig::run_dir().join("prowlarr-corpus");
+    let _ = std::fs::remove_dir_all(&data);
+    let custom = data.join("Definitions/Custom");
+    std::fs::create_dir_all(&custom).expect("custom definitions dir");
+    for e in entries.iter().filter(|e| e.ask != Ask::Nothing) {
+        let name = Path::new(&e.src.file).file_name().expect("file name");
+        std::fs::write(custom.join(name), e.rewritten.as_deref().unwrap()).expect("write definition");
+    }
+    let prowlarr = rig::start_prowlarr_at(&data);
+    eprintln!("Prowlarr {} is up after {:.1} s", prowlarr.version, prowlarr.ready_after.as_secs_f64());
+    phases.done("Prowlarr start");
+    let schema = api(&prowlarr.key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
+    let by_name: BTreeMap<&str, &Value> = schema.iter().filter_map(|s| Some((s["definitionName"].as_str()?, s))).collect();
+
+    for e in entries.iter_mut().filter(|e| e.ask != Ask::Nothing) {
+        let Some(s) = by_name.get(e.src.id.as_str()) else {
+            assert!(e.ask == Ask::Whole, "{}: its caps were reused, but Prowlarr did not load the definition now", e.src.id);
+            e.prowlarr_error = Some("Prowlarr did not load the definition".into());
+            continue;
+        };
+        let recorded = e.inputs_caps.clone();
+        let body = caps_inputs(e, s, run_inputs);
+        if e.ask == Ask::L3 {
+            assert_eq!(e.inputs_caps, recorded, "{}: Prowlarr's schema entry is not the recorded one (run with CORPUS_FRESH=1)", e.src.id);
+        }
+        let r = api(&prowlarr.key, "POST", "/api/v1/indexer?forceSave=true", Some(&body));
+        if r.status == 201 {
+            e.prowlarr_id = r.json()["id"].as_u64();
+        } else {
+            let v = r.json();
+            let message = v[0]["errorMessage"].as_str().map_or_else(|| format!("{} {:.300}", r.status, r.body), str::to_string);
+            assert!(e.ask == Ask::Whole, "{}: its caps were reused, but adding the indexer failed now: {message}", e.src.id);
+            e.prowlarr_error = Some(format!("adding the indexer failed: {message}"));
+        }
+    }
+    let ids: Vec<u64> = entries.iter().filter_map(|e| e.prowlarr_id).collect();
+    let r = api(&prowlarr.key, "PUT", "/api/v1/indexer/bulk", Some(&json!({"ids": ids, "enable": true}).to_string()));
+    assert!(r.status / 100 == 2, "enabling the indexers failed: {} {:.500}", r.status, r.body);
+    eprintln!("corpus: {} indexers added to Prowlarr", ids.len());
+    phases.done("adding indexers");
+
+    // L1: caps.
+    for e in entries.iter_mut().filter(|e| e.ask == Ask::Whole) {
+        let Some(id) = e.prowlarr_id else { continue };
+        let url = rig::prowlarr_url(&format!("/{id}/api?t=caps&apikey={}", prowlarr.key));
+        let reply = http::get(&url, 60).unwrap_or_else(|err| panic!("caps of {}: {err}", e.src.id));
+        take_caps(e, reply.status, reply.body.replace(&prowlarr.key, "{APIKEY}"));
+    }
+    phases.done("L1");
+
+    // L2: the requests. Sites of definitions with a `get`, `post` or `form` login get a session
+    // and the login's routes first.
+    for e in entries.iter_mut().filter(|e| e.ask == Ask::Whole) {
+        prepare_l2(e, now, zone);
+        if e.sent.len() > 1 {
+            put(&e.sent[1]);
+        }
+    }
+    phases.done("login sites");
+    let in_l2: Vec<usize> = (0..entries.len()).filter(|&i| entries[i].ask == Ask::Whole && l2_scope(&entries[i])).collect();
+    let jobs: Vec<Job<'_>> = in_l2
+        .iter()
+        .map(|&i| {
+            let e = &entries[i];
+            let c = e.compiled.as_ref().unwrap();
+            Job { site: format!("corpus-{}", e.src.id), prowlarr_id: e.prowlarr_id.unwrap(), definition: &c.definition, categories: &c.categories, page: e.page.as_ref().unwrap() }
+        })
+        .collect();
+    let threads = std::env::var("CORPUS_THREADS").ok().and_then(|v| v.parse().ok()).unwrap_or(32);
+    eprintln!("corpus L2: {} definitions, {threads} at a time", jobs.len());
+    let answers = corpus_search::run_prowlarr(&jobs, &prowlarr.key, threads);
+    drop(jobs);
+    phases.done("L2");
+    for (&i, answers) in in_l2.iter().zip(&answers) {
+        let e = &mut entries[i];
+        let c = e.compiled.as_ref().unwrap();
+        let planned = corpus_search::cases(&c.definition, &c.categories).len();
+        let mut g = corpus_search::golden(version, &e.src, &e.url, &e.settings, e.page.as_ref().unwrap(), e.now, answers);
+        g["cases_planned"] = json!(planned);
+        g["inputs"] = json!(e.inputs_l2);
+        finish_l2(e, g, zone);
+    }
+    phases.done("L2 replay");
+
+    // L3 (definitions whose requests are equal): a page generated from the definition's
+    // selectors, checked against dredgr's engine, then served to Prowlarr for the `rss` case.
+    for e in entries.iter_mut().filter(|e| e.ask == Ask::Whole && matches!(e.l2, Some(Ok(true)))) {
+        generate_l3(e, zone);
+    }
+    phases.done("L3 generation");
+    let asked: Vec<usize> = (0..entries.len()).filter(|&i| entries[i].ask != Ask::Nothing && matches!(entries[i].l3_page, Some(Ok(_)))).collect();
+    eprintln!("corpus L3: {} pages to ask", asked.len());
+    for &i in &asked {
+        put(entries[i].sent.last().expect("the L3 site"));
+    }
+    // Prowlarr's spacing of requests to one indexer, since its last L2 case.
+    std::thread::sleep(std::time::Duration::from_millis(2100));
+    let answers = corpus_search::par_map(&asked, threads, |&i| {
+        let e = &entries[i];
+        let site = format!("corpus-{}", e.src.id);
+        let mut seen = corpus_search::site_log(&site).len();
+        let page = &e.l3_page.as_ref().unwrap().as_ref().unwrap().page;
+        let g = e.l2_golden.as_ref().unwrap();
+        let params = corpus_search::pairs(&g["cases"][0]["params"]);
+        let start = http::now_us() as i64 / 1_000_000;
+        let answer = corpus_search::ask(&site, e.prowlarr_id.unwrap(), &prowlarr.key, "l3-rss".into(), params, &page.body, &mut seen);
+        // The clock when the answer came: `now` and `2 hours ago` on the page are read then (an
+        // ask can first wait out Prowlarr's spacing of requests, seconds before it reads them);
+        // Prowlarr read them at some time since `start`.
+        (start, http::now_us() as i64 / 1_000_000, answer)
+    });
+    phases.done("L3 asks");
+    for (&i, (start, now, answer)) in asked.iter().zip(answers) {
+        let e = &mut entries[i];
+        let generated = e.l3_page.as_ref().unwrap().as_ref().unwrap();
+        let mut case = corpus_search::case_json(&answer);
+        case["page"] = generated.page.to_json();
+        case["generated"] = json!({"rows_on_page": generated.planned, "rows_read_by_dredgr": generated.rows, "pages_tried": generated.tries});
+        case["now"] = json!(now);
+        case["asked"] = json!(start);
+        if answer.status == 200 {
+            case["feed"] = json!(answer.body);
+        }
+        let indexer = json!({"id": e.prowlarr_id, "name": format!("corpus {}", e.src.id)});
+        add_l3_case(e, case, indexer, zone);
+    }
+    phases.done("L3 replay");
+}
+
+/// Prowlarr's indexer item for a definition, made of its schema entry, as POSTed; also sets the
+/// settings it gave and the caps digest.
+fn caps_inputs(e: &mut Entry, schema: &Value, run_inputs: &str) -> String {
+    let (item, settings) = indexer_item(schema, e);
+    e.settings = settings;
+    let body = item.to_string();
+    let name = Path::new(&e.src.file).file_name().expect("file name").to_string_lossy();
+    let mut inputs = Inputs::new();
+    inputs.add("run", run_inputs.as_bytes()).add("definition file", name.as_bytes()).add("definition", e.rewritten.as_deref().unwrap().as_bytes()).add("indexer", body.as_bytes());
+    e.inputs_caps = Some(inputs.digest());
+    e.schema = Some(schema.clone());
+    body
+}
+
+/// Prowlarr's caps document (the API key taken out) and L1 on it.
+fn take_caps(e: &mut Entry, status: u16, body: String) {
+    let ours = dredgr_caps(e.compiled.as_ref().unwrap());
+    if let Ok(dir) = std::env::var("CORPUS_DUMP")
+        && body != ours
+    {
+        std::fs::create_dir_all(&dir).expect("dump dir");
+        std::fs::write(Path::new(&dir).join(format!("{}.prowlarr.xml", e.src.id)), &body).expect("dump");
+        std::fs::write(Path::new(&dir).join(format!("{}.dredgr.xml", e.src.id)), &ours).expect("dump");
+    }
+    e.l1 = Some(if status != 200 { Err(format!("Prowlarr answered {status}")) } else { caps_compare(&body, &ours) });
+    e.caps = Some((status, body));
+}
+
+/// Before L2 (caps equal): a login site made at `now` for `get`, `post` and `form` logins, and
+/// the L2 digest when L2 runs the definition.
+fn prepare_l2(e: &mut Entry, now: i64, zone: &dyn Zone) {
+    e.now = now;
+    e.sent.truncate(1);
+    e.login_site = None;
+    e.inputs_l2 = None;
+    if !matches!(e.l1, Some(Ok(_))) {
+        return;
+    }
+    let c = e.compiled.as_ref().unwrap();
+    if c.unsupported().is_none() && matches!(login_of(&c.definition).as_str(), "get" | "post" | "form") {
+        let site = corpus_login::site(c, &e.url, &e.settings, e.page.as_ref().unwrap(), now, zone);
+        if let Ok(extra) = &site {
+            let sent = site_config(e, e.page.as_ref().unwrap(), Some(extra));
+            e.sent.push(sent);
+        }
+        e.login_site = Some(site);
+    }
+    if !l2_scope(e) {
+        return;
+    }
+    let c = e.compiled.as_ref().unwrap();
+    let mut inputs = Inputs::new();
+    inputs.add("caps", e.inputs_caps.as_deref().expect("caps inputs").as_bytes());
+    for sent in &e.sent {
+        inputs.add("site", sent.as_bytes());
+    }
+    let cases: Vec<Value> = corpus_search::cases(&c.definition, &c.categories).into_iter().map(|(name, params)| json!([name, params])).collect();
+    inputs.add("cases", Value::from(cases).to_string().as_bytes());
+    e.inputs_l2 = Some(inputs.digest());
+}
+
+/// L2 on a golden document (asked now or reused).
+fn finish_l2(e: &mut Entry, g: Value, zone: &dyn Zone) {
+    e.l2 = Some(corpus_search::replay(&g, e.compiled.as_ref().unwrap(), zone));
+    dump_search(e, &g);
+    e.l2_golden = Some(g);
+}
+
+/// The L3 page of a definition whose L2 is equal, checked against dredgr's engine, and the
+/// site that serves it with its digest.
+fn generate_l3(e: &mut Entry, zone: &dyn Zone) {
+    let c = e.compiled.as_ref().unwrap();
+    let g = e.l2_golden.as_ref().unwrap();
+    let config = corpus_search::config_of(g, c);
+    let mut check = |page: &Page| corpus_search::first_case_on(g, c, page, zone);
+    let generated = match kind_of(&c.definition) {
+        "json" => corpus_pages::json_page(&c.definition, &c.categories, &config, &e.url, &mut check),
+        "xml" => corpus_html::xml_page(&c.definition, &c.categories, &config, &e.url, &mut check),
+        _ => corpus_html::html_page(&c.definition, &c.categories, &config, &e.url, &mut check),
+    };
+    if let Ok(p) = &generated {
+        let login = e.login_site.as_ref().and_then(|l| l.as_ref().ok());
+        let sent = site_config(e, &p.page, login);
+        // L3's ask follows the L2 cases in the same session of Prowlarr's (a login's cookie
+        // is kept), so its digest covers L2's (D-129).
+        let mut inputs = Inputs::new();
+        inputs.add("l2", e.inputs_l2.as_deref().expect("L2 inputs").as_bytes()).add("site", sent.as_bytes());
+        inputs.add("params", g["cases"][0]["params"].to_string().as_bytes());
+        e.inputs_l3 = Some(inputs.digest());
+        e.sent.push(sent);
+    }
+    e.l3_page = Some(generated);
+}
+
+/// The L3 case (asked now or reused) added to the L2 golden, and the whole record replayed.
+fn add_l3_case(e: &mut Entry, case: Value, indexer: Value, zone: &dyn Zone) {
+    let mut g = e.l2_golden.take().expect("an L2 golden");
+    g["cases"].as_array_mut().unwrap().push(case);
+    g["cases_planned"] = json!(g["cases_planned"].as_u64().unwrap_or(0) + 1);
+    g["indexer"] = indexer;
+    g["inputs_l3"] = json!(e.inputs_l3);
+    e.l3 = Some(corpus_search::replay(&g, e.compiled.as_ref().unwrap(), zone));
+    dump_search(e, &g);
+    e.l2_golden = Some(g);
+}
+
+fn dump_search(e: &Entry, g: &Value) {
+    if let Ok(dir) = std::env::var("CORPUS_DUMP") {
+        std::fs::create_dir_all(&dir).expect("dump dir");
+        std::fs::write(Path::new(&dir).join(format!("{}.search.json", e.src.id)), serde_json::to_string_pretty(g).expect("json")).expect("dump");
+    }
+}
+
+/// The two documents a definition's record is written as (`caps.json`, `search.json`); a spot
+/// checked definition's are its record's.
+fn documents(e: &Entry, version: &str) -> Option<(Value, Option<Value>)> {
+    if e.spot { e.recorded.clone() } else { asked_documents(e, version) }
+}
+
+/// The two documents of what this run holds for a definition.
+fn asked_documents(e: &Entry, version: &str) -> Option<(Value, Option<Value>)> {
+    let (status, body) = e.caps.as_ref()?;
+    let caps = json!({"prowlarr": version, "definition": e.src.id, "file": e.src.file, "sha1": e.src.sha1, "inputs": e.inputs_caps, "status": status, "body": body, "schema": e.schema});
+    Some((caps, e.l2_golden.clone()))
+}
+
+/// A reused definition asked again: what differs from its record beyond the clock (`now`,
+/// `asked`, L3 `pubDate`s, a back-off's end), Prowlarr's sealed links and indexer id, and the
+/// digests (a login site made at the new clock may differ).
+fn spot_check(e: &Entry, version: &str) -> Vec<String> {
+    let (rec_caps, rec_search) = e.recorded.clone().expect("a spot check has a record");
+    let Some((caps, search)) = asked_documents(e, version) else { return vec!["Prowlarr has no indexer for it now".into()] };
+    let mut out = Vec::new();
+    first_difference_in(&normalized(&rec_caps), &normalized(&caps), "caps.json", &mut out);
+    let (a, b) = (rec_search.as_ref().map(normalized), search.as_ref().map(normalized));
+    first_difference_in(&json!(a), &json!(b), "search.json", &mut out);
+    out
+}
+
+/// A record document with what may change between two asks of the same inputs masked.
+fn normalized(v: &Value) -> Value {
+    match v {
+        Value::Object(map) => Value::Object(
+            map.iter()
+                .filter(|(k, _)| !matches!(k.as_str(), "now" | "asked" | "inputs" | "inputs_l3"))
+                .map(|(k, v)| (k.clone(), if k == "indexer" { json!(v["name"]) } else { normalized(v) }))
+                .collect(),
+        ),
+        Value::Array(items) => Value::Array(items.iter().map(normalized).collect()),
+        Value::String(s) => Value::String(masked(s)),
+        other => other.clone(),
+    }
+}
+
+/// A text with Prowlarr's sealed links, indexer ids, `pubDate`s and back-off ends masked.
+fn masked(s: &str) -> String {
+    let mut s = s.to_string();
+    type Keep = fn(char) -> bool;
+    let rules: [(&str, Keep); 5] = [
+        ("link=", |c| c.is_ascii_alphanumeric() || "+/=_-%".contains(c)),
+        ("prowlarrindexer id=\"", |c| c.is_ascii_digit()),
+        (":9696/", |c| c.is_ascii_digit()),
+        ("<pubDate>", |c| c != '<'),
+        ("disabled till ", |c| c.is_ascii_digit() || "/: APM".contains(c)),
+    ];
+    for (start, keep) in rules {
+        let mut out = String::with_capacity(s.len());
+        let mut rest = s.as_str();
+        while let Some(i) = rest.find(start) {
+            out.push_str(&rest[..i + start.len()]);
+            rest = &rest[i + start.len()..];
+            let end = rest.find(|c: char| !keep(c)).unwrap_or(rest.len());
+            out.push('*');
+            rest = &rest[end..];
+        }
+        out.push_str(rest);
+        s = out;
+    }
+    s
+}
+
+/// The first place two documents differ, as `<what> <path>: recorded … | now …`.
+fn first_difference_in(a: &Value, b: &Value, path: &str, out: &mut Vec<String>) {
+    if !out.is_empty() || a == b {
+        return;
+    }
+    match (a, b) {
+        (Value::Object(x), Value::Object(y)) if x.keys().eq(y.keys()) => {
+            for (k, v) in x {
+                first_difference_in(v, &y[k], &format!("{path}.{k}"), out);
+            }
+        }
+        (Value::Array(x), Value::Array(y)) if x.len() == y.len() => {
+            for (i, (v, w)) in x.iter().zip(y).enumerate() {
+                first_difference_in(v, w, &format!("{path}[{i}]"), out);
+            }
+        }
+        (Value::String(x), Value::String(y)) => {
+            let lines = x.lines().count().max(y.lines().count());
+            let pad = |t: &str| t.lines().map(str::to_string).chain(std::iter::repeat(String::new())).take(lines).collect::<Vec<_>>();
+            match pad(x).into_iter().zip(pad(y)).enumerate().find(|(_, (l, m))| l != m) {
+                Some((n, (l, m))) => out.push(format!("{path} line {}: recorded {l:?} | now {m:?}", n + 1)),
+                None => out.push(format!("{path}: recorded {x:.300?} | now {y:.300?}")),
+            }
+        }
+        _ => out.push(format!("{path}: recorded {:.300} | now {:.300}", a.to_string(), b.to_string())),
+    }
 }
 
 /// Prowlarr's answers into `verify/golden/`, the coverage record and its rendering.
 fn write_outputs(entries: &[Entry], version: &str, golden: &Path) {
     let _ = std::fs::remove_dir_all(golden);
     for e in entries {
-        let Some((status, body)) = &e.caps else { continue };
+        let Some((caps, search)) = documents(e, version) else { continue };
         let dir = golden.join(&e.src.id);
         std::fs::create_dir_all(&dir).expect("golden dir");
-        let doc = json!({"prowlarr": version, "definition": e.src.id, "file": e.src.file, "sha1": e.src.sha1, "inputs": e.inputs_caps, "status": status, "body": body, "schema": e.schema});
-        std::fs::write(dir.join("caps.json"), serde_json::to_string_pretty(&doc).expect("json") + "\n").expect("write caps");
-        if let Some(g) = &e.l2_golden {
+        std::fs::write(dir.join("caps.json"), serde_json::to_string_pretty(&caps).expect("json") + "\n").expect("write caps");
+        if let Some(g) = &search {
             std::fs::write(dir.join("search.json"), serde_json::to_string_pretty(g).expect("json") + "\n").expect("write search");
         }
     }
@@ -847,23 +1138,28 @@ fn l2_scope(e: &Entry) -> bool {
         "get" | "post" | "form" => matches!(e.login_site, Some(Ok(_))),
         _ => false,
     };
-    e.prowlarr_id.is_some() && matches!(e.l1, Some(Ok(_))) && c.unsupported().is_none() && login
+    matches!(e.l1, Some(Ok(_))) && c.unsupported().is_none() && login
 }
 
 /// The definition's mock site: the page without rows for every request, answers recorded (the
 /// golden keeps those other than the page), plus a login's session and routes. The configuration
-/// as sent.
-fn put_site(e: &Entry, kind: &str, page: &Page, login: Option<&Value>) -> String {
+/// as `put` sends it (`PUT <path>\n<body>`), which the digests cover.
+fn site_config(e: &Entry, page: &Page, login: Option<&Value>) -> String {
+    let kind = if kind_of(&e.compiled.as_ref().expect("compiled").definition) == "json" { "json" } else { "html" };
     let mut cfg = json!({"kind": kind, "total": 0, "host": e.host, "record": true, "fallback": page.to_mock()});
     if let Some(extra) = login {
         cfg["session"] = extra["session"].clone();
         cfg["routes"] = extra["routes"].clone();
     }
-    let path = format!("/__mock/sites/corpus-{}", e.src.id);
-    let body = cfg.to_string();
-    let r = mock("PUT", &path, Some(&body));
-    assert_eq!(r.status, 200, "mock rejected the site of {}: {}", e.src.id, r.body);
-    format!("PUT {path}\n{body}")
+    format!("PUT /__mock/sites/corpus-{}\n{cfg}", e.src.id)
+}
+
+/// A mock site configuration of `site_config` sent to the mock.
+fn put(sent: &str) {
+    let (line, body) = sent.split_once('\n').expect("a site configuration");
+    let path = line.strip_prefix("PUT ").expect("a PUT");
+    let r = mock("PUT", path, Some(body));
+    assert_eq!(r.status, 200, "mock rejected {path}: {}", r.body);
 }
 
 /// The answer of the search Prowlarr failed, shortened.
@@ -935,6 +1231,34 @@ mod replay {
         };
         assert_eq!(as_slot(&pair[&a]), slot(&a));
         assert_eq!(as_slot(&pair[&b]), (slot(&a) + 1) % HOST_SLOTS);
+    }
+
+    /// The spot check (D-131) passes what two asks of the same inputs may differ in, and finds
+    /// anything else.
+    #[test]
+    fn spot_check_masks_only_the_clock_links_and_ids() {
+        let feed = |id: u32, link: &str, date: &str, size: u32| {
+            format!("<prowlarrindexer id=\"{id}\" type=\"public\">corpus x</prowlarrindexer>\n<pubDate>{date}</pubDate>\n<size>{size}</size>\n<link>http://127.0.0.1:9696/{id}/download?apikey={{APIKEY}}&amp;link={link}&amp;file=A</link>")
+        };
+        let doc = |now: i64, id: u32, link: &str, date: &str, size: u32, till: &str| {
+            json!({"now": now, "inputs": "a", "indexer": {"id": id, "name": "corpus x"}, "cases": [
+                {"case": "rss", "error": format!("Indexer is disabled till {till} due to recent failures."), "upstream": []},
+                {"case": "l3-rss", "now": now, "asked": now - 1, "feed": feed(id, link, date, size)},
+            ]})
+        };
+        let a = doc(100, 3, "MzRo+/A=", "Wed, 15 Jul 2026 00:00:00 +0200", 7, "11/15/2026 21:04:38");
+        let b = doc(900, 12, "Zm9v_-b%3D", "Wed, 15 Jul 2026 00:13:20 +0200", 7, "11/15/2026 22:02:34");
+        let mut out = Vec::new();
+        first_difference_in(&normalized(&a), &normalized(&b), "search.json", &mut out);
+        assert!(out.is_empty(), "{out:?}");
+        let c = doc(100, 3, "MzRo+/A=", "Wed, 15 Jul 2026 00:00:00 +0200", 8, "11/15/2026 21:04:38");
+        first_difference_in(&normalized(&a), &normalized(&c), "search.json", &mut out);
+        assert_eq!(out, vec!["search.json.cases[1].feed line 3: recorded \"<size>7</size>\" | now \"<size>8</size>\"".to_string()]);
+        let mut d = a.clone();
+        d["indexer"]["name"] = json!("corpus y");
+        out.clear();
+        first_difference_in(&normalized(&a), &normalized(&d), "search.json", &mut out);
+        assert_eq!(out.len(), 1, "a different indexer name is a difference");
     }
 
     #[test]

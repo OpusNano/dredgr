@@ -346,7 +346,7 @@ pub(crate) struct Answer {
 /// indexer after a failure and answers from back-off without asking the site.
 pub(crate) fn run_prowlarr(jobs: &[Job<'_>], key: &str, threads: usize) -> Vec<Vec<Answer>> {
     let next = Mutex::new(0usize);
-    let results: Mutex<HashMap<usize, Vec<Answer>>> = Mutex::new(HashMap::new());
+    let results: Mutex<HashMap<usize, (Vec<Answer>, f64)>> = Mutex::new(HashMap::new());
     let started = Instant::now();
     std::thread::scope(|scope| {
         for _ in 0..threads {
@@ -359,10 +359,12 @@ pub(crate) fn run_prowlarr(jobs: &[Job<'_>], key: &str, threads: usize) -> Vec<V
                         i
                     };
                     let Some(job) = jobs.get(i) else { break };
+                    let t = Instant::now();
                     let answers = run_job(job, key);
+                    let took = t.elapsed().as_secs_f64();
                     let done = {
                         let mut r = results.lock().unwrap();
-                        r.insert(i, answers);
+                        r.insert(i, (answers, took));
                         r.len()
                     };
                     if done % 20 == 0 {
@@ -373,7 +375,12 @@ pub(crate) fn run_prowlarr(jobs: &[Job<'_>], key: &str, threads: usize) -> Vec<V
         }
     });
     let mut results = results.into_inner().unwrap();
-    (0..jobs.len()).map(|i| results.remove(&i).unwrap_or_default()).collect()
+    // The slowest definitions bound a run that asks few of them (D-131).
+    let mut slowest: Vec<(f64, usize, &str)> = results.iter().map(|(&i, (a, took))| (*took, a.len(), jobs[i].site.as_str())).collect();
+    slowest.sort_by(|a, b| b.0.total_cmp(&a.0));
+    let shown: Vec<String> = slowest.iter().take(3).map(|(took, n, site)| format!("{site} {took:.0} s for {n} cases")).collect();
+    eprintln!("corpus L2: slowest {}", shown.join(", "));
+    (0..jobs.len()).map(|i| results.remove(&i).map(|(a, _)| a).unwrap_or_default()).collect()
 }
 
 fn run_job(job: &Job<'_>, key: &str) -> Vec<Answer> {
