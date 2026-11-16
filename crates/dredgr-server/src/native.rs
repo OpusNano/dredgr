@@ -673,6 +673,9 @@ api_object! {
         pub data_directory: String,
         /// How many indexers are configured.
         pub indexers: u32,
+        /// Whether syncs of the apps a change asked for are queued or running (they run in the
+        /// background after an app, indexer or sync profile changes).
+        pub app_syncs_pending: bool,
     }
 }
 
@@ -688,6 +691,7 @@ async fn system_status(call: Call) -> Result<SystemStatus, Problem> {
         url_base: s.url_base.clone(),
         data_directory: s.system.data_dir.display().to_string(),
         indexers: s.config.with(|c| c.indexers.len()) as u32,
+        app_syncs_pending: crate::sync::run::pending(s),
     })
 }
 
@@ -1122,6 +1126,7 @@ mod tests {
         assert_eq!(b["urlBase"], "");
         assert_eq!(b["dataDirectory"], dir.display().to_string());
         assert_eq!(b["indexers"], 0);
+        assert_eq!(b["appSyncsPending"], false);
     }
 
     #[tokio::test]

@@ -1167,6 +1167,10 @@
       "SystemStatus": {
         "description": "What runs, and since when.",
         "properties": {
+          "appSyncsPending": {
+            "description": "Whether syncs of the apps a change asked for are queued or running (they run in the background after an app, indexer or sync profile changes).",
+            "type": "boolean"
+          },
           "arch": {
             "description": "The processor architecture, as Rust names it (`x86_64`, `aarch64`).",
             "type": "string"
@@ -1213,7 +1217,8 @@
           "uptimeSeconds",
           "urlBase",
           "dataDirectory",
-          "indexers"
+          "indexers",
+          "appSyncsPending"
         ],
         "type": "object"
       },

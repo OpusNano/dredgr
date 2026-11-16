@@ -40,19 +40,19 @@ const QUIET: Duration = Duration::from_millis(2500);
 const SETTLE_LIMIT: Duration = Duration::from_secs(120);
 
 /// The key the Newznab site is given: not a secret, the mock checks nothing.
-const SITE_KEY: &str = "dredgrfakekey";
+pub(crate) const SITE_KEY: &str = "dredgrfakekey";
 
-const PROWLARR_URL: &str = "http://127.0.0.1:9696";
+pub(crate) const PROWLARR_URL: &str = "http://127.0.0.1:9696";
 
 /// Every request Prowlarr sent the apps, in order.
-type Log = Arc<Mutex<Vec<Value>>>;
+pub(crate) type Log = Arc<Mutex<Vec<Value>>>;
 
 /// A logging HTTP/1.1 proxy in front of one app: each request is forwarded to the app and
 /// recorded (method, path, the body as JSON, the answer's status and, for a JSON object, its id).
-struct Proxy;
+pub(crate) struct Proxy;
 
 impl Proxy {
-    fn start(app: &'static str, listen: u16, upstream: u16, log: Log) {
+    pub(crate) fn start(app: &'static str, listen: u16, upstream: u16, log: Log) {
         let listener = TcpListener::bind(("127.0.0.1", listen)).unwrap_or_else(|e| panic!("proxy for {app} on {listen}: {e}"));
         std::thread::spawn(move || {
             for stream in listener.incoming().flatten() {
@@ -179,13 +179,13 @@ fn caps(cats: &[Category]) -> String {
 }
 
 /// A Generic Torznab or Newznab site of the mock: its name, Prowlarr's implementation, caps.
-struct Generic {
-    name: &'static str,
-    implementation: &'static str,
-    caps: String,
+pub(crate) struct Generic {
+    pub name: &'static str,
+    pub implementation: &'static str,
+    pub caps: String,
 }
 
-fn generic_sites() -> Vec<Generic> {
+pub(crate) fn generic_sites() -> Vec<Generic> {
     let all: &[Category] = &[(2000, "Movies", &[(2040, "HD")]), (3000, "Audio", &[(3010, "MP3")]), (5000, "TV", &[(5040, "HD")]), (7000, "Books", &[(7020, "EBook")])];
     let site = |name, implementation, caps| Generic { name, implementation, caps };
     vec![
@@ -200,12 +200,12 @@ fn generic_sites() -> Vec<Generic> {
     ]
 }
 
-fn site_url(n: usize, name: &str) -> String {
+pub(crate) fn site_url(n: usize, name: &str) -> String {
     // Own loopback addresses: no other xtask uses 127.0.14.x.
     format!("http://127.0.14.{}:{}/site/{name}/", n + 1, rig::MOCK_PORT)
 }
 
-fn mock_site(g: &Generic) -> Value {
+pub(crate) fn mock_site(g: &Generic) -> Value {
     let (query, feed) = match g.implementation {
         "Newznab" => (format!("t=caps&apikey={SITE_KEY}"), page("nz-items.xml")),
         _ => ("t=caps".to_string(), page("tz-small.xml")),
@@ -337,7 +337,7 @@ fn layout(v: &Value, depth: usize, out: &mut String) {
 }
 
 /// An app's indexer entry as recorded (see `Run::entries`).
-fn entry(e: &Value) -> Value {
+pub(crate) fn entry(e: &Value) -> Value {
     let mut out = serde_json::Map::new();
     for (k, v) in e.as_object().expect("entry") {
         match k.as_str() {
@@ -415,7 +415,7 @@ fn full_sync(run: &Run, actions: &mut Vec<Value>) {
 
 /// A user's own Torznab entry in an app, saved with `forceSave` (the app still refuses a feed
 /// that fails): the request as recorded and the app's status.
-fn user_entry(app: &Arr, name: &str, base_url: &str, key: &str, cats: &[u32]) -> (Value, u16) {
+pub(crate) fn user_entry(app: &Arr, name: &str, base_url: &str, key: &str, cats: &[u32]) -> (Value, u16) {
     let schema = api(&app.url(""), &app.key, "GET", "/api/v3/indexer/schema", None).json();
     let mut item = schema.as_array().and_then(|a| a.iter().find(|i| i["implementation"] == "Torznab")).expect("Torznab in the app's schema").clone();
     item["name"] = json!(name);

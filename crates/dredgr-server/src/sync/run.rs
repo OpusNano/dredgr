@@ -392,6 +392,11 @@ pub fn soon(state: &Arc<State>, which: Which) {
     }
 }
 
+/// Whether syncs asked for by [`soon`] are queued or running.
+pub fn pending(state: &State) -> bool {
+    queue(state).running
+}
+
 /// Marks the queue's task stopped if it ends by a panic (else nothing would run it again).
 struct Running {
     state: Arc<State>,
@@ -446,7 +451,7 @@ async fn drain(state: Arc<State>) {
 #[cfg(test)]
 pub async fn settled(state: &State) {
     let start = std::time::Instant::now();
-    while queue(state).running {
+    while pending(state) {
         assert!(start.elapsed() < Duration::from_secs(60), "the automatic syncs did not end");
         tokio::time::sleep(Duration::from_millis(5)).await;
     }

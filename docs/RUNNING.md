@@ -105,6 +105,10 @@ rig/fetch.sh arr             # pinned Sonarr and Radarr into vendor/ (also in `a
 cargo xt arr                 # real Sonarr and Radarr against dredgr and Prowlarr: Test, RSS sync,
                              # a grab per indexer into a Torrent Blackhole, compared (about 2 min;
                              # D-112, D-119; needs `sqlite3`)
+cargo xt arr sync            # dredgr's app sync with real Sonarr 4 and Radarr 6, SY-a's 26 steps
+                             # through dredgr's API, the apps' entries after each compared with
+                             # Prowlarr's golden; the apps' own test of every entry twice (~80 s;
+                             # D-179; DREDGR_BIN=$PWD/target/debug/dredgr; record in .rig/run/arr-sync.json)
 cargo xtask arr bench        # row F3: their searches and RSS syncs timed, both managers alternating,
                              # every answer checked per site (about 11 min; D-113; needs `sqlite3`);
                              # F3_NO_LOG=1: nothing appended, extras printed; F3_TURNS=n: shorter

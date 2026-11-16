@@ -324,21 +324,21 @@ what = "the name of an app's indexer entry the sync manages"
 prowlarr = "`{Name} (Prowlarr)` for the entries it creates; an adopted entry and a name changed in the app are overwritten with it at the next sync (verify/golden/.../sync/sync.json, steps `Sonarr added (full sync)` and `Sonarr's entry for indexer 3 edited in Sonarr`)"
 dredgr = "`{Name} (dredgr)` for the entries it creates, and only names ending ` (dredgr)` follow the indexer's; any other name (an adopted Prowlarr entry, a name the user gave in the app) is kept. The app test's entry is `Test (dredgr)` (Prowlarr's `Test (Prowlarr)`)"
 reason = "P1 (user, 2026-11-10): adopted entries keep their names, new ones are `{Name} (dredgr)`. The name is the user's label in the app; the apps act on the feed URL, categories and flags, which dredgr still overwrites. D-175 (2), D-177."
-compared = "xtask compare_sync::replay::prowlarrs_sync_steps_plan_the_same_writes: Prowlarr's suffix read as dredgr's, names the user gave kept; Prowlarr's PUT that only renames the adopted entry is not expected. dredgr_server sync::run::tests::the_app_test_sends_prowlarrs_test_entry: the recorded test entry, the name apart"
+compared = "xtask compare_sync::replay::prowlarrs_sync_steps_plan_the_same_writes: Prowlarr's suffix read as dredgr's, names the user gave kept; Prowlarr's PUT that only renames the adopted entry is not expected. dredgr_server sync::run::tests::the_app_test_sends_prowlarrs_test_entry: the recorded test entry, the name apart. End to end: `cargo xt arr sync` (xtask arr_sync, D-179), real Sonarr 4 and Radarr 6 after each step"
 
 [[difference]]
 what = "when an app's tags take effect on its indexer entries"
 prowlarr = "the app edit adds what the tags allow but removes the entries they exclude only at the next full sync (scheduled; steps `Sonarr tagged` and `Sonarr tagged: a full sync`)"
 dredgr = "every sync compares the app's whole list with the wanted set, so the edit that sets the tags removes them at once"
 reason = "The user tagged the app to narrow what it gets; until the scheduled sync the app would keep searching indexers it should no longer have. Prowlarr itself removes entries at once when the app's sync categories narrow (step `Radarr: full sync, sync categories 2040 only`). D-175 (2)."
-compared = "xtask compare_sync::replay (declared: the step `Sonarr tagged` expects the deletes Prowlarr sent at the next step)"
+compared = "xtask compare_sync::replay (declared: the step `Sonarr tagged` expects the deletes Prowlarr sent at the next step); `cargo xt arr sync` compares the apps' entries after `Sonarr tagged` with the golden's after the next step"
 
 [[difference]]
 what = "what a change of one indexer or sync profile writes into the apps"
 prowlarr = "the changed indexer's entries only (steps `indexer 3 renamed, priority 5` to `indexer 6 deleted`: one write per app for the indexer); entries edited or deleted by hand in the app are put right at the next full sync (scheduled; steps `Sonarr's entry for indexer 3 edited in Sonarr, then a full sync` and `Radarr's entry for indexer 4 deleted in Radarr, then a full sync`)"
 dredgr = "the change queues a sync of every app not disabled, which compares the app's whole list: the changed indexer's writes as Prowlarr's, plus any entry of dredgr's edited or deleted by hand in the meantime put right at once"
 reason = "One sync path for every trigger, and an app never holds an entry that would send its searches wrong for longer than it must. With nothing else drifted the writes are Prowlarr's. Bursts of changes are merged (at most two syncs per app). D-175 (2), D-178."
-compared = "dredgr_server sync::run::tests::changes_sync_the_apps; end to end with real apps in SY-b3"
+compared = "dredgr_server sync::run::tests::changes_sync_the_apps; end to end: `cargo xt arr sync` (D-179), the apps' entries after each change equal Prowlarr's after the same step (its hand edits put right by the full sync that follows)"
 
 [[difference]]
 what = "the requests a sync sends an app before writing"

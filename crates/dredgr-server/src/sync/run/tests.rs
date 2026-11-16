@@ -569,8 +569,12 @@ async fn changes_sync_the_apps() {
         let (status, _) = api(s, "PUT", "/syncprofiles/2", Some(json!({ "name": "No RSS", "minimumSeeders": seeders }))).await;
         assert_eq!(status, 200);
     }
+    let (_, status) = api(s, "GET", "/system/status", None).await;
+    assert_eq!(status["appSyncsPending"], true, "the held syncs are pending");
     drop(held);
     settled(s).await;
+    let (_, status) = api(s, "GET", "/system/status", None).await;
+    assert_eq!(status["appSyncsPending"], false, "the syncs ended");
     let syncs = fx.log().iter().filter(|l| *l == "GET /api/v3/indexer/schema").count();
     assert!((1..=2).contains(&syncs), "{syncs} syncs for three changes");
     assert_eq!(entry_of(1).map(|e| value(&e, "minimumSeeders").clone()), Some(json!(6)), "the last change is in the app");
