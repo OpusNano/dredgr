@@ -68,7 +68,7 @@ indexers working in the apps, and lose nothing they rely on daily.
 | Feature | Proposed | Notes |
 |---|---|---|
 | dredgr's own HTTP API with OpenAPI generated from code | V1 | Everything dredgr can do |
-| Aggregate search across indexers through the API, with streaming partial results | V1 | Needed later by the GUI; also the multi-indexer benchmark |
+| Aggregate search across indexers through the API, with streaming partial results | V1 | Needed later by the GUI; also the multi-indexer benchmark. Comes with the native API; failed and skipped indexers named in the answer (D-142) |
 | Prowlarr REST API compatibility, tier 2 (status, health, indexer list, indexer status, stats, search, ping) | V1.x | Moved out of V1 to keep scope tight (P3) |
 | Prowlarr REST API compatibility, tier 3 (full provider CRUD, schema, config) | Later | Only if a configuration-as-code tool needs it (P3) |
 | History of queries and grabs, per-indexer stats, retention | V1 | Written off the request path |
