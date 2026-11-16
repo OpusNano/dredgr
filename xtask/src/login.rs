@@ -118,6 +118,12 @@ fn with_logged_out(mut site: Value, answer: Value) -> Value {
     site
 }
 
+/// The same site with `total` results.
+fn with_total(mut site: Value, total: u64) -> Value {
+    site["total"] = json!(total);
+    site
+}
+
 /// Replace the route for `path`.
 fn with_route(mut site: Value, path: &str, route: Value) -> Value {
     let routes = site["routes"].as_array_mut().expect("routes");
@@ -688,6 +694,38 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
             site: cap_site("sid=good1", CAP_FORM_SEL, takelogin_ok()),
             steps: vec![Captcha, Answer("XK7P2"), Add],
         },
+        // The test action and the back-off (API-b3, D-166): whether "Test" asks a site that is in
+        // back-off, whether its success ends the back-off, whether its failure starts one, and
+        // what it answers for a site with no results.
+        post(
+            "test-backoff",
+            cookie_site("sid=good1", takelogin_ok()),
+            vec![
+                Add,
+                Search("x"),
+                Site(with_route(cookie_site("sid=good1", takelogin_ok()), "api/torrents", json!({"path": "api/torrents", "status": 500, "content_type": "text/plain", "body": "broken"}))),
+                Search("fails"),
+                Search("held"),
+                Test,
+                Site(cookie_site("sid=good1", takelogin_ok())),
+                Search("still held"),
+                Test,
+                Search("after test"),
+            ],
+        ),
+        post(
+            "test-fails",
+            cookie_site("sid=good1", takelogin_ok()),
+            vec![
+                Add,
+                Search("x"),
+                Site(with_route(cookie_site("sid=good1", takelogin_ok()), "api/torrents", json!({"path": "api/torrents", "status": 500, "content_type": "text/plain", "body": "broken"}))),
+                Test,
+                Site(cookie_site("sid=good1", takelogin_ok())),
+                Search("after failed test"),
+            ],
+        ),
+        post("test-empty", cookie_site("sid=good1", takelogin_ok()), vec![Add, Search("x"), Site(with_total(cookie_site("sid=good1", takelogin_ok()), 0)), Test, Search("after empty test")]),
     ]
 }
 
@@ -1134,7 +1172,7 @@ pub(crate) fn replay(g: &Value) -> Vec<String> {
         if matches!(what, "add" | "test") && their_captcha != our_captcha {
             diffs.push(format!("{label}: stopped at a captcha: prowlarr {their_captcha}, dredgr {our_captcha} ({:?})", outcome.as_ref().err()));
         }
-        let no_results_rule = what == "add" && answer["body"].as_str().is_some_and(|b| b.contains("no results were returned"));
+        let no_results_rule = matches!(what, "add" | "test") && answer["body"].as_str().is_some_and(|b| b.contains("no results were returned"));
         if what.starts_with("search ")
             && let Ok(o) = &outcome
         {

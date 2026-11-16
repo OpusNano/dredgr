@@ -36,7 +36,7 @@ indexers working in the apps, and lose nothing they rely on daily.
 |---|---|---|
 | `/{id}/api` and `/api/v1/indexer/{id}/newznab`: caps, search, tvsearch, movie, music, book | V1 | Byte-for-byte path compatibility, same default port, API key by query or header |
 | `/{id}/download` proxy, and redirect mode | V1 | Link format learned from Prowlarr so the apps see the same thing |
-| Indexer id 0 test endpoint | V1 | |
+| Indexer id 0 test endpoint | V1 | Done (D-166): fixed caps and one test release for every search mode, as Prowlarr answers the apps' callback when an app is tested |
 | URL base support | V1 | |
 | Newznab error documents and HTTP statuses that drive the apps' back-off correctly | V1 | Includes fixing the documented "grab limit reached causes an exception in the app" behaviour where the contract allows |
 | Per-indexer query limit, grab limit, unit | V1 | |
@@ -61,7 +61,7 @@ indexers working in the apps, and lose nothing they rely on daily.
 
 | Feature | Proposed | Notes |
 |---|---|---|
-| Indexer health, escalating back-off, manual retest | V1 | |
+| Indexer health, escalating back-off, manual retest | V1 | Manual retest done (D-166): `POST /dredgr/v1/indexers/{id}/test`, sent in back-off, a working test ends it |
 | Per-indexer request scheduling and rate limiting (`requestDelay`, limits, `Retry-After`) | V1 | Never more aggressive than Prowlarr toward a tracker |
 | Health checks endpoint | V1 | |
 | HTTP, SOCKS4, SOCKS5 indexer proxies and a global proxy | V1 | |

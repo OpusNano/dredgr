@@ -90,20 +90,20 @@ struct Site {
     add_error: Option<String>,
 }
 
-fn page(name: &str) -> String {
+pub(crate) fn page(name: &str) -> String {
     std::fs::read_to_string(rig::root().join(format!("rig/pages/{name}"))).unwrap_or_else(|e| panic!("rig/pages/{name}: {e}"))
 }
 
 /// A fixed answer for every request but caps.
-fn answer(status: u16, content_type: &str, body: &str) -> Value {
+pub(crate) fn answer(status: u16, content_type: &str, body: &str) -> Value {
     json!({"status": status, "content_type": content_type, "body": body})
 }
 
-const RSS: &str = "application/rss+xml; charset=utf-8";
+pub(crate) const RSS: &str = "application/rss+xml; charset=utf-8";
 
 /// A mock site serving fixed caps (`rig/pages/<caps>`) at `api?t=caps` and `feed` to every other
 /// request.
-fn fixed_mock(caps: &str, key: Option<&str>, feed: &Value) -> Value {
+pub(crate) fn fixed_mock(caps: &str, key: Option<&str>, feed: &Value) -> Value {
     let query = match key {
         Some(k) => format!("t=caps&apikey={k}"),
         None => "t=caps".to_string(),
@@ -226,9 +226,15 @@ fn sites() -> Vec<Site> {
 
 /// The schema item of Prowlarr's generic indexer of this implementation, filled in for a site.
 fn indexer_item(schema: &[Value], s: &Site) -> Value {
-    let generic = format!("Generic {}", s.implementation);
-    let candidates: Vec<&Value> = schema.iter().filter(|i| i["implementation"] == s.implementation).collect();
-    assert!(!candidates.is_empty(), "no {} in Prowlarr's schema", s.implementation);
+    generic_item(schema, s.implementation, &s.name, &s.url, s.api_key, s.additional)
+}
+
+/// The schema item of Prowlarr's generic indexer `implementation` (`Torznab`, `Newznab`) for a
+/// site called `name` at `url`.
+pub(crate) fn generic_item(schema: &[Value], implementation: &str, name: &str, url: &str, api_key: Option<&str>, additional: Option<&str>) -> Value {
+    let generic = format!("Generic {implementation}");
+    let candidates: Vec<&Value> = schema.iter().filter(|i| i["implementation"] == implementation).collect();
+    assert!(!candidates.is_empty(), "no {implementation} in Prowlarr's schema");
     // The generic preset, when the schema lists presets; else the implementation's own item.
     let mut item = candidates
         .iter()
@@ -238,13 +244,13 @@ fn indexer_item(schema: &[Value], s: &Site) -> Value {
     item["enable"] = json!(true);
     item["appProfileId"] = json!(1);
     item["priority"] = json!(25);
-    item["name"] = json!(s.name);
+    item["name"] = json!(name);
     for field in item["fields"].as_array_mut().expect("fields") {
         match field["name"].as_str().unwrap_or("") {
-            "baseUrl" => field["value"] = json!(s.url),
+            "baseUrl" => field["value"] = json!(url),
             "apiPath" => field["value"] = json!("/api"),
-            "apiKey" => field["value"] = json!(s.api_key.unwrap_or("")),
-            "additionalParameters" => field["value"] = json!(s.additional.unwrap_or("")),
+            "apiKey" => field["value"] = json!(api_key.unwrap_or("")),
+            "additionalParameters" => field["value"] = json!(additional.unwrap_or("")),
             _ => {}
         }
     }

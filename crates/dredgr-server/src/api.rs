@@ -318,6 +318,9 @@ where
     if !authorized(&state, &p, &req) {
         return answer(StatusCode::UNAUTHORIZED, None, "");
     }
+    if id == 0 {
+        return test_answer(&state, &p);
+    }
     let Some(ix) = state.indexer(id) else {
         return answer(StatusCode::NOT_FOUND, Some("application/json"), format!("{{\"message\":\"Indexer with ID {id} does not exist\"}}"));
     };
@@ -337,7 +340,7 @@ where
     let generic = ix.is_generic();
     let ready = if generic {
         // The site's caps, fetched the first time they are needed (D-139).
-        match ix.ready_for(&state, Instant::now() + state.deadline).await {
+        match ix.ready_for(&state, Instant::now() + state.deadline, true).await {
             Ok(r) => r,
             Err(f) => {
                 ix.record(&Err(f.clone()), unix_now());
@@ -378,6 +381,22 @@ where
     let end = std::time::Instant::now();
     r.headers_mut().insert("server-timing", server_timing(t_pre - t0, &searched.times, back, end - t_back, end - t0, led));
     r
+}
+
+/// Indexer id 0, which no indexer has: what the apps' connection test asks for when Prowlarr (or
+/// dredgr) tests an app (FEATURES B; observed, `cargo xtask compare test`): fixed caps, and one
+/// test release for every search mode, whatever the terms. Any other `t` is answered as for an
+/// id no indexer has.
+#[inline(never)]
+fn test_answer(state: &State, p: &HashMap<String, String>) -> Answer {
+    let mut body = String::new();
+    match p.get("t").map(String::as_str) {
+        None | Some("") => return error_doc(StatusCode::BAD_REQUEST, 200, "Missing parameter (t)"),
+        Some("caps") => torznab::write_test_caps(&mut body),
+        Some("search" | "tvsearch" | "movie" | "music" | "book") => torznab::write_test_feed(&mut body, dredgr_engine::date::Timestamp(unix_now()), &state.zone),
+        Some(_) => return answer(StatusCode::NOT_FOUND, Some("application/json"), "{\"message\":\"Indexer with ID 0 does not exist\"}".to_string()),
+    }
+    answer(StatusCode::OK, Some(RSS), body)
 }
 
 /// The answer to a search that ran: its feed, or the error document for its failure. Kept out
@@ -1103,6 +1122,37 @@ mod tests {
             }
         });
         (base, counts)
+    }
+
+    /// The test action and the back-off (D-166): a test is sent while the indexer is in back-off;
+    /// one that works ends it and steps the ladder down as any success; one that fails re-arms it
+    /// at the step the indexer is on (Prowlarr gave 60 s again, `cargo xtask login test-`), so
+    /// pressing "Test" on a broken site does not climb the ladder.
+    #[tokio::test]
+    async fn the_test_action_and_the_backoff() {
+        use crate::indexer::{Failure, LADDER};
+        let failed = || Err(Failure { message: "site failed".into(), upstream_429: None, unsupported: false, local: false });
+        let left = |ix: &Indexer| ix.disabled(unix_now()).map(|(left, _)| left);
+        let (base, counts) = torznab_site(200, false).await;
+        let state = torznab_indexer(base, false);
+        let ix = state.indexer(1).expect("indexer");
+        ix.record(&failed(), unix_now());
+        ix.record(&failed(), unix_now());
+        assert!(left(&ix).is_some_and(|l| l > LADDER[1]), "two failures: the second step");
+        let deadline = Instant::now() + Duration::from_secs(10);
+        assert!(ix.test(&state, deadline).await.is_ok_and(|r| r.len() == 1), "sent in back-off, and works");
+        assert_eq!(left(&ix), None, "a test that works ends the back-off");
+        assert_eq!(counts[1].load(std::sync::atomic::Ordering::SeqCst), 1, "one search sent");
+        ix.record(&failed(), unix_now());
+        assert!(left(&ix).is_some_and(|l| l > LADDER[1] && l <= LADDER[2]), "stepped down once, so the next failure is the second step again");
+
+        // A site that refuses connections: each failing test re-arms the first step.
+        let cfg = crate::config::IndexerConfig { base_url: "http://127.0.0.1:9/tz".into(), ..ix.cfg.clone() };
+        let refused = Arc::new(Indexer::with_limits(cfg, crate::transport::Limits { spacing: Duration::from_millis(20), ..crate::transport::Limits::default() }));
+        for round in 0..3 {
+            assert!(refused.test(&state, deadline).await.is_err(), "round {round}");
+            assert!(left(&refused).is_some_and(|l| l > LADDER[1] - 5 && l <= LADDER[1]), "round {round}: {:?}", left(&refused));
+        }
     }
 
     /// One Generic Torznab indexer (Generic Newznab with `usenet`) on the site at `base`.

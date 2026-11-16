@@ -290,3 +290,17 @@ prowlarr = "takes the part it could decode as the whole page: on HTML 200 with 4
 dredgr = "refuses it as a broken answer (\"the site's compressed answer is broken: gzip data ends before its end (cut short)\"), one request, no retry, back-off; 0 items, never part of a page (row D9, 08:04 UTC)"
 reason = "Part of a page passed off as all of it is a silent wrong answer: the apps would take the missing releases as not there. A failure reported honestly lets them back off and try again (AGENTS.md, what is right). D-153 (4), D-154."
 compared = "not by the comparison harness; row D9 of both systems, decode::tests::the_mock_cases_decode_as_d153_says, decode::tests::damaged_and_random_streams"
+
+[[difference]]
+what = "the test action on a saved Generic Torznab or Newznab indexer"
+prowlarr = "sends `t=search&extended=1` only, its caps from its own cache (verify/golden/.../test/torznab.json)"
+dredgr = "fetches the site's caps again, then sends the same search (`POST /dredgr/v1/indexers/{id}/test`)"
+reason = "dredgr keeps a Generic site's caps until a restart (D-162 (3)); a test the user starts is the one moment to refresh them without one. One request more per manual test, the two Prowlarr itself sends when the indexer is added. D-166 (4)."
+compared = "xtask compare_test::replay::generic_test_action_as_prowlarr: requests compared without caps; each test's caps fetches counted (declared: 1 against 0)"
+
+[[difference]]
+what = "a test the site answers without releases"
+prowlarr = "fails it (\"Query successful, but no results were returned from your indexer...\") and backs the indexer off: the next search is answered 429 for 60 s (login/test-empty.json, test/torznab.json)"
+dredgr = "reports it as not working (`ok` false, \"The site answered, but with no releases...\") and does not back off: the site answered correctly, so the back-off ends as after any answer"
+reason = "P9: only proof makes a failure. An empty answer is a right answer for a site with nothing new in the indexer's categories, and a back-off would make the apps' searches fail for a minute. D-166 (4)."
+compared = "xtask compare_test::replay::generic_test_action_as_prowlarr (declared: the search after the empty test is answered and sent by dredgr); the login replay checks the verdict"

@@ -307,21 +307,22 @@ impl Indexer {
 
     /// What runs the indexer's searches: the compiled definition, or for Torznab the caps,
     /// fetched from the site the first time (one fetch at a time; nothing is sent while the
-    /// indexer is in back-off). A failure is not recorded here: the caller records it.
-    pub async fn ready_for(&self, ctx: &crate::api::State, deadline: Instant) -> Result<Arc<Ready>, Failure> {
+    /// indexer is in back-off, unless `heed` is false: the test action, which asks the site
+    /// whatever the back-off says). A failure is not recorded here: the caller records it.
+    pub async fn ready_for(&self, ctx: &crate::api::State, deadline: Instant, heed: bool) -> Result<Arc<Ready>, Failure> {
         let Some((tz, protocol)) = self.cfg.generic() else {
             return self.ready().await.map_err(|e| Failure { unsupported: true, ..Failure::new(e) });
         };
         let ready = self
             .ready
             .get_or_try_init(|| async {
-                if self.disabled(unix_now()).is_some() {
+                if heed && self.disabled(unix_now()).is_some() {
                     return Err(Failure { local: true, ..Failure::new("not sent: the indexer is in back-off") });
                 }
                 let settings = newznab::Settings { protocol, base_url: self.cfg.base_url.clone(), api_path: tz.api_path.clone(), api_key: tz.api_key.clone(), additional: tz.additional_parameters.clone() };
                 let req = settings.caps_request();
                 let host = host_of(&req.url).ok_or_else(|| Failure { unsupported: true, ..Failure::new(format!("base URL {} is not an absolute URL", self.cfg.base_url)) })?;
-                let stopped = || self.disabled(unix_now()).is_some();
+                let stopped = || heed && self.disabled(unix_now()).is_some();
                 let stop = Stop { wake: &self.failed, stopped: &stopped };
                 let gap = self.transport.spacing();
                 let mut times = SendTimes::default();
@@ -390,6 +391,51 @@ impl Indexer {
         }
     }
 
+    /// The test action (API-b3, D-166): the search an app's RSS check sends (`t=search`, no
+    /// terms), on the indexer's session, sent whatever the back-off says and shared with no other
+    /// search; its outcome put into the back-off ([`Indexer::record_test`]).
+    pub async fn test(&self, ctx: &crate::api::State, deadline: Instant) -> SearchResult {
+        let query = Query { kind: dredgr_engine::search::SearchType::Search, ..Query::default() };
+        let result = self.run(ctx, &query, deadline, &mut SearchTimes::default(), false).await;
+        self.record_test(&result, unix_now());
+        result
+    }
+
+    /// Record a test's outcome in the back-off as Prowlarr's test does (observed, `cargo xtask
+    /// login test-` and `cargo xtask compare test`): a working site ends the back-off (and steps
+    /// the ladder down, as any success); a failure starts one, re-armed at the step the indexer
+    /// is on rather than escalated (Prowlarr gave 60 s again to a test that failed during a 60 s
+    /// back-off), except that a 429 counts as for a search. A site that answers with no releases
+    /// worked: unlike Prowlarr, which backs off then too, that is not a failure (P9).
+    fn record_test(&self, result: &SearchResult, now: i64) {
+        match result {
+            Ok(_) => {
+                let mut b = self.backoff.lock().expect("backoff lock");
+                b.level = b.level.saturating_sub(1);
+                b.until = None;
+            }
+            Err(f) if f.upstream_429.is_some() || f.unsupported || f.local => self.record(result, now),
+            Err(_) => {
+                let mut b = self.backoff.lock().expect("backoff lock");
+                b.level = b.level.max(1);
+                let secs = LADDER[b.level];
+                b.until = Some(b.until.unwrap_or(0).max(now + secs as i64));
+                drop(b);
+                self.failed.notify_waiters();
+            }
+        }
+    }
+
+    /// A new indexer of the same configuration and transport settings, continuing from this
+    /// one ([`Indexer::continuing`]): what a Generic site's test runs on, so its caps are
+    /// fetched again (they are otherwise kept until a restart, D-162 (3)).
+    pub fn renewed(&self) -> Indexer {
+        let mut ix = Indexer::with_limits(self.cfg.clone(), Limits::default());
+        ix.transport = self.transport.fresh();
+        ix.saver = self.saver.clone();
+        ix.continuing(self)
+    }
+
     /// Run a search, sharing it with identical searches in flight or just finished. The flag
     /// says whether this call ran it (rather than sharing another call's run).
     ///
@@ -418,7 +464,7 @@ impl Indexer {
                     // other clients share or that will be reused.
                     let task = tokio::spawn(async move {
                         let mut times = SearchTimes { hop: asked.elapsed(), ..SearchTimes::default() };
-                        let result = me.run(&ctx, &query, deadline, &mut times).await;
+                        let result = me.run(&ctx, &query, deadline, &mut times, true).await;
                         me.record(&result, unix_now());
                         *f.finished.lock().expect("flight lock") = Some(Instant::now());
                         Arc::new(Searched { result, times, done: std::time::Instant::now() })
@@ -434,14 +480,15 @@ impl Indexer {
         }
     }
 
-    async fn run(&self, ctx: &crate::api::State, query: &Query, deadline: Instant, times: &mut SearchTimes) -> SearchResult {
-        let ready = self.ready_for(ctx, deadline).await?;
+    /// One search. `heed`: whether the back-off stops it (false only for the test action).
+    async fn run(&self, ctx: &crate::api::State, query: &Query, deadline: Instant, times: &mut SearchTimes, heed: bool) -> SearchResult {
+        let ready = self.ready_for(ctx, deadline, heed).await?;
         if let Some(why) = &ready.unsupported {
             return Err(Failure { unsupported: true, ..Failure::new(format!("dredgr cannot run this definition yet: {why}")) });
         }
         let (def, config) = match &ready.engine {
             Engine::Definition { def, config } => (def, config),
-            Engine::Torznab(tz) => return self.run_torznab(ctx, tz, ready.gap, query, deadline, times).await,
+            Engine::Torznab(tz) => return self.run_torznab(ctx, tz, ready.gap, query, deadline, times, heed).await,
         };
         // Searches run on a copy of the session, so concurrent searches do not wait for each
         // other; a login during the search stores the new session at once (D-134).
@@ -452,7 +499,7 @@ impl Indexer {
             let t = std::time::Instant::now();
             let mut run = def.search(config, &mut session, query, clock);
             times.engine += t.elapsed();
-            self.drive(ctx, &mut run, ready.gap, deadline, &mut seen, times).await
+            self.drive(ctx, &mut run, ready.gap, deadline, &mut seen, times, heed).await
         };
         self.keep_session(session, &before, seen);
         outcome.map(|o| o.releases)
@@ -471,7 +518,7 @@ impl Indexer {
         let clock = Clock { now: Timestamp(unix_now()), zone: &ctx.zone };
         let outcome = {
             let mut run = def.grab(config, &mut session, link, clock);
-            self.drive(ctx, &mut run, ready.gap, deadline, &mut seen, &mut SearchTimes::default()).await
+            self.drive(ctx, &mut run, ready.gap, deadline, &mut seen, &mut SearchTimes::default(), true).await
         };
         self.keep_session(session, &before, seen);
         outcome.and_then(|o| o.grabbed.ok_or_else(|| Failure::new("the grab ended without a file")))
@@ -509,10 +556,11 @@ impl Indexer {
     /// Send a run's requests until it ends. One login at a time per indexer: a run whose login
     /// is due waits for the turn and takes the session another run got meanwhile instead of
     /// logging in again; a login that ends stores its session at once (D-134).
-    async fn drive(&self, ctx: &crate::api::State, run: &mut SearchRun<'_>, gap: Duration, deadline: Instant, seen: &mut u64, times: &mut SearchTimes) -> Result<Outcome, Failure> {
+    #[allow(clippy::too_many_arguments)]
+    async fn drive(&self, ctx: &crate::api::State, run: &mut SearchRun<'_>, gap: Duration, deadline: Instant, seen: &mut u64, times: &mut SearchTimes, heed: bool) -> Result<Outcome, Failure> {
         let mut login_turn: Option<tokio::sync::MutexGuard<'_, ()>> = None;
         let mut last_429: Option<Option<u64>> = None;
-        let stopped = || self.disabled(unix_now()).is_some();
+        let stopped = || heed && self.disabled(unix_now()).is_some();
         let stop = Stop { wake: &self.failed, stopped: &stopped };
         loop {
             if run.login_due() {
@@ -574,12 +622,13 @@ impl Indexer {
 
     /// A Torznab search: one request as the engine plans it (none for a search the site cannot
     /// answer, which is answered empty), its answer read as releases.
-    async fn run_torznab(&self, ctx: &crate::api::State, tz: &newznab::Indexer, gap: Duration, query: &Query, deadline: Instant, times: &mut SearchTimes) -> SearchResult {
+    #[allow(clippy::too_many_arguments)]
+    async fn run_torznab(&self, ctx: &crate::api::State, tz: &newznab::Indexer, gap: Duration, query: &Query, deadline: Instant, times: &mut SearchTimes, heed: bool) -> SearchResult {
         let t = std::time::Instant::now();
         let req = tz.request(query);
         times.engine += t.elapsed();
         let Some(req) = req else { return Ok(Releases::default()) };
-        let stopped = || self.disabled(unix_now()).is_some();
+        let stopped = || heed && self.disabled(unix_now()).is_some();
         let stop = Stop { wake: &self.failed, stopped: &stopped };
         let resp = self.transport.send(&ctx.hosts, gap, &req, deadline, Some(&stop), &mut times.send).await.map_err(Failure::transport)?;
         let retry = retry_of(&resp);

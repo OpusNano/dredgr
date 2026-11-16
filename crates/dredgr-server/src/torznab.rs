@@ -643,6 +643,51 @@ fn write_caps_of(out: &mut String, limits: (u32, u32), modes: &Modes, raw: bool,
     out.push_str("  </categories>\n  <tags />\n</caps>");
 }
 
+/// The caps dredgr answers for indexer id 0, the one the apps' connection test asks for (FEATURES
+/// B; Prowlarr's, observed, `verify/golden/<prowlarr>/test/id0.json`): every mode with `q`
+/// (`tv-search` also `season` and `ep`), and every standard category, also two no definition
+/// maps (2090 Movies/x265, 5090 TV/x265) and `0 Other` with `10` and `20`.
+pub fn write_test_caps(out: &mut String) {
+    out.push_str(DECLARATION);
+    out.push_str("<caps>\n");
+    let _ = writeln!(out, "  <server title=\"{SERVER_TITLE}\" />");
+    out.push_str("  <limits default=\"100\" max=\"100\" />\n  <searching>\n");
+    for (element, params) in [("search", "q"), ("tv-search", "q,season,ep"), ("movie-search", "q"), ("music-search", "q"), ("audio-search", "q"), ("book-search", "q")] {
+        let _ = writeln!(out, "    <{element} available=\"yes\" supportedParams=\"{params}\" />");
+    }
+    out.push_str("  </searching>\n  <categories>\n");
+    let mut all: Vec<(u32, &str)> = vec![(0, "Other"), (10, "Other/Misc"), (20, "Other/Hashed"), (2090, "Movies/x265"), (5090, "TV/x265")];
+    all.extend_from_slice(categories::STANDARD);
+    all.sort_unstable_by_key(|&(id, _)| id);
+    for &(p, name) in all.iter().filter(|(id, _)| id % 1000 == 0) {
+        let _ = write!(out, "    <category id=\"{p}\" name=\"");
+        push_attr(out, name);
+        out.push_str("\">\n");
+        for &(c, name) in all.iter().filter(|&&(c, _)| c != p && c / 1000 * 1000 == p) {
+            let _ = write!(out, "      <subcat id=\"{c}\" name=\"");
+            push_attr(out, name);
+            out.push_str("\" />\n");
+        }
+        out.push_str("    </category>\n");
+    }
+    out.push_str("  </categories>\n  <tags />\n</caps>");
+}
+
+/// The feed dredgr answers for indexer id 0 to every search (Prowlarr's, observed): one Usenet
+/// release, `Test Release`, dated `now`, whose links are Prowlarr's site (never fetched: the
+/// apps only check that the feed reads).
+pub fn write_test_feed(out: &mut String, now: Timestamp, zone: &dyn Zone) {
+    out.push_str(DECLARATION);
+    out.push_str("<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">\n");
+    out.push_str("  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>");
+    out.push_str(SERVER_TITLE);
+    out.push_str("</title>\n    <item>\n      <title>Test Release</title>\n      <description />\n      <guid>https://prowlarr.com</guid>\n");
+    out.push_str("      <prowlarrindexer id=\"0\" type=\"public\" />\n      <pubDate>");
+    push_pub_date(out, now, zone);
+    out.push_str("</pubDate>\n      <size />\n      <link>https://prowlarr.com</link>\n      <enclosure url=\"https://prowlarr.com\" type=\"application/x-nzb\" />\n");
+    out.push_str("      <newznab:attr name=\"genre\" value=\"\" />\n    </item>\n  </channel>\n</rss>");
+}
+
 /// A Newznab error document.
 pub fn write_error(out: &mut String, code: u32, description: &str) {
     out.push_str(DECLARATION);

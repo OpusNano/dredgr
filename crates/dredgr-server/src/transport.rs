@@ -380,6 +380,13 @@ impl Transport {
         }
     }
 
+    /// A transport of the same settings (limits, roots, validation) without this one's
+    /// connections, history or a definition's accepted certificates (set again when the
+    /// definition is compiled).
+    pub fn fresh(&self) -> Transport {
+        Transport { roots: self.roots.clone(), validation: self.validation, ..Transport::new(self.limits) }
+    }
+
     /// The same, under this certificate validation setting.
     pub fn validating(mut self, validation: crate::tls::Validation) -> Transport {
         self.validation = validation;

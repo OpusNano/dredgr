@@ -5,6 +5,7 @@ mod arr_bench;
 mod baseline;
 mod compare;
 mod compare_newznab;
+mod compare_test;
 mod corpus;
 mod corpus_html;
 mod corpus_login;
@@ -50,7 +51,11 @@ fn main() -> std::process::ExitCode {
             if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
         }
         "compare" => {
-            let ok = if std::env::args().nth(2).as_deref() == Some("newznab") { compare_newznab::run() } else { compare::run() };
+            let ok = match std::env::args().nth(2).as_deref() {
+                Some("newznab") => compare_newznab::run(),
+                Some("test") => compare_test::run(),
+                _ => compare::run(),
+            };
             if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
         }
         "corpus" => {

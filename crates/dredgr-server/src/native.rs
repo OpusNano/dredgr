@@ -30,7 +30,7 @@ type Pending = Pin<Box<dyn Future<Output = Answer> + Send>>;
 
 mod indexers;
 
-use indexers::{create_indexer, delete_indexer, get_definition, get_indexer, list_definitions, list_indexers, update_indexer};
+use indexers::{create_indexer, delete_indexer, get_definition, get_indexer, list_definitions, list_indexers, test_indexer, update_indexer};
 
 /// What a handler gets.
 pub struct Call {
@@ -218,6 +218,14 @@ pub static ROUTES: &[Route] = &[
             (409, "The config file lists this indexer."),
             (503, "dredgr's store has stopped: nothing can be changed."),
         ],
+    },
+    route! {
+        "POST" "/indexers/{id}/test" => test_indexer -> indexers::IndexerTest,
+        id: "testIndexer", tag: "indexers", public: false,
+        summary: "Test an indexer now.",
+        description: "Asks the site what an app's RSS check asks (a search without terms) and answers whether it gave releases, also when the test fails (`ok` false and the reason). Sent even while the indexer is in back-off: a test that works ends the back-off, one that fails starts one. A Generic Torznab or Newznab site's capabilities are fetched again first. Takes as long as the site does, up to the search deadline.",
+        params: [("id", u32, "The indexer's id, as in its feed's URL (`/{id}/api`).")],
+        errors: [(404, "No indexer has this id.")],
     },
 ];
 
@@ -558,7 +566,8 @@ mod tests {
     /// A route's path with its parameters filled with values the fixture has, and its body: an
     /// indexer made, the API's indexer (7) changed and deleted, in [`ROUTES`]' order.
     fn example(method: &str, path: &str) -> (String, Option<Value>) {
-        let id = if method == "GET" { "1" } else { "7" };
+        // The test action on the file's definition indexer (its site refuses connections).
+        let id = if method == "GET" || path.ends_with("/test") { "2" } else { "7" };
         let path = path.replace("/definitions/{id}", "/definitions/dredgrbenchlogin").replace("/indexers/{id}", &format!("/indexers/{id}"));
         let body = match (method, path.as_str()) {
             ("POST", "/indexers") => Some(json!({ "name": "made", "kind": "definition", "definition": "dredgrprobejson", "settings": [{ "name": "mode", "value": "failfield" }, { "name": "word", "value": "w-SECRET" }] })),

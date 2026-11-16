@@ -15,7 +15,7 @@ use hyper::StatusCode;
 use super::{Call, NoContent, Problem};
 use crate::catalogue::Summary;
 use crate::config::{IndexerConfig, Source, TorznabConfig};
-use crate::openapi::{api_enum, api_input, api_object};
+use crate::openapi::{DateTime, api_enum, api_input, api_object};
 
 api_enum! {
     /// How dredgr searches the site.
@@ -636,4 +636,52 @@ pub(super) async fn delete_indexer(call: Call) -> Result<NoContent, Problem> {
     swap(&call, id, None);
     eprintln!("dredgr: indexer {id} ({}) deleted through the API", old.name);
     Ok(NoContent)
+}
+
+api_object! {
+    /// What a test of an indexer found: whether the site answered a search as the apps' RSS check
+    /// asks it (`t=search` without terms) with releases.
+    pub struct IndexerTest {
+        /// Whether the indexer works: the site answered with at least one release.
+        pub ok: bool,
+        /// How many releases the site's answer held.
+        pub releases: u32,
+        /// Why the indexer does not work, when it does not; null when it does.
+        pub reason: Option<String>,
+        /// Until when dredgr leaves the site alone after the test (searches are answered with a
+        /// back-off notice meanwhile); null when it is not in back-off. A test that works ends a
+        /// back-off; one that fails starts one.
+        pub disabled_until: Option<DateTime>,
+    }
+}
+
+/// Test an indexer: one search as an app's RSS check sends it, sent even while the indexer is in
+/// back-off, its outcome put into the back-off (`Indexer::test`, D-166). A Generic site is run
+/// on an indexer made anew, so its caps are fetched again first. Works for the config file's
+/// indexers too: a test changes no setting.
+pub(super) async fn test_indexer(call: Call) -> Result<IndexerTest, Problem> {
+    let raw = call.param("id");
+    let missing = || Problem::new(StatusCode::NOT_FOUND, format!("No indexer has the id {raw:?}."));
+    let id = raw.parse::<u32>().ok().filter(|_| !raw.starts_with('+')).ok_or_else(missing)?;
+    let ix = if call.state.indexer(id).is_some_and(|ix| ix.is_generic()) {
+        // Under the edit lock: the indexer as the last change left it is the one renewed.
+        let _edit = call.state.system.edit.lock().await;
+        let old = call.state.indexer(id).ok_or_else(missing)?;
+        let ix = Arc::new(old.renewed());
+        swap(&call, id, Some(Arc::clone(&ix)));
+        ix
+    } else {
+        call.state.indexer(id).ok_or_else(missing)?
+    };
+    let deadline = tokio::time::Instant::now() + call.state.deadline;
+    let result = ix.test(&call.state, deadline).await;
+    let now = crate::indexer::unix_now();
+    let disabled_until = ix.disabled(now).map(|(_, until)| DateTime(std::time::UNIX_EPOCH + std::time::Duration::from_secs(until.max(0) as u64)));
+    let test = match &result {
+        Ok(r) if r.is_empty() => IndexerTest { ok: false, releases: 0, reason: Some("The site answered, but with no releases: check the indexer's settings (categories, freeleech only and the like) and the site itself.".into()), disabled_until },
+        Ok(r) => IndexerTest { ok: true, releases: u32::try_from(r.len()).unwrap_or(u32::MAX), reason: None, disabled_until },
+        Err(f) => IndexerTest { ok: false, releases: 0, reason: Some(ix.redact(&f.message).into_owned()), disabled_until },
+    };
+    eprintln!("dredgr: indexer {} ({}) tested through the API: {}", ix.id, ix.name, if test.ok { "works" } else { "does not work" });
+    Ok(test)
 }

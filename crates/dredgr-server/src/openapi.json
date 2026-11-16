@@ -360,6 +360,43 @@
         ],
         "type": "string"
       },
+      "IndexerTest": {
+        "description": "What a test of an indexer found: whether the site answered a search as the apps' RSS check asks it (`t=search` without terms) with releases.",
+        "properties": {
+          "disabledUntil": {
+            "description": "Until when dredgr leaves the site alone after the test (searches are answered with a back-off notice meanwhile); null when it is not in back-off. A test that works ends a back-off; one that fails starts one.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ok": {
+            "description": "Whether the indexer works: the site answered with at least one release.",
+            "type": "boolean"
+          },
+          "reason": {
+            "description": "Why the indexer does not work, when it does not; null when it does.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "releases": {
+            "description": "How many releases the site's answer held.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ok",
+          "releases",
+          "reason",
+          "disabledUntil"
+        ],
+        "type": "object"
+      },
       "Privacy": {
         "description": "Who may use the site, as the definition says.\n\n- `public`\n- `semiPrivate`\n- `private`",
         "enum": [
@@ -1072,6 +1109,71 @@
           }
         },
         "summary": "Change an indexer.",
+        "tags": [
+          "indexers"
+        ]
+      }
+    },
+    "/indexers/{id}/test": {
+      "post": {
+        "description": "Asks the site what an app's RSS check asks (a search without terms) and answers whether it gave releases, also when the test fails (`ok` false and the reason). Sent even while the indexer is in back-off: a test that works ends the back-off, one that fails starts one. A Generic Torznab or Newznab site's capabilities are fetched again first. Takes as long as the site does, up to the search deadline.",
+        "operationId": "testIndexer",
+        "parameters": [
+          {
+            "description": "The indexer's id, as in its feed's URL (`/{id}/api`).",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndexerTest"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No indexer has this id."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Test an indexer now.",
         "tags": [
           "indexers"
         ]
