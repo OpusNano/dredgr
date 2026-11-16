@@ -154,3 +154,143 @@ async fn system_store_cost() {
     assert!(system().await.is_ok());
     println!("system() first call {:?}", t.elapsed());
 }
+
+/// What a TLS handshake costs the client in CPU (H-b2, D-149), without sockets: client and server
+/// exchange records in memory on one thread, and only the client's calls are timed (thread CPU
+/// clock). Full handshakes (the site keeps no sessions) and resumed ones (the client's cache, the
+/// site's defaults), each with the test CA's ECDSA P-256 chain:
+/// `cargo test --release -p dredgr-server --lib handshake_cost -- --ignored --nocapture`.
+#[cfg(test)]
+#[test]
+#[ignore = "a measurement, not a check"]
+fn handshake_cost() {
+    use std::io::{Read as _, Write as _};
+
+    fn thread_cpu_ns() -> u64 {
+        let mut ts = libc::timespec { tv_sec: 0, tv_nsec: 0 };
+        // SAFETY: writes the out-parameter only.
+        unsafe { libc::clock_gettime(libc::CLOCK_THREAD_CPUTIME_ID, &mut ts) };
+        ts.tv_sec as u64 * 1_000_000_000 + ts.tv_nsec as u64
+    }
+    /// One connection: handshake, one request and a 46 kB answer; the client's CPU in ns.
+    fn one(client: &Arc<ClientConfig>, server: &Arc<rustls::ServerConfig>) -> (u64, bool) {
+        let mut spent = 0;
+        let mut timed = |f: &mut dyn FnMut()| {
+            let t = thread_cpu_ns();
+            f();
+            spent += thread_cpu_ns() - t;
+        };
+        let mut c = None;
+        timed(&mut || c = Some(rustls::ClientConnection::new(client.clone(), server_name("localhost:443").unwrap()).unwrap()));
+        let mut c = c.unwrap();
+        let mut s = rustls::ServerConnection::new(server.clone()).unwrap();
+        let mut wire = Vec::new();
+        let answer = vec![b'x'; 46_000];
+        let mut got = Vec::new();
+        timed(&mut || c.writer().write_all(b"GET / HTTP/1.1\r\n\r\n").unwrap());
+        for _ in 0..20 {
+            wire.clear();
+            timed(&mut || while c.wants_write() {
+                c.write_tls(&mut wire).unwrap();
+            });
+            s.read_tls(&mut &wire[..]).unwrap();
+            s.process_new_packets().unwrap();
+            if !s.is_handshaking() {
+                let mut req = [0u8; 64];
+                if s.reader().read(&mut req).is_ok_and(|n| n > 0) {
+                    s.writer().write_all(&answer).unwrap();
+                }
+            }
+            wire.clear();
+            while s.wants_write() {
+                s.write_tls(&mut wire).unwrap();
+            }
+            timed(&mut || {
+                let mut rest = &wire[..];
+                let mut buf = [0u8; 16_384];
+                while !rest.is_empty() {
+                    c.read_tls(&mut rest).unwrap();
+                    c.process_new_packets().unwrap();
+                    while let Ok(n) = c.reader().read(&mut buf) {
+                        if n == 0 {
+                            break;
+                        }
+                        got.extend_from_slice(&buf[..n]);
+                    }
+                }
+            });
+            if got.len() == answer.len() {
+                break;
+            }
+        }
+        assert_eq!(got.len(), answer.len());
+        (spent, c.handshake_kind() == Some(rustls::HandshakeKind::Resumed))
+    }
+    let pki = testing::pki();
+    let mut no_resume = (*pki.site).clone();
+    no_resume.session_storage = Arc::new(rustls::server::NoServerSessionStorage {});
+    no_resume.send_tls13_tickets = 0;
+    let no_resume = Arc::new(no_resume);
+    for (what, server) in [("full", &no_resume), ("resumed", &pki.site)] {
+        let mut ns = Vec::new();
+        let mut resumed = 0;
+        for _ in 0..400 {
+            let (n, r) = one(&pki.client, server);
+            ns.push(n);
+            resumed += usize::from(r);
+        }
+        ns.sort_unstable();
+        println!("{what}: client CPU per connection (handshake, request, 46 kB answer) p50 {} us, p10 {} us, p90 {} us; {resumed} of 400 resumed", ns[200] / 1000, ns[40] / 1000, ns[360] / 1000);
+    }
+    // An answer alone on a kept connection: what decrypting it costs, fed to rustls as the
+    // transport does (4 kB per `read_tls`, rustls's own limit) with the plaintext taken in 16 kB.
+    for size in [46_000usize, 168_000] {
+        let mut c = rustls::ClientConnection::new(pki.client.clone(), server_name("localhost:443").unwrap()).unwrap();
+        let mut s = rustls::ServerConnection::new(pki.site.clone()).unwrap();
+        while c.is_handshaking() || s.is_handshaking() {
+            let mut wire = Vec::new();
+            while c.wants_write() {
+                c.write_tls(&mut wire).unwrap();
+            }
+            s.read_tls(&mut &wire[..]).unwrap();
+            s.process_new_packets().unwrap();
+            wire.clear();
+            while s.wants_write() {
+                s.write_tls(&mut wire).unwrap();
+            }
+            c.read_tls(&mut &wire[..]).unwrap();
+            c.process_new_packets().unwrap();
+        }
+        let answer = vec![b'x'; size];
+        let mut ns = Vec::new();
+        for _ in 0..400 {
+            let mut wire = Vec::new();
+            let mut left = &answer[..];
+            while !left.is_empty() {
+                let n = s.writer().write(left).unwrap();
+                left = &left[n..];
+                while s.wants_write() {
+                    s.write_tls(&mut wire).unwrap();
+                }
+            }
+            let mut got = 0;
+            let mut buf = vec![0u8; 16_384];
+            let t = thread_cpu_ns();
+            let mut rest = &wire[..];
+            while !rest.is_empty() {
+                c.read_tls(&mut rest).unwrap();
+                c.process_new_packets().unwrap();
+                while let Ok(n) = c.reader().read(&mut buf) {
+                    if n == 0 {
+                        break;
+                    }
+                    got += n;
+                }
+            }
+            ns.push(thread_cpu_ns() - t);
+            assert_eq!(got, size);
+        }
+        ns.sort_unstable();
+        println!("answer of {size} bytes on a kept connection: client CPU p50 {} us, p10 {} us, p90 {} us ({:?})", ns[200] / 1000, ns[40] / 1000, ns[360] / 1000, c.negotiated_cipher_suite().map(|s| s.suite()));
+    }
+}

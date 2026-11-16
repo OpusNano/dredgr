@@ -14,6 +14,9 @@
 //! Instead of the profile (sequential searches only): `SERVE_STACK=1` counts the stack lines the
 //! workers write per search (module `stack`); `SERVE_COUNTERS=1` reads hardware counters of the
 //! workers (cycles, instructions, lines from beyond L2) per search (D-101).
+//!
+//! `SERVE_TLS=1`: every site over HTTPS, on the mock's TLS listener with the rig CA
+//! (`.rig/tls`), which the run trusts through `SSL_CERT_FILE` (D-149).
 
 mod counters;
 mod sampler;
@@ -239,6 +242,7 @@ static GLOBAL: Counting = Counting;
 
 const SITES: usize = 250;
 const MOCK_PORT: u16 = 18100;
+const MOCK_TLS_PORT: u16 = 18443;
 const PORT: u16 = 18299;
 const KEY: &str = "profilekey";
 
@@ -272,8 +276,15 @@ fn main() {
     std::fs::write(&sites_file, serde_json::Value::Object(sites).to_string()).expect("sites file");
     let mock_bin = root.join("target/prof/release/dredgr-mock");
     let mock_bin = if mock_bin.exists() { mock_bin } else { root.join("target/release/dredgr-mock") };
+    let tls = std::env::var_os("SERVE_TLS").is_some();
+    let tls_dir = root.join(".rig/tls");
+    if tls {
+        // SAFETY: no other thread runs yet.
+        unsafe { std::env::set_var("SSL_CERT_FILE", tls_dir.join("ca.pem")) };
+    }
     let mut mock = std::process::Command::new(mock_bin)
         .args(["--listen", &format!("0.0.0.0:{MOCK_PORT}"), "--sites", sites_file.to_str().expect("path")])
+        .args(if tls { vec!["--tls-listen".to_string(), format!("0.0.0.0:{MOCK_TLS_PORT}"), "--tls-dir".to_string(), tls_dir.display().to_string()] } else { Vec::new() })
         .stdout(std::process::Stdio::null())
         .spawn()
         .expect("start dredgr-mock");
@@ -302,7 +313,11 @@ fn main() {
                 definition: Some(root.join(format!("rig/defs/dredgrbench{}.yml", kind_of(i)))),
                 torznab: None,
                 newznab: None,
-                base_url: format!("http://127.0.3.{}:{MOCK_PORT}/site/{}{i}/", i + 1, kind_of(i)),
+                base_url: if tls {
+                    format!("https://127.0.3.{}:{MOCK_TLS_PORT}/site/{}{i}/", i + 1, kind_of(i))
+                } else {
+                    format!("http://127.0.3.{}:{MOCK_PORT}/site/{}{i}/", i + 1, kind_of(i))
+                },
                 settings: Vec::new(),
                 request_timeout_s: None,
             };

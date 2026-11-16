@@ -127,6 +127,12 @@ struct SiteConfig {
     /// The certificate of HTTPS connections to `host` (the TLS listener; D-148). Changing it
     /// closes that host's idle HTTPS connections, so that the next request meets the new one.
     tls: tls::Cert,
+    /// HTTPS connections to `host` may resume an earlier session (the default, as most sites
+    /// allow); `false`: every handshake is a full one (H-b2, D-149).
+    tls_resume: bool,
+    /// Every answer says `Connection: close`, so every request comes on a new connection (and
+    /// over HTTPS with a new handshake), as from a site that keeps no connection alive.
+    close: bool,
 }
 
 /// A fixed answer for one path of a site.
@@ -244,6 +250,8 @@ impl Default for SiteConfig {
             fallback: None,
             torrent_bytes: None,
             tls: tls::Cert::Good,
+            tls_resume: true,
+            close: false,
         }
     }
 }
@@ -303,6 +311,9 @@ struct Handshake {
     /// The protocol version agreed, when it finished.
     #[serde(skip_serializing_if = "Option::is_none")]
     version: Option<String>,
+    /// It resumed an earlier session (no certificate sent), when it finished.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    resumed: Option<bool>,
 }
 
 /// A body as the log keeps it: its text when it is UTF-8, else one character per byte (and
@@ -337,7 +348,13 @@ const MAX_CACHED_PAGES: usize = 4096;
 impl State {
     /// The certificate for HTTPS connections to this name: the setting of the site at that host.
     fn cert_for(&self, name: &str) -> tls::Cert {
-        self.sites.lock().unwrap().values().find(|c| c.host.as_deref() == Some(name)).map_or(tls::Cert::Good, |c| c.tls)
+        self.tls_for(name).0
+    }
+
+    /// The certificate for HTTPS connections to this name and whether they may resume a session:
+    /// the settings of the site at that host.
+    fn tls_for(&self, name: &str) -> (tls::Cert, bool) {
+        self.sites.lock().unwrap().values().find(|c| c.host.as_deref() == Some(name)).map_or((tls::Cert::Good, true), |c| (c.tls, c.tls_resume))
     }
 
     fn push_handshake(&self, h: Handshake) {
@@ -756,6 +773,9 @@ async fn handle(state: Arc<State>, conn: u64, conn_req: u64, tls: bool, req: Req
         entry.resp_body_latin1 = latin1;
     }
     resp.headers_mut().insert("x-mock-seq", HeaderValue::from(seq));
+    if cfg.close {
+        resp.headers_mut().insert(hyper::header::CONNECTION, HeaderValue::from_static("close"));
+    }
     entry.status = resp.status().as_u16();
     entry.resp_us = now_us();
     state.push_log(entry);
@@ -854,7 +874,7 @@ async fn serve_tls(listen: SocketAddr, state: Arc<State>, pki: Arc<tls::Pki>) ->
         tokio::spawn(async move {
             let start_us = now_us();
             let local = stream.local_addr().map(|a| a.ip().to_string()).unwrap_or_default();
-            let mut record = Handshake { seq: 0, conn, name: local, sni: false, cert: tls::Cert::Good, start_us, end_us: 0, error: None, version: None };
+            let mut record = Handshake { seq: 0, conn, name: local, sni: false, cert: tls::Cert::Good, start_us, end_us: 0, error: None, version: None, resumed: None };
             let done = |state: &State, mut record: Handshake| {
                 record.end_us = now_us();
                 record.seq = state.handshake_seq.fetch_add(1, Ordering::Relaxed);
@@ -871,8 +891,9 @@ async fn serve_tls(listen: SocketAddr, state: Arc<State>, pki: Arc<tls::Pki>) ->
                 record.name = sni.to_string();
                 record.sni = true;
             }
-            record.cert = state.cert_for(&record.name);
-            let config = match pki.config(&record.name, record.cert) {
+            let resume;
+            (record.cert, resume) = state.tls_for(&record.name);
+            let config = match pki.config(&record.name, record.cert, resume) {
                 Ok(c) => c,
                 Err(e) => {
                     record.error = Some(format!("no certificate: {e}"));
@@ -887,6 +908,7 @@ async fn serve_tls(listen: SocketAddr, state: Arc<State>, pki: Arc<tls::Pki>) ->
                 }
             };
             record.version = stream.get_ref().1.protocol_version().map(|v| format!("{v:?}"));
+            record.resumed = Some(stream.get_ref().1.handshake_kind() == Some(rustls::HandshakeKind::Resumed));
             let (name, cert) = (record.name.clone(), record.cert);
             done(&state, record);
             // Closed once idle when its host's certificate is set to another.

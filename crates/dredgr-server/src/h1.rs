@@ -78,6 +78,14 @@ pub enum Conn {
 pub struct Tls {
     pub tcp: TcpStream,
     pub tls: rustls::ClientConnection,
+    /// Records read from the socket that rustls has not taken yet: rustls takes at most 4 kB a
+    /// call, a socket read takes up to [`TLS_RECV`] (a 168 kB page in 3 reads instead of 42).
+    /// Its memory is released once rustls has taken it all, so an idle connection holds none.
+    inbox: Vec<u8>,
+    /// How much of `inbox` rustls has taken.
+    taken: usize,
+    /// Plaintext rustls holds, as its last processing said, less what was read since.
+    plain: usize,
 }
 
 impl Conn {
@@ -96,6 +104,12 @@ impl Conn {
             Conn::Plain(_) => true,
             Conn::Tls(t) => {
                 use io::Read as _;
+                // Records already read but not yet taken (a late session ticket, say) first.
+                while t.taken < t.inbox.len() {
+                    if !matches!(take_records(t), Ok(Some(1..))) {
+                        return false;
+                    }
+                }
                 matches!(t.tls.reader().read(&mut [0u8; 1]), Err(e) if e.kind() == io::ErrorKind::WouldBlock)
             }
         }
@@ -115,6 +129,12 @@ impl io::Read for Sock<'_> {
 impl io::Write for Sock<'_> {
     fn write(&mut self, b: &[u8]) -> io::Result<usize> {
         self.0.try_write(b)
+    }
+    /// All queued records in one write: rustls hands each record as its own slice, and the
+    /// default would send one per call (a handshake's last flight and the request: 3 writes and
+    /// 3 segments instead of 1).
+    fn write_vectored(&mut self, bufs: &[io::IoSlice<'_>]) -> io::Result<usize> {
+        self.0.try_write_vectored(bufs)
     }
     fn flush(&mut self) -> io::Result<()> {
         Ok(())
@@ -139,35 +159,56 @@ async fn flush_tls(t: &mut Tls) -> Result<(), TransportError> {
     Ok(())
 }
 
-/// Read TLS records once and process them: how many bytes came (0: the end of the stream,
-/// which rustls notes so that its reader says how the stream ended), `None` if the socket would
-/// block.
+/// The most one socket read takes for rustls (D-149).
+const TLS_RECV: usize = 64 * 1024;
+
+/// Hand rustls the next TLS records and process them: how many bytes it took (0: the end of the
+/// stream, which rustls notes so that its reader says how the stream ended), `None` if the
+/// socket would block. Records come from `inbox`, filled by one socket read when empty.
 fn take_records(t: &mut Tls) -> Result<Option<usize>, TransportError> {
-    match t.tls.read_tls(&mut Sock(&t.tcp)) {
-        Ok(n) => {
-            if let Err(e) = t.tls.process_new_packets() {
-                // rustls queued the alert that says why (a certificate it refused: `bad_certificate`,
-                // `unknown_ca`); written without waiting, as the connection is dropped next (D-148).
-                // One record per write (the ChangeCipherSpec of TLS 1.3's compatibility mode first).
-                while t.tls.wants_write() && matches!(t.tls.write_tls(&mut Sock(&t.tcp)), Ok(1..)) {}
-                return Err(tls_failed(e));
+    if t.taken == t.inbox.len() {
+        t.inbox.clear();
+        t.taken = 0;
+        t.inbox.reserve_exact(TLS_RECV);
+        match t.tcp.try_read_buf(&mut (&mut t.inbox).limit(TLS_RECV)) {
+            Ok(_) => {}
+            Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
+                t.inbox = Vec::new();
+                return Ok(None);
             }
-            Ok(Some(n))
+            Err(e) => return Err(io_broken(e)),
         }
-        Err(e) if e.kind() == io::ErrorKind::WouldBlock => Ok(None),
-        Err(e) => Err(io_broken(e)),
     }
+    // An empty inbox here is the end of the stream: rustls reads 0 bytes and notes it.
+    let n = t.tls.read_tls(&mut &t.inbox[t.taken..]).map_err(io_broken)?;
+    t.taken += n;
+    if t.taken == t.inbox.len() {
+        t.inbox = Vec::new();
+        t.taken = 0;
+    }
+    match t.tls.process_new_packets() {
+        Ok(state) => t.plain = state.plaintext_bytes_to_read(),
+        Err(e) => {
+            // rustls queued the alert that says why (a certificate it refused: `bad_certificate`,
+            // `unknown_ca`); written without waiting, as the connection is dropped next (D-148).
+            while t.tls.wants_write() && matches!(t.tls.write_tls(&mut Sock(&t.tcp)), Ok(1..)) {}
+            return Err(tls_failed(e));
+        }
+    }
+    Ok(Some(n))
 }
 
-/// The TLS handshake on a new socket, as the client for `name`.
+/// The TLS handshake on a new socket, as the client for `name`. It ends with the client's last
+/// flight (TLS 1.3: its Finished) still queued: `write_all` sends it with the request, in one
+/// write (D-149).
 pub async fn handshake(tcp: TcpStream, config: std::sync::Arc<rustls::ClientConfig>, name: rustls::pki_types::ServerName<'static>) -> Result<Conn, TransportError> {
     let tls = rustls::ClientConnection::new(config, name).map_err(tls_failed)?;
-    let mut t = Box::new(Tls { tcp, tls });
+    let mut t = Box::new(Tls { tcp, tls, inbox: Vec::new(), taken: 0, plain: 0 });
     loop {
-        flush_tls(&mut t).await?;
         if !t.tls.is_handshaking() {
             return Ok(Conn::Tls(t));
         }
+        flush_tls(&mut t).await?;
         match take_records(&mut t)? {
             None => t.tcp.readable().await.map_err(io_broken)?,
             Some(0) => return Err(broken("the site closed the connection during the TLS handshake")),
@@ -229,11 +270,16 @@ async fn read_some(conn: &mut Conn, buf: &mut Vec<u8>, limit: usize, mut stall: 
             loop {
             use io::Read as _;
             let at = buf.len();
-            buf.resize(at + limit.min(TLS_READ), 0);
+            // Room for what rustls holds (zeroed first): one byte when it holds none, to learn
+            // whether the stream ended.
+            buf.resize(at + limit.min(TLS_READ).min(t.plain.max(1)), 0);
             let read = t.tls.reader().read(&mut buf[at..]);
             buf.truncate(at + *read.as_ref().unwrap_or(&0));
             match read {
-                Ok(n) => return Ok(n),
+                Ok(n) => {
+                    t.plain = t.plain.saturating_sub(n);
+                    return Ok(n);
+                }
                 Err(e) if e.kind() == io::ErrorKind::UnexpectedEof => return Ok(0),
                 Err(e) if e.kind() == io::ErrorKind::WouldBlock && ended => return Ok(0),
                 Err(e) if e.kind() == io::ErrorKind::WouldBlock => {}

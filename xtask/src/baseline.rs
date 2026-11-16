@@ -167,14 +167,19 @@ pub(crate) fn site_name(kind: &str, i: usize, tag: &str) -> String {
     format!("{kind}{i}{tag}")
 }
 
-pub(crate) fn site_url(kind: &str, i: usize, tag: &str, tls: bool) -> String {
-    // One loopback address per site: Prowlarr's request spacing is per host.
-    let net = match kind {
+/// The loopback network of a kind's sites: one address per site, `127.0.<net>.<i>` (Prowlarr's
+/// request spacing is per host).
+fn site_net(kind: &str) -> u8 {
+    match kind {
         "json" => 1,
         "html" => 2,
         "torznab" => 4,
         _ => 3,
-    };
+    }
+}
+
+pub(crate) fn site_url(kind: &str, i: usize, tag: &str, tls: bool) -> String {
+    let net = site_net(kind);
     let url = if tls {
         format!("https://127.0.{net}.{i}:{}/site/{}/", rig::MOCK_TLS_PORT, site_name(kind, i, tag))
     } else {
@@ -548,14 +553,18 @@ fn rounds_split(samples: &[f64], per_round: usize) -> Value {
 /// every search 70 ms apart doubles B1. With two systems their rounds alternate, each one half a
 /// host spacing after the other's, and which goes first changes every round (`turns`).
 fn overhead(cs: &mut [Ctx], id: &str, label: &str, kind: &str, samples: usize) {
+    // `BENCH_PROBE=1`: the system's exact CPU, minor faults and thread wake-ups per search, read
+    // from /proc between searches (the client's extra reads sit outside the timed requests).
+    overhead_probed(cs, id, label, kind, samples, std::env::var("BENCH_PROBE").is_ok_and(|v| v == "1"));
+}
+
+/// `overhead`, with or without the per-search probe.
+fn overhead_probed(cs: &mut [Ctx], id: &str, label: &str, kind: &str, samples: usize, probe: bool) {
     let mark = log_mark();
     let per_round = cs[0].of(kind).len();
     let offset = HOST_SPACING / cs.len() as u32;
     let cpu_before: Vec<u64> = cs.iter().map(|c| rig::cpu_us(c.sut.proc.pid())).collect();
     let mut replies: Vec<Vec<(String, Reply)>> = cs.iter().map(|_| Vec::with_capacity(samples)).collect();
-    // `BENCH_PROBE=1`: the system's exact CPU, minor faults and thread wake-ups per search, read
-    // from /proc between searches (the client's extra reads sit outside the timed requests).
-    let probe = std::env::var("BENCH_PROBE").is_ok_and(|v| v == "1");
     let mut probes: Vec<Vec<[u64; 3]>> = cs.iter().map(|_| Vec::with_capacity(samples)).collect();
     let read_probe = |pid: u32| [rig::cpu_us(pid), rig::minor_faults(pid), rig::scheduled_ins(pid)];
     let start = Instant::now();
@@ -1563,6 +1572,8 @@ const BENCH_NOTE: &str = "`cargo xtask bench`: the bench scenarios against `dred
 /// `d6-prowlarr`: only D6 and its G rows (a start with 200 indexers); `d7` and `d7-prowlarr`: only
 /// D7 (a start on one core); `d8` and `d8-prowlarr`: only D8 (a start with five HTTPS sites,
 /// certificates the system must refuse); `h1` and `h1-prowlarr`: only H1 (a start with 30 JSON indexers);
+/// `tls` and `tls-prowlarr`: only the HTTPS rows (B1-tls, B2-tls, B1-tls-resumed, B1-tls-full,
+/// C1-tls, C3-tls; a start with 60 HTTPS sites);
 /// `e-prowlarr`: only E1 and E1-hang (a start with 50 indexers; `e` has no dredgr side yet, D-142).
 /// BENCH_NO_LOG=1: rows printed, not appended.
 pub fn bench(which: &str) -> bool {
@@ -1575,7 +1586,7 @@ pub fn bench(which: &str) -> bool {
             b_only = true;
             &[System::Dredgr]
         }
-        "a2" | "a3" | "b3" | "c2" | "d5" | "d6" | "d7" | "d8" | "f2" | "h1" => {
+        "a2" | "a3" | "b3" | "c2" | "d5" | "d6" | "d7" | "d8" | "f2" | "h1" | "tls" => {
             alone = Some(which);
             &[System::Dredgr]
         }
@@ -1584,14 +1595,14 @@ pub fn bench(which: &str) -> bool {
             eprintln!("dredgr has no aggregate search yet: row E's dredgr side comes with the native API (D-142); `e-prowlarr` measures Prowlarr's");
             return false;
         }
-        "a2-prowlarr" | "a3-prowlarr" | "b3-prowlarr" | "c2-prowlarr" | "d5-prowlarr" | "d6-prowlarr" | "d7-prowlarr" | "d8-prowlarr" | "e-prowlarr" | "f2-prowlarr" | "h1-prowlarr" => {
+        "a2-prowlarr" | "a3-prowlarr" | "b3-prowlarr" | "c2-prowlarr" | "d5-prowlarr" | "d6-prowlarr" | "d7-prowlarr" | "d8-prowlarr" | "e-prowlarr" | "f2-prowlarr" | "h1-prowlarr" | "tls-prowlarr" => {
             alone = which.split('-').next();
             &[System::Prowlarr]
         }
         "prowlarr" => &[System::Prowlarr],
         "both" => &[System::Prowlarr, System::Dredgr],
         other => {
-            eprintln!("unknown bench target `{other}`: use dredgr (default), b (dredgr's B rows only), a2, a3, b3, c2, d5, d6, d7, d8, f2, h1, prowlarr, both, a2-prowlarr, a3-prowlarr, b3-prowlarr, c2-prowlarr, d5-prowlarr, d6-prowlarr, d7-prowlarr, d8-prowlarr, e-prowlarr, f2-prowlarr or h1-prowlarr");
+            eprintln!("unknown bench target `{other}`: use dredgr (default), b (dredgr's B rows only), a2, a3, b3, c2, d5, d6, d7, d8, f2, h1, tls, prowlarr, both, a2-prowlarr, a3-prowlarr, b3-prowlarr, c2-prowlarr, d5-prowlarr, d6-prowlarr, d7-prowlarr, d8-prowlarr, e-prowlarr, f2-prowlarr, h1-prowlarr or tls-prowlarr");
             return false;
         }
     };
@@ -1621,6 +1632,9 @@ pub fn bench(which: &str) -> bool {
         ),
         Some("f2") => format!("{note} F2 only (`cargo xtask bench {which}`), on a start with three JSON and one HTML indexer."),
         Some("h1") => format!("{note} H1 only (`cargo xtask bench {which}`), on a start with the 30 JSON indexers alone."),
+        Some("tls") => format!(
+            "{note} The TLS rows only (`cargo xtask bench {which}`: B1-tls, B2-tls, B1-tls-resumed, B1-tls-full, C1-tls, C3-tls), on a start with the 30 JSON and 30 HTML indexers, every site over HTTPS on the mock's TLS listener (ECDSA P-256 certificates of the rig CA); per-search probe on."
+        ),
         Some(_) => format!("{note} D7 only (`cargo xtask bench {which}`)."),
         None => note,
     };
@@ -1640,6 +1654,7 @@ pub fn bench(which: &str) -> bool {
                 "e" => aggregate_only(&sut, &chrono_free_date()),
                 "f2" => paging_only(&sut, &chrono_free_date()),
                 "h1" => grab_only(&sut, &chrono_free_date()),
+                "tls" => tls_speed(&sut, &chrono_free_date()),
                 _ => one_core(&sut, &chrono_free_date()),
             }
         } else {
@@ -2811,6 +2826,138 @@ fn cert_failures(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
         }
     }
     eprintln!("  (D8 with its start: {:.1} s)", started.elapsed().as_secs_f64());
+    cs.into_iter().map(|c| c.run).collect()
+}
+
+/// The bench's 30 JSON and 30 HTML indexers with every site over HTTPS (row group `tls`, H-b2,
+/// D-149).
+const TLS: Profile = Profile { json: 30, html: 30, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: true };
+
+/// The address an indexer's site is reached at (`site_url`): the name its TLS handshakes are
+/// logged under, since no server name is sent for an address.
+fn site_address(ix: &Indexer) -> String {
+    let i: String = ix.site[ix.kind.len()..].chars().take_while(char::is_ascii_digit).collect();
+    format!("127.0.{}.{i}", site_net(ix.kind))
+}
+
+/// What searches cost these indexers' sites in connections and TLS handshakes since the marks:
+/// requests, requests that came on a new connection, whether all came over HTTPS, and the
+/// handshakes (full, resumed, failed) with the versions agreed.
+fn connection_use(ixs: &[Indexer], hmark: u64, lmark: u64) -> Value {
+    let names: std::collections::HashSet<String> = ixs.iter().map(site_address).collect();
+    let sites: std::collections::HashSet<&str> = ixs.iter().map(|ix| ix.site.as_str()).collect();
+    let hs: Vec<Value> = handshakes_since(hmark).into_iter().filter(|h| h["name"].as_str().is_some_and(|n| names.contains(n))).collect();
+    let log = mock_log_since(lmark);
+    let requests: Vec<&Value> = log.iter().filter(|e| e["site"].as_str().is_some_and(|s| sites.contains(s))).collect();
+    let failed = hs.iter().filter(|h| h.get("error").is_some()).count();
+    let resumed = hs.iter().filter(|h| h["resumed"] == true).count();
+    let mut versions: Vec<&str> = hs.iter().filter_map(|h| h["version"].as_str()).collect();
+    versions.sort_unstable();
+    versions.dedup();
+    json!({
+        "requests": requests.len(),
+        "new_connections": requests.iter().filter(|e| e["conn_req"] == 0).count(),
+        "all_https": requests.iter().all(|e| e["tls"] == true),
+        "handshakes": hs.len(),
+        "full": hs.len() - resumed - failed,
+        "resumed": resumed,
+        "failed": failed,
+        "versions": versions,
+    })
+}
+
+/// One unmeasured search per indexer of the kind, each in its turn.
+fn warm_up(c: &mut Ctx, kind: &str) {
+    for ix in c.of(kind).to_vec() {
+        c.wait_turn(&ix);
+        let r = c.search(&ix, &token("w"), 30).expect("search");
+        assert_eq!(r.status, 200, "warm-up: status {} body {:.200}", r.status, r.body);
+    }
+}
+
+/// A B row over HTTPS (`overhead` with the per-search probe, so the CPU of one search is exact):
+/// with `warm`, one unmeasured search per indexer first (the connections it opened or the
+/// sessions it left recorded as `warm_up_connections`). Each row also records the connections and
+/// handshakes of its own searches and the system's resident memory after them.
+fn tls_overhead(cs: &mut [Ctx], id: &str, label: &str, kind: &str, samples: usize, warm: bool) {
+    let warm_use = warm.then(|| {
+        let (h, l) = (handshake_mark(), log_mark());
+        for c in cs.iter_mut() {
+            warm_up(c, kind);
+        }
+        connection_use(cs[0].of(kind), h, l)
+    });
+    let (h, l) = (handshake_mark(), log_mark());
+    overhead_probed(cs, id, label, kind, samples, true);
+    let used = connection_use(cs[0].of(kind), h, l);
+    for c in cs.iter_mut() {
+        let (rss, _) = rig::memory_kb(c.sut.proc.pid());
+        let row = c.run.rows.iter_mut().rev().find(|r| r.id == id).expect("the row just written");
+        row.extra["connections"] = used.clone();
+        if let Some(w) = &warm_use {
+            row.extra["warm_up_connections"] = w.clone();
+        }
+        row.extra["resident_mb_after"] = json!((rss as f64 / 1024.0 * 10.0).round() / 10.0);
+    }
+}
+
+/// Every JSON site of the context set to `config` (with its address as `host`, which the mock's
+/// TLS settings go by).
+fn configure_json_tls(c: &Ctx, config: &Value) {
+    for ix in &c.json {
+        let mut cfg = config.clone();
+        cfg["host"] = json!(site_address(ix));
+        configure(ix, cfg);
+    }
+}
+
+/// Speed over HTTPS (VERIFICATION 3.3, B and C rows; H-b2, D-149): one system started with the
+/// bench's 30 JSON and 30 HTML indexers, every site on the mock's TLS listener.
+/// - `B1-tls`, `B2-tls`: B1 and B2 over HTTPS after one unmeasured search per indexer, connections
+///   kept where the system keeps them.
+/// - `B1-tls-resumed`: every answer says `Connection: close`, so each search opens a connection
+///   and resumes the TLS session of the last one (if the system offers it).
+/// - `B1-tls-full`: the same, the sites resuming no session: a full handshake per search.
+///   Against B1-tls the CPU per search of these two is what a resumed and a full handshake cost.
+/// - `C1-tls`, `C3-tls`: C1 and C3 over HTTPS on one JSON indexer whose new connections cost
+///   150 ms, 10 searches 2.1 s apart.
+///
+/// One system at a time: handshakes are told apart by the sites' addresses only.
+fn tls_speed(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
+    assert_eq!(systems.len(), 1, "the TLS rows measure one system at a time");
+    let started = Instant::now();
+    let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, TLS, b, date)).collect();
+    let plain = json!({"total": 100, "torrent_bytes": H1_TORRENT_BYTES});
+    tls_overhead(&mut cs, "B1-tls", "local overhead per search over HTTPS, JSON definition, 100 rows (46 kB), connections kept", "json", 500, true);
+    tls_overhead(&mut cs, "B2-tls", "local overhead per search over HTTPS, HTML definition, 100 rows (168 kB), connections kept", "html", 500, true);
+    configure_json_tls(&cs[0], &json!({"total": 100, "torrent_bytes": H1_TORRENT_BYTES, "close": true}));
+    tls_overhead(&mut cs, "B1-tls-resumed", "local overhead per search over HTTPS, JSON, 100 rows, the site closing every connection: a new connection and a resumed handshake per search", "json", 300, true);
+    configure_json_tls(&cs[0], &json!({"total": 100, "torrent_bytes": H1_TORRENT_BYTES, "close": true, "tls_resume": false}));
+    tls_overhead(&mut cs, "B1-tls-full", "local overhead per search over HTTPS, JSON, 100 rows, the site closing every connection and resuming no session: a full handshake per search", "json", 300, false);
+    for c in &cs {
+        for ix in &c.json {
+            configure(ix, plain.clone());
+        }
+    }
+    const SEARCHES: usize = 10;
+    for c in cs.iter_mut() {
+        let ix = c.json[0].clone();
+        configure(&ix, json!({"total": 100, "conn_setup_ms": 150}));
+        let (h, l) = (handshake_mark(), log_mark());
+        let mut ms = Vec::with_capacity(SEARCHES);
+        for _ in 0..SEARCHES {
+            c.wait_turn(&ix);
+            let r = c.search(&ix, &token("c"), 30).expect("search");
+            assert_eq!((r.status, items(&r.body)), (200, 100), "C3-tls: body {:.200}", r.body);
+            ms.push(r.total_ms());
+        }
+        configure(&ix, plain.clone());
+        let used = connection_use(std::slice::from_ref(&ix), h, l);
+        let new = used["new_connections"].as_u64().expect("count") as f64;
+        c.run.value("C", "C1-tls", &format!("new upstream connections per 100 searches to one indexer over HTTPS ({SEARCHES} searches 2.1 s apart)"), "connections", new / SEARCHES as f64 * 100.0, used.clone());
+        c.run.dist("C", "C3-tls", &format!("search latency over HTTPS when a new connection costs 150 ms (searches 1 to {SEARCHES})"), "ms", &ms, json!({"first_search_ms": ms[0], "connections": used}));
+    }
+    eprintln!("  (TLS rows with their start: {:.1} s)", started.elapsed().as_secs_f64());
     cs.into_iter().map(|c| c.run).collect()
 }
 

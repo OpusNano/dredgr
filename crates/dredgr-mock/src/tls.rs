@@ -43,7 +43,7 @@ pub struct Pki {
     ca_der: CertificateDer<'static>,
     other_ca: Issuer<'static, KeyPair>,
     other_ca_der: CertificateDer<'static>,
-    configs: Mutex<HashMap<(String, Cert), Arc<ServerConfig>>>,
+    configs: Mutex<HashMap<(String, Cert, bool), Arc<ServerConfig>>>,
 }
 
 /// The rig CA's parameters: fixed, so that the key alone rebuilds the issuer of `ca.pem`.
@@ -88,9 +88,11 @@ impl Pki {
         Ok(Pki { ca: Issuer::new(ca_params(RIG_CA), key), ca_der, other_ca, other_ca_der, configs: Mutex::default() })
     }
 
-    /// The server configuration for a connection to `name` (a host name or an address).
-    pub fn config(&self, name: &str, cert: Cert) -> Result<Arc<ServerConfig>, String> {
-        let key = (name.to_string(), cert);
+    /// The server configuration for a connection to `name` (a host name or an address). With
+    /// `resume` it remembers sessions and hands out TLS 1.3 tickets (rustls's defaults, as most
+    /// sites do); without, every handshake is a full one (H-b2, D-149).
+    pub fn config(&self, name: &str, cert: Cert, resume: bool) -> Result<Arc<ServerConfig>, String> {
+        let key = (name.to_string(), cert, resume);
         if let Some(c) = self.configs.lock().unwrap().get(&key) {
             return Ok(c.clone());
         }
@@ -103,6 +105,10 @@ impl Pki {
             .with_single_cert(chain, leaf_key)
             .map_err(|e| e.to_string())?;
         config.alpn_protocols = vec![b"http/1.1".to_vec()];
+        if !resume {
+            config.session_storage = Arc::new(rustls::server::NoServerSessionStorage {});
+            config.send_tls13_tickets = 0;
+        }
         let config = Arc::new(config);
         self.configs.lock().unwrap().insert(key, config.clone());
         Ok(config)
@@ -185,7 +191,7 @@ mod tests {
         let verifier = rustls::client::WebPkiServerVerifier::builder_with_provider(Arc::new(roots), provider).build().expect("verifier");
         let now = rustls::pki_types::UnixTime::now();
         let check = |pki: &Pki, name: &str, cert: Cert| -> Result<(), String> {
-            pki.config(name, cert).expect("a server configuration");
+            pki.config(name, cert, true).expect("a server configuration");
             let (chain, _) = pki.chain(name, cert).expect("chain");
             let server = rustls::pki_types::ServerName::try_from(name.to_string()).expect("name");
             verifier.verify_server_cert(&chain[0], &chain[1..], &server, &[], now).map(|_| ()).map_err(|e| e.to_string())
