@@ -263,6 +263,9 @@ pub struct Transport {
 pub const IDLE_TIMEOUT: Duration = Duration::from_secs(90);
 /// Idle connections kept per host.
 pub const MAX_IDLE_PER_HOST: usize = 4;
+/// How often idle connections past [`IDLE_TIMEOUT`] or closed by their site are closed (D-144):
+/// without the sweep they stayed open until the indexer's next request.
+pub const IDLE_SWEEP: Duration = Duration::from_secs(15);
 
 struct Idle {
     host: String,
@@ -358,6 +361,17 @@ impl Transport {
             }
         }
         None
+    }
+
+    /// Close the idle connections kept since [`IDLE_TIMEOUT`] before `now` and those their site
+    /// has closed; how many were closed. Run every [`IDLE_SWEEP`] for every indexer (`main`):
+    /// otherwise an indexer that is not asked again keeps its last connections for good, half
+    /// closed once the site gives up on them (D-144 (6)).
+    pub fn close_idle(&self, now: Instant) -> usize {
+        let mut idle = self.idle.lock().expect("idle lock");
+        let before = idle.len();
+        idle.retain(|c| now.saturating_duration_since(c.since) < IDLE_TIMEOUT && still_open(&c.stream));
+        before - idle.len()
     }
 
     fn checkin(&self, host: &str, stream: tokio::net::TcpStream) {
@@ -808,6 +822,22 @@ mod tests {
             assert_eq!(get(&t, &url, Duration::from_secs(5)).await.expect("answer").body, b"ok");
         }
         assert_eq!(accepted.load(std::sync::atomic::Ordering::SeqCst), 1);
+    }
+
+    /// The sweep closes an idle connection once it is past the idle limit, or as soon as the
+    /// site has closed it, and keeps it otherwise.
+    #[tokio::test]
+    async fn the_sweep_closes_expired_and_site_closed_idle_connections() {
+        let (url, _) = counting_site(b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok", false).await;
+        let t = Transport::default();
+        assert_eq!(get(&t, &url, Duration::from_secs(5)).await.expect("answer").body, b"ok");
+        assert_eq!(t.close_idle(Instant::now()), 0, "open and fresh: kept");
+        assert_eq!(t.close_idle(Instant::now() + IDLE_TIMEOUT), 1, "past the idle limit: closed");
+        assert_eq!(t.idle.lock().expect("idle").len(), 0);
+        let (url, _) = counting_site(b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok", true).await;
+        assert_eq!(get(&t, &url, Duration::from_secs(5)).await.expect("answer").body, b"ok");
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        assert_eq!(t.close_idle(Instant::now()), 1, "closed by the site: closed");
     }
 
     #[tokio::test]

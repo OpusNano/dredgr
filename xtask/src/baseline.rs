@@ -56,22 +56,22 @@ const H1_ROUNDS: usize = 10;
 /// Which indexers a run configures. Spare indexers serve the failure probes, one each, so that
 /// one probe's back-off cannot leak into the next.
 #[derive(Clone, Copy)]
-struct Profile {
-    json: usize,
-    html: usize,
-    spare: usize,
-    spare_kind: &'static str,
+pub(crate) struct Profile {
+    pub(crate) json: usize,
+    pub(crate) html: usize,
+    pub(crate) spare: usize,
+    pub(crate) spare_kind: &'static str,
     /// Indexers of the bench HTML site behind a login (`dredgrbenchlogin`, row C2), created
     /// after the spares.
-    login: usize,
+    pub(crate) login: usize,
     /// dredgr's answer deadline: the bench's short one, or its default (95 s, D-024) where a
     /// row's requests may queue at one site for longer than the bench's (D5).
-    default_deadline: bool,
+    pub(crate) default_deadline: bool,
     /// Every JSON and HTML indexer of a definition of its own (`dredgrbenchjson1`, ...), as a
     /// user's indexers are, rather than all of one kind sharing one (A2).
-    own_definitions: bool,
+    pub(crate) own_definitions: bool,
     /// Generic Torznab indexers of the mock's Torznab site (row B3), created last.
-    torznab: usize,
+    pub(crate) torznab: usize,
 }
 
 /// The baseline of 2026-11-10: 30 JSON, 30 HTML and 16 spare HTML indexers.
@@ -161,11 +161,11 @@ fn mock_kind(kind: &str) -> &str {
     if kind == "torznab" { "xml" } else { kind }
 }
 
-fn site_name(kind: &str, i: usize, tag: &str) -> String {
+pub(crate) fn site_name(kind: &str, i: usize, tag: &str) -> String {
     format!("{kind}{i}{tag}")
 }
 
-fn site_url(kind: &str, i: usize, tag: &str) -> String {
+pub(crate) fn site_url(kind: &str, i: usize, tag: &str) -> String {
     // One loopback address per site: Prowlarr's request spacing is per host.
     let net = match kind {
         "json" => 1,
@@ -192,7 +192,7 @@ fn sites(p: Profile) -> Vec<(&'static str, usize)> {
 }
 
 /// The account the login sites' indexers are configured with (the mock takes any).
-const LOGIN_SETTINGS: [(&str, &str); 2] = [("username", "benchuser"), ("password", "bench pass&word")];
+pub(crate) const LOGIN_SETTINGS: [(&str, &str); 2] = [("username", "benchuser"), ("password", "bench pass&word")];
 
 /// A page of a logged-in user without rows: the login test's logout link, as on every page of
 /// the site.
@@ -203,7 +203,7 @@ const LOGGED_IN_PAGE: &str = "<html><head><title>Index</title></head><body><a hr
 /// the login page, as the classic PHP trackers do. The login answers with the cookie and a
 /// redirect to `welcome.php`, so that a request to `index.php` (the login test's page) is a
 /// session check and nothing else.
-fn login_site(cookie: &str, total: usize) -> Value {
+pub(crate) fn login_site(cookie: &str, total: usize) -> Value {
     json!({
         "kind": "html",
         "total": total,
@@ -227,7 +227,7 @@ fn own_definition(p: Profile, kind: &str) -> bool {
 
 /// The bench definitions of a profile as (file name, text), with one link per site: one file per
 /// kind, or one per site where the profile gives each its own (`own_definition`).
-fn definition_files(p: Profile) -> Vec<(String, String)> {
+pub(crate) fn definition_files(p: Profile) -> Vec<(String, String)> {
     let all = sites(p);
     let mut out_files = Vec::new();
     for kind in ["json", "html", "login"] {
@@ -348,7 +348,7 @@ fn add_indexer(p: &Sut, profile: Profile, schema: &[Value], ix: &Indexer, url: &
 
 /// Search terms unique over the whole run (both builds of an A/B run): the mock's log entries are
 /// found by them.
-fn token(prefix: &str) -> String {
+pub(crate) fn token(prefix: &str) -> String {
     static NEXT: AtomicU64 = AtomicU64::new(1);
     format!("{prefix}{}q", NEXT.fetch_add(1, Ordering::Relaxed))
 }

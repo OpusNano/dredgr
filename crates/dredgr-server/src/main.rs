@@ -79,8 +79,9 @@ async fn serve(config: ServiceConfig, workers: usize) -> Result<(), String> {
         });
     }
 
-    // Compile the configured definitions after the socket is up (D-030). A Torznab indexer's
-    // caps are fetched when it is first needed, not at start: a start sends nothing to a site.
+    // Compile the configured definitions after the socket is up (D-030), then sweep idle
+    // connections. A Torznab indexer's caps are fetched when it is first needed, not at start: a
+    // start sends nothing to a site.
     let bg = Arc::clone(&state);
     tokio::spawn(async move {
         for ix in bg.indexers.values().filter(|ix| !ix.is_generic()) {
@@ -90,6 +91,16 @@ async fn serve(config: ServiceConfig, workers: usize) -> Result<(), String> {
                 && let Some(why) = &r.unsupported
             {
                 eprintln!("dredgr: indexer {} ({}): cannot be searched yet: {why}", ix.id, ix.name);
+            }
+        }
+        // Then, for good: idle upstream connections past their time are closed, not kept until
+        // the indexer's next request (D-144 (6)). In this task rather than one of its own: a
+        // task type of its own cost 15 KB of binary.
+        loop {
+            tokio::time::sleep(dredgr_server::transport::IDLE_SWEEP).await;
+            let now = tokio::time::Instant::now();
+            for ix in bg.indexers.values() {
+                ix.close_idle(now);
             }
         }
     });

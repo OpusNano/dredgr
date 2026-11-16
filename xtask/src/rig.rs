@@ -154,14 +154,14 @@ pub fn mock_url(path: &str) -> String {
 }
 
 pub fn start_mock() -> Proc {
-    let bin = root().join("target/release/dredgr-mock");
-    assert!(bin.exists(), "build the mock first: cargo build --release -p dredgr-mock");
     std::fs::create_dir_all(run_dir()).expect("run dir");
-    let proc = spawn(
-        "dredgr-mock",
-        Command::new(bin).args(["--listen", &format!("0.0.0.0:{MOCK_PORT}")]),
-        &run_dir().join("mock.log"),
-    );
+    start_mock_with(&root().join("target/release/dredgr-mock"), &run_dir().join("mock.log"))
+}
+
+/// Start this mock binary with its output in `log` and wait until it answers.
+pub fn start_mock_with(bin: &Path, log: &Path) -> Proc {
+    assert!(bin.exists(), "build the mock first: cargo build --release -p dredgr-mock");
+    let proc = spawn("dredgr-mock", Command::new(bin).args(["--listen", &format!("0.0.0.0:{MOCK_PORT}")]), log);
     wait_until("dredgr-mock", Duration::from_secs(10), || http::get(&mock_url("/__mock/health"), 1).is_ok_and(|r| r.status == 200));
     MOCK_PID.store(proc.pid(), std::sync::atomic::Ordering::Relaxed);
     proc
@@ -203,9 +203,14 @@ pub fn dredgr_bin() -> PathBuf {
 /// Start this dredgr binary with this configuration, its output in `log` under the run directory,
 /// and wait for `/ping` on the configuration's `listen` address.
 pub fn start_dredgr_at(bin: &Path, config: &Path, log: &str) -> Sut {
+    start_dredgr_logged(bin, config, &run_dir().join(log))
+}
+
+/// [`start_dredgr_at`] with its output in a file anywhere (the soak keeps its own, D-143).
+pub fn start_dredgr_logged(bin: &Path, config: &Path, log: &Path) -> Sut {
     assert!(bin.exists(), "no dredgr binary at {}: cargo build --release -p dredgr-server", bin.display());
     let started = Instant::now();
-    let proc = spawn("dredgr", Command::new(bin).arg("--config").arg(config), &run_dir().join(log));
+    let proc = spawn("dredgr", Command::new(bin).arg("--config").arg(config), log);
     // Read while the process starts, as before the first `/ping`.
     let text = std::fs::read_to_string(config).expect("dredgr config");
     let cfg = serde_json::from_str::<serde_json::Value>(&text).expect("config json");

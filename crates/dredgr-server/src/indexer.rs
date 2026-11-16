@@ -273,6 +273,11 @@ impl Indexer {
         ready.clone().map_err(|e| Failure { unsupported: true, ..Failure::new(e) })
     }
 
+    /// Close idle connections to the site that are past their time or closed by it.
+    pub fn close_idle(&self, now: Instant) -> usize {
+        self.transport.close_idle(now)
+    }
+
     /// Seconds left in back-off and the time it ends, if the indexer is in back-off now.
     pub fn disabled(&self, now: i64) -> Option<(u64, i64)> {
         let b = self.backoff.lock().expect("backoff lock");

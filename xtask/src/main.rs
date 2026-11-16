@@ -18,6 +18,7 @@ mod lines;
 mod login;
 mod pgo;
 mod rig;
+mod soak;
 mod stats;
 mod summary;
 mod train;
@@ -73,6 +74,9 @@ fn main() -> std::process::ExitCode {
         "pgo" => {
             if pgo::run(&std::env::args().skip(2).collect::<Vec<_>>()) { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
         }
+        "soak" => {
+            if soak::main(&std::env::args().skip(2).collect::<Vec<_>>()) { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
+        }
         "entities" => {
             if entities::run() { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
         }
@@ -103,6 +107,8 @@ fn main() -> std::process::ExitCode {
                  floor-ab   run two saved builds of the floor example in turn and compare their stages\n  \
                  lines      the code lines one search runs, by function (`lines html|json`; single-stepped);\n  \
                             `lines html|json rodata`: the read-only data lines it reads, by reader (D-096)\n  \
+                 soak       row I1: dredgr for a day under light faulted load in a namespace of its own (D-143):\n  \
+                            `soak run` (foreground, SOAK_MINUTES, 45), `soak start` (detached, 1440), `status`, `stop`, `report`\n  \
                  pgo        profile-guided build: instrumented server trained in the rig, then target/pgo/use;\n  \
                             `pgo bench` or `pgo shapes` trains on one set only (default all, D-088)\n\n\
                  Tasks that start a system under test re-run themselves inside the rig's isolated\n\
