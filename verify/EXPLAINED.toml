@@ -269,3 +269,10 @@ prowlarr = "ignores the list: refuses the certificate (\"Certificate validation 
 dredgr = "accepts exactly the listed certificate for that indexer's connections (the site's own certificate, not an issuer's; the handshake signature still checked; either case of hex); other indexers keep full validation and their own session cache (row D8t, 06:29 UTC)"
 reason = "The definitions' authors list the exact certificate of a site that works but whose certificate has lapsed or signed itself; a Prowlarr user's only way to reach those 15 sites is to turn validation off for every indexer. Accepting one known certificate by its thumbprint keeps the rest of the protection and gives the user the site's releases. D-150."
 compared = "not by the comparison harness; row D8t of both systems (`cargo xtask bench d8t` / `d8t-prowlarr`), transport::tests::a_listed_certificate_is_accepted_by_its_indexer_alone"
+
+[[difference]]
+what = "a site at `[::1]` (IPv6 loopback, written as an address) with a certificate the system refuses, certificate validation `enabled` (the default)"
+prowlarr = "refuses it: its exemption under `enabled` is the hosts `localhost` and `127.0.0.1` as written; `[::1]`, `ip6-localhost`, 127.0.2.4 and the machine's own name are checked (row D8v, 2026-11-16 06:56 UTC)"
+dredgr = "accepts it: the exemption is the hosts `localhost`, `127.0.0.1` and `[::1]`, each only when the connection reached a loopback address (a `localhost` pointed elsewhere is checked); other loopback names and addresses are checked, as in Prowlarr (row D8v, 07:15 UTC)"
+reason = "`[::1]` is `127.0.0.1` in IPv6: a user who writes it means this machine as surely as with `localhost`, and the traffic never leaves it. Requiring a loopback peer keeps the exemption from covering a name made to point at another machine. D-152."
+compared = "not by the comparison harness; row D8v of both systems (`cargo xtask bench d8v` / `d8v-prowlarr`), transport::tests::the_validation_setting_skips_the_checks_it_names, tls::tests::each_setting_checks_what_it_says"

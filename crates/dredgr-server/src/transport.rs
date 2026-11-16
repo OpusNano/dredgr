@@ -270,6 +270,9 @@ pub struct Transport {
     /// The TLS configuration, made on the first HTTPS connection: the one indexers without
     /// exceptions share, or one of the indexer's own.
     tls: std::sync::OnceLock<std::sync::Arc<rustls::ClientConfig>>,
+    /// The service's certificate validation setting (D-152): which connections skip the
+    /// certificate checks ([`crate::tls::unchecked`]).
+    validation: crate::tls::Validation,
 }
 
 /// How long an idle connection is kept.
@@ -364,7 +367,14 @@ impl Transport {
             roots: None,
             accepted: std::sync::OnceLock::new(),
             tls: std::sync::OnceLock::new(),
+            validation: crate::tls::Validation::default(),
         }
+    }
+
+    /// The same, under this certificate validation setting.
+    pub fn validating(mut self, validation: crate::tls::Validation) -> Transport {
+        self.validation = validation;
+        self
     }
 
     /// The same, trusting `roots` instead of the system's.
@@ -453,7 +463,10 @@ impl Transport {
             if !site.tls {
                 return Ok(Conn::Plain(stream));
             }
-            let config = self.tls_config().await?;
+            // The address the connection reached decides, not another lookup of the name
+            // (D-151 (5a)); a socket that cannot say is checked.
+            let checked = stream.peer_addr().map_or(true, |peer| self.validation.checks(host, peer.ip()));
+            let config = if checked { self.tls_config().await? } else { crate::tls::unchecked() };
             let name = crate::tls::server_name(host).map_err(TransportError::Tls)?;
             h1::handshake(stream, config, name).await
         };
@@ -906,12 +919,21 @@ mod tests {
         (url, accepted)
     }
 
-    /// A local HTTPS site with `config`'s certificate, at `localhost`, answering every request
-    /// with `answer`; the heads it received, and how many connections it accepted.
-    fn tls_site(config: Arc<rustls::ServerConfig>, answer: &'static [u8]) -> (String, Arc<Mutex<Vec<String>>>, Arc<std::sync::atomic::AtomicUsize>) {
+    /// A local HTTPS site with `config`'s certificate, at 127.0.0.2 (a loopback address the
+    /// certificate validation setting does not exempt, D-152), answering every request with
+    /// `answer`; the heads it received, and how many connections it accepted.
+    fn tls_site(config: Arc<rustls::ServerConfig>, answer: &'static [u8]) -> (String, Heads, Arc<std::sync::atomic::AtomicUsize>) {
+        tls_site_at("127.0.0.2", "127.0.0.2", config, answer)
+    }
+
+    /// What a test site received: request heads, or the error it read instead.
+    type Heads = Arc<Mutex<Vec<String>>>;
+
+    /// The same, listening at `bind` and reached in its URL as `host`.
+    fn tls_site_at(bind: &str, host: &str, config: Arc<rustls::ServerConfig>, answer: &'static [u8]) -> (String, Heads, Arc<std::sync::atomic::AtomicUsize>) {
         use std::io::{Read as _, Write as _};
-        let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
-        let url = format!("https://localhost:{}/x?a=1", listener.local_addr().expect("addr").port());
+        let listener = std::net::TcpListener::bind((bind, 0)).expect("bind");
+        let url = format!("https://{host}:{}/x?a=1", listener.local_addr().expect("addr").port());
         let heads = Arc::new(Mutex::new(Vec::new()));
         let accepted = Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let (seen, count) = (Arc::clone(&heads), Arc::clone(&accepted));
@@ -956,7 +978,7 @@ mod tests {
         assert_eq!(accepted.load(std::sync::atomic::Ordering::SeqCst), 1);
         let port = url.split(':').nth(2).and_then(|p| p.split('/').next()).expect("port");
         let ua = format!("dredgr/{}", env!("CARGO_PKG_VERSION"));
-        assert_eq!(heads.lock().expect("heads")[0], format!("GET /x?a=1 HTTP/1.1\r\nhost: localhost:{port}\r\nuser-agent: {ua}\r\n\r\n"));
+        assert_eq!(heads.lock().expect("heads")[0], format!("GET /x?a=1 HTTP/1.1\r\nhost: 127.0.0.2:{port}\r\nuser-agent: {ua}\r\n\r\n"));
     }
 
     /// A certificate dredgr cannot trust, or one for another name, fails the request with the
@@ -967,7 +989,7 @@ mod tests {
         let pki = crate::tls::testing::pki();
         let cases = [
             (&pki.self_signed, "invalid peer certificate: UnknownIssuer", "UnknownCA"),
-            (&pki.other_name, "invalid peer certificate: certificate not valid for name \"localhost\"", "BadCertificate"),
+            (&pki.other_name, "invalid peer certificate: certificate not valid for name \"127.0.0.2\"", "BadCertificate"),
         ];
         for (server, why, alert) in cases {
             let (url, heads, accepted) = tls_site(server.clone(), b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok");
@@ -1028,6 +1050,57 @@ mod tests {
         // Exceptions come before the first connection, which fixes them.
         plain.accept_certificates(vec![print(self_signed)]);
         assert!(matches!(get(&plain, &url, Duration::from_secs(5)).await, Err(TransportError::Tls(_))));
+    }
+
+    /// The certificate validation setting (D-152): a site addressed as this machine is not
+    /// checked under any setting, other loopback addresses are under "enabled" only (they are
+    /// local), and "disabled" accepts any certificate. Checked or not, an accepted connection is
+    /// kept and used again.
+    #[tokio::test]
+    async fn the_validation_setting_skips_the_checks_it_names() {
+        use crate::tls::Validation::{self, *};
+        let pki = crate::tls::testing::pki();
+        let ok = b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok";
+        // (bind, host in the URL, certificate, accepted under enabled, local addresses, disabled)
+        let cases: [(&str, &str, &Arc<rustls::ServerConfig>, [bool; 3]); 7] = [
+            ("127.0.0.1", "localhost", &pki.self_signed, [true, true, true]),
+            ("127.0.0.1", "localhost", &pki.other_name, [true, true, true]),
+            ("127.0.0.1", "127.0.0.1", &pki.self_signed, [true, true, true]),
+            ("::1", "[::1]", &pki.self_signed, [true, true, true]),
+            ("127.0.0.2", "127.0.0.2", &pki.self_signed, [false, true, true]),
+            ("127.0.0.2", "127.0.0.2", &pki.other_name, [false, true, true]),
+            ("127.0.0.2", "127.0.0.2", &pki.site, [true, true, true]),
+        ];
+        for (bind, host, server, want) in cases {
+            for (validation, want) in [Enabled, DisabledForLocalAddresses, Disabled].into_iter().zip(want) {
+                let (url, _, accepted) = tls_site_at(bind, host, server.clone(), ok);
+                let t = Transport::default().with_roots(pki.roots.clone()).validating(validation);
+                for _ in 0..2 {
+                    match get(&t, &url, Duration::from_secs(5)).await {
+                        Ok(r) if want => assert_eq!(r.body, b"ok"),
+                        Err(TransportError::Tls(e)) if !want => assert!(e.starts_with("invalid peer certificate"), "{e}"),
+                        other => panic!("{host} under {validation:?}: {other:?}"),
+                    }
+                }
+                let connections = accepted.load(std::sync::atomic::Ordering::SeqCst);
+                assert_eq!(connections, if want { 1 } else { 2 }, "{host} under {validation:?}");
+            }
+        }
+        assert_eq!(Validation::default(), Enabled);
+        // Unchecked is the certificate only: a site that signs the handshake with a key not its
+        // certificate's is refused under every setting, also as this machine.
+        for (bind, host) in [("127.0.0.1", "localhost"), ("127.0.0.2", "127.0.0.2")] {
+            for validation in [Enabled, DisabledForLocalAddresses, Disabled] {
+                let (url, _, _) = tls_site_at(bind, host, pki.stolen.clone(), ok);
+                let t = Transport::default().with_roots(pki.roots.clone()).validating(validation);
+                match get(&t, &url, Duration::from_secs(5)).await {
+                    // Checked, the issuer fails first.
+                    Err(TransportError::Tls(e)) if validation == Enabled && host != "localhost" => assert_eq!(e, "invalid peer certificate: UnknownIssuer"),
+                    Err(TransportError::Tls(e)) => assert_eq!(e, "invalid peer certificate: BadSignature", "{host} under {validation:?}"),
+                    other => panic!("{host} under {validation:?}: {other:?}"),
+                }
+            }
+        }
     }
 
     /// A site that accepts the connection but never answers the TLS handshake is cut at the

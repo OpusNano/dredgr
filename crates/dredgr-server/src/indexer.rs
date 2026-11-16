@@ -188,6 +188,12 @@ impl Indexer {
         }
     }
 
+    /// The same, its connections under the service's certificate validation setting (D-152).
+    pub fn validating(mut self, validation: crate::tls::Validation) -> Indexer {
+        self.transport = self.transport.validating(validation);
+        self
+    }
+
     /// The compiled definition, compiling it on a blocking thread the first time.
     /// A Torznab indexer is ready only once its caps were fetched ([`Indexer::ready_for`]).
     pub async fn ready(&self) -> Result<Arc<Ready>, String> {

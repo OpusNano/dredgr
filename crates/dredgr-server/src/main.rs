@@ -61,7 +61,8 @@ async fn serve(config: ServiceConfig, workers: usize) -> Result<(), String> {
     });
     let links = LinkKey::load_or_create(&config.data_dir.join("link.key")).map_err(|e| format!("download-link key: {e}"))?;
     let deadline = config.deadline();
-    let indexers: HashMap<u32, Arc<Indexer>> = config.indexers.into_iter().map(|c| (c.id, Arc::new(Indexer::new(c)))).collect();
+    let validation = config.certificate_validation;
+    let indexers: HashMap<u32, Arc<Indexer>> = config.indexers.into_iter().map(|c| (c.id, Arc::new(Indexer::new(c).validating(validation)))).collect();
     let state = Arc::new(State { api_key: config.api_key, url_base: config.url_base, deadline, indexers, hosts: HostQueue::default(), zone, links });
     // The worker count follows the cores the process may use (its affinity mask), which the
     // one-core bench row checks here (D-115).

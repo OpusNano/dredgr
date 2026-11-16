@@ -27,6 +27,11 @@ pub struct ServiceConfig {
     /// How long a feed request may take before dredgr answers with a failure (D-024).
     #[serde(default = "default_deadline_s")]
     pub deadline_s: u64,
+    /// Which sites' certificates are checked (Prowlarr's setting and values: `enabled`, the
+    /// default; `disabledForLocalAddresses`; `disabled`; D-152). Sites addressed as this machine
+    /// (`localhost`, `127.0.0.1`, `[::1]`) are not checked under any.
+    #[serde(default)]
+    pub certificate_validation: crate::tls::Validation,
     #[serde(default)]
     pub indexers: Vec<IndexerConfig>,
 }

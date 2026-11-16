@@ -299,6 +299,10 @@ static DEF_CERTIFICATES: std::sync::Mutex<std::collections::BTreeMap<usize, Vec<
 /// by `site_url`.
 static SITE_NAMES: std::sync::Mutex<std::collections::BTreeMap<usize, String>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
 
+/// Service settings merged into dredgr's configuration file (row D8v: its certificate
+/// validation setting); set before a start, read by `write_dredgr_config`.
+static DREDGR_SERVICE: std::sync::Mutex<Option<Value>> = std::sync::Mutex::new(None);
+
 /// Prowlarr's host settings (`/api/v1/config/host`) changed right after its start, before the
 /// indexers are added (row D8v: its proxy); set before a start, read by `Ctx::setup`.
 static PROWLARR_HOST: std::sync::Mutex<Option<Value>> = std::sync::Mutex::new(None);
@@ -1614,8 +1618,9 @@ const BENCH_NOTE: &str = "`cargo xtask bench`: the bench scenarios against `dred
 /// `d6-prowlarr`: only D6 and its G rows (a start with 200 indexers); `d7` and `d7-prowlarr`: only
 /// D7 (a start on one core); `d8` and `d8-prowlarr`: only D8 (a start with five HTTPS sites,
 /// certificates the system must refuse); `d8t` and `d8t-prowlarr`: only D8t (the definitions'
-/// `certificates` exceptions, a start with one HTTPS site per case); `d8v-prowlarr`: only D8v
-/// (Prowlarr's certificate validation setting, per host kind); `h1` and `h1-prowlarr`: only H1 (a start with 30 JSON indexers);
+/// `certificates` exceptions, a start with one HTTPS site per case); `d8v` and `d8v-prowlarr`: only
+/// D8v (the certificate validation setting, per host kind; dredgr: the direct cases, a start per
+/// setting); `h1` and `h1-prowlarr`: only H1 (a start with 30 JSON indexers);
 /// `tls` and `tls-prowlarr`: only the HTTPS rows (B1-tls, B2-tls, B1-tls-resumed, B1-tls-full,
 /// C1-tls, C3-tls; a start with 60 HTTPS sites);
 /// `e-prowlarr`: only E1 and E1-hang (a start with 50 indexers; `e` has no dredgr side yet, D-142).
@@ -1630,7 +1635,7 @@ pub fn bench(which: &str) -> bool {
             b_only = true;
             &[System::Dredgr]
         }
-        "a2" | "a3" | "b3" | "c2" | "d5" | "d6" | "d7" | "d8" | "d8t" | "f2" | "h1" | "tls" => {
+        "a2" | "a3" | "b3" | "c2" | "d5" | "d6" | "d7" | "d8" | "d8t" | "d8v" | "f2" | "h1" | "tls" => {
             alone = Some(which);
             &[System::Dredgr]
         }
@@ -1646,7 +1651,7 @@ pub fn bench(which: &str) -> bool {
         "prowlarr" => &[System::Prowlarr],
         "both" => &[System::Prowlarr, System::Dredgr],
         other => {
-            eprintln!("unknown bench target `{other}`: use dredgr (default), b (dredgr's B rows only), a2, a3, b3, c2, d5, d6, d7, d8, d8t, f2, h1, tls, prowlarr, both, a2-prowlarr, a3-prowlarr, b3-prowlarr, c2-prowlarr, d5-prowlarr, d6-prowlarr, d7-prowlarr, d8-prowlarr, d8t-prowlarr, d8v-prowlarr, e-prowlarr, f2-prowlarr, h1-prowlarr or tls-prowlarr");
+            eprintln!("unknown bench target `{other}`: use dredgr (default), b (dredgr's B rows only), a2, a3, b3, c2, d5, d6, d7, d8, d8t, d8v, f2, h1, tls, prowlarr, both, a2-prowlarr, a3-prowlarr, b3-prowlarr, c2-prowlarr, d5-prowlarr, d6-prowlarr, d7-prowlarr, d8-prowlarr, d8t-prowlarr, d8v-prowlarr, e-prowlarr, f2-prowlarr, h1-prowlarr or tls-prowlarr");
             return false;
         }
     };
@@ -1672,6 +1677,7 @@ pub fn bench(which: &str) -> bool {
         Some("d6") => format!("{note} D6 and its G rows only (`cargo xtask bench {which}`)."),
         Some("d8") => format!("{note} D8 only (`cargo xtask bench {which}`), on a start with one HTTPS site per certificate case (the mock's TLS listener; the rig CA through SSL_CERT_FILE)."),
         Some("d8t") => format!("{note} D8t only (`cargo xtask bench {which}`), on a start with one HTTPS site per case, each of an HTML definition of its own whose `certificates` name the case's thumbprints (the mock's TLS listener; the rig CA through SSL_CERT_FILE)."),
+        Some("d8v") if which == "d8v" => format!("{note} D8v only (`cargo xtask bench {which}`): one start per certificate validation setting (`certificate_validation` in the configuration file), each with one HTTPS site per direct case, all of one HTML definition, each with a certificate the system's trust refuses (dredgr has no HTTP proxy: the proxied cases are Prowlarr's alone)."),
         Some("d8v") => format!("{note} D8v only (`cargo xtask bench {which}`), on a start with one HTTPS site per case and setting, all of one HTML definition, reached at the case's host directly or through the mock as the system's HTTP proxy (`CONNECT`), each with a certificate the system's trust refuses."),
         Some("e") => format!(
             "{note} E1 and E1-hang only (`cargo xtask bench {which}`), on a start with 25 JSON and 25 HTML indexers, each of a definition of its own: one aggregate search over all 50 (Prowlarr: `/api/v1/search`)."
@@ -1820,6 +1826,9 @@ fn write_dredgr_config(all: &[(&str, usize)], profile: Profile, tag: &str) -> Pa
     });
     if profile.default_deadline {
         config.as_object_mut().expect("config object").remove("deadline_s");
+    }
+    if let Some(Value::Object(service)) = DREDGR_SERVICE.lock().expect("service settings lock").clone() {
+        config.as_object_mut().expect("config object").extend(service);
     }
     let path = dir.join("dredgr.json");
     std::fs::write(&path, serde_json::to_string_pretty(&config).expect("json")).expect("write dredgr config");
@@ -3091,6 +3100,9 @@ fn handshake_name(host: &str) -> String {
 /// the site's 100 items; the extras hold each search's handshakes (and how many came through the
 /// proxy) and the setting as read back.
 fn cert_validation(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
+    if systems.iter().all(|&(s, _)| s == System::Dredgr) {
+        return cert_validation_dredgr(systems, date);
+    }
     let started = Instant::now();
     let cases = d8v_cases();
     let html = cases.len() * D8V_SETTINGS.len();
@@ -3106,7 +3118,7 @@ fn cert_validation(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run>
     *PROWLARR_HOST.lock().expect("host settings lock") = None;
     SITE_NAMES.lock().expect("names lock").clear();
     for c in cs.iter_mut() {
-        assert!(c.sut.name == "prowlarr", "D8v measures Prowlarr's setting; dredgr's comes with H-c2b");
+        assert!(c.sut.name == "prowlarr", "dredgr's D8v runs in `cert_validation_dredgr`");
         for (k, setting) in D8V_SETTINGS.iter().enumerate() {
             let mut proxy: Option<bool> = None;
             for (n, case) in cases.iter().enumerate() {
@@ -3143,6 +3155,61 @@ fn cert_validation(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run>
     }
     eprintln!("  (D8v with its start: {:.1} s)", started.elapsed().as_secs_f64());
     cs.into_iter().map(|c| c.run).collect()
+}
+
+/// dredgr's D8v (H-c2b, D-152): its certificate validation setting (`certificate_validation` in
+/// its configuration file, read at start) per host kind. dredgr has no HTTP proxy, so only the
+/// direct cases run (the proxied ones are Prowlarr's; dredgr's local rule judges the address the
+/// connection reached, tested on addresses in `tls::tests`). One start per setting, one HTML
+/// site per direct case; otherwise as Prowlarr's: each site gets its host and certificate (no
+/// session resumption) and is searched `D8V_SEARCHES` times. The rows of the three starts make
+/// one run.
+fn cert_validation_dredgr(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
+    let started = Instant::now();
+    let cases: Vec<D8vCase> = d8v_cases().into_iter().filter(|c| !c.proxied).collect();
+    let profile = Profile { json: 0, html: cases.len(), spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: true };
+    let mut runs = Vec::new();
+    for &(system, build) in systems {
+        let mut run: Option<Run> = None;
+        for setting in D8V_SETTINGS {
+            for (n, case) in cases.iter().enumerate() {
+                SITE_NAMES.lock().expect("names lock").insert(n + 1, case.host.clone());
+            }
+            *DREDGR_SERVICE.lock().expect("service settings lock") = Some(json!({"certificate_validation": setting}));
+            let mut c = Ctx::setup(system, profile, build, date);
+            *DREDGR_SERVICE.lock().expect("service settings lock") = None;
+            SITE_NAMES.lock().expect("names lock").clear();
+            for (n, case) in cases.iter().enumerate() {
+                let ix = c.html[n].clone();
+                let name = handshake_name(&case.host);
+                configure(&ix, json!({"total": 100, "host": name, "tls": case.cert, "tls_resume": false}));
+                sleep_until(Instant::now() + HOST_SPACING);
+                let s = tls_searches(&c, &ix, &name, D8V_SEARCHES);
+                configure(&ix, json!({"total": 100}));
+                let shown = if case.id == "own-name" { "(the machine's own name)".to_string() } else { case.host.clone() };
+                let extra = json!({
+                    "setting": setting,
+                    "host": shown,
+                    "certificate": case.cert,
+                    "through_proxy": false,
+                    "searches": s.searches,
+                    "handshakes": s.handshakes,
+                    "requests_reaching_site": s.requests,
+                    "certificate_validation": setting,
+                    "start_per_setting": true,
+                });
+                let label = format!("{}; validation `{setting}`: searches answered with the site's 100 items, of {D8V_SEARCHES} {} s apart", case.label, HOST_SPACING.as_secs_f64());
+                c.run.value("D", &format!("D8v-{setting}-{}", case.id), &label, "searches", s.answered as f64, extra);
+            }
+            match run.as_mut() {
+                None => run = Some(c.run),
+                Some(r) => r.rows.append(&mut c.run.rows),
+            }
+        }
+        runs.extend(run);
+    }
+    eprintln!("  (D8v, three starts: {:.1} s)", started.elapsed().as_secs_f64());
+    runs
 }
 
 /// The bench's 30 JSON and 30 HTML indexers with every site over HTTPS (row group `tls`, H-b2,

@@ -62,7 +62,7 @@ indexers working in the apps, and lose nothing they rely on daily.
 | HTTP, SOCKS4, SOCKS5 indexer proxies and a global proxy | V1 | |
 | FlareSolverr proxy | V1 | 57 definitions flag it; it is an optional external service, not a requirement |
 | HTTPS to sites: system trust, a definition's `certificates` thumbprints | V1 | Done (D-147, D-150). Thumbprints honoured per indexer, unlike Prowlarr 2.7.0, which ignores them (`verify/EXPLAINED.toml`) |
-| Certificate validation setting (enabled, disabled for local addresses, disabled) | V1 | Prowlarr's Settings, General; measured (row D8v, D-151): its "enabled" skips checks for `localhost` and 127.0.0.1. dredgr's rule decided (D-151 (5)), built in H-c2b |
+| Certificate validation setting (enabled, disabled for local addresses, disabled) | V1 | Done (D-152): `certificate_validation` in the configuration file, Prowlarr's values; local judged by the address reached; `localhost`, 127.0.0.1 and `[::1]` never checked (Prowlarr: not `[::1]`, `verify/EXPLAINED.toml`). Row D8v |
 | Session and cookie persistence across restarts | V1 | |
 
 ## E. API, search, observability

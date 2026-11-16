@@ -18,7 +18,14 @@
 //! counts, not an issuer's; the handshake's signature is still checked against it; other
 //! indexers keep full validation. Prowlarr 2.7.0 ignores the list (row D8t): a deliberate
 //! difference (`verify/EXPLAINED.toml`).
+//!
+//! The service's certificate validation setting ([`Validation`], Prowlarr's three values, D-151,
+//! D-152) skips the certificate checks for some connections: those it covers use one shared
+//! configuration that accepts any certificate but still checks the handshake's signature against
+//! the certificate presented ([`unchecked`]), with a session cache of its own, so a session made
+//! without checks is never resumed by a checked connection.
 
+use std::net::IpAddr;
 use std::sync::{Arc, OnceLock};
 
 use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
@@ -96,6 +103,97 @@ impl ServerCertVerifier for Excepting {
     }
 }
 
+/// The service's certificate validation setting (Prowlarr's Settings, General; its API values).
+/// Under every value, sites addressed as this machine (`localhost`, `127.0.0.1`, `[::1]`, and
+/// reached at a loopback address) are not checked, as Prowlarr does not check `localhost` and
+/// `127.0.0.1` (row D8v, D-152).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Validation {
+    /// Every other certificate is checked.
+    #[default]
+    Enabled,
+    /// Not checked for sites the connection reached at a local address ([`is_local`]): the
+    /// user's own servers on the LAN.
+    DisabledForLocalAddresses,
+    /// Never checked.
+    Disabled,
+}
+
+impl Validation {
+    /// Whether the certificate of the site the URL's `host` (port and brackets allowed) names,
+    /// reached at `peer`, is checked.
+    pub fn checks(self, host: &str, peer: IpAddr) -> bool {
+        let peer = peer.to_canonical();
+        let this_machine = ["localhost", "127.0.0.1", "::1"].iter().any(|h| bare_host(host).eq_ignore_ascii_case(h));
+        if this_machine && peer.is_loopback() {
+            return false;
+        }
+        match self {
+            Validation::Enabled => true,
+            Validation::DisabledForLocalAddresses => !is_local(peer),
+            Validation::Disabled => false,
+        }
+    }
+}
+
+/// A local address as Prowlarr's "disabled for local addresses" counts them (row D8v):
+/// loopback, 10/8, 172.16/12, 192.168/16, 169.254/16, fc00::/7, fe80::/10; IPv4-mapped IPv6
+/// addresses as their IPv4 address. Not 100.64/10 (shared address space: the carrier's network
+/// as often as the user's, D-151 (5b)).
+pub fn is_local(ip: IpAddr) -> bool {
+    match ip.to_canonical() {
+        IpAddr::V4(a) => a.is_loopback() || a.is_private() || a.is_link_local(),
+        IpAddr::V6(a) => a.is_loopback() || a.is_unique_local() || a.is_unicast_link_local(),
+    }
+}
+
+/// The configuration of connections whose certificate is not checked ([`Validation`]): any
+/// certificate is accepted, the handshake's signature is still verified against it. One for all
+/// indexers, with its own session cache; it needs no roots, so the system's store is not read
+/// for it.
+pub fn unchecked() -> Arc<ClientConfig> {
+    static UNCHECKED: OnceLock<Arc<ClientConfig>> = OnceLock::new();
+    UNCHECKED
+        .get_or_init(|| {
+            let provider = Arc::new(rustls::crypto::ring::default_provider());
+            let algorithms = provider.signature_verification_algorithms;
+            let mut c = ClientConfig::builder_with_provider(provider)
+                .with_safe_default_protocol_versions()
+                .expect("ring supports the default protocol versions")
+                .dangerous()
+                .with_custom_certificate_verifier(Arc::new(Unchecked { algorithms }))
+                .with_no_client_auth();
+            c.alpn_protocols = vec![b"http/1.1".to_vec()];
+            Arc::new(c)
+        })
+        .clone()
+}
+
+/// Accepts any certificate; checks the handshake's signature as rustls's own verifier does.
+#[derive(Debug)]
+struct Unchecked {
+    algorithms: rustls::crypto::WebPkiSupportedAlgorithms,
+}
+
+impl ServerCertVerifier for Unchecked {
+    fn verify_server_cert(&self, _: &CertificateDer<'_>, _: &[CertificateDer<'_>], _: &ServerName<'_>, _: &[u8], _: UnixTime) -> Result<ServerCertVerified, rustls::Error> {
+        Ok(ServerCertVerified::assertion())
+    }
+
+    fn verify_tls12_signature(&self, message: &[u8], cert: &CertificateDer<'_>, dss: &DigitallySignedStruct) -> Result<HandshakeSignatureValid, rustls::Error> {
+        rustls::crypto::verify_tls12_signature(message, cert, dss, &self.algorithms)
+    }
+
+    fn verify_tls13_signature(&self, message: &[u8], cert: &CertificateDer<'_>, dss: &DigitallySignedStruct) -> Result<HandshakeSignatureValid, rustls::Error> {
+        rustls::crypto::verify_tls13_signature(message, cert, dss, &self.algorithms)
+    }
+
+    fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
+        self.algorithms.supported_schemes()
+    }
+}
+
 /// Roots from certificates, how many could not be used, or why there are none.
 pub fn roots(certs: Vec<CertificateDer<'static>>) -> Result<Arc<RootCertStore>, String> {
     let mut store = RootCertStore::empty();
@@ -125,11 +223,16 @@ pub async fn system() -> Result<System, String> {
 
 /// The name the certificate must be valid for: the URL's host without port and brackets.
 pub fn server_name(host: &str) -> Result<ServerName<'static>, String> {
-    let name = match host.strip_prefix('[') {
+    let name = bare_host(host);
+    ServerName::try_from(name.to_string()).map_err(|e| format!("{name} is not a name a certificate can be checked against: {e}"))
+}
+
+/// A URL's host without port and brackets.
+fn bare_host(host: &str) -> &str {
+    match host.strip_prefix('[') {
         Some(v6) => v6.split_once(']').map_or(v6, |(a, _)| a),
         None => host.rsplit_once(':').map_or(host, |(n, _)| n),
-    };
-    ServerName::try_from(name.to_string()).map_err(|e| format!("{name} is not a name a certificate can be checked against: {e}"))
+    }
 }
 
 #[cfg(test)]
@@ -153,6 +256,55 @@ mod tests {
         assert_eq!(parsed, [want, want]);
     }
 
+    /// Local as Prowlarr counts it (row D8v), IPv4-mapped addresses as IPv4.
+    #[test]
+    fn local_addresses_are_prowlarrs() {
+        let local = ["127.0.0.1", "127.0.2.4", "10.77.0.1", "172.16.5.1", "172.31.255.255", "192.168.7.1", "169.254.9.1", "::1", "fd12:3456::1", "fc00::1", "fe80::1", "::ffff:192.168.7.1", "::ffff:127.0.0.1"];
+        let not = ["100.64.3.1", "172.32.0.1", "172.15.255.255", "203.0.113.7", "8.8.8.8", "2001:db8::7", "fec0::1", "::ffff:203.0.113.7", "0.0.0.0", "::"];
+        for a in local {
+            assert!(is_local(a.parse().unwrap()), "{a}");
+        }
+        for a in not {
+            assert!(!is_local(a.parse().unwrap()), "{a}");
+        }
+    }
+
+    /// Which connections each setting checks (D-152): sites addressed as this machine and reached
+    /// at loopback never; local peers under "disabled for local addresses"; none under "disabled".
+    /// The peer decides locality, the URL's host only the exemption for this machine.
+    #[test]
+    fn each_setting_checks_what_it_says() {
+        use Validation::*;
+        let ip = |a: &str| a.parse::<IpAddr>().unwrap();
+        // (host as in the URL, peer, checked under enabled, local addresses, disabled)
+        let cases = [
+            ("localhost:8443", "127.0.0.1", [false, false, false]),
+            ("LOCALHOST", "::1", [false, false, false]),
+            ("127.0.0.1:443", "127.0.0.1", [false, false, false]),
+            ("[::1]:443", "::1", [false, false, false]),
+            ("localhost", "::ffff:127.0.0.1", [false, false, false]),
+            // `localhost` made to point elsewhere: not this machine.
+            ("localhost", "192.168.7.1", [true, false, false]),
+            ("localhost", "203.0.113.7", [true, true, false]),
+            // Other loopback addresses and names for them: checked unless local is exempt.
+            ("127.0.2.4", "127.0.2.4", [true, false, false]),
+            ("ip6-localhost", "::1", [true, false, false]),
+            ("tracker.example", "127.0.0.1", [true, false, false]),
+            ("nas.lan:9117", "10.77.0.1", [true, false, false]),
+            ("nas.lan", "fe80::1", [true, false, false]),
+            ("cgnat.example", "100.64.3.1", [true, true, false]),
+            ("tracker.example", "203.0.113.7", [true, true, false]),
+            ("tracker.example", "2001:db8::7", [true, true, false]),
+        ];
+        for (host, peer, want) in cases {
+            let got = [Enabled, DisabledForLocalAddresses, Disabled].map(|v| v.checks(host, ip(peer)));
+            assert_eq!(got, want, "{host} at {peer}");
+        }
+        assert_eq!(Validation::default(), Enabled);
+        let parsed: Vec<Validation> = serde_json::from_str(r#"["enabled", "disabledForLocalAddresses", "disabled"]"#).unwrap();
+        assert_eq!(parsed, [Enabled, DisabledForLocalAddresses, Disabled]);
+    }
+
     #[test]
     fn no_roots_is_an_error_that_says_what_to_do() {
         let e = roots(Vec::new()).unwrap_err();
@@ -173,12 +325,15 @@ pub(crate) mod testing {
         pub roots: Arc<rustls::RootCertStore>,
         /// Trusts the test CA only.
         pub client: Arc<rustls::ClientConfig>,
-        /// A site for `localhost` and `127.0.0.1`, signed by the test CA.
+        /// A site for `localhost`, `127.0.0.1` and `127.0.0.2`, signed by the test CA.
         pub site: Arc<rustls::ServerConfig>,
         /// The same CA's certificate for `other.example` only.
         pub other_name: Arc<rustls::ServerConfig>,
-        /// A certificate for `localhost` and `127.0.0.1` that signed itself.
+        /// A certificate for the same names that signed itself.
         pub self_signed: Arc<rustls::ServerConfig>,
+        /// The self-signed certificate, the handshake signed with another key: a site that does
+        /// not hold the certificate's key.
+        pub stolen: Arc<rustls::ServerConfig>,
         /// The DER of each server's certificate (its thumbprint is what definitions list): the
         /// site's, the other name's, the self-signed one's, the CA's.
         pub ders: [CertificateDer<'static>; 4],
@@ -188,6 +343,23 @@ pub(crate) mod testing {
         let provider = Arc::new(rustls::crypto::ring::default_provider());
         let key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(key.serialize_der()));
         Arc::new(rustls::ServerConfig::builder_with_provider(provider).with_safe_default_protocol_versions().expect("versions").with_no_client_auth().with_single_cert(chain, key).expect("server certificate"))
+    }
+
+    /// A server presenting `chain` and signing with `key`, whether or not the key is the
+    /// certificate's (rustls's own builder refuses a key that is not).
+    fn server_signing_with(chain: Vec<CertificateDer<'static>>, key: &KeyPair) -> Arc<rustls::ServerConfig> {
+        #[derive(Debug)]
+        struct Fixed(Arc<rustls::sign::CertifiedKey>);
+        impl rustls::server::ResolvesServerCert for Fixed {
+            fn resolve(&self, _: rustls::server::ClientHello<'_>) -> Option<Arc<rustls::sign::CertifiedKey>> {
+                Some(self.0.clone())
+            }
+        }
+        let provider = Arc::new(rustls::crypto::ring::default_provider());
+        let key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(key.serialize_der()));
+        let signing = provider.key_provider.load_private_key(key).expect("signing key");
+        let fixed = Fixed(Arc::new(rustls::sign::CertifiedKey::new(chain, signing)));
+        Arc::new(rustls::ServerConfig::builder_with_provider(provider).with_safe_default_protocol_versions().expect("versions").with_no_client_auth().with_cert_resolver(Arc::new(fixed)))
     }
 
     pub fn pki() -> &'static Pki {
@@ -204,7 +376,7 @@ pub(crate) mod testing {
                 let cert = CertificateParams::new(names).expect("params").signed_by(&key, &issuer).expect("leaf");
                 (server(vec![cert.der().clone(), ca.der().clone()], &key), cert.der().clone())
             };
-            let local = || vec!["localhost".to_string(), "127.0.0.1".to_string()];
+            let local = || vec!["localhost".to_string(), "127.0.0.1".to_string(), "127.0.0.2".to_string()];
             let own_key = KeyPair::generate().expect("key");
             // A name of its own: under the CA's, the CA would be taken for its issuer.
             let mut own = CertificateParams::new(local()).expect("params");
@@ -218,6 +390,7 @@ pub(crate) mod testing {
                 site,
                 other_name,
                 self_signed: server(vec![own.der().clone()], &own_key),
+                stolen: server_signing_with(vec![own.der().clone()], &KeyPair::generate().expect("key")),
                 ders: [site_der, other_der, own.der().clone(), ca.der().clone()],
             }
         })
