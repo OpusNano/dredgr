@@ -767,6 +767,8 @@ async fn save(call: Call, input: IndexerInput, change: bool) -> Result<Indexer, 
     drop(edit);
     eprintln!("dredgr: indexer {} ({}) {} through the API", ix.id, ix.name, if change { "changed" } else { "added" });
     compile(&ix).await;
+    // After the compile: the sync reads the categories from the compiled definition.
+    crate::sync::run::soon(&call.state, crate::sync::run::Which::All);
     Ok(indexer_of(&ix, summary.as_deref()))
 }
 
@@ -780,6 +782,7 @@ pub(super) async fn delete_indexer(call: Call) -> Result<NoContent, Problem> {
     }
     swap(&call, id, None);
     eprintln!("dredgr: indexer {id} ({}) deleted through the API", old.name);
+    crate::sync::run::soon(&call.state, crate::sync::run::Which::All);
     Ok(NoContent)
 }
 

@@ -408,24 +408,46 @@ pub(super) async fn update_app(call: Call, input: AppInput) -> Result<App, Probl
     save_app(call, input, true).await
 }
 
-/// Add an app, or change the one the path names (under the edit lock: the app read is the one
-/// written over).
+/// Add an app, or change the one the path names. Unless the app is disabled or the request says
+/// `forceSave`, the app is tested first (as Prowlarr does), outside the edit lock: a test may
+/// take as long as the app's own test of dredgr's feed. Saved only if the app it changes is
+/// still as it was read (else 409); then synced in the background.
 async fn save_app(call: Call, input: AppInput, change: bool) -> Result<App, Problem> {
-    let _edit = call.state.system.edit.lock().await;
-    let current = if change {
-        let id = id_of(&call, "app")?;
-        match answer(run(&call, Op::App(id)).await?, "app")? {
-            Found::Apps(mut a) if !a.is_empty() => Some(a.remove(0)),
-            _ => return Err(missing("app", id)),
-        }
-    } else {
-        None
-    };
+    let force = call.flag("forceSave")?;
+    let edit = call.state.system.edit.lock().await;
+    let current = if change { Some(current_app(&call).await?) } else { None };
     let app = configure(&call, input, current.as_ref())?;
+    let edit = if force || app.level == sync::Level::Disabled {
+        edit
+    } else {
+        drop(edit);
+        if let Err(why) = sync::run::test(&call.state, &app).await {
+            eprintln!("dredgr: app {} not {} through the API: its test failed: {why}", app.name, if change { "changed" } else { "added" });
+            return Err(bad(format!("The app's test failed, so it was not saved: {why}. Correct it, or send the request again with ?forceSave=true to save it as it is.")));
+        }
+        let edit = call.state.system.edit.lock().await;
+        if change && Some(current_app(&call).await?) != current {
+            return Err(Problem::new(StatusCode::CONFLICT, "The app was changed by another request while this one tested it: nothing was saved. Send the change again."));
+        }
+        edit
+    };
     let id = app.id;
     let saved = apps(&call, Op::SaveApp(app, change), id).await.map(one)?;
+    drop(edit);
     eprintln!("dredgr: app {} ({}) {} through the API", saved.id, saved.name, if change { "changed" } else { "added" });
+    if saved.sync_level != SyncLevel::Disabled {
+        sync::run::soon(&call.state, sync::run::Which::App(saved.id));
+    }
     Ok(saved)
+}
+
+/// The stored app the path names; 404 when there is none.
+async fn current_app(call: &Call) -> Result<stored::App, Problem> {
+    let id = id_of(call, "app")?;
+    match answer(run(call, Op::App(id)).await?, "app")? {
+        Found::Apps(mut a) if !a.is_empty() => Ok(a.remove(0)),
+        _ => Err(missing("app", id)),
+    }
 }
 
 pub(super) async fn delete_app(call: Call) -> Result<NoContent, Problem> {
@@ -462,10 +484,7 @@ pub(super) async fn sync_app(call: Call) -> Result<SyncReport, Problem> {
     let id = id_of(&call, "app")?;
     match sync::run::sync(&call.state, id).await {
         Ok(r) => {
-            eprintln!("dredgr: app {id} synced through the API: {} added, {} updated, {} deleted, {} warning(s), {} problem(s)", r.added.len(), r.updated.len(), r.deleted.len(), r.warnings.len(), r.problems.len());
-            for line in r.warnings.iter().chain(&r.problems) {
-                eprintln!("dredgr: app {id}: {line}");
-            }
+            sync::run::log(id, "through the API", &r);
             Ok(SyncReport { version: r.version, added_indexer_ids: r.added, updated_indexer_ids: r.updated, deleted_indexer_ids: r.deleted, warnings: r.warnings, problems: r.problems })
         }
         Err(sync::run::Failed::NoApp) => Err(missing("app", id)),
@@ -497,7 +516,12 @@ pub(super) async fn create_sync_profile(call: Call, input: SyncProfileInput) -> 
 pub(super) async fn update_sync_profile(call: Call, input: SyncProfileInput) -> Result<SyncProfile, Problem> {
     let id = id_of(&call, "sync profile")?;
     let p = profile_from(input, id)?;
-    profiles(&call, Op::SaveProfile(p, true), id).await.map(one)
+    let saved = profiles(&call, Op::SaveProfile(p, true), id).await.map(one)?;
+    // The entries of the indexers holding it carry its values.
+    if !saved.indexer_ids.is_empty() {
+        sync::run::soon(&call.state, sync::run::Which::All);
+    }
+    Ok(saved)
 }
 
 pub(super) async fn delete_sync_profile(call: Call) -> Result<NoContent, Problem> {

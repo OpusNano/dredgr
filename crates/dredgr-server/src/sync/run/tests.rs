@@ -255,8 +255,13 @@ impl Fixture {
             })
             .await
             .expect("rows");
+        // In the store too, as the API's (the routes change them there).
+        let rows = [def.clone(), nzb.clone(), down.clone()];
+        let ids = store.call(move |c| rows.iter().map(|r| crate::store::indexers::insert(c, r).map_err(|e| rusqlite::Error::InvalidParameterName(e.to_string()))).collect::<rusqlite::Result<Vec<u32>>>()).await.expect("indexers");
+        assert_eq!(ids, [1, 2, 3]);
         let indexers = [def, nzb, down].into_iter().map(|c| (c.id, Arc::new(crate::indexer::Indexer::new(c)))).collect();
-        let system = System { store: Some(store.clone()), ..System::default() };
+        let catalogue = Arc::new(crate::catalogue::Catalogue::new(vec![RIG_DEFS.into()]));
+        let system = System { store: Some(store.clone()), catalogue, ..System::default() };
         let state = Arc::new(State {
             api_key: key.into(),
             url_base: String::new(),
@@ -474,6 +479,118 @@ async fn the_app_test_sends_prowlarrs_test_entry() {
     assert!(matches!(&failed, Err(w) if w.starts_with("the app's test of dredgr: the app answered 400: Query successful")), "{failed:?}");
     assert_eq!(test_stored(&fx.state, 7).await, Err(Failed::NoApp));
     assert!(!fx.app_url.is_empty());
+    fx.done().await;
+}
+
+/// A request to dredgr's own API (`/dredgr/v1{path}`) with dredgr's key: the status and the
+/// body (null when empty).
+async fn api(state: &Arc<State>, method: &str, path: &str, body: Option<Value>) -> (u16, Value) {
+    use http_body_util::BodyExt as _;
+    let req = hyper::Request::builder().method(method).uri(format!("/dredgr/v1{path}")).header("host", "localhost:9696").header("X-Api-Key", state.api_key.as_str()).header("Content-Type", "application/json");
+    let body = http_body_util::Full::new(bytes::Bytes::from(body.map(|b| b.to_string()).unwrap_or_default()));
+    let r = crate::api::handle(Arc::clone(state), req.body(body).expect("request")).await;
+    let status = r.status().as_u16();
+    let bytes = r.into_body().collect().await.expect("body").to_bytes();
+    (status, if bytes.is_empty() { Value::Null } else { serde_json::from_slice(&bytes).expect("JSON") })
+}
+
+/// An app is tested before it is saved, unless it is disabled or the request says `forceSave`:
+/// a failed test saves nothing and says why; once saved, the app is synced in the background.
+#[tokio::test]
+async fn apps_are_tested_before_they_are_saved() {
+    let fx = Fixture::new("save", "dredgr-k3y").await;
+    let s = &fx.state;
+    let stored_apps = || async { fx.store.call(|c| stored::apps(c)).await.expect("apps").len() };
+    let app = |key: &str| json!({ "name": "Sonarr 2", "kind": "sonarr", "baseUrl": fx.app_url, "apiKey": key, "dredgrUrl": "http://127.0.0.1:9696" });
+
+    fx.app.lock().expect("mock").test_fails = true;
+    let (status, refused) = api(s, "POST", "/apps", Some(app(APP_KEY))).await;
+    assert_eq!(status, 400, "{refused}");
+    let detail = refused["detail"].as_str().expect("detail");
+    assert!(detail.starts_with("The app's test failed, so it was not saved: the app's test of dredgr: the app answered 400: Query successful") && detail.contains("?forceSave=true"), "{detail}");
+    assert_eq!(fx.log(), ["GET /api/v3/indexer/schema", "POST /api/v3/indexer/test"]);
+    let (status, refused) = api(s, "POST", "/apps", Some(app("wrong"))).await;
+    assert!(status == 400 && refused["detail"].as_str().expect("detail").contains("refused dredgr's key for it (401)"), "{refused}");
+    // Disabled: neither tested nor synced.
+    let mut disabled = app(APP_KEY);
+    disabled["syncLevel"] = json!("disabled");
+    let (status, made) = api(s, "POST", "/apps", Some(disabled)).await;
+    assert_eq!((status, &made["id"]), (201, &json!(2)), "{made}");
+    settled(s).await;
+    assert_eq!((fx.log(), stored_apps().await), (vec!["GET /api/v3/indexer/schema".to_string()], 2), "the wrong key's one request; the disabled app was not asked");
+
+    // Saved anyway: not tested; synced at once.
+    let mut forced = app(APP_KEY);
+    forced["name"] = json!("Sonarr 3");
+    let (status, made) = api(s, "POST", "/apps?forceSave=true", Some(forced)).await;
+    assert_eq!((status, &made["id"]), (201, &json!(3)), "{made}");
+    settled(s).await;
+    assert_eq!(fx.log(), ["GET /api/v3/indexer/schema", "GET /api/v3/indexer", "POST /api/v3/indexer", "POST /api/v3/indexer"], "no test; the sync of app 3");
+    assert_eq!(fx.store.call(|c| stored::entries(c, 3)).await.expect("entries").len(), 2);
+
+    // A test that works: saved, then synced (app 2, at the same app as 3, adopts the entries at
+    // dredgr's feed URL rather than adding them again).
+    fx.app.lock().expect("mock").test_fails = false;
+    let (status, changed) = api(s, "PUT", "/apps/2", Some(app(APP_KEY))).await;
+    assert_eq!((status, &changed["syncLevel"]), (200, &json!("fullSync")), "{changed}");
+    settled(s).await;
+    assert_eq!(fx.log()[..2], ["GET /api/v3/indexer/schema", "POST /api/v3/indexer/test"]);
+    assert_eq!(fx.entries().len(), 2, "one entry per indexer, whichever app made it");
+    fx.done().await;
+}
+
+/// A change of the indexers or of a sync profile syncs every app not disabled, in the
+/// background; changes made while a sync runs are merged into one more.
+#[tokio::test]
+async fn changes_sync_the_apps() {
+    let fx = Fixture::new("changes", "dredgr-k3y").await;
+    let s = &fx.state;
+    // The unreachable site goes first: each sync would wait out its host's spacing (2 s).
+    let (status, _) = api(s, "DELETE", "/indexers/3", None).await;
+    assert_eq!(status, 204);
+    settled(s).await;
+    assert_eq!(fx.log(), ["GET /api/v3/indexer/schema", "GET /api/v3/indexer", "POST /api/v3/indexer", "POST /api/v3/indexer"], "the first sync");
+    let entry_of = |indexer: u32| fx.entries().into_values().find(|e| value(e, "baseUrl") == &json!(format!("http://127.0.0.1:9696/{indexer}/")));
+
+    let (status, made) = api(s, "POST", "/indexers", Some(json!({ "name": "json", "kind": "definition", "definition": "dredgrbenchjson" }))).await;
+    assert_eq!((status, &made["id"]), (201, &json!(4)), "{made}");
+    settled(s).await;
+    assert_eq!(entry_of(4).map(|e| e["name"].clone()), Some(json!("json (dredgr)")), "added");
+
+    let (status, _) = api(s, "PUT", "/syncprofiles/2", Some(json!({ "name": "No RSS", "enableRss": true, "minimumSeeders": 3 }))).await;
+    assert_eq!(status, 200);
+    settled(s).await;
+    assert_eq!(entry_of(1).map(|e| e["enableRss"].clone()), Some(json!(true)), "the profile's indexer");
+
+    // Three changes while a sync holds the app: at most two more syncs.
+    fx.log();
+    let held = s.system.sync.lock().await;
+    for seeders in [4, 5, 6] {
+        let (status, _) = api(s, "PUT", "/syncprofiles/2", Some(json!({ "name": "No RSS", "minimumSeeders": seeders }))).await;
+        assert_eq!(status, 200);
+    }
+    drop(held);
+    settled(s).await;
+    let syncs = fx.log().iter().filter(|l| *l == "GET /api/v3/indexer/schema").count();
+    assert!((1..=2).contains(&syncs), "{syncs} syncs for three changes");
+    assert_eq!(entry_of(1).map(|e| value(&e, "minimumSeeders").clone()), Some(json!(6)), "the last change is in the app");
+
+    let (status, _) = api(s, "DELETE", "/indexers/4", None).await;
+    assert_eq!(status, 204);
+    settled(s).await;
+    assert!(entry_of(4).is_none(), "deleted");
+
+    // Nothing changed: no sync. A disabled app: not asked.
+    fx.log();
+    let (status, _) = api(s, "PUT", "/indexers/2", Some(json!({ "name": "nzb", "kind": "newznab", "baseUrl": s.indexer(2).expect("nzb").cfg.base_url }))).await;
+    assert_eq!(status, 200);
+    settled(s).await;
+    assert!(fx.log().is_empty(), "an unchanged indexer syncs nothing");
+    fx.store.call(|c| c.execute("UPDATE app SET level = 'disabled' WHERE id = 1", [])).await.expect("disabled");
+    let (status, _) = api(s, "DELETE", "/indexers/1", None).await;
+    assert_eq!(status, 204);
+    settled(s).await;
+    assert!(entry_of(1).is_some() && fx.log().is_empty(), "a disabled app is not asked");
     fx.done().await;
 }
 

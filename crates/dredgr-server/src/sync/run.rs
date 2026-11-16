@@ -17,6 +17,13 @@
 //! categories cannot be known now (a definition that does not compile, a Generic site whose
 //! caps cannot be fetched) is left out of the sync: its entries stay as they are rather than be
 //! deleted as no longer wanted, and the report names it.
+//!
+//! The automatic syncs (SY-b2b2, D-178): a change that alters what an app should hold queues a
+//! sync (`soon`): of that app after its add or change, of every app not disabled after a change
+//! of the indexers or a sync profile. One background task runs the queue, one sync at a time;
+//! changes made while it runs are merged into one more pass, so a burst of changes costs at
+//! most two syncs of each app. A sync that fails is logged; the next change or `POST
+//! /apps/{id}/sync` tries again (the schedule comes with SY-c).
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -333,6 +340,116 @@ pub async fn sync(state: &State, id: u32) -> Result<Report, Failed> {
         Err(e) => report.problems.push(format!("What was written could not be recorded ({e}): the next sync writes those entries again.")),
     }
     Ok(report)
+}
+
+/// Log what a sync of app `id` did (`how`: what started it).
+pub fn log(id: u32, how: &str, r: &Report) {
+    eprintln!("dredgr: app {id} synced {how}: {} added, {} updated, {} deleted, {} warning(s), {} problem(s)", r.added.len(), r.updated.len(), r.deleted.len(), r.warnings.len(), r.problems.len());
+    for line in r.warnings.iter().chain(&r.problems) {
+        eprintln!("dredgr: app {id}: {line}");
+    }
+}
+
+/// The automatic syncs still to run (`System::syncs`).
+#[derive(Debug, Default)]
+pub struct Queue {
+    /// Every app not disabled.
+    all: bool,
+    /// These apps, in the order asked.
+    apps: Vec<u32>,
+    /// Whether the task that runs the queue is running.
+    running: bool,
+}
+
+/// Which apps a change concerns.
+#[derive(Clone, Copy, Debug)]
+pub enum Which {
+    All,
+    App(u32),
+}
+
+fn queue(state: &State) -> std::sync::MutexGuard<'_, Queue> {
+    // Nothing panics while holding it; a poisoned queue is still a queue.
+    state.system.syncs.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// Queue a sync of `which` after a change, and start the task that runs the queue unless it
+/// runs. Without a store there are no apps.
+pub fn soon(state: &Arc<State>, which: Which) {
+    if state.system.store.is_none() {
+        return;
+    }
+    let mut q = queue(state);
+    match which {
+        Which::All => q.all = true,
+        Which::App(id) if !q.apps.contains(&id) => q.apps.push(id),
+        Which::App(_) => {}
+    }
+    if !q.running {
+        q.running = true;
+        drop(q);
+        tokio::spawn(drain(Arc::clone(state)));
+    }
+}
+
+/// Marks the queue's task stopped if it ends by a panic (else nothing would run it again).
+struct Running {
+    state: Arc<State>,
+    ended: bool,
+}
+
+impl Drop for Running {
+    fn drop(&mut self) {
+        if !self.ended {
+            queue(&self.state).running = false;
+        }
+    }
+}
+
+/// Run the queue until it is empty.
+async fn drain(state: Arc<State>) {
+    let mut guard = Running { state: Arc::clone(&state), ended: false };
+    let state = &state;
+    loop {
+        let (all, mut ids) = {
+            let mut q = queue(state);
+            if !q.all && q.apps.is_empty() {
+                // Marked stopped under the same lock that found it empty: a change queued after
+                // this starts a new task.
+                q.running = false;
+                guard.ended = true;
+                return;
+            }
+            (std::mem::take(&mut q.all), std::mem::take(&mut q.apps))
+        };
+        if all {
+            match read(state, |c| stored::apps(c)).await {
+                Ok(apps) => ids = apps.into_iter().filter(|a| a.level != super::Level::Disabled).map(|a| a.id).collect(),
+                Err(e) => {
+                    eprintln!("dredgr: the apps not synced after a change: {e}");
+                    continue;
+                }
+            }
+        }
+        for id in ids {
+            match sync(state, id).await {
+                Ok(r) => log(id, "after a change", &r),
+                // Deleted meanwhile.
+                Err(Failed::NoApp) => {}
+                Err(e) => eprintln!("dredgr: app {id} not synced after a change: {e}"),
+            }
+        }
+    }
+}
+
+/// Wait until the queue is empty and its task has ended.
+#[cfg(test)]
+pub async fn settled(state: &State) {
+    let start = std::time::Instant::now();
+    while queue(state).running {
+        assert!(start.elapsed() < Duration::from_secs(60), "the automatic syncs did not end");
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
 }
 
 #[cfg(test)]

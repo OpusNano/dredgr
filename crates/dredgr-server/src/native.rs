@@ -45,6 +45,8 @@ pub struct Call {
     pub state: Arc<State>,
     /// The path's parameters (`{id}` in a route's path), by name, percent-decoded.
     pub params: Vec<(&'static str, String)>,
+    /// The query's parameters, names in lower case (as the feeds take them, `api::params`).
+    pub query: std::collections::HashMap<String, String>,
     /// The request's body (at most [`BODY_LIMIT`] bytes), and whether it was sent as JSON.
     pub body: Bytes,
     pub json: bool,
@@ -67,6 +69,17 @@ impl Call {
             return Err(Problem::new(StatusCode::UNSUPPORTED_MEDIA_TYPE, "Send the body as JSON, with Content-Type: application/json."));
         }
         serde_json::from_slice(&self.body).map_err(|e| Problem::new(StatusCode::BAD_REQUEST, format!("The body is not what this route takes: {e}.")))
+    }
+
+    /// The query flag `name` (any letter case): false when left out, 400 when not `true` or
+    /// `false` (letter case aside, as ASP.NET binds Prowlarr's).
+    pub fn flag(&self, name: &str) -> Result<bool, Problem> {
+        match self.query.get(&name.to_ascii_lowercase()).map(String::as_str) {
+            None => Ok(false),
+            Some(v) if v.eq_ignore_ascii_case("true") => Ok(true),
+            Some(v) if v.eq_ignore_ascii_case("false") => Ok(false),
+            Some(v) => Err(Problem::new(StatusCode::BAD_REQUEST, format!("{name}: {v:?} is neither true nor false."))),
+        }
     }
 }
 
@@ -104,6 +117,7 @@ macro_rules! route {
         id: $id:literal, tag: $tag:literal, public: $public:literal,
         summary: $summary:literal, description: $description:literal,
         $(params: [$(($pname:literal, $pty:ty, $pdoc:literal)),* $(,)?],)?
+        $(query: [$(($qname:literal, $qty:ty, $qdoc:literal)),* $(,)?],)?
         errors: [$(($estatus:literal, $why:literal)),* $(,)?] $(,)?
     ) => {
         Route {
@@ -126,6 +140,8 @@ macro_rules! route {
                 body: route!(@body $($body)?),
                 #[cfg(test)]
                 params: &[$($(($pname, <$pty as Schema>::schema, $pdoc)),*)?],
+                #[cfg(test)]
+                query: &[$($(($qname, <$qty as Schema>::schema, $qdoc)),*)?],
                 #[cfg(test)]
                 errors: &[$(($estatus, $why)),*],
             },
@@ -237,7 +253,7 @@ pub static ROUTES: &[Route] = &[
         "POST" "/indexers" => create_indexer(indexers::IndexerInput) -> indexers::Indexer, 201,
         id: "createIndexer", tag: "indexers", public: false,
         summary: "Add an indexer.",
-        description: "Saves a new indexer and serves it at once; its id is given by dredgr and never given again, even after it is deleted. A definition indexer's settings are checked against its definition. The answer is the indexer as `GET /indexers/{id}` shows it.",
+        description: "Saves a new indexer and serves it at once; its id is given by dredgr and never given again, even after it is deleted. A definition indexer's settings are checked against its definition. Every app not disabled is then synced in the background (`POST /apps/{id}/sync`). The answer is the indexer as `GET /indexers/{id}` shows it.",
         errors: [
             (400, "The body is not an indexer, or a value is not one the indexer takes; the detail names it."),
             (409, "Another indexer has this name."),
@@ -250,7 +266,7 @@ pub static ROUTES: &[Route] = &[
         "PUT" "/indexers/{id}" => update_indexer(indexers::IndexerInput) -> indexers::Indexer,
         id: "updateIndexer", tag: "indexers", public: false,
         summary: "Change an indexer.",
-        description: "Saves the indexer as the body gives it and serves it so at once: values left out take their default, except secrets (secret settings and the API key), which keep their value unless given. A search under way finishes as it started. The session is kept only while the definition, base URL and settings stay the same, and so is a back-off the site caused. An indexer the config file lists is changed in the file, not here.",
+        description: "Saves the indexer as the body gives it and serves it so at once: values left out take their default, except secrets (secret settings and the API key), which keep their value unless given. A search under way finishes as it started. The session is kept only while the definition, base URL and settings stay the same, and so is a back-off the site caused. An indexer the config file lists is changed in the file, not here. When anything changed, every app not disabled is then synced in the background.",
         params: [("id", u32, "The indexer's id, as in its feed's URL (`/{id}/api`).")],
         errors: [
             (400, "The body is not an indexer, or a value is not one the indexer takes; the detail names it."),
@@ -265,7 +281,7 @@ pub static ROUTES: &[Route] = &[
         "DELETE" "/indexers/{id}" => delete_indexer -> NoContent, 204,
         id: "deleteIndexer", tag: "indexers", public: false,
         summary: "Delete an indexer.",
-        description: "Deletes the indexer and its saved session; its feed answers 404 from then on, and its id is never given to another indexer. A search under way finishes. An indexer the config file lists is removed from the file, not here.",
+        description: "Deletes the indexer and its saved session; its feed answers 404 from then on, and its id is never given to another indexer. A search under way finishes. An indexer the config file lists is removed from the file, not here. Every app not disabled is then synced in the background (its entry deleted).",
         params: [("id", u32, "The indexer's id, as in its feed's URL (`/{id}/api`).")],
         errors: [
             (404, "No indexer has this id."),
@@ -354,9 +370,10 @@ pub static ROUTES: &[Route] = &[
         "POST" "/apps" => create_app(apps::AppInput) -> apps::App, 201,
         id: "createApp", tag: "apps", public: false,
         summary: "Add an app.",
-        description: "Saves a new app; its id is given by dredgr and never given again. Values left out take Prowlarr's defaults for the kind of app. The answer is the app as `GET /apps/{id}` shows it.",
+        description: "Saves a new app; its id is given by dredgr and never given again. Values left out take Prowlarr's defaults for the kind of app. Unless its sync level is `disabled`, the app is tested first, as `POST /apps/{id}/test` does, and not saved when the test fails (the detail says why), unless `forceSave` is true. Once saved, dredgr syncs it in the background (`POST /apps/{id}/sync`; dredgr's log says what was written). The answer is the app as `GET /apps/{id}` shows it.",
+        query: [("forceSave", bool, "Save the app even when its test fails, as Prowlarr's `forceSave`. Left out: false.")],
         errors: [
-            (400, "The body is not an app, or a value is not one the app takes; the detail names it."),
+            (400, "The body is not an app, a value is not one the app takes, or the app's test failed; the detail names it."),
             (409, "Another app has this name."),
             (413, "The body is too large."),
             (415, "The body is not sent as JSON."),
@@ -367,12 +384,13 @@ pub static ROUTES: &[Route] = &[
         "PUT" "/apps/{id}" => update_app(apps::AppInput) -> apps::App,
         id: "updateApp", tag: "apps", public: false,
         summary: "Change an app.",
-        description: "Saves the app as the body gives it: values left out take their default, except the API key, which is kept unless given.",
+        description: "Saves the app as the body gives it: values left out take their default, except the API key, which is kept unless given. Unless its sync level is `disabled`, the app is tested first and not saved when the test fails, unless `forceSave` is true; once saved, it is synced in the background, as for `POST /apps`.",
         params: [("id", u32, "The app's id.")],
+        query: [("forceSave", bool, "Save the app even when its test fails, as Prowlarr's `forceSave`. Left out: false.")],
         errors: [
-            (400, "The body is not an app, or a value is not one the app takes; the detail names it."),
+            (400, "The body is not an app, a value is not one the app takes, or the app's test failed; the detail names it."),
             (404, "No app has this id."),
-            (409, "Another app has this name."),
+            (409, "Another app has this name, or the app was changed by another request during the test (send the change again)."),
             (413, "The body is too large."),
             (415, "The body is not sent as JSON."),
             (503, "dredgr's store has stopped: nothing can be changed."),
@@ -438,7 +456,7 @@ pub static ROUTES: &[Route] = &[
         "PUT" "/syncprofiles/{id}" => update_sync_profile(apps::SyncProfileInput) -> apps::SyncProfile,
         id: "updateSyncProfile", tag: "sync profiles", public: false,
         summary: "Change a sync profile.",
-        description: "Saves the profile as the body gives it (values left out take their default). The indexers holding it keep it.",
+        description: "Saves the profile as the body gives it (values left out take their default). The indexers holding it keep it; every app not disabled is then synced in the background.",
         params: [("id", u32, "The profile's id.")],
         errors: [
             (400, "The body is not a sync profile, or a value is not one it takes; the detail names it."),
@@ -602,7 +620,8 @@ where
         }
         return r;
     };
-    if !route.op.public && !crate::api::authorized(&state, &crate::api::params(req.uri().query()), &req) {
+    let query = crate::api::params(req.uri().query());
+    if !route.op.public && !crate::api::authorized(&state, &query, &req) {
         let mut r = Problem::new(StatusCode::UNAUTHORIZED, "The API key is missing or wrong: send it in the X-Api-Key header or the apikey query parameter.").answer();
         // RFC 9110 15.5.2: a 401 names how to authenticate. No registered scheme fits an API
         // key; this one says where it goes.
@@ -618,7 +637,7 @@ where
         }
         Err(_) => return Problem::new(StatusCode::BAD_REQUEST, "The body could not be read to its end.").answer(),
     };
-    (route.run)(Call { state, params, body, json }).await
+    (route.run)(Call { state, params, query, body, json }).await
 }
 
 /// Whether a Content-Type names JSON: `application/json` or a `+json` type, parameters allowed.
@@ -818,6 +837,8 @@ mod tests {
             .replace("/apps/{id}/sync", "/apps/2/sync")
             .replace("/apps/{id}", "/apps/1")
             .replace("/syncprofiles/{id}", &format!("/syncprofiles/{profile}"));
+        // Saved without its test (the app at a closed port; the sync after it fails there).
+        let path = if method == "PUT" && path == "/apps/1" { format!("{path}?forceSave=true") } else { path };
         let body = match (method, path.as_str()) {
             ("POST", "/indexers") => Some(json!({ "name": "made", "kind": "definition", "definition": "dredgrprobejson", "settings": [{ "name": "mode", "value": "failfield" }, { "name": "word", "value": "w-SECRET" }], "tags": [2], "syncProfileId": 1 })),
             ("PUT", "/indexers/7") => Some(json!({ "name": "tz changed", "kind": "torznab", "baseUrl": "http://127.0.0.1:9/tz2/", "generic": { "apiPath": "/torznab/api" } })),
@@ -825,7 +846,7 @@ mod tests {
             ("PUT", "/tags/1") => Some(json!({ "label": "renamed" })),
             ("PATCH", "/settings") => Some(json!({ "deadlineSeconds": 30, "urlBase": "x", "listen": null })),
             ("POST", "/apps") => Some(json!({ "name": "Radarr", "kind": "radarr", "apiKey": "radarr-SECRET", "tags": [2], "syncLevel": "disabled", "baseUrl": "http://127.0.0.1:9" })),
-            ("PUT", "/apps/1") => Some(json!({ "name": "Sonarr 4", "kind": "sonarr", "syncLevel": "addOnly", "animeSyncCategories": [] })),
+            ("PUT", "/apps/1?forceSave=true") => Some(json!({ "name": "Sonarr 4", "kind": "sonarr", "syncLevel": "addOnly", "baseUrl": "http://127.0.0.1:9", "animeSyncCategories": [] })),
             ("POST", "/syncprofiles") => Some(json!({ "name": "RSS only", "enableAutomaticSearch": false, "enableInteractiveSearch": false })),
             ("PUT", "/syncprofiles/2") => Some(json!({ "name": "Interactive only", "enableRss": false, "enableAutomaticSearch": false, "minimumSeeders": 3 })),
             _ => None,
@@ -898,7 +919,7 @@ mod tests {
                     c.execute_batch(
                         "INSERT INTO sync_profile (id, name, rss, automatic, interactive, minimum_seeders) VALUES (2, 'Interactive', 0, 0, 1, 7);
                         INSERT INTO app (id, name, kind, level, base_url, api_key, dredgr_url, sync_categories, anime_categories, anime_standard_format_search, reject_blocklisted)
-                            VALUES (1, 'Sonarr', 'sonarr', 'fullSync', 'http://127.0.0.1:8989', 'sonarr-SECRET', 'http://127.0.0.1:9696', '[5000,5040]', '[5070]', 1, 0);",
+                            VALUES (1, 'Sonarr', 'sonarr', 'fullSync', 'http://127.0.0.1:9', 'sonarr-SECRET', 'http://127.0.0.1:9696', '[5000,5040]', '[5070]', 1, 0);",
                     )?;
                     Ok(())
                 })
@@ -1035,7 +1056,7 @@ mod tests {
         assert_eq!(got.body, doc);
         // Any text the configuration may hold, escaped (one a request path could not reach too).
         for base in ["", "/a \"b\\"] {
-            let text = openapi(Call { state: state(base, System::default()), params: Vec::new(), body: Bytes::new(), json: false }).await.expect("document").json();
+            let text = openapi(Call { state: state(base, System::default()), params: Vec::new(), query: Default::default(), body: Bytes::new(), json: false }).await.expect("document").json();
             assert_eq!(serde_json::from_slice::<Value>(&text).expect("JSON"), document(base), "{base}");
         }
         fx.done().await;
@@ -1638,8 +1659,9 @@ mod tests {
         assert_eq!(listed.body.as_array().map(Vec::len), Some(1));
 
         // Left out: Prowlarr's schema defaults; dredgr's own address from what it runs with.
+        // Saved without the test (SY-b2b2): nothing listens at the default address here.
         let port = s.system.listen.port();
-        let made = send_json(s, "POST", &apps(""), json!({ "name": "  Sonarr anime ", "kind": "sonarr", "apiKey": " anime-SECRET " })).await;
+        let made = send_json(s, "POST", &apps("?forceSave=true"), json!({ "name": "  Sonarr anime ", "kind": "sonarr", "apiKey": " anime-SECRET " })).await;
         assert_eq!(made.status, StatusCode::CREATED, "{}", made.body);
         assert_eq!(
             made.body,
@@ -1649,7 +1671,8 @@ mod tests {
                 "animeSyncCategories": [5070], "animeStandardFormatSearch": true, "rejectBlocklistedTorrentHashes": false, "tags": []
             })
         );
-        let radarr = send_json(s, "POST", &apps(""), json!({ "name": "Radarr", "kind": "radarr", "apiKey": "r-SECRET", "baseUrl": "https://radarr.lan/radarr/", "dredgrUrl": "http://dredgr.lan:9696/", "syncCategories": [2040, 2000, 2040], "rejectBlocklistedTorrentHashes": true, "tags": [2, 1] })).await;
+        // Disabled: neither tested nor synced (no name looked up).
+        let radarr = send_json(s, "POST", &apps(""), json!({ "name": "Radarr", "kind": "radarr", "syncLevel": "disabled", "apiKey": "r-SECRET", "baseUrl": "https://radarr.lan/radarr/", "dredgrUrl": "http://dredgr.lan:9696/", "syncCategories": [2040, 2000, 2040], "rejectBlocklistedTorrentHashes": true, "tags": [2, 1] })).await;
         assert_eq!(
             (radarr.status, radarr.body["baseUrl"].clone(), radarr.body["dredgrUrl"].clone(), radarr.body["syncCategories"].clone(), radarr.body["animeSyncCategories"].clone(), radarr.body["animeStandardFormatSearch"].clone(), radarr.body["tags"].clone()),
             (StatusCode::CREATED, json!("https://radarr.lan/radarr"), json!("http://dredgr.lan:9696"), json!([2000, 2040]), Value::Null, Value::Null, json!([1, 2])),
@@ -1671,7 +1694,7 @@ mod tests {
             (json!({ "name": "x", "kind": "lidarr", "apiKey": "k" }), StatusCode::BAD_REQUEST, "lidarr"),
             (json!({ "name": "SONARR", "kind": "radarr", "apiKey": "k" }), StatusCode::CONFLICT, "app 1"),
         ] {
-            let got = send_json(s, "POST", &apps(""), body.clone()).await;
+            let got = send_json(s, "POST", &apps("?forceSave=true"), body.clone()).await;
             assert_problem(&doc, &got, status, &body.to_string());
             assert!(got.body["detail"].as_str().expect("detail").contains(names), "{body}: {}", got.body);
         }
@@ -1683,9 +1706,9 @@ mod tests {
         let held = stored().await;
         assert_eq!(held.iter().map(|a| (a.id, a.api_key.as_str())).collect::<Vec<_>>(), [(1, "sonarr-SECRET"), (2, "anime-SECRET"), (3, "r-SECRET")]);
         assert_problem(&doc, &send_json(s, "PUT", &apps("/3"), json!({ "name": "Radarr 4K", "kind": "sonarr" })).await, StatusCode::BAD_REQUEST, "kind changed");
-        assert_problem(&doc, &send_json(s, "PUT", &apps("/3"), json!({ "name": "sonarr anime", "kind": "radarr" })).await, StatusCode::CONFLICT, "name taken");
+        assert_problem(&doc, &send_json(s, "PUT", &apps("/3?forceSave=true"), json!({ "name": "sonarr anime", "kind": "radarr" })).await, StatusCode::CONFLICT, "name taken");
         assert_problem(&doc, &send_json(s, "PUT", &apps("/9"), json!({ "name": "Sonarr", "kind": "radarr" })).await, StatusCode::NOT_FOUND, "missing");
-        let rekeyed = send_json(s, "PUT", &apps("/3"), json!({ "name": "Radarr 4K", "kind": "radarr", "apiKey": "new-SECRET", "tags": [1] })).await;
+        let rekeyed = send_json(s, "PUT", &apps("/3?forceSave=true"), json!({ "name": "Radarr 4K", "kind": "radarr", "apiKey": "new-SECRET", "tags": [1] })).await;
         assert!(!rekeyed.body.to_string().contains("SECRET"), "{}", rekeyed.body);
         assert_eq!(stored().await.last().map(|a| a.api_key.clone()), Some("new-SECRET".into()));
         assert_eq!(stored().await.iter().filter(|a| a.id != 3).cloned().collect::<Vec<_>>(), held.iter().filter(|a| a.id != 3).cloned().collect::<Vec<_>>(), "the others untouched");
@@ -1703,11 +1726,18 @@ mod tests {
         assert_eq!(ask(s, "DELETE", &apps("/3"), Some("k/y+1")).await.status, StatusCode::NO_CONTENT);
         assert_problem(&doc, &ask(s, "DELETE", &apps("/3"), Some("k/y+1")).await, StatusCode::NOT_FOUND, "deleted");
         assert_eq!(ask(s, "DELETE", "/base/dredgr/v1/tags/1", Some("k/y+1")).await.status, StatusCode::NO_CONTENT, "freed by the app's delete");
-        assert_eq!(send_json(s, "POST", &apps(""), json!({ "name": "after", "kind": "radarr", "apiKey": "k" })).await.body["id"], 4, "an id is not given again");
+        assert_eq!(send_json(s, "POST", &apps("?forceSave=true"), json!({ "name": "after", "kind": "radarr", "apiKey": "k" })).await.body["id"], 4, "an id is not given again");
 
         // An app that cannot be reached (SY-b2b1): the test says why, a sync is a 502 and writes
         // nothing; no app, 404. The executor's own rules: `sync::run::tests`.
-        let moved = send_json(s, "PUT", &apps("/1"), json!({ "name": "Sonarr", "kind": "sonarr", "baseUrl": "http://127.0.0.1:9" })).await;
+        let unmoved = stored().await;
+        for (query, says) in [("", "The app's test failed, so it was not saved: GET /api/v3/indexer/schema: connection failed"), ("?forceSave=maybe", "forceSave: \"maybe\" is neither true nor false")] {
+            let refused = send_json(s, "PUT", &apps(&format!("/1{query}")), json!({ "name": "Sonarr", "kind": "sonarr", "baseUrl": "http://127.0.0.1:9" })).await;
+            assert_problem(&doc, &refused, StatusCode::BAD_REQUEST, query);
+            assert!(refused.body["detail"].as_str().expect("detail").starts_with(says), "{}", refused.body);
+        }
+        assert_eq!(stored().await, unmoved, "a failed test saves nothing");
+        let moved = send_json(s, "PUT", &apps("/1?FORCESAVE=True"), json!({ "name": "Sonarr", "kind": "sonarr", "baseUrl": "http://127.0.0.1:9" })).await;
         assert_eq!(moved.status, StatusCode::OK, "{}", moved.body);
         let tested = ask(s, "POST", &apps("/1/test"), Some("k/y+1")).await;
         assert_eq!((tested.status, &tested.body["ok"], &tested.body["version"]), (StatusCode::OK, &json!(false), &Value::Null), "{}", tested.body);

@@ -138,6 +138,9 @@ pub struct System {
     /// Held by a sync of an app from reading what it holds to recording what was written
     /// (`sync::run`): one sync at a time, so two cannot each add the same entry.
     pub sync: tokio::sync::Mutex<()>,
+    /// The automatic syncs still to run after changes (`sync::run::soon`), done one at a time
+    /// by one background task.
+    pub syncs: std::sync::Mutex<crate::sync::run::Queue>,
     /// How dredgr reaches the apps (`sync::run`): its own pool, under the service's certificate
     /// validation setting.
     pub apps: crate::transport::Transport,
@@ -156,6 +159,7 @@ impl Default for System {
             listen: crate::settings::Values::default().listen,
             edit: tokio::sync::Mutex::new(()),
             sync: tokio::sync::Mutex::new(()),
+            syncs: Default::default(),
             apps: crate::transport::Transport::default(),
         }
     }

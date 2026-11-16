@@ -367,6 +367,9 @@ pub struct Operation {
     /// The path's parameters (`{id}`), in the path's order: name, schema, description.
     #[cfg(test)]
     pub params: &'static [Param],
+    /// The query's parameters the route reads, none required: name, schema, description.
+    #[cfg(test)]
+    pub query: &'static [Param],
     /// Error statuses this route itself answers, besides 401 and the general ones, with why.
     #[cfg(test)]
     pub errors: &'static [(u16, &'static str)],
@@ -405,8 +408,9 @@ pub fn document(operations: &[&Operation], server: &str, problem: fn(&mut Compon
         if let Some(body) = op.body {
             o["requestBody"] = json!({ "required": true, "content": { "application/json": { "schema": body(&mut c) } } });
         }
-        if !op.params.is_empty() {
-            let params: Vec<Value> = op.params.iter().map(|(name, schema, description)| json!({ "name": name, "in": "path", "required": true, "description": description, "schema": schema(&mut c) })).collect();
+        if !op.params.is_empty() || !op.query.is_empty() {
+            let mut params: Vec<Value> = op.params.iter().map(|(name, schema, description)| json!({ "name": name, "in": "path", "required": true, "description": description, "schema": schema(&mut c) })).collect();
+            params.extend(op.query.iter().map(|(name, schema, description)| json!({ "name": name, "in": "query", "required": false, "description": description, "schema": schema(&mut c) })));
             o["parameters"] = Value::Array(params);
         }
         if op.public {

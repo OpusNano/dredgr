@@ -334,6 +334,13 @@ reason = "The user tagged the app to narrow what it gets; until the scheduled sy
 compared = "xtask compare_sync::replay (declared: the step `Sonarr tagged` expects the deletes Prowlarr sent at the next step)"
 
 [[difference]]
+what = "what a change of one indexer or sync profile writes into the apps"
+prowlarr = "the changed indexer's entries only (steps `indexer 3 renamed, priority 5` to `indexer 6 deleted`: one write per app for the indexer); entries edited or deleted by hand in the app are put right at the next full sync (scheduled; steps `Sonarr's entry for indexer 3 edited in Sonarr, then a full sync` and `Radarr's entry for indexer 4 deleted in Radarr, then a full sync`)"
+dredgr = "the change queues a sync of every app not disabled, which compares the app's whole list: the changed indexer's writes as Prowlarr's, plus any entry of dredgr's edited or deleted by hand in the meantime put right at once"
+reason = "One sync path for every trigger, and an app never holds an entry that would send its searches wrong for longer than it must. With nothing else drifted the writes are Prowlarr's. Bursts of changes are merged (at most two syncs per app). D-175 (2), D-178."
+compared = "dredgr_server sync::run::tests::changes_sync_the_apps; end to end with real apps in SY-b3"
+
+[[difference]]
 what = "the requests a sync sends an app before writing"
 prowlarr = "`GET /api/v3/indexer`, then `GET /api/v3/indexer/{id}` for every entry it manages, also when nothing changed (step `a full sync with nothing changed`: 4 GETs to each app after its list)"
 dredgr = "`GET /api/v3/indexer` once; the entries are compared from the list"
