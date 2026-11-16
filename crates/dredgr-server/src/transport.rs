@@ -583,12 +583,28 @@ impl Transport {
 
     /// One attempt, no retries, no spacing. Adds its head and body times to `times`.
     pub async fn send_once(&self, req: &Request, times: &mut SendTimes) -> Result<Response, TransportError> {
-        let started = Instant::now();
         let site = Site::of(&req.url)?;
         let request = self.build(req, &site)?;
-        let mut conn = match self.checkout(&site) {
+        self.exchange(&site, &request, times, self.limits.stall).await
+    }
+
+    /// One request outside the engine's (an app's API, SY-b2b): any method, a JSON body, the
+    /// whole exchange within `limit` (connection included), no retries or spacing: the caller
+    /// decides what a failure means. Shares the pool, TLS and decoding of the engine's requests.
+    pub async fn call(&self, method: &str, url: &str, headers: &[(&str, &str)], json: Option<&[u8]>, limit: Duration) -> Result<Response, TransportError> {
+        let site = Site::of(url)?;
+        let request = self.build_parts(method, url, headers.iter().copied(), json.map(|b| ("application/json", b)), &site)?;
+        let mut times = SendTimes::default();
+        tokio::time::timeout(limit, self.exchange(&site, &request, &mut times, limit)).await.map_err(|_| TransportError::Timeout(Cut::Fixed(limit)))?
+    }
+
+    /// Write `request` on a connection to `site` (a kept one, or a new one) and read the answer;
+    /// the connection is kept when the answer ended cleanly. A body may pause up to `stall`.
+    async fn exchange(&self, site: &Site<'_>, request: &[u8], times: &mut SendTimes, stall: Duration) -> Result<Response, TransportError> {
+        let started = Instant::now();
+        let mut conn = match self.checkout(site) {
             Some(s) => s,
-            None => match self.connect(&site).await {
+            None => match self.connect(site).await {
                 Ok(s) => s,
                 Err(e) => {
                     times.head += started.elapsed();
@@ -598,18 +614,18 @@ impl Transport {
         };
         let mut buf = Vec::new();
         let exchanged = async {
-            h1::write_all(&mut conn, &request).await?;
+            h1::write_all(&mut conn, request).await?;
             h1::read_head(&mut conn, &mut buf).await
         }
         .await;
         let head = Instant::now();
         times.head += head - started;
         let answer = exchanged?;
-        let body = h1::read_body(&mut conn, &answer, &mut buf, self.limits.stall).await;
+        let body = h1::read_body(&mut conn, &answer, &mut buf, stall).await;
         times.body += head.elapsed();
         let (body, clean_end) = body?;
         if answer.keep_alive && clean_end && conn.nothing_buffered() {
-            self.checkin(&site, conn);
+            self.checkin(site, conn);
         }
         let mut headers = answer.headers;
         let decoding = Instant::now();
@@ -632,8 +648,19 @@ impl Transport {
     /// the body (no definition sets them). A definition's own `User-Agent` replaces dredgr's
     /// (Prowlarr sends only the definition's: 21 corpus definitions, D-104).
     fn build(&self, req: &Request, site: &Site<'_>) -> Result<Vec<u8>, TransportError> {
-        let refuse = |e: &dyn std::fmt::Display| TransportError::Unsupported(format!("cannot send {}: {e}", without_query(&req.url)));
-        let rest = req.url.split_once("://").map_or("", |(_, r)| r);
+        let method = match req.method {
+            Method::Get => "GET",
+            Method::Post => "POST",
+        };
+        let headers = req.headers.iter().map(|(k, v)| (k.as_str(), v.as_str()));
+        self.build_parts(method, &req.url, headers, req.body.as_deref().map(|b| ("application/x-www-form-urlencoded", b.as_bytes())), site)
+    }
+
+    /// [`Transport::build`] of any method and a body of any type (`body`: its type and bytes;
+    /// the type is sent even for an empty body, the length only for a body that is not).
+    fn build_parts<'h>(&self, method: &str, url: &str, headers: impl Iterator<Item = (&'h str, &'h str)> + Clone, body: Option<(&'static str, &[u8])>, site: &Site<'_>) -> Result<Vec<u8>, TransportError> {
+        let refuse = |e: &dyn std::fmt::Display| TransportError::Unsupported(format!("cannot send {}: {e}", without_query(url)));
+        let rest = url.split_once("://").map_or("", |(_, r)| r);
         let target = match rest.find(['/', '?']) {
             Some(i) if rest.as_bytes()[i] == b'/' => rest[i..].split('#').next().unwrap_or("/").to_string(),
             Some(i) => format!("/{}", rest[i..].split('#').next().unwrap_or("")),
@@ -641,26 +668,26 @@ impl Transport {
         };
         let target = hyper::Uri::try_from(target).map_err(|e| refuse(&e))?;
         let host_header = site.host.strip_suffix(if site.tls { ":443" } else { ":80" }).unwrap_or(site.host);
-        let mut lines: Vec<(hyper::header::HeaderName, &str)> = Vec::with_capacity(req.headers.len() + 4);
+        let mut lines: Vec<(hyper::header::HeaderName, &str)> = Vec::with_capacity(headers.size_hint().0 + 4);
         lines.push((hyper::header::HOST, host_header));
-        let own_agent = req.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("user-agent")).map(|(_, v)| v.as_str());
+        let own_agent = headers.clone().find(|(k, _)| k.eq_ignore_ascii_case("user-agent")).map(|(_, v)| v);
         lines.push((hyper::header::USER_AGENT, own_agent.unwrap_or(&self.user_agent)));
-        for (k, v) in &req.headers {
+        for (k, v) in headers {
             let name = hyper::header::HeaderName::from_bytes(k.as_bytes()).map_err(|e| refuse(&e))?;
             if name == hyper::header::CONTENT_LENGTH || name == hyper::header::TRANSFER_ENCODING || name == hyper::header::USER_AGENT {
                 continue;
             }
-            lines.push((name, v.as_str()));
+            lines.push((name, v));
         }
         // Prowlarr's codings (D-153 (2)), unless the definition asks its own.
         if !lines.iter().any(|(n, _)| *n == hyper::header::ACCEPT_ENCODING) {
             lines.push((hyper::header::ACCEPT_ENCODING, ACCEPT_ENCODING));
         }
-        let body = req.body.as_deref().filter(|b| !b.is_empty());
         let length;
-        if req.body.is_some() {
-            lines.push((hyper::header::CONTENT_TYPE, "application/x-www-form-urlencoded"));
+        if let Some((content_type, _)) = body {
+            lines.push((hyper::header::CONTENT_TYPE, content_type));
         }
+        let body = body.map(|(_, b)| b).filter(|b| !b.is_empty());
         if let Some(b) = body {
             length = b.len().to_string();
             lines.push((hyper::header::CONTENT_LENGTH, &length));
@@ -678,12 +705,8 @@ impl Transport {
                 order.push(i);
             }
         }
-        let method = match req.method {
-            Method::Get => "GET",
-            Method::Post => "POST",
-        };
         let pq = target.path_and_query().map_or("/", |p| p.as_str());
-        let mut out = Vec::with_capacity(64 + pq.len() + lines.iter().map(|(k, v)| k.as_str().len() + v.len() + 4).sum::<usize>() + body.map_or(0, str::len));
+        let mut out = Vec::with_capacity(64 + pq.len() + lines.iter().map(|(k, v)| k.as_str().len() + v.len() + 4).sum::<usize>() + body.map_or(0, <[u8]>::len));
         out.extend_from_slice(method.as_bytes());
         out.push(b' ');
         out.extend_from_slice(pq.as_bytes());
@@ -698,7 +721,7 @@ impl Transport {
         }
         out.extend_from_slice(b"\r\n");
         if let Some(b) = body {
-            out.extend_from_slice(b.as_bytes());
+            out.extend_from_slice(b);
         }
         Ok(out)
     }

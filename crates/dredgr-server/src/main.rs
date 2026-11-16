@@ -107,7 +107,7 @@ async fn serve(mut config: ServiceConfig, workers: usize, started: std::time::Sy
             (id, Arc::new(Indexer::new(c).validating(validation.clone()).saving(&saver, kept.remove(&id), statuses.remove(&id))))
         })
         .collect();
-    let system = System { started, data_dir: config.data_dir.clone(), store: Some(store.clone()), catalogue: Arc::new(Catalogue::new(definition_dirs)), saver: Some(Arc::clone(&saver)), validation, settings: std::sync::Mutex::new(settings), listen: values.listen, edit: Default::default() };
+    let system = System { started, data_dir: config.data_dir.clone(), store: Some(store.clone()), catalogue: Arc::new(Catalogue::new(definition_dirs)), saver: Some(Arc::clone(&saver)), apps: dredgr_server::transport::Transport::default().validating(validation.clone()), validation, settings: std::sync::Mutex::new(settings), listen: values.listen, edit: Default::default(), sync: Default::default() };
     let state = Arc::new(State { api_key: config.api_key, deadline: values.deadline().into(), url_base: values.url_base, config: Current::new(Snapshot { indexers }), hosts: HostQueue::default(), zone, links, system });
     // The worker count follows the cores the process may use (its affinity mask), which the
     // one-core bench row checks here (D-115).

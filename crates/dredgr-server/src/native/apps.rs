@@ -135,6 +135,42 @@ api_input! {
     }
 }
 
+api_object! {
+    /// What a test of an app found: whether it answers as Sonarr or Radarr 3 or later, takes
+    /// its API key, and reaches dredgr (the app's own test of an indexer entry at dredgr's test
+    /// feed, `{dredgrUrl}/0/api`).
+    pub struct AppTest {
+        /// Whether the app works with dredgr.
+        pub ok: bool,
+        /// The app's version, as it says it; null when it could not be asked.
+        pub version: Option<String>,
+        /// Why the app does not work with dredgr, when it does not; null when it does.
+        pub reason: Option<String>,
+    }
+}
+
+api_object! {
+    /// What a sync wrote into the app.
+    pub struct SyncReport {
+        /// The app's version, as it says it; empty when nothing was asked of it (sync level
+        /// disabled).
+        pub version: String,
+        /// The indexers whose entries were added to the app, by id.
+        pub added_indexer_ids: Vec<u32>,
+        /// The indexers whose entries in the app were written again (their values, or dredgr's
+        /// key alone at `addOnly`), by id.
+        pub updated_indexer_ids: Vec<u32>,
+        /// The indexers whose entries were deleted from the app, by id.
+        pub deleted_indexer_ids: Vec<u32>,
+        /// What did not stop the sync but should be known: indexers left out because their
+        /// categories cannot be known now (their entries stay as they are), entries the app
+        /// saved though its own test of them failed.
+        pub warnings: Vec<String>,
+        /// Writes that failed; the next sync tries them again.
+        pub problems: Vec<String>,
+    }
+}
+
 fn kind_of(k: sync::AppKind) -> AppKind {
     match k {
         sync::AppKind::Sonarr => AppKind::Sonarr,
@@ -400,6 +436,47 @@ pub(super) async fn delete_app(call: Call) -> Result<NoContent, Problem> {
             Ok(NoContent)
         }
         _ => Err(missing("app", id)),
+    }
+}
+
+fn stopped() -> Problem {
+    Problem::new(StatusCode::SERVICE_UNAVAILABLE, "The store has stopped: apps and sync profiles can be neither read nor changed. dredgr's log says why; restart dredgr.")
+}
+
+pub(super) async fn test_app(call: Call) -> Result<AppTest, Problem> {
+    let id = id_of(&call, "app")?;
+    let test = match sync::run::test_stored(&call.state, id).await {
+        Ok(Ok(version)) => AppTest { ok: true, version: Some(version), reason: None },
+        Ok(Err(why)) | Err(sync::run::Failed::App(why)) => AppTest { ok: false, version: None, reason: Some(why) },
+        Err(sync::run::Failed::NoApp) => return Err(missing("app", id)),
+        Err(sync::run::Failed::Store(e)) => {
+            eprintln!("dredgr: app {id} not tested: the store: {e}");
+            return Err(stopped());
+        }
+    };
+    eprintln!("dredgr: app {id} tested through the API: {}", if test.ok { "works" } else { "does not work" });
+    Ok(test)
+}
+
+pub(super) async fn sync_app(call: Call) -> Result<SyncReport, Problem> {
+    let id = id_of(&call, "app")?;
+    match sync::run::sync(&call.state, id).await {
+        Ok(r) => {
+            eprintln!("dredgr: app {id} synced through the API: {} added, {} updated, {} deleted, {} warning(s), {} problem(s)", r.added.len(), r.updated.len(), r.deleted.len(), r.warnings.len(), r.problems.len());
+            for line in r.warnings.iter().chain(&r.problems) {
+                eprintln!("dredgr: app {id}: {line}");
+            }
+            Ok(SyncReport { version: r.version, added_indexer_ids: r.added, updated_indexer_ids: r.updated, deleted_indexer_ids: r.deleted, warnings: r.warnings, problems: r.problems })
+        }
+        Err(sync::run::Failed::NoApp) => Err(missing("app", id)),
+        Err(sync::run::Failed::Store(e)) => {
+            eprintln!("dredgr: app {id} not synced: the store: {e}");
+            Err(stopped())
+        }
+        Err(sync::run::Failed::App(why)) => {
+            eprintln!("dredgr: app {id} not synced: {why}");
+            Err(Problem::new(StatusCode::BAD_GATEWAY, format!("The app could not be synced, nothing was written: {why}")))
+        }
     }
 }
 

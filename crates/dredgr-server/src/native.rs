@@ -34,7 +34,7 @@ mod indexers;
 mod settings;
 mod tags;
 
-use apps::{create_app, create_sync_profile, delete_app, delete_sync_profile, get_app, get_sync_profile, list_apps, list_sync_profiles, update_app, update_sync_profile};
+use apps::{create_app, create_sync_profile, delete_app, delete_sync_profile, get_app, get_sync_profile, list_apps, list_sync_profiles, sync_app, test_app, update_app, update_sync_profile};
 use health::health_checks;
 use indexers::{create_indexer, delete_indexer, get_definition, get_indexer, list_definition_files, list_definitions, list_indexers, test_indexer, update_indexer};
 use settings::{get_settings, reset_setting, update_settings};
@@ -385,6 +385,26 @@ pub static ROUTES: &[Route] = &[
         description: "Forgets the app. The indexer entries dredgr made in it stay there, as Prowlarr leaves them; delete them in the app if they should go.",
         params: [("id", u32, "The app's id.")],
         errors: [(404, "No app has this id."), (503, "dredgr's store has stopped: nothing can be changed.")],
+    },
+    route! {
+        "POST" "/apps/{id}/test" => test_app -> apps::AppTest,
+        id: "testApp", tag: "apps", public: false,
+        summary: "Test an app now.",
+        description: "Asks the app its version and has it test an indexer entry at dredgr's test feed (`{dredgrUrl}/0/api`), as Prowlarr's test does: the answer says whether the app works with dredgr, also when it does not (`ok` false and the reason: the app cannot be reached, refuses the key, is not Sonarr or Radarr 3 or later, or cannot reach dredgr at `dredgrUrl`). Nothing is written into the app.",
+        params: [("id", u32, "The app's id.")],
+        errors: [(404, "No app has this id."), (503, "dredgr's store has stopped.")],
+    },
+    route! {
+        "POST" "/apps/{id}/sync" => sync_app -> apps::SyncReport,
+        id: "syncApp", tag: "apps", public: false,
+        summary: "Sync an app now.",
+        description: "Brings the app's indexer entries in line with dredgr's indexers at the app's sync level: adds an entry for each indexer the app should have (by its sync categories and tags), deletes dredgr's entries it should not, and at `fullSync` writes dredgr's values into dredgr's entries that differ. Entries dredgr did not make are never touched, but those at dredgr's feed URL, which dredgr adopts. Takes as long as the app does: the app tests each entry it is sent by searching dredgr. An entry the app refuses because its own test failed is saved anyway, as Prowlarr does, and named in `warnings`.",
+        params: [("id", u32, "The app's id.")],
+        errors: [
+            (404, "No app has this id."),
+            (502, "The app could not be reached, refused dredgr's key for it, or is not Sonarr or Radarr 3 or later: nothing was written."),
+            (503, "dredgr's store has stopped."),
+        ],
     },
     route! {
         "GET" "/syncprofiles" => list_sync_profiles -> Vec<apps::SyncProfile>,
@@ -793,6 +813,9 @@ mod tests {
             .replace("/indexers/{id}", &format!("/indexers/{id}"))
             .replace("/tags/{id}", "/tags/1")
             .replace("/settings/{name}", "/settings/deadlineSeconds")
+            // The app the route test adds (disabled: a sync asks it nothing); app 1 is gone by then.
+            .replace("/apps/{id}/test", "/apps/2/test")
+            .replace("/apps/{id}/sync", "/apps/2/sync")
             .replace("/apps/{id}", "/apps/1")
             .replace("/syncprofiles/{id}", &format!("/syncprofiles/{profile}"));
         let body = match (method, path.as_str()) {
@@ -801,7 +824,7 @@ mod tests {
             ("POST", "/tags") => Some(json!({ "label": "New-One" })),
             ("PUT", "/tags/1") => Some(json!({ "label": "renamed" })),
             ("PATCH", "/settings") => Some(json!({ "deadlineSeconds": 30, "urlBase": "x", "listen": null })),
-            ("POST", "/apps") => Some(json!({ "name": "Radarr", "kind": "radarr", "apiKey": "radarr-SECRET", "tags": [2] })),
+            ("POST", "/apps") => Some(json!({ "name": "Radarr", "kind": "radarr", "apiKey": "radarr-SECRET", "tags": [2], "syncLevel": "disabled", "baseUrl": "http://127.0.0.1:9" })),
             ("PUT", "/apps/1") => Some(json!({ "name": "Sonarr 4", "kind": "sonarr", "syncLevel": "addOnly", "animeSyncCategories": [] })),
             ("POST", "/syncprofiles") => Some(json!({ "name": "RSS only", "enableAutomaticSearch": false, "enableInteractiveSearch": false })),
             ("PUT", "/syncprofiles/2") => Some(json!({ "name": "Interactive only", "enableRss": false, "enableAutomaticSearch": false, "minimumSeeders": 3 })),
@@ -1681,6 +1704,21 @@ mod tests {
         assert_problem(&doc, &ask(s, "DELETE", &apps("/3"), Some("k/y+1")).await, StatusCode::NOT_FOUND, "deleted");
         assert_eq!(ask(s, "DELETE", "/base/dredgr/v1/tags/1", Some("k/y+1")).await.status, StatusCode::NO_CONTENT, "freed by the app's delete");
         assert_eq!(send_json(s, "POST", &apps(""), json!({ "name": "after", "kind": "radarr", "apiKey": "k" })).await.body["id"], 4, "an id is not given again");
+
+        // An app that cannot be reached (SY-b2b1): the test says why, a sync is a 502 and writes
+        // nothing; no app, 404. The executor's own rules: `sync::run::tests`.
+        let moved = send_json(s, "PUT", &apps("/1"), json!({ "name": "Sonarr", "kind": "sonarr", "baseUrl": "http://127.0.0.1:9" })).await;
+        assert_eq!(moved.status, StatusCode::OK, "{}", moved.body);
+        let tested = ask(s, "POST", &apps("/1/test"), Some("k/y+1")).await;
+        assert_eq!((tested.status, &tested.body["ok"], &tested.body["version"]), (StatusCode::OK, &json!(false), &Value::Null), "{}", tested.body);
+        assert!(tested.body["reason"].as_str().expect("reason").contains("connection failed"), "{}", tested.body);
+        assert_valid(&doc, &json!({ "$ref": "#/components/schemas/AppTest" }), &tested.body, "test");
+        let synced = ask(s, "POST", &apps("/1/sync"), Some("k/y+1")).await;
+        assert_problem(&doc, &synced, StatusCode::BAD_GATEWAY, "unreachable");
+        assert!(synced.body["detail"].as_str().expect("detail").contains("nothing was written"), "{}", synced.body);
+        for path in ["/9/test", "/9/sync"] {
+            assert_problem(&doc, &ask(s, "POST", &apps(path), Some("k/y+1")).await, StatusCode::NOT_FOUND, path);
+        }
         fx.done().await;
     }
 

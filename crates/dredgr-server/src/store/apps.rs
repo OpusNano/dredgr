@@ -282,6 +282,54 @@ pub fn delete_app(conn: &mut Connection, id: u32) -> rusqlite::Result<bool> {
     Ok(conn.execute("DELETE FROM app WHERE id = ?1", [id])? == 1)
 }
 
+/// An indexer entry dredgr made or adopted in an app, as `app_entry` keeps it: the planner's
+/// `known` pair and what dredgr last wrote as the entry's key.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Entry {
+    /// The entry's id in the app.
+    pub entry: u64,
+    pub indexer: u32,
+    /// The SHA-256 of dredgr's API key last written into the entry ([`key_digest`]).
+    pub key: [u8; 32],
+}
+
+/// The digest `app_entry` keeps of the key dredgr wrote into an entry (the key itself stays out
+/// of the table).
+pub fn key_digest(key: &str) -> [u8; 32] {
+    let d = ring::digest::digest(&ring::digest::SHA256, key.as_bytes());
+    d.as_ref().try_into().expect("SHA-256 is 32 bytes")
+}
+
+/// The entries dredgr knows in the app `app`, by entry id.
+pub fn entries(conn: &Connection, app: u32) -> rusqlite::Result<Vec<Entry>> {
+    let mut q = conn.prepare("SELECT entry, indexer, key FROM app_entry WHERE app = ?1 ORDER BY entry")?;
+    q.query_map([app], |r| {
+        let key: Vec<u8> = r.get(2)?;
+        let key = key.try_into().map_err(|_| rusqlite::Error::FromSqlConversionFailure(2, rusqlite::types::Type::Blob, "not 32 bytes".into()))?;
+        // The table's CHECK keeps the entry id positive.
+        Ok(Entry { entry: r.get::<_, i64>(0)?.unsigned_abs(), indexer: r.get(1)?, key })
+    })?
+    .collect()
+}
+
+/// Make `entries` what dredgr knows of the app `app`'s entries (each entry once); false, and
+/// nothing written, when the app is gone (deleted while it was synced).
+pub fn set_entries(conn: &mut Connection, app: u32, entries: &[Entry]) -> rusqlite::Result<bool> {
+    let tx = conn.transaction()?;
+    if !tx.prepare("SELECT 1 FROM app WHERE id = ?1")?.exists([app])? {
+        return Ok(false);
+    }
+    tx.execute("DELETE FROM app_entry WHERE app = ?1", [app])?;
+    let mut q = tx.prepare("INSERT OR REPLACE INTO app_entry (app, entry, indexer, key) VALUES (?1, ?2, ?3, ?4)")?;
+    for e in entries {
+        let entry = i64::try_from(e.entry).map_err(|_| rusqlite::Error::ToSqlConversionFailure("an entry id above 2^63".into()))?;
+        q.execute(params![app, entry, e.indexer, &e.key[..]])?;
+    }
+    drop(q);
+    tx.commit()?;
+    Ok(true)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

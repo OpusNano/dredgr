@@ -258,6 +258,15 @@ impl App {
 /// indexer schema (the entries new ones are made from), `known` the (app entry id, indexer id)
 /// pairs dredgr wrote before.
 pub fn plan(app: &App, indexers: &[Indexer], actual: &[Value], schema: &[Value], known: &[(u64, u64)]) -> Plan {
+    plan_keyed(app, indexers, actual, schema, known, &[])
+}
+
+/// [`plan`], with the app's entries (by entry id) that may hold another key than dredgr's
+/// (`stale`: dredgr's key changed since it wrote them, or dredgr never wrote them). The app
+/// never shows the key, so these are written again: in a full sync with the rest of the
+/// entry's values; at `addOnly`, where entries are otherwise left as the app has them, the key
+/// alone, since an entry with a wrong key cannot search at all.
+pub fn plan_keyed(app: &App, indexers: &[Indexer], actual: &[Value], schema: &[Value], known: &[(u64, u64)], stale: &[u64]) -> Plan {
     let mut plan = Plan::default();
     if app.level == Level::Disabled {
         return plan;
@@ -272,7 +281,17 @@ pub fn plan(app: &App, indexers: &[Indexer], actual: &[Value], schema: &[Value],
             plan.ops.push(Op::Delete { indexer: ix, id });
             continue;
         };
+        let stale = stale.contains(&id);
         if app.level != Level::Full {
+            if stale {
+                let mut keyed = entry.clone();
+                if let Some(Value::Array(fields)) = keyed.get_mut("fields")
+                    && let Some(f) = fields.iter_mut().find(|f| f.get("name").and_then(Value::as_str) == Some("apiKey")).and_then(Value::as_object_mut)
+                {
+                    f.insert("value".into(), json!(app.api_key));
+                    plan.ops.push(Op::Update { indexer: ix, id, entry: keyed });
+                }
+            }
             continue;
         }
         if entry.get("implementation").and_then(Value::as_str) != Some(w.implementation) {
@@ -282,7 +301,7 @@ pub fn plan(app: &App, indexers: &[Indexer], actual: &[Value], schema: &[Value],
             continue;
         }
         let mut updated = entry.clone();
-        if write(&mut updated, w, None) {
+        if write(&mut updated, w, None, stale) {
             plan.ops.push(Op::Update { indexer: ix, id, entry: updated });
         }
     }
@@ -303,15 +322,55 @@ pub fn plan(app: &App, indexers: &[Indexer], actual: &[Value], schema: &[Value],
                 o.remove(k);
             }
         }
-        write(&mut entry, w, Some(format!("{}{SUFFIX}", w.indexer.name)));
+        write(&mut entry, w, Some(format!("{}{SUFFIX}", w.indexer.name)), false);
         plan.ops.push(Op::Add { indexer: w.indexer.id, entry });
     }
     plan
 }
 
+/// The name of the entry the app test sends (P1's suffix, as Prowlarr's "Test (Prowlarr)").
+pub const TEST_NAME: &str = "Test";
+
+/// The entry the app test asks the app to test (`POST /api/v3/indexer/test`), as Prowlarr's
+/// (recorded, D-174 (2)): a Newznab entry from the app's schema at dredgr's indexer 0, which
+/// answers the test feed (`api::test_answer`), with every category the app syncs and its three
+/// search flags off. None when the app's schema has no Newznab entry.
+pub fn test_entry(app: &App, schema: &[Value]) -> Option<Value> {
+    let mut categories = app.sync_categories.clone();
+    categories.extend(&app.anime_categories);
+    let probe = Indexer {
+        id: 0,
+        name: TEST_NAME.into(),
+        enabled: false,
+        protocol: Protocol::Usenet,
+        priority: 25,
+        categories,
+        tags: app.tags.clone(),
+        profile: Profile::default(),
+        minimum_seeders: None,
+        seed_ratio: None,
+        seed_time: None,
+        pack_seed_time: None,
+    };
+    // The test does not depend on the app's level or tags: it asks whether the app reaches dredgr.
+    let open = App { level: Level::Full, ..app.clone() };
+    let w = open.wanted(&probe)?;
+    let mut entry = schema.iter().find(|s| s.get("implementation").and_then(Value::as_str) == Some(w.implementation))?.clone();
+    if let Some(o) = entry.as_object_mut() {
+        o.insert("id".into(), json!(0));
+        o.insert("tags".into(), json!([]));
+        for k in ["infoLink", "presets", "message"] {
+            o.remove(k);
+        }
+    }
+    write(&mut entry, &w, Some(format!("{}{SUFFIX}", probe.name)), false);
+    Some(entry)
+}
+
 /// Write `w`'s values into `entry`; whether anything changed. The name: `name` when given (a new
-/// entry), else the indexer's when the entry's name is one dredgr gave (ends in [`SUFFIX`]).
-fn write(entry: &mut Value, w: &Wanted<'_>, name: Option<String>) -> bool {
+/// entry), else the indexer's when the entry's name is one dredgr gave (ends in [`SUFFIX`]). A
+/// masked key counts as dredgr's unless `stale_key`.
+fn write(entry: &mut Value, w: &Wanted<'_>, name: Option<String>, stale_key: bool) -> bool {
     let Some(o) = entry.as_object_mut() else { return false };
     let mut changed = false;
     let name = name.or_else(|| o.get("name").and_then(Value::as_str).filter(|n| n.ends_with(SUFFIX)).map(|_| format!("{}{SUFFIX}", w.indexer.name)));
@@ -327,7 +386,7 @@ fn write(entry: &mut Value, w: &Wanted<'_>, name: Option<String>) -> bool {
             let current = f.get("value").cloned().unwrap_or(Value::Null);
             // The app never shows the key: a masked one is taken as dredgr's (a changed key is
             // the caller's to push).
-            let masked = *k == "apiKey" && current.as_str() == Some(MASKED);
+            let masked = *k == "apiKey" && current.as_str() == Some(MASKED) && !stale_key;
             if !masked && !same(&current, v) {
                 changed = true;
             }
@@ -365,6 +424,8 @@ fn same(a: &Value, b: &Value) -> bool {
 pub fn field<'a>(entry: &'a Value, name: &str) -> Option<&'a Value> {
     entry.get("fields")?.as_array()?.iter().find(|f| f.get("name").and_then(Value::as_str) == Some(name))?.get("value")
 }
+
+pub mod run;
 
 #[cfg(test)]
 mod tests;

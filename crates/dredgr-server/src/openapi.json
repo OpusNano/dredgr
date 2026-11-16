@@ -193,6 +193,35 @@
         ],
         "type": "string"
       },
+      "AppTest": {
+        "description": "What a test of an app found: whether it answers as Sonarr or Radarr 3 or later, takes its API key, and reaches dredgr (the app's own test of an indexer entry at dredgr's test feed, `{dredgrUrl}/0/api`).",
+        "properties": {
+          "ok": {
+            "description": "Whether the app works with dredgr.",
+            "type": "boolean"
+          },
+          "reason": {
+            "description": "Why the app does not work with dredgr, when it does not; null when it does.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "version": {
+            "description": "The app's version, as it says it; null when it could not be asked.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "ok",
+          "version",
+          "reason"
+        ],
+        "type": "object"
+      },
       "Definition": {
         "description": "A definition: a site dredgr can search, and the settings an indexer of it takes.",
         "properties": {
@@ -1076,6 +1105,65 @@
         ],
         "type": "object"
       },
+      "SyncReport": {
+        "description": "What a sync wrote into the app.",
+        "properties": {
+          "addedIndexerIds": {
+            "description": "The indexers whose entries were added to the app, by id.",
+            "items": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "deletedIndexerIds": {
+            "description": "The indexers whose entries were deleted from the app, by id.",
+            "items": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "problems": {
+            "description": "Writes that failed; the next sync tries them again.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "updatedIndexerIds": {
+            "description": "The indexers whose entries in the app were written again (their values, or dredgr's key alone at `addOnly`), by id.",
+            "items": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "version": {
+            "description": "The app's version, as it says it; empty when nothing was asked of it (sync level disabled).",
+            "type": "string"
+          },
+          "warnings": {
+            "description": "What did not stop the sync but should be known: indexers left out because their categories cannot be known now (their entries stay as they are), entries the app saved though its own test of them failed.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "version",
+          "addedIndexerIds",
+          "updatedIndexerIds",
+          "deletedIndexerIds",
+          "warnings",
+          "problems"
+        ],
+        "type": "object"
+      },
       "SystemStatus": {
         "description": "What runs, and since when.",
         "properties": {
@@ -1677,6 +1765,166 @@
           }
         },
         "summary": "Change an app.",
+        "tags": [
+          "apps"
+        ]
+      }
+    },
+    "/apps/{id}/sync": {
+      "post": {
+        "description": "Brings the app's indexer entries in line with dredgr's indexers at the app's sync level: adds an entry for each indexer the app should have (by its sync categories and tags), deletes dredgr's entries it should not, and at `fullSync` writes dredgr's values into dredgr's entries that differ. Entries dredgr did not make are never touched, but those at dredgr's feed URL, which dredgr adopts. Takes as long as the app does: the app tests each entry it is sent by searching dredgr. An entry the app refuses because its own test failed is saved anyway, as Prowlarr does, and named in `warnings`.",
+        "operationId": "syncApp",
+        "parameters": [
+          {
+            "description": "The app's id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncReport"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No app has this id."
+          },
+          "502": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The app could not be reached, refused dredgr's key for it, or is not Sonarr or Radarr 3 or later: nothing was written."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr's store has stopped."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Sync an app now.",
+        "tags": [
+          "apps"
+        ]
+      }
+    },
+    "/apps/{id}/test": {
+      "post": {
+        "description": "Asks the app its version and has it test an indexer entry at dredgr's test feed (`{dredgrUrl}/0/api`), as Prowlarr's test does: the answer says whether the app works with dredgr, also when it does not (`ok` false and the reason: the app cannot be reached, refuses the key, is not Sonarr or Radarr 3 or later, or cannot reach dredgr at `dredgrUrl`). Nothing is written into the app.",
+        "operationId": "testApp",
+        "parameters": [
+          {
+            "description": "The app's id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppTest"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No app has this id."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr's store has stopped."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Test an app now.",
         "tags": [
           "apps"
         ]

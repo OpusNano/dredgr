@@ -135,6 +135,12 @@ pub struct System {
     /// changes at once cannot each swap in a snapshot without the other's (D-165); and by a
     /// change of the settings from its checks to their use (D-173).
     pub edit: tokio::sync::Mutex<()>,
+    /// Held by a sync of an app from reading what it holds to recording what was written
+    /// (`sync::run`): one sync at a time, so two cannot each add the same entry.
+    pub sync: tokio::sync::Mutex<()>,
+    /// How dredgr reaches the apps (`sync::run`): its own pool, under the service's certificate
+    /// validation setting.
+    pub apps: crate::transport::Transport,
 }
 
 impl Default for System {
@@ -149,6 +155,8 @@ impl Default for System {
             settings: Default::default(),
             listen: crate::settings::Values::default().listen,
             edit: tokio::sync::Mutex::new(()),
+            sync: tokio::sync::Mutex::new(()),
+            apps: crate::transport::Transport::default(),
         }
     }
 }

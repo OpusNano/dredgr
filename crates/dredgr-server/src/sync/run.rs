@@ -1,0 +1,339 @@
+//! App sync's executor (SY-b2b1, D-177): talks to one app (Sonarr, Radarr) through its API
+//! (`/api/v3`, the `X-Api-Key` header), tests it, and syncs it: reads what the app holds, asks
+//! the planner (`super::plan_keyed`) what to write, writes it, and records in the store which
+//! entries are dredgr's (`store::apps::Entry`).
+//!
+//! As Prowlarr does (recorded, D-174 (2)): the app's version is read from its answers'
+//! `X-Application-Version` header and an answer without one is refused (it is not one of the
+//! apps); the test sends the app's own test of a Newznab entry at dredgr's indexer 0
+//! (`super::test_entry`); an entry the app refuses to save because its own test of the entry
+//! failed (a 400 with the app's validation failures) is sent again with `forceSave=true`, so the
+//! app holds every indexer it should even while one fails (a POST too: Prowlarr's was not seen
+//! refused, D-177).
+//!
+//! dredgr's own rules: the key is the one thing the app never shows, so `app_entry` keeps the
+//! SHA-256 of the key dredgr last wrote into each entry, and an entry whose key dredgr did not
+//! write, or wrote another, is written again (`plan_keyed`'s `stale`). An indexer whose
+//! categories cannot be known now (a definition that does not compile, a Generic site whose
+//! caps cannot be fetched) is left out of the sync: its entries stay as they are rather than be
+//! deleted as no longer wanted, and the report names it.
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use serde_json::Value;
+use tokio::time::Instant;
+
+use super::{App, AppKind, Op, Profile, Protocol, caps_categories, plan_keyed, test_entry};
+use crate::api::State;
+use crate::indexer::Engine;
+use crate::store::apps::{self as stored, Entry, key_digest};
+
+/// The apps' API (Sonarr 3 and 4, Radarr 3 and later).
+const API: &str = "/api/v3";
+
+/// The oldest major version of each app whose API is `/api/v3`.
+const OLDEST_MAJOR: u32 = 3;
+
+/// How long one request to an app may take beyond dredgr's search deadline: the app tests an
+/// entry it is sent by searching dredgr, which may take up to the deadline.
+const SLACK: Duration = Duration::from_secs(30);
+
+/// What a sync did.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Report {
+    /// The app's version, as its answers say (empty when nothing was asked of it).
+    pub version: String,
+    /// The indexers whose entries were added, updated or deleted, by id, in that order.
+    pub added: Vec<u32>,
+    pub updated: Vec<u32>,
+    pub deleted: Vec<u32>,
+    /// What did not stop the sync but should be known: indexers left out, entries saved though
+    /// the app's own test of them failed.
+    pub warnings: Vec<String>,
+    /// Writes that failed; the next sync tries them again.
+    pub problems: Vec<String>,
+}
+
+/// Why a sync or a test could not run.
+#[derive(Debug, PartialEq)]
+pub enum Failed {
+    /// No app has this id.
+    NoApp,
+    /// The store has stopped or refused the work.
+    Store(String),
+    /// The app could not be reached, or did not answer as one of the apps does.
+    App(String),
+}
+
+impl std::fmt::Display for Failed {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Failed::NoApp => f.write_str("no such app"),
+            Failed::Store(e) => write!(f, "the store: {e}"),
+            Failed::App(e) => f.write_str(e),
+        }
+    }
+}
+
+/// An app's answer.
+struct Answer {
+    status: u16,
+    version: Option<String>,
+    body: Value,
+}
+
+impl Answer {
+    fn ok(&self) -> bool {
+        (200..300).contains(&self.status)
+    }
+
+    /// Why the app refused: its validation failures, its message, or the status alone.
+    fn refusal(&self, what: &str) -> String {
+        let reasons: Vec<&str> = match &self.body {
+            Value::Array(failures) => failures.iter().filter_map(|f| f.get("errorMessage").and_then(Value::as_str)).collect(),
+            Value::Object(o) => o.get("message").and_then(Value::as_str).into_iter().collect(),
+            _ => Vec::new(),
+        };
+        if reasons.is_empty() { format!("{what}: the app answered {}", self.status) } else { format!("{what}: the app answered {}: {}", self.status, reasons.join(" ")) }
+    }
+}
+
+/// One app as dredgr reaches it.
+struct Client<'a> {
+    state: &'a State,
+    app: &'a stored::App,
+    limit: Duration,
+}
+
+impl<'a> Client<'a> {
+    fn new(state: &'a State, app: &'a stored::App) -> Client<'a> {
+        Client { state, app, limit: state.deadline.get() + SLACK }
+    }
+
+    /// `method` on `{base}/api/v3{path}`, with `body` as JSON. A transport failure, or a 401
+    /// (the app's key is wrong), is an error; any other answer is the app's.
+    async fn ask(&self, method: &str, path: &str, body: Option<&Value>) -> Result<Answer, String> {
+        let url = format!("{}{API}{path}", self.app.base_url);
+        let json = body.map(|b| serde_json::to_vec(b).expect("a JSON value serializes"));
+        let headers = [("X-Api-Key", self.app.api_key.as_str()), ("Accept", "application/json")];
+        let what = format!("{method} {API}{}", path.split('?').next().unwrap_or(path));
+        let r = self.state.system.apps.call(method, &url, &headers, json.as_deref(), self.limit).await.map_err(|e| format!("{what}: {e}"))?;
+        if r.status == 401 {
+            return Err(format!("{what}: the app refused dredgr's key for it (401): give the app's API key (the app's Settings, General)"));
+        }
+        let version = r.header("X-Application-Version").map(str::to_string);
+        Ok(Answer { status: r.status, version, body: serde_json::from_slice(&r.body).unwrap_or(Value::Null) })
+    }
+
+    /// The app's version and indexer schema (`GET /indexer/schema`).
+    async fn schema(&self) -> Result<(String, Vec<Value>), String> {
+        let a = self.ask("GET", "/indexer/schema", None).await?;
+        let name = match self.app.kind {
+            AppKind::Sonarr => "Sonarr",
+            AppKind::Radarr => "Radarr",
+        };
+        let Some(version) = a.version.clone() else {
+            return Err(format!("{} answers without saying its version (no X-Application-Version header): is it a {name}?", self.app.base_url));
+        };
+        let major: u32 = version.split('.').next().and_then(|m| m.trim().parse().ok()).unwrap_or(0);
+        if major < OLDEST_MAJOR {
+            return Err(format!("{name} {version} is too old: dredgr syncs {name} {OLDEST_MAJOR} and later"));
+        }
+        match a.body {
+            Value::Array(schema) if a.ok() => Ok((version, schema)),
+            _ => Err(a.refusal("GET /api/v3/indexer/schema")),
+        }
+    }
+
+    /// Send an entry (POST or PUT); when the app refuses it because its own test of the entry
+    /// failed, again with `forceSave=true`. The answer, and the app's reason when it was forced.
+    async fn save(&self, method: &str, path: &str, entry: &Value) -> Result<(Answer, Option<String>), String> {
+        let what = format!("{method} {API}{path}");
+        let a = self.ask(method, path, Some(entry)).await?;
+        if a.ok() {
+            return Ok((a, None));
+        }
+        if a.status != 400 || !a.body.is_array() {
+            return Err(a.refusal(&what));
+        }
+        let why = a.refusal(&what);
+        let forced = self.ask(method, &format!("{path}?forceSave=true"), Some(entry)).await?;
+        if forced.ok() { Ok((forced, Some(why))) } else { Err(forced.refusal(&what)) }
+    }
+}
+
+/// The app as the planner sees it.
+fn planned(state: &State, app: &stored::App) -> App {
+    App {
+        kind: app.kind,
+        level: app.level,
+        dredgr_url: app.dredgr_url.clone(),
+        api_key: state.api_key.clone(),
+        sync_categories: app.sync_categories.clone(),
+        anime_categories: app.anime_categories.clone(),
+        anime_standard_format_search: app.anime_standard_format_search,
+        reject_blocklisted: app.reject_blocklisted,
+        tags: app.tags.iter().map(|&t| u64::from(t)).collect(),
+    }
+}
+
+/// `work` done on the store.
+async fn read<T: Send + 'static>(state: &State, work: impl FnOnce(&mut rusqlite::Connection) -> rusqlite::Result<T> + Send + 'static) -> Result<T, Failed> {
+    let store = match &state.system.store {
+        Some(s) if s.running() => s.clone(),
+        _ => return Err(Failed::Store("it has stopped".into())),
+    };
+    store.call(work).await.map_err(|e| Failed::Store(e.to_string()))
+}
+
+/// Test the app: its version, and whether it reaches dredgr (the app's own test of an entry at
+/// dredgr's test indexer). The app's version when it works.
+pub async fn test(state: &State, app: &stored::App) -> Result<String, String> {
+    let c = Client::new(state, app);
+    let (version, schema) = c.schema().await?;
+    let entry = test_entry(&planned(state, app), &schema).ok_or("the app's indexer schema has no Newznab entry")?;
+    let a = c.ask("POST", "/indexer/test", Some(&entry)).await?;
+    if a.ok() { Ok(version) } else { Err(a.refusal("the app's test of dredgr")) }
+}
+
+/// Test the stored app `id`.
+pub async fn test_stored(state: &State, id: u32) -> Result<Result<String, String>, Failed> {
+    let app = read(state, move |c| stored::app(c, id)).await?.ok_or(Failed::NoApp)?;
+    Ok(test(state, &app).await)
+}
+
+/// dredgr's indexers as the planner needs them, by id; those whose categories cannot be known
+/// now are left out and named in `left_out`.
+async fn indexers(state: &State, profiles: &[stored::SyncProfile], left_out: &mut Vec<(u32, String)>) -> Vec<super::Indexer> {
+    // By id (ids sorted rather than the indexers: one sort of `u32`s the crate has already).
+    let all: Vec<Arc<crate::indexer::Indexer>> = state.config.with(|c| {
+        let mut ids: Vec<u32> = c.indexers.keys().copied().collect();
+        ids.sort_unstable();
+        ids.iter().filter_map(|id| c.indexers.get(id).cloned()).collect()
+    });
+    let mut out = Vec::with_capacity(all.len());
+    for ix in all {
+        // A Generic site's caps are fetched here when no search has fetched them yet; a site in
+        // back-off is not asked.
+        let ready = ix.ready_for(state, Instant::now() + state.deadline.get(), true).await;
+        let categories = match ready.as_deref().map(|r| &r.engine) {
+            Ok(Engine::Definition { def, .. }) => caps_categories(&def.categories),
+            Ok(Engine::Torznab(site)) => caps_categories(&site.caps.map),
+            Err(f) => {
+                left_out.push((ix.id, ix.redact(&f.message).into_owned()));
+                continue;
+            }
+        };
+        let profile = profiles.iter().find(|p| p.id == ix.cfg.sync_profile).map_or_else(Profile::default, |p| p.profile);
+        out.push(super::Indexer {
+            id: u64::from(ix.id),
+            name: ix.name.clone(),
+            // dredgr's indexers have no enable switch (D-176).
+            enabled: true,
+            protocol: if ix.is_usenet() { Protocol::Usenet } else { Protocol::Torrent },
+            // Prowlarr's default priority, until indexers have one (SY-d).
+            priority: 25,
+            categories,
+            tags: ix.cfg.tags.iter().map(|&t| u64::from(t)).collect(),
+            profile,
+            minimum_seeders: None,
+            seed_ratio: None,
+            seed_time: None,
+            pack_seed_time: None,
+        });
+    }
+    out
+}
+
+fn indexer_id(id: u64) -> u32 {
+    u32::try_from(id).expect("the planner's indexer ids are dredgr's")
+}
+
+/// Sync the stored app `id`: one sync at a time (`System::sync`).
+pub async fn sync(state: &State, id: u32) -> Result<Report, Failed> {
+    let _one = state.system.sync.lock().await;
+    let (app, profiles, known) = read(state, move |c| Ok((stored::app(c, id)?, stored::profiles(c)?, stored::entries(c, id)?))).await?;
+    let app = app.ok_or(Failed::NoApp)?;
+    let mut report = Report::default();
+    if app.level == super::Level::Disabled {
+        report.warnings.push("The app's sync level is disabled: nothing was asked of it or written.".into());
+        return Ok(report);
+    }
+    // The app first: one that cannot be synced fails before any site is asked for its caps.
+    let c = Client::new(state, &app);
+    let (version, schema) = c.schema().await.map_err(Failed::App)?;
+    report.version = version;
+    let mut left_out = Vec::new();
+    let indexers = indexers(state, &profiles, &mut left_out).await;
+    let list = c.ask("GET", "/indexer", None).await.map_err(Failed::App)?;
+    let Value::Array(actual) = &list.body else {
+        return Err(Failed::App(list.refusal("GET /api/v3/indexer")));
+    };
+    if !list.ok() {
+        return Err(Failed::App(list.refusal("GET /api/v3/indexer")));
+    }
+    let digest = key_digest(&state.api_key);
+    let pairs: Vec<(u64, u64)> = known.iter().map(|e| (e.entry, u64::from(e.indexer))).collect();
+    let ids: Vec<u64> = actual.iter().filter_map(|e| e.get("id").and_then(Value::as_u64)).collect();
+    let stale: Vec<u64> = ids.iter().copied().filter(|id| !known.iter().any(|k| k.entry == *id && k.key == digest)).collect();
+    let mut plan = plan_keyed(&planned(state, &app), &indexers, actual, &schema, &pairs, &stale);
+    for (ix, why) in &left_out {
+        report.warnings.push(format!("Indexer {ix} was left out (its entries in the app stay as they are): its categories cannot be known now: {why}"));
+    }
+    plan.ops.retain(|op| {
+        let ix = match op {
+            Op::Add { indexer, .. } | Op::Update { indexer, .. } | Op::Delete { indexer, .. } => indexer_id(*indexer),
+        };
+        !left_out.iter().any(|(l, _)| *l == ix)
+    });
+    report.problems.extend(plan.problems);
+    // What dredgr knows afterwards: the entries still in the app, and what this sync wrote.
+    let mut after: Vec<Entry> = known.into_iter().filter(|k| ids.contains(&k.entry)).collect();
+    for op in plan.ops {
+        match op {
+            Op::Add { indexer, entry } => match c.save("POST", "/indexer", &entry).await {
+                Ok((a, forced)) => match a.body.get("id").and_then(Value::as_u64).filter(|&id| id > 0) {
+                    Some(made) => {
+                        after.retain(|e| e.entry != made);
+                        after.push(Entry { entry: made, indexer: indexer_id(indexer), key: digest });
+                        report.added.push(indexer_id(indexer));
+                        if let Some(why) = forced {
+                            report.warnings.push(format!("Indexer {indexer} added though the app's own test of it failed ({why})."));
+                        }
+                    }
+                    None => report.problems.push(format!("Indexer {indexer}: the app answered the add without the entry's id.")),
+                },
+                Err(e) => report.problems.push(format!("Indexer {indexer} not added: {e}")),
+            },
+            Op::Update { indexer, id, entry } => match c.save("PUT", &format!("/indexer/{id}"), &entry).await {
+                Ok((_, forced)) => {
+                    after.retain(|e| e.entry != id);
+                    after.push(Entry { entry: id, indexer: indexer_id(indexer), key: digest });
+                    report.updated.push(indexer_id(indexer));
+                    if let Some(why) = forced {
+                        report.warnings.push(format!("Indexer {indexer} updated though the app's own test of it failed ({why})."));
+                    }
+                }
+                Err(e) => report.problems.push(format!("Indexer {indexer} not updated: {e}")),
+            },
+            Op::Delete { indexer, id } => match c.ask("DELETE", &format!("/indexer/{id}"), None).await {
+                // Gone already: what was asked.
+                Ok(a) if a.ok() || a.status == 404 => {
+                    after.retain(|e| e.entry != id);
+                    report.deleted.push(indexer_id(indexer));
+                }
+                Ok(a) => report.problems.push(a.refusal(&format!("Indexer {indexer} not deleted"))),
+                Err(e) => report.problems.push(format!("Indexer {indexer} not deleted: {e}")),
+            },
+        }
+    }
+    match read(state, move |c| stored::set_entries(c, id, &after)).await {
+        Ok(_) => {}
+        Err(e) => report.problems.push(format!("What was written could not be recorded ({e}): the next sync writes those entries again.")),
+    }
+    Ok(report)
+}
+
+#[cfg(test)]
+mod tests;
