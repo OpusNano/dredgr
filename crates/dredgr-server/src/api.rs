@@ -96,7 +96,7 @@ pub struct System {
     pub catalogue: Arc<crate::catalogue::Catalogue>,
     /// Where indexers made or changed through the API save their sessions (none without a
     /// store), and the certificate validation their connections use (D-152).
-    pub saver: Option<Arc<crate::store::sessions::Saver>>,
+    pub saver: Option<Arc<crate::store::Saver>>,
     pub validation: crate::tls::Validation,
     /// Held by an API change of the indexers from its checks to the snapshot's swap, so two
     /// changes at once cannot each swap in a snapshot without the other's (D-165).
@@ -923,9 +923,9 @@ mod tests {
                     })
                     .await
                     .expect("store");
-                let saver = sessions::Saver::new(store.clone());
+                let saver = crate::store::Saver::new(store.clone());
                 let cfg = stored.into_iter().next().expect("indexer");
-                let state = login_state(login_indexer_with(cfg).saving(&saver, loaded.sessions.remove(&1)));
+                let state = login_state(login_indexer_with(cfg).saving(&saver, loaded.sessions.remove(&1), None));
                 (store, saver, state, loaded.dropped)
             }
         };
@@ -1158,6 +1158,72 @@ mod tests {
             assert!(left(&refused).is_some_and(|l| l > step - 5 && l <= step), "round {round}: {:?}", left(&refused));
             assert!(refused.status(unix_now()).last_failure.is_some_and(|(_, why)| why.contains("127.0.0.1:9")), "round {round}: the failing test's reason");
         }
+    }
+
+    /// API-c3 (D-169): an indexer's back-off and status survive a restart, as in Prowlarr: the
+    /// first search after it is refused unsent with the time left, and the API shows the same
+    /// status. A success that ends the failing spell is saved too.
+    #[tokio::test]
+    async fn the_backoff_and_status_survive_a_restart() {
+        use crate::indexer::Failure;
+        use crate::store::{Saver, Store, indexers::sync_file, status};
+        use std::sync::atomic::Ordering::SeqCst;
+        let dir = std::env::temp_dir().join(format!("dredgr-api-backoff-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let (base, counts) = torznab_site(200, false).await;
+        let cfg = torznab_indexer(base, false).indexer(1).expect("indexer").cfg.clone();
+        // A start as `main` does it: the file's indexer synced, its saved status loaded.
+        let start = || {
+            let (dir, cfg) = (dir.clone(), cfg.clone());
+            async move {
+                let store = Store::open(&dir).expect("open");
+                let (stored, mut statuses) = store
+                    .call(move |c| {
+                        let (stored, _) = sync_file(c, &[cfg]).expect("sync");
+                        Ok((stored, status::load(c)?))
+                    })
+                    .await
+                    .expect("store");
+                let saver = Saver::new(store.clone());
+                let cfg = stored.into_iter().next().expect("indexer");
+                let ix = Indexer::new(cfg).saving(&saver, None, statuses.remove(&1));
+                let state = Arc::new(State { config: Current::new(Snapshot { indexers: HashMap::from([(1, Arc::new(ix))]) }), ..Arc::try_unwrap(torznab_indexer(String::new(), false)).ok().expect("state") });
+                (store, saver, state)
+            }
+        };
+        let (store, saver, state) = start().await;
+        let ix = state.indexer(1).expect("indexer");
+        let now = unix_now();
+        ix.record(&Err(Failure { message: "HTTP 429".into(), upstream_429: Some(Some(3600)), unsupported: false, local: false }), now);
+        let before = ix.status(now);
+        assert!(before.disabled_until.is_some());
+        // A clean stop: what is pending written, the store closed.
+        drop((ix, state));
+        saver.flush().await;
+        store.close().await;
+
+        let (store, saver, state) = start().await;
+        let ix = state.indexer(1).expect("indexer");
+        assert_eq!(ix.status(now), before, "the status as before the stop");
+        let (code, _) = get(&state, "/1/api?t=search&q=x&apikey=k").await;
+        assert_eq!(code, StatusCode::TOO_MANY_REQUESTS, "refused in back-off");
+        assert_eq!(counts[1].load(SeqCst), 0, "the site was not asked");
+        // The test action ends it; that is saved without a flush (the save queues its own write).
+        assert!(ix.test(&state, Instant::now() + Duration::from_secs(10)).await.is_ok());
+        let mut row = None;
+        for _ in 0..200 {
+            row = store.call(|c| status::load(c)).await.expect("load").remove(&1);
+            if row.as_ref().is_some_and(|b| b.until.is_none()) {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        let row = row.expect("the last failure is kept");
+        assert_eq!((row.until, row.failing_since, row.level), (None, None, 4), "ended, one step down from 3600 s");
+        assert_eq!(row.last.map(|(_, why)| why), Some("HTTP 429".into()));
+        drop((ix, state, saver));
+        store.close().await;
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// One Generic Torznab indexer (Generic Newznab with `usenet`) on the site at `base`.

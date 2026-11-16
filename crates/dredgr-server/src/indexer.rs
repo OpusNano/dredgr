@@ -151,15 +151,17 @@ pub struct Ready {
     pub secrets: Vec<String>,
 }
 
-#[derive(Clone, Default)]
-struct Backoff {
-    level: usize,
+/// An indexer's back-off and what its status shows; kept in the store across restarts (D-169).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Backoff {
+    /// The step on [`LADDER`].
+    pub level: usize,
     /// Unix seconds until which the indexer is disabled.
-    until: Option<i64>,
+    pub until: Option<i64>,
     /// Unix seconds of the first failure since the site last answered.
-    failing_since: Option<i64>,
+    pub failing_since: Option<i64>,
     /// The last failure: unix seconds and why, its secrets redacted.
-    last: Option<(i64, String)>,
+    pub last: Option<(i64, String)>,
 }
 
 impl Backoff {
@@ -236,9 +238,11 @@ pub struct Indexer {
     /// A Generic Torznab or Newznab site's API key (as written and URL-encoded); a definition's
     /// secrets are its `Ready`'s.
     secrets: Vec<String>,
-    /// Where the session goes when its cookies change, and the digest it is bound to (D-161);
-    /// none in tests that do not save, and for Generic sites (no session).
-    saver: Option<(Arc<crate::store::sessions::Saver>, [u8; 32])>,
+    /// Where the session and the back-off go when they change (D-161, D-169); none in tests
+    /// that do not save.
+    saver: Option<Arc<crate::store::Saver>>,
+    /// The digest the session is bound to (D-161); none for Generic sites (no session).
+    session_digest: Option<[u8; 32]>,
 }
 
 pub fn unix_now() -> i64 {
@@ -270,17 +274,21 @@ impl Indexer {
             transport: Transport::new(limits),
             secrets,
             saver: None,
+            session_digest: None,
         }
     }
 
-    /// The same, starting with the session `cookies` saved before (when there are any) and
-    /// saving its session through `saver` from now on (D-161). Nothing for a Generic site.
-    pub fn saving(mut self, saver: &Arc<crate::store::sessions::Saver>, cookies: Option<crate::store::sessions::Cookies>) -> Indexer {
-        if let Some(digest) = crate::store::sessions::credentials(&self.cfg) {
-            self.saver = Some((Arc::clone(saver), digest));
-            if let Some(cookies) = cookies {
-                self.session.get_mut().expect("session lock").session = Session::from_cookies(cookies);
-            }
+    /// The same, starting with the session `cookies` (D-161; none for a Generic site) and the
+    /// back-off and status `backoff` (D-169) saved before, when there are any, and saving both
+    /// through `saver` from now on.
+    pub fn saving(mut self, saver: &Arc<crate::store::Saver>, cookies: Option<crate::store::sessions::Cookies>, backoff: Option<Backoff>) -> Indexer {
+        self.saver = Some(Arc::clone(saver));
+        self.session_digest = crate::store::sessions::credentials(&self.cfg);
+        if let Some(cookies) = cookies.filter(|_| self.session_digest.is_some()) {
+            self.session.get_mut().expect("session lock").session = Session::from_cookies(cookies);
+        }
+        if let Some(b) = backoff {
+            *self.backoff.get_mut().expect("backoff lock") = b;
         }
         self
     }
@@ -444,19 +452,35 @@ impl Indexer {
         match result {
             Ok(_) => {
                 let mut b = self.backoff.lock().expect("backoff lock");
-                // Measured (D-167): a success steps the ladder down by one (Prowlarr gave
-                // 1800 s again to a failure after a success that followed an 1800 s back-off).
-                b.level = b.level.saturating_sub(1);
-                b.failing_since = None;
+                // A healthy indexer's success changes nothing and saves nothing.
+                if b.level > 0 || b.failing_since.is_some() {
+                    // Measured (D-167): a success steps the ladder down by one (Prowlarr gave
+                    // 1800 s again to a failure after a success that followed an 1800 s back-off).
+                    b.level -= b.level.min(1);
+                    b.failing_since = None;
+                    self.save_backoff(&b);
+                }
             }
             Err(f) if f.local => {}
-            Err(f) if f.unsupported => drop(self.note_failure(f, now)),
+            Err(f) if f.unsupported => {
+                let b = self.note_failure(f, now);
+                self.save_backoff(&b);
+            }
             Err(f) => {
                 let mut b = self.note_failure(f, now);
                 b.fail(f, now, in_grace(now));
+                self.save_backoff(&b);
                 drop(b);
                 self.failed.notify_waiters();
             }
+        }
+    }
+
+    /// Hand the back-off and status to the store (called under the back-off lock, so the saves
+    /// keep the order of the changes); never waits for it (D-169).
+    fn save_backoff(&self, b: &Backoff) {
+        if let Some(saver) = &self.saver {
+            saver.save_status(self.id, b.clone());
         }
     }
 
@@ -480,9 +504,12 @@ impl Indexer {
         match result {
             Ok(_) => {
                 let mut b = self.backoff.lock().expect("backoff lock");
-                b.level = b.level.saturating_sub(1);
-                b.until = None;
-                b.failing_since = None;
+                if b.level > 0 || b.until.is_some() || b.failing_since.is_some() {
+                    b.level -= b.level.min(1);
+                    b.until = None;
+                    b.failing_since = None;
+                    self.save_backoff(&b);
+                }
             }
             Err(_) => self.record(result, now),
         }
@@ -495,6 +522,7 @@ impl Indexer {
         let mut ix = Indexer::with_limits(self.cfg.clone(), Limits::default());
         ix.transport = self.transport.fresh();
         ix.saver = self.saver.clone();
+        ix.session_digest = self.session_digest;
         ix.continuing(self)
     }
 
@@ -610,8 +638,8 @@ impl Indexer {
     /// Hand the session to the store (called under the session lock, so the saves keep the order
     /// of the changes); never waits for it.
     fn save_session(&self, session: &Session) {
-        if let Some((saver, digest)) = &self.saver {
-            saver.save(self.id, *digest, session.cookies().to_vec());
+        if let (Some(saver), Some(digest)) = (&self.saver, self.session_digest) {
+            saver.save_session(self.id, digest, session.cookies().to_vec());
         }
     }
 

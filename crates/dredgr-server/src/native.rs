@@ -663,7 +663,7 @@ mod tests {
             let system = System {
                 catalogue: Arc::new(crate::catalogue::Catalogue::new(definition_dirs)),
                 store: Some(store.clone()),
-                saver: Some(crate::store::sessions::Saver::new(store.clone())),
+                saver: Some(crate::store::Saver::new(store.clone())),
                 data_dir: dir.clone(),
                 ..System::default()
             };

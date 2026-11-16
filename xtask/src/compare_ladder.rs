@@ -47,7 +47,7 @@ enum Step {
 
 /// Unix seconds of an RFC 3339 time as Prowlarr writes it (`2026-11-16T17:01:02Z`, with or
 /// without fractions).
-fn unix(s: &str) -> Option<i64> {
+pub(crate) fn unix(s: &str) -> Option<i64> {
     let b = s.as_bytes();
     if b.len() < 20 || b[4] != b'-' || b[10] != b'T' || !s.ends_with('Z') {
         return None;
@@ -57,7 +57,7 @@ fn unix(s: &str) -> Option<i64> {
     Some(days * 86_400 + n(11..13)? * 3600 + n(14..16)? * 60 + n(17..19)?)
 }
 
-fn status_of(key: &str, id: u64) -> Value {
+pub(crate) fn status_of(key: &str, id: u64) -> Value {
     let all = api(key, "GET", "/api/v1/indexerstatus", None).json();
     all.as_array()
         .and_then(|a| {
@@ -69,7 +69,7 @@ fn status_of(key: &str, id: u64) -> Value {
 }
 
 /// The site's requests since `since` in the mock's log: (seq after the last, entries).
-fn upstream(site: &str, since: u64) -> (u64, Vec<Value>) {
+pub(crate) fn upstream(site: &str, since: u64) -> (u64, Vec<Value>) {
     let log = mock(
         "GET",
         &format!("/__mock/log?site={site}&since={since}"),
@@ -327,12 +327,16 @@ pub fn run() -> bool {
 /// Replays of `ladder.json` and `ladder-grace.json` through dredgr's back-off, on the recorded
 /// times (D-167): each failure's back-off as long as Prowlarr's, a success ending it.
 #[cfg(test)]
-mod replay {
+pub(crate) mod replay {
     use dredgr_server::config::IndexerConfig;
     use dredgr_server::indexer::{Failure, Indexer};
     use serde_json::Value;
 
     use crate::rig;
+
+    /// Held by every replay that sets the process-wide grace (`start_grace`), so tests running
+    /// at once do not move each other's.
+    pub(crate) static GRACE: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
     /// Where the simulated Prowlarr started, in unix seconds: long before any real clock reading,
     /// so the grace set here touches no other test.
@@ -372,6 +376,7 @@ mod replay {
 
     #[test]
     fn the_ladder_as_prowlarr_climbs_it() {
+        let _grace = GRACE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         for name in ["ladder.json", "ladder-grace.json"] {
             let steps = replay(name);
             assert!(steps.len() >= 10, "{name}: {} steps", steps.len());

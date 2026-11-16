@@ -3,7 +3,7 @@
 //! the site still honours them (Prowlarr keeps its cookies across a restart too, row C2).
 //!
 //! - Saved off the request path: a search that changed the session hands a copy to the
-//!   [`Saver`] and goes on; the store's writer thread writes the newest copy of each indexer's
+//!   [`Saver`](super::Saver) and goes on; the store's writer thread writes the newest copy of each indexer's
 //!   session, many changes in one transaction when they come together. Nothing on the request
 //!   path waits for the store.
 //! - Loaded at start ([`load`]), before the socket answers.
@@ -17,12 +17,9 @@
 //! - Not kept: a login page waiting for a captcha answer (D-128): it is only good for minutes.
 
 use std::collections::HashMap;
-use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, Ordering};
 
 use rusqlite::{Connection, params};
 
-use super::Store;
 use crate::config::IndexerConfig;
 
 /// A session's cookies, in the order they were set.
@@ -106,72 +103,10 @@ pub fn write(conn: &mut Connection, sessions: &[(u32, [u8; 32], Cookies)], now: 
     tx.commit()
 }
 
-/// Takes sessions from the request path and has the store's writer thread write them, without
-/// the caller waiting. One write job is queued at a time; changes that come meanwhile wait in
-/// `pending` (the newest per indexer) and go with the next one.
-pub struct Saver {
-    store: Store,
-    pending: Mutex<HashMap<u32, ([u8; 32], Cookies)>>,
-    /// A write job is queued and has not yet taken `pending`.
-    queued: AtomicBool,
-}
-
-impl Saver {
-    pub fn new(store: Store) -> std::sync::Arc<Saver> {
-        std::sync::Arc::new(Saver { store, pending: Mutex::new(HashMap::new()), queued: AtomicBool::new(false) })
-    }
-
-    /// Save an indexer's session (its cookies as they are now). Never waits for the store. Call
-    /// in the order the session changed (under the indexer's session lock): the last call wins.
-    pub fn save(self: &std::sync::Arc<Self>, id: u32, credentials: [u8; 32], cookies: Cookies) {
-        self.pending.lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(id, (credentials, cookies));
-        self.queue();
-    }
-
-    /// Queue a write job if none is queued and something is pending. Also called by the idle
-    /// sweep: a job the full queue refused is queued there.
-    pub fn queue(self: &std::sync::Arc<Self>) {
-        if self.pending.lock().unwrap_or_else(std::sync::PoisonError::into_inner).is_empty() || self.queued.swap(true, Ordering::AcqRel) {
-            return;
-        }
-        let me = std::sync::Arc::clone(self);
-        if !self.store.submit(move |conn| me.write_pending(conn)) {
-            self.queued.store(false, Ordering::Release);
-        }
-    }
-
-    /// Write what is pending and wait until it is written (at a clean stop, before the store
-    /// closes).
-    pub async fn flush(self: &std::sync::Arc<Self>) {
-        let me = std::sync::Arc::clone(self);
-        let _ = self
-            .store
-            .call(move |conn| {
-                me.write_pending(conn);
-                Ok(())
-            })
-            .await;
-    }
-
-    /// On the writer thread. The flag is cleared before `pending` is taken, so a save after the
-    /// take queues a job of its own.
-    fn write_pending(&self, conn: &mut Connection) {
-        self.queued.store(false, Ordering::Release);
-        let batch: Vec<(u32, [u8; 32], Cookies)> = std::mem::take(&mut *self.pending.lock().unwrap_or_else(std::sync::PoisonError::into_inner)).into_iter().map(|(id, (c, k))| (id, c, k)).collect();
-        if batch.is_empty() {
-            return;
-        }
-        if let Err(e) = write(conn, &batch, crate::indexer::unix_now()) {
-            // Not retried: the next change of the session saves it again; until then a restart
-            // logs in once.
-            eprintln!("dredgr: saving {} session(s): {e}", batch.len());
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::store::{Saver, Store};
     use crate::store::indexers::sync_file;
 
     fn dir(name: &str) -> std::path::PathBuf {
@@ -252,10 +187,10 @@ mod tests {
         assert!(start(&store, file.clone()).sessions.is_empty());
         let saver = Saver::new(store.clone());
         for ix in &file {
-            saver.save(ix.id, credentials(ix).expect("digest"), cookies(&format!("p{}", ix.id)));
+            saver.save_session(ix.id, credentials(ix).expect("digest"), cookies(&format!("p{}", ix.id)));
         }
         // A newer copy replaces a pending one.
-        saver.save(4, credentials(&file[3]).expect("digest"), cookies("newer"));
+        saver.save_session(4, credentials(&file[3]).expect("digest"), cookies("newer"));
         rt().block_on(saver.flush());
         let loaded = start(&store, file.clone());
         assert_eq!(loaded.dropped, 0);
@@ -274,8 +209,8 @@ mod tests {
         assert_eq!(rows, 1, "dropped sessions are deleted, not kept");
 
         // A save for the removed indexer is skipped; an empty session deletes the row.
-        saver.save(3, credentials(&file[2]).expect("digest"), cookies("late"));
-        saver.save(4, credentials(&next[2]).expect("digest"), Vec::new());
+        saver.save_session(3, credentials(&file[2]).expect("digest"), cookies("late"));
+        saver.save_session(4, credentials(&next[2]).expect("digest"), Vec::new());
         rt().block_on(saver.flush());
         let loaded = start(&store, next);
         assert!(loaded.sessions.is_empty() && loaded.dropped == 0, "{loaded:?}");
@@ -297,7 +232,7 @@ mod tests {
                 let saver = &saver;
                 s.spawn(move || {
                     for n in 0..200 {
-                        saver.save(ix.id, credentials(ix).expect("digest"), cookies(&format!("{}-{n}", ix.id)));
+                        saver.save_session(ix.id, credentials(ix).expect("digest"), cookies(&format!("{}-{n}", ix.id)));
                     }
                 });
             }

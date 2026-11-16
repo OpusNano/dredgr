@@ -6,7 +6,8 @@
 //!
 //! Start-up order (`docs/DESIGN.md` 2, "Startup rule", and 3.8): read the small configuration
 //! file, open the store (migrating it if this build's schema is newer), write the file's
-//! indexers to it and read every indexer back (D-160) with the sessions they keep (D-161), bind
+//! indexers to it and read every indexer back (D-160) with the sessions they keep (D-161) and
+//! their back-off and status (D-169), bind
 //! the socket, answer. Definitions are
 //! compiled in the background afterwards, or on the first request that needs one (D-030).
 
@@ -18,7 +19,7 @@ use dredgr_server::catalogue::Catalogue;
 use dredgr_server::config::ServiceConfig;
 use dredgr_server::indexer::Indexer;
 use dredgr_server::links::LinkKey;
-use dredgr_server::store::{Current, Store, sessions};
+use dredgr_server::store::{Current, Saver, Store, sessions, status};
 use dredgr_server::transport::HostQueue;
 use dredgr_server::tz::LocalZone;
 
@@ -63,14 +64,15 @@ async fn serve(mut config: ServiceConfig, workers: usize, started: std::time::Sy
     let store = Store::open(&config.data_dir).map_err(|e| e.to_string())?;
     // The file's indexers into the store; the snapshot from everything the store holds.
     let file = std::mem::take(&mut config.indexers);
-    let (stored, done, sessions) = store
+    let (stored, done, sessions, mut statuses) = store
         .call(move |c| {
             let (stored, done) = match dredgr_server::store::indexers::sync_file(c, &file) {
                 Ok(synced) => synced,
                 Err(e) => return Ok(Err(e)),
             };
             let loaded = sessions::load(c, &stored)?;
-            Ok(Ok((stored, done, loaded)))
+            let statuses = status::load(c)?;
+            Ok(Ok((stored, done, loaded, statuses)))
         })
         .await
         .map_err(|e| e.to_string())?
@@ -82,7 +84,7 @@ async fn serve(mut config: ServiceConfig, workers: usize, started: std::time::Sy
         eprintln!("dredgr: {} saved session(s) dropped: their indexer's site or settings changed", sessions.dropped);
     }
     let mut kept = sessions.sessions;
-    let saver = sessions::Saver::new(store.clone());
+    let saver = Saver::new(store.clone());
     let listener = api::listen(config.listen).map_err(|e| format!("cannot listen on {}: {e}", config.listen))?;
     let zone = LocalZone::from_host().unwrap_or_else(|e| {
         eprintln!("dredgr: time zone: {e}; using UTC");
@@ -96,7 +98,7 @@ async fn serve(mut config: ServiceConfig, workers: usize, started: std::time::Sy
         .into_iter()
         .map(|c| {
             let id = c.id;
-            (id, Arc::new(Indexer::new(c).validating(validation).saving(&saver, kept.remove(&id))))
+            (id, Arc::new(Indexer::new(c).validating(validation).saving(&saver, kept.remove(&id), statuses.remove(&id))))
         })
         .collect();
     let system = System { started, data_dir: config.data_dir.clone(), store: Some(store.clone()), catalogue: Arc::new(Catalogue::new(definition_dirs)), saver: Some(Arc::clone(&saver)), validation, edit: Default::default() };
@@ -106,9 +108,9 @@ async fn serve(mut config: ServiceConfig, workers: usize, started: std::time::Sy
     eprintln!("dredgr {}: listening on {}, {} indexer(s), zone {}, {workers} worker(s)", env!("CARGO_PKG_VERSION"), config.listen, state.config.with(|c| c.indexers.len()), state.zone.name);
 
     // SIGTERM and SIGINT end the process through `exit`, so exit handlers run (the training
-    // build of profile-guided optimisation writes its profile there, D-075; persistence will
-    // save the sessions not yet written and close the store there, its journal folded into the
-    // file) and the exit status is 0 rather than "killed by a signal".
+    // build of profile-guided optimisation writes its profile there, D-075; the sessions and
+    // statuses not yet written are saved and the store closed there, its journal folded into
+    // the file) and the exit status is 0 rather than "killed by a signal".
     for kind in [tokio::signal::unix::SignalKind::terminate(), tokio::signal::unix::SignalKind::interrupt()] {
         let mut signal = tokio::signal::unix::signal(kind).map_err(|e| format!("signal handler: {e}"))?;
         let (store, saver) = (store.clone(), Arc::clone(&saver));
@@ -146,7 +148,7 @@ async fn serve(mut config: ServiceConfig, workers: usize, started: std::time::Sy
             for ix in bg.config.load().indexers.values() {
                 ix.close_idle(now);
             }
-            // Sessions whose save the store's full queue refused (D-161).
+            // Sessions and statuses whose save the store's full queue refused (D-161, D-169).
             saver.queue();
         }
     });

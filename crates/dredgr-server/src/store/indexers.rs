@@ -120,7 +120,7 @@ pub fn update(conn: &mut Connection, ix: &IndexerConfig) -> Result<bool, SyncErr
     Ok(n == 1)
 }
 
-/// Delete the API's indexer `id`, and its session with it. False when the store holds no
+/// Delete the API's indexer `id`, and its session and status with it. False when the store holds no
 /// indexer of that id that the API made: nothing was deleted.
 pub fn delete(conn: &mut Connection, id: u32) -> rusqlite::Result<bool> {
     Ok(conn.execute("DELETE FROM indexer WHERE id = ?1 AND source = 'api'", [id])? == 1)

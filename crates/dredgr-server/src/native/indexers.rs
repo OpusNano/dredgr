@@ -663,7 +663,7 @@ fn build(call: &Call, cfg: IndexerConfig, old: Option<&crate::indexer::Indexer>)
     let sys = &call.state.system;
     let mut ix = crate::indexer::Indexer::new(cfg).validating(sys.validation);
     if let Some(saver) = &sys.saver {
-        ix = ix.saving(saver, None);
+        ix = ix.saving(saver, None, None);
     }
     if let Some(old) = old {
         ix = ix.continuing(old);

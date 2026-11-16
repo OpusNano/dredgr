@@ -28,7 +28,11 @@ pub const FILE_NAME: &str = "dredgr.db";
 pub const APPLICATION_ID: i32 = 0x6472_6467;
 
 pub mod indexers;
+mod saver;
 pub mod sessions;
+pub mod status;
+
+pub use saver::Saver;
 
 /// The schema, as forward-only steps: step `i` takes the file from version `i` to `i + 1`. Never
 /// edit or remove a step once committed; add one.
@@ -66,6 +70,19 @@ pub const MIGRATIONS: &[&str] = &[
         credentials BLOB NOT NULL CHECK (length(credentials) = 32),
         cookies TEXT NOT NULL,
         saved INTEGER NOT NULL
+    ) STRICT;",
+    // 3 (D-169): an indexer's back-off and status, so a restart neither asks a site that is in
+    // back-off nor forgets what the API shows about it (Prowlarr keeps both, observed). `level`:
+    // the step on the back-off ladder (`indexer::LADDER`); times are Unix seconds; the reason
+    // is stored redacted, as the status holds it. No row: at the ladder's foot, nothing to show.
+    "CREATE TABLE indexer_status (
+        indexer INTEGER PRIMARY KEY REFERENCES indexer (id) ON DELETE CASCADE,
+        level INTEGER NOT NULL CHECK (level >= 0),
+        disabled_until INTEGER,
+        failing_since INTEGER,
+        last_failure INTEGER,
+        last_reason TEXT,
+        CHECK ((last_failure IS NULL) = (last_reason IS NULL))
     ) STRICT;",
 ];
 
