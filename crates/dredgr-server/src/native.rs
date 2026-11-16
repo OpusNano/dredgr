@@ -28,9 +28,22 @@ pub const PREFIX: &str = "/dredgr/v1";
 type Answer = Response<Full<Bytes>>;
 type Pending = Pin<Box<dyn Future<Output = Answer> + Send>>;
 
+mod indexers;
+
+use indexers::{get_definition, get_indexer, list_definitions, list_indexers};
+
 /// What a handler gets.
 pub struct Call {
     pub state: Arc<State>,
+    /// The path's parameters (`{id}` in a route's path), by name, percent-decoded.
+    pub params: Vec<(&'static str, String)>,
+}
+
+impl Call {
+    /// The path parameter `name` (a route only names those its path has).
+    pub fn param(&self, name: &str) -> &str {
+        self.params.iter().find(|(n, _)| *n == name).map_or("", |(_, v)| v.as_str())
+    }
 }
 
 /// A route: what the document says of it, and its handler.
@@ -46,6 +59,7 @@ macro_rules! route {
         $method:literal $path:literal => $handler:ident -> $answer:ty,
         id: $id:literal, tag: $tag:literal, public: $public:literal,
         summary: $summary:literal, description: $description:literal,
+        $(params: [$(($pname:literal, $pty:ty, $pdoc:literal)),* $(,)?],)?
         errors: [$(($status:literal, $why:literal)),* $(,)?] $(,)?
     ) => {
         Route {
@@ -63,6 +77,8 @@ macro_rules! route {
                 description: $description,
                 #[cfg(test)]
                 answer: <$answer as Schema>::schema,
+                #[cfg(test)]
+                params: &[$($(($pname, <$pty as Schema>::schema, $pdoc)),*)?],
                 #[cfg(test)]
                 errors: &[$(($status, $why)),*],
             },
@@ -93,6 +109,36 @@ pub static ROUTES: &[Route] = &[
         summary: "This API's description (no API key needed).",
         description: "The OpenAPI 3.1 document of every route, generated from the code that serves them. The same for every installation of a version, so it needs no API key.",
         errors: [],
+    },
+    route! {
+        "GET" "/definitions" => list_definitions -> Vec<indexers::Definition>,
+        id: "listDefinitions", tag: "definitions", public: false,
+        summary: "The definitions indexers can be made of.",
+        description: "Every definition in the definition folders (the data directory's `definitions/custom` first, then the configured ones; the first folder holding a name has it), by id, with the settings an indexer of it takes. A file the loader refuses is not offered. Read when asked, not at start: the first answer after a start, or after the files change, takes longer.",
+        errors: [],
+    },
+    route! {
+        "GET" "/definitions/{id}" => get_definition -> indexers::Definition,
+        id: "getDefinition", tag: "definitions", public: false,
+        summary: "One definition and the settings it takes.",
+        description: "The definition `id` as the definition folders offer it.",
+        params: [("id", String, "The definition's id: its file's name without `.yml`.")],
+        errors: [(404, "No definition folder offers this id.")],
+    },
+    route! {
+        "GET" "/indexers" => list_indexers -> Vec<indexers::Indexer>,
+        id: "listIndexers", tag: "indexers", public: false,
+        summary: "Every configured indexer.",
+        description: "The indexers dredgr serves, from the config file and the API, by id. Secret settings are never shown: only whether they are set.",
+        errors: [],
+    },
+    route! {
+        "GET" "/indexers/{id}" => get_indexer -> indexers::Indexer,
+        id: "getIndexer", tag: "indexers", public: false,
+        summary: "One indexer.",
+        description: "The indexer `id` as dredgr serves it. Secret settings are never shown: only whether they are set.",
+        params: [("id", u32, "The indexer's id, as in its feed's URL (`/{id}/api`).")],
+        errors: [(404, "No indexer has this id.")],
     },
 ];
 
@@ -147,16 +193,62 @@ fn reply<T: Body>(result: Result<T, Problem>) -> Answer {
     }
 }
 
+impl<T: Serialize> Body for Vec<T> {
+    fn json(&self) -> Vec<u8> {
+        // Cannot fail, as for the objects (`api_object!`).
+        serde_json::to_vec(self).unwrap_or_default()
+    }
+}
+
+/// `path`'s parameters if it is a path of `pattern` (`/indexers/{id}`): a `{name}` takes one
+/// whole segment, not empty, percent-decoded (to UTF-8, or the path is not the route's); every
+/// other segment must be equal. [`ROUTES`] holds no two patterns one path could match (tested).
+fn matches(pattern: &'static str, path: &str) -> Option<Vec<(&'static str, String)>> {
+    let mut params = Vec::new();
+    let (mut want, mut got) = (pattern.split('/'), path.split('/'));
+    loop {
+        match (want.next(), got.next()) {
+            (None, None) => return Some(params),
+            (Some(w), Some(g)) => match w.strip_prefix('{').and_then(|n| n.strip_suffix('}')) {
+                Some(name) if !g.is_empty() => params.push((name, percent_decode(g)?)),
+                None if w == g => {}
+                _ => return None,
+            },
+            _ => return None,
+        }
+    }
+}
+
+/// A path segment percent-decoded (`+` is itself in a path), if it is UTF-8 after.
+fn percent_decode(s: &str) -> Option<String> {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        let hex = |x: u8| (x as char).to_digit(16);
+        if b[i] == b'%'
+            && let (Some(h), Some(l)) = (b.get(i + 1).and_then(|&x| hex(x)), b.get(i + 2).and_then(|&x| hex(x)))
+        {
+            out.push((h * 16 + l) as u8);
+            i += 3;
+        } else {
+            out.push(b[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8(out).ok()
+}
+
 /// Answer a request whose path, after the URL base, is `PREFIX` followed by `path`.
 pub async fn handle<B>(state: Arc<State>, req: Request<B>, path: &str) -> Answer {
-    let at_path: Vec<&Route> = ROUTES.iter().filter(|r| r.op.path == path).collect();
+    let at_path: Vec<(&Route, Vec<(&'static str, String)>)> = ROUTES.iter().filter_map(|r| matches(r.op.path, path).map(|p| (r, p))).collect();
     if at_path.is_empty() {
         return Problem::new(StatusCode::NOT_FOUND, format!("No route {PREFIX}{path}; the routes are listed in {PREFIX}/openapi.json.")).answer();
     }
     // HEAD is GET without the body, which hyper leaves out of the answer.
     let method = if req.method() == Method::HEAD { &Method::GET } else { req.method() };
-    let Some(route) = at_path.iter().find(|r| r.op.method == method.as_str()) else {
-        let allow = at_path.iter().map(|r| r.op.method).collect::<Vec<_>>().join(", ");
+    let Some((route, params)) = at_path.into_iter().find(|(r, _)| r.op.method == method.as_str()) else {
+        let allow = ROUTES.iter().filter(|r| matches(r.op.path, path).is_some()).map(|r| r.op.method).collect::<Vec<_>>().join(", ");
         let mut r = Problem::new(StatusCode::METHOD_NOT_ALLOWED, format!("{PREFIX}{path} answers {allow}, not {}.", req.method())).answer();
         if let Ok(v) = HeaderValue::from_str(&allow) {
             r.headers_mut().insert(ALLOW, v);
@@ -170,7 +262,7 @@ pub async fn handle<B>(state: Arc<State>, req: Request<B>, path: &str) -> Answer
         r.headers_mut().insert(WWW_AUTHENTICATE, HeaderValue::from_static("ApiKey header=\"X-Api-Key\", query=\"apikey\""));
         return r;
     }
-    (route.run)(Call { state }).await
+    (route.run)(Call { state, params }).await
 }
 
 /// The document as the tests build it from [`ROUTES`], for `url_base`.
@@ -266,13 +358,14 @@ async fn openapi(call: Call) -> Result<OpenApiDocument, Problem> {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::{BTreeSet, HashMap};
+    use std::collections::BTreeSet;
     use std::time::Duration;
 
     use http_body_util::BodyExt as _;
 
     use super::*;
     use crate::api::{Snapshot, System, handle as serve};
+    use crate::config::IndexerConfig;
     use crate::links::LinkKey;
     use crate::store::{Current, Store};
     use crate::transport::HostQueue;
@@ -283,16 +376,68 @@ mod tests {
     const OAS_SCHEMA: &str = include_str!("../testdata/oas-3.1-schema.json");
 
     fn state(url_base: &str, system: System) -> Arc<State> {
+        state_with(url_base, system, Vec::new())
+    }
+
+    fn state_with(url_base: &str, system: System, indexers: Vec<IndexerConfig>) -> Arc<State> {
+        let indexers = indexers.into_iter().map(|c| (c.id, Arc::new(crate::indexer::Indexer::new(c)))).collect();
         Arc::new(State {
             api_key: "k/y+1".into(),
             url_base: url_base.into(),
             deadline: Duration::from_secs(10),
-            config: Current::new(Snapshot { indexers: HashMap::new() }),
+            config: Current::new(Snapshot { indexers }),
             hosts: HostQueue::default(),
             zone: LocalZone::utc(),
             links: LinkKey::from_bytes([7; crate::links::KEY_LEN]),
             system,
         })
+    }
+
+    const RIG_DEFS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs");
+
+    fn rig_def(name: &str) -> std::path::PathBuf {
+        std::path::PathBuf::from(format!("{RIG_DEFS}/{name}.yml"))
+    }
+
+    fn setting_pairs(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
+        pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
+    }
+
+    /// Indexers of each kind and source: a login site from the file (its password and user name
+    /// secrets), a definition of every setting type, a Generic Torznab site from the API (its key
+    /// a secret), and a definition whose file is gone (every setting a secret).
+    fn fixture_indexers() -> Vec<IndexerConfig> {
+        let ix = |id: u32, name: &str, definition: Option<std::path::PathBuf>, settings: &[(&str, &str)]| IndexerConfig {
+            id,
+            name: name.into(),
+            definition,
+            torznab: None,
+            newznab: None,
+            base_url: format!("http://127.0.0.1:9/{name}/"),
+            settings: setting_pairs(settings),
+            request_timeout_s: None,
+            source: crate::config::Source::File,
+        };
+        let mut generic = ix(7, "tz", None, &[]);
+        generic.torznab = Some(crate::config::TorznabConfig { api_path: "/api".into(), api_key: Some("tzk3y-SECRET".into()), additional_parameters: Some("&extended=1".into()) });
+        generic.source = crate::config::Source::Api;
+        generic.request_timeout_s = Some(20);
+        vec![
+            ix(1, "login", Some(rig_def("dredgrbenchlogin")), &[("username", "alice-SECRET"), ("password", "pw-SECRET"), ("unknown", "u-SECRET")]),
+            ix(2, "probe", Some(rig_def("dredgrprobejson")), &[("flag", "false"), ("mode", "failfield"), ("word", "w-SECRET"), ("countstr", "")]),
+            generic,
+            ix(9, "gone", Some(rig_def("dredgr-no-such-file")), &[("mode", "m-SECRET")]),
+        ]
+    }
+
+    fn fixture(url_base: &str) -> Arc<State> {
+        let system = System { catalogue: Arc::new(crate::catalogue::Catalogue::new(vec![RIG_DEFS.into()])), ..System::default() };
+        state_with(url_base, system, fixture_indexers())
+    }
+
+    /// A route's path with its parameters filled with values the fixture has.
+    fn example(path: &str) -> String {
+        path.replace("/definitions/{id}", "/definitions/dredgrbenchlogin").replace("/indexers/{id}", "/indexers/1")
     }
 
     struct Got {
@@ -387,10 +532,11 @@ mod tests {
     /// asked without the key, a route that needs it answers 401 and a public one 200.
     #[tokio::test]
     async fn every_route_answers_as_documented() {
-        let s = state("/base", System::default());
+        let s = fixture("/base");
         let doc = document("/base");
         for r in ROUTES {
-            let uri = format!("/base{PREFIX}{}", r.op.path);
+            let uri = format!("/base{PREFIX}{}", example(r.op.path));
+            assert!(!uri.contains('{'), "{uri}: no example for its parameters");
             let got = ask(&s, r.op.method, &uri, Some("k/y+1")).await;
             assert_eq!(got.status, StatusCode::OK, "{uri}: {}", got.body);
             assert_eq!(got.content_type, "application/json", "{uri}");
@@ -411,7 +557,7 @@ mod tests {
         assert_eq!(got.body, doc);
         // Any text the configuration may hold, escaped (one a request path could not reach too).
         for base in ["", "/a \"b\\"] {
-            let text = openapi(Call { state: state(base, System::default()) }).await.expect("document").json();
+            let text = openapi(Call { state: state(base, System::default()), params: Vec::new() }).await.expect("document").json();
             assert_eq!(serde_json::from_slice::<Value>(&text).expect("JSON"), document(base), "{base}");
         }
     }
@@ -466,7 +612,7 @@ mod tests {
     async fn status_says_what_runs() {
         let dir = std::env::temp_dir().join(format!("dredgr-native-{}-status", std::process::id()));
         let started = std::time::SystemTime::now() - Duration::from_secs(125);
-        let s = state("", System { started, data_dir: dir.clone(), store: None });
+        let s = state("", System { started, data_dir: dir.clone(), ..System::default() });
         let got = ask(&s, "GET", "/dredgr/v1/system/status", Some("k/y+1")).await;
         let b = &got.body;
         assert_eq!(b["version"], env!("CARGO_PKG_VERSION"));
@@ -492,5 +638,135 @@ mod tests {
         assert_problem(&doc, &got, StatusCode::SERVICE_UNAVAILABLE, "store closed");
         assert!(doc["paths"]["/health"]["get"]["responses"]["503"].is_object());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// No path reaches two different patterns: at some position both are words and differ, or
+    /// they are the same pattern (another method). So the router never has to choose.
+    #[test]
+    fn no_two_routes_overlap() {
+        for a in ROUTES {
+            for b in ROUTES {
+                let (pa, pb): (Vec<&str>, Vec<&str>) = (a.op.path.split('/').collect(), b.op.path.split('/').collect());
+                let word = |s: &str| !s.starts_with('{');
+                let apart = pa.len() != pb.len() || pa.iter().zip(&pb).any(|(x, y)| word(x) && word(y) && x != y);
+                assert!(apart || a.op.path == b.op.path, "{} and {} reach the same paths", a.op.path, b.op.path);
+                assert!(!pa.iter().any(|x| x.is_empty() && !std::ptr::eq(x, &pa[0])), "{}: an empty segment", a.op.path);
+            }
+            // The document's parameters are the path's, in order.
+            let names: Vec<&str> = a.op.path.split('/').filter_map(|x| x.strip_prefix('{').and_then(|n| n.strip_suffix('}'))).collect();
+            assert_eq!(a.op.params.iter().map(|p| p.0).collect::<Vec<_>>(), names, "{}", a.op.path);
+        }
+    }
+
+    #[test]
+    fn path_parameters_are_matched_and_decoded() {
+        let m = |pattern, path| matches(pattern, path);
+        assert_eq!(m("/indexers/{id}", "/indexers/12"), Some(vec![("id", "12".to_string())]));
+        assert_eq!(m("/indexers/{id}", "/indexers/a%2Fb%20c+d"), Some(vec![("id", "a/b c+d".to_string())]));
+        assert_eq!(m("/indexers/{id}", "/indexers/%C3%A9%zz%4"), Some(vec![("id", "é%zz%4".to_string())]));
+        for path in ["/indexers/", "/indexers", "/indexers/1/", "/indexers/1/x", "/Indexers/1", "/indexers/%FF"] {
+            assert_eq!(m("/indexers/{id}", path), None, "{path}");
+        }
+        assert_eq!(m("/system/status", "/system/status"), Some(Vec::new()));
+    }
+
+    /// The definitions of the folders, each with the settings an indexer of it takes: types,
+    /// labels, defaults as the engine reads an unset one, options in order, which are secrets.
+    #[tokio::test]
+    async fn definitions_are_listed_with_their_settings() {
+        let s = fixture("");
+        let all = ask(&s, "GET", "/dredgr/v1/definitions", Some("k/y+1")).await;
+        let files = std::fs::read_dir(RIG_DEFS).expect("rig").filter(|e| e.as_ref().is_ok_and(|e| e.path().extension().is_some_and(|x| x == "yml"))).count();
+        let list = all.body.as_array().expect("array");
+        assert_eq!(list.len(), files);
+        let probe = list.iter().find(|d| d["id"] == "dredgrprobejson").expect("probe listed");
+        let one = ask(&s, "GET", "/dredgr/v1/definitions/dredgrprobejson", Some("k/y+1")).await;
+        assert_eq!(&one.body, probe);
+        let setting = |name: &str| probe["settings"].as_array().expect("settings").iter().find(|x| x["name"] == name).cloned().expect(name);
+        assert_eq!(setting("flag"), json!({ "name": "flag", "type": "checkbox", "label": "A checkbox that is ticked by default", "default": "true", "options": [], "secret": false }));
+        assert_eq!(setting("unflag")["default"], "false");
+        assert_eq!(setting("word"), json!({ "name": "word", "type": "text", "label": "A text setting", "default": "hello world", "options": [], "secret": true }));
+        assert_eq!(setting("mode")["options"], json!([{ "value": "main", "label": "main" }, { "value": "failfield", "label": "failfield" }]));
+        assert_eq!(setting("mode")["secret"], false);
+        let login = ask(&s, "GET", "/dredgr/v1/definitions/dredgrbenchlogin", Some("k/y+1")).await.body;
+        assert_eq!((login["name"].as_str(), login["privacy"].as_str(), login["language"].as_str()), (Some("dredgr bench login"), Some("private"), Some("en-US")));
+        assert_eq!(login["links"], json!(["http://127.0.0.1:18100/site/benchlogin/"]));
+
+        // A multi-select's defaults joined by commas, a checkbox without a default unticked, no
+        // `settings` key a user name and a password.
+        let dir = std::env::temp_dir().join(format!("dredgr-native-{}-defs", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("dir");
+        let base = std::fs::read_to_string(rig_def("dredgrbenchlogin")).expect("rig definition");
+        let (head, tail) = base.split_once("settings:").expect("settings");
+        let rest = &tail[tail.find("\nlogin:").expect("login")..];
+        std::fs::write(dir.join("multi.yml"), format!("{head}settings:\n  - {{name: cats, type: multi-select, label: Cats, defaults: [b, a], options: {{a: A, b: B, c: C}}}}\n  - {{name: box, type: checkbox, label: Box}}\n  - {{name: note, type: info, label: Note, default: Read this}}\n{rest}")).expect("write");
+        std::fs::write(dir.join("bare.yml"), format!("{head}{rest}")).expect("write");
+        let s = state("", System { catalogue: Arc::new(crate::catalogue::Catalogue::new(vec![dir.clone()])), ..System::default() });
+        let multi = ask(&s, "GET", "/dredgr/v1/definitions/multi", Some("k/y+1")).await.body;
+        assert_eq!(multi["settings"][0]["default"], "b,a");
+        assert_eq!(multi["settings"][0]["options"][2], json!({ "value": "c", "label": "C" }));
+        assert_eq!((&multi["settings"][0]["secret"], &multi["settings"][1]["default"]), (&json!(false), &json!("false")));
+        assert_eq!(multi["settings"][2], json!({ "name": "note", "type": "info", "label": "Note", "default": "Read this", "options": [], "secret": true }));
+        let bare = ask(&s, "GET", "/dredgr/v1/definitions/bare", Some("k/y+1")).await.body;
+        assert_eq!(bare["settings"].as_array().expect("settings").iter().map(|x| (x["name"].as_str(), x["type"].as_str(), x["secret"].as_bool())).collect::<Vec<_>>(), [(Some("username"), Some("text"), Some(true)), (Some("password"), Some("password"), Some(true))]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Indexers as dredgr serves them; no secret is in any answer, only whether it is set.
+    #[tokio::test]
+    async fn indexers_never_show_secrets() {
+        let s = fixture("");
+        let doc = document("");
+        let all = ask(&s, "GET", "/dredgr/v1/indexers", Some("k/y+1")).await;
+        let text = all.body.to_string();
+        assert!(!text.contains("SECRET"), "a secret in {text}");
+        let list = all.body.as_array().expect("array");
+        assert_eq!(list.iter().map(|i| i["id"].as_u64().expect("id")).collect::<Vec<_>>(), [1, 2, 7, 9]);
+        assert_eq!(
+            list[0],
+            json!({
+                "id": 1, "name": "login", "kind": "definition", "definition": "dredgrbenchlogin",
+                "definitionFile": rig_def("dredgrbenchlogin").display().to_string(),
+                "baseUrl": "http://127.0.0.1:9/login/",
+                "settings": [
+                    { "name": "username", "value": null, "secret": true, "set": true },
+                    { "name": "password", "value": null, "secret": true, "set": true },
+                    { "name": "unknown", "value": null, "secret": true, "set": true },
+                ],
+                "generic": null, "requestTimeoutSeconds": null, "source": "file",
+            })
+        );
+        assert_eq!(
+            list[1]["settings"],
+            json!([
+                { "name": "flag", "value": "false", "secret": false, "set": true },
+                { "name": "mode", "value": "failfield", "secret": false, "set": true },
+                { "name": "word", "value": null, "secret": true, "set": true },
+                { "name": "countstr", "value": null, "secret": true, "set": false },
+            ])
+        );
+        assert_eq!((&list[2]["kind"], &list[2]["source"], &list[2]["requestTimeoutSeconds"], &list[2]["definition"]), (&json!("torznab"), &json!("api"), &json!(20), &json!(null)));
+        assert_eq!(list[2]["generic"], json!({ "apiPath": "/api", "apiKeySet": true, "additionalParameters": "&extended=1" }));
+        // A definition that cannot be read: every value is hidden, even a select's name.
+        assert_eq!(list[3]["settings"], json!([{ "name": "mode", "value": null, "secret": true, "set": true }]));
+        let one = ask(&s, "GET", "/dredgr/v1/indexers/2", Some("k/y+1")).await;
+        assert_eq!(&one.body, &list[1]);
+        assert_valid(&doc, &json!({ "$ref": "#/components/schemas/Indexer" }), &one.body, "indexer 2");
+    }
+
+    #[tokio::test]
+    async fn unknown_ids_are_404() {
+        let s = fixture("");
+        let doc = document("");
+        for path in ["/indexers/3", "/indexers/x", "/indexers/+1", "/indexers/-1", "/indexers/4294967297", "/definitions/nothing", "/definitions/..%2Fdefs%2Fdredgrbenchlogin", "/definitions/.hidden"] {
+            let got = ask(&s, "GET", &format!("/dredgr/v1{path}"), Some("k/y+1")).await;
+            assert_problem(&doc, &got, StatusCode::NOT_FOUND, path);
+            assert!(doc["paths"][if path.starts_with("/indexers") { "/indexers/{id}" } else { "/definitions/{id}" }]["get"]["responses"]["404"].is_object());
+        }
+        // A percent-encoded name is the name.
+        assert_eq!(ask(&s, "GET", "/dredgr/v1/definitions/dredgr%62enchlogin", Some("k/y+1")).await.status, StatusCode::OK);
+        // Without the key, nothing is told about which ids exist.
+        assert_eq!(ask(&s, "GET", "/dredgr/v1/indexers/3", None).await.status, StatusCode::UNAUTHORIZED);
     }
 }

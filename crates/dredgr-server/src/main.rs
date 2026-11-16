@@ -14,6 +14,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use dredgr_server::api::{self, Snapshot, State, System};
+use dredgr_server::catalogue::Catalogue;
 use dredgr_server::config::ServiceConfig;
 use dredgr_server::indexer::Indexer;
 use dredgr_server::links::LinkKey;
@@ -88,6 +89,7 @@ async fn serve(mut config: ServiceConfig, workers: usize, started: std::time::Sy
     });
     let links = LinkKey::load_or_create(&config.data_dir.join("link.key")).map_err(|e| format!("download-link key: {e}"))?;
     let deadline = config.deadline();
+    let definition_dirs = config.definition_dirs();
     let validation = config.certificate_validation;
     let indexers: HashMap<u32, Arc<Indexer>> = stored
         .into_iter()
@@ -96,7 +98,7 @@ async fn serve(mut config: ServiceConfig, workers: usize, started: std::time::Sy
             (id, Arc::new(Indexer::new(c).validating(validation).saving(&saver, kept.remove(&id))))
         })
         .collect();
-    let state = Arc::new(State { api_key: config.api_key, url_base: config.url_base, deadline, config: Current::new(Snapshot { indexers }), hosts: HostQueue::default(), zone, links, system: System { started, data_dir: config.data_dir.clone(), store: Some(store.clone()) } });
+    let state = Arc::new(State { api_key: config.api_key, url_base: config.url_base, deadline, config: Current::new(Snapshot { indexers }), hosts: HostQueue::default(), zone, links, system: System { started, data_dir: config.data_dir.clone(), store: Some(store.clone()), catalogue: Arc::new(Catalogue::new(definition_dirs)) } });
     // The worker count follows the cores the process may use (its affinity mask), which the
     // one-core bench row checks here (D-115).
     eprintln!("dredgr {}: listening on {}, {} indexer(s), zone {}, {workers} worker(s)", env!("CARGO_PKG_VERSION"), config.listen, state.config.with(|c| c.indexers.len()), state.zone.name);

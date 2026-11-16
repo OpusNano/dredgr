@@ -32,6 +32,11 @@ pub struct ServiceConfig {
     /// (`localhost`, `127.0.0.1`, `[::1]`) are not checked under any.
     #[serde(default)]
     pub certificate_validation: crate::tls::Validation,
+    /// Folders of definition files the API offers, after `definitions/custom` in the data
+    /// directory, which comes first (a definition in an earlier folder hides one of the same
+    /// name in a later one). Relative paths are relative to this file.
+    #[serde(default)]
+    pub definitions: Vec<PathBuf>,
     #[serde(default)]
     pub indexers: Vec<IndexerConfig>,
 }
@@ -62,6 +67,20 @@ pub struct IndexerConfig {
     /// its answers (P16); the service deadline still applies.
     #[serde(default)]
     pub request_timeout_s: Option<u64>,
+    /// Where the indexer was made: the config file (its authority, D-160) or the API. Not read
+    /// from the file: everything the file lists is the file's.
+    #[serde(skip)]
+    pub source: Source,
+}
+
+/// Where an indexer was made, which decides who may change it (D-160 (2)).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Source {
+    /// Listed in the config file, written to the store at each start; changed only there.
+    #[default]
+    File,
+    /// Added through the API; the store's alone.
+    Api,
 }
 
 /// A Generic Torznab or Newznab indexer's own settings (Prowlarr's names in brackets).
@@ -96,6 +115,7 @@ impl std::fmt::Debug for ServiceConfig {
             .field("url_base", &self.url_base)
             .field("deadline_s", &self.deadline_s)
             .field("certificate_validation", &self.certificate_validation)
+            .field("definitions", &self.definitions)
             .field("indexers", &self.indexers)
             .finish()
     }
@@ -113,6 +133,7 @@ impl std::fmt::Debug for IndexerConfig {
             .field("base_url", &self.base_url)
             .field("settings", &settings)
             .field("request_timeout_s", &self.request_timeout_s)
+            .field("source", &self.source)
             .finish()
     }
 }
@@ -164,7 +185,7 @@ impl ServiceConfig {
         }
         // Relative definition paths are relative to the configuration file.
         if let Some(dir) = path.parent() {
-            for d in c.indexers.iter_mut().filter_map(|i| i.definition.as_mut()) {
+            for d in c.indexers.iter_mut().filter_map(|i| i.definition.as_mut()).chain(c.definitions.iter_mut()) {
                 if d.is_relative() {
                     *d = dir.join(&*d);
                 }
@@ -175,6 +196,12 @@ impl ServiceConfig {
 
     pub fn deadline(&self) -> Duration {
         Duration::from_secs(self.deadline_s)
+    }
+
+    /// The folders of definition files the API offers, in order: the custom folder in the data
+    /// directory first (FEATURES: "Custom definitions folder"), then the configured ones.
+    pub fn definition_dirs(&self) -> Vec<PathBuf> {
+        std::iter::once(self.data_dir.join("definitions").join("custom")).chain(self.definitions.iter().cloned()).collect()
     }
 }
 

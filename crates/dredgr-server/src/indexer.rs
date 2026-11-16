@@ -654,7 +654,7 @@ fn compile(path: &std::path::Path, base: &str, settings: &[(String, String)], sp
     let gap = delay.map_or(spacing, |d| d.max(spacing));
     let unsupported = def.unsupported().map(str::to_string);
     let (sitelink, privacy) = (config.sitelink.clone(), def.definition.privacy);
-    let secrets = secrets_of(def.definition.settings.as_deref().unwrap_or_default(), settings);
+    let secrets = secrets_of(&crate::catalogue::settings_of(&def.definition), settings);
     Ok(Arc::new(Ready { engine: Engine::Definition { def, config }, caps, sitelink, privacy, unsupported, gap, secrets }))
 }
 
@@ -662,13 +662,15 @@ fn compile(path: &std::path::Path, base: &str, settings: &[(String, String)], sp
 /// message ("1", "en") and keep nothing secret.
 const SECRET_MIN: usize = 4;
 
-/// The values of the settings a definition declares as text or password (D-160): credentials,
-/// keys, cookies, passkeys, user names (all of upstream's text settings are such values or
-/// harmless to hide). Checkbox and select values are the definition's own option keys.
+/// The values of every setting but a checkbox's or a select's (D-160, D-164): credentials, keys,
+/// cookies, passkeys, user names (all of upstream's text settings are such values or harmless to
+/// hide), and a value for a name the definition does not declare. Checkbox and select values are
+/// the definition's own option keys. A definition without a `settings` key asks for a user name
+/// and a password ([`crate::catalogue::settings_of`]).
 fn secrets_of(declared: &[dredgr_engine::definition::Setting], settings: &[(String, String)]) -> Vec<String> {
     let mut secrets = Vec::new();
     for (k, v) in settings {
-        if v.len() >= SECRET_MIN && declared.iter().any(|d| d.name == *k && matches!(d.kind.as_str(), "text" | "password")) {
+        if v.len() >= SECRET_MIN && crate::catalogue::is_secret(declared, k) {
             add_secret(&mut secrets, v);
         }
     }

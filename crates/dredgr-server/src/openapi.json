@@ -1,6 +1,134 @@
 {
   "components": {
     "schemas": {
+      "Definition": {
+        "description": "A definition: a site dredgr can search, and the settings an indexer of it takes.",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "description": "The definition's id: its file's name without `.yml`.",
+            "type": "string"
+          },
+          "language": {
+            "description": "The site's language, as the definition gives it (`en-US`).",
+            "type": "string"
+          },
+          "links": {
+            "description": "The site's addresses, the first the usual one.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "description": "The site's name.",
+            "type": "string"
+          },
+          "privacy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Privacy"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who may use the site; null when the definition does not say."
+          },
+          "settings": {
+            "description": "The settings an indexer of it takes, in the definition's order.",
+            "items": {
+              "$ref": "#/components/schemas/DefinitionSetting"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "language",
+          "privacy",
+          "links",
+          "settings"
+        ],
+        "type": "object"
+      },
+      "DefinitionSetting": {
+        "description": "A setting a definition asks for.",
+        "properties": {
+          "default": {
+            "description": "The value an indexer that does not set it has, as text (`true` or `false` for a checkbox, values joined by commas for a multi-select); for `info`, the text to show.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "label": {
+            "description": "What to call it.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "description": "The name an indexer's settings use for it.",
+            "type": "string"
+          },
+          "options": {
+            "description": "For a select or a multi-select: the values it takes, in the definition's order.",
+            "items": {
+              "$ref": "#/components/schemas/SettingOption"
+            },
+            "type": "array"
+          },
+          "secret": {
+            "description": "Whether its value is a secret: written, and never shown again (every type but checkbox, select and multi-select).",
+            "type": "boolean"
+          },
+          "type": {
+            "description": "The definition's type for it: `text`, `password`, `checkbox`, `select`, `multi-select`; `info` and its variants (`info_cookie`, `info_flaresolverr`, `info_useragent`, `info_category_8000`) are text to show the user and take no value.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "label",
+          "default",
+          "options",
+          "secret"
+        ],
+        "type": "object"
+      },
+      "GenericSettings": {
+        "description": "A Generic Torznab or Newznab site's own settings.",
+        "properties": {
+          "additionalParameters": {
+            "description": "Text added to every search URL as written (`&extended=1`), if any.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "apiKeySet": {
+            "description": "Whether an API key for the site is set (it is never shown).",
+            "type": "boolean"
+          },
+          "apiPath": {
+            "description": "The API's path after the base URL (`/api` unless set).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "apiPath",
+          "apiKeySet",
+          "additionalParameters"
+        ],
+        "type": "object"
+      },
       "Health": {
         "description": "dredgr serves and can save what changes.",
         "properties": {
@@ -13,6 +141,141 @@
           "status"
         ],
         "type": "object"
+      },
+      "Indexer": {
+        "description": "An indexer: a site dredgr searches, with its settings. Its feed is `/{id}/api`.",
+        "properties": {
+          "baseUrl": {
+            "description": "The site's address the indexer uses.",
+            "type": "string"
+          },
+          "definition": {
+            "description": "For `definition`: the definition's id (its file's name without `.yml`); otherwise null.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "definitionFile": {
+            "description": "For `definition`: the definition's file; otherwise null.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "generic": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GenericSettings"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For `torznab` and `newznab`: the site's own settings; otherwise null."
+          },
+          "id": {
+            "description": "The indexer's id, as in its feed's URL.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/IndexerKind"
+          },
+          "name": {
+            "type": "string"
+          },
+          "requestTimeoutSeconds": {
+            "description": "A fixed limit on each request to the site, in seconds, instead of the one learned from its answers; null when not set.",
+            "maximum": 18446744073709551615,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "settings": {
+            "description": "For `definition`: the settings set, in the order they are applied; settings not listed have the definition's default. Empty for the other kinds.",
+            "items": {
+              "$ref": "#/components/schemas/IndexerSetting"
+            },
+            "type": "array"
+          },
+          "source": {
+            "$ref": "#/components/schemas/IndexerSource"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "definition",
+          "definitionFile",
+          "baseUrl",
+          "settings",
+          "generic",
+          "requestTimeoutSeconds",
+          "source"
+        ],
+        "type": "object"
+      },
+      "IndexerKind": {
+        "description": "How dredgr searches the site.\n\n- `definition`: Through a definition (a Cardigann YAML file).\n- `torznab`: The site answers the Torznab API itself (Generic Torznab).\n- `newznab`: The site answers the Newznab API itself (Generic Newznab, nzb files).",
+        "enum": [
+          "definition",
+          "torznab",
+          "newznab"
+        ],
+        "type": "string"
+      },
+      "IndexerSetting": {
+        "description": "One setting of an indexer, as configured.",
+        "properties": {
+          "name": {
+            "description": "The setting's name.",
+            "type": "string"
+          },
+          "secret": {
+            "description": "Whether the value is a secret (every setting but a checkbox's or a select's, and every setting when the definition cannot be read).",
+            "type": "boolean"
+          },
+          "set": {
+            "description": "Whether it has a value that is not empty.",
+            "type": "boolean"
+          },
+          "value": {
+            "description": "Its value as text; null when it is a secret, which is never shown.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "value",
+          "secret",
+          "set"
+        ],
+        "type": "object"
+      },
+      "IndexerSource": {
+        "description": "Where the indexer was made, which decides where it is changed.\n\n- `file`: Listed in the config file: changed there (the file is written to dredgr's store at each start, and wins for the indexers it lists).\n- `api`: Added through this API.",
+        "enum": [
+          "file",
+          "api"
+        ],
+        "type": "string"
+      },
+      "Privacy": {
+        "description": "Who may use the site, as the definition says.\n\n- `public`\n- `semiPrivate`\n- `private`",
+        "enum": [
+          "public",
+          "semiPrivate",
+          "private"
+        ],
+        "type": "string"
       },
       "Problem": {
         "description": "An error, as RFC 9457 problem details (`application/problem+json`).",
@@ -41,6 +304,24 @@
           "title",
           "status",
           "detail"
+        ],
+        "type": "object"
+      },
+      "SettingOption": {
+        "description": "One value a select or multi-select setting takes.",
+        "properties": {
+          "label": {
+            "description": "What the site calls it.",
+            "type": "string"
+          },
+          "value": {
+            "description": "The value, as an indexer's settings write it.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "label"
         ],
         "type": "object"
       },
@@ -123,6 +404,114 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/definitions": {
+      "get": {
+        "description": "Every definition in the definition folders (the data directory's `definitions/custom` first, then the configured ones; the first folder holding a name has it), by id, with the settings an indexer of it takes. A file the loader refuses is not offered. Read when asked, not at start: the first answer after a start, or after the files change, takes longer.",
+        "operationId": "listDefinitions",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Definition"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "The definitions indexers can be made of.",
+        "tags": [
+          "definitions"
+        ]
+      }
+    },
+    "/definitions/{id}": {
+      "get": {
+        "description": "The definition `id` as the definition folders offer it.",
+        "operationId": "getDefinition",
+        "parameters": [
+          {
+            "description": "The definition's id: its file's name without `.yml`.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Definition"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No definition folder offers this id."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "One definition and the settings it takes.",
+        "tags": [
+          "definitions"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "description": "For a container's or a supervisor's health check: 200 while dredgr serves and can save what changes, 503 when it cannot (its store has stopped). Says nothing more, so it needs no API key.",
@@ -163,6 +552,116 @@
         "summary": "Whether dredgr can do its work (no API key needed).",
         "tags": [
           "system"
+        ]
+      }
+    },
+    "/indexers": {
+      "get": {
+        "description": "The indexers dredgr serves, from the config file and the API, by id. Secret settings are never shown: only whether they are set.",
+        "operationId": "listIndexers",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Indexer"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Every configured indexer.",
+        "tags": [
+          "indexers"
+        ]
+      }
+    },
+    "/indexers/{id}": {
+      "get": {
+        "description": "The indexer `id` as dredgr serves it. Secret settings are never shown: only whether they are set.",
+        "operationId": "getIndexer",
+        "parameters": [
+          {
+            "description": "The indexer's id, as in its feed's URL (`/{id}/api`).",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Indexer"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No indexer has this id."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "One indexer.",
+        "tags": [
+          "indexers"
         ]
       }
     },

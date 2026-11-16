@@ -20,7 +20,7 @@ indexers working in the apps, and lose nothing they rely on daily.
 | Feature | Proposed | Notes |
 |---|---|---|
 | Cardigann YAML definitions, schema v11 and v12, all 582 loadable | V1 | The core. HTML, JSON and XML responses; all four login methods; download blocks |
-| Custom definitions folder | V1 | Also how the verification rig injects probe and bench definitions |
+| Custom definitions folder | V1 | Also how the verification rig injects probe and bench definitions. Built (D-164): `<data directory>/definitions/custom` first, then the config's `definitions` folders; offered through the API's definitions list; indexers added through the API name them from API-b2 |
 | Definition refresh from upstream on a schedule, cached locally | V1 | Product decision P4 (source, and embedded snapshot or not) |
 | Loud handling of unknown schema versions and unknown keys | V1 | A definition dredgr cannot fully honour is reported as such, never run half-understood |
 | Per-definition verification level exposed through the API | V1 | Lets a user see whether their tracker's definition is proven or only loads; native trackers show `prowlarr-only` (verified against Prowlarr, never live, D-158) |

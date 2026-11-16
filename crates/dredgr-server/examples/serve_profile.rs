@@ -328,6 +328,7 @@ fn main() {
                 },
                 settings: Vec::new(),
                 request_timeout_s: None,
+                source: Default::default(),
             };
             (id, Arc::new(Indexer::new(cfg)))
         })

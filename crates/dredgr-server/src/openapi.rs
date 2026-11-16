@@ -210,6 +210,81 @@ macro_rules! api_object {
 }
 pub(crate) use api_object;
 
+/// Declare an enum the API sends as one of a fixed set of words: its JSON (the word) and its
+/// [`Schema`] (a component of its own name, `enum` of the words, each variant's doc comment in
+/// the description).
+macro_rules! api_enum {
+    (
+        $(#[doc = $doc:literal])*
+        pub enum $name:ident {
+            $( $(#[doc = $vdoc:literal])* $variant:ident = $word:literal ),* $(,)?
+        }
+    ) => {
+        $(#[doc = $doc])*
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        pub enum $name {
+            $( $(#[doc = $vdoc])* $variant ),*
+        }
+
+        impl $name {
+            /// The word the API sends.
+            pub fn word(self) -> &'static str {
+                match self {
+                    $( $name::$variant => $word ),*
+                }
+            }
+        }
+
+        impl serde::Serialize for $name {
+            fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+                s.serialize_str(self.word())
+            }
+        }
+
+        impl $crate::openapi::Schema for $name {
+            fn schema(c: &mut $crate::openapi::Components) -> serde_json::Value {
+                c.component(stringify!($name), |_| {
+                    let mut s = serde_json::json!({ "type": "string", "enum": [$($word),*] });
+                    let mut lines: Vec<String> = vec![$($doc.to_string()),*];
+                    lines.push(String::new());
+                    $( lines.push($crate::openapi::enum_item($word, &[$($vdoc),*])); )*
+                    let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
+                    $crate::openapi::describe_list(&mut s, &lines);
+                    s
+                })
+            }
+        }
+    };
+}
+pub(crate) use api_enum;
+
+/// One item of an enum's list of words: the word, and what its doc comment says.
+pub fn enum_item(word: &str, doc: &[&str]) -> String {
+    let text = doc_text(doc);
+    if text.is_empty() { format!("- `{word}`") } else { format!("- `{word}`: {text}") }
+}
+
+/// Set `schema`'s description from lines of which the last ones are a Markdown list: the
+/// paragraph's lines joined by spaces, a blank line, then one list item a line.
+pub fn describe_list(schema: &mut Value, lines: &[&str]) {
+    let split = lines.iter().position(|l| l.is_empty()).unwrap_or(lines.len());
+    let mut text = doc_text(&lines[..split]);
+    let items: Vec<&str> = lines[split..].iter().copied().filter(|l| !l.is_empty()).collect();
+    if !items.is_empty() {
+        if !text.is_empty() {
+            text.push_str("\n\n");
+        }
+        text.push_str(&items.join("\n"));
+    }
+    if let (false, Value::Object(o)) = (text.is_empty(), schema) {
+        o.insert("description".into(), Value::String(text));
+    }
+}
+
+/// A path parameter as the document describes it: name, schema, description.
+#[cfg(test)]
+pub type Param = (&'static str, fn(&mut Components) -> Value, &'static str);
+
 /// How a route is reached: its method and path (after `/dredgr/v1`), with what the document
 /// says of it (in test builds only, where the document is built).
 pub struct Operation {
@@ -228,6 +303,9 @@ pub struct Operation {
     /// What a success (200) carries: the handler's answer type's schema.
     #[cfg(test)]
     pub answer: fn(&mut Components) -> Value,
+    /// The path's parameters (`{id}`), in the path's order: name, schema, description.
+    #[cfg(test)]
+    pub params: &'static [Param],
     /// Error statuses this route itself answers, besides 401 and the general ones, with why.
     #[cfg(test)]
     pub errors: &'static [(u16, &'static str)],
@@ -258,6 +336,10 @@ pub fn document(operations: &[&Operation], server: &str, problem: fn(&mut Compon
             "description": op.description,
             "responses": responses,
         });
+        if !op.params.is_empty() {
+            let params: Vec<Value> = op.params.iter().map(|(name, schema, description)| json!({ "name": name, "in": "path", "required": true, "description": description, "schema": schema(&mut c) })).collect();
+            o["parameters"] = Value::Array(params);
+        }
         if op.public {
             o["security"] = json!([]);
         }
@@ -331,6 +413,24 @@ mod tests {
         assert_eq!(c.schemas["Part"], json!({ "type": "object", "properties": { "at": { "type": "string", "format": "date-time" } }, "required": ["at"] }));
         let t = Thing { long_name: "n".into(), r#type: None, parts: vec![Part { at: DateTime(std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_763_305_445)) }], maybe_part: None };
         assert_eq!(serde_json::to_value(&t).unwrap(), json!({ "longName": "n", "type": null, "parts": [{ "at": "2025-11-16T15:04:05Z" }], "maybePart": null }));
+    }
+
+    api_enum! {
+        /// A colour.
+        pub enum Colour {
+            /// Like the sky,
+            /// on a good day.
+            Blue = "blue",
+            DeepRed = "deepRed",
+        }
+    }
+
+    #[test]
+    fn enums_are_their_words() {
+        let mut c = Components::default();
+        assert_eq!(Option::<Colour>::schema(&mut c), json!({ "anyOf": [{ "$ref": "#/components/schemas/Colour" }, { "type": "null" }] }));
+        assert_eq!(c.schemas["Colour"], json!({ "type": "string", "enum": ["blue", "deepRed"], "description": "A colour.\n\n- `blue`: Like the sky, on a good day.\n- `deepRed`" }));
+        assert_eq!(serde_json::to_value([Colour::Blue, Colour::DeepRed]).unwrap(), json!(["blue", "deepRed"]));
     }
 
     #[test]

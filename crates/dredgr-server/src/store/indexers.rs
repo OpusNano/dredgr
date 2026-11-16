@@ -12,7 +12,7 @@
 
 use rusqlite::{Connection, OptionalExtension as _, Row, params};
 
-use crate::config::{IndexerConfig, TorznabConfig};
+use crate::config::{IndexerConfig, Source, TorznabConfig};
 
 /// What [`sync_file`] did to the store.
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -65,6 +65,9 @@ pub fn sync_file(conn: &mut Connection, file: &[IndexerConfig]) -> Result<(Vec<I
     let tx = conn.transaction()?;
     let mut done = FileSync::default();
     for ix in file {
+        if ix.source != Source::File {
+            return Err(SyncError::Invalid { id: ix.id, why: "is not the config file's" });
+        }
         let row = Stored::of(ix)?;
         let held: Option<(String, IndexerConfig)> = tx.query_row(&format!("SELECT source, {COLUMNS} FROM indexer WHERE id = ?1"), [ix.id], |r| Ok((r.get(0)?, read(r, 1)?))).optional()?;
         match held {
@@ -100,7 +103,7 @@ pub fn load(conn: &Connection) -> rusqlite::Result<Vec<IndexerConfig>> {
     q.query_map([], |r| read(r, 0))?.collect()
 }
 
-const COLUMNS: &str = "id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s";
+const COLUMNS: &str = "id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s, source";
 
 /// One indexer as its columns hold it.
 struct Stored<'a> {
@@ -143,6 +146,11 @@ fn read(r: &Row<'_>, at: usize) -> rusqlite::Result<IndexerConfig> {
     let settings: String = r.get(at + 5)?;
     let settings: Vec<(String, String)> = serde_json::from_str(&settings).map_err(|_| bad(5, "settings are not a JSON array of [name, value] pairs"))?;
     let timeout: Option<i64> = r.get(at + 9)?;
+    let source = match r.get::<_, String>(at + 10)?.as_str() {
+        "file" => Source::File,
+        "api" => Source::Api,
+        _ => return Err(bad(10, "unknown source")),
+    };
     let generic = || -> rusqlite::Result<TorznabConfig> { Ok(TorznabConfig { api_path: r.get(at + 6)?, api_key: r.get(at + 7)?, additional_parameters: r.get(at + 8)? }) };
     let (definition, torznab, newznab) = match kind.as_str() {
         "definition" => (Some(std::path::PathBuf::from(r.get::<_, String>(at + 3)?)), None, None),
@@ -159,6 +167,7 @@ fn read(r: &Row<'_>, at: usize) -> rusqlite::Result<IndexerConfig> {
         base_url: r.get(at + 4)?,
         settings,
         request_timeout_s: timeout.map(|t| u64::try_from(t).map_err(|_| bad(9, "negative timeout"))).transpose()?,
+        source,
     })
 }
 
@@ -188,12 +197,13 @@ mod tests {
             base_url: format!("https://{name}.example/"),
             settings: settings.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(),
             request_timeout_s: None,
+            source: Default::default(),
         }
     }
 
     fn generic(id: u32, newznab: bool) -> IndexerConfig {
         let g = TorznabConfig { api_path: "/api".into(), api_key: Some("k3y-secret".into()), additional_parameters: Some("&extended=1".into()) };
-        IndexerConfig { id, name: format!("generic {id}"), definition: None, torznab: (!newznab).then(|| g.clone()), newznab: newznab.then_some(g), base_url: "http://site.example/".into(), settings: Vec::new(), request_timeout_s: Some(30) }
+        IndexerConfig { id, name: format!("generic {id}"), definition: None, torznab: (!newznab).then(|| g.clone()), newznab: newznab.then_some(g), base_url: "http://site.example/".into(), settings: Vec::new(), request_timeout_s: Some(30), source: Default::default() }
     }
 
     fn sync(store: &Store, file: Vec<IndexerConfig>) -> Result<(Vec<IndexerConfig>, FileSync), SyncError> {
@@ -240,7 +250,8 @@ mod tests {
         assert_eq!(done, FileSync { added: 1, changed: 1, removed: 1 });
         assert_eq!(all.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 4, 9]);
         assert_eq!(all[1], b);
-        assert_eq!(all[3].name, "by api");
+        assert_eq!((all[3].name.as_str(), all[3].source), ("by api", Source::Api));
+        assert!(all[..3].iter().all(|i| i.source == Source::File));
 
         // A kind change in place.
         let (all, done) = sync(&store, vec![definition(1, "a", &[]), b.clone(), definition(4, "now a definition", &[])]).expect("third");
