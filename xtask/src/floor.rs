@@ -190,7 +190,14 @@ pub fn decode(iterations: Option<usize>) -> bool {
         let slug: String = decoder.split(" (").next().unwrap_or(decoder).chars().map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_lowercase() } else { '-' }).collect();
         let slug = slug.split('-').filter(|p| !p.is_empty()).collect::<Vec<_>>().join("-");
         let id = format!("L-decode-{page}-{slug}");
-        run.dist("L", &id, &format!("{page} page ({} bytes): {decoder}", v["plain_bytes"]), "us", &samples, json!({"plain_bytes": v["plain_bytes"], "gzip_bytes": v["gzip_bytes"], "br_bytes": v["br_bytes"]}));
+        run.dist("L", &id, &format!("{page} page ({} bytes): {decoder}", v["plain_bytes"]), "us", &samples, {
+            let mut extra = json!({"plain_bytes": v["plain_bytes"], "gzip_bytes": v["gzip_bytes"], "br_bytes": v["br_bytes"]});
+            if v.get("peak_heap_bytes").is_some() {
+                extra["peak_heap_bytes"] = v["peak_heap_bytes"].clone();
+                extra["allocations"] = v["allocations"].clone();
+            }
+            extra
+        });
     }
     run.append(
         &root.join("bench"),

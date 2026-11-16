@@ -15,6 +15,9 @@
 //! workers write per search (module `stack`); `SERVE_COUNTERS=1` reads hardware counters of the
 //! workers (cycles, instructions, lines from beyond L2) per search (D-101).
 //!
+//! `SERVE_ENCODING=gzip` (or `br`, any of the mock's `encoding`s): every site's pages sent
+//! compressed (D-155).
+//!
 //! `SERVE_TLS=1`: every site over HTTPS, on the mock's TLS listener with the rig CA
 //! (`.rig/tls`), which the run trusts through `SSL_CERT_FILE` (D-149).
 
@@ -269,9 +272,10 @@ fn main() {
         }
     };
     let latency = if burst > 0 { 200 } else { 0 };
+    let encoding = std::env::var("SERVE_ENCODING").ok().filter(|e| !e.is_empty());
     // The mock, with one site per indexer.
     let sites: serde_json::Map<String, serde_json::Value> =
-        (0..SITES).map(|i| (format!("{}{i}", kind_of(i)), serde_json::json!({"kind": kind_of(i), "total": 100, "latency_ms": latency}))).collect();
+        (0..SITES).map(|i| (format!("{}{i}", kind_of(i)), serde_json::json!({"kind": kind_of(i), "total": 100, "latency_ms": latency, "encoding": encoding}))).collect();
     let sites_file = dir.join("sites.json");
     std::fs::write(&sites_file, serde_json::Value::Object(sites).to_string()).expect("sites file");
     let mock_bin = root.join("target/prof/release/dredgr-mock");

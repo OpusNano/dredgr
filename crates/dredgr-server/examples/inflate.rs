@@ -8,7 +8,9 @@
 //!
 //! Prints per page and decoder the median and p90 microseconds of one decode and the decoded
 //! megabytes per second at the median; with `--json`, one line per page and decoder with every
-//! sample. Run nothing else CPU-heavy meanwhile.
+//! sample. Run nothing else CPU-heavy meanwhile. dredgr's decoders also report the heap one
+//! decode takes at its peak (output buffer and decoder state; the compressed input, handed over
+//! by value, not counted) and its number of allocations (Z-c, D-155).
 
 #[path = "../../dredgr-mock/src/sites.rs"]
 #[allow(dead_code)]
@@ -18,9 +20,66 @@ mod sites;
 #[allow(dead_code)]
 mod encode;
 
+use std::alloc::{GlobalAlloc, Layout, System};
 use std::hint::black_box;
 use std::io::Read;
+use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 use std::time::Instant;
+
+/// The system allocator, counting: bytes live now, the most live since the last `reset`, and
+/// allocations since then.
+struct Counting;
+
+static LIVE: AtomicUsize = AtomicUsize::new(0);
+static PEAK: AtomicUsize = AtomicUsize::new(0);
+static ALLOCS: AtomicUsize = AtomicUsize::new(0);
+
+unsafe impl GlobalAlloc for Counting {
+    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+        let p = unsafe { System.alloc(layout) };
+        if !p.is_null() {
+            let live = LIVE.fetch_add(layout.size(), Relaxed) + layout.size();
+            PEAK.fetch_max(live, Relaxed);
+            ALLOCS.fetch_add(1, Relaxed);
+        }
+        p
+    }
+    unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
+        unsafe { System.dealloc(ptr, layout) };
+        LIVE.fetch_sub(layout.size(), Relaxed);
+    }
+    unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
+        let p = unsafe { System.realloc(ptr, layout, new_size) };
+        if !p.is_null() {
+            if new_size >= layout.size() {
+                let live = LIVE.fetch_add(new_size - layout.size(), Relaxed) + new_size - layout.size();
+                PEAK.fetch_max(live, Relaxed);
+            } else {
+                LIVE.fetch_sub(layout.size() - new_size, Relaxed);
+            }
+            ALLOCS.fetch_add(1, Relaxed);
+        }
+        p
+    }
+}
+
+#[global_allocator]
+static GLOBAL: Counting = Counting;
+
+/// The heap one decode of `body` by `decode` takes at its peak above what was live before it
+/// (the output it returns included), and its allocations (reallocations counted).
+fn heap_of(body: &[u8], decode: impl Fn(Vec<u8>) -> Vec<u8>) -> (usize, usize) {
+    let input = body.to_vec();
+    let base = LIVE.load(Relaxed);
+    PEAK.store(base, Relaxed);
+    ALLOCS.store(0, Relaxed);
+    let out = decode(input);
+    let (peak, allocs) = (PEAK.load(Relaxed), ALLOCS.load(Relaxed));
+    drop(black_box(out));
+    // The input is freed inside `decode`: its bytes were live at the start, so the peak above
+    // `base` is what decoding added, at least the output.
+    (peak - base, allocs)
+}
 
 fn time(iters: usize, mut f: impl FnMut() -> usize) -> Vec<f64> {
     for _ in 0..iters / 10 + 1 {
@@ -57,6 +116,13 @@ fn main() {
             dredgr_server::decode::decode(&mut h, body.to_vec(), limit).expect("decodes").len()
         };
         assert_eq!(ours("gzip", &gz), plain.len());
+        let ours_owned = |coding: &'static str| {
+            move |body: Vec<u8>| {
+                let mut h = vec![("content-encoding".to_string(), coding.to_string())];
+                dredgr_server::decode::decode(&mut h, body, limit).expect("decodes")
+            }
+        };
+        let heaps = [("gzip, dredgr", heap_of(&gz, ours_owned("gzip"))), ("zlib, dredgr", heap_of(&zl, ours_owned("deflate"))), ("br, brotli-decompressor", heap_of(&br, ours_owned("br")))];
         let rows: Vec<(&str, Vec<f64>)> = vec![
             ("gzip, dredgr", time(iters, || ours("gzip", &gz))),
             ("gzip, flate2 + miniz_oxide + crc32fast", time(iters, || {
@@ -78,14 +144,17 @@ fn main() {
             ("Adler-32, dredgr", time(iters, || dredgr_server::decode::adler32(black_box(plain)) as usize)),
         ];
         for (what, mut us) in rows {
+            let heap = heaps.iter().find(|(w, _)| *w == what).map(|(_, h)| *h);
             if json {
                 let samples: Vec<String> = us.iter().map(|u| format!("{u:.3}")).collect();
-                println!("{{\"page\":\"{name}\",\"decoder\":\"{what}\",\"plain_bytes\":{},\"gzip_bytes\":{},\"br_bytes\":{},\"samples_us\":[{}]}}", plain.len(), gz.len(), br.len(), samples.join(","));
+                let heap = heap.map_or(String::new(), |(bytes, allocs)| format!(",\"peak_heap_bytes\":{bytes},\"allocations\":{allocs}"));
+                println!("{{\"page\":\"{name}\",\"decoder\":\"{what}\",\"plain_bytes\":{},\"gzip_bytes\":{},\"br_bytes\":{}{heap},\"samples_us\":[{}]}}", plain.len(), gz.len(), br.len(), samples.join(","));
                 continue;
             }
             us.sort_by(f64::total_cmp);
             let (p50, p90) = (us[us.len() / 2], us[us.len() * 9 / 10]);
-            println!("  {what:<46} p50 {p50:8.1} us  p90 {p90:8.1} us  {:7.0} MB/s", plain.len() as f64 / p50);
+            let heap = heap.map_or(String::new(), |(bytes, allocs)| format!("  heap {:.0} kB in {allocs} allocations", bytes as f64 / 1024.0));
+            println!("  {what:<46} p50 {p50:8.1} us  p90 {p90:8.1} us  {:7.0} MB/s{heap}", plain.len() as f64 / p50);
         }
     }
 }

@@ -125,6 +125,9 @@ struct Ctx {
     own: Vec<PathBuf>,
     /// `host:port` it listens on.
     listen: String,
+    /// The mock's `encoding` for the site at each place of a fan-out (row Z, D-155): none,
+    /// `gzip` or `br`; not set: every site plain.
+    coding_of: Option<fn(usize) -> Option<&'static str>>,
 }
 
 fn mock(method: &str, path: &str, body: Option<&str>) -> Reply {
@@ -487,7 +490,7 @@ impl Ctx {
             last_others: (0, 0.0),
             tag: tag.to_uppercase(),
         };
-        Ctx { sut, run, profile, json, html, spare, login, torznab, last_hit: HashMap::new(), restart, log_name, bin, own, listen }
+        Ctx { sut, run, profile, json, html, spare, login, torznab, last_hit: HashMap::new(), restart, log_name, bin, own, listen, coding_of: None }
     }
 
     /// When this indexer's host may be hit again without queueing inside the system.
@@ -582,8 +585,14 @@ fn rig_floor(ctx: &mut Ctx, samples: usize) {
 /// The samples of rounds split into the first of each round (after about 2 s of idle, as an
 /// app's single search meets the machine) and the others (right after another search).
 fn rounds_split(samples: &[f64], per_round: usize) -> Value {
-    let first: Vec<f64> = samples.iter().step_by(per_round).copied().collect();
-    let rest: Vec<f64> = samples.iter().enumerate().filter(|(i, _)| i % per_round != 0).map(|(_, v)| *v).collect();
+    let firsts: Vec<bool> = (0..samples.len()).map(|i| i % per_round == 0).collect();
+    rounds_split_by(samples, &firsts)
+}
+
+/// `rounds_split` with each sample marked first of its round or not.
+fn rounds_split_by(samples: &[f64], firsts: &[bool]) -> Value {
+    let first: Vec<f64> = samples.iter().zip(firsts).filter(|(_, f)| **f).map(|(v, _)| *v).collect();
+    let rest: Vec<f64> = samples.iter().zip(firsts).filter(|(_, f)| !**f).map(|(v, _)| *v).collect();
     let r3 = |x: f64| (x * 1000.0).round() / 1000.0;
     json!({
         "first_of_round": {"n": first.len(), "p50": r3(percentile(&first, 50.0)), "max": r3(first.iter().copied().fold(f64::MIN, f64::max))},
@@ -606,80 +615,117 @@ fn overhead(cs: &mut [Ctx], id: &str, label: &str, kind: &str, samples: usize) {
 
 /// `overhead`, with or without the per-search probe.
 fn overhead_probed(cs: &mut [Ctx], id: &str, label: &str, kind: &str, samples: usize, probe: bool) {
+    overhead_rows(cs, &[(id, label)], kind, samples, probe, None);
+}
+
+/// How a site serves each of several interleaved rows: called with an indexer and the row its
+/// next search belongs to, before the round.
+type RowSite = fn(&Indexer, usize);
+
+/// B rows measured together (`overhead`'s rounds): with one row, every search belongs to it; with
+/// k rows, the search at place i of round r belongs to row (i + r) mod k, so the rows share every
+/// round, the machine's state and its drift over the run, and each takes the first place of a
+/// round in turn (D-155: one row after another, the later ones met an engine stage some 12%
+/// slower than the first). `site` sets each indexer's site for its row before every round. Each
+/// row gets `samples` searches. With more than one row the CPU per search comes from the probe,
+/// which must be on.
+fn overhead_rows(cs: &mut [Ctx], rows: &[(&str, &str)], kind: &str, samples: usize, probe: bool, site: Option<RowSite>) {
+    let k = rows.len();
+    assert!(k == 1 || probe, "interleaved rows need the per-search probe for their CPU");
     let mark = log_mark();
     let per_round = cs[0].of(kind).len();
     let offset = HOST_SPACING / cs.len() as u32;
     let cpu_before: Vec<u64> = cs.iter().map(|c| rig::cpu_us(c.sut.proc.pid())).collect();
-    let mut replies: Vec<Vec<(String, Reply)>> = cs.iter().map(|_| Vec::with_capacity(samples)).collect();
-    let mut probes: Vec<Vec<[u64; 3]>> = cs.iter().map(|_| Vec::with_capacity(samples)).collect();
+    // Per system and row: (token, reply, first of its round, probe).
+    type Sample = (String, Reply, bool, Option<[u64; 3]>);
+    let mut taken: Vec<Vec<Vec<Sample>>> = cs.iter().map(|_| rows.iter().map(|_| Vec::with_capacity(samples)).collect()).collect();
     let read_probe = |pid: u32| [rig::cpu_us(pid), rig::minor_faults(pid), rig::scheduled_ins(pid)];
     let start = Instant::now();
-    for round in 0..samples.div_ceil(per_round) {
-        for (k, n) in turns(cs.len(), round).enumerate() {
-            let (c, out) = (&mut cs[n], &mut replies[n]);
-            sleep_until(start + HOST_SPACING * round as u32 + offset * k as u32);
-            for i in 0..per_round.min(samples - round * per_round) {
+    for round in 0..(samples * k).div_ceil(per_round) {
+        for (k_sys, n) in turns(cs.len(), round).enumerate() {
+            let (c, out) = (&mut cs[n], &mut taken[n]);
+            if let Some(set) = site {
+                for (i, ix) in c.of(kind).iter().enumerate() {
+                    set(ix, (i + round) % k);
+                }
+            }
+            sleep_until(start + HOST_SPACING * round as u32 + offset * k_sys as u32);
+            let mut first = true;
+            for i in 0..per_round {
+                let row = (i + round) % k;
+                if out[row].len() == samples {
+                    continue;
+                }
                 let ix = c.of(kind)[i].clone();
                 c.wait_turn(&ix);
                 let token = token("b");
                 let before = probe.then(|| read_probe(c.sut.proc.pid()));
                 let reply = c.search(&ix, &token, 30).expect("search");
-                if let Some(b) = before {
+                let probed = before.map(|b| {
                     let a = read_probe(c.sut.proc.pid());
-                    probes[n].push([a[0] - b[0], a[1] - b[1], a[2] - b[2]]);
-                }
+                    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+                });
+                let label = rows[row].1;
                 assert_eq!(reply.status, 200, "{label}: status {} body {:.200}", reply.status, reply.body);
                 assert_eq!(items(&reply.body), 100, "{label}: expected 100 items");
-                out.push((token, reply));
+                out[row].push((token, reply, first, probed));
+                first = false;
             }
         }
     }
     let log = mock_log_since(mark);
-    for (((c, replies), before), probes) in cs.iter_mut().zip(&replies).zip(cpu_before).zip(&probes) {
+    for ((c, taken), before) in cs.iter_mut().zip(&taken).zip(cpu_before) {
         let cpu_ms = (rig::cpu_us(c.sut.proc.pid()) - before) as f64 / 1000.0;
-        let splits: Vec<Split> = replies.iter().map(|(t, r)| split(r, entry_for(&log, t))).collect();
-        let overheads: Vec<f64> = splits.iter().map(|s| s.total - s.upstream).collect();
-        let med = |f: fn(&Split) -> f64| (percentile(&splits.iter().map(f).collect::<Vec<_>>(), 50.0) * 100.0).round() / 100.0;
-        let mut extra = json!({
-            "before_upstream_p50": med(|s| s.before),
-            "upstream_p50": med(|s| s.upstream),
-            "after_upstream_p50": med(|s| s.after),
-            "response_bytes": replies[0].1.body.len(),
-            "cpu_ms_per_search": (cpu_ms / samples as f64 * 100.0).round() / 100.0,
-        });
-        let timings: Vec<Option<&str>> = replies.iter().map(|(_, r)| r.header("server-timing")).collect();
-        stage_times(&mut extra, &timings, &splits, false);
-        // The first search of each round met a machine idle for about 2 s (D-078).
-        let split_rounds = rounds_split(&overheads, per_round);
-        extra["first_of_round"] = split_rounds["first_of_round"].clone();
-        // Where the first search of a round spends its extra time (plan step 11): the same
-        // split and stage medians over those searches alone.
-        let firsts: Vec<usize> = (0..splits.len()).step_by(per_round).collect();
-        let first_splits: Vec<Split> = firsts.iter().map(|&i| splits[i]).collect();
-        let first_timings: Vec<Option<&str>> = firsts.iter().map(|&i| timings[i]).collect();
-        let fmed = |f: fn(&Split) -> f64| (percentile(&first_splits.iter().map(f).collect::<Vec<_>>(), 50.0) * 100.0).round() / 100.0;
-        let mut first = json!({
-            "before_upstream_p50": fmed(|s| s.before),
-            "after_upstream_p50": fmed(|s| s.after),
-        });
-        stage_times(&mut first, &first_timings, &first_splits, false);
-        if let Some(stages) = first.get("server_us_p50").cloned() {
-            extra["first_of_round"]["server_us_p50"] = stages;
-        }
-        extra["first_of_round"]["before_upstream_p50"] = first["before_upstream_p50"].clone();
-        extra["first_of_round"]["after_upstream_p50"] = first["after_upstream_p50"].clone();
-        if !probes.is_empty() {
-            let col = |k: usize, first: bool| -> f64 {
-                let v: Vec<f64> = probes.iter().enumerate().filter(|(i, _)| (i % per_round == 0) == first).map(|(_, p)| p[k] as f64).collect();
-                percentile(&v, 50.0)
-            };
-            extra["probe"] = json!({
-                "first": {"cpu_us_p50": col(0, true), "minor_faults_p50": col(1, true), "scheduled_ins_p50": col(2, true)},
-                "rest": {"cpu_us_p50": col(0, false), "minor_faults_p50": col(1, false), "scheduled_ins_p50": col(2, false)},
+        for (&(id, label), samples) in rows.iter().zip(taken) {
+            let splits: Vec<Split> = samples.iter().map(|(t, r, _, _)| split(r, entry_for(&log, t))).collect();
+            let firsts: Vec<bool> = samples.iter().map(|s| s.2).collect();
+            let overheads: Vec<f64> = splits.iter().map(|s| s.total - s.upstream).collect();
+            let med = |f: fn(&Split) -> f64| (percentile(&splits.iter().map(f).collect::<Vec<_>>(), 50.0) * 100.0).round() / 100.0;
+            let cpu_ms_per_search = if k == 1 { cpu_ms / samples.len() as f64 } else { samples.iter().filter_map(|s| s.3).map(|p| p[0] as f64 / 1000.0).sum::<f64>() / samples.len() as f64 };
+            let mut extra = json!({
+                "before_upstream_p50": med(|s| s.before),
+                "upstream_p50": med(|s| s.upstream),
+                "after_upstream_p50": med(|s| s.after),
+                "response_bytes": samples[0].1.body.len(),
+                "cpu_ms_per_search": (cpu_ms_per_search * 100.0).round() / 100.0,
             });
+            if k > 1 {
+                extra["interleaved_with"] = json!(rows.iter().map(|r| r.0).filter(|r| *r != id).collect::<Vec<_>>());
+            }
+            let timings: Vec<Option<&str>> = samples.iter().map(|(_, r, _, _)| r.header("server-timing")).collect();
+            stage_times(&mut extra, &timings, &splits, false);
+            // The first search of each round met a machine idle for about 2 s (D-078).
+            let split_rounds = rounds_split_by(&overheads, &firsts);
+            extra["first_of_round"] = split_rounds["first_of_round"].clone();
+            // Where the first search of a round spends its extra time (plan step 11): the same
+            // split and stage medians over those searches alone.
+            let first_at: Vec<usize> = (0..splits.len()).filter(|&i| firsts[i]).collect();
+            let first_splits: Vec<Split> = first_at.iter().map(|&i| splits[i]).collect();
+            let first_timings: Vec<Option<&str>> = first_at.iter().map(|&i| timings[i]).collect();
+            let fmed = |f: fn(&Split) -> f64| (percentile(&first_splits.iter().map(f).collect::<Vec<_>>(), 50.0) * 100.0).round() / 100.0;
+            let mut first = json!({
+                "before_upstream_p50": fmed(|s| s.before),
+                "after_upstream_p50": fmed(|s| s.after),
+            });
+            stage_times(&mut first, &first_timings, &first_splits, false);
+            if let Some(stages) = first.get("server_us_p50").cloned() {
+                extra["first_of_round"]["server_us_p50"] = stages;
+            }
+            extra["first_of_round"]["before_upstream_p50"] = first["before_upstream_p50"].clone();
+            extra["first_of_round"]["after_upstream_p50"] = first["after_upstream_p50"].clone();
+            if probe {
+                let col = |at: usize, first: bool| -> f64 {
+                    let v: Vec<f64> = samples.iter().filter(|s| s.2 == first).filter_map(|s| s.3).map(|p| p[at] as f64).collect();
+                    percentile(&v, 50.0)
+                };
+                extra["probe"] = json!({
+                    "first": {"cpu_us_p50": col(0, true), "minor_faults_p50": col(1, true), "scheduled_ins_p50": col(2, true)},
+                    "rest": {"cpu_us_p50": col(0, false), "minor_faults_p50": col(1, false), "scheduled_ins_p50": col(2, false)},
+                });
+            }
+            extra["rest_p50"] = split_rounds["rest_p50"].clone();
+            c.run.dist("B", id, label, "ms", &overheads, extra);
         }
-        extra["rest_p50"] = split_rounds["rest_p50"].clone();
-        c.run.dist("B", id, label, "ms", &overheads, extra);
     }
 }
 
@@ -979,6 +1025,10 @@ struct FanOut {
     warm: Vec<f64>,
     /// The system's resident memory after each burst, warm-up included, kB.
     rss: Vec<u64>,
+    /// The coding of the site at each place (`Ctx::coding_of`), and the overheads and stage
+    /// times (`Server-Timing`) of its healthy answers by coding.
+    coding_of: Option<fn(usize) -> Option<&'static str>>,
+    by_coding: BTreeMap<&'static str, Vec<(f64, Option<String>)>>,
 }
 
 /// How a fan-out's sites answer: latency and jitter in ms, by the indexer's place in the burst.
@@ -1002,7 +1052,7 @@ fn fan_out(cs: &mut [Ctx], id: &str, label: &str, pick: fn(&Ctx) -> Vec<Indexer>
             let hung: Vec<bool> = (0..indexers.len()).map(|i| hang_every.is_some_and(|n| i % n == 0)).collect();
             for (i, (ix, &is_hung)) in indexers.iter().zip(&hung).enumerate() {
                 let (latency_ms, jitter_ms) = latency(i);
-                configure(ix, json!({"total": 100, "latency_ms": latency_ms, "jitter_ms": jitter_ms, "fault": if is_hung { "hang" } else { "none" }}));
+                configure(ix, json!({"total": 100, "latency_ms": latency_ms, "jitter_ms": jitter_ms, "fault": if is_hung { "hang" } else { "none" }, "encoding": c.coding_of.and_then(|f| f(i))}));
             }
             // One client thread per indexer for all bursts: spawning 50 threads per burst cost the
             // bench CPU on the cores the system under test uses (session 11).
@@ -1025,6 +1075,8 @@ fn fan_out(cs: &mut [Ctx], id: &str, label: &str, pick: fn(&Ctx) -> Vec<Indexer>
                 sut_faults: 0,
                 warm: Vec::new(),
                 rss: Vec::new(),
+                coding_of: c.coding_of,
+                by_coding: BTreeMap::new(),
             }
         })
         .collect();
@@ -1075,7 +1127,7 @@ fn fan_out(cs: &mut [Ctx], id: &str, label: &str, pick: fn(&Ctx) -> Vec<Indexer>
                 c.last_hit.insert(ix.id, Instant::now());
             }
             let log = mock_log_since(mark);
-            for (((reply, token), &is_hung), ix) in replies.iter().zip(&tokens).zip(&f.hung).zip(&f.indexers) {
+            for (place, (((reply, token), &is_hung), ix)) in replies.iter().zip(&tokens).zip(&f.hung).zip(&f.indexers).enumerate() {
                 if is_hung {
                     let outcome = match reply {
                         Ok(r) => format!("http {}", r.status),
@@ -1114,6 +1166,9 @@ fn fan_out(cs: &mut [Ctx], id: &str, label: &str, pick: fn(&Ctx) -> Vec<Indexer>
                 // Overheads per kind of indexer (session 13): in a mixed burst, whether the cheap
                 // JSON searches wait behind the HTML ones.
                 f.by_kind.entry(ix.kind).or_default().push(s.total - s.upstream);
+                if let Some(coding) = f.coding_of {
+                    f.by_coding.entry(coding(place).unwrap_or("plain")).or_default().push((s.total - s.upstream, reply.header("server-timing").map(str::to_string)));
+                }
                 f.healthy.push((reply.header("server-timing").map(str::to_string), s));
             }
         }
@@ -1158,6 +1213,25 @@ fn fan_out(cs: &mut [Ctx], id: &str, label: &str, pick: fn(&Ctx) -> Vec<Indexer>
                 (v[((v.len() - 1) as f64 * q).round() as usize] * 100.0).round() / 100.0
             };
             extra["overhead_by_kind"] = f.by_kind.iter_mut().map(|(k, v)| (k.to_string(), json!({"p50": pct(v, 0.5), "p90": pct(v, 0.9), "n": v.len()}))).collect::<serde_json::Map<_, _>>().into();
+        }
+        // Overheads and the median of each server stage by the site's coding (row Z, D-155).
+        if !f.by_coding.is_empty() {
+            let r = |v: f64| (v * 100.0).round() / 100.0;
+            let by: serde_json::Map<String, Value> = f
+                .by_coding
+                .iter()
+                .map(|(coding, v)| {
+                    let ms: Vec<f64> = v.iter().map(|(o, _)| *o).collect();
+                    let stages: Vec<HashMap<String, f64>> = v.iter().filter_map(|(_, t)| t.as_deref().map(server_timing)).collect();
+                    let stage = |name: &str| percentile(&stages.iter().filter_map(|m| m.get(name).copied()).collect::<Vec<_>>(), 50.0);
+                    let mut one = json!({"n": ms.len(), "p50": r(percentile(&ms, 50.0)), "p90": r(percentile(&ms, 90.0)), "p99": r(percentile(&ms, 99.0))});
+                    if !stages.is_empty() {
+                        one["server_us_p50"] = json!({"body": (stage("body") * 1000.0).round(), "engine": (stage("engine") * 1000.0).round(), "total": (stage("total") * 1000.0).round()});
+                    }
+                    (coding.to_string(), one)
+                })
+                .collect();
+            extra["overhead_by_coding"] = by.into();
         }
         // What the searches' own stages add up to per burst, next to the process's CPU: the rest
         // is the server around them (sockets, runtime, HTTP) and waiting is not in it.
@@ -1623,6 +1697,8 @@ const BENCH_NOTE: &str = "`cargo xtask bench`: the bench scenarios against `dred
 /// setting); `d9` and `d9-prowlarr`: only D9 (compressed answers, a start with one site per case); `h1` and `h1-prowlarr`: only H1 (a start with 30 JSON indexers);
 /// `tls` and `tls-prowlarr`: only the HTTPS rows (B1-tls, B2-tls, B1-tls-resumed, B1-tls-full,
 /// C1-tls, C3-tls; a start with 60 HTTPS sites);
+/// `z` and `z-prowlarr`: only the compression rows (B1 and B2 plain, gzip and br, D1-z, G2-z; a
+/// start with 30 JSON and 30 HTML indexers);
 /// `e-prowlarr`: only E1 and E1-hang (a start with 50 indexers; `e` has no dredgr side yet, D-142).
 /// BENCH_NO_LOG=1: rows printed, not appended.
 pub fn bench(which: &str) -> bool {
@@ -1635,7 +1711,7 @@ pub fn bench(which: &str) -> bool {
             b_only = true;
             &[System::Dredgr]
         }
-        "a2" | "a3" | "b3" | "c2" | "d5" | "d6" | "d7" | "d8" | "d8t" | "d8v" | "d9" | "f2" | "h1" | "tls" => {
+        "a2" | "a3" | "b3" | "c2" | "d5" | "d6" | "d7" | "d8" | "d8t" | "d8v" | "d9" | "f2" | "h1" | "tls" | "z" => {
             alone = Some(which);
             &[System::Dredgr]
         }
@@ -1644,14 +1720,14 @@ pub fn bench(which: &str) -> bool {
             eprintln!("dredgr has no aggregate search yet: row E's dredgr side comes with the native API (D-142); `e-prowlarr` measures Prowlarr's");
             return false;
         }
-        "a2-prowlarr" | "a3-prowlarr" | "b3-prowlarr" | "c2-prowlarr" | "d5-prowlarr" | "d6-prowlarr" | "d7-prowlarr" | "d8-prowlarr" | "d8t-prowlarr" | "d8v-prowlarr" | "d9-prowlarr" | "e-prowlarr" | "f2-prowlarr" | "h1-prowlarr" | "tls-prowlarr" => {
+        "a2-prowlarr" | "a3-prowlarr" | "b3-prowlarr" | "c2-prowlarr" | "d5-prowlarr" | "d6-prowlarr" | "d7-prowlarr" | "d8-prowlarr" | "d8t-prowlarr" | "d8v-prowlarr" | "d9-prowlarr" | "e-prowlarr" | "f2-prowlarr" | "h1-prowlarr" | "tls-prowlarr" | "z-prowlarr" => {
             alone = which.split('-').next();
             &[System::Prowlarr]
         }
         "prowlarr" => &[System::Prowlarr],
         "both" => &[System::Prowlarr, System::Dredgr],
         other => {
-            eprintln!("unknown bench target `{other}`: use dredgr (default), b (dredgr's B rows only), a2, a3, b3, c2, d5, d6, d7, d8, d8t, d8v, d9, f2, h1, tls, prowlarr, both, a2-prowlarr, a3-prowlarr, b3-prowlarr, c2-prowlarr, d5-prowlarr, d6-prowlarr, d7-prowlarr, d8-prowlarr, d8t-prowlarr, d8v-prowlarr, d9-prowlarr, e-prowlarr, f2-prowlarr, h1-prowlarr or tls-prowlarr");
+            eprintln!("unknown bench target `{other}`: use dredgr (default), b (dredgr's B rows only), a2, a3, b3, c2, d5, d6, d7, d8, d8t, d8v, d9, f2, h1, tls, z, prowlarr, both, a2-prowlarr, a3-prowlarr, b3-prowlarr, c2-prowlarr, d5-prowlarr, d6-prowlarr, d7-prowlarr, d8-prowlarr, d8t-prowlarr, d8v-prowlarr, d9-prowlarr, e-prowlarr, f2-prowlarr, h1-prowlarr, tls-prowlarr, z or z-prowlarr");
             return false;
         }
     };
@@ -1688,6 +1764,9 @@ pub fn bench(which: &str) -> bool {
         Some("tls") => format!(
             "{note} The TLS rows only (`cargo xtask bench {which}`: B1-tls, B2-tls, B1-tls-resumed, B1-tls-full, C1-tls, C3-tls), on a start with the 30 JSON and 30 HTML indexers, every site over HTTPS on the mock's TLS listener (ECDSA P-256 certificates of the rig CA); per-search probe on."
         ),
+        Some("z") => format!(
+            "{note} The compression rows only (`cargo xtask bench {which}`: B1 and B2 with the sites' pages plain, gzip (level 6) and br (quality 5, window 22), the three interleaved in every round; D1-z, a fan-out over sites of the three codings; G2-z), on a start with the 30 JSON and 30 HTML indexers over plain HTTP; per-search probe on in the B rows."
+        ),
         Some(_) => format!("{note} D7 only (`cargo xtask bench {which}`)."),
         None => note,
     };
@@ -1711,6 +1790,7 @@ pub fn bench(which: &str) -> bool {
                 "f2" => paging_only(&sut, &chrono_free_date()),
                 "h1" => grab_only(&sut, &chrono_free_date()),
                 "tls" => tls_speed(&sut, &chrono_free_date()),
+                "z" => compressed_speed(&sut, &chrono_free_date()),
                 _ => one_core(&sut, &chrono_free_date()),
             }
         } else {
@@ -3469,6 +3549,80 @@ fn tls_speed(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
         c.run.dist("C", "C3-tls", &format!("search latency over HTTPS when a new connection costs 150 ms (searches 1 to {SEARCHES})"), "ms", &ms, json!({"first_search_ms": ms[0], "connections": used}));
     }
     eprintln!("  (TLS rows with their start: {:.1} s)", started.elapsed().as_secs_f64());
+    cs.into_iter().map(|c| c.run).collect()
+}
+
+/// Row Z's indexers: the bench's 30 JSON and 30 HTML ones over plain HTTP.
+const Z: Profile = Profile { json: 30, html: 30, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: false };
+
+/// The system's resident memory now and its peak so far (VmHWM), MB to one decimal, into a row's
+/// extras.
+fn note_memory(c: &mut Ctx, id: &str) {
+    let (rss, peak) = rig::memory_kb(c.sut.proc.pid());
+    let mb = |kb: u64| (kb as f64 / 102.4).round() / 10.0;
+    let row = c.run.rows.iter_mut().rev().find(|r| r.id == id).expect("the row just written");
+    row.extra["resident_mb_after"] = json!(mb(rss));
+    row.extra["peak_resident_mb_after"] = json!(mb(peak));
+}
+
+/// Row Z's codings: the mock's `encoding`, the row id's suffix, how the label names it.
+const Z_CODINGS: [(Option<&str>, &str, &str); 3] = [(None, "plain", "plain (the control)"), (Some("gzip"), "gz", "gzip"), (Some("br"), "br", "br")];
+
+/// A Z site for its row of `Z_CODINGS`.
+fn z_site(ix: &Indexer, row: usize) {
+    configure(ix, json!({"total": 100, "torrent_bytes": H1_TORRENT_BYTES, "encoding": Z_CODINGS[row].0}));
+}
+
+/// What decoding compressed answers costs a search (Z-c, D-155): one system started with the
+/// bench's 30 JSON and 30 HTML indexers, each row measured three ways in the same start, the
+/// sites' pages plain (the control), gzip (level 6) and br (quality 5, window 22: D-153), sent
+/// compressed whatever the request asked (the mock's `encoding`):
+/// - `B1-plain`, `B1-gz`, `B1-br` and `B2-plain`, `B2-gz`, `B2-br`: B1 and B2 (local overhead,
+///   rounds of 30, the per-search probe on: CPU per search exact), the three codings interleaved
+///   in every round (`overhead_rows`: measured one after another, the later rows met a slower
+///   engine stage, D-155), after one unmeasured search per indexer.
+/// - `D1-z`: D1's fan-out (25 JSON and 25 HTML indexers at 200 ms, ten bursts), the sites plain,
+///   gzip and br by turns (place mod 3), so every burst decodes 33 answers at once; overheads and
+///   stage medians by coding in `overhead_by_coding`. For memory (a brotli decoder's ring buffer
+///   may be up to the stream's window, D-154 (5)) as much as time.
+/// - `G2-z`: the peak resident memory of the start through all of them; every row carries the
+///   resident memory after it and the peak so far.
+fn compressed_speed(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
+    assert_eq!(systems.len(), 1, "the compression rows measure one system at a time");
+    let started = Instant::now();
+    let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, Z, b, date)).collect();
+    for (b, kind, what) in [("B1", "json", "JSON definition, 100 rows (46 kB plain)"), ("B2", "html", "HTML definition, 100 rows (168 kB plain)")] {
+        for c in cs.iter_mut() {
+            warm_up(c, kind);
+        }
+        let ids: Vec<String> = Z_CODINGS.iter().map(|(_, suffix, _)| format!("{b}-{suffix}")).collect();
+        let labels: Vec<String> = Z_CODINGS.iter().map(|(_, _, named)| format!("local overhead per search, {what}, pages sent {named}, the three codings interleaved")).collect();
+        let rows: Vec<(&str, &str)> = ids.iter().zip(&labels).map(|(i, l)| (i.as_str(), l.as_str())).collect();
+        overhead_rows(&mut cs, &rows, kind, 500, true, Some(z_site));
+        for c in cs.iter_mut() {
+            for id in &ids {
+                note_memory(c, id);
+            }
+        }
+        for c in &cs {
+            for ix in c.of(kind) {
+                configure(ix, json!({"total": 100, "torrent_bytes": H1_TORRENT_BYTES}));
+            }
+        }
+    }
+    for c in cs.iter_mut() {
+        c.coding_of = Some(|place| Z_CODINGS[place % 3].0);
+    }
+    fan_out(&mut cs, "D1-z", "fan-out overhead, 50 healthy indexers at 200 ms, the sites' pages plain, gzip and br by turns (place mod 3)", mixed, flat_200, None, 0, 10);
+    for c in cs.iter_mut() {
+        note_memory(c, "D1-z");
+    }
+    for c in cs.iter_mut() {
+        c.coding_of = None;
+        let (rss, peak) = rig::memory_kb(c.sut.proc.pid());
+        c.run.value("G", "G2-z", "peak resident memory from start through the compression rows (B1 and B2 plain, gzip and br; D1-z)", "MB", peak as f64 / 1024.0, json!({"resident_at_end_mb": (rss as f64 / 102.4).round() / 10.0}));
+    }
+    eprintln!("  (compression rows with their start: {:.1} s)", started.elapsed().as_secs_f64());
     cs.into_iter().map(|c| c.run).collect()
 }
 
