@@ -1,9 +1,11 @@
 //! Decoding a compressed bench page (Z-b, D-154): dredgr's own gzip and zlib decoding
 //! (`dredgr_server::decode`) against flate2 on `miniz_oxide` with `crc32fast` (the usual Rust
-//! choice), and the brotli decoder, on the mock's bench pages compressed as the mock's D9 sites
-//! send them (gzip level 6; brotli quality 5, window 22).
+//! choice), and dredgr's brotli decoder beside `brotli-decompressor` 5.0 (which it replaced,
+//! D-157) and 6.3, on the mock's bench pages compressed as the mock's D9 sites send them
+//! (gzip level 6; brotli quality 5, window 22).
 //!
-//! `cargo run --release -p dredgr-server --example inflate [-- iterations] [--json] [--disturbed]`,
+//! `cargo run --release -p dredgr-server --example inflate [-- iterations] [--json] [--disturbed]
+//! [--only <part of a decoder's name>] [--page <benchhtml|benchjson|trainhtml>]`,
 //! or `cargo xtask decode` (builds it, runs it on one core, hot and disturbed, and logs the rows
 //! `L-decode-*`).
 //!
@@ -116,6 +118,9 @@ fn disturb(x: &mut u64) {
     black_box(acc);
 }
 
+/// One way of decoding, run by [`time`]; returns the decoded size.
+type Job<'a> = Box<dyn FnMut() -> usize + 'a>;
+
 fn time(iters: usize, disturbed: bool, mut f: impl FnMut() -> usize) -> Vec<f64> {
     for _ in 0..iters / 10 + 1 {
         black_box(f());
@@ -133,10 +138,41 @@ fn time(iters: usize, disturbed: bool, mut f: impl FnMut() -> usize) -> Vec<f64>
         .collect()
 }
 
+/// A brotli stream decoded by `brotli-decompressor` as dredgr called it before its own decoder
+/// (D-154): the output grown ahead, RFC 7932's windows only.
+macro_rules! brotli_with {
+    ($name:ident, $krate:ident) => {
+        fn $name(data: &[u8]) -> Vec<u8> {
+            use $krate::{BrotliDecompressStream, BrotliResult, BrotliState, StandardAlloc};
+            let mut state = BrotliState::new(StandardAlloc::default(), StandardAlloc::default(), StandardAlloc::default());
+            state.large_window = false;
+            let (mut avail_in, mut in_at, mut total) = (data.len(), 0usize, 0usize);
+            let mut out = Vec::new();
+            loop {
+                let have = out.len();
+                let room = data.len().saturating_mul(4).max(have).max(1 << 16);
+                out.resize(have + room, 0);
+                let (mut avail_out, mut out_at) = (room, have);
+                let r = BrotliDecompressStream(&mut avail_in, &mut in_at, data, &mut avail_out, &mut out_at, &mut out, &mut total, &mut state);
+                out.truncate(out_at);
+                match r {
+                    BrotliResult::ResultSuccess => return out,
+                    BrotliResult::NeedsMoreOutput => {}
+                    _ => panic!("br"),
+                }
+            }
+        }
+    };
+}
+brotli_with!(brotli_5, brotli_decompressor);
+brotli_with!(brotli_6, brotli_reference);
+
 fn main() {
     let iters: usize = std::env::args().skip(1).find_map(|a| a.parse().ok()).unwrap_or(2000);
     let json = std::env::args().any(|a| a == "--json");
     let disturbed = std::env::args().any(|a| a == "--disturbed");
+    let after = |flag: &str| std::env::args().skip_while(|a| a != flag).nth(1);
+    let (only, page) = (after("--only"), after("--page"));
     let pages = [
         ("benchhtml", sites::html_page("benchhtml", 1000, 0..100).into_bytes()),
         ("benchjson", sites::json_page("benchjson", 1000, 0..100).into_bytes()),
@@ -144,6 +180,9 @@ fn main() {
     ];
     let limit = dredgr_server::transport::MAX_BODY;
     for (name, plain) in &pages {
+        if page.as_ref().is_some_and(|p| p != name) {
+            continue;
+        }
         let gz = encode::gzip(plain);
         let zl = encode::Encoding::Deflate.encode(plain);
         let br = encode::br(plain);
@@ -162,28 +201,43 @@ fn main() {
                 dredgr_server::decode::decode(&mut h, body, limit).expect("decodes")
             }
         };
-        let heaps = [("gzip, dredgr", heap_of(&gz, ours_owned("gzip"))), ("zlib, dredgr", heap_of(&zl, ours_owned("deflate"))), ("br, brotli-decompressor", heap_of(&br, ours_owned("br")))];
-        let rows: Vec<(&str, Vec<f64>)> = vec![
-            ("gzip, dredgr", time(iters, disturbed, || ours("gzip", &gz))),
-            ("gzip, flate2 + miniz_oxide + crc32fast", time(iters, disturbed, || {
+        assert_eq!(ours("br", &br), plain.len());
+        assert_eq!(brotli_5(&br).len(), plain.len());
+        assert_eq!(brotli_6(&br).len(), plain.len());
+        let heaps = [
+            ("gzip, dredgr", heap_of(&gz, ours_owned("gzip"))),
+            ("zlib, dredgr", heap_of(&zl, ours_owned("deflate"))),
+            ("br, dredgr", heap_of(&br, ours_owned("br"))),
+            ("br, brotli-decompressor (5.0, replaced)", heap_of(&br, |b| brotli_5(&b))),
+            ("br, brotli-decompressor 6.3 (the tests' reference)", heap_of(&br, |b| brotli_6(&b))),
+        ];
+        let rows: Vec<(&str, Job)> = vec![
+            ("gzip, dredgr", Box::new(|| ours("gzip", &gz))),
+            ("gzip, flate2 + miniz_oxide + crc32fast", Box::new(|| {
                 let mut out = Vec::with_capacity(plain.len());
                 flate2::read::MultiGzDecoder::new(&gz[..]).read_to_end(&mut out).expect("gzip");
                 out.len()
             })),
-            ("zlib, dredgr", time(iters, disturbed, || ours("deflate", &zl))),
-            ("zlib, miniz_oxide (decompress_to_vec_zlib)", time(iters, disturbed, || miniz_oxide::inflate::decompress_to_vec_zlib(&zl).expect("zlib").len())),
-            ("br, brotli-decompressor", time(iters, disturbed, || ours("br", &br))),
-            ("raw inflate, dredgr", time(iters, disturbed, || dredgr_server::decode::inflate_raw(&raw, limit).expect("raw").len())),
-            ("raw inflate, miniz_oxide (decompress_to_vec)", time(iters, disturbed, || miniz_oxide::inflate::decompress_to_vec(&raw).expect("raw").len())),
-            ("CRC-32, dredgr", time(iters, disturbed, || dredgr_server::decode::crc32(black_box(plain)) as usize)),
-            ("CRC-32, crc32fast", time(iters, disturbed, || {
+            ("zlib, dredgr", Box::new(|| ours("deflate", &zl))),
+            ("zlib, miniz_oxide (decompress_to_vec_zlib)", Box::new(|| miniz_oxide::inflate::decompress_to_vec_zlib(&zl).expect("zlib").len())),
+            ("br, dredgr", Box::new(|| ours("br", &br))),
+            ("br, brotli-decompressor (5.0, replaced)", Box::new(|| brotli_5(&br).len())),
+            ("br, brotli-decompressor 6.3 (the tests' reference)", Box::new(|| brotli_6(&br).len())),
+            ("raw inflate, dredgr", Box::new(|| dredgr_server::decode::inflate_raw(&raw, limit).expect("raw").len())),
+            ("raw inflate, miniz_oxide (decompress_to_vec)", Box::new(|| miniz_oxide::inflate::decompress_to_vec(&raw).expect("raw").len())),
+            ("CRC-32, dredgr", Box::new(|| dredgr_server::decode::crc32(black_box(plain)) as usize)),
+            ("CRC-32, crc32fast", Box::new(|| {
                 let mut h = flate2::Crc::new();
                 h.update(black_box(plain));
                 h.sum() as usize
             })),
-            ("Adler-32, dredgr", time(iters, disturbed, || dredgr_server::decode::adler32(black_box(plain)) as usize)),
+            ("Adler-32, dredgr", Box::new(|| dredgr_server::decode::adler32(black_box(plain)) as usize)),
         ];
-        for (what, mut us) in rows {
+        for (what, job) in rows {
+            if only.as_ref().is_some_and(|o| !what.contains(o.as_str())) {
+                continue;
+            }
+            let mut us = time(iters, disturbed, job);
             let heap = heaps.iter().find(|(w, _)| *w == what).map(|(_, h)| *h);
             if json {
                 let samples: Vec<String> = us.iter().map(|u| format!("{u:.3}")).collect();

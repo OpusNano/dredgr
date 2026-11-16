@@ -13,7 +13,7 @@
 //!
 //! Inflate, CRC-32 and Adler-32 are dredgr's own (measured against `miniz_oxide` in D-154;
 //! inflate's fast loop, which keeps data-dependent branches out of the common case, D-156);
-//! brotli is `brotli-decompressor`'s, held to RFC 7932's windows (no large-window streams).
+//! brotli too ([`brotli`], D-157), held to RFC 7932's windows (no large-window streams).
 
 use std::fmt;
 
@@ -872,32 +872,8 @@ fn copy(buf: &mut [u8], from: usize, to: usize, len: usize) {
 // ---------------------------------------------------------------------------------------------
 // Brotli (RFC 7932)
 
-fn unbrotli(data: &[u8], out: &mut Vec<u8>, limit: usize) -> Result<(), Error> {
-    use brotli_decompressor::{BrotliDecompressStream, BrotliResult, BrotliState, StandardAlloc};
-    let mut state = BrotliState::new(StandardAlloc::default(), StandardAlloc::default(), StandardAlloc::default());
-    // RFC 7932's windows only (16 MiB at most): no large-window streams, as browsers.
-    state.large_window = false;
-    let (mut avail_in, mut in_at, mut total) = (data.len(), 0usize, 0usize);
-    loop {
-        let have = out.len();
-        let room = (data.len().saturating_mul(4)).max(have).max(1 << 16).min(limit + 1 - have.min(limit + 1));
-        if room == 0 {
-            return Err(Error::TooLarge);
-        }
-        out.resize(have + room, 0);
-        let (mut avail_out, mut out_at) = (room, have);
-        let r = BrotliDecompressStream(&mut avail_in, &mut in_at, data, &mut avail_out, &mut out_at, out, &mut total, &mut state);
-        out.truncate(out_at);
-        match r {
-            BrotliResult::ResultSuccess => {
-                return if out.len() > limit { Err(Error::TooLarge) } else { Ok(()) };
-            }
-            BrotliResult::NeedsMoreOutput => {}
-            BrotliResult::NeedsMoreInput => return Err(Error::Cut),
-            BrotliResult::ResultFailure => return Err(Error::Bad("is damaged")),
-        }
-    }
-}
+mod brotli;
+use brotli::unbrotli;
 
 /// The mock's own encoder, for the tests: the bytes row D9 serves.
 #[cfg(test)]

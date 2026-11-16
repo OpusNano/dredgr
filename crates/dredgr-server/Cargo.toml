@@ -25,9 +25,6 @@ aes-siv = "0.8.0"
 libc = "0.2"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 rustls-native-certs = "0.8"
-# Brotli answers (Z-b, D-154): its 122 KB dictionary is the floor of any brotli decoder; the same
-# version the mock's encoder uses. Inflate is dredgr's own (`decode.rs`).
-brotli-decompressor = "5.0.3"
 
 [dev-dependencies]
 # hyper's client, only to compare `h1` against it (`h1::tests::reads_as_hypers_client_did`).
@@ -39,4 +36,10 @@ rcgen = "0.14.10"
 # Encoders for the decoding tests and the speed comparison of D-154 (`examples/inflate.rs`).
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
 brotli = "8"
+# The reference for dredgr's own brotli decoder (D-157): its dictionary and transforms checked
+# against ours, its decoding compared with ours in the tests and `examples/inflate.rs`. 6.3, not
+# the 5.0 that `brotli` brings: 5.0 takes commands that overrun their meta-block (RFC 7932 9.3).
+brotli-reference = { package = "brotli-decompressor", version = "6.3.1" }
+# The brotli decoder dredgr shipped before its own (D-154), for the speed rows of `examples/inflate.rs`.
+brotli-decompressor = "5.0.3"
 miniz_oxide = "0.9"
