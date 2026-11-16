@@ -152,7 +152,37 @@ api_object! {
         /// its answers; null when not set.
         pub request_timeout_seconds: Option<u64>,
         pub source: IndexerSource,
+        pub status: IndexerStatus,
     }
+}
+
+api_object! {
+    /// How the indexer is doing: its back-off and its last failure since dredgr started.
+    pub struct IndexerStatus {
+        /// Until when dredgr leaves the site alone after a failure (searches and caps are
+        /// answered at once with the back-off notice the apps understand); null when it is not
+        /// in back-off.
+        pub disabled_until: Option<DateTime>,
+        /// The first failure since the site last answered: when it started failing; null while
+        /// it answers.
+        pub failing_since: Option<DateTime>,
+        /// When the site (or the definition) last failed, kept after it answers again; null when
+        /// it has not failed since dredgr started.
+        pub last_failure: Option<DateTime>,
+        /// Why it last failed, its secrets redacted; null with `lastFailure`.
+        pub last_failure_reason: Option<String>,
+    }
+}
+
+/// A unix time in seconds as the API writes it.
+fn at(secs: i64) -> DateTime {
+    DateTime(std::time::UNIX_EPOCH + std::time::Duration::from_secs(secs.max(0) as u64))
+}
+
+fn status_of(ix: &crate::indexer::Indexer) -> IndexerStatus {
+    let s = ix.status(crate::indexer::unix_now());
+    let (last_failure, last_failure_reason) = s.last_failure.map_or((None, None), |(t, why)| (Some(at(t)), Some(why)));
+    IndexerStatus { disabled_until: s.disabled_until.map(at), failing_since: s.failing_since.map(at), last_failure, last_failure_reason }
 }
 
 fn definition_of(s: &Summary) -> Definition {
@@ -247,6 +277,7 @@ fn indexer_of(ix: &crate::indexer::Indexer, summary: Option<&Summary>) -> Indexe
             crate::config::Source::File => IndexerSource::File,
             crate::config::Source::Api => IndexerSource::Api,
         },
+        status: status_of(ix),
     }
 }
 
@@ -676,7 +707,7 @@ pub(super) async fn test_indexer(call: Call) -> Result<IndexerTest, Problem> {
     let deadline = tokio::time::Instant::now() + call.state.deadline;
     let result = ix.test(&call.state, deadline).await;
     let now = crate::indexer::unix_now();
-    let disabled_until = ix.disabled(now).map(|(_, until)| DateTime(std::time::UNIX_EPOCH + std::time::Duration::from_secs(until.max(0) as u64)));
+    let disabled_until = ix.disabled(now).map(|(_, until)| at(until));
     let test = match &result {
         Ok(r) if r.is_empty() => IndexerTest { ok: false, releases: 0, reason: Some("The site answered, but with no releases: check the indexer's settings (categories, freeleech only and the like) and the site itself.".into()), disabled_until },
         Ok(r) => IndexerTest { ok: true, releases: u32::try_from(r.len()).unwrap_or(u32::MAX), reason: None, disabled_until },

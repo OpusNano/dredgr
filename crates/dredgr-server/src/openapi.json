@@ -233,6 +233,9 @@
           },
           "source": {
             "$ref": "#/components/schemas/IndexerSource"
+          },
+          "status": {
+            "$ref": "#/components/schemas/IndexerStatus"
           }
         },
         "required": [
@@ -245,7 +248,8 @@
           "settings",
           "generic",
           "requestTimeoutSeconds",
-          "source"
+          "source",
+          "status"
         ],
         "type": "object"
       },
@@ -359,6 +363,49 @@
           "api"
         ],
         "type": "string"
+      },
+      "IndexerStatus": {
+        "description": "How the indexer is doing: its back-off and its last failure since dredgr started.",
+        "properties": {
+          "disabledUntil": {
+            "description": "Until when dredgr leaves the site alone after a failure (searches and caps are answered at once with the back-off notice the apps understand); null when it is not in back-off.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "failingSince": {
+            "description": "The first failure since the site last answered: when it started failing; null while it answers.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastFailure": {
+            "description": "When the site (or the definition) last failed, kept after it answers again; null when it has not failed since dredgr started.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastFailureReason": {
+            "description": "Why it last failed, its secrets redacted; null with `lastFailure`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "disabledUntil",
+          "failingSince",
+          "lastFailure",
+          "lastFailureReason"
+        ],
+        "type": "object"
       },
       "IndexerTest": {
         "description": "What a test of an indexer found: whether the site answered a search as the apps' RSS check asks it (`t=search` without terms) with releases.",

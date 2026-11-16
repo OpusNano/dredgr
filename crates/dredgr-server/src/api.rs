@@ -1124,10 +1124,10 @@ mod tests {
         (base, counts)
     }
 
-    /// The test action and the back-off (D-166): a test is sent while the indexer is in back-off;
-    /// one that works ends it and steps the ladder down as any success; one that fails re-arms it
-    /// at the step the indexer is on (Prowlarr gave 60 s again, `cargo xtask login test-`), so
-    /// pressing "Test" on a broken site does not climb the ladder.
+    /// The test action and the back-off (D-166, D-167): a test is sent while the indexer is in
+    /// back-off; one that works ends it and steps the ladder down as any success; one that fails
+    /// climbs the ladder as a search's failure does, as Prowlarr's did once past its first
+    /// minutes (`cargo xtask compare ladder`).
     #[tokio::test]
     async fn the_test_action_and_the_backoff() {
         use crate::indexer::{Failure, LADDER};
@@ -1142,16 +1142,21 @@ mod tests {
         let deadline = Instant::now() + Duration::from_secs(10);
         assert!(ix.test(&state, deadline).await.is_ok_and(|r| r.len() == 1), "sent in back-off, and works");
         assert_eq!(left(&ix), None, "a test that works ends the back-off");
+        let status = ix.status(unix_now());
+        assert_eq!((status.failing_since, status.last_failure.map(|(_, why)| why)), (None, Some("site failed".into())), "no longer failing, the last failure kept");
         assert_eq!(counts[1].load(std::sync::atomic::Ordering::SeqCst), 1, "one search sent");
         ix.record(&failed(), unix_now());
         assert!(left(&ix).is_some_and(|l| l > LADDER[1] && l <= LADDER[2]), "stepped down once, so the next failure is the second step again");
 
-        // A site that refuses connections: each failing test re-arms the first step.
+        // A site that refuses connections: each failing test climbs one step, sent in back-off
+        // or not (Prowlarr: 300 s, then 900 s for a test in that back-off; D-167).
         let cfg = crate::config::IndexerConfig { base_url: "http://127.0.0.1:9/tz".into(), ..ix.cfg.clone() };
         let refused = Arc::new(Indexer::with_limits(cfg, crate::transport::Limits { spacing: Duration::from_millis(20), ..crate::transport::Limits::default() }));
         for round in 0..3 {
             assert!(refused.test(&state, deadline).await.is_err(), "round {round}");
-            assert!(left(&refused).is_some_and(|l| l > LADDER[1] - 5 && l <= LADDER[1]), "round {round}: {:?}", left(&refused));
+            let step = LADDER[round + 1];
+            assert!(left(&refused).is_some_and(|l| l > step - 5 && l <= step), "round {round}: {:?}", left(&refused));
+            assert!(refused.status(unix_now()).last_failure.is_some_and(|(_, why)| why.contains("127.0.0.1:9")), "round {round}: the failing test's reason");
         }
     }
 

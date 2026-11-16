@@ -5,6 +5,7 @@ mod arr_bench;
 mod baseline;
 mod compare;
 mod compare_newznab;
+mod compare_ladder;
 mod compare_test;
 mod corpus;
 mod corpus_html;
@@ -54,6 +55,7 @@ fn main() -> std::process::ExitCode {
             let ok = match std::env::args().nth(2).as_deref() {
                 Some("newznab") => compare_newznab::run(),
                 Some("test") => compare_test::run(),
+                Some("ladder") => compare_ladder::run(),
                 _ => compare::run(),
             };
             if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }

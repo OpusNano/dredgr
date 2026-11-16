@@ -29,6 +29,7 @@ fn usage() -> ! {
 
 fn main() {
     let started = std::time::SystemTime::now();
+    dredgr_server::indexer::start_grace(started);
     dredgr_server::alloc::tune();
     let mut args = std::env::args().skip(1);
     let mut config_path = None;

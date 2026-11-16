@@ -952,6 +952,7 @@ mod tests {
                     { "name": "unknown", "value": null, "secret": true, "set": true },
                 ],
                 "generic": null, "requestTimeoutSeconds": null, "source": "file",
+                "status": { "disabledUntil": null, "failingSince": null, "lastFailure": null, "lastFailureReason": null },
             })
         );
         assert_eq!(
@@ -970,6 +971,15 @@ mod tests {
         let one = ask(&s, "GET", "/dredgr/v1/indexers/2", Some("k/y+1")).await;
         assert_eq!(&one.body, &list[1]);
         assert_valid(&doc, &json!({ "$ref": "#/components/schemas/Indexer" }), &one.body, "indexer 2");
+
+        // A failure shows in the status, the site's key in its message redacted.
+        let now = crate::indexer::unix_now();
+        s.indexer(7).expect("indexer 7").record(&Err(crate::indexer::Failure { message: "500 for /api?apikey=tzk3y-SECRET".into(), upstream_429: None, unsupported: false, local: false }), now);
+        let failed = ask(&s, "GET", "/dredgr/v1/indexers/7", Some("k/y+1")).await.body;
+        assert_valid(&doc, &json!({ "$ref": "#/components/schemas/Indexer" }), &failed, "indexer 7 failed");
+        let time = |t: i64| crate::openapi::DateTime(std::time::UNIX_EPOCH + std::time::Duration::from_secs(t as u64));
+        let (at, until) = (serde_json::to_value(time(now)).expect("time"), serde_json::to_value(time(now + 60)).expect("time"));
+        assert_eq!(failed["status"], json!({ "disabledUntil": until, "failingSince": at, "lastFailure": at, "lastFailureReason": "500 for /api?apikey=<redacted>" }));
     }
 
     #[tokio::test]
@@ -1017,6 +1027,7 @@ mod tests {
                     { "name": "mode", "value": "failfield", "secret": false, "set": true },
                 ],
                 "generic": null, "requestTimeoutSeconds": null, "source": "api",
+                "status": { "disabledUntil": null, "failingSince": null, "lastFailure": null, "lastFailureReason": null },
             })
         );
         assert_eq!(ask(s, "GET", "/dredgr/v1/indexers/10", Some("k/y+1")).await.body, made.body);

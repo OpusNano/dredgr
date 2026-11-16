@@ -40,10 +40,31 @@ use tokio::time::Instant;
 use crate::config::IndexerConfig;
 use crate::transport::{HOST_SPACING, Limits, SendTimes, Stop, Transport, TransportError, host_of};
 
-/// The back-off ladder in seconds. The first step (60 s) and the 5 min and 1 h steps for an
-/// upstream 429 are measured in Prowlarr 2.7.0; the rest is assumed to be the apps' own ladder,
-/// which Prowlarr's answers suggest it shares.
+/// The back-off ladder in seconds: each failure (a search's, a caps fetch's or a test's) takes
+/// the indexer one step up, each success one step down. Measured in Prowlarr 2.7.0 (`cargo xtask
+/// compare ladder`, D-167): 60, 300, 900, 1800 and 3600 s for failures in a row, each after the
+/// last back-off ran out or during it (a test); 300 s and 1 h for an upstream 429 (D-132). The
+/// steps above are assumed to be the apps' own ladder, which Prowlarr's answers suggest it shares.
 pub const LADDER: [u64; 10] = [0, 60, 300, 900, 1800, 3600, 10_800, 21_600, 43_200, 86_400];
+
+/// For this long after dredgr starts a failure backs off at the first step at most, as Prowlarr
+/// does (measured, D-167): a site that fails while the machine's network is still coming up is
+/// not left alone for long.
+pub const GRACE_S: i64 = 900;
+
+/// Unix seconds until which failures do not climb the ladder ([`start_grace`]); none until set,
+/// as in tests.
+static GRACE_UNTIL: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(i64::MIN);
+
+/// Start the window after start in which failures do not climb the ladder ([`GRACE_S`]).
+pub fn start_grace(started: SystemTime) {
+    let at = started.duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64);
+    GRACE_UNTIL.store(at + GRACE_S, std::sync::atomic::Ordering::Relaxed);
+}
+
+fn in_grace(now: i64) -> bool {
+    now < GRACE_UNTIL.load(std::sync::atomic::Ordering::Relaxed)
+}
 
 /// Why a search failed, in the terms the server answers with.
 #[derive(Clone, Debug)]
@@ -130,11 +151,57 @@ pub struct Ready {
     pub secrets: Vec<String>,
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Backoff {
     level: usize,
     /// Unix seconds until which the indexer is disabled.
     until: Option<i64>,
+    /// Unix seconds of the first failure since the site last answered.
+    failing_since: Option<i64>,
+    /// The last failure: unix seconds and why, its secrets redacted.
+    last: Option<(i64, String)>,
+}
+
+impl Backoff {
+    /// Back off after a failure of the site at `now`; `grace` while dredgr has just started
+    /// ([`GRACE_S`]).
+    fn fail(&mut self, f: &Failure, now: i64, grace: bool) {
+        let secs = match f.upstream_429 {
+            // Observed: Retry-After 120 gave 300, none gave 3600.
+            Some(Some(after)) => {
+                let step = LADDER.iter().position(|&s| s >= after).unwrap_or(LADDER.len() - 1);
+                self.level = self.level.max(step);
+                LADDER[step]
+            }
+            Some(None) => {
+                self.level = self.level.max(5);
+                LADDER[5]
+            }
+            // Measured: inside the grace after start the first step again and again, the step
+            // kept; past it one step up per failure.
+            None if grace => {
+                self.level = self.level.max(1);
+                LADDER[self.level]
+            }
+            None => {
+                self.level = (self.level + 1).min(LADDER.len() - 1);
+                LADDER[self.level]
+            }
+        };
+        self.until = Some(now + secs as i64);
+    }
+}
+
+/// An indexer's health as the API shows it (API-c1, D-167): what the back-off and the last
+/// failures say. Times are unix seconds.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Status {
+    /// Until when the indexer is in back-off, if it is now.
+    pub disabled_until: Option<i64>,
+    /// The first failure since the site last answered; none once it answers.
+    pub failing_since: Option<i64>,
+    /// The last failure (kept after the site answers again) and why.
+    pub last_failure: Option<(i64, String)>,
 }
 
 /// The indexer's session and how many logins have stored one, so that a search can tell whether
@@ -224,9 +291,7 @@ impl Indexer {
     /// (otherwise the new values log in afresh: cookies of one account never search as another).
     pub fn continuing(mut self, old: &Indexer) -> Indexer {
         {
-            let from = old.backoff.lock().expect("backoff lock");
-            let to = self.backoff.get_mut().expect("backoff lock");
-            (to.level, to.until) = (from.level, from.until);
+            *self.backoff.get_mut().expect("backoff lock") = old.backoff.lock().expect("backoff lock").clone();
         }
         let same = crate::store::sessions::credentials(&self.cfg);
         if same.is_some() && same == crate::store::sessions::credentials(&old.cfg) {
@@ -358,33 +423,37 @@ impl Indexer {
         b.until.filter(|&u| u > now).map(|u| ((u - now) as u64, u))
     }
 
+    /// The indexer's health now ([`Status`]).
+    pub fn status(&self, now: i64) -> Status {
+        let b = self.backoff.lock().expect("backoff lock");
+        Status { disabled_until: b.until.filter(|&u| u > now), failing_since: b.failing_since, last_failure: b.last.clone() }
+    }
+
+    /// Note a failure that is the site's or the definition's (not dredgr's own queue's) for the
+    /// status; returns the lock for the back-off to go on with.
+    fn note_failure(&self, f: &Failure, now: i64) -> std::sync::MutexGuard<'_, Backoff> {
+        let why = self.redact(&f.message).into_owned();
+        let mut b = self.backoff.lock().expect("backoff lock");
+        b.failing_since.get_or_insert(now);
+        b.last = Some((now, why));
+        b
+    }
+
     /// Record a search's (or a caps fetch's) outcome in the back-off.
     pub fn record(&self, result: &SearchResult, now: i64) {
-        let mut b = self.backoff.lock().expect("backoff lock");
         match result {
             Ok(_) => {
-                // Assumed, as in the apps: each success steps the ladder down by one.
+                let mut b = self.backoff.lock().expect("backoff lock");
+                // Measured (D-167): a success steps the ladder down by one (Prowlarr gave
+                // 1800 s again to a failure after a success that followed an 1800 s back-off).
                 b.level = b.level.saturating_sub(1);
+                b.failing_since = None;
             }
-            Err(f) if f.unsupported || f.local => {}
+            Err(f) if f.local => {}
+            Err(f) if f.unsupported => drop(self.note_failure(f, now)),
             Err(f) => {
-                let secs = match f.upstream_429 {
-                    // Observed: Retry-After 120 gave 300, none gave 3600.
-                    Some(Some(after)) => {
-                        let step = LADDER.iter().position(|&s| s >= after).unwrap_or(LADDER.len() - 1);
-                        b.level = b.level.max(step);
-                        LADDER[step]
-                    }
-                    Some(None) => {
-                        b.level = b.level.max(5);
-                        LADDER[5]
-                    }
-                    None => {
-                        b.level = (b.level + 1).min(LADDER.len() - 1);
-                        LADDER[b.level]
-                    }
-                };
-                b.until = Some(now + secs as i64);
+                let mut b = self.note_failure(f, now);
+                b.fail(f, now, in_grace(now));
                 drop(b);
                 self.failed.notify_waiters();
             }
@@ -402,27 +471,20 @@ impl Indexer {
     }
 
     /// Record a test's outcome in the back-off as Prowlarr's test does (observed, `cargo xtask
-    /// login test-` and `cargo xtask compare test`): a working site ends the back-off (and steps
-    /// the ladder down, as any success); a failure starts one, re-armed at the step the indexer
-    /// is on rather than escalated (Prowlarr gave 60 s again to a test that failed during a 60 s
-    /// back-off), except that a 429 counts as for a search. A site that answers with no releases
-    /// worked: unlike Prowlarr, which backs off then too, that is not a failure (P9).
-    fn record_test(&self, result: &SearchResult, now: i64) {
+    /// login test-`, `cargo xtask compare test` and `compare ladder`): a working site ends the
+    /// back-off (and steps the ladder down, as any success); a failure counts as a search's, one
+    /// step up even when the test was sent during a back-off (Prowlarr gave 900 s to a test that
+    /// failed in a 300 s back-off, D-167). A site that answers with no releases worked: unlike
+    /// Prowlarr, which backs off then too, that is not a failure (P9).
+    pub fn record_test(&self, result: &SearchResult, now: i64) {
         match result {
             Ok(_) => {
                 let mut b = self.backoff.lock().expect("backoff lock");
                 b.level = b.level.saturating_sub(1);
                 b.until = None;
+                b.failing_since = None;
             }
-            Err(f) if f.upstream_429.is_some() || f.unsupported || f.local => self.record(result, now),
-            Err(_) => {
-                let mut b = self.backoff.lock().expect("backoff lock");
-                b.level = b.level.max(1);
-                let secs = LADDER[b.level];
-                b.until = Some(b.until.unwrap_or(0).max(now + secs as i64));
-                drop(b);
-                self.failed.notify_waiters();
-            }
+            Err(_) => self.record(result, now),
         }
     }
 
@@ -770,6 +832,63 @@ fn add_secret(secrets: &mut Vec<String>, value: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The ladder as Prowlarr climbs it (D-167, `verify/golden/<prowlarr>/test/ladder.json`):
+    /// past the grace 60, 300, 900 s for failures in a row; inside it 60 s each time, the step
+    /// kept, so the first failure past it is the second step; a 429 as before.
+    #[test]
+    fn the_ladder_and_the_grace_after_start() {
+        let fail = Failure::new("500");
+        let mut b = Backoff::default();
+        let mut got = Vec::new();
+        for n in 0..4 {
+            b.fail(&fail, 1_000 * n, false);
+            got.push(b.until.expect("until") - 1_000 * n);
+        }
+        assert_eq!(got, [60, 300, 900, 1800]);
+        let mut b = Backoff::default();
+        for n in 0..3 {
+            b.fail(&fail, 1_000 * n, true);
+            assert_eq!(b.until, Some(1_000 * n + 60), "inside the grace: the first step");
+        }
+        b.fail(&fail, 5_000, false);
+        assert_eq!(b.until, Some(5_300), "past it: one step up from the first");
+        // Inside the grace a higher step (from a 429) is kept, not taken back.
+        let mut b = Backoff::default();
+        b.fail(&Failure { upstream_429: Some(None), ..Failure::new("429") }, 0, true);
+        b.fail(&fail, 4_000, true);
+        assert_eq!(b.until, Some(4_000 + 3_600));
+    }
+
+    /// The status the API shows (D-167): when the site started failing (cleared once it answers),
+    /// the last failure and why (kept, its secrets redacted), the back-off; dredgr's own queue
+    /// is no failure of the site; a definition dredgr cannot run is one, without back-off.
+    #[test]
+    fn the_status_follows_failures_and_successes() {
+        let tz = crate::config::TorznabConfig { api_path: "/api".into(), api_key: Some("KEY-SECRET".into()), additional_parameters: None };
+        let cfg = IndexerConfig { id: 4, name: "s".into(), definition: None, torznab: Some(tz), newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: Vec::new(), request_timeout_s: None, source: Default::default() };
+        let ix = Indexer::new(cfg.clone());
+        assert_eq!(ix.status(1_000), Status::default());
+        ix.record(&Err(Failure::new("refused for /api?apikey=KEY-SECRET")), 1_000);
+        let first = Status { disabled_until: Some(1_000 + LADDER[1] as i64), failing_since: Some(1_000), last_failure: Some((1_000, "refused for /api?apikey=<redacted>".into())) };
+        assert_eq!(ix.status(1_001), first);
+        ix.record(&Err(Failure::new("timed out")), 1_100);
+        let second = ix.status(1_101);
+        assert_eq!((second.failing_since, second.last_failure.clone()), (Some(1_000), Some((1_100, "timed out".to_string()))), "failing since the first");
+        assert_eq!(ix.status(1_100 + 3_600).disabled_until, None, "the back-off ran out");
+        // dredgr's own queue: nothing recorded.
+        ix.record(&Err(Failure { local: true, ..Failure::new("not sent") }), 1_200);
+        assert_eq!(ix.status(1_201), second);
+        // An indexer rebuilt by an API change goes on with it.
+        assert_eq!(Indexer::new(cfg.clone()).continuing(&ix).status(1_201), second);
+        // The site answers: no longer failing, the last failure kept.
+        ix.record(&Ok(Releases::default()), 1_300);
+        assert_eq!(ix.status(1_301), Status { disabled_until: second.disabled_until.filter(|&u| u > 1_301), failing_since: None, last_failure: Some((1_100, "timed out".into())) });
+        // A definition dredgr cannot run: a failure, no back-off.
+        let other = Indexer::new(cfg);
+        other.record(&Err(Failure { unsupported: true, ..Failure::new("cannot run") }), 2_000);
+        assert_eq!(other.status(2_000), Status { disabled_until: None, failing_since: Some(2_000), last_failure: Some((2_000, "cannot run".into())) });
+    }
 
     #[test]
     fn retry_after_in_seconds_or_as_a_date() {

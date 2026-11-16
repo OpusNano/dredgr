@@ -1,0 +1,502 @@
+{
+  "caps_page": "tzcaps-all.xml",
+  "gracec": {
+    "id": 1,
+    "steps": [
+      {
+        "answer_body": null,
+        "answer_status": 429,
+        "backoff_s": 60,
+        "secs_since_prowlarr_start": 241,
+        "status": {
+          "disabledTill": "2026-11-16T17:19:29Z",
+          "indexerId": 1,
+          "initialFailure": "2026-11-16T17:18:29Z",
+          "mostRecentFailure": "2026-11-16T17:18:29Z"
+        },
+        "step": "fail",
+        "upstream": [
+          {
+            "recv_us": 1794849505389079,
+            "status": 200,
+            "uri": "/site/gracec/api?t=caps"
+          },
+          {
+            "recv_us": 1794849505393263,
+            "status": 500,
+            "uri": "/site/gracec/api?t=search&extended=1&q=gracec+1"
+          },
+          {
+            "recv_us": 1794849507564860,
+            "status": 500,
+            "uri": "/site/gracec/api?t=search&extended=1&q=gracec+1"
+          },
+          {
+            "recv_us": 1794849509696635,
+            "status": 500,
+            "uri": "/site/gracec/api?t=search&extended=1&q=gracec+1"
+          }
+        ],
+        "upstream_between": [
+          {
+            "recv_us": 1794849272627434,
+            "status": 200,
+            "uri": "/site/gracec/api?t=caps"
+          },
+          {
+            "recv_us": 1794849272646889,
+            "status": 200,
+            "uri": "/site/gracec/api?t=search&extended=1"
+          }
+        ]
+      },
+      {
+        "answer_body": null,
+        "answer_status": 429,
+        "backoff_s": 60,
+        "secs_since_prowlarr_start": 308,
+        "status": {
+          "disabledTill": "2026-11-16T17:20:36Z",
+          "indexerId": 1,
+          "initialFailure": "2026-11-16T17:18:29Z",
+          "mostRecentFailure": "2026-11-16T17:19:36Z"
+        },
+        "step": "fail",
+        "upstream": [
+          {
+            "recv_us": 1794849572053175,
+            "status": 500,
+            "uri": "/site/gracec/api?t=search&extended=1&q=gracec+2"
+          },
+          {
+            "recv_us": 1794849574053465,
+            "status": 500,
+            "uri": "/site/gracec/api?t=search&extended=1&q=gracec+2"
+          },
+          {
+            "recv_us": 1794849576053252,
+            "status": 500,
+            "uri": "/site/gracec/api?t=search&extended=1&q=gracec+2"
+          }
+        ],
+        "upstream_between": []
+      }
+    ]
+  },
+  "graced": {
+    "id": 2,
+    "steps": [
+      {
+        "answer_body": null,
+        "answer_status": 429,
+        "backoff_s": 60,
+        "secs_since_prowlarr_start": 541,
+        "status": {
+          "disabledTill": "2026-11-16T17:24:29Z",
+          "indexerId": 2,
+          "initialFailure": "2026-11-16T17:23:29Z",
+          "mostRecentFailure": "2026-11-16T17:23:29Z"
+        },
+        "step": "fail",
+        "upstream": [
+          {
+            "recv_us": 1794849805343820,
+            "status": 200,
+            "uri": "/site/graced/api?t=caps"
+          },
+          {
+            "recv_us": 1794849805345737,
+            "status": 500,
+            "uri": "/site/graced/api?t=search&extended=1&q=graced+1"
+          },
+          {
+            "recv_us": 1794849807434145,
+            "status": 500,
+            "uri": "/site/graced/api?t=search&extended=1&q=graced+1"
+          },
+          {
+            "recv_us": 1794849809433345,
+            "status": 500,
+            "uri": "/site/graced/api?t=search&extended=1&q=graced+1"
+          }
+        ],
+        "upstream_between": [
+          {
+            "recv_us": 1794849272725843,
+            "status": 200,
+            "uri": "/site/graced/api?t=caps"
+          },
+          {
+            "recv_us": 1794849274648246,
+            "status": 200,
+            "uri": "/site/graced/api?t=search&extended=1"
+          }
+        ]
+      },
+      {
+        "answer_body": null,
+        "answer_status": 429,
+        "backoff_s": 60,
+        "secs_since_prowlarr_start": 609,
+        "status": {
+          "disabledTill": "2026-11-16T17:25:37Z",
+          "indexerId": 2,
+          "initialFailure": "2026-11-16T17:23:29Z",
+          "mostRecentFailure": "2026-11-16T17:24:37Z"
+        },
+        "step": "fail",
+        "upstream": [
+          {
+            "recv_us": 1794849872765539,
+            "status": 500,
+            "uri": "/site/graced/api?t=search&extended=1&q=graced+2"
+          },
+          {
+            "recv_us": 1794849874765111,
+            "status": 500,
+            "uri": "/site/graced/api?t=search&extended=1&q=graced+2"
+          },
+          {
+            "recv_us": 1794849877483203,
+            "status": 500,
+            "uri": "/site/graced/api?t=search&extended=1&q=graced+2"
+          }
+        ],
+        "upstream_between": []
+      }
+    ]
+  },
+  "gracee": {
+    "id": 3,
+    "steps": [
+      {
+        "answer_body": null,
+        "answer_status": 429,
+        "backoff_s": 60,
+        "secs_since_prowlarr_start": 781,
+        "status": {
+          "disabledTill": "2026-11-16T17:28:29Z",
+          "indexerId": 3,
+          "initialFailure": "2026-11-16T17:27:29Z",
+          "mostRecentFailure": "2026-11-16T17:27:29Z"
+        },
+        "step": "fail",
+        "upstream": [
+          {
+            "recv_us": 1794850045343430,
+            "status": 200,
+            "uri": "/site/gracee/api?t=caps"
+          },
+          {
+            "recv_us": 1794850045345129,
+            "status": 500,
+            "uri": "/site/gracee/api?t=search&extended=1&q=gracee+1"
+          },
+          {
+            "recv_us": 1794850047588830,
+            "status": 500,
+            "uri": "/site/gracee/api?t=search&extended=1&q=gracee+1"
+          },
+          {
+            "recv_us": 1794850049588986,
+            "status": 500,
+            "uri": "/site/gracee/api?t=search&extended=1&q=gracee+1"
+          }
+        ],
+        "upstream_between": [
+          {
+            "recv_us": 1794849274670344,
+            "status": 200,
+            "uri": "/site/gracee/api?t=caps"
+          },
+          {
+            "recv_us": 1794849276646982,
+            "status": 200,
+            "uri": "/site/gracee/api?t=search&extended=1"
+          }
+        ]
+      },
+      {
+        "answer_body": null,
+        "answer_status": 429,
+        "backoff_s": 60,
+        "secs_since_prowlarr_start": 851,
+        "status": {
+          "disabledTill": "2026-11-16T17:29:39Z",
+          "indexerId": 3,
+          "initialFailure": "2026-11-16T17:27:29Z",
+          "mostRecentFailure": "2026-11-16T17:28:39Z"
+        },
+        "step": "fail",
+        "upstream": [
+          {
+            "recv_us": 1794850112913992,
+            "status": 500,
+            "uri": "/site/gracee/api?t=search&extended=1&q=gracee+2"
+          },
+          {
+            "recv_us": 1794850115187914,
+            "status": 500,
+            "uri": "/site/gracee/api?t=search&extended=1&q=gracee+2"
+          },
+          {
+            "recv_us": 1794850119188666,
+            "status": 500,
+            "uri": "/site/gracee/api?t=search&extended=1&q=gracee+2"
+          }
+        ],
+        "upstream_between": []
+      }
+    ]
+  },
+  "gracef": {
+    "id": 4,
+    "steps": [
+      {
+        "answer_body": null,
+        "answer_status": 429,
+        "backoff_s": 60,
+        "secs_since_prowlarr_start": 822,
+        "status": {
+          "disabledTill": "2026-11-16T17:29:10Z",
+          "indexerId": 4,
+          "initialFailure": "2026-11-16T17:28:10Z",
+          "mostRecentFailure": "2026-11-16T17:28:10Z"
+        },
+        "step": "fail",
+        "upstream": [
+          {
+            "recv_us": 1794850085341788,
+            "status": 200,
+            "uri": "/site/gracef/api?t=caps"
+          },
+          {
+            "recv_us": 1794850085343579,
+            "status": 500,
+            "uri": "/site/gracef/api?t=search&extended=1&q=gracef+1"
+          },
+          {
+            "recv_us": 1794850087464108,
+            "status": 500,
+            "uri": "/site/gracef/api?t=search&extended=1&q=gracef+1"
+          },
+          {
+            "recv_us": 1794850090174124,
+            "status": 500,
+            "uri": "/site/gracef/api?t=search&extended=1&q=gracef+1"
+          }
+        ],
+        "upstream_between": [
+          {
+            "recv_us": 1794849276667280,
+            "status": 200,
+            "uri": "/site/gracef/api?t=caps"
+          },
+          {
+            "recv_us": 1794849278647665,
+            "status": 200,
+            "uri": "/site/gracef/api?t=search&extended=1"
+          }
+        ]
+      },
+      {
+        "answer_body": null,
+        "answer_status": 429,
+        "backoff_s": 60,
+        "secs_since_prowlarr_start": 890,
+        "status": {
+          "disabledTill": "2026-11-16T17:30:18Z",
+          "indexerId": 4,
+          "initialFailure": "2026-11-16T17:28:10Z",
+          "mostRecentFailure": "2026-11-16T17:29:18Z"
+        },
+        "step": "fail",
+        "upstream": [
+          {
+            "recv_us": 1794850153506356,
+            "status": 500,
+            "uri": "/site/gracef/api?t=search&extended=1&q=gracef+2"
+          },
+          {
+            "recv_us": 1794850155506232,
+            "status": 500,
+            "uri": "/site/gracef/api?t=search&extended=1&q=gracef+2"
+          },
+          {
+            "recv_us": 1794850158832554,
+            "status": 500,
+            "uri": "/site/gracef/api?t=search&extended=1&q=gracef+2"
+          }
+        ],
+        "upstream_between": []
+      }
+    ]
+  },
+  "graceg": {
+    "id": 5,
+    "steps": [
+      {
+        "answer_body": null,
+        "answer_status": 429,
+        "backoff_s": 60,
+        "secs_since_prowlarr_start": 855,
+        "status": {
+          "disabledTill": "2026-11-16T17:29:43Z",
+          "indexerId": 5,
+          "initialFailure": "2026-11-16T17:28:43Z",
+          "mostRecentFailure": "2026-11-16T17:28:43Z"
+        },
+        "step": "fail",
+        "upstream": [
+          {
+            "recv_us": 1794850115341824,
+            "status": 200,
+            "uri": "/site/graceg/api?t=caps"
+          },
+          {
+            "recv_us": 1794850117187602,
+            "status": 500,
+            "uri": "/site/graceg/api?t=search&extended=1&q=graceg+1"
+          },
+          {
+            "recv_us": 1794850121187705,
+            "status": 500,
+            "uri": "/site/graceg/api?t=search&extended=1&q=graceg+1"
+          },
+          {
+            "recv_us": 1794850123188593,
+            "status": 500,
+            "uri": "/site/graceg/api?t=search&extended=1&q=graceg+1"
+          }
+        ],
+        "upstream_between": [
+          {
+            "recv_us": 1794849278660950,
+            "status": 200,
+            "uri": "/site/graceg/api?t=caps"
+          },
+          {
+            "recv_us": 1794849280647007,
+            "status": 200,
+            "uri": "/site/graceg/api?t=search&extended=1"
+          }
+        ]
+      },
+      {
+        "answer_body": null,
+        "answer_status": 429,
+        "backoff_s": 300,
+        "secs_since_prowlarr_start": 923,
+        "status": {
+          "disabledTill": "2026-11-16T17:34:51Z",
+          "indexerId": 5,
+          "initialFailure": "2026-11-16T17:28:43Z",
+          "mostRecentFailure": "2026-11-16T17:29:51Z"
+        },
+        "step": "fail",
+        "upstream": [
+          {
+            "recv_us": 1794850186524459,
+            "status": 500,
+            "uri": "/site/graceg/api?t=search&extended=1&q=graceg+2"
+          },
+          {
+            "recv_us": 1794850188525172,
+            "status": 500,
+            "uri": "/site/graceg/api?t=search&extended=1&q=graceg+2"
+          },
+          {
+            "recv_us": 1794850191254571,
+            "status": 500,
+            "uri": "/site/graceg/api?t=search&extended=1&q=graceg+2"
+          }
+        ],
+        "upstream_between": []
+      }
+    ]
+  },
+  "graceh": {
+    "id": 6,
+    "steps": [
+      {
+        "answer_body": null,
+        "answer_status": 429,
+        "backoff_s": 60,
+        "secs_since_prowlarr_start": 901,
+        "status": {
+          "disabledTill": "2026-11-16T17:30:29Z",
+          "indexerId": 6,
+          "initialFailure": "2026-11-16T17:29:29Z",
+          "mostRecentFailure": "2026-11-16T17:29:29Z"
+        },
+        "step": "fail",
+        "upstream": [
+          {
+            "recv_us": 1794850165341437,
+            "status": 200,
+            "uri": "/site/graceh/api?t=caps"
+          },
+          {
+            "recv_us": 1794850165343295,
+            "status": 500,
+            "uri": "/site/graceh/api?t=search&extended=1&q=graceh+1"
+          },
+          {
+            "recv_us": 1794850167459996,
+            "status": 500,
+            "uri": "/site/graceh/api?t=search&extended=1&q=graceh+1"
+          },
+          {
+            "recv_us": 1794850169459964,
+            "status": 500,
+            "uri": "/site/graceh/api?t=search&extended=1&q=graceh+1"
+          }
+        ],
+        "upstream_between": [
+          {
+            "recv_us": 1794849280660827,
+            "status": 200,
+            "uri": "/site/graceh/api?t=caps"
+          },
+          {
+            "recv_us": 1794849282647465,
+            "status": 200,
+            "uri": "/site/graceh/api?t=search&extended=1"
+          }
+        ]
+      },
+      {
+        "answer_body": null,
+        "answer_status": 429,
+        "backoff_s": 300,
+        "secs_since_prowlarr_start": 969,
+        "status": {
+          "disabledTill": "2026-11-16T17:35:37Z",
+          "indexerId": 6,
+          "initialFailure": "2026-11-16T17:29:29Z",
+          "mostRecentFailure": "2026-11-16T17:30:37Z"
+        },
+        "step": "fail",
+        "upstream": [
+          {
+            "recv_us": 1794850232788663,
+            "status": 500,
+            "uri": "/site/graceh/api?t=search&extended=1&q=graceh+2"
+          },
+          {
+            "recv_us": 1794850235412440,
+            "status": 500,
+            "uri": "/site/graceh/api?t=search&extended=1&q=graceh+2"
+          },
+          {
+            "recv_us": 1794850237412244,
+            "status": 500,
+            "uri": "/site/graceh/api?t=search&extended=1&q=graceh+2"
+          }
+        ],
+        "upstream_between": []
+      }
+    ]
+  },
+  "prowlarr": "2.7.0.5723"
+}
