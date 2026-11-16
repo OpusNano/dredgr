@@ -43,6 +43,9 @@
               "$ref": "#/components/schemas/DefinitionSetting"
             },
             "type": "array"
+          },
+          "verification": {
+            "$ref": "#/components/schemas/Verification"
           }
         },
         "required": [
@@ -52,9 +55,48 @@
           "language",
           "privacy",
           "links",
-          "settings"
+          "settings",
+          "verification"
         ],
         "type": "object"
+      },
+      "DefinitionFile": {
+        "description": "A `.yml` file in the definition folders.",
+        "properties": {
+          "file": {
+            "type": "string"
+          },
+          "id": {
+            "description": "The id it would offer: its file's name without `.yml`.",
+            "type": "string"
+          },
+          "reason": {
+            "description": "For `refused`, the loader's errors with their lines; for `hidden`, the file used instead; null for `offered`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "$ref": "#/components/schemas/DefinitionFileState"
+          }
+        },
+        "required": [
+          "id",
+          "file",
+          "state",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "DefinitionFileState": {
+        "description": "What became of a file in the definition folders.\n\n- `offered`: Read and offered under its id.\n- `refused`: dredgr's loader refuses it (`reason` says why): its id is not offered, not from a later folder either.\n- `hidden`: A file of the same id in an earlier folder is used instead (`reason` names it); this one is not read.",
+        "enum": [
+          "offered",
+          "refused",
+          "hidden"
+        ],
+        "type": "string"
       },
       "DefinitionSetting": {
         "description": "A setting a definition asks for.",
@@ -170,6 +212,65 @@
           "status"
         ],
         "type": "object"
+      },
+      "HealthCheck": {
+        "description": "Which check found the issue.\n\n- `storeStopped`: dredgr's store has stopped: nothing that changes is saved (indexers, sessions).\n- `indexerDefinitionUnusable`: Indexers whose definition file is missing or refused by dredgr's loader: they cannot search at all.\n- `indexersFailingLong`: Indexers failing for 6 hours or more: their last request to the site failed, and none has worked since.\n- `indexersFailing`: Indexers failing: their last request to the site failed, and none has worked since. While one is in back-off, its searches are answered at once with the back-off notice the apps understand; its `status` says why it failed.\n- `definitionsRefused`: Files in the definition folders that dredgr's loader refuses: not offered (`/definition-files` says why).",
+        "enum": [
+          "storeStopped",
+          "indexerDefinitionUnusable",
+          "indexersFailingLong",
+          "indexersFailing",
+          "definitionsRefused"
+        ],
+        "type": "string"
+      },
+      "HealthIssue": {
+        "description": "Something that keeps dredgr, an indexer or a definition from working.",
+        "properties": {
+          "check": {
+            "$ref": "#/components/schemas/HealthCheck"
+          },
+          "definitions": {
+            "description": "The definitions it concerns, by id; empty when it concerns none.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "indexers": {
+            "description": "The indexers it concerns, by id; empty when it concerns none.",
+            "items": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "level": {
+            "$ref": "#/components/schemas/HealthLevel"
+          },
+          "message": {
+            "description": "What is wrong, in a sentence that names what it concerns.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "check",
+          "level",
+          "message",
+          "indexers",
+          "definitions"
+        ],
+        "type": "object"
+      },
+      "HealthLevel": {
+        "description": "How much the issue matters.\n\n- `notice`: Worth knowing; nothing a user relies on is affected.\n- `warning`: Something works less well than it should.\n- `error`: Something does not work.",
+        "enum": [
+          "notice",
+          "warning",
+          "error"
+        ],
+        "type": "string"
       },
       "Indexer": {
         "description": "An indexer: a site dredgr searches, with its settings. Its feed is `/{id}/api`.",
@@ -574,6 +675,52 @@
           "indexers"
         ],
         "type": "object"
+      },
+      "Verification": {
+        "description": "How far a definition is verified, and against what.",
+        "properties": {
+          "comparedWith": {
+            "description": "The Prowlarr version this file was compared with; null when this file's text never was (a custom definition, or one changed since dredgr's comparison run): its level is then what loading it shows.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "declaredDifferences": {
+            "description": "Differences from Prowlarr found for this definition and kept deliberately (`custom category order`: the site's own categories are listed in the definition's order).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "level": {
+            "$ref": "#/components/schemas/VerificationLevel"
+          },
+          "stoppedBy": {
+            "description": "Why the comparison stopped below the next level, as the run recorded it; null at L3, and when the file was never compared.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "level",
+          "comparedWith",
+          "declaredDifferences",
+          "stoppedBy"
+        ],
+        "type": "object"
+      },
+      "VerificationLevel": {
+        "description": "How far a definition file is verified, on dredgr's coverage ladder; each level includes the ones below it. Every comparison runs against a model of the site, never the site itself.\n\n- `L0`: It loads: dredgr's loader reads it whole, and every template, selector, regex and date format in it compiles.\n- `L1`: Its capabilities (search modes, parameters, categories) equal Prowlarr's.\n- `L2`: The requests it sends the site, logins included, equal Prowlarr's for every query of the test matrix.\n- `L3`: The releases it reads from a page made from its own selectors equal Prowlarr's.",
+        "enum": [
+          "L0",
+          "L1",
+          "L2",
+          "L3"
+        ],
+        "type": "string"
       }
     },
     "securitySchemes": {
@@ -601,9 +748,54 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/definition-files": {
+      "get": {
+        "description": "Each `.yml` file of the definition folders, by id and then in the folders' order: offered, refused by dredgr's loader (and why), or hidden by a file of the same id in an earlier folder. For finding out why a definition is not offered.",
+        "operationId": "listDefinitionFiles",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DefinitionFile"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Every file in the definition folders, and what became of it.",
+        "tags": [
+          "definitions"
+        ]
+      }
+    },
     "/definitions": {
       "get": {
-        "description": "Every definition in the definition folders (the data directory's `definitions/custom` first, then the configured ones; the first folder holding a name has it), by id, with the settings an indexer of it takes. A file the loader refuses is not offered. Read when asked, not at start: the first answer after a start, or after the files change, takes longer.",
+        "description": "Every definition in the definition folders (the data directory's `definitions/custom` first, then the configured ones; the first folder holding a name has it), by id, with the settings an indexer of it takes and how far it is verified. A file the loader refuses is not offered (`/definition-files` lists it). Read when asked, not at start: the first answer after a start, or after the files change, takes longer.",
         "operationId": "listDefinitions",
         "responses": {
           "200": {
@@ -747,6 +939,51 @@
         },
         "security": [],
         "summary": "Whether dredgr can do its work (no API key needed).",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/health/checks": {
+      "get": {
+        "description": "Every issue the health checks find now, most severe first; empty when there is none. Reads the definition folders as `/definitions` does: the first answer after a start, or after the files change, takes longer.",
+        "operationId": "listHealthChecks",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HealthIssue"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "What keeps dredgr, an indexer or a definition from working.",
         "tags": [
           "system"
         ]

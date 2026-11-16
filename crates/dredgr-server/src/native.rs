@@ -28,9 +28,11 @@ pub const PREFIX: &str = "/dredgr/v1";
 type Answer = Response<Full<Bytes>>;
 type Pending = Pin<Box<dyn Future<Output = Answer> + Send>>;
 
+mod health;
 mod indexers;
 
-use indexers::{create_indexer, delete_indexer, get_definition, get_indexer, list_definitions, list_indexers, test_indexer, update_indexer};
+use health::health_checks;
+use indexers::{create_indexer, delete_indexer, get_definition, get_indexer, list_definition_files, list_definitions, list_indexers, test_indexer, update_indexer};
 
 /// What a handler gets.
 pub struct Call {
@@ -143,6 +145,13 @@ pub static ROUTES: &[Route] = &[
         errors: [(503, "dredgr cannot do its work; the detail says why.")],
     },
     route! {
+        "GET" "/health/checks" => health_checks -> Vec<health::HealthIssue>,
+        id: "listHealthChecks", tag: "system", public: false,
+        summary: "What keeps dredgr, an indexer or a definition from working.",
+        description: "Every issue the health checks find now, most severe first; empty when there is none. Reads the definition folders as `/definitions` does: the first answer after a start, or after the files change, takes longer.",
+        errors: [],
+    },
+    route! {
         "GET" "/openapi.json" => openapi -> OpenApiDocument,
         id: "getOpenApi", tag: "system", public: true,
         summary: "This API's description (no API key needed).",
@@ -153,7 +162,14 @@ pub static ROUTES: &[Route] = &[
         "GET" "/definitions" => list_definitions -> Vec<indexers::Definition>,
         id: "listDefinitions", tag: "definitions", public: false,
         summary: "The definitions indexers can be made of.",
-        description: "Every definition in the definition folders (the data directory's `definitions/custom` first, then the configured ones; the first folder holding a name has it), by id, with the settings an indexer of it takes. A file the loader refuses is not offered. Read when asked, not at start: the first answer after a start, or after the files change, takes longer.",
+        description: "Every definition in the definition folders (the data directory's `definitions/custom` first, then the configured ones; the first folder holding a name has it), by id, with the settings an indexer of it takes and how far it is verified. A file the loader refuses is not offered (`/definition-files` lists it). Read when asked, not at start: the first answer after a start, or after the files change, takes longer.",
+        errors: [],
+    },
+    route! {
+        "GET" "/definition-files" => list_definition_files -> Vec<indexers::DefinitionFile>,
+        id: "listDefinitionFiles", tag: "definitions", public: false,
+        summary: "Every file in the definition folders, and what became of it.",
+        description: "Each `.yml` file of the definition folders, by id and then in the folders' order: offered, refused by dredgr's loader (and why), or hidden by a file of the same id in an earlier folder. For finding out why a definition is not offered.",
         errors: [],
     },
     route! {
@@ -927,6 +943,115 @@ mod tests {
         assert_eq!(multi["settings"][2], json!({ "name": "note", "type": "info", "label": "Note", "default": "Read this", "options": [], "secret": true }));
         let bare = ask(&s, "GET", "/dredgr/v1/definitions/bare", Some("k/y+1")).await.body;
         assert_eq!(bare["settings"].as_array().expect("settings").iter().map(|x| (x["name"].as_str(), x["type"].as_str(), x["secret"].as_bool())).collect::<Vec<_>>(), [(Some("username"), Some("text"), Some(true)), (Some("password"), Some("password"), Some(true))]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Each definition says how far its file is verified: an upstream file as the corpus run
+    /// recorded it (by its text, under any name), a file the run never saw at L0, compared with
+    /// nothing.
+    #[tokio::test]
+    async fn definitions_say_how_far_they_are_verified() {
+        let dir = std::env::temp_dir().join(format!("dredgr-native-{}-verified", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("dir");
+        let upstream = concat!(env!("CARGO_MANIFEST_DIR"), "/../../vendor/indexers/definitions/v11");
+        for (from, to) in [("1337x", "1337x"), ("aftershock", "renamed"), ("coastalcrew", "coastalcrew")] {
+            std::fs::copy(format!("{upstream}/{from}.yml"), dir.join(format!("{to}.yml"))).unwrap_or_else(|e| panic!("{upstream}/{from}.yml: {e}; run rig/fetch.sh"));
+        }
+        let changed = std::fs::read_to_string(format!("{upstream}/1337x.yml")).expect("1337x") + "# changed\n";
+        std::fs::write(dir.join("changed.yml"), changed).expect("write");
+        let s = state("", System { catalogue: Arc::new(crate::catalogue::Catalogue::new(vec![dir.clone(), RIG_DEFS.into()])), ..System::default() });
+        let doc = document("");
+        let all = ask(&s, "GET", "/dredgr/v1/definitions", Some("k/y+1")).await.body;
+        assert_valid(&doc, &doc["paths"]["/definitions"]["get"]["responses"]["200"]["content"]["application/json"]["schema"], &all, "definitions");
+        let of = |id: &str| all.as_array().expect("list").iter().find(|d| d["id"] == id).map(|d| d["verification"].clone()).expect(id);
+        let prowlarr = crate::coverage::of(&dredgr_engine::sha1::sha1(&std::fs::read(dir.join("1337x.yml")).expect("read"))).compared_with.expect("in the record");
+        assert_eq!(of("1337x"), json!({ "level": "L3", "comparedWith": prowlarr, "declaredDifferences": [], "stoppedBy": null }));
+        assert_eq!(of("renamed"), json!({ "level": "L3", "comparedWith": prowlarr, "declaredDifferences": ["custom category order"], "stoppedBy": null }));
+        assert_eq!(of("coastalcrew"), json!({ "level": "L2", "comparedWith": prowlarr, "declaredDifferences": [], "stoppedBy": "L3 page generated, but neither dredgr nor Prowlarr keeps a row of it" }));
+        let never = json!({ "level": "L0", "comparedWith": null, "declaredDifferences": [], "stoppedBy": null });
+        assert_eq!((of("changed"), of("dredgrbenchlogin")), (never.clone(), never));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Every file of the folders and what became of it: offered, refused and why, hidden by an
+    /// earlier folder's file of the same id.
+    #[tokio::test]
+    async fn definition_files_say_what_became_of_each() {
+        let dir = std::env::temp_dir().join(format!("dredgr-native-{}-files", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("dir");
+        std::fs::copy(rig_def("dredgrbenchlogin"), dir.join("dredgrbenchlogin.yml")).expect("copy");
+        std::fs::write(dir.join("broken.yml"), "id: broken\nname: [").expect("write");
+        let s = state("", System { catalogue: Arc::new(crate::catalogue::Catalogue::new(vec![dir.clone(), RIG_DEFS.into()])), ..System::default() });
+        let doc = document("");
+        let got = ask(&s, "GET", "/dredgr/v1/definition-files", Some("k/y+1")).await;
+        assert_eq!(got.status, StatusCode::OK);
+        assert_valid(&doc, &doc["paths"]["/definition-files"]["get"]["responses"]["200"]["content"]["application/json"]["schema"], &got.body, "definition files");
+        let list = got.body.as_array().expect("array");
+        let rig = std::fs::read_dir(RIG_DEFS).expect("rig").filter(|e| e.as_ref().is_ok_and(|e| e.path().extension().is_some_and(|x| x == "yml"))).count();
+        assert_eq!(list.len(), rig + 2);
+        assert_eq!(list[0]["id"], "broken");
+        assert_eq!((&list[0]["state"], &list[0]["file"]), (&json!("refused"), &json!(dir.join("broken.yml").display().to_string())));
+        assert!(list[0]["reason"].as_str().expect("reason").contains("line "), "{}", list[0]);
+        let login: Vec<&Value> = list.iter().filter(|f| f["id"] == "dredgrbenchlogin").collect();
+        assert_eq!(login[0], &json!({ "id": "dredgrbenchlogin", "file": dir.join("dredgrbenchlogin.yml").display().to_string(), "state": "offered", "reason": null }));
+        assert_eq!(login[1], &json!({ "id": "dredgrbenchlogin", "file": rig_def("dredgrbenchlogin").display().to_string(), "state": "hidden", "reason": dir.join("dredgrbenchlogin.yml").display().to_string() }));
+        assert_eq!(list.iter().filter(|f| f["state"] == "offered").count(), rig);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The health checks: none while all is well; then an indexer whose definition is gone, one
+    /// failing, one failing for over 6 hours, a refused definition file and a stopped store, most
+    /// severe first; every indexer failing is an error.
+    #[tokio::test]
+    async fn health_checks_name_what_does_not_work() {
+        let doc = document("");
+        let schema = doc["paths"]["/health/checks"]["get"]["responses"]["200"]["content"]["application/json"]["schema"].clone();
+        let checks = |s: Arc<State>| async move {
+            let got = ask(&s, "GET", "/dredgr/v1/health/checks", Some("k/y+1")).await;
+            assert_eq!(got.status, StatusCode::OK, "{}", got.body);
+            got.body
+        };
+        let healthy: Vec<IndexerConfig> = fixture_indexers().into_iter().filter(|c| c.id != 9).collect();
+        let s = state_with("", System { catalogue: Arc::new(crate::catalogue::Catalogue::new(vec![RIG_DEFS.into()])), ..System::default() }, healthy.clone());
+        assert_eq!(checks(Arc::clone(&s)).await, json!([]));
+
+        let dir = std::env::temp_dir().join(format!("dredgr-native-{}-checks", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let store = Store::open(&dir).expect("store");
+        std::fs::write(dir.join("broken.yml"), "id: broken\nname: [").expect("write");
+        let system = System { catalogue: Arc::new(crate::catalogue::Catalogue::new(vec![dir.clone(), RIG_DEFS.into()])), store: Some(store.clone()), ..System::default() };
+        let s = state_with("", system, fixture_indexers());
+        let now = crate::indexer::unix_now();
+        let fail = |id: u32, at: i64| s.indexer(id).expect("indexer").record(&Err(crate::indexer::Failure { message: "refused".into(), upstream_429: None, unsupported: false, local: false }), at);
+        fail(7, now - 60);
+        fail(2, now - health::FAILING_LONG_S - 1);
+        fail(9, now);
+        store.close().await;
+        let got = checks(Arc::clone(&s)).await;
+        assert_valid(&doc, &schema, &got, "health checks");
+        assert_eq!(
+            got,
+            json!([
+                { "check": "storeStopped", "level": "error", "message": "The store has stopped: changes are not saved. dredgr's log says why; restart dredgr.", "indexers": [], "definitions": [] },
+                { "check": "indexerDefinitionUnusable", "level": "error", "message": "Indexers that cannot search, their definition file missing or refused: gone.", "indexers": [9], "definitions": [] },
+                { "check": "indexersFailingLong", "level": "error", "message": "Indexers failing for 6 hours or more: probe.", "indexers": [2], "definitions": [] },
+                { "check": "indexersFailing", "level": "warning", "message": "Indexers failing: tz.", "indexers": [7], "definitions": [] },
+                { "check": "definitionsRefused", "level": "notice", "message": "Definition files dredgr's loader refuses, so they are not offered: broken.", "indexers": [], "definitions": ["broken"] },
+            ])
+        );
+        // A site that answers again is no longer failing.
+        s.indexer(7).expect("indexer 7").record(&Ok(Default::default()), now);
+        let got = checks(Arc::clone(&s)).await;
+        assert!(!got.as_array().expect("array").iter().any(|i| i["check"] == "indexersFailing"), "{got}");
+
+        // Every indexer failing: no search finds anything.
+        let s = state_with("", System { catalogue: Arc::new(crate::catalogue::Catalogue::new(vec![RIG_DEFS.into()])), ..System::default() }, healthy);
+        for id in [1, 2, 7] {
+            s.indexer(id).expect("indexer").record(&Err(crate::indexer::Failure { message: "refused".into(), upstream_429: None, unsupported: false, local: false }), now);
+        }
+        assert_eq!(checks(s).await, json!([{ "check": "indexersFailing", "level": "error", "message": "Indexers failing: login, probe, tz; no indexer works.", "indexers": [1, 2, 7], "definitions": [] }]));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

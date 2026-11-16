@@ -23,7 +23,7 @@ indexers working in the apps, and lose nothing they rely on daily.
 | Custom definitions folder | V1 | Also how the verification rig injects probe and bench definitions. Built (D-164): `<data directory>/definitions/custom` first, then the config's `definitions` folders; offered through the API's definitions list; indexers added through the API name them from API-b2 |
 | Definition refresh from upstream on a schedule, cached locally | V1 | Product decision P4 (source, and embedded snapshot or not) |
 | Loud handling of unknown schema versions and unknown keys | V1 | A definition dredgr cannot fully honour is reported as such, never run half-understood |
-| Per-definition verification level exposed through the API | V1 | Lets a user see whether their tracker's definition is proven or only loads; native trackers show `prowlarr-only` (verified against Prowlarr, never live, D-158) |
+| Per-definition verification level exposed through the API | V1 | Lets a user see whether their tracker's definition is proven or only loads; native trackers show `prowlarr-only` (verified against Prowlarr, never live, D-158). Built for definitions (D-168): `verification` in the definitions answers, from the corpus record by the file's text; refused files and why at `/dredgr/v1/definition-files` |
 | Image-captcha login (43 definitions) | V1 | Engine done (D-128): fetch the image, the user answers, the next login sends it; the server's step for it comes with the native API. Prowlarr drops the session its add-time login made, so its first search meets the captcha again; dredgr's server must keep it |
 | Generic Newznab, including the Usenet presets | V1 | All Usenet support in Prowlarr is this |
 | Generic Torznab | V1 | |
@@ -63,7 +63,7 @@ indexers working in the apps, and lose nothing they rely on daily.
 |---|---|---|
 | Indexer health, escalating back-off, manual retest | V1 | Manual retest done (D-166): `POST /dredgr/v1/indexers/{id}/test`, sent in back-off, a working test ends it |
 | Per-indexer request scheduling and rate limiting (`requestDelay`, limits, `Retry-After`) | V1 | Never more aggressive than Prowlarr toward a tracker |
-| Health checks endpoint | V1 | |
+| Health checks endpoint | V1 | Built (D-168): `GET /dredgr/v1/health/checks`; app sync and proxies add theirs when built |
 | HTTP, SOCKS4, SOCKS5 indexer proxies and a global proxy | V1 | |
 | FlareSolverr proxy | V1 | 57 definitions flag it; it is an optional external service, not a requirement |
 | HTTPS to sites: system trust, a definition's `certificates` thumbprints | V1 | Done (D-147, D-150). Thumbprints honoured per indexer, unlike Prowlarr 2.7.0, which ignores them (`verify/EXPLAINED.toml`) |

@@ -99,6 +99,77 @@ api_object! {
         pub links: Vec<String>,
         /// The settings an indexer of it takes, in the definition's order.
         pub settings: Vec<DefinitionSetting>,
+        pub verification: Verification,
+    }
+}
+
+api_enum! {
+    /// How far a definition file is verified, on dredgr's coverage ladder; each level includes the
+    /// ones below it. Every comparison runs against a model of the site, never the site itself.
+    pub enum VerificationLevel {
+        /// It loads: dredgr's loader reads it whole, and every template, selector, regex and date
+        /// format in it compiles.
+        L0 = "L0",
+        /// Its capabilities (search modes, parameters, categories) equal Prowlarr's.
+        L1 = "L1",
+        /// The requests it sends the site, logins included, equal Prowlarr's for every query of
+        /// the test matrix.
+        L2 = "L2",
+        /// The releases it reads from a page made from its own selectors equal Prowlarr's.
+        L3 = "L3",
+    }
+}
+
+api_object! {
+    /// How far a definition is verified, and against what.
+    pub struct Verification {
+        pub level: VerificationLevel,
+        /// The Prowlarr version this file was compared with; null when this file's text never
+        /// was (a custom definition, or one changed since dredgr's comparison run): its level is
+        /// then what loading it shows.
+        pub compared_with: Option<String>,
+        /// Differences from Prowlarr found for this definition and kept deliberately (`custom
+        /// category order`: the site's own categories are listed in the definition's order).
+        pub declared_differences: Vec<String>,
+        /// Why the comparison stopped below the next level, as the run recorded it; null at L3,
+        /// and when the file was never compared.
+        pub stopped_by: Option<String>,
+    }
+}
+
+api_enum! {
+    /// What became of a file in the definition folders.
+    pub enum DefinitionFileState {
+        /// Read and offered under its id.
+        Offered = "offered",
+        /// dredgr's loader refuses it (`reason` says why): its id is not offered, not from a
+        /// later folder either.
+        Refused = "refused",
+        /// A file of the same id in an earlier folder is used instead (`reason` names it); this
+        /// one is not read.
+        Hidden = "hidden",
+    }
+}
+
+api_object! {
+    /// A `.yml` file in the definition folders.
+    pub struct DefinitionFile {
+        /// The id it would offer: its file's name without `.yml`.
+        pub id: String,
+        pub file: String,
+        pub state: DefinitionFileState,
+        /// For `refused`, the loader's errors with their lines; for `hidden`, the file used
+        /// instead; null for `offered`.
+        pub reason: Option<String>,
+    }
+}
+
+fn verification_of(v: &crate::coverage::Verification) -> Verification {
+    Verification {
+        level: [VerificationLevel::L0, VerificationLevel::L1, VerificationLevel::L2, VerificationLevel::L3][v.level.min(3) as usize],
+        compared_with: v.compared_with.map(str::to_string),
+        declared_differences: v.declared.iter().map(|w| w.to_string()).collect(),
+        stopped_by: v.stopped_by.map(str::to_string),
     }
 }
 
@@ -216,13 +287,14 @@ fn definition_of(s: &Summary) -> Definition {
                 secret: s.is_secret(&d.name),
             })
             .collect(),
+        verification: verification_of(&s.verification),
     }
 }
 
 /// Run blocking catalogue work off the runtime's workers. Every job goes through one boxed task
 /// type: each closure type given to `spawn_blocking` costs its own copy of tokio's task code
 /// (6 to 14 KB of binary each, measured, D-164).
-async fn blocking<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> Result<T, Problem> {
+pub(super) async fn blocking<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> Result<T, Problem> {
     let (tx, rx) = tokio::sync::oneshot::channel();
     let job: Box<dyn FnOnce() + Send> = Box::new(move || {
         let _ = tx.send(work());
@@ -235,6 +307,23 @@ pub(super) async fn list_definitions(call: Call) -> Result<Vec<Definition>, Prob
     let catalogue = Arc::clone(&call.state.system.catalogue);
     let all = blocking(move || catalogue.list()).await?;
     Ok(all.iter().map(|s| definition_of(s)).collect())
+}
+
+pub(super) async fn list_definition_files(call: Call) -> Result<Vec<DefinitionFile>, Problem> {
+    use crate::catalogue::FileState;
+    let catalogue = Arc::clone(&call.state.system.catalogue);
+    let files = blocking(move || catalogue.files()).await?;
+    Ok(files
+        .into_iter()
+        .map(|f| {
+            let (state, reason) = match f.state {
+                FileState::Offered(_) => (DefinitionFileState::Offered, None),
+                FileState::Refused(why) => (DefinitionFileState::Refused, Some(why)),
+                FileState::Hidden(by) => (DefinitionFileState::Hidden, Some(by.display().to_string())),
+            };
+            DefinitionFile { id: f.id, file: f.path.display().to_string(), state, reason }
+        })
+        .collect())
 }
 
 pub(super) async fn get_definition(call: Call) -> Result<Definition, Problem> {
@@ -296,13 +385,18 @@ async fn shown(call: &Call, indexers: Vec<Arc<crate::indexer::Indexer>>) -> Resu
     .await
 }
 
-pub(super) async fn list_indexers(call: Call) -> Result<Vec<Indexer>, Problem> {
-    let all: Vec<Arc<crate::indexer::Indexer>> = call.state.config.with(|c| {
+/// Every indexer as the configuration stands now, by id.
+pub(super) fn by_id(call: &Call) -> Vec<Arc<crate::indexer::Indexer>> {
+    call.state.config.with(|c| {
         // Ids sorted, not the indexers: the sort of `u32` is in the binary already.
         let mut ids: Vec<u32> = c.indexers.keys().copied().collect();
         ids.sort_unstable();
         ids.iter().filter_map(|id| c.indexers.get(id).cloned()).collect()
-    });
+    })
+}
+
+pub(super) async fn list_indexers(call: Call) -> Result<Vec<Indexer>, Problem> {
+    let all = by_id(&call);
     shown(&call, all).await
 }
 

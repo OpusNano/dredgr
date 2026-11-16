@@ -30,6 +30,10 @@ rustls-native-certs = "0.8"
 # SHA-256 for the digest a stored session is bound to (D-161); already in the build through rustls.
 ring = { version = "0.17", default-features = false }
 
+[build-dependencies]
+# Reads the coverage record into a table compiled in (`build.rs`, D-168); build time only.
+serde_json.workspace = true
+
 [dev-dependencies]
 # hyper's client, only to compare `h1` against it (`h1::tests::reads_as_hypers_client_did`).
 hyper = { workspace = true, features = ["client"] }

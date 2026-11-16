@@ -29,6 +29,8 @@ pub struct Summary {
     pub privacy: Option<Privacy>,
     pub links: Vec<String>,
     pub settings: Vec<definition::Setting>,
+    /// How far this file is verified against Prowlarr (D-168).
+    pub verification: crate::coverage::Verification,
 }
 
 impl Summary {
@@ -58,6 +60,25 @@ pub fn settings_of(def: &definition::Definition) -> Vec<definition::Setting> {
     }
 }
 
+/// What became of one file of the definition folders ([`Catalogue::files`]).
+#[derive(Debug, Clone)]
+pub enum FileState {
+    /// Read and offered under its id.
+    Offered(Arc<Summary>),
+    /// The loader refuses it, and why; its id is not offered (not from a later folder either).
+    Refused(String),
+    /// An earlier folder holds a file of the same id (that file's path): this one is not read.
+    Hidden(PathBuf),
+}
+
+/// One `.yml` file of the definition folders.
+#[derive(Debug, Clone)]
+pub struct File {
+    pub id: String,
+    pub path: PathBuf,
+    pub state: FileState,
+}
+
 /// One file as last read: refused definitions keep why, so they are not loaded again unchanged.
 struct Cached {
     modified: Option<SystemTime>,
@@ -84,10 +105,17 @@ impl Catalogue {
     /// earlier folder's (not offered when that one is refused). Blocking: run it off the
     /// runtime's workers.
     pub fn list(&self) -> Vec<Arc<Summary>> {
+        self.files().into_iter().filter_map(|f| if let FileState::Offered(s) = f.state { Some(s) } else { None }).collect()
+    }
+
+    /// Every `.yml` file of the folders, by id and then in the folders' order: the one offered
+    /// (or refused) for each id, then those it hides. Blocking.
+    pub fn files(&self) -> Vec<File> {
         let mut files = self.files.lock().unwrap_or_else(|e| e.into_inner());
-        // The files each id is offered from, in the folders' order.
+        // The file each id is read from, the first folder's; and the files that one hides.
         let mut offered: Vec<(String, PathBuf)> = Vec::new();
-        let mut claimed = std::collections::HashSet::new();
+        let mut hidden: Vec<(String, PathBuf)> = Vec::new();
+        let mut claimed: HashMap<String, usize> = HashMap::new();
         for dir in &self.dirs {
             // A folder that is not there offers nothing (the custom folder usually is not).
             let Ok(entries) = std::fs::read_dir(dir) else { continue };
@@ -96,7 +124,10 @@ impl Catalogue {
                 let Some(id) = path.file_stem().and_then(|s| s.to_str()).map(str::to_string) else { continue };
                 // The first folder holding the name has it, even when its file is refused: a
                 // broken custom definition does not fall back silently to another one.
-                if claimed.insert(id.clone()) {
+                if claimed.contains_key(&id) {
+                    hidden.push((id, path));
+                } else {
+                    claimed.insert(id.clone(), offered.len());
                     offered.push((id, path));
                 }
             }
@@ -104,12 +135,20 @@ impl Catalogue {
         refresh(&mut files, &offered);
         // Files gone from the folders are forgotten, unless an indexer's own path asked for them.
         files.retain(|p, _| offered.iter().any(|(_, o)| o == p) || !self.dirs.iter().any(|d| p.parent() == Some(d.as_path())));
-        // By id, in order (no sort of its own: D-164's size).
-        let mut out: std::collections::BTreeMap<&str, Arc<Summary>> = std::collections::BTreeMap::new();
+        // By id, then the order found in (no sort of its own: D-164's size).
+        let mut out: std::collections::BTreeMap<(&str, usize), File> = std::collections::BTreeMap::new();
         for (id, path) in &offered {
-            if let Some(Cached { read: Ok(s), .. }) = files.get(path) {
-                out.insert(id, Arc::clone(s));
-            }
+            let state = match files.get(path) {
+                Some(Cached { read: Ok(s), .. }) => FileState::Offered(Arc::clone(s)),
+                Some(Cached { read: Err(why), .. }) => FileState::Refused(why.clone()),
+                // Gone between the folder's listing and its reading.
+                None => continue,
+            };
+            out.insert((id, 0), File { id: id.clone(), path: path.clone(), state });
+        }
+        for (n, (id, path)) in hidden.iter().enumerate() {
+            let by = &offered[claimed[id]].1;
+            out.insert((id, n + 1), File { id: id.clone(), path: path.clone(), state: FileState::Hidden(by.clone()) });
         }
         out.into_values().collect()
     }
@@ -172,7 +211,8 @@ fn read(path: &Path, id: &str) -> Result<Summary, String> {
         _ => return Err(format!("{}: {}", path.display(), errors.join("; "))),
     };
     let settings = settings_of(&def);
-    Ok(Summary { id: id.to_string(), path: path.to_path_buf(), name: def.name, description: def.description, language: def.language, privacy: def.privacy, links: def.links, settings })
+    let verification = crate::coverage::of(&dredgr_engine::sha1::sha1(text.as_bytes()));
+    Ok(Summary { id: id.to_string(), path: path.to_path_buf(), name: def.name, description: def.description, language: def.language, privacy: def.privacy, links: def.links, settings, verification })
 }
 
 #[cfg(test)]
@@ -210,6 +250,35 @@ mod tests {
         }
     }
 
+    /// Upstream's definitions as Prowlarr uses them (`v11`, a `v12` file of the same name in its
+    /// place, as the corpus run takes them): each one the record holds is offered with the
+    /// record's level, compared with the record's Prowlarr; nothing else is offered.
+    #[test]
+    fn upstream_definitions_carry_the_records_level() {
+        let root = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../vendor/indexers/definitions"));
+        assert!(root.join("v11").is_dir(), "{}: run rig/fetch.sh", root.display());
+        let record: serde_json::Value = serde_json::from_str(include_str!("../../../coverage/definitions.json")).expect("record");
+        let c = Catalogue::new(vec![root.join("v12"), root.join("v11")]);
+        let files = c.files();
+        let mut levels = std::collections::BTreeMap::new();
+        for d in record["definitions"].as_array().expect("definitions") {
+            let id = d["id"].as_str().expect("id");
+            let f = files.iter().find(|f| f.id == id).unwrap_or_else(|| panic!("{id} not in the folders"));
+            assert_eq!(f.path, root.join(d["file"].as_str().expect("file")), "{id}");
+            match (&f.state, d["level"].as_str().expect("level")) {
+                (FileState::Refused(_), "none") => {}
+                (FileState::Offered(s), level) => {
+                    assert_eq!(format!("L{}", s.verification.level), level, "{id}");
+                    assert_eq!(s.verification.compared_with, record["prowlarr"].as_str(), "{id}");
+                    *levels.entry(level).or_insert(0) += 1;
+                }
+                (state, level) => panic!("{id}: {state:?}, recorded {level}"),
+            }
+        }
+        assert_eq!(files.iter().filter(|f| matches!(f.state, FileState::Offered(_) | FileState::Refused(_))).count(), record["definitions"].as_array().unwrap().len(), "a definition the record does not hold");
+        assert_eq!(levels.values().sum::<usize>(), 579);
+    }
+
     /// The first folder wins for a name in both, even when its file is refused; a changed file is read again, a removed one
     /// forgotten, a broken one not offered; no `settings` key means a user name and a password.
     #[test]
@@ -232,6 +301,27 @@ mod tests {
         assert!(c.find("broken").is_none());
         assert!(c.find("hidden").is_none(), "a refused custom definition is not replaced by a later folder's");
         assert!(c.describe(&more.join("broken.yml")).is_err_and(|e| e.contains("broken.yml")));
+        // Every file, by id then folder: what is offered, refused and hidden, and why.
+        let files: Vec<(String, PathBuf, String)> = c
+            .files()
+            .into_iter()
+            .map(|f| {
+                let state = match f.state {
+                    FileState::Offered(s) => format!("offered {}", s.path.display()),
+                    FileState::Refused(why) => format!("refused {why}"),
+                    FileState::Hidden(by) => format!("hidden by {}", by.display()),
+                };
+                (f.id, f.path, state)
+            })
+            .collect();
+        let (b, h, p, s) = (more.join("broken.yml"), custom.join("hidden.yml"), more.join("plain.yml"), custom.join("same.yml"));
+        assert_eq!(files.iter().map(|f| (f.0.as_str(), &f.1)).collect::<Vec<_>>(), [("broken", &b), ("hidden", &h), ("hidden", &more.join("hidden.yml")), ("plain", &p), ("same", &s), ("same", &more.join("same.yml"))]);
+        assert!(files[0].2.starts_with(&format!("refused {}: line ", b.display())), "{}", files[0].2);
+        assert!(files[1].2.starts_with("refused "));
+        assert_eq!(files[2].2, format!("hidden by {}", h.display()));
+        assert_eq!((files[3].2.clone(), files[4].2.clone(), files[5].2.clone()), (format!("offered {}", p.display()), format!("offered {}", s.display()), format!("hidden by {}", s.display())));
+        // Neither written by the corpus run: compared with nothing, L0 by loading.
+        assert!(all.iter().all(|s| s.verification == crate::coverage::of(&[0; 20]) && s.verification.level == 0));
 
         std::fs::remove_file(custom.join("same.yml")).expect("remove");
         // Another size, so the change shows even where the clock does not move between writes.
