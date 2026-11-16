@@ -47,18 +47,27 @@ pub(crate) const PROWLARR_URL: &str = "http://127.0.0.1:9696";
 /// Every request Prowlarr sent the apps, in order.
 pub(crate) type Log = Arc<Mutex<Vec<Value>>>;
 
+/// The version a proxy says its app is (its answers' `X-Application-Version`), when set.
+pub(crate) type Version = Arc<Mutex<Option<String>>>;
+
 /// A logging HTTP/1.1 proxy in front of one app: each request is forwarded to the app and
 /// recorded (method, path, the body as JSON, the answer's status and, for a JSON object, its id).
 pub(crate) struct Proxy;
 
 impl Proxy {
     pub(crate) fn start(app: &'static str, listen: u16, upstream: u16, log: Log) {
+        Proxy::start_as(app, listen, upstream, log, Version::default());
+    }
+
+    /// [`Proxy::start`], the app's answers saying the version `version` holds when it holds one
+    /// (`cargo xt compare arrversion`).
+    pub(crate) fn start_as(app: &'static str, listen: u16, upstream: u16, log: Log, version: Version) {
         let listener = TcpListener::bind(("127.0.0.1", listen)).unwrap_or_else(|e| panic!("proxy for {app} on {listen}: {e}"));
         std::thread::spawn(move || {
             for stream in listener.incoming().flatten() {
-                let log = Arc::clone(&log);
+                let (log, version) = (Arc::clone(&log), Arc::clone(&version));
                 std::thread::spawn(move || {
-                    let _ = serve(app, stream, upstream, &log);
+                    let _ = serve(app, stream, upstream, &log, &version);
                 });
             }
         });
@@ -115,7 +124,7 @@ fn read_request(reader: &mut impl BufRead) -> std::io::Result<Option<Request>> {
     Ok(Some((method, target, headers, body)))
 }
 
-fn serve(app: &'static str, stream: TcpStream, upstream: u16, log: &Log) -> std::io::Result<()> {
+fn serve(app: &'static str, stream: TcpStream, upstream: u16, log: &Log, version: &Version) -> std::io::Result<()> {
     let mut out = stream.try_clone()?;
     let mut reader = BufReader::new(stream);
     while let Some((method, target, headers, body)) = read_request(&mut reader)? {
@@ -125,7 +134,7 @@ fn serve(app: &'static str, stream: TcpStream, upstream: u16, log: &Log) -> std:
         let url = format!("http://127.0.0.1:{upstream}{target}");
         // The app's answer goes back with its own headers (Prowlarr reads the app's version from
         // one) but those of the framing, which this proxy sets itself.
-        let (status, answer_headers, answer) = match http::request_bytes(&method, &url, &forwarded, (!body.is_empty() || method == "POST" || method == "PUT").then_some(text.as_str()), 120) {
+        let (status, mut answer_headers, answer) = match http::request_bytes(&method, &url, &forwarded, (!body.is_empty() || method == "POST" || method == "PUT").then_some(text.as_str()), 120) {
             Ok((r, bytes)) => (r.status, r.headers, bytes),
             Err(e) => (502, vec![("Content-Type".to_string(), "text/plain".to_string())], e.into_bytes()),
         };
@@ -143,6 +152,13 @@ fn serve(app: &'static str, stream: TcpStream, upstream: u16, log: &Log) -> std:
         });
         let ua = headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("user-agent")).map(|(_, v)| v.clone());
         log.lock().expect("proxy log").push(json!({"app": app, "method": method, "path": target, "request": request, "status": status, "answer_id": answer_id, "refusal": refusal, "user_agent": ua}));
+        if let Some(v) = version.lock().expect("version").clone() {
+            for (k, value) in &mut answer_headers {
+                if k.eq_ignore_ascii_case("x-application-version") {
+                    *value = v.clone();
+                }
+            }
+        }
         write!(out, "HTTP/1.1 {status} X\r\n")?;
         const FRAMING: [&str; 4] = ["content-length", "transfer-encoding", "connection", "content-encoding"];
         for (k, v) in answer_headers.iter().filter(|(k, _)| !FRAMING.iter().any(|f| k.eq_ignore_ascii_case(f))) {
@@ -251,25 +267,8 @@ impl Run {
         Value::Array(list.as_array().expect("indexer list").iter().map(entry).collect())
     }
 
-    /// Wait until Prowlarr runs no command and has sent the apps nothing for `QUIET`; the time
-    /// it took.
     fn settle(&self) -> Duration {
-        let started = Instant::now();
-        let mut seen = self.log.lock().expect("log").len();
-        let mut quiet_from = Instant::now();
-        loop {
-            std::thread::sleep(Duration::from_millis(250));
-            let now = self.log.lock().expect("log").len();
-            let (_, commands) = self.prowlarr("GET", "/api/v1/command", None);
-            let busy = commands.as_array().is_some_and(|a| a.iter().any(|c| matches!(c["status"].as_str(), Some("queued" | "started"))));
-            if now != seen || busy {
-                seen = now;
-                quiet_from = Instant::now();
-            } else if quiet_from.elapsed() >= QUIET {
-                return started.elapsed() - QUIET;
-            }
-            assert!(started.elapsed() < SETTLE_LIMIT, "Prowlarr did not settle within {SETTLE_LIMIT:?}");
-        }
+        settle(&self.key, &self.log)
     }
 
     /// One step: `act` runs its actions (each recorded with Prowlarr's or the app's answer),
@@ -305,6 +304,27 @@ impl Run {
         };
         let (sonarr, radarr) = (changed(0, sonarr), changed(1, radarr));
         self.steps.push(json!({"step": label, "actions": actions, "settled_ms": settled.as_millis() as u64, "sent_to_apps": sent, "mock_requests": hits, "health": health, "sonarr": sonarr, "radarr": radarr}));
+    }
+}
+
+/// Wait until Prowlarr (API key `key`) runs no command and has sent the apps nothing (`log`) for
+/// `QUIET`; the time it took.
+pub(crate) fn settle(key: &str, log: &Log) -> Duration {
+    let started = Instant::now();
+    let mut seen = log.lock().expect("log").len();
+    let mut quiet_from = Instant::now();
+    loop {
+        std::thread::sleep(Duration::from_millis(250));
+        let now = log.lock().expect("log").len();
+        let commands = api(&rig::prowlarr_url(""), key, "GET", "/api/v1/command", None).json();
+        let busy = commands.as_array().is_some_and(|a| a.iter().any(|c| matches!(c["status"].as_str(), Some("queued" | "started"))));
+        if now != seen || busy {
+            seen = now;
+            quiet_from = Instant::now();
+        } else if quiet_from.elapsed() >= QUIET {
+            return started.elapsed() - QUIET;
+        }
+        assert!(started.elapsed() < SETTLE_LIMIT, "Prowlarr did not settle within {SETTLE_LIMIT:?}");
     }
 }
 

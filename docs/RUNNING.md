@@ -124,6 +124,9 @@ cargo xt compare tags     # Prowlarr's tag API (/api/v1/tag, tags on an indexer)
 cargo xt compare sync     # Prowlarr's app sync into real Sonarr and Radarr, 24 steps, every
                              # request it sends them recorded through a logging proxy (~2.2 min,
                              # D-174); rewrites verify/golden/.../sync/sync.json
+cargo xt compare arrversion # the app versions Prowlarr syncs: its app test with the real apps'
+                             # version header rewritten (22 versions), an add as Sonarr v3 (~70 s,
+                             # D-180); rewrites verify/golden/.../sync/versions.json
 cargo xt compare newznab  # Prowlarr's Generic Torznab and Newznab on 36 mock sites (~3 min,
                              # D-137); rewrites verify/golden/.../newznab. COMPARE_ONLY=a,b: sites
                              # starting with these, nothing written; the summary is printed always

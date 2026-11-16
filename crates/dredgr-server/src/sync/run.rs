@@ -5,7 +5,7 @@
 //!
 //! As Prowlarr does (recorded, D-174 (2)): the app's version is read from its answers'
 //! `X-Application-Version` header and an answer without one is refused (it is not one of the
-//! apps); the test sends the app's own test of a Newznab entry at dredgr's indexer 0
+//! apps), as is a version Prowlarr does not sync either ([`supported`], D-180); the test sends the app's own test of a Newznab entry at dredgr's indexer 0
 //! (`super::test_entry`); an entry the app refuses to save because its own test of the entry
 //! failed (a 400 with the app's validation failures) is sent again with `forceSave=true`, so the
 //! app holds every indexer it should even while one fails (a POST too: Prowlarr's was not seen
@@ -39,8 +39,32 @@ use crate::store::apps::{self as stored, Entry, key_digest};
 /// The apps' API (Sonarr 3 and 4, Radarr 3 and later).
 const API: &str = "/api/v3";
 
-/// The oldest major version of each app whose API is `/api/v3`.
-const OLDEST_MAJOR: u32 = 3;
+/// Whether dredgr syncs `kind` at `version` (as its `X-Application-Version` header says it);
+/// why not when it does not. The versions Prowlarr syncs (recorded by `cargo xt compare
+/// arrversion`, D-180): Sonarr 3.0.5 and later; Radarr 3.1.1 to 3.x, and 4.0.4 and later
+/// (Radarr 4.0.0 to 4.0.3 are refused). A version that is not numbers between dots is refused.
+pub fn supported(kind: AppKind, version: &str) -> Result<(), String> {
+    let (name, synced) = match kind {
+        AppKind::Sonarr => ("Sonarr", "3.0.5 and later"),
+        AppKind::Radarr => ("Radarr", "3.1.1 to 3.x and 4.0.4 and later"),
+    };
+    let parts: Option<Vec<u32>> = version.trim().split('.').map(|p| p.parse().ok()).collect();
+    let Some(parts) = parts else {
+        return Err(format!("{name} says its version is {version:?}, which dredgr cannot read"));
+    };
+    // Missing parts count as 0 (Radarr "3" is before 3.1.1).
+    let at = |i: usize| parts.get(i).copied().unwrap_or(0);
+    let v = [at(0), at(1), at(2)];
+    let oldest = match kind {
+        AppKind::Sonarr => [3, 0, 5],
+        AppKind::Radarr if v[0] == 3 => [3, 1, 1],
+        AppKind::Radarr => [4, 0, 4],
+    };
+    if v < oldest {
+        return Err(format!("{name} {version} is too old: dredgr syncs {name} {synced}"));
+    }
+    Ok(())
+}
 
 /// How long one request to an app may take beyond dredgr's search deadline: the app tests an
 /// entry it is sent by searching dredgr, which may take up to the deadline.
@@ -143,10 +167,7 @@ impl<'a> Client<'a> {
         let Some(version) = a.version.clone() else {
             return Err(format!("{} answers without saying its version (no X-Application-Version header): is it a {name}?", self.app.base_url));
         };
-        let major: u32 = version.split('.').next().and_then(|m| m.trim().parse().ok()).unwrap_or(0);
-        if major < OLDEST_MAJOR {
-            return Err(format!("{name} {version} is too old: dredgr syncs {name} {OLDEST_MAJOR} and later"));
-        }
+        supported(self.app.kind, &version)?;
         match a.body {
             Value::Array(schema) if a.ok() => Ok((version, schema)),
             _ => Err(a.refusal("GET /api/v3/indexer/schema")),

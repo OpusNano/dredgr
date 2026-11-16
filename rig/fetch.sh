@@ -4,6 +4,7 @@
 #
 #   rig/fetch.sh            # everything
 #   rig/fetch.sh prowlarr   # one item: prowlarr | sonarr | radarr | definitions | html5lib-tests
+#                           #   | sonarr3-src (not in `all`: read as data for D-180 only)
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=rig/pins.env
@@ -47,6 +48,20 @@ fetch_radarr() {
   fetch_arr radarr Radarr "$RADARR_VERSION" "$RADARR_SHA256" "Radarr.$RADARR_BRANCH.$RADARR_VERSION.linux-core-x64.tar.gz"
 }
 
+# Sonarr v3's source tree (src/ only) into vendor/sonarr-src/3.0.10/: data to read, never built
+# or run.
+fetch_sonarr3_src() {
+  local dir="$root/vendor/sonarr-src/3.0.10" name="src.tar.gz"
+  if [ -d "$dir/src/Sonarr.Api.V3" ]; then echo "sonarr 3 source: present"; return; fi
+  mkdir -p "$dir"
+  curl -fsSL --http1.1 --retry 5 --retry-all-errors -o "$dir/$name" \
+    "https://codeload.github.com/Sonarr/Sonarr/tar.gz/$SONARR3_SRC_COMMIT"
+  echo "$SONARR3_SRC_SHA256  $dir/$name" | sha256sum -c - >/dev/null \
+    || { echo "sonarr 3 source: checksum mismatch (got $(sha256sum "$dir/$name" | cut -d' ' -f1))" >&2; exit 1; }
+  tar -xzf "$dir/$name" -C "$dir" --strip-components=1 --wildcards '*/src/*'
+  echo "sonarr 3 source: fetched"
+}
+
 fetch_definitions() {
   local dir="$root/vendor/indexers"
   if [ ! -d "$dir/.git" ]; then git clone -q https://github.com/Prowlarr/Indexers.git "$dir"; fi
@@ -68,6 +83,7 @@ case "${1:-all}" in
   sonarr) fetch_sonarr ;;
   radarr) fetch_radarr ;;
   arr) fetch_sonarr; fetch_radarr ;;
+  sonarr3-src) fetch_sonarr3_src ;;
   definitions) fetch_definitions ;;
   html5lib-tests) fetch_html5lib_tests ;;
   all) fetch_prowlarr; fetch_sonarr; fetch_radarr; fetch_definitions; fetch_html5lib_tests ;;

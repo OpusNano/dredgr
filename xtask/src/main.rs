@@ -8,6 +8,7 @@ mod compare;
 mod compare_newznab;
 mod compare_ladder;
 mod compare_restart;
+mod compare_arrversion;
 mod compare_sync;
 mod compare_tags;
 mod compare_test;
@@ -79,6 +80,7 @@ fn main() -> std::process::ExitCode {
                 Some("restart") => compare_restart::run(),
                 Some("tags") => compare_tags::run(),
                 Some("sync") => compare_sync::run(),
+                Some("arrversion") => compare_arrversion::run(),
                 _ => compare::run(),
             };
             if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }

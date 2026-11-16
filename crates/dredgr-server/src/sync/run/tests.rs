@@ -1,7 +1,9 @@
 //! The executor against a mock app that keeps indexer entries as Sonarr 4 does (recorded,
 //! D-174): ids from 1, the key shown masked, `201` for an add and `202` for a change, a `400`
 //! with the app's validation failures when its own test of an entry fails, unless
-//! `forceSave=true`, and its version in every answer's `X-Application-Version`.
+//! `forceSave=true`, and its version in every answer's `X-Application-Version`; or, with `v3`,
+//! as Sonarr v3 does (its source, D-180): its own field set, and adds tested even with
+//! `forceSave=true` (v3 reads that flag on a change only).
 
 use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Mutex};
@@ -31,6 +33,8 @@ struct Mock {
     caps: HashMap<String, String>,
     /// Whether the test of the test entry fails.
     test_fails: bool,
+    /// Sonarr v3's schema and adds.
+    v3: bool,
 }
 
 type Shared = Arc<Mutex<Mock>>;
@@ -70,6 +74,19 @@ fn sonarr_schema() -> Value {
     ])
 }
 
+/// Sonarr v3's indexer schema (3.0.10's `NewznabSettings`, `TorznabSettings` and
+/// `IndexerResource`, D-180): no `multiLanguages`, `failDownloads`,
+/// `rejectBlocklistedTorrentHashesWhileGrabbing` or `seasonSearchMaximumSingleEpisodeAge`.
+fn sonarr_v3_schema() -> Value {
+    const V4_ONLY: [&str; 3] = ["multiLanguages", "failDownloads", "rejectBlocklistedTorrentHashesWhileGrabbing"];
+    let mut schema = sonarr_schema();
+    for e in schema.as_array_mut().expect("schema") {
+        e.as_object_mut().expect("entry").remove("seasonSearchMaximumSingleEpisodeAge");
+        e["fields"].as_array_mut().expect("fields").retain(|f| !V4_ONLY.contains(&f["name"].as_str().unwrap_or("")));
+    }
+    schema
+}
+
 fn masked(e: &Value) -> Value {
     let mut e = e.clone();
     for f in e["fields"].as_array_mut().expect("fields") {
@@ -95,12 +112,13 @@ fn answer(m: &mut Mock, method: &str, target: &str, key: Option<&str>, body: &Va
     if key != Some(APP_KEY) {
         return (401, Value::Null);
     }
-    let forced = query.contains("forceSave=true");
+    // Sonarr v3 tests every enabled entry it is sent to add (`CreateProvider`).
+    let forced = query.contains("forceSave=true") && !(m.v3 && method == "POST");
     let refused = |m: &Mock, e: &Value| !forced && m.failing.iter().any(|u| crate::sync::field(e, "baseUrl").and_then(Value::as_str) == Some(u));
     let failure = json!([{ "propertyName": "", "errorMessage": "Query successful, but no results in the configured categories were returned from your indexer.", "isWarning": false }]);
     let id = path.strip_prefix("/api/v3/indexer/").and_then(|i| i.parse::<u64>().ok());
     match (method, path, id) {
-        ("GET", "/api/v3/indexer/schema", _) => (200, sonarr_schema()),
+        ("GET", "/api/v3/indexer/schema", _) => (200, if m.v3 { sonarr_v3_schema() } else { sonarr_schema() }),
         ("GET", "/api/v3/indexer", _) => (200, Value::Array(m.entries.values().map(masked).collect())),
         ("POST", "/api/v3/indexer/test", _) => {
             if m.test_fails {
@@ -444,6 +462,71 @@ async fn apps_that_cannot_be_synced_say_why() {
     let report = sync(&fx.state, 1).await.expect("disabled");
     assert!(report.added.is_empty() && fx.log().is_empty(), "{report:?}");
     assert!(fx.entries().is_empty());
+    fx.done().await;
+}
+
+/// The versions dredgr syncs are the versions Prowlarr syncs: each version `cargo xt compare
+/// arrversion` made the apps say (D-180), accepted by dredgr exactly when Prowlarr's app test
+/// passed; and a version that is not numbers is refused.
+#[test]
+fn the_versions_synced_are_prowlarrs() {
+    let path = format!("{}/../../verify/golden/prowlarr-{}/sync/versions.json", env!("CARGO_MANIFEST_DIR"), pin("PROWLARR_VERSION"));
+    let golden: Value = serde_json::from_str(&std::fs::read_to_string(&path).expect("versions golden: run `cargo xt compare arrversion`")).expect("json");
+    let tests = golden["tests"].as_array().expect("tests");
+    assert!(tests.len() >= 20, "{} recorded versions", tests.len());
+    for t in tests {
+        let kind = match t["app"].as_str() {
+            Some("sonarr") => AppKind::Sonarr,
+            Some("radarr") => AppKind::Radarr,
+            other => panic!("app {other:?}"),
+        };
+        let version = t["version"].as_str().expect("version");
+        let prowlarr = t["test"]["status"] == 200;
+        let dredgr = supported(kind, version);
+        assert_eq!(dredgr.is_ok(), prowlarr, "{kind:?} {version}: Prowlarr {}, dredgr {dredgr:?}", t["test"]);
+        if let Err(why) = dredgr {
+            assert!(why.contains("is too old") && why.contains(version), "{why}");
+        }
+    }
+    assert!(supported(AppKind::Sonarr, "4.0.20.3014").is_ok() && supported(AppKind::Radarr, "6.4.4.10685").is_ok());
+    for odd in ["", "v4.0.1", "4.0.x", "4..0"] {
+        assert!(supported(AppKind::Sonarr, odd).is_err_and(|w| w.contains("cannot read")), "{odd:?}");
+    }
+    assert!(supported(AppKind::Radarr, "3").is_err(), "Radarr 3 itself is before 3.1.1");
+}
+
+/// Sonarr v3 (D-180): the entries dredgr adds carry only the fields v3's schema has (the planner
+/// builds them from the app's schema), and an add v3 refuses because its own test of the entry
+/// failed cannot be forced (v3 tests every add, `forceSave` or not): it is a problem the report
+/// names, the other indexers are added, and the next sync adds it once the app's test passes.
+#[tokio::test]
+async fn sonarr_v3_gets_its_own_fields_and_a_refused_add_waits() {
+    let fx = Fixture::new("v3", "dredgr-k3y").await;
+    {
+        let mut m = fx.app.lock().expect("mock");
+        m.version = Some("3.0.10.1567".into());
+        m.v3 = true;
+        m.failing.push("http://127.0.0.1:9696/2/".into());
+    }
+    let report = sync(&fx.state, 1).await.expect("sync");
+    assert_eq!(report.version, "3.0.10.1567");
+    assert_eq!(report.added, [1], "{report:?}");
+    assert_eq!(report.problems.len(), 1, "{report:?}");
+    assert!(report.problems[0].starts_with("Indexer 2 not added: POST /api/v3/indexer: the app answered 400: Query successful"), "{report:?}");
+    assert_eq!(fx.log()[2..], ["POST /api/v3/indexer", "POST /api/v3/indexer", "POST /api/v3/indexer?forceSave=true"]);
+    let schema = sonarr_v3_schema();
+    for e in fx.entries().values() {
+        let template = schema.as_array().expect("schema").iter().find(|s| s["implementation"] == e["implementation"]).expect("implementation in v3's schema");
+        let names = |v: &Value| v["fields"].as_array().expect("fields").iter().map(|f| f["name"].as_str().expect("name").to_string()).collect::<Vec<_>>();
+        assert_eq!(names(e), names(template), "the fields of v3's schema, no others");
+        let keys: Vec<&String> = e.as_object().expect("entry").keys().filter(|k| !template.as_object().expect("template").contains_key(*k)).collect();
+        assert!(keys.is_empty(), "top-level keys v3 does not have: {keys:?}");
+    }
+    assert_eq!(fx.known().await.iter().map(|k| k.1).collect::<Vec<_>>(), [1]);
+
+    fx.app.lock().expect("mock").failing.clear();
+    let report = sync(&fx.state, 1).await.expect("again");
+    assert_eq!((report.added.clone(), report.updated.len(), report.problems.len()), (vec![2], 0, 0), "{report:?}");
     fx.done().await;
 }
 
