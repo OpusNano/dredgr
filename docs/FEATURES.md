@@ -2,7 +2,9 @@
 
 Status: **cut confirmed by the user on 2026-11-10** with the instruction to keep scope tight:
 dredgr is an indexer manager and nothing else, and speed and correctness come first. The outcome
-of each product decision is recorded at the bottom. The inventory of what Prowlarr does comes from
+of each product decision is recorded at the bottom. **2026-11-16 (owner, D-158): v1 is this whole
+V1 list, nothing moved to V1.x, built in the order of "Next" in `docs/PROGRESS.md`; Readarr moved
+to Later (D-158 (5)).** The inventory of what Prowlarr does comes from
 `docs/research/prowlarr-surface.md`.
 
 Tiers: **V1** = in the first version. **V1.x** = soon after, design leaves room. **Later** = not
@@ -19,12 +21,12 @@ indexers working in the apps, and lose nothing they rely on daily.
 | Custom definitions folder | V1 | Also how the verification rig injects probe and bench definitions |
 | Definition refresh from upstream on a schedule, cached locally | V1 | Product decision P4 (source, and embedded snapshot or not) |
 | Loud handling of unknown schema versions and unknown keys | V1 | A definition dredgr cannot fully honour is reported as such, never run half-understood |
-| Per-definition verification level exposed through the API | V1 | Lets a user see whether their tracker's definition is proven or only loads |
+| Per-definition verification level exposed through the API | V1 | Lets a user see whether their tracker's definition is proven or only loads; native trackers show `prowlarr-only` (verified against Prowlarr, never live, D-158) |
 | Image-captcha login (43 definitions) | V1 | Engine done (D-128): fetch the image, the user answers, the next login sends it; the server's step for it comes with the native API. Prowlarr drops the session its add-time login made, so its first search meets the captcha again; dredgr's server must keep it |
 | Generic Newznab, including the Usenet presets | V1 | All Usenet support in Prowlarr is this |
 | Generic Torznab | V1 | |
 | Torrent RSS feed | V1.x | |
-| Native (non-YAML) trackers, about 55 in Prowlarr | V1: a first batch; rest V1.x | Product decision P2 (which ones first) |
+| Native (non-YAML) trackers, about 55 in Prowlarr | V1: a first batch; rest V1.x | P2 decided (D-158): the AvistaZ family (AvistaZ, CinemaZ, PrivateHD, ExoticaZ, AnimeZ), PassThePopcorn, BroadcastheNet, HDBits, BeyondHD, FileList, IPTorrents, TorrentDay, AnimeBytes. Written from Prowlarr's implementation and public API docs; verified against Prowlarr in the mock only, never live |
 
 ## B. Serving the *arr apps
 
@@ -45,7 +47,8 @@ indexers working in the apps, and lose nothing they rely on daily.
 | Feature | Proposed | Notes |
 |---|---|---|
 | Sonarr (v3, v4), Radarr | V1 | |
-| Lidarr, Readarr, Whisparr | V1 | Same API family; marginal cost is small |
+| Lidarr, Whisparr | V1 | Same API family; marginal cost is small |
+| Readarr | Later | Upstream retired it; owner, 2026-11-16 (D-158 (5)): not built unless the owner discusses it first. Its users can add a dredgr feed by hand as a Torznab indexer |
 | Mylar, LazyLibrarian | Later | Different APIs, docs disagree on current support |
 | Sync levels: disabled, add and remove only, full sync | V1 | |
 | Sync profiles (RSS / automatic / interactive, minimum seeders) | V1 | |
@@ -104,7 +107,7 @@ indexers working in the apps, and lose nothing they rely on daily.
 | # | Decision | Outcome | Source |
 |---|---|---|---|
 | P1 | Migration and drop-in behaviour | **Confirmed.** V1 has an importer that reads a Prowlarr backup and keeps indexer ids and the API key; dredgr listens on 9696 by default; app sync adopts existing entries instead of duplicating them. Naming detail chosen by me: adopted entries keep their name, entries dredgr creates are `{Name} (dredgr)` | User, 2026-11-10 ("whatever you recommend") |
-| P2 | Which native (non-YAML) trackers first | **Deferred.** No tracker accounts are needed for M1 to M3. The order is set when native trackers are scheduled; the user offered access when it is needed | User, 2026-11-10 |
+| P2 | Which native (non-YAML) trackers first | **Decided.** The owner has no private-tracker accounts. A first batch is in V1, written by reading Prowlarr's implementation (the custom-code rule) and any public API docs, verified against Prowlarr in the mock and rig only, never against a live site, and its verification level says so. Batch picked by me, most-used first for Sonarr and Radarr users as far as known (no usage figures can be had without traffic): the AvistaZ family (one base, five sites), PassThePopcorn, BroadcastheNet, HDBits, BeyondHD, FileList, IPTorrents, TorrentDay, AnimeBytes; the rest V1.x | Owner, 2026-11-16 (D-158); batch my call |
 | P3 | How much of Prowlarr's own REST API to imitate | **Decided by me under the "keep scope tight" instruction:** none in V1 beyond the feed and download paths the apps use. The read-mostly subset (tier 2) is V1.x; full provider CRUD (tier 3) only on request | Delegated |
 | P4 | Where definitions come from | **Confirmed.** Downloaded from the public `Prowlarr/Indexers` repository on first start, cached, refreshed on a schedule, used from cache when offline; source URL configurable. Nothing from that repository is embedded or committed, because it has no licence file. dredgr's own licence is MIT (P10) | User, 2026-11-10 ("do what you must") |
 | P5 | Dropped features | **Confirmed.** No download clients or in-manager grabbing, no Postgres, no self-update, no notification-provider zoo | User, 2026-11-10 |
