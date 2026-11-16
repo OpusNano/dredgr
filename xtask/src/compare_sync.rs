@@ -50,6 +50,16 @@ pub(crate) type Log = Arc<Mutex<Vec<Value>>>;
 /// The version a proxy says its app is (its answers' `X-Application-Version`), when set.
 pub(crate) type Version = Arc<Mutex<Option<String>>>;
 
+/// How a proxy plays its app (`cargo xt compare appdown`): `UP` forwards; `CLOSED` reads each
+/// request, records it (status 0) and closes the connection without an answer; `REFUSED` stops
+/// listening (connections are refused; nothing is recorded) and closes kept connections at their
+/// next request; `ERROR` answers each request 503, recorded.
+pub(crate) type Down = Arc<std::sync::atomic::AtomicU8>;
+pub(crate) const UP: u8 = 0;
+pub(crate) const CLOSED: u8 = 1;
+pub(crate) const REFUSED: u8 = 2;
+pub(crate) const ERROR: u8 = 3;
+
 /// A logging HTTP/1.1 proxy in front of one app: each request is forwarded to the app and
 /// recorded (method, path, the body as JSON, the answer's status and, for a JSON object, its id).
 pub(crate) struct Proxy;
@@ -62,13 +72,36 @@ impl Proxy {
     /// [`Proxy::start`], the app's answers saying the version `version` holds when it holds one
     /// (`cargo xt compare arrversion`).
     pub(crate) fn start_as(app: &'static str, listen: u16, upstream: u16, log: Log, version: Version) {
-        let listener = TcpListener::bind(("127.0.0.1", listen)).unwrap_or_else(|e| panic!("proxy for {app} on {listen}: {e}"));
+        Proxy::start_full(app, listen, upstream, log, version, Down::default());
+    }
+
+    /// [`Proxy::start_as`], the app played as `down` says (`UP`, `CLOSED`, `REFUSED`, `ERROR`).
+    pub(crate) fn start_full(app: &'static str, listen: u16, upstream: u16, log: Log, version: Version, down: Down) {
+        let bind = move || {
+            let l = TcpListener::bind(("127.0.0.1", listen)).unwrap_or_else(|e| panic!("proxy for {app} on {listen}: {e}"));
+            l.set_nonblocking(true).expect("non-blocking listener");
+            l
+        };
+        let mut listener = Some(bind());
         std::thread::spawn(move || {
-            for stream in listener.incoming().flatten() {
-                let (log, version) = (Arc::clone(&log), Arc::clone(&version));
-                std::thread::spawn(move || {
-                    let _ = serve(app, stream, upstream, &log, &version);
-                });
+            loop {
+                if down.load(std::sync::atomic::Ordering::SeqCst) == REFUSED {
+                    // Nothing listening: connections are refused.
+                    listener = None;
+                    std::thread::sleep(Duration::from_millis(10));
+                    continue;
+                }
+                let l = listener.get_or_insert_with(bind);
+                match l.accept() {
+                    Ok((stream, _)) => {
+                        let _ = stream.set_nonblocking(false);
+                        let (log, version, down) = (Arc::clone(&log), Arc::clone(&version), Arc::clone(&down));
+                        std::thread::spawn(move || {
+                            let _ = serve(app, stream, upstream, &log, &version, &down);
+                        });
+                    }
+                    Err(_) => std::thread::sleep(Duration::from_millis(5)),
+                }
             }
         });
     }
@@ -124,10 +157,32 @@ fn read_request(reader: &mut impl BufRead) -> std::io::Result<Option<Request>> {
     Ok(Some((method, target, headers, body)))
 }
 
-fn serve(app: &'static str, stream: TcpStream, upstream: u16, log: &Log, version: &Version) -> std::io::Result<()> {
+fn serve(app: &'static str, stream: TcpStream, upstream: u16, log: &Log, version: &Version, down: &Down) -> std::io::Result<()> {
     let mut out = stream.try_clone()?;
     let mut reader = BufReader::new(stream);
     while let Some((method, target, headers, body)) = read_request(&mut reader)? {
+        match down.load(std::sync::atomic::Ordering::SeqCst) {
+            CLOSED => {
+                // Recorded, no answer: the connection is closed.
+                log.lock().expect("proxy log").push(json!({"app": app, "method": method, "path": target, "request": null, "status": 0, "answer_id": null, "refusal": "down: closed without an answer", "user_agent": null}));
+                let _ = out.shutdown(std::net::Shutdown::Both);
+                return Ok(());
+            }
+            REFUSED => {
+                // A real app that is down holds no connection: the client sees this one closed
+                // and its next connection refused.
+                let _ = out.shutdown(std::net::Shutdown::Both);
+                return Ok(());
+            }
+            ERROR => {
+                log.lock().expect("proxy log").push(json!({"app": app, "method": method, "path": target, "request": null, "status": 503, "answer_id": null, "refusal": "down: 503", "user_agent": null}));
+                let text = "Service Unavailable";
+                write!(out, "HTTP/1.1 503 Service Unavailable\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\n{text}", text.len())?;
+                out.flush()?;
+                continue;
+            }
+            _ => {}
+        }
         const DROPPED: [&str; 5] = ["host", "connection", "content-length", "transfer-encoding", "accept-encoding"];
         let forwarded: Vec<(&str, &str)> = headers.iter().filter(|(k, _)| !DROPPED.iter().any(|d| k.eq_ignore_ascii_case(d))).map(|(k, v)| (k.as_str(), v.as_str())).collect();
         let text = String::from_utf8_lossy(&body).into_owned();
@@ -231,7 +286,7 @@ pub(crate) fn mock_site(g: &Generic) -> Value {
         "fallback": {"status": 200, "content_type": RSS, "body": feed}})
 }
 
-fn set_field(item: &mut Value, name: &str, value: Value) {
+pub(crate) fn set_field(item: &mut Value, name: &str, value: Value) {
     let fields = item["fields"].as_array_mut().expect("fields");
     let names: Vec<String> = fields.iter().filter_map(|f| f["name"].as_str().map(str::to_string)).collect();
     let field = fields.iter_mut().find(|f| f["name"] == name).unwrap_or_else(|| panic!("no field {name} among {names:?}"));
@@ -330,7 +385,7 @@ pub(crate) fn settle(key: &str, log: &Log) -> Duration {
 
 /// JSON indented to depth 3 (the document, its lists, a step, a step's lists), each value below
 /// on one line: one app entry or request a line.
-fn layout(v: &Value, depth: usize, out: &mut String) {
+pub(crate) fn layout(v: &Value, depth: usize, out: &mut String) {
     const PRETTY: usize = 3;
     let pad = |n: usize| "  ".repeat(n);
     match v {

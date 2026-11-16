@@ -1,0 +1,465 @@
+{
+  "applicationstatus_probe": 404,
+  "clock": "stepped; t_s: seconds after Prowlarr's start on its clock",
+  "clock_offset_s": 48719,
+  "down": "error",
+  "down_means": "Sonarr's proxy answers each request 503 (Service Unavailable), recorded",
+  "first_failure_t_s": 30,
+  "prowlarr": "2.7.0.5723",
+  "prowlarr_url": "http://127.0.0.1:9696",
+  "radarr": "6.4.4.10685",
+  "scheduled_sync": {
+    "after_real_s": 8,
+    "due_t_s": 48920,
+    "last_before_t_s": 27320,
+    "last_t_s": 48931,
+    "ran": true
+  },
+  "sites": [
+    {
+      "kind": "Torznab",
+      "name": "synctv",
+      "prowlarr_id": 1,
+      "url": "http://127.0.14.1:18100/site/synctv/"
+    },
+    {
+      "kind": "Torznab",
+      "name": "syncmovies",
+      "prowlarr_id": 2,
+      "url": "http://127.0.14.2:18100/site/syncmovies/"
+    },
+    {
+      "kind": "Torznab",
+      "name": "syncall",
+      "prowlarr_id": 3,
+      "url": "http://127.0.14.5:18100/site/syncall/"
+    }
+  ],
+  "sonarr": "4.0.20.3014",
+  "steps": [
+    {
+      "actions": [{"answer":{"id":1,"name":"synctv"},"method":"POST","path":"/api/v1/indexer?forceSave=true","status":201},{"answer":{"id":2,"name":"syncmovies"},"method":"POST","path":"/api/v1/indexer?forceSave=true","status":201},{"answer":{"id":1,"name":"Sonarr"},"method":"POST","path":"/api/v1/applications","status":201},{"answer":{"id":2,"name":"Radarr"},"method":"POST","path":"/api/v1/applications","status":201}],
+      "health": [],
+      "health_checked": [],
+      "radarr": [{"configContract":"TorznabSettings","downloadClientId":0,"enableAutomaticSearch":true,"enableInteractiveSearch":true,"enableRss":true,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/2/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"********"},{"name":"categories","value":[2000,2040]},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"failDownloads","value":[]},{"name":"removeYear","value":false},{"name":"minimumSeeders","value":1},{"name":"seedCriteria.seedRatio","value":null},{"name":"seedCriteria.seedTime","value":null},{"name":"rejectBlocklistedTorrentHashesWhileGrabbing","value":false},{"name":"requiredFlags","value":[]}],"id":1,"implementation":"Torznab","name":"syncmovies (Prowlarr)","priority":25,"protocol":"torrent","supportsRss":true,"supportsSearch":true,"tags":[]}],
+      "sent_by_health_check": [],
+      "sent_to_apps": [{"answer_id":null,"app":"sonarr","method":"GET","path":"/api/v3/indexer/schema","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":null,"app":"sonarr","method":"POST","path":"/api/v3/indexer/test","refusal":null,"request":{"configContract":"NewznabSettings","enableAutomaticSearch":false,"enableInteractiveSearch":false,"enableRss":false,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/0/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"{PROWLARR_KEY}"},{"name":"categories","value":[5000,5010,5020,5030,5040,5045,5050,5090]},{"name":"animeCategories","value":[5070]},{"name":"animeStandardFormatSearch","value":true},{"name":"additionalParameters","value":null}],"id":0,"implementation":"Newznab","name":"Test (Prowlarr)","priority":25,"tags":[]},"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":null,"app":"sonarr","method":"GET","path":"/api/v3/indexer","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":null,"app":"radarr","method":"GET","path":"/api/v3/indexer/schema","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":null,"app":"radarr","method":"POST","path":"/api/v3/indexer/test","refusal":null,"request":{"configContract":"NewznabSettings","enableAutomaticSearch":false,"enableInteractiveSearch":false,"enableRss":false,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/0/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"{PROWLARR_KEY}"},{"name":"categories","value":[2000,2010,2020,2030,2040,2045,2050,2060,2070,2080,2090]},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"removeYear","value":false}],"id":0,"implementation":"Newznab","name":"Test (Prowlarr)","priority":25,"tags":[]},"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":null,"app":"radarr","method":"GET","path":"/api/v3/indexer","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":1,"app":"sonarr","method":"POST","path":"/api/v3/indexer","refusal":null,"request":{"configContract":"TorznabSettings","enableAutomaticSearch":true,"enableInteractiveSearch":true,"enableRss":true,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/1/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"{PROWLARR_KEY}"},{"name":"categories","value":[5000,5040]},{"name":"animeCategories","value":[5070]},{"name":"animeStandardFormatSearch","value":true},{"name":"additionalParameters","value":null},{"name":"minimumSeeders","value":1},{"name":"seedCriteria.seedRatio","value":null},{"name":"seedCriteria.seedTime","value":null},{"name":"seedCriteria.seasonPackSeedTime","value":null},{"name":"rejectBlocklistedTorrentHashesWhileGrabbing","value":false}],"id":0,"implementation":"Torznab","name":"synctv (Prowlarr)","priority":25,"tags":[]},"status":201,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":1,"app":"radarr","method":"POST","path":"/api/v3/indexer","refusal":null,"request":{"configContract":"TorznabSettings","enableAutomaticSearch":true,"enableInteractiveSearch":true,"enableRss":true,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/2/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"{PROWLARR_KEY}"},{"name":"categories","value":[2000,2040]},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"removeYear","value":false},{"name":"minimumSeeders","value":1},{"name":"seedCriteria.seedRatio","value":null},{"name":"seedCriteria.seedTime","value":null},{"name":"rejectBlocklistedTorrentHashesWhileGrabbing","value":false},{"name":"requiredFlags","value":[]}],"id":0,"implementation":"Torznab","name":"syncmovies (Prowlarr)","priority":25,"tags":[]},"status":201,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"}],
+      "settled_ms": 2084,
+      "sonarr": [{"configContract":"TorznabSettings","downloadClientId":0,"enableAutomaticSearch":true,"enableInteractiveSearch":true,"enableRss":true,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/1/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"********"},{"name":"categories","value":[5000,5040]},{"name":"animeCategories","value":[5070]},{"name":"animeStandardFormatSearch","value":true},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"failDownloads","value":[]},{"name":"minimumSeeders","value":1},{"name":"seedCriteria.seedRatio","value":null},{"name":"seedCriteria.seedTime","value":null},{"name":"seedCriteria.seasonPackSeedTime","value":null},{"name":"rejectBlocklistedTorrentHashesWhileGrabbing","value":false}],"id":1,"implementation":"Torznab","name":"synctv (Prowlarr)","priority":25,"protocol":"torrent","seasonSearchMaximumSingleEpisodeAge":0,"supportsRss":true,"supportsSearch":true,"tags":[]}],
+      "sonarr_down": false,
+      "step": "indexers 1 and 2, Sonarr and Radarr added",
+      "t_s": 13
+    },
+    {
+      "actions": [{"answer":[{"id":1,"isValid":true,"validationFailures":[]},{"id":2,"isValid":true,"validationFailures":[]}],"method":"POST","path":"/api/v1/applications/testall","status":200}],
+      "health": [],
+      "health_checked": [],
+      "radarr": "unchanged",
+      "sent_by_health_check": [],
+      "sent_to_apps": [{"answer_id":null,"app":"sonarr","method":"POST","path":"/api/v3/indexer/test","refusal":null,"request":{"configContract":"NewznabSettings","enableAutomaticSearch":false,"enableInteractiveSearch":false,"enableRss":false,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/0/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"{PROWLARR_KEY}"},{"name":"categories","value":[5000,5010,5020,5030,5040,5045,5050,5090]},{"name":"animeCategories","value":[5070]},{"name":"animeStandardFormatSearch","value":true},{"name":"additionalParameters","value":null}],"id":0,"implementation":"Newznab","name":"Test (Prowlarr)","priority":25,"tags":[]},"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":null,"app":"radarr","method":"POST","path":"/api/v3/indexer/test","refusal":null,"request":{"configContract":"NewznabSettings","enableAutomaticSearch":false,"enableInteractiveSearch":false,"enableRss":false,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/0/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"{PROWLARR_KEY}"},{"name":"categories","value":[2000,2010,2020,2030,2040,2045,2050,2060,2070,2080,2090]},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"removeYear","value":false}],"id":0,"implementation":"Newznab","name":"Test (Prowlarr)","priority":25,"tags":[]},"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"}],
+      "settled_ms": 29,
+      "sonarr": "unchanged",
+      "sonarr_down": false,
+      "step": "test all, both apps up",
+      "t_s": 20
+    },
+    {
+      "actions": [{"answer":[{"id":1,"isValid":false,"validationFailures":[{"errorMessage":"Unable to complete application test, cannot connect to Sonarr. HTTP request failed: [503:ServiceUnavailable] [POST] at [http://127.0.0.1:18989/api/v3/indexer/test]","isWarning":null,"propertyName":"BaseUrl"}]},{"id":2,"isValid":true,"validationFailures":[]}],"method":"POST","path":"/api/v1/applications/testall","status":400}],
+      "health": [],
+      "health_checked": [],
+      "radarr": "unchanged",
+      "sent_by_health_check": [],
+      "sent_to_apps": [{"answer_id":null,"app":"sonarr","method":"POST","path":"/api/v3/indexer/test","refusal":"down: 503","request":null,"status":503,"user_agent":null},{"answer_id":null,"app":"radarr","method":"POST","path":"/api/v3/indexer/test","refusal":null,"request":{"configContract":"NewznabSettings","enableAutomaticSearch":false,"enableInteractiveSearch":false,"enableRss":false,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/0/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"{PROWLARR_KEY}"},{"name":"categories","value":[2000,2010,2020,2030,2040,2045,2050,2060,2070,2080,2090]},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"removeYear","value":false}],"id":0,"implementation":"Newznab","name":"Test (Prowlarr)","priority":25,"tags":[]},"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"}],
+      "settled_ms": 25,
+      "sonarr": "unchanged",
+      "sonarr_down": true,
+      "step": "Sonarr down: test all",
+      "t_s": 25
+    },
+    {
+      "actions": [{"answer":{"id":3,"name":"syncall"},"method":"POST","path":"/api/v1/indexer?forceSave=true","status":201}],
+      "health": [],
+      "health_checked": [],
+      "radarr": [{"configContract":"TorznabSettings","downloadClientId":0,"enableAutomaticSearch":true,"enableInteractiveSearch":true,"enableRss":true,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/3/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"********"},{"name":"categories","value":[2000,2040]},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"failDownloads","value":[]},{"name":"removeYear","value":false},{"name":"minimumSeeders","value":1},{"name":"seedCriteria.seedRatio","value":null},{"name":"seedCriteria.seedTime","value":null},{"name":"rejectBlocklistedTorrentHashesWhileGrabbing","value":false},{"name":"requiredFlags","value":[]}],"id":2,"implementation":"Torznab","name":"syncall (Prowlarr)","priority":25,"protocol":"torrent","supportsRss":true,"supportsSearch":true,"tags":[]},{"configContract":"TorznabSettings","downloadClientId":0,"enableAutomaticSearch":true,"enableInteractiveSearch":true,"enableRss":true,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/2/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"********"},{"name":"categories","value":[2000,2040]},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"failDownloads","value":[]},{"name":"removeYear","value":false},{"name":"minimumSeeders","value":1},{"name":"seedCriteria.seedRatio","value":null},{"name":"seedCriteria.seedTime","value":null},{"name":"rejectBlocklistedTorrentHashesWhileGrabbing","value":false},{"name":"requiredFlags","value":[]}],"id":1,"implementation":"Torznab","name":"syncmovies (Prowlarr)","priority":25,"protocol":"torrent","supportsRss":true,"supportsSearch":true,"tags":[]}],
+      "sent_by_health_check": [],
+      "sent_to_apps": [{"answer_id":null,"app":"sonarr","method":"POST","path":"/api/v3/indexer","refusal":"down: 503","request":null,"status":503,"user_agent":null},{"answer_id":2,"app":"radarr","method":"POST","path":"/api/v3/indexer","refusal":null,"request":{"configContract":"TorznabSettings","enableAutomaticSearch":true,"enableInteractiveSearch":true,"enableRss":true,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/3/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"{PROWLARR_KEY}"},{"name":"categories","value":[2000,2040]},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"removeYear","value":false},{"name":"minimumSeeders","value":1},{"name":"seedCriteria.seedRatio","value":null},{"name":"seedCriteria.seedTime","value":null},{"name":"rejectBlocklistedTorrentHashesWhileGrabbing","value":false},{"name":"requiredFlags","value":[]}],"id":0,"implementation":"Torznab","name":"syncall (Prowlarr)","priority":25,"tags":[]},"status":201,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"}],
+      "settled_ms": 2034,
+      "sonarr": "unchanged",
+      "sonarr_down": true,
+      "step": "Sonarr down: indexer 3 added",
+      "t_s": 30
+    },
+    {
+      "actions": [{"answer":{"id":3,"name":"syncall b"},"method":"PUT","path":"/api/v1/indexer/3?forceSave=true","status":202}],
+      "health": [],
+      "health_checked": [],
+      "radarr": [{"configContract":"TorznabSettings","downloadClientId":0,"enableAutomaticSearch":true,"enableInteractiveSearch":true,"enableRss":true,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/3/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"********"},{"name":"categories","value":[2000,2040]},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"failDownloads","value":[]},{"name":"removeYear","value":false},{"name":"minimumSeeders","value":1},{"name":"seedCriteria.seedRatio","value":null},{"name":"seedCriteria.seedTime","value":null},{"name":"rejectBlocklistedTorrentHashesWhileGrabbing","value":false},{"name":"requiredFlags","value":[]}],"id":2,"implementation":"Torznab","name":"syncall b (Prowlarr)","priority":25,"protocol":"torrent","supportsRss":true,"supportsSearch":true,"tags":[]},{"configContract":"TorznabSettings","downloadClientId":0,"enableAutomaticSearch":true,"enableInteractiveSearch":true,"enableRss":true,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/2/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"********"},{"name":"categories","value":[2000,2040]},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"failDownloads","value":[]},{"name":"removeYear","value":false},{"name":"minimumSeeders","value":1},{"name":"seedCriteria.seedRatio","value":null},{"name":"seedCriteria.seedTime","value":null},{"name":"rejectBlocklistedTorrentHashesWhileGrabbing","value":false},{"name":"requiredFlags","value":[]}],"id":1,"implementation":"Torznab","name":"syncmovies (Prowlarr)","priority":25,"protocol":"torrent","supportsRss":true,"supportsSearch":true,"tags":[]}],
+      "sent_by_health_check": [],
+      "sent_to_apps": [{"answer_id":null,"app":"sonarr","method":"GET","path":"/api/v3/indexer","refusal":"down: 503","request":null,"status":503,"user_agent":null},{"answer_id":null,"app":"radarr","method":"GET","path":"/api/v3/indexer","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":2,"app":"radarr","method":"GET","path":"/api/v3/indexer/2","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":2,"app":"radarr","method":"PUT","path":"/api/v3/indexer/2","refusal":null,"request":{"configContract":"TorznabSettings","downloadClientId":0,"enableAutomaticSearch":true,"enableInteractiveSearch":true,"enableRss":true,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/3/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"{PROWLARR_KEY}"},{"name":"categories","value":[2000,2040]},{"name":"minimumSeeders","value":1},{"name":"seedCriteria.seedRatio","value":null},{"name":"seedCriteria.seedTime","value":null},{"name":"rejectBlocklistedTorrentHashesWhileGrabbing","value":false},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"failDownloads","value":[]},{"name":"removeYear","value":false},{"name":"requiredFlags","value":[]}],"id":2,"implementation":"Torznab","name":"syncall b (Prowlarr)","priority":25,"tags":[]},"status":202,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"}],
+      "settled_ms": 272,
+      "sonarr": "unchanged",
+      "sonarr_down": true,
+      "step": "Sonarr down, at once: indexer 3 renamed",
+      "t_s": 37
+    },
+    {
+      "actions": [{"answer":{"id":3,"name":"syncall c"},"method":"PUT","path":"/api/v1/indexer/3?forceSave=true","status":202}],
+      "health": [],
+      "health_checked": [],
+      "radarr": [{"configContract":"TorznabSettings","downloadClientId":0,"enableAutomaticSearch":true,"enableInteractiveSearch":true,"enableRss":true,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/3/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"********"},{"name":"categories","value":[2000,2040]},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"failDownloads","value":[]},{"name":"removeYear","value":false},{"name":"minimumSeeders","value":1},{"name":"seedCriteria.seedRatio","value":null},{"name":"seedCriteria.seedTime","value":null},{"name":"rejectBlocklistedTorrentHashesWhileGrabbing","value":false},{"name":"requiredFlags","value":[]}],"id":2,"implementation":"Torznab","name":"syncall c (Prowlarr)","priority":25,"protocol":"torrent","supportsRss":true,"supportsSearch":true,"tags":[]},{"configContract":"TorznabSettings","downloadClientId":0,"enableAutomaticSearch":true,"enableInteractiveSearch":true,"enableRss":true,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/2/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"********"},{"name":"categories","value":[2000,2040]},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"failDownloads","value":[]},{"name":"removeYear","value":false},{"name":"minimumSeeders","value":1},{"name":"seedCriteria.seedRatio","value":null},{"name":"seedCriteria.seedTime","value":null},{"name":"rejectBlocklistedTorrentHashesWhileGrabbing","value":false},{"name":"requiredFlags","value":[]}],"id":1,"implementation":"Torznab","name":"syncmovies (Prowlarr)","priority":25,"protocol":"torrent","supportsRss":true,"supportsSearch":true,"tags":[]}],
+      "sent_by_health_check": [],
+      "sent_to_apps": [{"answer_id":null,"app":"sonarr","method":"GET","path":"/api/v3/indexer","refusal":"down: 503","request":null,"status":503,"user_agent":null},{"answer_id":null,"app":"radarr","method":"GET","path":"/api/v3/indexer","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":2,"app":"radarr","method":"GET","path":"/api/v3/indexer/2","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":2,"app":"radarr","method":"PUT","path":"/api/v3/indexer/2","refusal":null,"request":{"configContract":"TorznabSettings","downloadClientId":0,"enableAutomaticSearch":true,"enableInteractiveSearch":true,"enableRss":true,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/3/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"{PROWLARR_KEY}"},{"name":"categories","value":[2000,2040]},{"name":"minimumSeeders","value":1},{"name":"seedCriteria.seedRatio","value":null},{"name":"seedCriteria.seedTime","value":null},{"name":"rejectBlocklistedTorrentHashesWhileGrabbing","value":false},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"failDownloads","value":[]},{"name":"removeYear","value":false},{"name":"requiredFlags","value":[]}],"id":2,"implementation":"Torznab","name":"syncall c (Prowlarr)","priority":25,"tags":[]},"status":202,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"}],
+      "settled_ms": 271,
+      "sonarr": "unchanged",
+      "sonarr_down": true,
+      "step": "Sonarr down, 70 s later: indexer 3 renamed",
+      "t_s": 113
+    },
+    {
+      "actions": [{"answer":{"name":"ApplicationIndexerSync","status":"started"},"method":"POST","path":"/api/v1/command","status":201}],
+      "health": [],
+      "health_checked": [],
+      "radarr": "unchanged",
+      "sent_by_health_check": [],
+      "sent_to_apps": [{"answer_id":null,"app":"sonarr","method":"GET","path":"/api/v3/indexer","refusal":"down: 503","request":null,"status":503,"user_agent":null},{"answer_id":null,"app":"radarr","method":"GET","path":"/api/v3/indexer","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":2,"app":"radarr","method":"GET","path":"/api/v3/indexer/2","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":1,"app":"radarr","method":"GET","path":"/api/v3/indexer/1","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"}],
+      "settled_ms": 274,
+      "sonarr": "unchanged",
+      "sonarr_down": true,
+      "step": "Sonarr down, past 1000 s: a full sync",
+      "t_s": 1000
+    },
+    {
+      "actions": [{"answer":{"id":3,"name":"syncall d"},"method":"PUT","path":"/api/v1/indexer/3?forceSave=true","status":202}],
+      "health": [],
+      "health_checked": [],
+      "radarr": [{"configContract":"TorznabSettings","downloadClientId":0,"enableAutomaticSearch":true,"enableInteractiveSearch":true,"enableRss":true,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/3/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"********"},{"name":"categories","value":[2000,2040]},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"failDownloads","value":[]},{"name":"removeYear","value":false},{"name":"minimumSeeders","value":1},{"name":"seedCriteria.seedRatio","value":null},{"name":"seedCriteria.seedTime","value":null},{"name":"rejectBlocklistedTorrentHashesWhileGrabbing","value":false},{"name":"requiredFlags","value":[]}],"id":2,"implementation":"Torznab","name":"syncall d (Prowlarr)","priority":25,"protocol":"torrent","supportsRss":true,"supportsSearch":true,"tags":[]},{"configContract":"TorznabSettings","downloadClientId":0,"enableAutomaticSearch":true,"enableInteractiveSearch":true,"enableRss":true,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/2/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"********"},{"name":"categories","value":[2000,2040]},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"failDownloads","value":[]},{"name":"removeYear","value":false},{"name":"minimumSeeders","value":1},{"name":"seedCriteria.seedRatio","value":null},{"name":"seedCriteria.seedTime","value":null},{"name":"rejectBlocklistedTorrentHashesWhileGrabbing","value":false},{"name":"requiredFlags","value":[]}],"id":1,"implementation":"Torznab","name":"syncmovies (Prowlarr)","priority":25,"protocol":"torrent","supportsRss":true,"supportsSearch":true,"tags":[]}],
+      "sent_by_health_check": [],
+      "sent_to_apps": [{"answer_id":null,"app":"radarr","method":"GET","path":"/api/v3/indexer","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":2,"app":"radarr","method":"GET","path":"/api/v3/indexer/2","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":2,"app":"radarr","method":"PUT","path":"/api/v3/indexer/2","refusal":null,"request":{"configContract":"TorznabSettings","downloadClientId":0,"enableAutomaticSearch":true,"enableInteractiveSearch":true,"enableRss":true,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/3/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"{PROWLARR_KEY}"},{"name":"categories","value":[2000,2040]},{"name":"minimumSeeders","value":1},{"name":"seedCriteria.seedRatio","value":null},{"name":"seedCriteria.seedTime","value":null},{"name":"rejectBlocklistedTorrentHashesWhileGrabbing","value":false},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"failDownloads","value":[]},{"name":"removeYear","value":false},{"name":"requiredFlags","value":[]}],"id":2,"implementation":"Torznab","name":"syncall d (Prowlarr)","priority":25,"tags":[]},"status":202,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"}],
+      "settled_ms": 271,
+      "sonarr": "unchanged",
+      "sonarr_down": true,
+      "step": "Sonarr down, at once: indexer 3 renamed",
+      "t_s": 1006
+    },
+    {
+      "actions": [{"answer":[{"id":1,"isValid":false,"validationFailures":[{"errorMessage":"Unable to complete application test, cannot connect to Sonarr. HTTP request failed: [503:ServiceUnavailable] [POST] at [http://127.0.0.1:18989/api/v3/indexer/test]","isWarning":null,"propertyName":"BaseUrl"}]},{"id":2,"isValid":true,"validationFailures":[]}],"method":"POST","path":"/api/v1/applications/testall","status":400}],
+      "health": [],
+      "health_checked": [],
+      "radarr": "unchanged",
+      "sent_by_health_check": [],
+      "sent_to_apps": [{"answer_id":null,"app":"sonarr","method":"POST","path":"/api/v3/indexer/test","refusal":"down: 503","request":null,"status":503,"user_agent":null},{"answer_id":null,"app":"radarr","method":"POST","path":"/api/v3/indexer/test","refusal":null,"request":{"configContract":"NewznabSettings","enableAutomaticSearch":false,"enableInteractiveSearch":false,"enableRss":false,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/0/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"{PROWLARR_KEY}"},{"name":"categories","value":[2000,2010,2020,2030,2040,2045,2050,2060,2070,2080,2090]},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"removeYear","value":false}],"id":0,"implementation":"Newznab","name":"Test (Prowlarr)","priority":25,"tags":[]},"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"}],
+      "settled_ms": 17,
+      "sonarr": "unchanged",
+      "sonarr_down": true,
+      "step": "Sonarr down, at once: test all",
+      "t_s": 1011
+    },
+    {
+      "actions": [{"answer":[{"errorMessage":"Unable to complete application test, cannot connect to Sonarr. HTTP request failed: [503:ServiceUnavailable] [POST] at [http://127.0.0.1:18989/api/v3/indexer/test]","isWarning":false,"propertyName":"BaseUrl"}],"method":"POST","path":"/api/v1/applications/test","status":400}],
+      "health": [{"message":"Applications unavailable due to failures: Sonarr","source":"ApplicationStatusCheck","type":"warning"}],
+      "health_checked": [{"message":"Applications unavailable due to failures: Sonarr","source":"ApplicationStatusCheck","type":"warning"}],
+      "radarr": "unchanged",
+      "sent_by_health_check": [],
+      "sent_to_apps": [{"answer_id":null,"app":"sonarr","method":"POST","path":"/api/v3/indexer/test","refusal":"down: 503","request":null,"status":503,"user_agent":null}],
+      "settled_ms": 20,
+      "sonarr": "unchanged",
+      "sonarr_down": true,
+      "step": "Sonarr down, at once: Sonarr's own test",
+      "t_s": 1016
+    },
+    {
+      "actions": [{"answer":{"id":1,"name":"synctv b"},"method":"PUT","path":"/api/v1/indexer/1?forceSave=true","status":202}],
+      "health": [{"message":"Applications unavailable due to failures: Sonarr","source":"ApplicationStatusCheck","type":"warning"}],
+      "health_checked": [{"message":"Applications unavailable due to failures: Sonarr","source":"ApplicationStatusCheck","type":"warning"}],
+      "radarr": "unchanged",
+      "sent_by_health_check": [],
+      "sent_to_apps": [{"answer_id":null,"app":"radarr","method":"GET","path":"/api/v3/indexer","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"}],
+      "settled_ms": 274,
+      "sonarr": "unchanged",
+      "sonarr_down": true,
+      "step": "Sonarr down, at once: indexer 1 renamed",
+      "t_s": 1021
+    },
+    {
+      "actions": [{"answer":{"id":1,"name":"synctv c"},"method":"PUT","path":"/api/v1/indexer/1?forceSave=true","status":202}],
+      "health": [{"message":"Applications unavailable due to failures: Sonarr","source":"ApplicationStatusCheck","type":"warning"}],
+      "health_checked": [{"message":"Applications unavailable due to failures: Sonarr","source":"ApplicationStatusCheck","type":"warning"}],
+      "radarr": "unchanged",
+      "sent_by_health_check": [],
+      "sent_to_apps": [{"answer_id":null,"app":"radarr","method":"GET","path":"/api/v3/indexer","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"}],
+      "settled_ms": 270,
+      "sonarr": "unchanged",
+      "sonarr_down": true,
+      "step": "Sonarr down, 70 s after its test: indexer 1 renamed",
+      "t_s": 1086
+    },
+    {
+      "actions": [{"answer":[{"errorMessage":"Unable to complete application test, cannot connect to Sonarr. HTTP request failed: [503:ServiceUnavailable] [POST] at [http://127.0.0.1:18989/api/v3/indexer/test]","isWarning":false,"propertyName":"BaseUrl"}],"method":"POST","path":"/api/v1/applications/test","status":400}],
+      "health": [{"message":"Applications unavailable due to failures: Sonarr","source":"ApplicationStatusCheck","type":"warning"}],
+      "health_checked": [{"message":"Applications unavailable due to failures: Sonarr","source":"ApplicationStatusCheck","type":"warning"}],
+      "radarr": "unchanged",
+      "sent_by_health_check": [],
+      "sent_to_apps": [{"answer_id":null,"app":"sonarr","method":"POST","path":"/api/v3/indexer/test","refusal":"down: 503","request":null,"status":503,"user_agent":null}],
+      "settled_ms": 18,
+      "sonarr": "unchanged",
+      "sonarr_down": true,
+      "step": "Sonarr down, at once: Sonarr's own test again",
+      "t_s": 1091
+    },
+    {
+      "actions": [{"answer":{"id":1,"name":"synctv d"},"method":"PUT","path":"/api/v1/indexer/1?forceSave=true","status":202}],
+      "health": [{"message":"Applications unavailable due to failures: Sonarr","source":"ApplicationStatusCheck","type":"warning"}],
+      "health_checked": [{"message":"Applications unavailable due to failures: Sonarr","source":"ApplicationStatusCheck","type":"warning"}],
+      "radarr": "unchanged",
+      "sent_by_health_check": [],
+      "sent_to_apps": [{"answer_id":null,"app":"radarr","method":"GET","path":"/api/v3/indexer","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"}],
+      "settled_ms": 270,
+      "sonarr": "unchanged",
+      "sonarr_down": true,
+      "step": "Sonarr down, 70 s after that test: indexer 1 renamed",
+      "t_s": 1161
+    },
+    {
+      "actions": [{"answer":{"id":1,"name":"synctv e"},"method":"PUT","path":"/api/v1/indexer/1?forceSave=true","status":202}],
+      "health": [{"message":"Applications unavailable due to failures: Sonarr","source":"ApplicationStatusCheck","type":"warning"}],
+      "health_checked": [{"message":"Applications unavailable due to failures: Sonarr","source":"ApplicationStatusCheck","type":"warning"}],
+      "radarr": "unchanged",
+      "sent_by_health_check": [],
+      "sent_to_apps": [{"answer_id":null,"app":"radarr","method":"GET","path":"/api/v3/indexer","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"}],
+      "settled_ms": 270,
+      "sonarr": "unchanged",
+      "sonarr_down": true,
+      "step": "Sonarr down, 310 s after that test: indexer 1 renamed",
+      "t_s": 1401
+    },
+    {
+      "actions": [{"answer":[{"errorMessage":"Unable to complete application test, cannot connect to Sonarr. HTTP request failed: [503:ServiceUnavailable] [POST] at [http://127.0.0.1:18989/api/v3/indexer/test]","isWarning":false,"propertyName":"BaseUrl"}],"method":"POST","path":"/api/v1/applications/test","status":400}],
+      "health": [{"message":"Applications unavailable due to failures: Sonarr","source":"ApplicationStatusCheck","type":"warning"}],
+      "health_checked": [{"message":"Applications unavailable due to failures: Sonarr","source":"ApplicationStatusCheck","type":"warning"}],
+      "radarr": "unchanged",
+      "sent_by_health_check": [],
+      "sent_to_apps": [{"answer_id":null,"app":"sonarr","method":"POST","path":"/api/v3/indexer/test","refusal":"down: 503","request":null,"status":503,"user_agent":null}],
+      "settled_ms": 18,
+      "sonarr": "unchanged",
+      "sonarr_down": true,
+      "step": "Sonarr down, at once: Sonarr's own test a third time",
+      "t_s": 1406
+    },
+    {
+      "actions": [{"answer":{"id":2,"name":"syncmovies b"},"method":"PUT","path":"/api/v1/indexer/2?forceSave=true","status":202}],
+      "health": [{"message":"Applications unavailable due to failures: Sonarr","source":"ApplicationStatusCheck","type":"warning"}],
+      "health_checked": [{"message":"Applications unavailable due to failures: Sonarr","source":"ApplicationStatusCheck","type":"warning"}],
+      "radarr": [{"configContract":"TorznabSettings","downloadClientId":0,"enableAutomaticSearch":true,"enableInteractiveSearch":true,"enableRss":true,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/3/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"********"},{"name":"categories","value":[2000,2040]},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"failDownloads","value":[]},{"name":"removeYear","value":false},{"name":"minimumSeeders","value":1},{"name":"seedCriteria.seedRatio","value":null},{"name":"seedCriteria.seedTime","value":null},{"name":"rejectBlocklistedTorrentHashesWhileGrabbing","value":false},{"name":"requiredFlags","value":[]}],"id":2,"implementation":"Torznab","name":"syncall d (Prowlarr)","priority":25,"protocol":"torrent","supportsRss":true,"supportsSearch":true,"tags":[]},{"configContract":"TorznabSettings","downloadClientId":0,"enableAutomaticSearch":true,"enableInteractiveSearch":true,"enableRss":true,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/2/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"********"},{"name":"categories","value":[2000,2040]},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"failDownloads","value":[]},{"name":"removeYear","value":false},{"name":"minimumSeeders","value":1},{"name":"seedCriteria.seedRatio","value":null},{"name":"seedCriteria.seedTime","value":null},{"name":"rejectBlocklistedTorrentHashesWhileGrabbing","value":false},{"name":"requiredFlags","value":[]}],"id":1,"implementation":"Torznab","name":"syncmovies b (Prowlarr)","priority":25,"protocol":"torrent","supportsRss":true,"supportsSearch":true,"tags":[]}],
+      "sent_by_health_check": [],
+      "sent_to_apps": [{"answer_id":null,"app":"radarr","method":"GET","path":"/api/v3/indexer","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":1,"app":"radarr","method":"GET","path":"/api/v3/indexer/1","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":1,"app":"radarr","method":"PUT","path":"/api/v3/indexer/1","refusal":null,"request":{"configContract":"TorznabSettings","downloadClientId":0,"enableAutomaticSearch":true,"enableInteractiveSearch":true,"enableRss":true,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/2/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"{PROWLARR_KEY}"},{"name":"categories","value":[2000,2040]},{"name":"minimumSeeders","value":1},{"name":"seedCriteria.seedRatio","value":null},{"name":"seedCriteria.seedTime","value":null},{"name":"rejectBlocklistedTorrentHashesWhileGrabbing","value":false},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"failDownloads","value":[]},{"name":"removeYear","value":false},{"name":"requiredFlags","value":[]}],"id":1,"implementation":"Torznab","name":"syncmovies b (Prowlarr)","priority":25,"tags":[]},"status":202,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"}],
+      "settled_ms": 271,
+      "sonarr": "unchanged",
+      "sonarr_down": false,
+      "step": "Sonarr up, at once (in its back-off): indexer 2 renamed",
+      "t_s": 1411
+    },
+    {
+      "actions": [{"answer":{"name":"ApplicationIndexerSync","status":"started"},"method":"POST","path":"/api/v1/command","status":201}],
+      "health": [{"message":"Applications unavailable due to failures: Sonarr","source":"ApplicationStatusCheck","type":"warning"}],
+      "health_checked": [{"message":"Applications unavailable due to failures: Sonarr","source":"ApplicationStatusCheck","type":"warning"}],
+      "radarr": "unchanged",
+      "sent_by_health_check": [],
+      "sent_to_apps": [{"answer_id":null,"app":"radarr","method":"GET","path":"/api/v3/indexer","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":2,"app":"radarr","method":"GET","path":"/api/v3/indexer/2","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":1,"app":"radarr","method":"GET","path":"/api/v3/indexer/1","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"}],
+      "settled_ms": 269,
+      "sonarr": "unchanged",
+      "sonarr_down": false,
+      "step": "Sonarr up, at once: a full sync",
+      "t_s": 1417
+    },
+    {
+      "actions": [{"answer":[{"id":1,"isValid":true,"validationFailures":[]},{"id":2,"isValid":true,"validationFailures":[]}],"method":"POST","path":"/api/v1/applications/testall","status":200}],
+      "health": [{"message":"Applications unavailable due to failures: Sonarr","source":"ApplicationStatusCheck","type":"warning"}],
+      "health_checked": [{"message":"Applications unavailable due to failures: Sonarr","source":"ApplicationStatusCheck","type":"warning"}],
+      "radarr": "unchanged",
+      "sent_by_health_check": [],
+      "sent_to_apps": [{"answer_id":null,"app":"sonarr","method":"POST","path":"/api/v3/indexer/test","refusal":null,"request":{"configContract":"NewznabSettings","enableAutomaticSearch":false,"enableInteractiveSearch":false,"enableRss":false,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/0/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"{PROWLARR_KEY}"},{"name":"categories","value":[5000,5010,5020,5030,5040,5045,5050,5090]},{"name":"animeCategories","value":[5070]},{"name":"animeStandardFormatSearch","value":true},{"name":"additionalParameters","value":null}],"id":0,"implementation":"Newznab","name":"Test (Prowlarr)","priority":25,"tags":[]},"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":null,"app":"radarr","method":"POST","path":"/api/v3/indexer/test","refusal":null,"request":{"configContract":"NewznabSettings","enableAutomaticSearch":false,"enableInteractiveSearch":false,"enableRss":false,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/0/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"{PROWLARR_KEY}"},{"name":"categories","value":[2000,2010,2020,2030,2040,2045,2050,2060,2070,2080,2090]},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"removeYear","value":false}],"id":0,"implementation":"Newznab","name":"Test (Prowlarr)","priority":25,"tags":[]},"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"}],
+      "settled_ms": 18,
+      "sonarr": "unchanged",
+      "sonarr_down": false,
+      "step": "Sonarr up, at once: test all",
+      "t_s": 1422
+    },
+    {
+      "actions": [{"answer":{"id":1,"name":"synctv f"},"method":"PUT","path":"/api/v1/indexer/1?forceSave=true","status":202}],
+      "health": [],
+      "health_checked": [],
+      "radarr": "unchanged",
+      "sent_by_health_check": [],
+      "sent_to_apps": [{"answer_id":null,"app":"sonarr","method":"GET","path":"/api/v3/indexer","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":1,"app":"sonarr","method":"GET","path":"/api/v3/indexer/1","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":1,"app":"sonarr","method":"PUT","path":"/api/v3/indexer/1","refusal":null,"request":{"configContract":"TorznabSettings","downloadClientId":0,"enableAutomaticSearch":true,"enableInteractiveSearch":true,"enableRss":true,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/1/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"{PROWLARR_KEY}"},{"name":"categories","value":[5000,5040]},{"name":"animeCategories","value":[5070]},{"name":"animeStandardFormatSearch","value":true},{"name":"minimumSeeders","value":1},{"name":"seedCriteria.seedRatio","value":null},{"name":"seedCriteria.seedTime","value":null},{"name":"seedCriteria.seasonPackSeedTime","value":null},{"name":"rejectBlocklistedTorrentHashesWhileGrabbing","value":false},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"failDownloads","value":[]}],"id":1,"implementation":"Torznab","name":"synctv f (Prowlarr)","priority":25,"seasonSearchMaximumSingleEpisodeAge":0,"tags":[]},"status":202,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":null,"app":"radarr","method":"GET","path":"/api/v3/indexer","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"}],
+      "settled_ms": 272,
+      "sonarr": [{"configContract":"TorznabSettings","downloadClientId":0,"enableAutomaticSearch":true,"enableInteractiveSearch":true,"enableRss":true,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/1/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"********"},{"name":"categories","value":[5000,5040]},{"name":"animeCategories","value":[5070]},{"name":"animeStandardFormatSearch","value":true},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"failDownloads","value":[]},{"name":"minimumSeeders","value":1},{"name":"seedCriteria.seedRatio","value":null},{"name":"seedCriteria.seedTime","value":null},{"name":"seedCriteria.seasonPackSeedTime","value":null},{"name":"rejectBlocklistedTorrentHashesWhileGrabbing","value":false}],"id":1,"implementation":"Torznab","name":"synctv f (Prowlarr)","priority":25,"protocol":"torrent","seasonSearchMaximumSingleEpisodeAge":0,"supportsRss":true,"supportsSearch":true,"tags":[]}],
+      "sonarr_down": false,
+      "step": "Sonarr up, at once: indexer 1 renamed",
+      "t_s": 1427
+    },
+    {
+      "actions": [{"answer":{"id":1,"name":"synctv g"},"method":"PUT","path":"/api/v1/indexer/1?forceSave=true","status":202}],
+      "health": [],
+      "health_checked": [],
+      "radarr": "unchanged",
+      "sent_by_health_check": [],
+      "sent_to_apps": [{"answer_id":null,"app":"sonarr","method":"GET","path":"/api/v3/indexer","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":1,"app":"sonarr","method":"GET","path":"/api/v3/indexer/1","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":1,"app":"sonarr","method":"PUT","path":"/api/v3/indexer/1","refusal":null,"request":{"configContract":"TorznabSettings","downloadClientId":0,"enableAutomaticSearch":true,"enableInteractiveSearch":true,"enableRss":true,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/1/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"{PROWLARR_KEY}"},{"name":"categories","value":[5000,5040]},{"name":"animeCategories","value":[5070]},{"name":"animeStandardFormatSearch","value":true},{"name":"minimumSeeders","value":1},{"name":"seedCriteria.seedRatio","value":null},{"name":"seedCriteria.seedTime","value":null},{"name":"seedCriteria.seasonPackSeedTime","value":null},{"name":"rejectBlocklistedTorrentHashesWhileGrabbing","value":false},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"failDownloads","value":[]}],"id":1,"implementation":"Torznab","name":"synctv g (Prowlarr)","priority":25,"seasonSearchMaximumSingleEpisodeAge":0,"tags":[]},"status":202,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":null,"app":"radarr","method":"GET","path":"/api/v3/indexer","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"}],
+      "settled_ms": 279,
+      "sonarr": [{"configContract":"TorznabSettings","downloadClientId":0,"enableAutomaticSearch":true,"enableInteractiveSearch":true,"enableRss":true,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/1/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"********"},{"name":"categories","value":[5000,5040]},{"name":"animeCategories","value":[5070]},{"name":"animeStandardFormatSearch","value":true},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"failDownloads","value":[]},{"name":"minimumSeeders","value":1},{"name":"seedCriteria.seedRatio","value":null},{"name":"seedCriteria.seedTime","value":null},{"name":"seedCriteria.seasonPackSeedTime","value":null},{"name":"rejectBlocklistedTorrentHashesWhileGrabbing","value":false}],"id":1,"implementation":"Torznab","name":"synctv g (Prowlarr)","priority":25,"protocol":"torrent","seasonSearchMaximumSingleEpisodeAge":0,"supportsRss":true,"supportsSearch":true,"tags":[]}],
+      "sonarr_down": false,
+      "step": "Sonarr up, 3700 s after its last test: indexer 1 renamed",
+      "t_s": 5106
+    },
+    {
+      "actions": [{"answer":{"name":"ApplicationIndexerSync","status":"started"},"method":"POST","path":"/api/v1/command","status":201}],
+      "health": [],
+      "health_checked": [],
+      "radarr": "unchanged",
+      "sent_by_health_check": [],
+      "sent_to_apps": [{"answer_id":null,"app":"sonarr","method":"GET","path":"/api/v3/indexer","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":2,"app":"sonarr","method":"POST","path":"/api/v3/indexer","refusal":null,"request":{"configContract":"TorznabSettings","enableAutomaticSearch":true,"enableInteractiveSearch":true,"enableRss":true,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/3/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"{PROWLARR_KEY}"},{"name":"categories","value":[5000,5040]},{"name":"animeCategories","value":[]},{"name":"animeStandardFormatSearch","value":true},{"name":"additionalParameters","value":null},{"name":"minimumSeeders","value":1},{"name":"seedCriteria.seedRatio","value":null},{"name":"seedCriteria.seedTime","value":null},{"name":"seedCriteria.seasonPackSeedTime","value":null},{"name":"rejectBlocklistedTorrentHashesWhileGrabbing","value":false}],"id":0,"implementation":"Torznab","name":"syncall d (Prowlarr)","priority":25,"tags":[]},"status":201,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":1,"app":"sonarr","method":"GET","path":"/api/v3/indexer/1","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":null,"app":"radarr","method":"GET","path":"/api/v3/indexer","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":2,"app":"radarr","method":"GET","path":"/api/v3/indexer/2","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":1,"app":"radarr","method":"GET","path":"/api/v3/indexer/1","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"}],
+      "settled_ms": 271,
+      "sonarr": [{"configContract":"TorznabSettings","downloadClientId":0,"enableAutomaticSearch":true,"enableInteractiveSearch":true,"enableRss":true,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/3/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"********"},{"name":"categories","value":[5000,5040]},{"name":"animeCategories","value":[]},{"name":"animeStandardFormatSearch","value":true},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"failDownloads","value":[]},{"name":"minimumSeeders","value":1},{"name":"seedCriteria.seedRatio","value":null},{"name":"seedCriteria.seedTime","value":null},{"name":"seedCriteria.seasonPackSeedTime","value":null},{"name":"rejectBlocklistedTorrentHashesWhileGrabbing","value":false}],"id":2,"implementation":"Torznab","name":"syncall d (Prowlarr)","priority":25,"protocol":"torrent","seasonSearchMaximumSingleEpisodeAge":0,"supportsRss":true,"supportsSearch":true,"tags":[]},{"configContract":"TorznabSettings","downloadClientId":0,"enableAutomaticSearch":true,"enableInteractiveSearch":true,"enableRss":true,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/1/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"********"},{"name":"categories","value":[5000,5040]},{"name":"animeCategories","value":[5070]},{"name":"animeStandardFormatSearch","value":true},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"failDownloads","value":[]},{"name":"minimumSeeders","value":1},{"name":"seedCriteria.seedRatio","value":null},{"name":"seedCriteria.seedTime","value":null},{"name":"seedCriteria.seasonPackSeedTime","value":null},{"name":"rejectBlocklistedTorrentHashesWhileGrabbing","value":false}],"id":1,"implementation":"Torznab","name":"synctv g (Prowlarr)","priority":25,"protocol":"torrent","seasonSearchMaximumSingleEpisodeAge":0,"supportsRss":true,"supportsSearch":true,"tags":[]}],
+      "sonarr_down": false,
+      "step": "Sonarr up: a full sync",
+      "t_s": 5111
+    },
+    {
+      "actions": [{"answer":{"name":"ApplicationIndexerSync","status":"started"},"method":"POST","path":"/api/v1/command","status":201},{"answer":[{"errorMessage":"Unable to complete application test, cannot connect to Sonarr. HTTP request failed: [503:ServiceUnavailable] [POST] at [http://127.0.0.1:18989/api/v3/indexer/test]","isWarning":false,"propertyName":"BaseUrl"}],"method":"POST","path":"/api/v1/applications/test","status":400}],
+      "health": [],
+      "health_checked": [],
+      "radarr": "unchanged",
+      "sent_by_health_check": [],
+      "sent_to_apps": [{"answer_id":null,"app":"sonarr","method":"GET","path":"/api/v3/indexer","refusal":"down: 503","request":null,"status":503,"user_agent":null},{"answer_id":null,"app":"radarr","method":"GET","path":"/api/v3/indexer","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":2,"app":"radarr","method":"GET","path":"/api/v3/indexer/2","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":1,"app":"radarr","method":"GET","path":"/api/v3/indexer/1","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":null,"app":"sonarr","method":"POST","path":"/api/v3/indexer/test","refusal":"down: 503","request":null,"status":503,"user_agent":null}],
+      "settled_ms": 20,
+      "sonarr": "unchanged",
+      "sonarr_down": true,
+      "step": "Sonarr down again: a full sync, then Sonarr's own test",
+      "t_s": 5119
+    },
+    {
+      "actions": [{"answer":{"name":"ApplicationIndexerSync","status":"queued"},"method":"POST","path":"/api/v1/command","status":201},{"answer":[{"errorMessage":"Unable to complete application test, cannot connect to Sonarr. HTTP request failed: [503:ServiceUnavailable] [POST] at [http://127.0.0.1:18989/api/v3/indexer/test]","isWarning":false,"propertyName":"BaseUrl"}],"method":"POST","path":"/api/v1/applications/test","status":400}],
+      "health": [{"message":"Applications unavailable due to failures: Sonarr","source":"ApplicationStatusCheck","type":"warning"}],
+      "health_checked": [{"message":"Applications unavailable due to failures: Sonarr","source":"ApplicationStatusCheck","type":"warning"}],
+      "radarr": "unchanged",
+      "sent_by_health_check": [],
+      "sent_to_apps": [{"answer_id":null,"app":"sonarr","method":"GET","path":"/api/v3/indexer","refusal":"down: 503","request":null,"status":503,"user_agent":null},{"answer_id":null,"app":"radarr","method":"GET","path":"/api/v3/indexer","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":2,"app":"radarr","method":"GET","path":"/api/v3/indexer/2","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":1,"app":"radarr","method":"GET","path":"/api/v3/indexer/1","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":null,"app":"sonarr","method":"POST","path":"/api/v3/indexer/test","refusal":"down: 503","request":null,"status":503,"user_agent":null}],
+      "settled_ms": 17,
+      "sonarr": "unchanged",
+      "sonarr_down": true,
+      "step": "Sonarr down, 3 h later: a full sync, then Sonarr's own test",
+      "t_s": 15922
+    },
+    {
+      "actions": [{"answer":{"name":"ApplicationIndexerSync","status":"started"},"method":"POST","path":"/api/v1/command","status":201},{"answer":[{"errorMessage":"Unable to complete application test, cannot connect to Sonarr. HTTP request failed: [503:ServiceUnavailable] [POST] at [http://127.0.0.1:18989/api/v3/indexer/test]","isWarning":false,"propertyName":"BaseUrl"}],"method":"POST","path":"/api/v1/applications/test","status":400}],
+      "health": [{"message":"Applications unavailable due to failures for more than 6 hours: Sonarr","source":"ApplicationLongTermStatusCheck","type":"warning"}],
+      "health_checked": [{"message":"Applications unavailable due to failures for more than 6 hours: Sonarr","source":"ApplicationLongTermStatusCheck","type":"warning"}],
+      "radarr": "unchanged",
+      "sent_by_health_check": [],
+      "sent_to_apps": [{"answer_id":null,"app":"sonarr","method":"GET","path":"/api/v3/indexer","refusal":"down: 503","request":null,"status":503,"user_agent":null},{"answer_id":null,"app":"radarr","method":"GET","path":"/api/v3/indexer","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":2,"app":"radarr","method":"GET","path":"/api/v3/indexer/2","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":1,"app":"radarr","method":"GET","path":"/api/v3/indexer/1","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":null,"app":"sonarr","method":"POST","path":"/api/v3/indexer/test","refusal":"down: 503","request":null,"status":503,"user_agent":null}],
+      "settled_ms": 18,
+      "sonarr": "unchanged",
+      "sonarr_down": true,
+      "step": "Sonarr down, 6 h 10 min after it went down again: a full sync, then its own test",
+      "t_s": 27322
+    },
+    {
+      "actions": [{"answer":[{"id":1,"isValid":true,"validationFailures":[]},{"id":2,"isValid":true,"validationFailures":[]}],"method":"POST","path":"/api/v1/applications/testall","status":200}],
+      "health": [{"message":"Applications unavailable due to failures for more than 6 hours: Sonarr","source":"ApplicationLongTermStatusCheck","type":"warning"}],
+      "health_checked": [{"message":"Applications unavailable due to failures for more than 6 hours: Sonarr","source":"ApplicationLongTermStatusCheck","type":"warning"}],
+      "radarr": "unchanged",
+      "sent_by_health_check": [],
+      "sent_to_apps": [{"answer_id":null,"app":"sonarr","method":"POST","path":"/api/v3/indexer/test","refusal":null,"request":{"configContract":"NewznabSettings","enableAutomaticSearch":false,"enableInteractiveSearch":false,"enableRss":false,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/0/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"{PROWLARR_KEY}"},{"name":"categories","value":[5000,5010,5020,5030,5040,5045,5050,5090]},{"name":"animeCategories","value":[5070]},{"name":"animeStandardFormatSearch","value":true},{"name":"additionalParameters","value":null}],"id":0,"implementation":"Newznab","name":"Test (Prowlarr)","priority":25,"tags":[]},"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":null,"app":"radarr","method":"POST","path":"/api/v3/indexer/test","refusal":null,"request":{"configContract":"NewznabSettings","enableAutomaticSearch":false,"enableInteractiveSearch":false,"enableRss":false,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/0/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"{PROWLARR_KEY}"},{"name":"categories","value":[2000,2010,2020,2030,2040,2045,2050,2060,2070,2080,2090]},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"removeYear","value":false}],"id":0,"implementation":"Newznab","name":"Test (Prowlarr)","priority":25,"tags":[]},"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"}],
+      "settled_ms": 17,
+      "sonarr": "unchanged",
+      "sonarr_down": false,
+      "step": "Sonarr up: test all",
+      "t_s": 27327
+    },
+    {
+      "actions": [{"answer":{"id":3,"name":"syncall e"},"method":"PUT","path":"/api/v1/indexer/3?forceSave=true","status":202}],
+      "health": [],
+      "health_checked": [],
+      "radarr": [{"configContract":"TorznabSettings","downloadClientId":0,"enableAutomaticSearch":true,"enableInteractiveSearch":true,"enableRss":true,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/3/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"********"},{"name":"categories","value":[2000,2040]},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"failDownloads","value":[]},{"name":"removeYear","value":false},{"name":"minimumSeeders","value":1},{"name":"seedCriteria.seedRatio","value":null},{"name":"seedCriteria.seedTime","value":null},{"name":"rejectBlocklistedTorrentHashesWhileGrabbing","value":false},{"name":"requiredFlags","value":[]}],"id":2,"implementation":"Torznab","name":"syncall e (Prowlarr)","priority":25,"protocol":"torrent","supportsRss":true,"supportsSearch":true,"tags":[]},{"configContract":"TorznabSettings","downloadClientId":0,"enableAutomaticSearch":true,"enableInteractiveSearch":true,"enableRss":true,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/2/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"********"},{"name":"categories","value":[2000,2040]},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"failDownloads","value":[]},{"name":"removeYear","value":false},{"name":"minimumSeeders","value":1},{"name":"seedCriteria.seedRatio","value":null},{"name":"seedCriteria.seedTime","value":null},{"name":"rejectBlocklistedTorrentHashesWhileGrabbing","value":false},{"name":"requiredFlags","value":[]}],"id":1,"implementation":"Torznab","name":"syncmovies b (Prowlarr)","priority":25,"protocol":"torrent","supportsRss":true,"supportsSearch":true,"tags":[]}],
+      "sent_by_health_check": [],
+      "sent_to_apps": [{"answer_id":null,"app":"sonarr","method":"GET","path":"/api/v3/indexer","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":2,"app":"sonarr","method":"GET","path":"/api/v3/indexer/2","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":2,"app":"sonarr","method":"PUT","path":"/api/v3/indexer/2","refusal":null,"request":{"configContract":"TorznabSettings","downloadClientId":0,"enableAutomaticSearch":true,"enableInteractiveSearch":true,"enableRss":true,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/3/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"{PROWLARR_KEY}"},{"name":"categories","value":[5000,5040]},{"name":"animeCategories","value":[]},{"name":"animeStandardFormatSearch","value":true},{"name":"minimumSeeders","value":1},{"name":"seedCriteria.seedRatio","value":null},{"name":"seedCriteria.seedTime","value":null},{"name":"seedCriteria.seasonPackSeedTime","value":null},{"name":"rejectBlocklistedTorrentHashesWhileGrabbing","value":false},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"failDownloads","value":[]}],"id":2,"implementation":"Torznab","name":"syncall e (Prowlarr)","priority":25,"seasonSearchMaximumSingleEpisodeAge":0,"tags":[]},"status":202,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":null,"app":"radarr","method":"GET","path":"/api/v3/indexer","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":2,"app":"radarr","method":"GET","path":"/api/v3/indexer/2","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":2,"app":"radarr","method":"PUT","path":"/api/v3/indexer/2","refusal":null,"request":{"configContract":"TorznabSettings","downloadClientId":0,"enableAutomaticSearch":true,"enableInteractiveSearch":true,"enableRss":true,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/3/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"{PROWLARR_KEY}"},{"name":"categories","value":[2000,2040]},{"name":"minimumSeeders","value":1},{"name":"seedCriteria.seedRatio","value":null},{"name":"seedCriteria.seedTime","value":null},{"name":"rejectBlocklistedTorrentHashesWhileGrabbing","value":false},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"failDownloads","value":[]},{"name":"removeYear","value":false},{"name":"requiredFlags","value":[]}],"id":2,"implementation":"Torznab","name":"syncall e (Prowlarr)","priority":25,"tags":[]},"status":202,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"}],
+      "settled_ms": 2286,
+      "sonarr": [{"configContract":"TorznabSettings","downloadClientId":0,"enableAutomaticSearch":true,"enableInteractiveSearch":true,"enableRss":true,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/3/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"********"},{"name":"categories","value":[5000,5040]},{"name":"animeCategories","value":[]},{"name":"animeStandardFormatSearch","value":true},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"failDownloads","value":[]},{"name":"minimumSeeders","value":1},{"name":"seedCriteria.seedRatio","value":null},{"name":"seedCriteria.seedTime","value":null},{"name":"seedCriteria.seasonPackSeedTime","value":null},{"name":"rejectBlocklistedTorrentHashesWhileGrabbing","value":false}],"id":2,"implementation":"Torznab","name":"syncall e (Prowlarr)","priority":25,"protocol":"torrent","seasonSearchMaximumSingleEpisodeAge":0,"supportsRss":true,"supportsSearch":true,"tags":[]},{"configContract":"TorznabSettings","downloadClientId":0,"enableAutomaticSearch":true,"enableInteractiveSearch":true,"enableRss":true,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/1/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"********"},{"name":"categories","value":[5000,5040]},{"name":"animeCategories","value":[5070]},{"name":"animeStandardFormatSearch","value":true},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"failDownloads","value":[]},{"name":"minimumSeeders","value":1},{"name":"seedCriteria.seedRatio","value":null},{"name":"seedCriteria.seedTime","value":null},{"name":"seedCriteria.seasonPackSeedTime","value":null},{"name":"rejectBlocklistedTorrentHashesWhileGrabbing","value":false}],"id":1,"implementation":"Torznab","name":"synctv g (Prowlarr)","priority":25,"protocol":"torrent","seasonSearchMaximumSingleEpisodeAge":0,"supportsRss":true,"supportsSearch":true,"tags":[]}],
+      "sonarr_down": false,
+      "step": "Sonarr up, at once: indexer 3 renamed",
+      "t_s": 27332
+    },
+    {
+      "actions": [{"answer":{"id":3,"name":"syncall f"},"method":"PUT","path":"/api/v1/indexer/3?forceSave=true","status":202}],
+      "health": [],
+      "health_checked": [],
+      "radarr": [{"configContract":"TorznabSettings","downloadClientId":0,"enableAutomaticSearch":true,"enableInteractiveSearch":true,"enableRss":true,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/3/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"********"},{"name":"categories","value":[2000,2040]},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"failDownloads","value":[]},{"name":"removeYear","value":false},{"name":"minimumSeeders","value":1},{"name":"seedCriteria.seedRatio","value":null},{"name":"seedCriteria.seedTime","value":null},{"name":"rejectBlocklistedTorrentHashesWhileGrabbing","value":false},{"name":"requiredFlags","value":[]}],"id":2,"implementation":"Torznab","name":"syncall f (Prowlarr)","priority":25,"protocol":"torrent","supportsRss":true,"supportsSearch":true,"tags":[]},{"configContract":"TorznabSettings","downloadClientId":0,"enableAutomaticSearch":true,"enableInteractiveSearch":true,"enableRss":true,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/2/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"********"},{"name":"categories","value":[2000,2040]},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"failDownloads","value":[]},{"name":"removeYear","value":false},{"name":"minimumSeeders","value":1},{"name":"seedCriteria.seedRatio","value":null},{"name":"seedCriteria.seedTime","value":null},{"name":"rejectBlocklistedTorrentHashesWhileGrabbing","value":false},{"name":"requiredFlags","value":[]}],"id":1,"implementation":"Torznab","name":"syncmovies b (Prowlarr)","priority":25,"protocol":"torrent","supportsRss":true,"supportsSearch":true,"tags":[]}],
+      "sent_by_health_check": [],
+      "sent_to_apps": [{"answer_id":null,"app":"sonarr","method":"GET","path":"/api/v3/indexer","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":2,"app":"sonarr","method":"GET","path":"/api/v3/indexer/2","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":2,"app":"sonarr","method":"PUT","path":"/api/v3/indexer/2","refusal":null,"request":{"configContract":"TorznabSettings","downloadClientId":0,"enableAutomaticSearch":true,"enableInteractiveSearch":true,"enableRss":true,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/3/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"{PROWLARR_KEY}"},{"name":"categories","value":[5000,5040]},{"name":"animeCategories","value":[]},{"name":"animeStandardFormatSearch","value":true},{"name":"minimumSeeders","value":1},{"name":"seedCriteria.seedRatio","value":null},{"name":"seedCriteria.seedTime","value":null},{"name":"seedCriteria.seasonPackSeedTime","value":null},{"name":"rejectBlocklistedTorrentHashesWhileGrabbing","value":false},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"failDownloads","value":[]}],"id":2,"implementation":"Torznab","name":"syncall f (Prowlarr)","priority":25,"seasonSearchMaximumSingleEpisodeAge":0,"tags":[]},"status":202,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":null,"app":"radarr","method":"GET","path":"/api/v3/indexer","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":2,"app":"radarr","method":"GET","path":"/api/v3/indexer/2","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":2,"app":"radarr","method":"PUT","path":"/api/v3/indexer/2","refusal":null,"request":{"configContract":"TorznabSettings","downloadClientId":0,"enableAutomaticSearch":true,"enableInteractiveSearch":true,"enableRss":true,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/3/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"{PROWLARR_KEY}"},{"name":"categories","value":[2000,2040]},{"name":"minimumSeeders","value":1},{"name":"seedCriteria.seedRatio","value":null},{"name":"seedCriteria.seedTime","value":null},{"name":"rejectBlocklistedTorrentHashesWhileGrabbing","value":false},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"failDownloads","value":[]},{"name":"removeYear","value":false},{"name":"requiredFlags","value":[]}],"id":2,"implementation":"Torznab","name":"syncall f (Prowlarr)","priority":25,"tags":[]},"status":202,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"}],
+      "settled_ms": 2287,
+      "sonarr": [{"configContract":"TorznabSettings","downloadClientId":0,"enableAutomaticSearch":true,"enableInteractiveSearch":true,"enableRss":true,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/3/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"********"},{"name":"categories","value":[5000,5040]},{"name":"animeCategories","value":[]},{"name":"animeStandardFormatSearch","value":true},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"failDownloads","value":[]},{"name":"minimumSeeders","value":1},{"name":"seedCriteria.seedRatio","value":null},{"name":"seedCriteria.seedTime","value":null},{"name":"seedCriteria.seasonPackSeedTime","value":null},{"name":"rejectBlocklistedTorrentHashesWhileGrabbing","value":false}],"id":2,"implementation":"Torznab","name":"syncall f (Prowlarr)","priority":25,"protocol":"torrent","seasonSearchMaximumSingleEpisodeAge":0,"supportsRss":true,"supportsSearch":true,"tags":[]},{"configContract":"TorznabSettings","downloadClientId":0,"enableAutomaticSearch":true,"enableInteractiveSearch":true,"enableRss":true,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/1/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"********"},{"name":"categories","value":[5000,5040]},{"name":"animeCategories","value":[5070]},{"name":"animeStandardFormatSearch","value":true},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"failDownloads","value":[]},{"name":"minimumSeeders","value":1},{"name":"seedCriteria.seedRatio","value":null},{"name":"seedCriteria.seedTime","value":null},{"name":"seedCriteria.seasonPackSeedTime","value":null},{"name":"rejectBlocklistedTorrentHashesWhileGrabbing","value":false}],"id":1,"implementation":"Torznab","name":"synctv g (Prowlarr)","priority":25,"protocol":"torrent","seasonSearchMaximumSingleEpisodeAge":0,"supportsRss":true,"supportsSearch":true,"tags":[]}],
+      "sonarr_down": false,
+      "step": "Sonarr up, 3700 s later: indexer 3 renamed",
+      "t_s": 31040
+    },
+    {
+      "actions": [{"method":"DELETE","path":"/api/v3/indexer/1","status":200,"via":"radarr"}],
+      "health": [],
+      "health_checked": [],
+      "radarr": [{"configContract":"TorznabSettings","downloadClientId":0,"enableAutomaticSearch":true,"enableInteractiveSearch":true,"enableRss":true,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/3/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"********"},{"name":"categories","value":[2000,2040]},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"failDownloads","value":[]},{"name":"removeYear","value":false},{"name":"minimumSeeders","value":1},{"name":"seedCriteria.seedRatio","value":null},{"name":"seedCriteria.seedTime","value":null},{"name":"rejectBlocklistedTorrentHashesWhileGrabbing","value":false},{"name":"requiredFlags","value":[]}],"id":2,"implementation":"Torznab","name":"syncall f (Prowlarr)","priority":25,"protocol":"torrent","supportsRss":true,"supportsSearch":true,"tags":[]},{"configContract":"TorznabSettings","downloadClientId":0,"enableAutomaticSearch":true,"enableInteractiveSearch":true,"enableRss":true,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/2/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"********"},{"name":"categories","value":[2000,2040]},{"name":"additionalParameters","value":null},{"name":"multiLanguages","value":[]},{"name":"failDownloads","value":[]},{"name":"removeYear","value":false},{"name":"minimumSeeders","value":1},{"name":"seedCriteria.seedRatio","value":null},{"name":"seedCriteria.seedTime","value":null},{"name":"rejectBlocklistedTorrentHashesWhileGrabbing","value":false},{"name":"requiredFlags","value":[]}],"id":3,"implementation":"Torznab","name":"syncmovies b (Prowlarr)","priority":25,"protocol":"torrent","supportsRss":true,"supportsSearch":true,"tags":[]}],
+      "sent_by_health_check": [],
+      "sent_to_apps": [{"answer_id":null,"app":"sonarr","method":"GET","path":"/api/v3/indexer","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":2,"app":"sonarr","method":"GET","path":"/api/v3/indexer/2","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":1,"app":"sonarr","method":"GET","path":"/api/v3/indexer/1","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":null,"app":"radarr","method":"GET","path":"/api/v3/indexer","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":2,"app":"radarr","method":"GET","path":"/api/v3/indexer/2","refusal":null,"request":null,"status":200,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":null,"app":"radarr","method":"GET","path":"/api/v3/indexer/1","refusal":{"message":null},"request":null,"status":404,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"},{"answer_id":3,"app":"radarr","method":"POST","path":"/api/v3/indexer","refusal":null,"request":{"configContract":"TorznabSettings","enableAutomaticSearch":true,"enableInteractiveSearch":true,"enableRss":true,"fields":[{"name":"baseUrl","value":"http://127.0.0.1:9696/2/"},{"name":"apiPath","value":"/api"},{"name":"apiKey","value":"{PROWLARR_KEY}"},{"name":"categories","value":[2000,2040]},{"name":"minimumSeeders","value":1},{"name":"seedCriteria.seedRatio","value":null},{"name":"seedCriteria.seedTime","value":null},{"name":"rejectBlocklistedTorrentHashesWhileGrabbing","value":false}],"id":0,"implementation":"Torznab","name":"syncmovies b (Prowlarr)","priority":25,"tags":[]},"status":201,"user_agent":"Prowlarr/2.7.0.5723 (ubuntu 26.04)"}],
+      "settled_ms": 19,
+      "sonarr": "unchanged",
+      "sonarr_down": false,
+      "step": "Radarr's entry for indexer 2 deleted in Radarr; the scheduled sync",
+      "t_s": 48933
+    }
+  ],
+  "tasks": [
+    {
+      "interval": 360,
+      "name": "Application Indexer Sync",
+      "taskName": "ApplicationIndexerSync"
+    },
+    {
+      "interval": 360,
+      "name": "Application Update Check",
+      "taskName": "ApplicationUpdateCheck"
+    },
+    {
+      "interval": 10080,
+      "name": "Backup",
+      "taskName": "Backup"
+    },
+    {
+      "interval": 360,
+      "name": "Check Health",
+      "taskName": "CheckHealth"
+    },
+    {
+      "interval": 1440,
+      "name": "Clean Up History",
+      "taskName": "CleanUpHistory"
+    },
+    {
+      "interval": 5,
+      "name": "Clear Expired Cache",
+      "taskName": "ClearExpiredCache"
+    },
+    {
+      "interval": 1440,
+      "name": "Housekeeping",
+      "taskName": "Housekeeping"
+    },
+    {
+      "interval": 1440,
+      "name": "Indexer Definition Update",
+      "taskName": "IndexerDefinitionUpdate"
+    },
+    {
+      "interval": 5,
+      "name": "Messaging Cleanup",
+      "taskName": "MessagingCleanup"
+    }
+  ]
+}

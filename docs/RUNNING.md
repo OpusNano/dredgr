@@ -127,6 +127,10 @@ cargo xt compare sync     # Prowlarr's app sync into real Sonarr and Radarr, 24 
 cargo xt compare arrversion # the app versions Prowlarr syncs: its app test with the real apps'
                              # version header rewritten (22 versions), an add as Sonarr v3 (~70 s,
                              # D-180); rewrites verify/golden/.../sync/versions.json
+cargo xt compare appdown closed|refused|error # Prowlarr with Sonarr down (closed without an
+                             # answer, refused, 503) on the stepped clock: syncs, tests, back-off,
+                             # health, catch-up, the 6 h schedule (~3.7 min each, D-181); rewrites
+                             # verify/golden/.../sync/appdown-<mode>.json
 cargo xt compare newznab  # Prowlarr's Generic Torznab and Newznab on 36 mock sites (~3 min,
                              # D-137); rewrites verify/golden/.../newznab. COMPARE_ONLY=a,b: sites
                              # starting with these, nothing written; the summary is printed always
