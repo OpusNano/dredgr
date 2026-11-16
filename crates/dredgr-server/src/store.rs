@@ -1,0 +1,481 @@
+//! The store (`docs/DESIGN.md` 3.6): one SQLite file, `dredgr.db` in the data directory, compiled
+//! in (D-159).
+//!
+//! - One writer thread owns the only connection; everything else hands it work through
+//!   [`Store::call`] and awaits the answer. The request path never touches the store: it reads a
+//!   [`Current`] configuration snapshot in memory, which the code that changes the store replaces
+//!   whole once the change is committed.
+//! - WAL journal, `synchronous=FULL` (a change the API has confirmed survives a power cut),
+//!   exclusive locking (a second dredgr on the same data directory is refused at start instead of
+//!   writing the same file).
+//! - The file and its journal are the owner's only (mode 0600): they will hold the indexers'
+//!   credentials (DESIGN 3.6).
+//! - Migrations are embedded and forward-only: `PRAGMA user_version` counts the ones applied, each
+//!   runs in its own transaction, and a file that already holds data is copied first
+//!   (`dredgr.db.v<N>.bak`, a consistent copy through `VACUUM INTO`). A file from a newer dredgr,
+//!   or one that is not dredgr's, is refused, never changed.
+
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, PoisonError, RwLock};
+
+pub use rusqlite;
+use rusqlite::{Connection, OpenFlags};
+
+/// The store's file name inside the data directory.
+pub const FILE_NAME: &str = "dredgr.db";
+
+/// `PRAGMA application_id` of a dredgr store ("drdg"), so a file of another program is refused.
+pub const APPLICATION_ID: i32 = 0x6472_6467;
+
+/// The schema, as forward-only steps: step `i` takes the file from version `i` to `i + 1`. Never
+/// edit or remove a step once committed; add one.
+pub const MIGRATIONS: &[&str] = &[];
+
+/// Work queued for the writer thread before senders wait (each job is small; the API awaits its
+/// answer, so the queue rarely holds more than a few).
+const QUEUE: usize = 256;
+
+/// How long the open waits for a file another process holds before refusing it ([`Error::InUse`]).
+const BUSY_WAIT: std::time::Duration = std::time::Duration::from_secs(5);
+
+type Job = Box<dyn FnOnce(&mut Connection) + Send>;
+
+enum Msg {
+    Job(Job),
+    /// Close the file after the work queued before, then say so.
+    Close(tokio::sync::oneshot::Sender<()>),
+}
+
+/// The open store: a handle to its writer thread. [`Store::close`], or dropping every handle,
+/// ends the thread after the work already queued and closes the file.
+#[derive(Clone)]
+pub struct Store {
+    jobs: tokio::sync::mpsc::Sender<Msg>,
+}
+
+#[derive(Debug)]
+pub enum Error {
+    Io(PathBuf, std::io::Error),
+    Sqlite(rusqlite::Error),
+    /// The file was written by a newer dredgr (its schema version is past the last migration
+    /// this build knows).
+    Newer { found: usize, known: usize },
+    /// The file is a database, but not dredgr's.
+    NotOurs,
+    /// Another process holds the file (most likely a second dredgr on the same data directory).
+    InUse,
+    /// SQLite would not use a WAL journal for the file (the journal mode it kept instead).
+    NoWal(String),
+    /// The writer thread is gone (it panicked); nothing more can be stored.
+    Closed,
+}
+
+impl std::fmt::Display for Error {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Error::Io(path, e) => write!(f, "{}: {e}", path.display()),
+            Error::Sqlite(e) => write!(f, "store: {e}"),
+            Error::Newer { found, known } => write!(f, "store: written by a newer dredgr (schema version {found}; this one knows up to {known}); start that version or restore a backup"),
+            Error::NotOurs => write!(f, "store: the file is not a dredgr database"),
+            Error::InUse => write!(f, "store: the file is in use by another process (is another dredgr running on this data directory?)"),
+            Error::NoWal(mode) => write!(f, "store: the WAL journal was refused (journal mode stays {mode}); is the data directory on a network file system?"),
+            Error::Closed => write!(f, "store: the writer has stopped"),
+        }
+    }
+}
+
+impl std::error::Error for Error {}
+
+impl From<rusqlite::Error> for Error {
+    fn from(e: rusqlite::Error) -> Error {
+        match e.sqlite_error_code() {
+            Some(rusqlite::ErrorCode::DatabaseBusy | rusqlite::ErrorCode::DatabaseLocked) => Error::InUse,
+            Some(rusqlite::ErrorCode::NotADatabase) => Error::NotOurs,
+            _ => Error::Sqlite(e),
+        }
+    }
+}
+
+impl Store {
+    /// Open (or create) `dredgr.db` in `data_dir` with this build's schema, and start its writer.
+    /// Call inside a tokio runtime or not; the writer is a plain thread.
+    pub fn open(data_dir: &Path) -> Result<Store, Error> {
+        Store::open_with(&data_dir.join(FILE_NAME), MIGRATIONS)
+    }
+
+    /// [`Store::open`] for a given file and schema (tests bring their own steps).
+    pub fn open_with(path: &Path, migrations: &[&str]) -> Result<Store, Error> {
+        let mut conn = open_file(path)?;
+        migrate(&mut conn, path, migrations)?;
+        let (jobs, mut queue) = tokio::sync::mpsc::channel::<Msg>(QUEUE);
+        std::thread::Builder::new()
+            .name("dredgr-store".into())
+            .spawn(move || {
+                while let Some(msg) = queue.blocking_recv() {
+                    match msg {
+                        Msg::Job(job) => job(&mut conn),
+                        Msg::Close(done) => {
+                            // Closing checkpoints the journal into the file.
+                            queue.close();
+                            if let Err((_, e)) = conn.close() {
+                                eprintln!("dredgr: closing the store: {e}");
+                            }
+                            let _ = done.send(());
+                            return;
+                        }
+                    }
+                }
+            })
+            .map_err(|e| Error::Io(path.to_path_buf(), e))?;
+        Ok(Store { jobs })
+    }
+
+    /// Run `work` on the writer thread with the connection and return its answer. A change of
+    /// several statements belongs in one call, inside a transaction it opens.
+    pub async fn call<T, F>(&self, work: F) -> Result<T, Error>
+    where
+        T: Send + 'static,
+        F: FnOnce(&mut Connection) -> rusqlite::Result<T> + Send + 'static,
+    {
+        let (tx, rx) = tokio::sync::oneshot::channel();
+        let job: Job = Box::new(move |conn| {
+            let _ = tx.send(work(conn));
+        });
+        self.jobs.send(Msg::Job(job)).await.map_err(|_| Error::Closed)?;
+        rx.await.map_err(|_| Error::Closed)?.map_err(Error::from)
+    }
+
+    /// Finish the work queued so far, close the file and stop the writer; later calls on any
+    /// handle answer [`Error::Closed`]. For a clean stop (the journal folded into the file).
+    pub async fn close(&self) {
+        let (tx, rx) = tokio::sync::oneshot::channel();
+        if self.jobs.send(Msg::Close(tx)).await.is_ok() {
+            let _ = rx.await;
+        }
+    }
+}
+
+/// Open the file, creating it owner-only if it does not exist, and set the connection up.
+fn open_file(path: &Path) -> Result<Connection, Error> {
+    let io = |e| Error::Io(path.to_path_buf(), e);
+    if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
+        std::fs::create_dir_all(dir).map_err(io)?;
+    }
+    owner_only(path).map_err(io)?;
+    // SQLite gives its journal files the database file's mode.
+    for suffix in ["-wal", "-shm", "-journal"] {
+        let mut p = path.as_os_str().to_owned();
+        p.push(suffix);
+        if let Err(e) = tighten(Path::new(&p))
+            && e.kind() != std::io::ErrorKind::NotFound
+        {
+            return Err(Error::Io(PathBuf::from(p), e));
+        }
+    }
+    // Opened by one thread at a time (here, then the writer): no mutex in SQLite.
+    let flags = OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX;
+    let conn = Connection::open_with_flags(path, flags)?;
+    // A dredgr still stopping (a restart) holds the file for a moment: wait for it that long.
+    conn.busy_timeout(BUSY_WAIT)?;
+    // Exclusive first, so the switch to WAL keeps no shared-memory file and the lock is taken
+    // by the first read below.
+    conn.pragma_update(None, "locking_mode", "EXCLUSIVE")?;
+    let mode: String = conn.pragma_update_and_check(None, "journal_mode", "WAL", |r| r.get(0))?;
+    if !mode.eq_ignore_ascii_case("wal") {
+        return Err(Error::NoWal(mode));
+    }
+    conn.pragma_update(None, "synchronous", "FULL")?;
+    conn.pragma_update(None, "foreign_keys", "ON")?;
+    Ok(conn)
+}
+
+/// Create `path` empty with mode 0600 if it does not exist; tighten it to 0600 if it does.
+fn owner_only(path: &Path) -> std::io::Result<()> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt as _;
+        match std::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(path) {
+            Ok(_) => Ok(()),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => tighten(path),
+            Err(e) => Err(e),
+        }
+    }
+    #[cfg(not(unix))]
+    {
+        match std::fs::OpenOptions::new().write(true).create_new(true).open(path) {
+            Err(e) if e.kind() != std::io::ErrorKind::AlreadyExists => Err(e),
+            _ => Ok(()),
+        }
+    }
+}
+
+/// Take group and other permissions off an existing file.
+fn tighten(path: &Path) -> std::io::Result<()> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt as _;
+        let mode = std::fs::metadata(path)?.permissions().mode();
+        if mode & 0o077 != 0 {
+            eprintln!("dredgr: {} was readable by others; made owner-only", path.display());
+            std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode & 0o700))?;
+        }
+    }
+    #[cfg(not(unix))]
+    std::fs::metadata(path)?;
+    Ok(())
+}
+
+/// Bring the file to the last of `migrations`, copying it first if it holds data.
+fn migrate(conn: &mut Connection, path: &Path, migrations: &[&str]) -> Result<(), Error> {
+    let app: i32 = conn.pragma_query_value(None, "application_id", |r| r.get(0))?;
+    let version: i64 = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
+    let objects: i64 = conn.query_row("SELECT count(*) FROM sqlite_schema", [], |r| r.get(0))?;
+    let fresh = app == 0 && version == 0 && objects == 0;
+    if !fresh && app != APPLICATION_ID {
+        return Err(Error::NotOurs);
+    }
+    let version = usize::try_from(version).map_err(|_| Error::NotOurs)?;
+    if version > migrations.len() {
+        return Err(Error::Newer { found: version, known: migrations.len() });
+    }
+    if fresh {
+        conn.pragma_update(None, "application_id", APPLICATION_ID)?;
+    } else if version < migrations.len() {
+        backup(conn, path, version)?;
+    }
+    for (step, sql) in migrations.iter().enumerate().skip(version) {
+        let tx = conn.transaction()?;
+        tx.execute_batch(sql)?;
+        tx.pragma_update(None, "user_version", (step + 1) as i64)?;
+        tx.commit()?;
+    }
+    Ok(())
+}
+
+/// A consistent copy of the store before migrating it from `version`: `<file>.v<version>.bak`,
+/// or `<file>.v<version>.<n>.bak` if that exists (an earlier copy is never replaced). Owner-only
+/// like the store.
+fn backup(conn: &Connection, path: &Path, version: usize) -> Result<PathBuf, Error> {
+    let mut n = 0;
+    let target = loop {
+        let mut name = path.as_os_str().to_owned();
+        name.push(if n == 0 { format!(".v{version}.bak") } else { format!(".v{version}.{n}.bak") });
+        let target = PathBuf::from(name);
+        if !std::fs::exists(&target).map_err(|e| Error::Io(target.clone(), e))? {
+            break target;
+        }
+        n += 1;
+    };
+    // VACUUM INTO writes into an empty existing file; created here so it is owner-only.
+    owner_only(&target).map_err(|e| Error::Io(target.clone(), e))?;
+    let name = target.to_str().ok_or_else(|| Error::Io(target.clone(), std::io::Error::other("the path is not UTF-8")))?;
+    conn.execute("VACUUM INTO ?1", [name])?;
+    Ok(target)
+}
+
+/// A value the request path reads and a writer replaces whole: the configuration snapshot
+/// (DESIGN 3.6). A read takes a shared lock for as long as it takes to clone what it needs (no
+/// await inside); a replacement waits for the reads under way and never tears one.
+pub struct Current<T>(RwLock<Arc<T>>);
+
+impl<T> Current<T> {
+    pub fn new(value: T) -> Current<T> {
+        Current(RwLock::new(Arc::new(value)))
+    }
+
+    /// The value as it is now; it stays as it was for its holder after a replacement.
+    pub fn load(&self) -> Arc<T> {
+        Arc::clone(&self.0.read().unwrap_or_else(PoisonError::into_inner))
+    }
+
+    /// Read the current value without keeping it (cheaper than [`Current::load`]).
+    pub fn with<R>(&self, read: impl FnOnce(&T) -> R) -> R {
+        read(&self.0.read().unwrap_or_else(PoisonError::into_inner))
+    }
+
+    /// Put `value` in place of the current value, which is returned.
+    pub fn replace(&self, value: T) -> Arc<T> {
+        std::mem::replace(&mut *self.0.write().unwrap_or_else(PoisonError::into_inner), Arc::new(value))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn dir(name: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("dredgr-store-{}-{name}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).expect("dir");
+        d
+    }
+
+    const V1: &str = "CREATE TABLE t (id INTEGER PRIMARY KEY, name TEXT NOT NULL);";
+    const V2: &str = "ALTER TABLE t ADD COLUMN note TEXT NOT NULL DEFAULT '';";
+
+    fn rt() -> tokio::runtime::Runtime {
+        tokio::runtime::Builder::new_current_thread().enable_all().build().expect("runtime")
+    }
+
+    fn version(store: &Store) -> i64 {
+        rt().block_on(store.call(|c| c.pragma_query_value(None, "user_version", |r| r.get(0)))).expect("version")
+    }
+
+    /// A new file: created owner-only, WAL, marked as dredgr's, every step applied, nothing copied.
+    #[test]
+    fn a_new_store_is_owner_only_wal_and_fully_migrated() {
+        let d = dir("new");
+        let path = d.join(FILE_NAME);
+        let store = Store::open_with(&path, &[V1, V2]).expect("open");
+        assert_eq!(version(&store), 2);
+        let (mode, sync, app): (String, i64, i32) = rt()
+            .block_on(store.call(|c| {
+                let mode = c.pragma_query_value(None, "journal_mode", |r| r.get(0))?;
+                let sync = c.pragma_query_value(None, "synchronous", |r| r.get(0))?;
+                let app = c.pragma_query_value(None, "application_id", |r| r.get(0))?;
+                c.execute("INSERT INTO t (name, note) VALUES ('a', 'b')", [])?;
+                Ok((mode, sync, app))
+            }))
+            .expect("pragmas");
+        assert_eq!((mode.as_str(), sync, app), ("wal", 2, APPLICATION_ID));
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt as _;
+            for f in [path.clone(), d.join(format!("{FILE_NAME}-wal"))] {
+                assert_eq!(std::fs::metadata(&f).expect("exists").permissions().mode() & 0o777, 0o600, "{}", f.display());
+            }
+        }
+        drop(store);
+        let baks: Vec<_> = std::fs::read_dir(&d).expect("list").filter_map(|e| e.ok()).filter(|e| e.file_name().to_string_lossy().ends_with(".bak")).collect();
+        assert!(baks.is_empty(), "a new file is not copied");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// A file with data at an older version: copied first (the copy holds the data and the old
+    /// version), then migrated; the data survives. A second copy at the same version does not
+    /// replace the first.
+    #[test]
+    fn an_older_store_is_copied_then_migrated() {
+        let d = dir("older");
+        let path = d.join(FILE_NAME);
+        let store = Store::open_with(&path, &[V1]).expect("open v1");
+        rt().block_on(store.call(|c| c.execute("INSERT INTO t (name) VALUES ('kept')", []))).expect("insert");
+        wait_closed(store);
+        std::fs::write(d.join(format!("{FILE_NAME}.v1.bak")), b"earlier copy").expect("earlier");
+
+        let store = Store::open_with(&path, &[V1, V2]).expect("open v2");
+        assert_eq!(version(&store), 2);
+        let row: (String, String) = rt().block_on(store.call(|c| c.query_row("SELECT name, note FROM t", [], |r| Ok((r.get(0)?, r.get(1)?))))).expect("row");
+        assert_eq!(row, ("kept".to_string(), String::new()));
+        wait_closed(store);
+
+        assert_eq!(std::fs::read(d.join(format!("{FILE_NAME}.v1.bak"))).expect("earlier"), b"earlier copy", "an earlier copy is kept");
+        let copy = d.join(format!("{FILE_NAME}.v1.1.bak"));
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt as _;
+            assert_eq!(std::fs::metadata(&copy).expect("copy").permissions().mode() & 0o777, 0o600);
+        }
+        let c = Connection::open(&copy).expect("open copy");
+        let (v, name): (i64, String) = (c.pragma_query_value(None, "user_version", |r| r.get(0)).expect("v"), c.query_row("SELECT name FROM t", [], |r| r.get(0)).expect("row"));
+        assert_eq!((v, name.as_str()), (1, "kept"));
+        assert!(c.query_row("SELECT note FROM t", [], |r| r.get::<_, String>(0)).is_err(), "the copy is from before the step");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// A step that fails leaves the file at the last step that worked; the data is untouched.
+    #[test]
+    fn a_failing_step_changes_nothing_of_its_own() {
+        let d = dir("failing");
+        let path = d.join(FILE_NAME);
+        let store = Store::open_with(&path, &[V1]).expect("open v1");
+        rt().block_on(store.call(|c| c.execute("INSERT INTO t (name) VALUES ('kept')", []))).expect("insert");
+        wait_closed(store);
+        let bad = "ALTER TABLE t ADD COLUMN x TEXT; THIS IS NOT SQL;";
+        assert!(matches!(Store::open_with(&path, &[V1, bad]), Err(Error::Sqlite(_))));
+        let store = Store::open_with(&path, &[V1]).expect("open v1 again");
+        assert_eq!(version(&store), 1);
+        let cols: i64 = rt().block_on(store.call(|c| c.query_row("SELECT count(*) FROM pragma_table_info('t')", [], |r| r.get(0)))).expect("cols");
+        assert_eq!(cols, 2, "the failed step's first statement was rolled back");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// Files dredgr must not change: one from a newer dredgr, another program's database, a file
+    /// that is not a database, one held by another open store.
+    #[test]
+    fn refuses_files_it_must_not_change() {
+        let d = dir("refuses");
+        let path = d.join(FILE_NAME);
+        wait_closed(Store::open_with(&path, &[V1, V2]).expect("open v2"));
+        assert!(matches!(Store::open_with(&path, &[V1]), Err(Error::Newer { found: 2, known: 1 })));
+
+        let other = d.join("other.db");
+        Connection::open(&other).expect("other").execute_batch("CREATE TABLE x (y);").expect("table");
+        assert!(matches!(Store::open_with(&other, &[V1]), Err(Error::NotOurs)));
+
+        let text = d.join("text.db");
+        std::fs::write(&text, vec![b'x'; 4096]).expect("text");
+        assert!(matches!(Store::open_with(&text, &[V1]), Err(Error::NotOurs)));
+
+        let held = Store::open_with(&path, &[V1, V2]).expect("open");
+        assert!(matches!(Store::open_with(&path, &[V1, V2]), Err(Error::InUse)));
+        drop(held);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// A store left readable by others (copied in, restored) is made owner-only at open, with its
+    /// journal.
+    #[cfg(unix)]
+    #[test]
+    fn an_open_store_is_made_owner_only() {
+        use std::os::unix::fs::PermissionsExt as _;
+        let d = dir("mode");
+        let path = d.join(FILE_NAME);
+        wait_closed(Store::open_with(&path, &[V1]).expect("open"));
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).expect("chmod");
+        let store = Store::open_with(&path, &[V1]).expect("reopen");
+        assert_eq!(std::fs::metadata(&path).expect("file").permissions().mode() & 0o777, 0o600);
+        drop(store);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// The snapshot: a reader keeps the value it loaded; later reads see the replacement.
+    #[test]
+    fn a_snapshot_is_replaced_whole() {
+        let c = Current::new(vec![1, 2]);
+        let before = c.load();
+        let old = c.replace(vec![3]);
+        assert!(Arc::ptr_eq(&before, &old));
+        assert_eq!((*before).clone(), vec![1, 2]);
+        assert_eq!(c.with(|v| v.clone()), vec![3]);
+    }
+
+    /// What opening the store costs a start (D-159): a new file (created, WAL, marked; its
+    /// directory's sync included) and an existing one, with this build's schema, until the
+    /// writer runs:
+    /// `cargo test --release -p dredgr-server --lib store_open_cost -- --ignored --nocapture`.
+    #[test]
+    #[ignore = "a measurement, not a check"]
+    fn store_open_cost() {
+        let d = dir("cost");
+        for round in 0..5 {
+            let path = d.join(format!("{round}.db"));
+            let t = std::time::Instant::now();
+            let store = Store::open_with(&path, MIGRATIONS).expect("new");
+            let new = t.elapsed();
+            wait_closed(store);
+            let t = std::time::Instant::now();
+            let store = Store::open_with(&path, MIGRATIONS).expect("existing");
+            let existing = t.elapsed();
+            wait_closed(store);
+            println!("new {new:?}, existing {existing:?}");
+        }
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// Close the store and wait until its writer has closed the file (its exclusive lock gone).
+    fn wait_closed(store: Store) {
+        rt().block_on(store.close());
+        assert!(matches!(rt().block_on(store.call(|_| Ok(()))), Err(Error::Closed)));
+    }
+}

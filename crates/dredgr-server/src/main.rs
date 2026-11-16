@@ -4,17 +4,18 @@
 //! dredgr --config dredgr.json
 //! ```
 //!
-//! Start-up order (`docs/DESIGN.md` 2, "Startup rule"): read the small configuration file, bind
-//! the socket, answer. Definitions are compiled in the background afterwards, or on the first
+//! Start-up order (`docs/DESIGN.md` 2, "Startup rule", and 3.8): read the small configuration
+//! file, open the store (migrating it if this build's schema is newer), bind the socket, answer. Definitions are compiled in the background afterwards, or on the first
 //! request that needs one (D-030).
 
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use dredgr_server::api::{self, State};
+use dredgr_server::api::{self, Snapshot, State};
 use dredgr_server::config::ServiceConfig;
 use dredgr_server::indexer::Indexer;
 use dredgr_server::links::LinkKey;
+use dredgr_server::store::{Current, Store};
 use dredgr_server::transport::HostQueue;
 use dredgr_server::tz::LocalZone;
 
@@ -54,6 +55,7 @@ fn main() {
 }
 
 async fn serve(config: ServiceConfig, workers: usize) -> Result<(), String> {
+    let store = Store::open(&config.data_dir).map_err(|e| e.to_string())?;
     let listener = api::listen(config.listen).map_err(|e| format!("cannot listen on {}: {e}", config.listen))?;
     let zone = LocalZone::from_host().unwrap_or_else(|e| {
         eprintln!("dredgr: time zone: {e}; using UTC");
@@ -63,19 +65,22 @@ async fn serve(config: ServiceConfig, workers: usize) -> Result<(), String> {
     let deadline = config.deadline();
     let validation = config.certificate_validation;
     let indexers: HashMap<u32, Arc<Indexer>> = config.indexers.into_iter().map(|c| (c.id, Arc::new(Indexer::new(c).validating(validation)))).collect();
-    let state = Arc::new(State { api_key: config.api_key, url_base: config.url_base, deadline, indexers, hosts: HostQueue::default(), zone, links });
+    let state = Arc::new(State { api_key: config.api_key, url_base: config.url_base, deadline, config: Current::new(Snapshot { indexers }), hosts: HostQueue::default(), zone, links });
     // The worker count follows the cores the process may use (its affinity mask), which the
     // one-core bench row checks here (D-115).
-    eprintln!("dredgr {}: listening on {}, {} indexer(s), zone {}, {workers} worker(s)", env!("CARGO_PKG_VERSION"), config.listen, state.indexers.len(), state.zone.name);
+    eprintln!("dredgr {}: listening on {}, {} indexer(s), zone {}, {workers} worker(s)", env!("CARGO_PKG_VERSION"), config.listen, state.config.with(|c| c.indexers.len()), state.zone.name);
 
     // SIGTERM and SIGINT end the process through `exit`, so exit handlers run (the training
     // build of profile-guided optimisation writes its profile there, D-075; persistence will
-    // flush there) and the exit status is 0 rather than "killed by a signal".
+    // close the store there, its journal folded into the file) and the exit status is 0 rather
+    // than "killed by a signal".
     for kind in [tokio::signal::unix::SignalKind::terminate(), tokio::signal::unix::SignalKind::interrupt()] {
         let mut signal = tokio::signal::unix::signal(kind).map_err(|e| format!("signal handler: {e}"))?;
+        let store = store.clone();
         tokio::spawn(async move {
             signal.recv().await;
             eprintln!("dredgr: stopping on signal");
+            store.close().await;
             std::process::exit(0);
         });
     }
@@ -85,7 +90,8 @@ async fn serve(config: ServiceConfig, workers: usize) -> Result<(), String> {
     // start sends nothing to a site.
     let bg = Arc::clone(&state);
     tokio::spawn(async move {
-        for ix in bg.indexers.values().filter(|ix| !ix.is_generic()) {
+        // The snapshot as it was at start, dropped after (a later one is the API's to compile).
+        for ix in bg.config.load().indexers.values().filter(|ix| !ix.is_generic()) {
             if let Err(e) = ix.ready().await {
                 eprintln!("dredgr: indexer {} ({}): {e}", ix.id, ix.name);
             } else if let Ok(r) = ix.ready().await
@@ -100,7 +106,7 @@ async fn serve(config: ServiceConfig, workers: usize) -> Result<(), String> {
         loop {
             tokio::time::sleep(dredgr_server::transport::IDLE_SWEEP).await;
             let now = tokio::time::Instant::now();
-            for ix in bg.indexers.values() {
+            for ix in bg.config.load().indexers.values() {
                 ix.close_idle(now);
             }
         }

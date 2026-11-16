@@ -15,4 +15,5 @@ pub mod links;
 pub mod torznab;
 pub mod tls;
 pub mod transport;
+pub mod store;
 pub mod tz;

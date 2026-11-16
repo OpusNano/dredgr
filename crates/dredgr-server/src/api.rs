@@ -22,6 +22,7 @@ use tokio::time::Instant;
 
 use crate::indexer::{Indexer, Ready, Searched, unix_now};
 use crate::links::{LinkKey, SiteLink};
+use crate::store::Current;
 use crate::torznab::{self, CONTENT_TYPE as RSS};
 use crate::transport::HostQueue;
 use crate::tz::LocalZone;
@@ -75,10 +76,24 @@ pub struct State {
     pub api_key: String,
     pub url_base: String,
     pub deadline: Duration,
-    pub indexers: HashMap<u32, Arc<Indexer>>,
+    /// The configuration the request path reads (the indexers), replaced whole on a change.
+    pub config: Current<Snapshot>,
     pub hosts: HostQueue,
     pub zone: LocalZone,
     pub links: LinkKey,
+}
+
+/// What the request path reads of the configuration: built from the config file and the store,
+/// replaced whole when either changes, never read from the store on a request (DESIGN 3.6).
+pub struct Snapshot {
+    pub indexers: HashMap<u32, Arc<Indexer>>,
+}
+
+impl State {
+    /// The configured indexer `id`, as the configuration stands now.
+    pub fn indexer(&self, id: u32) -> Option<Arc<Indexer>> {
+        self.config.with(|c| c.indexers.get(&id).cloned())
+    }
 }
 
 type Answer = Response<Full<Bytes>>;
@@ -253,7 +268,7 @@ pub async fn handle<B>(state: Arc<State>, req: Request<B>) -> Answer {
     if !authorized(&state, &p, &req) {
         return answer(StatusCode::UNAUTHORIZED, None, "");
     }
-    let Some(ix) = state.indexers.get(&id).cloned() else {
+    let Some(ix) = state.indexer(id) else {
         return answer(StatusCode::NOT_FOUND, Some("application/json"), format!("{{\"message\":\"Indexer with ID {id} does not exist\"}}"));
     };
     let kind = match p.get("t").map(String::as_str) {
@@ -348,7 +363,7 @@ fn failure_answer(state: &State, ix: &Indexer, f: &crate::indexer::Failure) -> A
 /// token is the authorisation (`crate::links`). Definitions with a `download` block are not run
 /// yet.
 async fn download(state: &Arc<State>, id: u32, p: &HashMap<String, String>) -> Answer {
-    let Some(ix) = state.indexers.get(&id).cloned() else { return answer(StatusCode::NOT_FOUND, None, "") };
+    let Some(ix) = state.indexer(id) else { return answer(StatusCode::NOT_FOUND, None, "") };
     let Some(link) = p.get("link").and_then(|t| state.links.open(id, t)) else {
         return answer(StatusCode::NOT_FOUND, None, "");
     };
@@ -522,7 +537,7 @@ mod tests {
             api_key: "k".into(),
             url_base: String::new(),
             deadline: Duration::from_secs(10),
-            indexers: HashMap::from([(3, Arc::new(Indexer::new(cfg)))]),
+            config: Current::new(Snapshot { indexers: HashMap::from([(3, Arc::new(Indexer::new(cfg)))]) }),
             hosts: HostQueue::default(),
             zone: LocalZone::utc(),
             links: key.clone(),
@@ -588,7 +603,7 @@ mod tests {
             api_key: "k".into(),
             url_base: String::new(),
             deadline,
-            indexers: HashMap::from([(1, Arc::new(Indexer::new(cfg)))]),
+            config: Current::new(Snapshot { indexers: HashMap::from([(1, Arc::new(Indexer::new(cfg)))]) }),
             hosts: HostQueue::default(),
             zone: LocalZone::utc(),
             links: LinkKey::from_bytes([7; crate::links::KEY_LEN]),
@@ -607,7 +622,7 @@ mod tests {
     async fn searches_queued_behind_a_429_are_not_sent() {
         let (base, count) = fixed_site(b"HTTP/1.1 429 Too Many Requests\r\nretry-after: 120\r\ncontent-length: 4\r\n\r\nslow").await;
         let state = one_indexer(base, Duration::from_secs(60));
-        let ix = Arc::clone(&state.indexers[&1]);
+        let ix = state.indexer(1).expect("indexer");
         ix.ready().await.expect("definition");
         let started = std::time::Instant::now();
         let deadline = Instant::now() + state.deadline;
@@ -629,7 +644,7 @@ mod tests {
     async fn a_search_without_a_turn_before_its_deadline_is_no_site_failure() {
         let (base, count) = fixed_site(b"HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: 13\r\n\r\n<html></html>").await;
         let state = one_indexer(base, Duration::from_secs(1));
-        let ix = Arc::clone(&state.indexers[&1]);
+        let ix = state.indexer(1).expect("indexer");
         ix.ready().await.expect("definition");
         let deadline = Instant::now() + state.deadline;
         let (a, b) = (search_for("a"), search_for("b"));
@@ -746,7 +761,7 @@ mod tests {
             api_key: "k".into(),
             url_base: String::new(),
             deadline: Duration::from_secs(20),
-            indexers: HashMap::from([(1, Arc::new(Indexer::with_limits(cfg, limits)))]),
+            config: Current::new(Snapshot { indexers: HashMap::from([(1, Arc::new(Indexer::with_limits(cfg, limits)))]) }),
             hosts: HostQueue::default(),
             zone: LocalZone::utc(),
             links: LinkKey::from_bytes([7; crate::links::KEY_LEN]),
@@ -755,7 +770,7 @@ mod tests {
 
     /// `n` different searches at once on indexer 1.
     async fn burst(state: &Arc<State>, n: usize, tag: &str) -> Vec<(Arc<crate::indexer::Searched>, bool)> {
-        let ix = Arc::clone(&state.indexers[&1]);
+        let ix = state.indexer(1).expect("indexer");
         let deadline = Instant::now() + state.deadline;
         futures_join_all((0..n).map(|i| ix.search(state, search_for(&format!("{tag}{i}")), flight_key(&search_for(&format!("{tag}{i}"))), deadline)).collect()).await
     }
@@ -768,7 +783,7 @@ mod tests {
         use std::sync::atomic::Ordering::SeqCst;
         let (base, site) = login_site().await;
         let state = login_indexer(base);
-        state.indexers[&1].ready().await.expect("definition");
+        state.indexer(1).expect("indexer").ready().await.expect("definition");
         for (round, tag) in ["a", "b"].into_iter().enumerate() {
             let done = burst(&state, 5, tag).await;
             for (s, _) in &done {
@@ -797,11 +812,11 @@ mod tests {
         let (base, site) = login_site().await;
         site.refuse.store(true, SeqCst);
         let state = login_indexer(base);
-        state.indexers[&1].ready().await.expect("definition");
+        state.indexer(1).expect("indexer").ready().await.expect("definition");
         let done = burst(&state, 5, "a").await;
         assert!(done.iter().all(|(s, _)| s.result.is_err()));
         assert_eq!(site.logins.load(SeqCst), 1, "logins");
-        assert!(state.indexers[&1].disabled(unix_now()).is_some(), "in back-off");
+        assert!(state.indexer(1).expect("indexer").disabled(unix_now()).is_some(), "in back-off");
     }
 
     /// A grab from a login site logs in when the site turns it away (D-145; found by the soak,
@@ -813,7 +828,7 @@ mod tests {
         use std::sync::atomic::Ordering::SeqCst;
         let (base, site) = login_site().await;
         let state = login_indexer(base.clone());
-        let ix = Arc::clone(&state.indexers[&1]);
+        let ix = state.indexer(1).expect("indexer");
         let ready = ix.ready().await.expect("definition");
         let deadline = Instant::now() + state.deadline;
         let link = format!("{base}download.php?id=7");
@@ -923,7 +938,7 @@ mod tests {
             api_key: "k".into(),
             url_base: String::new(),
             deadline: Duration::from_secs(20),
-            indexers: HashMap::from([(1, Arc::new(Indexer::with_limits(cfg, limits)))]),
+            config: Current::new(Snapshot { indexers: HashMap::from([(1, Arc::new(Indexer::with_limits(cfg, limits)))]) }),
             hosts: HostQueue::default(),
             zone: LocalZone::utc(),
             links: LinkKey::from_bytes([7; crate::links::KEY_LEN]),
@@ -1017,7 +1032,7 @@ mod tests {
         let (status, _) = get(&state, "/1/api?t=caps&apikey=k").await;
         assert_eq!(status, StatusCode::TOO_MANY_REQUESTS);
         assert_eq!((counts[0].load(SeqCst), counts[1].load(SeqCst)), (1, 0), "caps fetches and searches sent");
-        assert!(state.indexers[&1].ready().await.is_err(), "failed caps are not kept");
+        assert!(state.indexer(1).expect("indexer").ready().await.is_err(), "failed caps are not kept");
     }
 
     /// Await every future, in order (no `futures` dependency for one test helper).

@@ -787,7 +787,7 @@ mod replay {
                 api_key: "k".into(),
                 url_base: String::new(),
                 deadline: std::time::Duration::from_secs(20),
-                indexers: std::collections::HashMap::from([(indexer_id, Arc::new(ServerIndexer::with_limits(cfg, limits)))]),
+                config: dredgr_server::store::Current::new(dredgr_server::api::Snapshot { indexers: std::collections::HashMap::from([(indexer_id, Arc::new(ServerIndexer::with_limits(cfg, limits)))]) }),
                 hosts: Default::default(),
                 zone: berlin.clone(),
                 links: dredgr_server::links::LinkKey::from_bytes([7; dredgr_server::links::KEY_LEN]),
