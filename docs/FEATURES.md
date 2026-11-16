@@ -4,11 +4,13 @@ Status: **cut confirmed by the user on 2026-11-10** with the instruction to keep
 dredgr is an indexer manager and nothing else, and speed and correctness come first. The outcome
 of each product decision is recorded at the bottom. **2026-11-16 (owner, D-158): v1 is this whole
 V1 list, nothing moved to V1.x, built in the order of "Next" in `docs/PROGRESS.md`; Readarr moved
-to Later (D-158 (5)).** The inventory of what Prowlarr does comes from
+to Later (D-158 (5)). The GUI and every "With the GUI" item come after v1 and are not built,
+designed or started until the owner has discussed them (owner, 2026-11-16, D-158 (10)).** The inventory of what Prowlarr does comes from
 `docs/research/prowlarr-surface.md`.
 
 Tiers: **V1** = in the first version. **V1.x** = soon after, design leaves room. **Later** = not
-planned yet. **Out** = not planned, with the reason.
+planned yet. **Out** = not planned, with the reason. **With the GUI** = after v1, with the GUI;
+no session starts it until the owner has discussed the GUI (D-158 (10)).
 
 The test for V1: a Prowlarr user with Sonarr and Radarr can switch to dredgr, keep their existing
 indexers working in the apps, and lose nothing they rely on daily.
@@ -92,14 +94,14 @@ indexers working in the apps, and lose nothing they rely on daily.
 | Backup and restore through the API | V1 | |
 | Scheduled backups | V1.x | |
 | Built-in TLS | V1.x | Most installs sit behind a reverse proxy |
-| Login forms, "disabled for local addresses", external auth modes | With the GUI | Only meaningful for a browser client |
+| Login forms, "disabled for local addresses", external auth modes | With the GUI | Only meaningful for a browser client. Not started until the owner has discussed the GUI (D-158 (10)) |
 | Notifications: webhook for health events | V1.x | |
 | Other notification providers (20 in Prowlarr), custom scripts | Later | Apprise or a webhook bridges most of them |
 | Postgres | Out | See P5. Contradicts "nothing external required" |
 | Built-in self-update, update branches | Out | Package managers and container images do this better |
 | Analytics / telemetry | Out | |
 | Download clients and grabbing from inside the manager | Out | See P5. Downloading is out of scope |
-| UI-only items: custom filters, localisation, UI settings, file browser | With the GUI | Designed then, on the public API |
+| UI-only items: custom filters, localisation, UI settings, file browser | With the GUI | Designed then, on the public API. Not started until the owner has discussed the GUI (D-158 (10)) |
 | IRC announces | Out | autobrr does this |
 
 ## Product decisions and their outcome
