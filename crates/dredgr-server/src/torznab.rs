@@ -1,5 +1,5 @@
-//! The documents the *arr apps read: the Torznab result feed, the caps document and the error
-//! document.
+//! The documents the *arr apps read: the Torznab result feed (Newznab's for a Usenet indexer),
+//! the caps document and the error document.
 //!
 //! Everything here follows what Prowlarr 2.7.0 sends, as captured by `cargo xtask compare` in
 //! `verify/golden/prowlarr-<version>/feed/`: element and attribute order, which attributes are
@@ -15,6 +15,7 @@ use dredgr_engine::categories::{self, CategoryMap};
 use dredgr_engine::date::{self, Timestamp, Zone};
 use dredgr_engine::definition::{Definition, Modes, Privacy};
 use dredgr_engine::json::push_dotnet_double;
+use dredgr_engine::newznab::Protocol;
 use dredgr_engine::release::{ReleaseRef, Releases, tags};
 
 /// What the server calls itself in feeds and caps (Prowlarr writes `Prowlarr`; the apps do not
@@ -26,11 +27,14 @@ pub const CONTENT_TYPE: &str = "application/rss+xml";
 
 const DECLARATION: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
 
-/// The indexer a feed comes from, as written in each item's `prowlarrindexer` element.
+/// The indexer a feed comes from, as written in each item's `prowlarrindexer` element, and what
+/// its releases are.
 pub struct FeedIndexer<'a> {
     pub id: u32,
     pub name: &'a str,
     pub privacy: Option<Privacy>,
+    /// Torrents are written as Torznab items; nzb files (Generic Newznab) as Newznab items.
+    pub protocol: Protocol,
 }
 
 /// Text as XML element content: `&`, `<` and `>` escaped (quotes are not, as in Prowlarr's
@@ -269,10 +273,20 @@ fn privacy_text(p: Option<Privacy>) -> &'static str {
 /// the empty buffer it is given, **already escaped as XML text**, valid both as element content
 /// and inside a double-quoted attribute value; it is copied into the item twice as it is. One
 /// buffer serves every item.
+///
+/// A Usenet indexer's feed is Newznab's, as Prowlarr writes it for Generic Newznab (observed
+/// 2026-11-16, `nz*` of `cargo xtask compare newznab`): the Newznab namespace and
+/// `newznab:attr`, enclosures of type `application/x-nzb`, and none of the torrent attributes
+/// (seeders, peers, info hash, ratio and seed time, volume factors, tags).
 pub fn write_feed(out: &mut String, indexer: &FeedIndexer<'_>, releases: &Releases, link: &mut dyn FnMut(&ReleaseRef<'_>, &mut String), zone: &dyn Zone) {
+    let usenet = indexer.protocol == Protocol::Usenet;
     out.reserve(256 + releases.len() * 2200);
     out.push_str(DECLARATION);
-    out.push_str("<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n");
+    out.push_str(if usenet {
+        "<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">\n"
+    } else {
+        "<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n"
+    });
     out.push_str("  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>");
     out.push_str(SERVER_TITLE);
     out.push_str("</title>\n");
@@ -289,14 +303,19 @@ pub fn write_feed(out: &mut String, indexer: &FeedIndexer<'_>, releases: &Releas
     for r in releases.iter() {
         l.clear();
         link(&r, &mut l);
-        write_item(out, &source, &r, &l, zone);
+        if usenet {
+            write_item::<true>(out, &source, &r, &l, zone);
+        } else {
+            write_item::<false>(out, &source, &r, &l, zone);
+        }
     }
     out.push_str("  </channel>\n</rss>");
 }
 
 // An item's tags as single constants, so each is one copy: `open!("size")` is `      <size>`,
 // `close!("size")` is `</size>` and a line break, `attr!("files")` opens that `torznab:attr`'s
-// value.
+// value (`newznab:attr`'s in `write_item::<true>`, chosen when compiled), `whole_attr!("tag",
+// "freeleech")` is the whole attribute.
 macro_rules! open {
     ($name:literal) => {
         concat!("      <", $name, ">")
@@ -309,7 +328,16 @@ macro_rules! close {
 }
 macro_rules! attr {
     ($name:literal) => {
-        concat!("      <torznab:attr name=\"", $name, "\" value=\"")
+        if USENET { concat!("      <newznab:attr name=\"", $name, "\" value=\"") } else { concat!("      <torznab:attr name=\"", $name, "\" value=\"") }
+    };
+}
+macro_rules! whole_attr {
+    ($name:literal, $value:literal) => {
+        if USENET {
+            concat!("      <newznab:attr name=\"", $name, "\" value=\"", $value, "\" />\n")
+        } else {
+            concat!("      <torznab:attr name=\"", $name, "\" value=\"", $value, "\" />\n")
+        }
     };
 }
 const ATTR_END: &str = "\" />\n";
@@ -354,7 +382,8 @@ macro_rules! double_attr {
 }
 
 /// One item; `source` is the indexer's element and `link` the download link, already escaped.
-fn write_item(out: &mut String, source: &str, r: &ReleaseRef<'_>, link: &str, zone: &dyn Zone) {
+/// `USENET`: an nzb, written as a Newznab item.
+fn write_item<const USENET: bool>(out: &mut String, source: &str, r: &ReleaseRef<'_>, link: &str, zone: &dyn Zone) {
     out.push_str(concat!("    <item>\n", open!("title")));
     push_text(out, r.title());
     match r.description() {
@@ -412,7 +441,7 @@ fn write_item(out: &mut String, source: &str, r: &ReleaseRef<'_>, link: &str, zo
         Some(digits) => out.extend_from_within(digits),
         None => out.push('0'),
     }
-    out.push_str("\" type=\"application/x-bittorrent\" />\n");
+    out.push_str(if USENET { "\" type=\"application/x-nzb\" />\n" } else { "\" type=\"application/x-bittorrent\" />\n" });
     for &c in r.categories() {
         out.push_str(attr!("category"));
         push_u64(out, u64::from(c));
@@ -424,7 +453,9 @@ fn write_item(out: &mut String, source: &str, r: &ReleaseRef<'_>, link: &str, zo
     // starts with `Internal` (case counts: `Internals` too, `internal` and `x | Internal` not),
     // then from the download factor 0 freeleech and 0.5 halfleech (0.25 and 0.75 none), from the
     // upload factor 0 neutralleech and 2 doubleupload (1.5 and 3 none).
-    if r.tags & tags::STATED != 0 {
+    if USENET {
+        // An nzb has no tags (Prowlarr's Newznab items carry none).
+    } else if r.tags & tags::STATED != 0 {
         for (bit, name) in tags::NAMES {
             if r.tags & bit != 0 {
                 out.push_str(attr!("tag"));
@@ -433,17 +464,17 @@ fn write_item(out: &mut String, source: &str, r: &ReleaseRef<'_>, link: &str, zo
             }
         }
     } else if r.description().is_some_and(|d| d.starts_with("Internal")) {
-        out.push_str(concat!(attr!("tag"), "internal\" />\n"));
+        out.push_str(whole_attr!("tag", "internal"));
     }
-    if r.tags & tags::STATED == 0 {
+    if !USENET && r.tags & tags::STATED == 0 {
         match r.download_volume_factor {
-            Some(0.0) => out.push_str(concat!(attr!("tag"), "freeleech\" />\n")),
-            Some(0.5) => out.push_str(concat!(attr!("tag"), "halfleech\" />\n")),
+            Some(0.0) => out.push_str(whole_attr!("tag", "freeleech")),
+            Some(0.5) => out.push_str(whole_attr!("tag", "halfleech")),
             _ => {}
         }
         match r.upload_volume_factor {
-            Some(0.0) => out.push_str(concat!(attr!("tag"), "neutralleech\" />\n")),
-            Some(2.0) => out.push_str(concat!(attr!("tag"), "doubleupload\" />\n")),
+            Some(0.0) => out.push_str(whole_attr!("tag", "neutralleech")),
+            Some(2.0) => out.push_str(whole_attr!("tag", "doubleupload")),
             _ => {}
         }
     }
@@ -468,10 +499,14 @@ fn write_item(out: &mut String, source: &str, r: &ReleaseRef<'_>, link: &str, zo
     num_attr!(out, "traktid", r.trakt);
     num_attr!(out, "tvmazeid", r.tvmaze);
     num_attr!(out, "doubanid", r.douban);
-    num_attr!(out, "seeders", r.seeders);
+    if !USENET {
+        num_attr!(out, "seeders", r.seeders);
+    }
     num_attr!(out, "files", r.files);
     num_attr!(out, "grabs", r.grabs);
-    num_attr!(out, "peers", r.peers());
+    if !USENET {
+        num_attr!(out, "peers", r.peers());
+    }
     num_attr!(out, "year", r.year.map(u64::from));
     text_attr!(out, "author", r.author());
     text_attr!(out, "booktitle", r.book_title());
@@ -479,11 +514,13 @@ fn write_item(out: &mut String, source: &str, r: &ReleaseRef<'_>, link: &str, zo
     text_attr!(out, "album", r.album());
     text_attr!(out, "label", r.label());
     text_attr!(out, "track", r.track());
-    text_attr!(out, "infohash", r.infohash());
-    double_attr!(out, "minimumratio", r.minimum_ratio);
-    num_attr!(out, "minimumseedtime", r.minimum_seed_time);
-    double_attr!(out, "downloadvolumefactor", r.download_volume_factor);
-    double_attr!(out, "uploadvolumefactor", r.upload_volume_factor);
+    if !USENET {
+        text_attr!(out, "infohash", r.infohash());
+        double_attr!(out, "minimumratio", r.minimum_ratio);
+        num_attr!(out, "minimumseedtime", r.minimum_seed_time);
+        double_attr!(out, "downloadvolumefactor", r.download_volume_factor);
+        double_attr!(out, "uploadvolumefactor", r.upload_volume_factor);
+    }
     // Prowlarr writes the poster as `coverurl`; `publisher` and `magneturl` are not written at
     // all (observed with every field set).
     text_attr!(out, "coverurl", r.poster());

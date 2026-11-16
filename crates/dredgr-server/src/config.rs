@@ -36,14 +36,17 @@ pub struct ServiceConfig {
 pub struct IndexerConfig {
     pub id: u32,
     pub name: String,
-    /// The definition's YAML file; or, for a site that speaks Torznab itself, `torznab`
-    /// (exactly one of the two).
+    /// The definition's YAML file; or, for a site that speaks Torznab or Newznab itself,
+    /// `torznab` or `newznab` (exactly one of the three).
     #[serde(default)]
     pub definition: Option<PathBuf>,
     /// A Generic Torznab indexer: the site answers the Torznab API, so searches are passed
     /// through instead of run by a definition (D-138, D-139).
     #[serde(default)]
     pub torznab: Option<TorznabConfig>,
+    /// A Generic Newznab indexer: the same for a Usenet site and its nzb files (D-140).
+    #[serde(default)]
+    pub newznab: Option<TorznabConfig>,
     /// The site address to use (one of the definition's `links`, or another mirror; for
     /// Torznab, the address the API path follows).
     pub base_url: String,
@@ -56,7 +59,7 @@ pub struct IndexerConfig {
     pub request_timeout_s: Option<u64>,
 }
 
-/// A Generic Torznab indexer's own settings (Prowlarr's names in brackets).
+/// A Generic Torznab or Newznab indexer's own settings (Prowlarr's names in brackets).
 #[derive(Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TorznabConfig {
@@ -83,6 +86,14 @@ fn default_deadline_s() -> u64 {
     95
 }
 
+impl IndexerConfig {
+    /// A Generic Torznab or Newznab indexer's settings and which of the two it is.
+    pub fn generic(&self) -> Option<(&TorznabConfig, dredgr_engine::newznab::Protocol)> {
+        use dredgr_engine::newznab::Protocol;
+        self.torznab.as_ref().map(|t| (t, Protocol::Torrent)).or_else(|| self.newznab.as_ref().map(|n| (n, Protocol::Usenet)))
+    }
+}
+
 impl ServiceConfig {
     pub fn load(path: &std::path::Path) -> Result<ServiceConfig, String> {
         let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -98,8 +109,8 @@ impl ServiceConfig {
         let base = c.url_base.trim_end_matches('/');
         c.url_base = if base.is_empty() || base.starts_with('/') { base.to_string() } else { format!("/{base}") };
         for i in &c.indexers {
-            if i.definition.is_some() == i.torznab.is_some() {
-                return Err(format!("{}: indexer {} needs either a definition or torznab settings", path.display(), i.id));
+            if [i.definition.is_some(), i.torznab.is_some(), i.newznab.is_some()].iter().filter(|&&k| k).count() != 1 {
+                return Err(format!("{}: indexer {} needs exactly one of a definition, torznab or newznab settings", path.display(), i.id));
             }
         }
         // Relative definition paths are relative to the configuration file.
@@ -132,15 +143,20 @@ mod tests {
         c
     }
 
-    /// An indexer is a definition or a Torznab site, never both or neither; a Torznab one's API
-    /// path is `/api` unless given.
+    /// An indexer is a definition, a Torznab site or a Newznab site, exactly one; a Torznab or
+    /// Newznab one's API path is `/api` unless given.
     #[test]
-    fn an_indexer_is_a_definition_or_a_torznab_site() {
-        let c = load(r#"{"id": 1, "name": "a", "base_url": "http://x/", "torznab": {"api_key": "s"}}, {"id": 2, "name": "b", "base_url": "http://y/", "definition": "b.yml"}"#).expect("loads");
-        let tz = c.indexers[0].torznab.as_ref().expect("torznab");
-        assert_eq!((tz.api_path.as_str(), tz.api_key.as_deref()), ("/api", Some("s")));
+    fn an_indexer_is_a_definition_or_a_torznab_or_newznab_site() {
+        use dredgr_engine::newznab::Protocol;
+        let c = load(r#"{"id": 1, "name": "a", "base_url": "http://x/", "torznab": {"api_key": "s"}}, {"id": 2, "name": "b", "base_url": "http://y/", "definition": "b.yml"}, {"id": 3, "name": "c", "base_url": "http://z/", "newznab": {"api_path": "/nz"}}"#).expect("loads");
+        let (tz, protocol) = c.indexers[0].generic().expect("torznab");
+        assert_eq!((tz.api_path.as_str(), tz.api_key.as_deref(), protocol), ("/api", Some("s"), Protocol::Torrent));
         assert!(c.indexers[1].definition.as_ref().is_some_and(|d| d.is_absolute() && d.ends_with("b.yml")));
+        assert!(c.indexers[1].generic().is_none());
+        let (nz, protocol) = c.indexers[2].generic().expect("newznab");
+        assert_eq!((nz.api_path.as_str(), nz.api_key.as_deref(), protocol), ("/nz", None, Protocol::Usenet));
         assert!(load(r#"{"id": 1, "name": "a", "base_url": "http://x/"}"#).is_err(), "neither");
         assert!(load(r#"{"id": 1, "name": "a", "base_url": "http://x/", "definition": "a.yml", "torznab": {}}"#).is_err(), "both");
+        assert!(load(r#"{"id": 1, "name": "a", "base_url": "http://x/", "torznab": {}, "newznab": {}}"#).is_err(), "torznab and newznab");
     }
 }

@@ -1,5 +1,6 @@
-//! Generic Torznab indexers: sites that speak the Torznab API themselves, so a search is passed
-//! through instead of run by a definition (row B3, D-137, D-138). Generic Newznab follows (B3c).
+//! Generic Torznab and Generic Newznab indexers: sites that speak the Torznab or Newznab API
+//! themselves, so a search is passed through instead of run by a definition (row B3, D-137 to
+//! D-140). The two differ only in what an item is ([`Protocol`]): a torrent or an nzb file.
 //!
 //! Like the rest of the engine this does no I/O: [`Settings::caps_request`] and
 //! [`Indexer::request`] say what to send, [`Caps::parse`] and [`Indexer::read`] read the answers.
@@ -14,7 +15,8 @@
 //! as its torrent and an enclosure without a type is the torrent, RFC 822 zone names are read,
 //! a magnet's info hash is kept, a byte order mark is read past, `attr` elements of the Newznab
 //! namespace are read too, an item without a guid keeps a stable one, and a document that is not
-//! an RSS feed (a login page) is a failure, not an empty answer.
+//! an RSS feed (a login page) is a failure, not an empty answer. For Newznab the same, with the
+//! namespaces the other way round (D-140).
 
 use std::fmt;
 
@@ -30,9 +32,19 @@ pub const NEWZNAB_NS: &str = "http://www.newznab.com/DTD/2010/feeds/attributes/"
 /// The `Accept` header of every request (observed in Prowlarr's).
 pub const ACCEPT: &str = "application/rss+xml, text/rss+xml, application/xml, text/xml";
 
+/// What a site's items are: torrents (Generic Torznab) or nzb files (Generic Newznab).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Protocol {
+    #[default]
+    Torrent,
+    Usenet,
+}
+
 /// An indexer's settings, as the user gives them.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Settings {
+    /// Torznab or Newznab: which items a feed holds, and Newznab's error rule.
+    pub protocol: Protocol,
     /// The site's address (`https://tracker.example`).
     pub base_url: String,
     /// The API's path under it (`/api` by default).
@@ -214,14 +226,19 @@ fn replace_html_entities(text: &str) -> std::borrow::Cow<'_, str> {
     out.into()
 }
 
-/// The first `<error>` element anywhere in the document, as the failure it means.
-fn error_of(doc: &Document, url: &str) -> Option<FeedError> {
+/// The first `<error>` element anywhere in the document, as the failure it means. Without a key
+/// in the URL, `Missing parameter` says the site wants one; for Newznab also any description
+/// that names `apikey` (learned from Prowlarr's Newznab code; the recorded `nzerrapikey` says
+/// `Missing parameter (apikey)`).
+fn error_of(doc: &Document, url: &str, protocol: Protocol) -> Option<FeedError> {
     let e = doc.descendants(crate::html::DOCUMENT).find(|&n| doc.is_element(n) && doc.name(n) == "error")?;
     let code = doc.attr(e, "code").unwrap_or("").trim().to_string();
     let description = doc.attr(e, "description").unwrap_or("").to_string();
     Some(match code.parse::<i64>() {
         Ok(100..=199) => FeedError::Auth("Invalid API key".into()),
-        _ if description == "Missing parameter" && !url.contains("apikey=") => FeedError::Auth("Indexer requires an API key".into()),
+        _ if !url.contains("apikey=") && (description == "Missing parameter" || protocol == Protocol::Usenet && description.to_ascii_lowercase().contains("apikey")) => {
+            FeedError::Auth("Indexer requires an API key".into())
+        }
         _ if description == "Request limit reached" => FeedError::RequestLimit,
         _ => FeedError::Api { code, description },
     })
@@ -236,10 +253,11 @@ fn children<'d>(doc: &'d Document, parent: NodeId, name: &'d str) -> impl Iterat
 }
 
 impl Caps {
-    /// Read the site's answer to [`Settings::caps_request`].
-    pub fn parse(resp: &Response, url: &str) -> Result<Caps, FeedError> {
+    /// Read the site's answer to [`Settings::caps_request`] (sent to `url`). Torznab and Newznab
+    /// caps are read alike (`audio-search` is Newznab's name for music search).
+    pub fn parse(resp: &Response, url: &str, protocol: Protocol) -> Result<Caps, FeedError> {
         let doc = document(resp)?;
-        if let Some(e) = error_of(&doc, url) {
+        if let Some(e) = error_of(&doc, url, protocol) {
             return Err(e);
         }
         let root = doc.root_element().filter(|&r| doc.name(r) == "caps").ok_or_else(|| FeedError::NotTorznab("no <caps> element".into()))?;
@@ -349,7 +367,7 @@ fn sub_standard(parent: u32, id: u32, name: &str) -> u32 {
         .map_or(8010, |(i, _)| *i)
 }
 
-/// A configured Generic Torznab indexer: its settings and the caps read from the site.
+/// A configured Generic Torznab or Newznab indexer: its settings and the caps read from the site.
 #[derive(Clone, Debug)]
 pub struct Indexer {
     pub settings: Settings,
@@ -514,7 +532,7 @@ impl Indexer {
     /// feed.
     pub fn read(&self, q: &Query, resp: &Response, url: &str, clock: &Clock<'_>) -> Result<Releases, FeedError> {
         let doc = document(resp)?;
-        if let Some(e) = error_of(&doc, url) {
+        if let Some(e) = error_of(&doc, url, self.settings.protocol) {
             return Err(e);
         }
         // A well-formed page that is not RSS (a login page) is no answer at all (Prowlarr reads
@@ -528,7 +546,7 @@ impl Indexer {
         let base = release::UrlBase::new(url);
         let oldest = q.maxage.map(|days| clock.now.0 - i64::from(days) * 86_400);
         for item in children(&doc, channel, "item") {
-            let reader = ItemReader { doc: &doc, item, base: &base, caps: &self.caps };
+            let reader = ItemReader { doc: &doc, item, base: &base, caps: &self.caps, usenet: self.settings.protocol == Protocol::Usenet };
             let mark = out.mark();
             match reader.read(&mut out, clock) {
                 Ok(Some(v)) if wanted(out.categories_at(v.categories), &q.categories) && oldest.is_none_or(|o| v.published.0 >= o) => out.push_values(v),
@@ -549,12 +567,15 @@ fn wanted(categories: &[u32], requested: &[u32]) -> bool {
 
 const TORRENT: &str = "application/x-bittorrent";
 const MAGNET: &str = "application/x-bittorrent;x-scheme-handler/magnet";
+const NZB: &str = "application/x-nzb";
 
 struct ItemReader<'a> {
     doc: &'a Document,
     item: NodeId,
     base: &'a release::UrlBase<'a>,
     caps: &'a Caps,
+    /// A Newznab feed: the item is an nzb file, dated by `usenetdate`, without torrent fields.
+    usenet: bool,
 }
 
 /// Whether an element named `name` (qualified) is in `ns`, by the prefix bindings in force.
@@ -578,9 +599,9 @@ impl ItemReader<'_> {
         child(self.doc, self.item, name).map(|e| self.doc.text(e))
     }
 
-    /// The `attr` elements of the item in the Torznab namespace, or the Newznab one (Prowlarr
-    /// reads only Torznab's; a site that writes Newznab's in a Torznab feed means the same,
-    /// D-138): (name, value) in order.
+    /// The `attr` elements of the item in the Torznab namespace or the Newznab one: (name, value)
+    /// in order. Prowlarr reads only the indexer's own namespace; a site that writes the other
+    /// one means the same (D-138 for Torznab, D-140 for Newznab).
     fn attrs(&self) -> Vec<(&str, &str)> {
         self.doc
             .element_children(self.item)
@@ -604,22 +625,41 @@ impl ItemReader<'_> {
         let attr = |name: &str| attrs.iter().find(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| *v).filter(|v| !v.trim().is_empty());
         let all = |name: &'static str| attrs.iter().filter(move |(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| *v);
 
-        let Some(date_text) = self.text("pubdate").filter(|d| !d.trim().is_empty()) else { return Err(FeedError::MissingDate) };
-        let Some(published) = parse_pub_date(&date_text, clock) else { return Ok(None) };
+        // A Newznab item is dated by its `usenetdate` when it has one (observed, `nzitems`: it
+        // wins over `pubDate`, and a feed date without a zone is UTC). One that does not read
+        // falls back to `pubDate` (assumed: not recorded). Without either the feed fails.
+        let usenet_date = if self.usenet { attr("usenetdate").and_then(|d| parse_pub_date(d, clock)) } else { None };
+        let published = match usenet_date {
+            Some(t) => t,
+            None => {
+                let Some(date_text) = self.text("pubdate").filter(|d| !d.trim().is_empty()) else { return Err(FeedError::MissingDate) };
+                let Some(published) = parse_pub_date(&date_text, clock) else { return Ok(None) };
+                published
+            }
+        };
 
         // The torrent: the enclosure of the torrent type, else the magnet type, else one without
         // a type (D-138; Prowlarr then takes the first enclosure's link with size 0, an nzb one
-        // too). An item whose enclosures are all of another kind, or that has none, is left out.
+        // too). The nzb: the enclosure of the nzb type, else one without a type (observed: a
+        // torrent enclosure before it is passed over). An item whose enclosures are all of
+        // another kind, or that has none, is left out.
         let enclosures: Vec<NodeId> = children(self.doc, self.item, "enclosure").collect();
         let typed = |t: &str| enclosures.iter().copied().find(|&e| self.doc.attr(e, "type") == Some(t));
-        let Some(enclosure) = typed(TORRENT).or_else(|| typed(MAGNET)).or_else(|| enclosures.iter().copied().find(|&e| self.doc.attr(e, "type").is_none())) else {
+        let untyped = || enclosures.iter().copied().find(|&e| self.doc.attr(e, "type").is_none());
+        let chosen = if self.usenet { typed(NZB).or_else(untyped) } else { typed(TORRENT).or_else(|| typed(MAGNET)).or_else(untyped) };
+        let Some(enclosure) = chosen else {
             return Ok(None);
         };
         let Some(link) = self.doc.attr(enclosure, "url").and_then(|u| self.resolve(u)) else { return Ok(None) };
 
         // Numbers that do not read fail the item (observed for `seeders`); missing ones stay
-        // missing.
-        let int = |name: &str| -> Result<Option<i64>, ()> { attr(name).map(|v| v.trim().parse::<i32>().map(i64::from).map_err(|_| ())).transpose() };
+        // missing. An nzb has no peers: a Newznab site's `seeders` is not read (observed).
+        let int = |name: &str| -> Result<Option<i64>, ()> {
+            if self.usenet {
+                return Ok(None);
+            }
+            attr(name).map(|v| v.trim().parse::<i32>().map(i64::from).map_err(|_| ())).transpose()
+        };
         let Ok(seeders) = int("seeders") else { return Ok(None) };
         let peers = match int("peers") {
             Err(()) => return Ok(None),
@@ -642,21 +682,24 @@ impl ItemReader<'_> {
         })).filter(|&n| n > 0).map(|n| n as u64);
         let factor = |name: &str| attr(name).and_then(|v| v.trim().parse::<f64>().ok()).filter(|f| f.is_finite()).unwrap_or(1.0);
         let (down, up) = (factor("downloadvolumefactor"), factor("uploadvolumefactor"));
+        // An nzb has no ratio, so no flags (stated as none).
         let mut flags = tags::STATED;
-        if up == 2.0 {
-            flags |= tags::DOUBLE_UPLOAD;
-        }
-        if down == 0.5 {
-            flags |= tags::HALF_LEECH;
-        }
-        if down == 0.0 {
-            flags |= tags::FREELEECH;
-        }
-        if all("tag").any(|t| t.eq_ignore_ascii_case("internal")) {
-            flags |= tags::INTERNAL;
-        }
-        if all("tag").any(|t| t.eq_ignore_ascii_case("scene")) {
-            flags |= tags::SCENE;
+        if !self.usenet {
+            if up == 2.0 {
+                flags |= tags::DOUBLE_UPLOAD;
+            }
+            if down == 0.5 {
+                flags |= tags::HALF_LEECH;
+            }
+            if down == 0.0 {
+                flags |= tags::FREELEECH;
+            }
+            if all("tag").any(|t| t.eq_ignore_ascii_case("internal")) {
+                flags |= tags::INTERNAL;
+            }
+            if all("tag").any(|t| t.eq_ignore_ascii_case("scene")) {
+                flags |= tags::SCENE;
+            }
         }
         // Size: the `size` attribute as a whole number, else the enclosure's length.
         let size = attr("size")
@@ -669,26 +712,34 @@ impl ItemReader<'_> {
         v.guid = self.text("guid").map(|g| out.push_text(&g));
         v.description = self.text("description").filter(|d| !d.is_empty()).map(|d| out.push_text(&d));
         v.details = self.text("comments").and_then(|c| self.resolve(c.trim_end_matches("#comments"))).map(|d| out.push_text(&d));
-        let magnet_attr = attr("magneturl").filter(|m| m.trim().starts_with("magnet:")).map(str::trim);
-        if link.starts_with("magnet:") {
-            v.magnet = Some(out.push_text(&link));
-        } else {
+        if self.usenet {
             v.download = Some(out.push_text(&link));
-            v.magnet = magnet_attr.map(|m| out.push_text(m));
+        } else {
+            let magnet_attr = attr("magneturl").filter(|m| m.trim().starts_with("magnet:")).map(str::trim);
+            if link.starts_with("magnet:") {
+                v.magnet = Some(out.push_text(&link));
+            } else {
+                v.download = Some(out.push_text(&link));
+                v.magnet = magnet_attr.map(|m| out.push_text(m));
+            }
+            // The info hash: the attribute, else the magnet's (Prowlarr reads only the attribute,
+            // D-138); written empty when there is neither (observed).
+            let hash = attr("infohash")
+                .map(|h| h.trim().to_string())
+                .or_else(|| magnet_attr.or(link.starts_with("magnet:").then_some(link.as_str())).and_then(release::magnet_infohash))
+                .unwrap_or_default();
+            v.infohash = Some(out.push_text(&hash));
         }
-        // The info hash: the attribute, else the magnet's (Prowlarr reads only the attribute,
-        // D-138); written empty when there is neither (observed).
-        let hash = attr("infohash")
-            .map(|h| h.trim().to_string())
-            .or_else(|| magnet_attr.or(link.starts_with("magnet:").then_some(link.as_str())).and_then(release::magnet_infohash))
-            .unwrap_or_default();
-        v.infohash = Some(out.push_text(&hash));
         v.poster = attr("coverurl").and_then(|c| self.resolve(c)).map(|p| out.push_text(&p));
         let mut languages: Vec<&str> = all("language").filter(|l| !l.trim().is_empty()).collect();
         let elements: Vec<String>;
         if languages.is_empty() {
             elements = children(self.doc, self.item, "language").map(|e| self.doc.text(e)).filter(|l| !l.trim().is_empty()).collect();
             languages = elements.iter().map(String::as_str).collect();
+        }
+        // Newznab sites list languages in one value: `English, French` is two (observed).
+        if self.usenet {
+            languages = languages.iter().flat_map(|l| l.split(',')).map(str::trim).filter(|l| !l.is_empty()).collect();
         }
         if !languages.is_empty() {
             v.languages = Some(out.push_text(&languages.join("\n")));
@@ -723,8 +774,10 @@ impl ItemReader<'_> {
         v.seeders = count(seeders);
         v.peers = count(peers);
         v.published = published;
-        v.download_volume_factor = Some(down);
-        v.upload_volume_factor = Some(up);
+        if !self.usenet {
+            v.download_volume_factor = Some(down);
+            v.upload_volume_factor = Some(up);
+        }
         v.imdb = imdb;
         v.tmdb = id(&["tmdbid", "tmdb"]);
         v.tvdb = id(&["tvdbid", "tvdb"]);
@@ -739,14 +792,15 @@ impl ItemReader<'_> {
 /// A feed's `pubDate`: RFC 822 (`Tue, 10 Nov 2026 10:00:00 +0000`; weekday and seconds optional,
 /// one- or two-digit day), the weekday checked against the date as .NET does (observed: an item
 /// with the wrong one is left out); RFC 822's zone names are read (`EST` is -05:00; Prowlarr
-/// reads it as UTC, D-138), another name as UTC. Other forms (ISO 8601) through the general
-/// reader.
+/// reads it as UTC, D-138), another name as UTC. Other forms (ISO 8601, `2026-11-01 12:34:56`)
+/// through the general reader, a time without a zone being UTC (observed: Newznab's
+/// `usenetdate`, `nzitems` item 07).
 pub fn parse_pub_date(text: &str, clock: &Clock<'_>) -> Option<Timestamp> {
     let t = text.trim();
     if let Some(ts) = rfc822(t) {
         return ts;
     }
-    date::parse_loose(t, clock).ok()
+    date::parse_loose(t, &Clock { now: clock.now, zone: &date::FixedZone(0) }).ok()
 }
 
 /// `Some(None)`: RFC 822 in form but not a valid date (a wrong weekday); `None`: not that form.
@@ -845,6 +899,7 @@ mod tests {
             <categories><category id="1" name="Anime"><subcat id="11" name="Subbed"/></category><category id="5000" name="tv"><subcat id="5070" name="Anime"/><subcat id="5999" name="Weird"/></category>
             <category id="2000" name="Filme"/><category id="8010" name="Misc"/><category id="3" name="Movies stuff"/></categories></caps>"#),
             "http://x/api?t=caps",
+            Protocol::Torrent,
         )
         .unwrap();
         assert_eq!(caps.tv.params, ["q", "season", "ep"]);
@@ -868,5 +923,16 @@ mod tests {
         assert!(matches!(read(""), Err(FeedError::Xml(_))));
         assert_eq!(read("\u{feff}<rss><channel/></rss>"), Ok(0));
         assert_eq!(read("<rss><channel><item><title>x</title></item></channel></rss>"), Err(FeedError::MissingDate));
+        // Newznab: any description naming the key, without one in the URL (`nzerrapikey`).
+        let apikey = r#"<error code="200" description="Missing parameter (apikey)"/>"#;
+        assert!(matches!(read(apikey), Err(FeedError::Api { .. })), "Torznab's rule is the exact text");
+        let nz = Indexer { settings: Settings { protocol: Protocol::Usenet, ..Settings::default() }, caps: Caps::default() };
+        let nz_read = |body: &str, url: &str| nz.read(&Query::default(), &resp(body), url, &clock).map(|r| r.len());
+        assert_eq!(nz_read(apikey, url), Err(FeedError::Auth("Indexer requires an API key".into())));
+        assert!(matches!(nz_read(apikey, "http://x/api?t=search&apikey=k"), Err(FeedError::Api { .. })), "a key was sent: the site's error as it is");
+        // A Newznab item without `pubDate` is dated by `usenetdate`; without either the feed fails.
+        let item = |attrs: &str| format!(r#"<rss xmlns:newznab="{NEWZNAB_NS}"><channel><item><title>x</title><enclosure url="http://x/1.nzb" type="application/x-nzb"/><newznab:attr name="category" value="5000"/>{attrs}</item></channel></rss>"#);
+        assert_eq!(nz_read(&item(r#"<newznab:attr name="usenetdate" value="Mon, 09 Nov 2026 22:00:00 +0000"/>"#), url), Ok(1));
+        assert_eq!(nz_read(&item(""), url), Err(FeedError::MissingDate));
     }
 }

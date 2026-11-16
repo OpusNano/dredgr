@@ -13,6 +13,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use bytes::Bytes;
+use dredgr_engine::newznab::Protocol;
 use dredgr_engine::search::{Method, Query, Request as EngineRequest, SearchType};
 use http_body_util::Full;
 use hyper::header::{CONTENT_TYPE, HeaderValue, LOCATION, RETRY_AFTER};
@@ -240,8 +241,8 @@ pub async fn handle<B>(state: Arc<State>, req: Request<B>) -> Answer {
     if let Some((left, until)) = ix.disabled(unix_now()) {
         return disabled(&state, left, until);
     }
-    let torznab = ix.is_torznab();
-    let ready = if torznab {
+    let generic = ix.is_generic();
+    let ready = if generic {
         // The site's caps, fetched the first time they are needed (D-139).
         match ix.ready_for(&state, Instant::now() + state.deadline).await {
             Ok(r) => r,
@@ -262,17 +263,20 @@ pub async fn handle<B>(state: Arc<State>, req: Request<B>) -> Answer {
     let query = query_from(&p, kind);
     let host = req.headers().get(hyper::header::HOST).and_then(|v| v.to_str().ok()).unwrap_or("localhost").to_string();
     let link_base = format!("http://{host}{}/{id}/download", state.url_base);
-    let indexer = torznab::FeedIndexer { id, name: &ix.name, privacy: ready.privacy };
+    let protocol = if ix.is_usenet() { Protocol::Usenet } else { Protocol::Torrent };
+    let indexer = torznab::FeedIndexer { id, name: &ix.name, privacy: ready.privacy, protocol };
     let mut body = String::new();
     // Prowlarr answers a page past the first one empty, without asking the site (measured), for
-    // definitions; a Torznab site pages itself, so there `offset` goes to the site (D-133 (5)).
-    if !torznab && query.offset.is_some_and(|o| o > 0) {
+    // definitions; a Torznab or Newznab site pages itself, so there `offset` goes to the site
+    // (D-133 (5)).
+    if !generic && query.offset.is_some_and(|o| o > 0) {
         torznab::write_feed(&mut body, &indexer, &dredgr_engine::release::Releases::default(), &mut |_, _| {}, &state.zone);
         return answer(StatusCode::OK, Some(RSS), body);
     }
     let deadline = Instant::now() + state.deadline;
-    // A Torznab site is asked for `limit` and `offset` too, so they are part of what is shared.
-    let key = if torznab { query.clone() } else { flight_key(&query) };
+    // A Torznab or Newznab site is asked for `limit` and `offset` too, so they are part of what
+    // is shared.
+    let key = if generic { query.clone() } else { flight_key(&query) };
     let t_pre = std::time::Instant::now();
     let (searched, led) = ix.search(&state, query, key, deadline).await;
     let t_back = std::time::Instant::now();
@@ -312,8 +316,9 @@ fn failure_answer(state: &State, ix: &Indexer, f: &crate::indexer::Failure) -> A
     }
 }
 
-/// A grab: the site's torrent file through dredgr, or a redirect to the magnet link. The token
-/// is the authorisation (`crate::links`). Definitions with a `download` block are not run yet.
+/// A grab: the site's torrent or nzb file through dredgr, or a redirect to the magnet link. The
+/// token is the authorisation (`crate::links`). Definitions with a `download` block are not run
+/// yet.
 async fn download(state: &Arc<State>, id: u32, p: &HashMap<String, String>) -> Answer {
     let Some(ix) = state.indexers.get(&id).cloned() else { return answer(StatusCode::NOT_FOUND, None, "") };
     let Some(link) = p.get("link").and_then(|t| state.links.open(id, t)) else {
@@ -328,8 +333,9 @@ async fn download(state: &Arc<State>, id: u32, p: &HashMap<String, String>) -> A
         }
         return r;
     }
-    // A Torznab site's link is its own, under its base URL; the caps are not needed for it.
-    let (sitelink, gap) = if ix.is_torznab() {
+    // A Torznab or Newznab site's link is its own, under its base URL; the caps are not needed
+    // for it.
+    let (sitelink, gap) = if ix.is_generic() {
         (ix.torznab_sitelink(), ix.spacing())
     } else {
         let ready = match ix.ready().await {
@@ -347,7 +353,9 @@ async fn download(state: &Arc<State>, id: u32, p: &HashMap<String, String>) -> A
     let link = link.with_base(&sitelink);
     let req = EngineRequest { method: Method::Get, url: link, headers: ix.cookie_headers(), body: None };
     match ix.fetch(state, &req, Instant::now() + state.deadline, gap).await {
-        Ok(resp) if resp.status == 200 => answer(StatusCode::OK, Some("application/x-bittorrent"), resp.body),
+        // An nzb is answered as one (assumed from Prowlarr's documented grab answer; no nzb grab
+        // through Prowlarr is recorded yet).
+        Ok(resp) if resp.status == 200 => answer(StatusCode::OK, Some(if ix.is_usenet() { "application/x-nzb" } else { "application/x-bittorrent" }), resp.body),
         Ok(resp) => error_doc(StatusCode::BAD_GATEWAY, 900, &format!("the site answered HTTP {}", resp.status)),
         Err(e) => error_doc(StatusCode::BAD_GATEWAY, 900, &e.to_string()),
     }
@@ -420,7 +428,7 @@ mod tests {
             std::future::pending::<()>().await;
         });
         let definition = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchhtml.yml"));
-        let cfg = crate::config::IndexerConfig { id: 3, name: "x".into(), definition: Some(definition), torznab: None, base_url: new_base, settings: Vec::new(), request_timeout_s: None };
+        let cfg = crate::config::IndexerConfig { id: 3, name: "x".into(), definition: Some(definition), torznab: None, newznab: None, base_url: new_base, settings: Vec::new(), request_timeout_s: None };
         let key = LinkKey::from_bytes([7; crate::links::KEY_LEN]);
         let state = Arc::new(State {
             api_key: "k".into(),
@@ -487,7 +495,7 @@ mod tests {
 
     fn one_indexer(base: String, deadline: Duration) -> Arc<State> {
         let definition = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchhtml.yml"));
-        let cfg = crate::config::IndexerConfig { id: 1, name: "x".into(), definition: Some(definition), torznab: None, base_url: base, settings: Vec::new(), request_timeout_s: None };
+        let cfg = crate::config::IndexerConfig { id: 1, name: "x".into(), definition: Some(definition), torznab: None, newznab: None, base_url: base, settings: Vec::new(), request_timeout_s: None };
         Arc::new(State {
             api_key: "k".into(),
             url_base: String::new(),
@@ -630,7 +638,7 @@ mod tests {
     fn login_indexer(base: String) -> Arc<State> {
         let definition = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchlogin.yml"));
         let settings = vec![("username".to_string(), "u".to_string()), ("password".to_string(), "p".to_string())];
-        let cfg = crate::config::IndexerConfig { id: 1, name: "x".into(), definition: Some(definition), torznab: None, base_url: base, settings, request_timeout_s: None };
+        let cfg = crate::config::IndexerConfig { id: 1, name: "x".into(), definition: Some(definition), torznab: None, newznab: None, base_url: base, settings, request_timeout_s: None };
         let limits = crate::transport::Limits { spacing: Duration::from_millis(20), ..crate::transport::Limits::default() };
         Arc::new(State {
             api_key: "k".into(),
@@ -696,8 +704,9 @@ mod tests {
 
     /// A Generic Torznab site: `t=caps` answers `caps` (HTTP `caps_status`), any other `api`
     /// request one item whose download link is under the site's base URL, `download/1.torrent`
-    /// the torrent. Counts caps fetches and searches.
-    async fn torznab_site(caps_status: u16) -> (String, Arc<[std::sync::atomic::AtomicUsize; 3]>) {
+    /// the torrent. Counts caps fetches and searches. `usenet`: a Generic Newznab site, its item
+    /// and file an nzb (`download/1.nzb`).
+    async fn torznab_site(caps_status: u16, usenet: bool) -> (String, Arc<[std::sync::atomic::AtomicUsize; 3]>) {
         use std::sync::atomic::Ordering::SeqCst;
         use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
@@ -718,12 +727,15 @@ mod tests {
                             let (status, body) = if target.contains("t=caps") {
                                 counts[0].fetch_add(1, SeqCst);
                                 (caps_status, "<caps><searching><search available=\"yes\"/></searching><categories><category id=\"5000\" name=\"TV\"/></categories></caps>".to_string())
+                            } else if target.starts_with("/tz/api?") && usenet {
+                                counts[1].fetch_add(1, SeqCst);
+                                (200, format!("<rss version=\"2.0\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\"><channel><item><title>Show S01E01</title><guid>g1</guid><pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate><enclosure url=\"{base}/download/1.nzb\" length=\"5\" type=\"application/x-nzb\"/><newznab:attr name=\"category\" value=\"5000\"/><newznab:attr name=\"usenetdate\" value=\"Mon, 09 Nov 2026 22:00:00 +0000\"/><newznab:attr name=\"seeders\" value=\"9\"/></item></channel></rss>"))
                             } else if target.starts_with("/tz/api?") {
                                 counts[1].fetch_add(1, SeqCst);
                                 (200, format!("<rss version=\"2.0\"><channel><item><title>Show S01E01</title><guid>g1</guid><pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate><enclosure url=\"{base}/download/1.torrent\" length=\"5\" type=\"application/x-bittorrent\"/><category>5000</category></item></channel></rss>"))
-                            } else if target == "/tz/download/1.torrent" {
+                            } else if target == "/tz/download/1.torrent" || target == "/tz/download/1.nzb" {
                                 counts[2].fetch_add(1, SeqCst);
-                                (200, "torrent".to_string())
+                                (200, "file".to_string())
                             } else {
                                 (404, String::new())
                             };
@@ -743,9 +755,11 @@ mod tests {
         (base, counts)
     }
 
-    fn torznab_indexer(base: String) -> Arc<State> {
+    /// One Generic Torznab indexer (Generic Newznab with `usenet`) on the site at `base`.
+    fn torznab_indexer(base: String, usenet: bool) -> Arc<State> {
         let tz = crate::config::TorznabConfig { api_path: "/api".into(), ..Default::default() };
-        let cfg = crate::config::IndexerConfig { id: 1, name: "tz".into(), definition: None, torznab: Some(tz), base_url: base, settings: Vec::new(), request_timeout_s: None };
+        let (torznab, newznab) = if usenet { (None, Some(tz)) } else { (Some(tz), None) };
+        let cfg = crate::config::IndexerConfig { id: 1, name: "tz".into(), definition: None, torznab, newznab, base_url: base, settings: Vec::new(), request_timeout_s: None };
         let limits = crate::transport::Limits { spacing: Duration::from_millis(20), ..crate::transport::Limits::default() };
         Arc::new(State {
             api_key: "k".into(),
@@ -773,8 +787,8 @@ mod tests {
     #[tokio::test]
     async fn a_torznab_site_is_paged_by_the_site_and_grabbed() {
         use std::sync::atomic::Ordering::SeqCst;
-        let (base, counts) = torznab_site(200).await;
-        let state = torznab_indexer(base);
+        let (base, counts) = torznab_site(200, false).await;
+        let state = torznab_indexer(base, false);
         let (status, caps) = get(&state, "/1/api?t=caps&apikey=k").await;
         assert_eq!(status, StatusCode::OK);
         assert!(caps.contains("<category id=\"5000\" name=\"TV\" />") && caps.contains("<category id=\"105000\" name=\"TV\" />"), "{caps}");
@@ -786,7 +800,31 @@ mod tests {
         let token = first.1.split("?link=").nth(1).and_then(|r| r.split("&amp;").next()).expect("download link");
         let r = download(&state, 1, &HashMap::from([("link".to_string(), token.to_string())])).await;
         assert_eq!(r.status(), StatusCode::OK);
+        assert_eq!(r.headers().get(CONTENT_TYPE).and_then(|v| v.to_str().ok()), Some("application/x-bittorrent"));
         assert_eq!(counts[2].load(SeqCst), 1, "the grab reached the site");
+    }
+
+    /// A Generic Newznab indexer (D-140): its feed is Newznab's (namespace, `newznab:attr`, nzb
+    /// enclosures, no torrent attributes even where the site states seeders; dated by
+    /// `usenetdate`), and a grab answers the site's nzb as one.
+    #[tokio::test]
+    async fn a_newznab_site_answers_newznab_items_and_nzb_grabs() {
+        use std::sync::atomic::Ordering::SeqCst;
+        let (base, counts) = torznab_site(200, true).await;
+        let state = torznab_indexer(base, true);
+        let (status, feed) = get(&state, "/1/api?t=search&q=x&apikey=k").await;
+        assert_eq!(status, StatusCode::OK, "{feed}");
+        assert!(feed.contains("xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">") && !feed.contains("torznab"), "{feed}");
+        assert!(feed.contains("length=\"5\" type=\"application/x-nzb\" />") && feed.contains("<newznab:attr name=\"category\" value=\"5000\" />"), "{feed}");
+        assert!(feed.contains("<pubDate>Mon, 09 Nov 2026 22:00:00 +0000</pubDate>"), "{feed}");
+        for torrent_only in ["seeders", "peers", "infohash", "volumefactor", "\"tag\""] {
+            assert!(!feed.contains(torrent_only), "{torrent_only}: {feed}");
+        }
+        let token = feed.split("?link=").nth(1).and_then(|r| r.split("&amp;").next()).expect("download link");
+        let r = download(&state, 1, &HashMap::from([("link".to_string(), token.to_string())])).await;
+        assert_eq!(r.status(), StatusCode::OK);
+        assert_eq!(r.headers().get(CONTENT_TYPE).and_then(|v| v.to_str().ok()), Some("application/x-nzb"));
+        assert_eq!((counts[0].load(SeqCst), counts[1].load(SeqCst), counts[2].load(SeqCst)), (1, 1, 1), "caps, search, grab");
     }
 
     /// A caps fetch that fails is a site failure: back-off (Prowlarr's 429 answer), nothing sent
@@ -794,8 +832,8 @@ mod tests {
     #[tokio::test]
     async fn a_failed_caps_fetch_backs_off() {
         use std::sync::atomic::Ordering::SeqCst;
-        let (base, counts) = torznab_site(404).await;
-        let state = torznab_indexer(base);
+        let (base, counts) = torznab_site(404, false).await;
+        let state = torznab_indexer(base, false);
         let (status, body) = get(&state, "/1/api?t=search&q=x&apikey=k").await;
         assert_eq!(status, StatusCode::TOO_MANY_REQUESTS, "{body}");
         assert!(body.contains("due to recent failures"), "{body}");

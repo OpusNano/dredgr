@@ -86,7 +86,7 @@ async fn serve(config: ServiceConfig, workers: usize) -> Result<(), String> {
     // caps are fetched when it is first needed, not at start: a start sends nothing to a site.
     let bg = Arc::clone(&state);
     tokio::spawn(async move {
-        for ix in bg.indexers.values().filter(|ix| !ix.is_torznab()) {
+        for ix in bg.indexers.values().filter(|ix| !ix.is_generic()) {
             if let Err(e) = ix.ready().await {
                 eprintln!("dredgr: indexer {} ({}): {e}", ix.id, ix.name);
             } else if let Ok(r) = ix.ready().await

@@ -507,7 +507,7 @@ fn main() {
         let def = CompiledDefinition::compile(&text).expect("compiles");
         let base = format!("http://127.0.0.1:18100/site/{site}/");
         let config = Config::new(&def.definition, &base);
-        let indexer = FeedIndexer { id: 1, name, privacy: def.definition.privacy };
+        let indexer = FeedIndexer { id: 1, name, privacy: def.definition.privacy, protocol: Default::default() };
         let html = name.ends_with("html");
         let ct = if html { "text/html; charset=utf-8" } else { "application/json" };
         let respond = |_: &dredgr_engine::search::Request| Response {
@@ -970,7 +970,7 @@ fn corpus_floor(part: &str, iters: usize, key: &LinkKey) {
         measure("search+feed", n, || {
             for (_, c) in cases.iter() {
                 let releases = corpus_search(c, &zone);
-                let indexer = FeedIndexer { id: 1, name: "corpus", privacy: c.def.definition.privacy };
+                let indexer = FeedIndexer { id: 1, name: "corpus", privacy: c.def.definition.privacy, protocol: Default::default() };
                 let mut links = dredgr_server::links::FeedLinks::new(key, "http://127.0.0.1:9696/1/download", 1, &c.config.sitelink);
                 let mut body = String::new();
                 torznab::write_feed(&mut body, &indexer, &releases, &mut |r, l| links.write(r, l), &zone);

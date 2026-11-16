@@ -15,7 +15,8 @@
 //! - One login at a time: searches run on copies of the session, and when several find it
 //!   ended at once, one logs in and the others take the session it got (D-134, row C2-expired;
 //!   Prowlarr logs in once per search).
-//! - A Generic Torznab indexer (D-139) has no definition: its caps are fetched from the site when
+//! - A Generic Torznab or Newznab indexer (D-139, D-140) has no definition: its caps are fetched
+//!   from the site when
 //!   the indexer is first needed and kept (until persistence exists, a restart fetches them again);
 //!   a failed fetch is a failure like a search's and is tried again after the back-off. Searches
 //!   go to the site as `dredgr_engine::newznab` plans them, with paging (`offset`) passed on.
@@ -106,7 +107,7 @@ pub struct Searched {
 pub enum Engine {
     /// A definition, compiled, with the indexer's settings.
     Definition { def: CompiledDefinition, config: Config },
-    /// A Generic Torznab site, with the caps it sent.
+    /// A Generic Torznab or Newznab site, with the caps it sent.
     Torznab(newznab::Indexer),
 }
 
@@ -210,7 +211,8 @@ impl Indexer {
         self.transport.spacing()
     }
 
-    /// A Torznab indexer's base URL with a trailing slash, as its links are sealed (D-083).
+    /// A Generic Torznab or Newznab indexer's base URL with a trailing slash, as its links are
+    /// sealed (D-083).
     pub fn torznab_sitelink(&self) -> String {
         let mut base = self.cfg.base_url.clone();
         if !base.ends_with('/') {
@@ -219,16 +221,22 @@ impl Indexer {
         base
     }
 
-    /// Whether this is a Generic Torznab indexer.
-    pub fn is_torznab(&self) -> bool {
-        self.cfg.torznab.is_some()
+    /// Whether this is a Generic Torznab or Newznab indexer (a site that pages and searches
+    /// itself, with caps of its own).
+    pub fn is_generic(&self) -> bool {
+        self.cfg.generic().is_some()
+    }
+
+    /// Whether the indexer's releases are nzb files (Generic Newznab).
+    pub fn is_usenet(&self) -> bool {
+        self.cfg.newznab.is_some()
     }
 
     /// What runs the indexer's searches: the compiled definition, or for Torznab the caps,
     /// fetched from the site the first time (one fetch at a time; nothing is sent while the
     /// indexer is in back-off). A failure is not recorded here: the caller records it.
     pub async fn ready_for(&self, ctx: &crate::api::State, deadline: Instant) -> Result<Arc<Ready>, Failure> {
-        let Some(tz) = &self.cfg.torznab else {
+        let Some((tz, protocol)) = self.cfg.generic() else {
             return self.ready().await.map_err(|e| Failure { unsupported: true, ..Failure::new(e) });
         };
         let ready = self
@@ -237,7 +245,7 @@ impl Indexer {
                 if self.disabled(unix_now()).is_some() {
                     return Err(Failure { local: true, ..Failure::new("not sent: the indexer is in back-off") });
                 }
-                let settings = newznab::Settings { base_url: self.cfg.base_url.clone(), api_path: tz.api_path.clone(), api_key: tz.api_key.clone(), additional: tz.additional_parameters.clone() };
+                let settings = newznab::Settings { protocol, base_url: self.cfg.base_url.clone(), api_path: tz.api_path.clone(), api_key: tz.api_key.clone(), additional: tz.additional_parameters.clone() };
                 let req = settings.caps_request();
                 host_of(&req.url).ok_or_else(|| Failure { unsupported: true, ..Failure::new(format!("base URL {} is not an absolute URL", self.cfg.base_url)) })?;
                 let stopped = || self.disabled(unix_now()).is_some();
@@ -245,11 +253,12 @@ impl Indexer {
                 let gap = self.transport.spacing();
                 let resp = self.transport.send(&ctx.hosts, gap, &req, deadline, Some(&stop), &mut SendTimes::default()).await.map_err(Failure::transport)?;
                 let retry = retry_of(&resp);
-                let caps = newznab::Caps::parse(&resp, &req.url).map_err(|e| Failure::feed(e, retry))?;
+                let caps = newznab::Caps::parse(&resp, &req.url, protocol).map_err(|e| Failure::feed(e, retry))?;
                 let mut doc = String::new();
                 crate::torznab::write_torznab_caps(&mut doc, &caps);
                 let sitelink = self.torznab_sitelink();
-                // Prowlarr calls every Generic Torznab indexer private (observed in its feeds).
+                // Prowlarr calls every Generic Torznab and Newznab indexer private (observed in its
+                // feeds).
                 let engine = Engine::Torznab(newznab::Indexer { settings, caps });
                 Ok(Ok(Arc::new(Ready { engine, caps: doc, sitelink, privacy: Some(Privacy::Private), unsupported: None, gap })))
             })

@@ -495,11 +495,11 @@ mod replay {
 
     use dredgr_engine::date::{self, Clock, Timestamp};
     use dredgr_engine::definition::Privacy;
-    use dredgr_engine::newznab::{Caps, FeedError, Indexer, Settings};
+    use dredgr_engine::newznab::{Caps, FeedError, Indexer, Protocol, Settings};
     use dredgr_engine::search::Response;
     use serde_json::Value;
 
-    use crate::compare::{CentralEurope, Item, diff_items, dredgr_items, query_from};
+    use crate::compare::{CentralEurope, Item, diff_items, dredgr_items_of, query_from};
     use crate::rig;
 
     /// The differences D-138 decided, as the replay reports them: (site, cases, what), each
@@ -541,11 +541,23 @@ mod replay {
         // Newznab's `attr` elements in a Torznab feed are read (Prowlarr drops the item: its
         // category is in one).
         ("tzitems", &["rss", "keyword"], "only dredgr: 24 Newznab attributes in a Torznab feed"),
+        // Generic Newznab (D-140): the same decisions where they apply to Usenet items. (3) An
+        // IMDb id with its `tt` is read.
+        ("nzitems", NZ_ALL, "08 Size not a number, imdb with tt: newznab:attr:imdb: prowlarr None | dredgr Some(\"0133093\")"),
+        ("nzitems", NZ_ALL, "08 Size not a number, imdb with tt: order: prowlarr Some(\"title description guid prowlarrindexer pubDate size link category category enclosure newznab:attr:category newznab:attr:category newznab:attr:genre newznab:attr:files newznab:attr:grabs\") | dredgr Some(\"title description guid prowlarrindexer pubDate size link category category enclosure newznab:attr:category newznab:attr:category newznab:attr:genre newznab:attr:imdb newznab:attr:files newznab:attr:grabs\")"),
+        // (4) A `+` in the term is a space.
+        ("nzitems", &["plus"], "request: prowlarr /site/nzitems/api?t=search&extended=1&apikey=dredgrfakekey&q=a%2520b+c%26d | dredgr /site/nzitems/api?t=search&extended=1&apikey=dredgrfakekey&q=a+b+c%26d"),
+        // Torznab's `attr` elements in a Newznab feed are read (Prowlarr drops the item: its
+        // category is in one), as Newznab's are in a Torznab feed.
+        ("nzitems", NZ_ALL, "only dredgr: 10 Torznab attributes in a Newznab feed"),
         // A byte order mark is read past (as for definitions, D-120).
         ("tzbom", &["rss"], "Prowlarr failed, dredgr read 2 releases"),
         // A page that is not RSS (a login page) is a failure, not an empty answer.
         ("tzhtml200", &["rss", "keyword"], "Prowlarr answered, dredgr failed: the answer is not a Torznab document: <html> instead of <rss>"),
     ];
+
+    /// The `nzitems` cases whose answer holds every item (no categories asked for).
+    const NZ_ALL: &[&str] = &["keyword", "limit", "page-2", "plus", "rss", "tv-season0"];
 
     /// The cases of a caps variant that reach the site with a feed to read.
     const Q_CASES: &[&str] = &["keyword", "limit", "limit-above", "movie-keyword", "page-2", "rss", "rss-limit-below", "tv-season", "tv-season0"];
@@ -601,15 +613,20 @@ mod replay {
         (dir, docs)
     }
 
-    fn torznab(d: &Value) -> bool {
-        d["implementation"] == "Torznab"
+    /// Which of Prowlarr's two generic indexers recorded the document.
+    fn protocol(d: &Value) -> Protocol {
+        match d["implementation"].as_str() {
+            Some("Torznab") => Protocol::Torrent,
+            Some("Newznab") => Protocol::Usenet,
+            other => panic!("implementation {other:?}"),
+        }
     }
 
     /// An add document's settings as Prowlarr was given them.
     fn settings_of(d: &Value) -> Settings {
         let s = &d["settings"];
         let text = |v: &Value| v.as_str().map(str::to_string);
-        Settings { base_url: text(&s["baseUrl"]).expect("baseUrl"), api_path: text(&s["apiPath"]).expect("apiPath"), api_key: text(&s["apiKey"]), additional: text(&s["additionalParameters"]) }
+        Settings { protocol: protocol(d), base_url: text(&s["baseUrl"]).expect("baseUrl"), api_path: text(&s["apiPath"]).expect("apiPath"), api_key: text(&s["apiKey"]), additional: text(&s["additionalParameters"]) }
     }
 
     /// Recorded before the documents carried their clock: 2026-11-15 around 23:25 UTC (the
@@ -618,16 +635,16 @@ mod replay {
         date::days_from_civil(2026, 11, 15) * 86_400 + 23 * 3600 + 25 * 60
     }
 
-    /// The caps document dredgr answers for each Generic Torznab indexer equals Prowlarr's for
-    /// it, made from the same site caps (apart from the server title, and custom categories in
-    /// dredgr's order, both in `verify/EXPLAINED.toml`).
+    /// The caps document dredgr answers for each Generic Torznab and Newznab indexer equals
+    /// Prowlarr's for it, made from the same site caps (apart from the server title, and custom
+    /// categories in dredgr's order, both in `verify/EXPLAINED.toml`).
     #[test]
-    fn torznab_caps_equal_prowlarrs() {
+    fn generic_caps_equal_prowlarrs() {
         let (dir, docs) = goldens();
         let mut n = 0;
-        for (name, d) in docs.iter().filter(|(n, d)| n.starts_with("add-") && torznab(d)) {
+        for (name, d) in docs.iter().filter(|(n, _)| n.starts_with("add-")) {
             let req = settings_of(d).caps_request();
-            let caps = Caps::parse(&response(&dir, &d["upstream"][0]), &req.url).unwrap_or_else(|e| panic!("{name}: caps: {e}"));
+            let caps = Caps::parse(&response(&dir, &d["upstream"][0]), &req.url, protocol(d)).unwrap_or_else(|e| panic!("{name}: caps: {e}"));
             let mut ours = String::new();
             dredgr_server::torznab::write_torznab_caps(&mut ours, &caps);
             let ours = ours.replace(&format!("<server title=\"{}\" />", dredgr_server::torznab::SERVER_TITLE), "<server title=\"Prowlarr\" />");
@@ -636,7 +653,7 @@ mod replay {
             }
             n += 1;
         }
-        assert!(n >= 29, "{n} Torznab caps documents");
+        assert!(n >= 36, "{n} Torznab and Newznab caps documents");
     }
 
     /// A recorded upstream answer as the bytes of an HTTP/1.1 answer.
@@ -725,10 +742,10 @@ mod replay {
     /// fetch (once per site, before the first search), the requests the site got (all attempts),
     /// the answer's status, `Content-Type` and `Retry-After`, the items of the feed dredgr wrote,
     /// and Prowlarr's back-off answers (no request; `Retry-After` counting down from the
-    /// failure's). `maxage` cases are left to [`torznab_goldens_replay`], which has the recorded
+    /// failure's). `maxage` cases are left to [`generic_goldens_replay`], which has the recorded
     /// clock; the server has the real one.
     #[tokio::test]
-    async fn torznab_goldens_through_the_server() {
+    async fn generic_goldens_through_the_server() {
         use std::sync::Arc;
 
         use dredgr_server::api::{self, State};
@@ -744,7 +761,7 @@ mod replay {
         let mut backoffs = 0;
         // The recording's zone (its "disabled till" times are Central European).
         let berlin = dredgr_server::tz::LocalZone::from_tzif("Europe/Berlin", &std::fs::read("/usr/share/zoneinfo/Europe/Berlin").expect("Europe/Berlin zone file")).expect("zone");
-        for (_, add) in docs.iter().filter(|(n, d)| n.starts_with("add-") && torznab(d)) {
+        for (_, add) in docs.iter().filter(|(n, _)| n.starts_with("add-")) {
             let name = add["site"].as_str().expect("site");
             let indexer_id = add["indexer_id"].as_u64().expect("indexer_id") as u32;
             let settings = settings_of(add);
@@ -753,11 +770,14 @@ mod replay {
             let path = settings.base_url.splitn(4, '/').nth(3).unwrap_or("");
             // Prowlarr's site host, for links resolved against the request URL.
             let recorded_host = settings.base_url.splitn(4, '/').take(3).collect::<Vec<_>>().join("/");
+            let generic = TorznabConfig { api_path: settings.api_path.clone(), api_key: settings.api_key.clone(), additional_parameters: settings.additional.clone() };
+            let (torznab, newznab) = if settings.protocol == Protocol::Usenet { (None, Some(generic)) } else { (Some(generic), None) };
             let cfg = IndexerConfig {
                 id: indexer_id,
                 name: name.to_string(),
                 definition: None,
-                torznab: Some(TorznabConfig { api_path: settings.api_path.clone(), api_key: settings.api_key.clone(), additional_parameters: settings.additional.clone() }),
+                torznab,
+                newznab,
                 base_url: format!("http://{addr}/{path}"),
                 settings: Vec::new(),
                 request_timeout_s: None,
@@ -862,8 +882,8 @@ mod replay {
             }
             assert_eq!(site.caps_asked.load(std::sync::atomic::Ordering::SeqCst), 1, "{name}: caps fetches");
         }
-        assert!(cases >= 229, "{cases} cases");
-        assert!(backoffs >= 17, "{backoffs} back-off answers checked"); // 18 recorded; tzbom's is a declared difference
+        assert!(cases >= 252, "{cases} cases"); // 229 Torznab, 23 Newznab
+        assert!(backoffs >= 22, "{backoffs} back-off answers checked"); // 23 recorded (18 Torznab, 5 Newznab); tzbom's is a declared difference
         let whole = |what: &str| what.starts_with("Prowlarr failed") || what.starts_with("Prowlarr answered");
         let expected: BTreeSet<String> = DIFFERENT
             .iter()
@@ -877,18 +897,18 @@ mod replay {
     }
 
     #[test]
-    fn torznab_goldens_replay() {
+    fn generic_goldens_replay() {
         let (dir, docs) = goldens();
 
         // The indexers, from the add documents: settings, and caps as the site sent them.
         let mut indexers: BTreeMap<String, (Indexer, u64)> = BTreeMap::new();
-        for (name, d) in docs.iter().filter(|(n, d)| n.starts_with("add-") && torznab(d)) {
+        for (name, d) in docs.iter().filter(|(n, _)| n.starts_with("add-")) {
             assert!(d["add_error"].is_null(), "{name}: Prowlarr refused it");
             let settings = settings_of(d);
             let caps_req = settings.caps_request();
             let up = &d["upstream"][0];
             assert_eq!(up["uri"].as_str(), Some(path_of(&caps_req.url).as_str()), "{name}: caps request");
-            let caps = Caps::parse(&response(&dir, up), &caps_req.url).unwrap_or_else(|e| panic!("{name}: caps: {e}"));
+            let caps = Caps::parse(&response(&dir, up), &caps_req.url, settings.protocol).unwrap_or_else(|e| panic!("{name}: caps: {e}"));
             indexers.insert(d["site"].as_str().expect("site").to_string(), (Indexer { settings, caps }, d["indexer_id"].as_u64().expect("indexer_id")));
         }
         assert!(indexers.len() >= 29, "{} Torznab sites", indexers.len());
@@ -896,7 +916,7 @@ mod replay {
         let recorded = recorded();
         let mut found: BTreeSet<String> = BTreeSet::new();
         let mut cases = 0;
-        for (label, g) in docs.iter().filter(|(n, d)| !n.starts_with("add-") && torznab(d)) {
+        for (label, g) in docs.iter().filter(|(n, _)| !n.starts_with("add-")) {
             let (ix, indexer_id) = &indexers[g["site"].as_str().expect("site")];
             let params: Vec<(String, String)> = g["params"].as_array().expect("params").iter().map(|kv| (kv[0].as_str().unwrap().to_string(), kv[1].as_str().unwrap().to_string())).collect();
             let params: Vec<(&str, &str)> = params.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
@@ -930,7 +950,7 @@ mod replay {
             match (status, outcome) {
                 (200, Ok(releases)) => {
                     let theirs: Vec<Item> = g["items"].as_array().expect("items").iter().map(|i| i.as_object().expect("item").iter().map(|(k, v)| (k.clone(), v.as_str().unwrap_or("").to_string())).collect()).collect();
-                    let ours = dredgr_items(&releases, g["site"].as_str().unwrap(), *indexer_id, Some(Privacy::Private), &CentralEurope);
+                    let ours = dredgr_items_of(&releases, g["site"].as_str().unwrap(), *indexer_id, Some(Privacy::Private), ix.settings.protocol, &CentralEurope);
                     let (theirs, ours) = (by_title(theirs), by_title(ours));
                     for (title, p) in &theirs {
                         match ours.get(title) {
@@ -963,8 +983,8 @@ mod replay {
                 }
             }
         }
-        // 212 of the 2026-11-16 recording (18 more are back-off answers).
-        assert!(cases >= 212, "{cases} cases replayed");
+        // 230 of the 2026-11-16 recording: 212 Torznab, 18 Newznab (23 more are back-off answers).
+        assert!(cases >= 230, "{cases} cases replayed");
         let expected: BTreeSet<String> = DIFFERENT.iter().flat_map(|(site, cases, what)| cases.iter().map(move |c| format!("{site}-{c}: {what}"))).collect();
         let unexpected: Vec<&String> = found.difference(&expected).collect();
         let missing: Vec<&String> = expected.difference(&found).collect();

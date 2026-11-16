@@ -100,3 +100,11 @@ not sent upstream, an unsupported id makes the search answer empty.
    size 0 and the enclosure's link (items 17 and 19 of `tzitems`).
 6. A named zone such as `EST` in `pubDate` is read as UTC (item 11).
 7. A magnet-only item loses its info hash (item 4).
+
+## Generic Newznab in dredgr (session 72, D-140)
+
+The same indexer as Torznab with a protocol: requests, caps and failures follow the same rules
+(the `nz*` recording shows no difference). Usenet items: the nzb (or typeless) enclosure,
+`usenetdate` first, no torrent fields, languages split at commas; written as Newznab items.
+Carried over from D-138: `tt` ids read, `+` as a space, and the mirror of the namespace rule
+(Torznab `attr` elements in a Newznab feed are read, `nzitems` 10).

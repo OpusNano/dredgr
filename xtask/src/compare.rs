@@ -837,7 +837,12 @@ pub(crate) fn feed_items(body: &str) -> Vec<Item> {
 
 /// dredgr's feed for the releases, written by the server's Torznab writer, as items.
 pub(crate) fn dredgr_items(releases: &Releases, site: &str, indexer_id: u64, privacy: Option<dredgr_engine::definition::Privacy>, zone: &dyn Zone) -> Vec<Item> {
-    let indexer = torznab::FeedIndexer { id: indexer_id as u32, name: site, privacy };
+    dredgr_items_of(releases, site, indexer_id, privacy, dredgr_engine::newznab::Protocol::Torrent, zone)
+}
+
+/// [`dredgr_items`] for releases of either protocol (Usenet ones written as Newznab items).
+pub(crate) fn dredgr_items_of(releases: &Releases, site: &str, indexer_id: u64, privacy: Option<dredgr_engine::definition::Privacy>, protocol: dredgr_engine::newznab::Protocol, zone: &dyn Zone) -> Vec<Item> {
+    let indexer = torznab::FeedIndexer { id: indexer_id as u32, name: site, privacy, protocol };
     let mut out = String::new();
     torznab::write_feed(&mut out, &indexer, releases, &mut |_, l| l.push_str("http://dredgr.invalid/download"), zone);
     feed_items(&out)
