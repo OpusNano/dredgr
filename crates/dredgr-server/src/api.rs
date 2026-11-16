@@ -74,8 +74,10 @@ pub async fn serve_connection(state: Arc<State>, stream: tokio::net::TcpStream, 
 
 pub struct State {
     pub api_key: String,
+    /// The URL base this process serves under (a change through the API takes effect at the
+    /// next start, D-173).
     pub url_base: String,
-    pub deadline: Duration,
+    pub deadline: Deadline,
     /// The configuration the request path reads (the indexers), replaced whole on a change.
     pub config: Current<Snapshot>,
     pub hosts: HostQueue,
@@ -83,6 +85,30 @@ pub struct State {
     pub links: LinkKey,
     /// What the native API reports of the process (`crate::native`).
     pub system: System,
+}
+
+/// How long a feed request may take before dredgr answers with a failure (D-024), as the running
+/// service holds it: changed live through the API (D-173), one relaxed load a request. A request
+/// keeps the deadline it started with.
+#[derive(Debug, Default)]
+pub struct Deadline(std::sync::atomic::AtomicU64);
+
+impl Deadline {
+    pub fn get(&self) -> Duration {
+        Duration::from_millis(self.0.load(std::sync::atomic::Ordering::Relaxed))
+    }
+
+    pub fn set(&self, d: Duration) {
+        self.0.store(u64::try_from(d.as_millis()).unwrap_or(u64::MAX), std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
+impl From<Duration> for Deadline {
+    fn from(d: Duration) -> Deadline {
+        let deadline = Deadline::default();
+        deadline.set(d);
+        deadline
+    }
 }
 
 /// The process as the native API reports it: since when it runs, where it keeps its state, and
@@ -95,11 +121,19 @@ pub struct System {
     /// The definitions the API offers, read when it first asks (D-164).
     pub catalogue: Arc<crate::catalogue::Catalogue>,
     /// Where indexers made or changed through the API save their sessions (none without a
-    /// store), and the certificate validation their connections use (D-152).
+    /// store), and the certificate validation their connections use (D-152), shared by every
+    /// indexer and changed live through the API (D-173).
     pub saver: Option<Arc<crate::store::Saver>>,
-    pub validation: crate::tls::Validation,
+    pub validation: crate::tls::Shared,
+    /// The service settings as they stand (`crate::settings`): the live ones are also in
+    /// `State::deadline` and `validation`; the address and URL base in use are `listen` and
+    /// `State::url_base` until the next start. Changed under `edit`.
+    pub settings: std::sync::Mutex<crate::settings::Settings>,
+    /// The address this process listens on.
+    pub listen: std::net::SocketAddr,
     /// Held by an API change of the indexers from its checks to the snapshot's swap, so two
-    /// changes at once cannot each swap in a snapshot without the other's (D-165).
+    /// changes at once cannot each swap in a snapshot without the other's (D-165); and by a
+    /// change of the settings from its checks to their use (D-173).
     pub edit: tokio::sync::Mutex<()>,
 }
 
@@ -111,7 +145,9 @@ impl Default for System {
             store: None,
             catalogue: Arc::new(crate::catalogue::Catalogue::new(Vec::new())),
             saver: None,
-            validation: crate::tls::Validation::default(),
+            validation: crate::tls::Shared::default(),
+            settings: Default::default(),
+            listen: crate::settings::Values::default().listen,
             edit: tokio::sync::Mutex::new(()),
         }
     }
@@ -340,7 +376,7 @@ where
     let generic = ix.is_generic();
     let ready = if generic {
         // The site's caps, fetched the first time they are needed (D-139).
-        match ix.ready_for(&state, Instant::now() + state.deadline, true).await {
+        match ix.ready_for(&state, Instant::now() + state.deadline.get(), true).await {
             Ok(r) => r,
             Err(f) => {
                 ix.record(&Err(f.clone()), unix_now());
@@ -369,7 +405,7 @@ where
         torznab::write_feed(&mut body, &indexer, &dredgr_engine::release::Releases::default(), &mut |_, _| {}, &state.zone);
         return answer(StatusCode::OK, Some(RSS), body);
     }
-    let deadline = Instant::now() + state.deadline;
+    let deadline = Instant::now() + state.deadline.get();
     // A Torznab or Newznab site is asked for `limit` and `offset` too, so they are part of what
     // is shared.
     let key = if generic { query.clone() } else { flight_key(&query) };
@@ -449,7 +485,7 @@ async fn download(state: &Arc<State>, id: u32, p: &HashMap<String, String>) -> A
     if ix.is_generic() {
         let link = link.with_base(&ix.torznab_sitelink());
         let req = EngineRequest { method: Method::Get, url: link, headers: Vec::new(), body: None };
-        return match ix.fetch(state, &req, Instant::now() + state.deadline, ix.spacing()).await {
+        return match ix.fetch(state, &req, Instant::now() + state.deadline.get(), ix.spacing()).await {
             // An nzb is answered as one (assumed from Prowlarr's documented grab answer; no nzb
             // grab through Prowlarr is recorded yet).
             Ok(resp) if resp.status == 200 => file(resp.body),
@@ -469,7 +505,7 @@ async fn download(state: &Arc<State>, id: u32, p: &HashMap<String, String>) -> A
     // A link minted under the indexer's base URL goes to its base URL now (D-083). The grab
     // logs in when the site turned it away (D-145).
     let link = link.with_base(&ready.sitelink);
-    match ix.grab(state, &ready, &link, Instant::now() + state.deadline).await {
+    match ix.grab(state, &ready, &link, Instant::now() + state.deadline.get()).await {
         Ok(Grabbed::File(resp)) => file(resp.body),
         Ok(Grabbed::Magnet(magnet)) => magnet_redirect(&magnet),
         Err(f) if f.unsupported => error_doc(StatusCode::NOT_IMPLEMENTED, 900, &ix.redact(&f.message)),
@@ -530,6 +566,23 @@ mod tests {
         let failed = clients.iter().filter(|c| c.is_err()).count();
         assert_eq!(failed, 0, "{failed} of {n} connections did not complete within 500 ms");
         drop(listener);
+    }
+
+    /// The deadline changed while the service runs (API-d2, D-173): the next feed request to a
+    /// hung site is answered at the new one, not the one the service started with.
+    #[tokio::test]
+    async fn a_deadline_changed_live_cuts_the_next_request() {
+        let hung = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
+        let state = one_indexer(format!("http://{}/", hung.local_addr().expect("addr")), Duration::from_secs(60));
+        state.indexer(1).expect("indexer").ready().await.expect("definition");
+        state.deadline.set(Duration::from_millis(400));
+        let started = std::time::Instant::now();
+        let req = Request::builder().uri("/api/v1/indexer/1/newznab?t=search&q=x&apikey=k").body(Full::new(Bytes::new())).expect("request");
+        let answer = super::handle(Arc::clone(&state), req).await;
+        let took = started.elapsed();
+        assert!(took >= Duration::from_millis(350) && took < Duration::from_secs(5), "answered after {took:?}");
+        assert_ne!(answer.status(), StatusCode::OK, "a hung site is a failure");
+        drop(hung);
     }
 
     /// A client connection that stays quiet is closed after the limit (D-143): one that never
@@ -607,7 +660,7 @@ mod tests {
         let state = Arc::new(State {
             api_key: "k".into(),
             url_base: String::new(),
-            deadline: Duration::from_secs(10),
+            deadline: Duration::from_secs(10).into(),
             config: Current::new(Snapshot { indexers: HashMap::from([(3, Arc::new(Indexer::new(cfg)))]) }),
             hosts: HostQueue::default(),
             zone: LocalZone::utc(),
@@ -674,7 +727,7 @@ mod tests {
         Arc::new(State {
             api_key: "k".into(),
             url_base: String::new(),
-            deadline,
+            deadline: deadline.into(),
             config: Current::new(Snapshot { indexers: HashMap::from([(1, Arc::new(Indexer::new(cfg)))]) }),
             hosts: HostQueue::default(),
             zone: LocalZone::utc(),
@@ -743,7 +796,7 @@ mod tests {
         let ix = state.indexer(1).expect("indexer");
         ix.ready().await.expect("definition");
         let started = std::time::Instant::now();
-        let deadline = Instant::now() + state.deadline;
+        let deadline = Instant::now() + state.deadline.get();
         let searches: Vec<_> = (0..5).map(|i| ix.search(&state, search_for(&format!("q{i}")), flight_key(&search_for(&format!("q{i}"))), deadline)).collect();
         let done = futures_join_all(searches).await;
         let took = started.elapsed();
@@ -764,7 +817,7 @@ mod tests {
         let state = one_indexer(base, Duration::from_secs(1));
         let ix = state.indexer(1).expect("indexer");
         ix.ready().await.expect("definition");
-        let deadline = Instant::now() + state.deadline;
+        let deadline = Instant::now() + state.deadline.get();
         let (a, b) = (search_for("a"), search_for("b"));
         let (ka, kb) = (flight_key(&a), flight_key(&b));
         let done = futures_join_all(vec![ix.search(&state, a, ka, deadline), ix.search(&state, b, kb, deadline)]).await;
@@ -889,7 +942,7 @@ mod tests {
         Arc::new(State {
             api_key: "k".into(),
             url_base: String::new(),
-            deadline: Duration::from_secs(20),
+            deadline: Duration::from_secs(20).into(),
             config: Current::new(Snapshot { indexers: HashMap::from([(1, Arc::new(ix))]) }),
             hosts: HostQueue::default(),
             zone: LocalZone::utc(),
@@ -971,7 +1024,7 @@ mod tests {
     /// `n` different searches at once on indexer 1.
     async fn burst(state: &Arc<State>, n: usize, tag: &str) -> Vec<(Arc<crate::indexer::Searched>, bool)> {
         let ix = state.indexer(1).expect("indexer");
-        let deadline = Instant::now() + state.deadline;
+        let deadline = Instant::now() + state.deadline.get();
         futures_join_all((0..n).map(|i| ix.search(state, search_for(&format!("{tag}{i}")), flight_key(&search_for(&format!("{tag}{i}"))), deadline)).collect()).await
     }
 
@@ -1030,7 +1083,7 @@ mod tests {
         let state = login_indexer(base.clone());
         let ix = state.indexer(1).expect("indexer");
         let ready = ix.ready().await.expect("definition");
-        let deadline = Instant::now() + state.deadline;
+        let deadline = Instant::now() + state.deadline.get();
         let link = format!("{base}download.php?id=7");
         let is_file = |g: &Result<Grabbed, crate::indexer::Failure>| matches!(g, Ok(Grabbed::File(r)) if r.body.starts_with(b"d8:announce"));
         // No session yet: turned away (302 to the login page, followed), one login, asked again.
@@ -1239,7 +1292,7 @@ mod tests {
         Arc::new(State {
             api_key: "k".into(),
             url_base: String::new(),
-            deadline: Duration::from_secs(20),
+            deadline: Duration::from_secs(20).into(),
             config: Current::new(Snapshot { indexers: HashMap::from([(1, Arc::new(Indexer::with_limits(cfg, limits)))]) }),
             hosts: HostQueue::default(),
             zone: LocalZone::utc(),

@@ -17,6 +17,7 @@ pub mod h1;
 pub mod indexer;
 pub mod links;
 pub mod native;
+pub mod settings;
 pub mod openapi;
 pub mod torznab;
 pub mod tls;

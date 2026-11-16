@@ -103,21 +103,56 @@ impl ServerCertVerifier for Excepting {
     }
 }
 
-/// The service's certificate validation setting (Prowlarr's Settings, General; its API values).
-/// Under every value, sites addressed as this machine (`localhost`, `127.0.0.1`, `[::1]`, and
-/// reached at a loopback address) are not checked, as Prowlarr does not check `localhost` and
-/// `127.0.0.1` (row D8v, D-152).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum Validation {
-    /// Every other certificate is checked.
-    #[default]
-    Enabled,
-    /// Not checked for sites the connection reached at a local address ([`is_local`]): the
-    /// user's own servers on the LAN.
-    DisabledForLocalAddresses,
-    /// Never checked.
-    Disabled,
+crate::openapi::api_enum! {
+    /// Which sites' certificates are checked (Prowlarr's setting, Settings, General, and its
+    /// values). Under every value, sites addressed as this machine (`localhost`, `127.0.0.1`,
+    /// `[::1]`, and reached at a loopback address) are not checked, as Prowlarr does not check
+    /// `localhost` and `127.0.0.1` (row D8v, D-152).
+    pub enum Validation {
+        /// Every other certificate is checked.
+        Enabled = "enabled",
+        /// Not checked for sites the connection reached at a local address (the user's own
+        /// servers on the LAN).
+        DisabledForLocalAddresses = "disabledForLocalAddresses",
+        /// Never checked.
+        Disabled = "disabled",
+    }
+}
+
+// `api_enum!` declares the enum and takes no derives.
+#[allow(clippy::derivable_impls)]
+impl Default for Validation {
+    fn default() -> Validation {
+        Validation::Enabled
+    }
+}
+
+/// The setting as the running service holds it, shared by every indexer's transport and
+/// changed through the API without a restart (API-d2, D-173): one relaxed load a new
+/// connection, nothing on a pooled one.
+#[derive(Clone, Debug, Default)]
+pub struct Shared(Arc<std::sync::atomic::AtomicU8>);
+
+impl Shared {
+    pub fn get(&self) -> Validation {
+        match self.0.load(std::sync::atomic::Ordering::Relaxed) {
+            0 => Validation::Enabled,
+            1 => Validation::DisabledForLocalAddresses,
+            _ => Validation::Disabled,
+        }
+    }
+
+    pub fn set(&self, v: Validation) {
+        self.0.store(v as u8, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
+impl From<Validation> for Shared {
+    fn from(v: Validation) -> Shared {
+        let s = Shared::default();
+        s.set(v);
+        s
+    }
 }
 
 impl Validation {

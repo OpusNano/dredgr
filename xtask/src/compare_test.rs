@@ -217,7 +217,7 @@ mod replay {
         Arc::new(State {
             api_key: "k".into(),
             url_base: String::new(),
-            deadline: std::time::Duration::from_secs(20),
+            deadline: std::time::Duration::from_secs(20).into(),
             config: dredgr_server::store::Current::new(Snapshot { indexers: indexers.into_iter().map(|c| (c.id, Arc::new(Indexer::with_limits(c, limits)))).collect() }),
             hosts: Default::default(),
             zone: dredgr_server::tz::LocalZone::utc(),

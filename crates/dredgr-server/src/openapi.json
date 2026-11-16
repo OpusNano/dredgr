@@ -645,6 +645,125 @@
         ],
         "type": "object"
       },
+      "SettingSources": {
+        "description": "Where each setting's value comes from. One the config file sets is changed there only.",
+        "properties": {
+          "certificateValidation": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "deadlineSeconds": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "listen": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "urlBase": {
+            "$ref": "#/components/schemas/Source"
+          }
+        },
+        "required": [
+          "deadlineSeconds",
+          "certificateValidation",
+          "listen",
+          "urlBase"
+        ],
+        "type": "object"
+      },
+      "Settings": {
+        "description": "The service settings: each value as set, and where it comes from. The deadline and the certificate validation are in use as shown; the address and the URL base take effect at the next start (`listenInUse` and `urlBaseInUse` are the ones in use until then). The API key is never shown, and only the config file sets it.",
+        "properties": {
+          "certificateValidation": {
+            "$ref": "#/components/schemas/Validation"
+          },
+          "deadlineSeconds": {
+            "description": "How long a feed request, a grab or a test may take, in seconds, before dredgr answers with a failure. The apps stop waiting after 100 s, so a deadline under that lets them hear of the failure. A request keeps the deadline it started with.",
+            "maximum": 18446744073709551615,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "listen": {
+            "description": "The address and port dredgr listens on from its next start.",
+            "type": "string"
+          },
+          "listenInUse": {
+            "description": "The address and port dredgr listens on now.",
+            "type": "string"
+          },
+          "sources": {
+            "$ref": "#/components/schemas/SettingSources",
+            "description": "Where each value comes from."
+          },
+          "urlBase": {
+            "description": "The path prefix of every route from the next start (`/dredgr` behind a reverse proxy serving dredgr under that path); empty for none.",
+            "type": "string"
+          },
+          "urlBaseInUse": {
+            "description": "The path prefix of every route now.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deadlineSeconds",
+          "certificateValidation",
+          "listen",
+          "urlBase",
+          "sources",
+          "listenInUse",
+          "urlBaseInUse"
+        ],
+        "type": "object"
+      },
+      "SettingsInput": {
+        "additionalProperties": false,
+        "description": "The settings to change; one left out (or `null`) stays as it is. Back to the default: `DELETE /settings/{name}`.",
+        "properties": {
+          "certificateValidation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Validation"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "At once: a connection made without the check the new value asks for is not used again."
+          },
+          "deadlineSeconds": {
+            "description": "Seconds, 1 to 600; at once.",
+            "maximum": 18446744073709551615,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "listen": {
+            "description": "An IP address and a port other than 0 (`0.0.0.0:9696`, `[::]:9696`); at the next start.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "urlBase": {
+            "description": "Path segments of letters, digits and `-._~` (`/dredgr`; a missing first `/` is added, a last one dropped); empty for none. At the next start.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "Source": {
+        "description": "Where a setting's value comes from.\n\n- `default`: Nothing sets it: dredgr's default.\n- `file`: The config file; changed there only, then dredgr restarted.\n- `api`: Set through this API, kept in dredgr's store.",
+        "enum": [
+          "default",
+          "file",
+          "api"
+        ],
+        "type": "string"
+      },
       "SystemStatus": {
         "description": "What runs, and since when.",
         "properties": {
@@ -740,6 +859,15 @@
           "label"
         ],
         "type": "object"
+      },
+      "Validation": {
+        "description": "Which sites' certificates are checked (Prowlarr's setting, Settings, General, and its values). Under every value, sites addressed as this machine (`localhost`, `127.0.0.1`, `[::1]`, and reached at a loopback address) are not checked, as Prowlarr does not check `localhost` and `127.0.0.1` (row D8v, D-152).\n\n- `enabled`: Every other certificate is checked.\n- `disabledForLocalAddresses`: Not checked for sites the connection reached at a local address (the user's own servers on the LAN).\n- `disabled`: Never checked.",
+        "enum": [
+          "enabled",
+          "disabledForLocalAddresses",
+          "disabled"
+        ],
+        "type": "string"
       },
       "Verification": {
         "description": "How far a definition is verified, and against what.",
@@ -1557,6 +1685,231 @@
         },
         "security": [],
         "summary": "This API's description (no API key needed).",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/settings": {
+      "get": {
+        "description": "Each setting's value and its source: dredgr's default, the config file, or this API. The deadline and the certificate validation are in use as shown; the address and URL base take effect at the next start, and the ones in use until then are shown beside them. The API key is never shown.",
+        "operationId": "getSettings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Settings"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "The service settings, and where each comes from.",
+        "tags": [
+          "system"
+        ]
+      },
+      "patch": {
+        "description": "Sets the settings given and keeps the others; all or none (one value refused changes nothing). The deadline and the certificate validation take effect at once (a request under way keeps its deadline; a connection made without the check a new validation asks for is not used again), the address and URL base at the next start. A setting the config file sets is the file's: change it there. The answer is the settings as `GET /settings` shows them.",
+        "operationId": "updateSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Settings"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is not settings, or a value is not one the setting takes; the detail names it."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The config file sets a setting given; the detail names it."
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is too large."
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is not sent as JSON."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr's store has stopped: nothing can be changed."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Change service settings.",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/settings/{name}": {
+      "delete": {
+        "description": "Forgets the value set through the API: the setting takes dredgr's default, at once or at the next start as for a change. The answer is the settings as `GET /settings` shows them.",
+        "operationId": "resetSetting",
+        "parameters": [
+          {
+            "description": "The setting's name, as `GET /settings` gives it (`deadlineSeconds`).",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Settings"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No setting has this name."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The config file sets this setting."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr's store has stopped: nothing can be changed."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Set a setting back to its default.",
         "tags": [
           "system"
         ]

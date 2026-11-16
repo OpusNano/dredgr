@@ -326,7 +326,7 @@ impl Indexer {
     }
 
     /// The same, its connections under the service's certificate validation setting (D-152).
-    pub fn validating(mut self, validation: crate::tls::Validation) -> Indexer {
+    pub fn validating(mut self, validation: impl Into<crate::tls::Shared>) -> Indexer {
         self.transport = self.transport.validating(validation);
         self
     }

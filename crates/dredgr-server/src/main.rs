@@ -7,8 +7,8 @@
 //! Start-up order (`docs/DESIGN.md` 2, "Startup rule", and 3.8): read the small configuration
 //! file, open the store (migrating it if this build's schema is newer), write the file's
 //! indexers to it and read every indexer back (D-160) with the sessions they keep (D-161) and
-//! their back-off and status (D-169), bind
-//! the socket, answer. Definitions are
+//! their back-off and status (D-169), and the settings set through the API (D-173), bind the
+//! socket, answer. Definitions are
 //! compiled in the background afterwards, or on the first request that needs one (D-030).
 
 use std::collections::HashMap;
@@ -19,6 +19,7 @@ use dredgr_server::catalogue::Catalogue;
 use dredgr_server::config::ServiceConfig;
 use dredgr_server::indexer::Indexer;
 use dredgr_server::links::LinkKey;
+use dredgr_server::settings::{Name, Settings, Source};
 use dredgr_server::store::{Current, Saver, Store, sessions, status};
 use dredgr_server::transport::HostQueue;
 use dredgr_server::tz::LocalZone;
@@ -64,7 +65,7 @@ async fn serve(mut config: ServiceConfig, workers: usize, started: std::time::Sy
     let store = Store::open(&config.data_dir).map_err(|e| e.to_string())?;
     // The file's indexers into the store; the snapshot from everything the store holds.
     let file = std::mem::take(&mut config.indexers);
-    let (stored, done, sessions, mut statuses) = store
+    let (stored, done, sessions, mut statuses, settings) = store
         .call(move |c| {
             let (stored, done) = match dredgr_server::store::indexers::sync_file(c, &file) {
                 Ok(synced) => synced,
@@ -72,7 +73,8 @@ async fn serve(mut config: ServiceConfig, workers: usize, started: std::time::Sy
             };
             let loaded = sessions::load(c, &stored)?;
             let statuses = status::load(c)?;
-            Ok(Ok((stored, done, loaded, statuses)))
+            let settings = dredgr_server::store::settings::load(c)?;
+            Ok(Ok((stored, done, loaded, statuses, settings)))
         })
         .await
         .map_err(|e| e.to_string())?
@@ -83,29 +85,33 @@ async fn serve(mut config: ServiceConfig, workers: usize, started: std::time::Sy
     if sessions.dropped > 0 {
         eprintln!("dredgr: {} saved session(s) dropped: their indexer's site or settings changed", sessions.dropped);
     }
+    let settings = Settings::resolve(&config.settings(), &settings)?;
+    let values = settings.values.clone();
     let mut kept = sessions.sessions;
     let saver = Saver::new(store.clone());
-    let listener = api::listen(config.listen).map_err(|e| format!("cannot listen on {}: {e}", config.listen))?;
+    let listener = api::listen(values.listen).map_err(|e| {
+        let set = if settings.source(Name::Listen) == Source::Api { " (set through the API; `listen` in the config file wins over it)" } else { "" };
+        format!("cannot listen on {}{set}: {e}", values.listen)
+    })?;
     let zone = LocalZone::from_host().unwrap_or_else(|e| {
         eprintln!("dredgr: time zone: {e}; using UTC");
         LocalZone::utc()
     });
     let links = LinkKey::load_or_create(&config.data_dir.join("link.key")).map_err(|e| format!("download-link key: {e}"))?;
-    let deadline = config.deadline();
     let definition_dirs = config.definition_dirs();
-    let validation = config.certificate_validation;
+    let validation = dredgr_server::tls::Shared::from(values.certificate_validation);
     let indexers: HashMap<u32, Arc<Indexer>> = stored
         .into_iter()
         .map(|c| {
             let id = c.id;
-            (id, Arc::new(Indexer::new(c).validating(validation).saving(&saver, kept.remove(&id), statuses.remove(&id))))
+            (id, Arc::new(Indexer::new(c).validating(validation.clone()).saving(&saver, kept.remove(&id), statuses.remove(&id))))
         })
         .collect();
-    let system = System { started, data_dir: config.data_dir.clone(), store: Some(store.clone()), catalogue: Arc::new(Catalogue::new(definition_dirs)), saver: Some(Arc::clone(&saver)), validation, edit: Default::default() };
-    let state = Arc::new(State { api_key: config.api_key, url_base: config.url_base, deadline, config: Current::new(Snapshot { indexers }), hosts: HostQueue::default(), zone, links, system });
+    let system = System { started, data_dir: config.data_dir.clone(), store: Some(store.clone()), catalogue: Arc::new(Catalogue::new(definition_dirs)), saver: Some(Arc::clone(&saver)), validation, settings: std::sync::Mutex::new(settings), listen: values.listen, edit: Default::default() };
+    let state = Arc::new(State { api_key: config.api_key, deadline: values.deadline().into(), url_base: values.url_base, config: Current::new(Snapshot { indexers }), hosts: HostQueue::default(), zone, links, system });
     // The worker count follows the cores the process may use (its affinity mask), which the
     // one-core bench row checks here (D-115).
-    eprintln!("dredgr {}: listening on {}, {} indexer(s), zone {}, {workers} worker(s)", env!("CARGO_PKG_VERSION"), config.listen, state.config.with(|c| c.indexers.len()), state.zone.name);
+    eprintln!("dredgr {}: listening on {}, {} indexer(s), zone {}, {workers} worker(s)", env!("CARGO_PKG_VERSION"), values.listen, state.config.with(|c| c.indexers.len()), state.zone.name);
 
     // SIGTERM and SIGINT end the process through `exit`, so exit handlers run (the training
     // build of profile-guided optimisation writes its profile there, D-075; the sessions and

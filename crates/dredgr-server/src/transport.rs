@@ -279,9 +279,10 @@ pub struct Transport {
     /// The TLS configuration, made on the first HTTPS connection: the one indexers without
     /// exceptions share, or one of the indexer's own.
     tls: std::sync::OnceLock<std::sync::Arc<rustls::ClientConfig>>,
-    /// The service's certificate validation setting (D-152): which connections skip the
-    /// certificate checks ([`crate::tls::unchecked`]).
-    validation: crate::tls::Validation,
+    /// The service's certificate validation setting (D-152), as it stands now (shared, changed
+    /// live through the API, D-173): which new connections skip the certificate checks
+    /// ([`crate::tls::unchecked`]).
+    validation: crate::tls::Shared,
 }
 
 /// How long an idle connection is kept.
@@ -376,7 +377,7 @@ impl Transport {
             roots: None,
             accepted: std::sync::OnceLock::new(),
             tls: std::sync::OnceLock::new(),
-            validation: crate::tls::Validation::default(),
+            validation: crate::tls::Shared::default(),
         }
     }
 
@@ -384,12 +385,12 @@ impl Transport {
     /// connections, history or a definition's accepted certificates (set again when the
     /// definition is compiled).
     pub fn fresh(&self) -> Transport {
-        Transport { roots: self.roots.clone(), validation: self.validation, ..Transport::new(self.limits) }
+        Transport { roots: self.roots.clone(), validation: self.validation.clone(), ..Transport::new(self.limits) }
     }
 
-    /// The same, under this certificate validation setting.
-    pub fn validating(mut self, validation: crate::tls::Validation) -> Transport {
-        self.validation = validation;
+    /// The same, under this certificate validation setting (a shared one follows its changes).
+    pub fn validating(mut self, validation: impl Into<crate::tls::Shared>) -> Transport {
+        self.validation = validation.into();
         self
     }
 
@@ -431,7 +432,7 @@ impl Transport {
         idle.retain(|c| now.duration_since(c.since) < IDLE_TIMEOUT);
         while let Some(at) = idle.iter().rposition(|c| c.host == site.host && c.tls == site.tls) {
             let c = idle.remove(at);
-            if still_open(c.conn.tcp()) {
+            if still_open(c.conn.tcp()) && self.allowed(&c) {
                 return Some(c.conn);
             }
         }
@@ -445,8 +446,16 @@ impl Transport {
     pub fn close_idle(&self, now: Instant) -> usize {
         let mut idle = self.idle.lock().expect("idle lock");
         let before = idle.len();
-        idle.retain(|c| now.saturating_duration_since(c.since) < IDLE_TIMEOUT && still_open(c.conn.tcp()));
+        idle.retain(|c| now.saturating_duration_since(c.since) < IDLE_TIMEOUT && still_open(c.conn.tcp()) && self.allowed(c));
         before - idle.len()
+    }
+
+    /// Whether an idle connection may still carry a request: one whose certificate was not
+    /// checked only while the setting as it stands now would not check it either. A setting
+    /// tightened through the API (D-173) so never sends over a connection made under the looser
+    /// one; checked connections (nearly all) cost one flag.
+    fn allowed(&self, c: &Idle) -> bool {
+        !c.conn.unchecked() || c.conn.tcp().peer_addr().is_ok_and(|peer| !self.validation.get().checks(&c.host, peer.ip()))
     }
 
     fn checkin(&self, site: &Site<'_>, conn: Conn) {
@@ -481,10 +490,10 @@ impl Transport {
             }
             // The address the connection reached decides, not another lookup of the name
             // (D-151 (5a)); a socket that cannot say is checked.
-            let checked = stream.peer_addr().map_or(true, |peer| self.validation.checks(host, peer.ip()));
+            let checked = stream.peer_addr().map_or(true, |peer| self.validation.get().checks(host, peer.ip()));
             let config = if checked { self.tls_config().await? } else { crate::tls::unchecked() };
             let name = crate::tls::server_name(host).map_err(TransportError::Tls)?;
-            h1::handshake(stream, config, name).await
+            h1::handshake(stream, config, name, !checked).await
         };
         let conn = match tokio::time::timeout(limit, attempt).await {
             Err(_) => return Err(TransportError::Timeout(Cut::Connect(limit))),
@@ -1130,6 +1139,47 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// The setting changed live (API-d2, D-173): tightened, no connection made unchecked under
+    /// the looser one carries another request (the next request connects anew and is checked;
+    /// the sweep closes such a connection too); loosened, checked connections are kept.
+    #[tokio::test]
+    async fn a_tightened_setting_retires_the_unchecked_connections() {
+        use crate::tls::Validation::*;
+        use std::sync::atomic::Ordering::SeqCst;
+        let pki = crate::tls::testing::pki();
+        let ok = b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok";
+        let within = Duration::from_secs(5);
+        let (url, _, accepted) = tls_site_at("127.0.0.2", "127.0.0.2", pki.self_signed.clone(), ok);
+        let setting = crate::tls::Shared::from(Disabled);
+        let t = Transport::default().with_roots(pki.roots.clone()).validating(setting.clone());
+        assert!(get(&t, &url, within).await.is_ok() && get(&t, &url, within).await.is_ok());
+        assert_eq!(accepted.load(SeqCst), 1, "kept and used again");
+        // Still unchecked under the new setting (the peer is local): kept.
+        setting.set(DisabledForLocalAddresses);
+        assert_eq!(t.close_idle(Instant::now()), 0);
+        assert!(get(&t, &url, within).await.is_ok());
+        assert_eq!(accepted.load(SeqCst), 1);
+        // Tightened: the sweep closes it, the next request is checked and refused.
+        setting.set(Enabled);
+        assert_eq!(t.close_idle(Instant::now()), 1);
+        assert!(matches!(get(&t, &url, within).await, Err(TransportError::Tls(e)) if e.starts_with("invalid peer certificate")));
+        assert_eq!(accepted.load(SeqCst), 2);
+        // Tightened between two requests, before any sweep: not used.
+        setting.set(Disabled);
+        assert!(get(&t, &url, within).await.is_ok());
+        assert_eq!(accepted.load(SeqCst), 3);
+        setting.set(Enabled);
+        assert!(matches!(get(&t, &url, within).await, Err(TransportError::Tls(_))));
+        assert_eq!(accepted.load(SeqCst), 4);
+        // Loosened: a checked connection carries on.
+        let (url, _, accepted) = tls_site_at("127.0.0.2", "127.0.0.2", pki.site.clone(), ok);
+        assert!(get(&t, &url, within).await.is_ok());
+        setting.set(Disabled);
+        assert_eq!(t.close_idle(Instant::now()), 0);
+        assert!(get(&t, &url, within).await.is_ok());
+        assert_eq!(accepted.load(SeqCst), 1);
     }
 
     /// A site that accepts the connection but never answers the TLS handshake is cut at the

@@ -671,7 +671,7 @@ fn name_taken(call: &Call, id: Option<u32>, name: &str) -> bool {
 /// says, its session saved, and taking over from `old` when it replaces one.
 fn build(call: &Call, cfg: IndexerConfig, old: Option<&crate::indexer::Indexer>) -> Arc<crate::indexer::Indexer> {
     let sys = &call.state.system;
-    let mut ix = crate::indexer::Indexer::new(cfg).validating(sys.validation);
+    let mut ix = crate::indexer::Indexer::new(cfg).validating(sys.validation.clone());
     if let Some(saver) = &sys.saver {
         ix = ix.saving(saver, None, None);
     }
@@ -811,7 +811,7 @@ pub(super) async fn test_indexer(call: Call) -> Result<IndexerTest, Problem> {
     } else {
         call.state.indexer(id).ok_or_else(missing)?
     };
-    let deadline = tokio::time::Instant::now() + call.state.deadline;
+    let deadline = tokio::time::Instant::now() + call.state.deadline.get();
     let result = ix.test(&call.state, deadline).await;
     let now = crate::indexer::unix_now();
     let disabled_until = ix.disabled(now).map(|(_, until)| at(until));

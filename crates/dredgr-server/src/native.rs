@@ -30,10 +30,12 @@ type Pending = Pin<Box<dyn Future<Output = Answer> + Send>>;
 
 mod health;
 mod indexers;
+mod settings;
 mod tags;
 
 use health::health_checks;
 use indexers::{create_indexer, delete_indexer, get_definition, get_indexer, list_definition_files, list_definitions, list_indexers, test_indexer, update_indexer};
+use settings::{get_settings, reset_setting, update_settings};
 use tags::{create_tag, delete_tag, get_tag, list_tags, update_tag};
 
 /// What a handler gets.
@@ -159,6 +161,38 @@ pub static ROUTES: &[Route] = &[
         summary: "This API's description (no API key needed).",
         description: "The OpenAPI 3.1 document of every route, generated from the code that serves them. The same for every installation of a version, so it needs no API key.",
         errors: [],
+    },
+    route! {
+        "GET" "/settings" => get_settings -> settings::Settings,
+        id: "getSettings", tag: "system", public: false,
+        summary: "The service settings, and where each comes from.",
+        description: "Each setting's value and its source: dredgr's default, the config file, or this API. The deadline and the certificate validation are in use as shown; the address and URL base take effect at the next start, and the ones in use until then are shown beside them. The API key is never shown.",
+        errors: [],
+    },
+    route! {
+        "PATCH" "/settings" => update_settings(settings::SettingsInput) -> settings::Settings,
+        id: "updateSettings", tag: "system", public: false,
+        summary: "Change service settings.",
+        description: "Sets the settings given and keeps the others; all or none (one value refused changes nothing). The deadline and the certificate validation take effect at once (a request under way keeps its deadline; a connection made without the check a new validation asks for is not used again), the address and URL base at the next start. A setting the config file sets is the file's: change it there. The answer is the settings as `GET /settings` shows them.",
+        errors: [
+            (400, "The body is not settings, or a value is not one the setting takes; the detail names it."),
+            (409, "The config file sets a setting given; the detail names it."),
+            (413, "The body is too large."),
+            (415, "The body is not sent as JSON."),
+            (503, "dredgr's store has stopped: nothing can be changed."),
+        ],
+    },
+    route! {
+        "DELETE" "/settings/{name}" => reset_setting -> settings::Settings,
+        id: "resetSetting", tag: "system", public: false,
+        summary: "Set a setting back to its default.",
+        description: "Forgets the value set through the API: the setting takes dredgr's default, at once or at the next start as for a change. The answer is the settings as `GET /settings` shows them.",
+        params: [("name", String, "The setting's name, as `GET /settings` gives it (`deadlineSeconds`).")],
+        errors: [
+            (404, "No setting has this name."),
+            (409, "The config file sets this setting."),
+            (503, "dredgr's store has stopped: nothing can be changed."),
+        ],
     },
     route! {
         "GET" "/definitions" => list_definitions -> Vec<indexers::Definition>,
@@ -584,7 +618,7 @@ mod tests {
         Arc::new(State {
             api_key: "k/y+1".into(),
             url_base: url_base.into(),
-            deadline: Duration::from_secs(10),
+            deadline: Duration::from_secs(10).into(),
             config: Current::new(Snapshot { indexers }),
             hosts: HostQueue::default(),
             zone: LocalZone::utc(),
@@ -643,12 +677,13 @@ mod tests {
     fn example(method: &str, path: &str) -> (String, Option<Value>) {
         // The test action on the file's definition indexer (its site refuses connections).
         let id = if method == "GET" || path.ends_with("/test") { "2" } else { "7" };
-        let path = path.replace("/definitions/{id}", "/definitions/dredgrbenchlogin").replace("/indexers/{id}", &format!("/indexers/{id}")).replace("/tags/{id}", "/tags/1");
+        let path = path.replace("/definitions/{id}", "/definitions/dredgrbenchlogin").replace("/indexers/{id}", &format!("/indexers/{id}")).replace("/tags/{id}", "/tags/1").replace("/settings/{name}", "/settings/deadlineSeconds");
         let body = match (method, path.as_str()) {
             ("POST", "/indexers") => Some(json!({ "name": "made", "kind": "definition", "definition": "dredgrprobejson", "settings": [{ "name": "mode", "value": "failfield" }, { "name": "word", "value": "w-SECRET" }], "tags": [2] })),
             ("PUT", "/indexers/7") => Some(json!({ "name": "tz changed", "kind": "torznab", "baseUrl": "http://127.0.0.1:9/tz2/", "generic": { "apiPath": "/torznab/api" } })),
             ("POST", "/tags") => Some(json!({ "label": "New-One" })),
             ("PUT", "/tags/1") => Some(json!({ "label": "renamed" })),
+            ("PATCH", "/settings") => Some(json!({ "deadlineSeconds": 30, "urlBase": "x", "listen": null })),
             _ => None,
         };
         (path, body)
@@ -933,6 +968,89 @@ mod tests {
         assert_problem(&doc, &got, StatusCode::SERVICE_UNAVAILABLE, "store closed");
         assert!(doc["paths"]["/health"]["get"]["responses"]["503"].is_object());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The settings (API-d2, D-173): the file's are the file's (409, nothing changed); the others
+    /// are checked whole, saved, and the live ones used at once; the address and URL base wait
+    /// for the next start, which reads them from the store; the API key is never shown.
+    #[tokio::test]
+    async fn settings_are_kept_and_used_as_they_say() {
+        use crate::settings::{Name, Settings};
+        let fx = Stored::new("", "settings").await;
+        let s = &fx.state;
+        let doc = document("");
+        let file = vec![(Name::CertificateValidation, "disabled".to_string())];
+        *s.system.settings.lock().expect("lock") = Settings::resolve(&file, &[]).expect("file");
+        s.deadline.set(Duration::from_secs(95));
+        s.system.validation.set(crate::tls::Validation::Disabled);
+        let rows = || async { fx.store.call(|c| crate::store::settings::load(c)).await.expect("rows") };
+
+        let got = ask(s, "GET", "/dredgr/v1/settings", Some("k/y+1")).await;
+        assert_eq!(got.body, json!({
+            "deadlineSeconds": 95, "certificateValidation": "disabled", "listen": "127.0.0.1:9696", "urlBase": "",
+            "sources": { "deadlineSeconds": "default", "certificateValidation": "file", "listen": "default", "urlBase": "default" },
+            "listenInUse": "127.0.0.1:9696", "urlBaseInUse": "",
+        }));
+        assert!(!got.body.to_string().contains("k/y+1"));
+
+        // Live and next-start values together.
+        let got = send_json(s, "PATCH", "/dredgr/v1/settings", json!({ "deadlineSeconds": 30, "listen": "0.0.0.0:9697", "urlBase": "dredgr/" })).await;
+        assert_eq!(got.status, StatusCode::OK, "{}", got.body);
+        assert_eq!((got.body["deadlineSeconds"].clone(), got.body["listen"].clone(), got.body["urlBase"].clone()), (json!(30), json!("0.0.0.0:9697"), json!("/dredgr")));
+        assert_eq!((got.body["listenInUse"].clone(), got.body["urlBaseInUse"].clone()), (json!("127.0.0.1:9696"), json!("")));
+        assert_eq!(got.body["sources"], json!({ "deadlineSeconds": "api", "certificateValidation": "file", "listen": "api", "urlBase": "api" }));
+        assert_eq!(s.deadline.get(), Duration::from_secs(30), "in use at once");
+        assert_eq!(s.url_base, "", "the URL base waits for the next start");
+        let saved = vec![("deadlineSeconds".to_string(), "30".to_string()), ("listen".into(), "0.0.0.0:9697".into()), ("urlBase".into(), "/dredgr".into())];
+        assert_eq!(rows().await, saved);
+
+        // Refused whole: a file's setting, a value out of range, a field it does not know.
+        for (body, status, says) in [
+            (json!({ "certificateValidation": "enabled" }), StatusCode::CONFLICT, "The config file sets certificate_validation"),
+            (json!({ "deadlineSeconds": 40, "certificateValidation": "disabled" }), StatusCode::CONFLICT, "certificate_validation"),
+            (json!({ "deadlineSeconds": 0 }), StatusCode::BAD_REQUEST, "deadlineSeconds: 0 s is not between 1 and 600 s"),
+            (json!({ "deadlineSeconds": 50, "listen": "nowhere" }), StatusCode::BAD_REQUEST, "listen: "),
+            (json!({ "deadlineSeconds": 50, "urlBase": "/a b" }), StatusCode::BAD_REQUEST, "urlBase: "),
+            (json!({ "deadlineSeconds": -1 }), StatusCode::BAD_REQUEST, "expected u64"),
+            (json!({ "deadline": 50 }), StatusCode::BAD_REQUEST, "unknown field `deadline`"),
+            (json!({ "apiKey": "new" }), StatusCode::BAD_REQUEST, "unknown field `apiKey`"),
+        ] {
+            let got = send_json(s, "PATCH", "/dredgr/v1/settings", body.clone()).await;
+            assert_problem(&doc, &got, status, &body.to_string());
+            assert!(got.body["detail"].as_str().expect("detail").contains(says), "{body}: {}", got.body);
+        }
+        assert_eq!(s.deadline.get(), Duration::from_secs(30), "nothing changed");
+        assert_eq!(rows().await, saved, "nothing saved");
+        assert_eq!(send_json(s, "PATCH", "/dredgr/v1/settings", json!({})).await.status, StatusCode::OK);
+        assert_eq!(rows().await, saved);
+
+        // Back to the default: at once for the deadline; the file's cannot be, a name no setting has is 404.
+        let got = ask(s, "DELETE", "/dredgr/v1/settings/deadlineSeconds", Some("k/y+1")).await;
+        assert_eq!((got.status, got.body["deadlineSeconds"].clone(), got.body["sources"]["deadlineSeconds"].clone()), (StatusCode::OK, json!(95), json!("default")));
+        assert_eq!(s.deadline.get(), Duration::from_secs(95));
+        assert_problem(&doc, &ask(s, "DELETE", "/dredgr/v1/settings/certificateValidation", Some("k/y+1")).await, StatusCode::CONFLICT, "file's");
+        assert_problem(&doc, &ask(s, "DELETE", "/dredgr/v1/settings/deadline_s", Some("k/y+1")).await, StatusCode::NOT_FOUND, "unknown");
+        let saved = rows().await;
+        assert_eq!(saved, vec![("listen".to_string(), "0.0.0.0:9697".to_string()), ("urlBase".into(), "/dredgr".into())]);
+
+        // The next start: the store's values, the file's over them.
+        let next = Settings::resolve(&file, &saved).expect("next start");
+        assert_eq!((next.values.listen.to_string(), next.values.url_base.as_str(), next.values.certificate_validation), ("0.0.0.0:9697".to_string(), "/dredgr", crate::tls::Validation::Disabled));
+        let next = Settings::resolve(&[(Name::UrlBase, "/f".into())], &saved).expect("the file wins");
+        assert_eq!((next.values.url_base.as_str(), next.source(Name::UrlBase)), ("/f", crate::settings::Source::File));
+
+        // The validation, when the file leaves it: at once, for every indexer's connections.
+        *s.system.settings.lock().expect("lock") = Settings::default();
+        let got = send_json(s, "PATCH", "/dredgr/v1/settings", json!({ "certificateValidation": "disabledForLocalAddresses" })).await;
+        assert_eq!((got.status, got.body["sources"]["certificateValidation"].clone()), (StatusCode::OK, json!("api")));
+        assert_eq!(s.system.validation.get(), crate::tls::Validation::DisabledForLocalAddresses);
+
+        // A stopped store changes nothing.
+        fx.store.close().await;
+        let got = send_json(s, "PATCH", "/dredgr/v1/settings", json!({ "deadlineSeconds": 20 })).await;
+        assert_problem(&doc, &got, StatusCode::SERVICE_UNAVAILABLE, "stopped");
+        assert_eq!(s.deadline.get(), Duration::from_secs(95));
+        let _ = std::fs::remove_dir_all(&fx.dir);
     }
 
     /// No path reaches two different patterns: at some position both are words and differ, or

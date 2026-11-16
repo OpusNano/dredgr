@@ -164,7 +164,7 @@ mod replay {
         let state = Arc::new(State {
             api_key: "k".into(),
             url_base: String::new(),
-            deadline: std::time::Duration::from_secs(5),
+            deadline: std::time::Duration::from_secs(5).into(),
             config: dredgr_server::store::Current::new(Snapshot { indexers: Default::default() }),
             hosts: Default::default(),
             zone: dredgr_server::tz::LocalZone::utc(),

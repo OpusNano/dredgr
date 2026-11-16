@@ -86,6 +86,8 @@ pub struct Tls {
     taken: usize,
     /// Plaintext rustls holds, as its last processing said, less what was read since.
     plain: usize,
+    /// Made without checking the site's certificate (the validation setting exempted it).
+    unchecked: bool,
 }
 
 impl Conn {
@@ -95,6 +97,11 @@ impl Conn {
             Conn::Plain(s) => s,
             Conn::Tls(t) => &t.tcp,
         }
+    }
+
+    /// Whether the site's certificate was not checked when the connection was made.
+    pub fn unchecked(&self) -> bool {
+        matches!(self, Conn::Tls(t) if t.unchecked)
     }
 
     /// Nothing is left unread in the connection's own buffers (TLS: plaintext decrypted beyond
@@ -201,9 +208,9 @@ fn take_records(t: &mut Tls) -> Result<Option<usize>, TransportError> {
 /// The TLS handshake on a new socket, as the client for `name`. It ends with the client's last
 /// flight (TLS 1.3: its Finished) still queued: `write_all` sends it with the request, in one
 /// write (D-149).
-pub async fn handshake(tcp: TcpStream, config: std::sync::Arc<rustls::ClientConfig>, name: rustls::pki_types::ServerName<'static>) -> Result<Conn, TransportError> {
+pub async fn handshake(tcp: TcpStream, config: std::sync::Arc<rustls::ClientConfig>, name: rustls::pki_types::ServerName<'static>, unchecked: bool) -> Result<Conn, TransportError> {
     let tls = rustls::ClientConnection::new(config, name).map_err(tls_failed)?;
-    let mut t = Box::new(Tls { tcp, tls, inbox: Vec::new(), taken: 0, plain: 0 });
+    let mut t = Box::new(Tls { tcp, tls, inbox: Vec::new(), taken: 0, plain: 0, unchecked });
     loop {
         if !t.tls.is_handshaking() {
             return Ok(Conn::Tls(t));
@@ -969,7 +976,7 @@ mod tests {
     async fn via_h1_tls(addr: std::net::SocketAddr) -> Outcome {
         let tcp = TcpStream::connect(addr).await.expect("connect");
         let name = rustls::pki_types::ServerName::try_from("localhost").expect("name");
-        let conn = handshake(tcp, crate::tls::testing::pki().client.clone(), name).await.expect("handshake");
+        let conn = handshake(tcp, crate::tls::testing::pki().client.clone(), name, false).await.expect("handshake");
         via_h1_on(conn, addr).await
     }
 

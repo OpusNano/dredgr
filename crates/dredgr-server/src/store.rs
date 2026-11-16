@@ -30,6 +30,7 @@ pub const APPLICATION_ID: i32 = 0x6472_6467;
 pub mod indexers;
 mod saver;
 pub mod sessions;
+pub mod settings;
 pub mod status;
 pub mod tags;
 
@@ -101,6 +102,14 @@ pub const MIGRATIONS: &[&str] = &[
         PRIMARY KEY (indexer, tag)
     ) STRICT, WITHOUT ROWID;
     CREATE INDEX indexer_tag_by_tag ON indexer_tag (tag);",
+    // 5 (D-173): the service settings set through the API, by their API name, as text
+    // (`settings::Values::set` reads them). No row: the default, or the config file's value,
+    // which wins over the row (the row is kept and applies again once the file drops the
+    // setting). Names are not listed in a CHECK: a later setting needs no migration.
+    "CREATE TABLE setting (
+        name TEXT PRIMARY KEY CHECK (name <> ''),
+        value TEXT NOT NULL
+    ) STRICT, WITHOUT ROWID;",
 ];
 
 /// Work queued for the writer thread before senders wait (each job is small; the API awaits its

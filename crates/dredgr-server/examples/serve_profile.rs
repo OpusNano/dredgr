@@ -337,7 +337,7 @@ fn main() {
     let state = Arc::new(State {
         api_key: KEY.into(),
         url_base: String::new(),
-        deadline: Duration::from_secs(30),
+        deadline: Duration::from_secs(30).into(),
         config: dredgr_server::store::Current::new(dredgr_server::api::Snapshot { indexers }),
         hosts: HostQueue::default(),
         zone: LocalZone::utc(),

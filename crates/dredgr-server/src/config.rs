@@ -1,13 +1,14 @@
 //! Service configuration, read once at start.
 //!
-//! One JSON file holds the service settings and, optionally, indexers. The indexers live in the
+//! One JSON file holds the service settings and, optionally, indexers. A setting the file leaves
+//! out may be set through the API (kept in the store); one the file sets is the file's
+//! (`crate::settings`, D-173). The indexers live in the
 //! store (`docs/DESIGN.md` 3.6): those the file lists are written to it at each start and the
 //! file stays their authority (`store::indexers`, D-160); the bench, the comparison harness and
 //! the tests configure dredgr this way.
 
 use std::net::SocketAddr;
 use std::path::PathBuf;
-use std::time::Duration;
 
 use serde::Deserialize;
 
@@ -15,23 +16,23 @@ use serde::Deserialize;
 #[serde(deny_unknown_fields)]
 pub struct ServiceConfig {
     /// Address and port to listen on; Prowlarr's port by default, so apps need no change.
-    #[serde(default = "default_listen")]
-    pub listen: SocketAddr,
+    #[serde(default)]
+    pub listen: Option<SocketAddr>,
     /// The API key the apps send (`apikey=` or `X-Api-Key`).
     pub api_key: String,
-    /// Where dredgr keeps its state (the download-link key, for now).
+    /// Where dredgr keeps its state: the store, the download-link key.
     pub data_dir: PathBuf,
     /// A path prefix when dredgr sits behind a reverse proxy under a sub-path (`/dredgr`).
     #[serde(default)]
-    pub url_base: String,
+    pub url_base: Option<String>,
     /// How long a feed request may take before dredgr answers with a failure (D-024).
-    #[serde(default = "default_deadline_s")]
-    pub deadline_s: u64,
+    #[serde(default)]
+    pub deadline_s: Option<u64>,
     /// Which sites' certificates are checked (Prowlarr's setting and values: `enabled`, the
     /// default; `disabledForLocalAddresses`; `disabled`; D-152). Sites addressed as this machine
     /// (`localhost`, `127.0.0.1`, `[::1]`) are not checked under any.
     #[serde(default)]
-    pub certificate_validation: crate::tls::Validation,
+    pub certificate_validation: Option<crate::tls::Validation>,
     /// Folders of definition files the API offers, after `definitions/custom` in the data
     /// directory, which comes first (a definition in an earlier folder hides one of the same
     /// name in a later one). Relative paths are relative to this file.
@@ -153,14 +154,6 @@ fn default_api_path() -> String {
     "/api".to_string()
 }
 
-fn default_listen() -> SocketAddr {
-    SocketAddr::from(([127, 0, 0, 1], 9696))
-}
-
-fn default_deadline_s() -> u64 {
-    95
-}
-
 impl IndexerConfig {
     /// A Generic Torznab or Newznab indexer's settings and which of the two it is.
     pub fn generic(&self) -> Option<(&TorznabConfig, dredgr_engine::newznab::Protocol)> {
@@ -181,8 +174,6 @@ impl ServiceConfig {
         if let Some(w) = ids.windows(2).find(|w| w[0] == w[1]) {
             return Err(format!("{}: indexer id {} is used twice", path.display(), w[0]));
         }
-        let base = c.url_base.trim_end_matches('/');
-        c.url_base = if base.is_empty() || base.starts_with('/') { base.to_string() } else { format!("/{base}") };
         for i in &c.indexers {
             if [i.definition.is_some(), i.torznab.is_some(), i.newznab.is_some()].iter().filter(|&&k| k).count() != 1 {
                 return Err(format!("{}: indexer {} needs exactly one of a definition, torznab or newznab settings", path.display(), i.id));
@@ -199,8 +190,16 @@ impl ServiceConfig {
         Ok(c)
     }
 
-    pub fn deadline(&self) -> Duration {
-        Duration::from_secs(self.deadline_s)
+    /// The settings the file sets, as text for [`crate::settings::Settings::resolve`], which
+    /// checks them.
+    pub fn settings(&self) -> Vec<(crate::settings::Name, String)> {
+        use crate::settings::Name;
+        let mut out = Vec::new();
+        out.extend(self.deadline_s.map(|s| (Name::DeadlineSeconds, s.to_string())));
+        out.extend(self.certificate_validation.map(|v| (Name::CertificateValidation, v.word().to_string())));
+        out.extend(self.listen.map(|a| (Name::Listen, a.to_string())));
+        out.extend(self.url_base.clone().map(|b| (Name::UrlBase, b)));
+        out
     }
 
     /// The folders of definition files the API offers, in order: the custom folder in the data
@@ -222,6 +221,24 @@ mod tests {
         let c = ServiceConfig::load(&path);
         let _ = std::fs::remove_dir_all(&dir);
         c
+    }
+
+    /// The service settings are optional in the file (the store's or the default apply, D-173);
+    /// those it sets are handed on as written, for `settings` to check.
+    #[test]
+    fn the_file_lists_only_the_settings_it_sets() {
+        use crate::settings::Name;
+        let dir = std::env::temp_dir().join(format!("dredgr-config-{}-settings", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("dir");
+        let path = dir.join("dredgr.json");
+        std::fs::write(&path, r#"{"api_key": "k", "data_dir": "/tmp", "url_base": "x/", "certificate_validation": "disabled"}"#).expect("write");
+        let set = ServiceConfig::load(&path).expect("loads").settings();
+        assert_eq!(set, vec![(Name::CertificateValidation, "disabled".to_string()), (Name::UrlBase, "x/".to_string())]);
+        std::fs::write(&path, r#"{"api_key": "k", "data_dir": "/tmp", "deadline_s": 0, "listen": "[::]:9696"}"#).expect("write");
+        let set = ServiceConfig::load(&path).expect("loads").settings();
+        assert_eq!(set, vec![(Name::DeadlineSeconds, "0".to_string()), (Name::Listen, "[::]:9696".to_string())]);
+        assert!(crate::settings::Settings::resolve(&set, &[]).is_err(), "a deadline of 0 is refused at start");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// An indexer is a definition, a Torznab site or a Newznab site, exactly one; a Torznab or
