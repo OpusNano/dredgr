@@ -757,10 +757,14 @@ mod tests {
 
     /// One Generic Torznab indexer (Generic Newznab with `usenet`) on the site at `base`.
     fn torznab_indexer(base: String, usenet: bool) -> Arc<State> {
+        torznab_indexer_spaced(base, usenet, Duration::from_millis(20))
+    }
+
+    fn torznab_indexer_spaced(base: String, usenet: bool, spacing: Duration) -> Arc<State> {
         let tz = crate::config::TorznabConfig { api_path: "/api".into(), ..Default::default() };
         let (torznab, newznab) = if usenet { (None, Some(tz)) } else { (Some(tz), None) };
         let cfg = crate::config::IndexerConfig { id: 1, name: "tz".into(), definition: None, torznab, newznab, base_url: base, settings: Vec::new(), request_timeout_s: None };
-        let limits = crate::transport::Limits { spacing: Duration::from_millis(20), ..crate::transport::Limits::default() };
+        let limits = crate::transport::Limits { spacing, ..crate::transport::Limits::default() };
         Arc::new(State {
             api_key: "k".into(),
             url_base: String::new(),
@@ -802,6 +806,25 @@ mod tests {
         assert_eq!(r.status(), StatusCode::OK);
         assert_eq!(r.headers().get(CONTENT_TYPE).and_then(|v| v.to_str().ok()), Some("application/x-bittorrent"));
         assert_eq!(counts[2].load(SeqCst), 1, "the grab reached the site");
+    }
+
+    /// The first search of a Generic Torznab indexer goes right after the caps fetch it needed, as
+    /// Prowlarr sends the two (D-141); the search after it waits out the host's spacing again.
+    #[tokio::test]
+    async fn a_torznab_search_follows_its_caps_fetch_at_once() {
+        use std::sync::atomic::Ordering::SeqCst;
+        let spacing = Duration::from_millis(600);
+        let (base, counts) = torznab_site(200, false).await;
+        let state = torznab_indexer_spaced(base, false, spacing);
+        let t0 = std::time::Instant::now();
+        let (status, feed) = get(&state, "/1/api?t=search&q=x&apikey=k").await;
+        assert_eq!(status, StatusCode::OK, "{feed}");
+        assert_eq!((counts[0].load(SeqCst), counts[1].load(SeqCst)), (1, 1), "caps, search");
+        assert!(t0.elapsed() < spacing / 2, "caps and search back to back: {:?}", t0.elapsed());
+        let t1 = std::time::Instant::now();
+        let (status, _) = get(&state, "/1/api?t=search&q=y&apikey=k").await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(t0.elapsed() >= spacing && t1.elapsed() >= spacing / 2, "the next search keeps the spacing: {:?}", t0.elapsed());
     }
 
     /// A Generic Newznab indexer (D-140): its feed is Newznab's (namespace, `newznab:attr`, nzb

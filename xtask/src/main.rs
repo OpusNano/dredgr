@@ -83,8 +83,9 @@ fn main() -> std::process::ExitCode {
                  `bench b` only the B rows (about 90 s); `bench d6` only the 200-indexer rows (30 s);\n             \
                  `bench d7` only the one-core rows; `bench d5` only the 429 rows; `bench f2` only paging;\n             \
                  `bench c2` only logins (3.5 min, not in the full bench);\n             \
+                 `bench b3` only Torznab passthrough (about 65 s, not in the full bench);\n             \
                  `bench prowlarr`,\n             \
-                 `bench both`, `bench c2-prowlarr`, `bench d5-prowlarr`, `bench d6-prowlarr`, `bench d7-prowlarr` or `bench f2-prowlarr` measures Prowlarr again\n             \
+                 `bench both`, `bench b3-prowlarr`, `bench c2-prowlarr`, `bench d5-prowlarr`, `bench d6-prowlarr`, `bench d7-prowlarr` or `bench f2-prowlarr` measures Prowlarr again\n             \
                  (after a pin or rig change)\n  \
                  ab         two dredgr builds side by side, every scenario alternating between them (about 3 min);\n  \
                             `ab A B b` only G1 and the B rows (about 90 s)\n  \

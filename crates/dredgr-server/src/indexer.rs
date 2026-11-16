@@ -247,13 +247,20 @@ impl Indexer {
                 }
                 let settings = newznab::Settings { protocol, base_url: self.cfg.base_url.clone(), api_path: tz.api_path.clone(), api_key: tz.api_key.clone(), additional: tz.additional_parameters.clone() };
                 let req = settings.caps_request();
-                host_of(&req.url).ok_or_else(|| Failure { unsupported: true, ..Failure::new(format!("base URL {} is not an absolute URL", self.cfg.base_url)) })?;
+                let host = host_of(&req.url).ok_or_else(|| Failure { unsupported: true, ..Failure::new(format!("base URL {} is not an absolute URL", self.cfg.base_url)) })?;
                 let stopped = || self.disabled(unix_now()).is_some();
                 let stop = Stop { wake: &self.failed, stopped: &stopped };
                 let gap = self.transport.spacing();
-                let resp = self.transport.send(&ctx.hosts, gap, &req, deadline, Some(&stop), &mut SendTimes::default()).await.map_err(Failure::transport)?;
+                let mut times = SendTimes::default();
+                let resp = self.transport.send(&ctx.hosts, gap, &req, deadline, Some(&stop), &mut times).await.map_err(Failure::transport)?;
                 let retry = retry_of(&resp);
                 let caps = newznab::Caps::parse(&resp, &req.url, protocol).map_err(|e| Failure::feed(e, retry))?;
+                // The search that needed the caps goes right after them, as Prowlarr sends the two
+                // (measured: 48 ms for both, where waiting out the spacing cost 2 s; D-141),
+                // unless another request queued for the host meanwhile.
+                if let Some(left) = times.left_turn {
+                    ctx.hosts.give_back(host, left);
+                }
                 let mut doc = String::new();
                 crate::torznab::write_torznab_caps(&mut doc, &caps);
                 let sitelink = self.torznab_sitelink();

@@ -138,6 +138,9 @@ pub struct SendTimes {
     pub body: Duration,
     /// Attempts sent.
     pub attempts: u32,
+    /// The host's next turn as the last attempt left it (its send time plus the gap), for
+    /// [`HostQueue::give_back`].
+    pub left_turn: Option<Instant>,
 }
 
 /// When each host may next be sent a request. Shared by all indexers, because Prowlarr spaces
@@ -153,6 +156,20 @@ impl HostQueue {
         let mut next = self.next.lock().expect("host queue lock");
         let slot = next.entry(host.to_string()).or_insert(when);
         *slot = (*slot).max(when);
+    }
+
+    /// Hand the host's next turn back to the caller's next request: `left` is the turn a request
+    /// just left ([`SendTimes::left_turn`]); if no other request has taken a turn after it since,
+    /// the next request may go at once. Else nothing changes: those requests keep their spacing.
+    /// For a Torznab site's caps fetch and the search that needed it (D-141), which Prowlarr sends
+    /// back to back.
+    pub fn give_back(&self, host: &str, left: Instant) {
+        let mut next = self.next.lock().expect("host queue lock");
+        if let Some(slot) = next.get_mut(host)
+            && *slot == left
+        {
+            *slot = Instant::now();
+        }
     }
 
     /// Take this host's next turn, unless it comes after the deadline. The turn stays taken if
@@ -434,6 +451,7 @@ impl Transport {
             let ready = self.connected.lock().expect("connected lock").get(host).copied();
             let sent = ready.filter(|&r| r > started).unwrap_or(started);
             queue.not_before(host, sent + gap);
+            times.left_turn = Some(sent + gap);
             if let Ok(Ok(resp)) = &attempt
                 && resp.status < 400
             {
@@ -907,5 +925,23 @@ mod tests {
         q.not_before("c", t1 + Duration::from_millis(2150));
         assert!(q.wait_turn("c", HOST_SPACING, far).await);
         assert_eq!(t1.elapsed(), Duration::from_millis(2150));
+    }
+
+    /// A turn given back goes to the next request at once, unless another request has taken a
+    /// turn after it (D-141).
+    #[tokio::test(start_paused = true)]
+    async fn host_queue_gives_back_an_untaken_turn() {
+        let q = HostQueue::default();
+        let far = Instant::now() + Duration::from_secs(60);
+        assert_eq!(q.reserve("a", HOST_SPACING, far), Turn::Now);
+        q.give_back("a", Instant::now() + HOST_SPACING);
+        assert_eq!(q.reserve("a", HOST_SPACING, far), Turn::Now, "given back");
+        // Another request queued behind the first: the turn is not given back.
+        let left = Instant::now() + HOST_SPACING;
+        assert_eq!(q.reserve("a", HOST_SPACING, far), Turn::At(left));
+        q.give_back("a", left);
+        assert_eq!(q.reserve("a", HOST_SPACING, far), Turn::At(left + HOST_SPACING), "the queued request keeps its spacing");
+        q.give_back("b", Instant::now());
+        assert_eq!(q.reserve("b", HOST_SPACING, far), Turn::Now, "an unknown host is unchanged");
     }
 }
