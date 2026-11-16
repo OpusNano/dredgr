@@ -35,6 +35,9 @@ struct Mock {
     test_fails: bool,
     /// Sonarr v3's schema and adds.
     v3: bool,
+    /// Down: each request is recorded, then answered `503` (Some(503)), or its connection
+    /// closed without an answer (Some(0)), as SY-c1's proxy played an app down (D-181).
+    down: Option<u16>,
 }
 
 type Shared = Arc<Mutex<Mock>>;
@@ -109,6 +112,9 @@ fn answer(m: &mut Mock, method: &str, target: &str, key: Option<&str>, body: &Va
         };
     }
     m.log.push((method.into(), target.into(), body.clone()));
+    if let Some(status) = m.down {
+        return (status, Value::Null);
+    }
     if key != Some(APP_KEY) {
         return (401, Value::Null);
     }
@@ -193,6 +199,9 @@ async fn serve(mock: Shared) -> String {
                         let (status, answer) = answer(&mut m, &method, &target, header("x-api-key").as_deref(), &body);
                         (status, m.version.clone(), answer)
                     };
+                    if status == 0 {
+                        return;
+                    }
                     let (kind, text) = match answer {
                         Value::String(xml) => ("application/xml", xml),
                         Value::Null => ("application/json", String::new()),
@@ -679,6 +688,129 @@ async fn changes_sync_the_apps() {
     settled(s).await;
     assert!(entry_of(1).is_some() && fx.log().is_empty(), "a disabled app is not asked");
     fx.done().await;
+}
+
+/// Play the app down (`closed`, `refused`, `error`) or up again: the mock closes connections or
+/// answers 503; refused: the app's address in the store moved to a closed port and back.
+async fn set_down(fx: &Fixture, mode: &str, down: bool) {
+    match mode {
+        "closed" => fx.app.lock().expect("mock").down = down.then_some(0),
+        "error" => fx.app.lock().expect("mock").down = down.then_some(503),
+        _ => {
+            let url = if down { "http://127.0.0.1:9".to_string() } else { fx.app_url.clone() };
+            fx.store.call(move |c| c.execute("UPDATE app SET base_url = ?1 WHERE id = 1", [url])).await.expect("moved");
+        }
+    }
+}
+
+/// The entries' feed URLs, sorted.
+fn feeds(entries: &BTreeMap<u64, Value>) -> Vec<String> {
+    let mut v: Vec<String> = entries.values().map(|e| value(e, "baseUrl").as_str().expect("url").to_string()).collect();
+    v.sort();
+    v
+}
+
+/// An app down, three ways (as SY-c1 recorded Prowlarr with Sonarr down, D-181, D-182): the
+/// user's sync and tests are sent and fail, each failure one step up the back-off; the automatic
+/// syncs skip the app meanwhile, and the health checks name it at once. A test that passes ends
+/// the back-off and runs the sync the app missed, which leaves it holding what a full sync gives
+/// (an entry lost meanwhile is back). The sweep's tick runs a missed sync when the back-off ends
+/// and the 6-hourly schedule; a disabled app is never scheduled.
+#[tokio::test]
+async fn an_app_down_is_left_alone_then_caught_up() {
+    for mode in ["closed", "refused", "error"] {
+        let fx = Fixture::new(&format!("down-{mode}"), "dredgr-k3y").await;
+        let s = &fx.state;
+        // The unreachable site goes first: each sync would wait out its host's spacing (2 s).
+        let (status, _) = api(s, "DELETE", "/indexers/3", None).await;
+        assert_eq!(status, 204);
+        settled(s).await;
+        let whole = feeds(&fx.entries());
+        assert_eq!(whole.len(), 2, "{mode}: the first sync");
+        fx.log();
+        let status_of = || async { api(s, "GET", "/apps/1", None).await.1["status"].clone() };
+        let health = || async { api(s, "GET", "/health/checks", None).await.1 };
+        let asked = |log: Vec<String>| if mode == "refused" { log.is_empty() } else { !log.is_empty() && log.iter().all(|l| l.starts_with("GET /api/v3/indexer") || l == "POST /api/v3/indexer/test") };
+
+        set_down(&fx, mode, true).await;
+        let (code, problem) = api(s, "POST", "/apps/1/sync", None).await;
+        assert_eq!(code, 502, "{mode}: {problem}");
+        assert!(asked(fx.log()), "{mode}: the user's sync is sent");
+        let st = status_of().await;
+        assert!(st["disabledUntil"].is_string() && st["failingSince"].is_string() && st["lastFailureReason"].is_string() && st["lastSync"].is_string(), "{mode}: {st}");
+        let issues = health().await;
+        assert_eq!(issues, json!([{ "check": "appsFailing", "level": "error", "message": "Apps failing: Sonarr; dredgr reaches no app.", "indexers": [], "definitions": [], "apps": [1] }]), "{mode}");
+
+        // Meanwhile an entry is lost; a change's sync skips the app in back-off.
+        let lost = *fx.entries().keys().next().expect("an entry");
+        fx.app.lock().expect("mock").entries.remove(&lost);
+        soon(s, Which::All);
+        settled(s).await;
+        assert!(fx.log().is_empty(), "{mode}: an automatic sync skips the app in back-off");
+        let level = |s: &Arc<State>| health_of(s).get(1).level;
+        assert_eq!(level(s), 1);
+
+        // Tests are sent, also in back-off; each failure a step up.
+        let (code, test) = api(s, "POST", "/apps/1/test", None).await;
+        assert_eq!((code, &test["ok"]), (200, &json!(false)), "{mode}: {test}");
+        assert!(asked(fx.log()), "{mode}: the test is sent");
+        let (code, all) = api(s, "POST", "/apptests", None).await;
+        assert_eq!(code, 200);
+        assert_eq!((all[0]["id"].clone(), all[0]["name"].clone(), all[0]["ok"].clone(), all.as_array().map(Vec::len)), (json!(1), json!("Sonarr"), json!(false), Some(1)), "{mode}: {all}");
+        assert!(all[0]["reason"].is_string(), "{all}");
+        assert!(asked(fx.log()), "{mode}");
+        assert_eq!(level(s), 3, "{mode}: two tests failed");
+
+        // Up: a passing test ends the back-off and runs the missed sync.
+        set_down(&fx, mode, false).await;
+        let (code, all) = api(s, "POST", "/apptests", None).await;
+        assert_eq!((code, &all[0]["ok"], &all[0]["version"]), (200, &json!(true), &json!("4.0.20.3014")), "{mode}: {all}");
+        settled(s).await;
+        assert_eq!(fx.log(), ["GET /api/v3/indexer/schema", "POST /api/v3/indexer/test", "GET /api/v3/indexer/schema", "GET /api/v3/indexer", "POST /api/v3/indexer"], "{mode}: the test, then the missed sync");
+        assert_eq!(feeds(&fx.entries()), whole, "{mode}: the app holds what a full sync gives");
+        let st = status_of().await;
+        assert!(st["disabledUntil"].is_null() && st["failingSince"].is_null() && st["lastFailure"].is_string(), "{mode}: {st}");
+        assert_eq!(health().await, json!([]), "{mode}");
+
+        // The tick: a sync missed in back-off once that ends (failures 100 s ago: back-off to
+        // 40 s ago), failing for 6 hours an error of its own.
+        let now = crate::indexer::unix_now();
+        let lost = *fx.entries().keys().next().expect("an entry");
+        fx.app.lock().expect("mock").entries.remove(&lost);
+        {
+            let mut h = health_of(s);
+            h.forget(1);
+            h.failed(1, now - 7 * 3600, "down".into(), true);
+            h.failed(1, now - 100, "down".into(), false);
+            assert!(h.skip(1, now - 90));
+        }
+        let issues = health().await;
+        assert_eq!((issues[0]["check"].clone(), issues[0]["level"].clone(), issues[0]["apps"].clone(), issues.as_array().map(Vec::len)), (json!("appsFailingLong"), json!("error"), json!([1]), Some(1)), "{issues}");
+        tick(s);
+        settled(s).await;
+        assert_eq!(fx.log(), ["GET /api/v3/indexer/schema", "GET /api/v3/indexer", "POST /api/v3/indexer"], "{mode}: the missed sync");
+        assert_eq!(feeds(&fx.entries()), whole);
+        tick(s);
+        settled(s).await;
+        assert!(fx.log().is_empty(), "{mode}: taken once");
+
+        // The schedule: 6 hours after the last sync.
+        health_of(s).syncing(1, now - crate::sync::status::SCHEDULE_S);
+        tick(s);
+        settled(s).await;
+        assert_eq!(fx.log(), ["GET /api/v3/indexer/schema", "GET /api/v3/indexer"], "{mode}: the scheduled sync");
+        // Never a disabled app.
+        fx.store.call(|c| c.execute("UPDATE app SET level = 'disabled' WHERE id = 1", [])).await.expect("disabled");
+        health_of(s).syncing(1, now - crate::sync::status::SCHEDULE_S);
+        tick(s);
+        settled(s).await;
+        assert!(fx.log().is_empty(), "{mode}: a disabled app is not scheduled");
+        fx.done().await;
+    }
+}
+
+fn health_of(s: &State) -> std::sync::MutexGuard<'_, crate::sync::status::Apps> {
+    health(s)
 }
 
 /// A value pinned in `rig/pins.env`.

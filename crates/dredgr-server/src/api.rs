@@ -141,6 +141,8 @@ pub struct System {
     /// The automatic syncs still to run after changes (`sync::run::soon`), done one at a time
     /// by one background task.
     pub syncs: std::sync::Mutex<crate::sync::run::Queue>,
+    /// The apps' health, back-off and schedule since the start (`sync::status`, `sync::run`).
+    pub app_status: std::sync::Mutex<crate::sync::status::Apps>,
     /// How dredgr reaches the apps (`sync::run`): its own pool, under the service's certificate
     /// validation setting.
     pub apps: crate::transport::Transport,
@@ -160,6 +162,7 @@ impl Default for System {
             edit: tokio::sync::Mutex::new(()),
             sync: tokio::sync::Mutex::new(()),
             syncs: Default::default(),
+            app_status: std::sync::Mutex::new(crate::sync::status::Apps::new(crate::indexer::unix_now())),
             apps: crate::transport::Transport::default(),
         }
     }

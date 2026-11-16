@@ -250,7 +250,7 @@ api_object! {
 }
 
 /// A unix time in seconds as the API writes it.
-fn at(secs: i64) -> DateTime {
+pub(super) fn at(secs: i64) -> DateTime {
     DateTime(std::time::UNIX_EPOCH + std::time::Duration::from_secs(secs.max(0) as u64))
 }
 

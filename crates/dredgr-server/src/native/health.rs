@@ -1,7 +1,9 @@
-//! Health checks (API-c2, D-168): what keeps dredgr, an indexer or a definition from working, as
-//! a list of issues, empty when nothing does. Worked out when asked, from what dredgr already
-//! holds (the back-offs, the store's writer) and the definition folders (read as the definitions
-//! list reads them: the first answer after a start reads every file, later ones a stat each).
+//! Health checks (API-c2, D-168): what keeps dredgr, an indexer, an app or a definition from
+//! working, as a list of issues, empty when nothing does. Worked out when asked, from what dredgr
+//! already holds (the back-offs, the apps' health, the store's writer) and the definition folders
+//! (read as the definitions list reads them: the first answer after a start reads every file,
+//! later ones a stat each). An app's failure is reported as soon as a sync or test of it fails,
+//! and cleared as soon as one works (Prowlarr waits for the back-off and lags an event, D-182).
 
 use std::sync::Arc;
 
@@ -9,8 +11,9 @@ use super::indexers::{blocking, by_id};
 use super::{Call, Problem};
 use crate::openapi::{api_enum, api_object};
 
-/// How long an indexer fails before its failure is an error, not a warning: as long as the *arr
-/// apps' own check waits ("for more than 6 hours", the message Sonarr and Prowlarr show).
+/// How long an indexer or an app fails before its failure is an error, not a warning: as long as
+/// the *arr apps' own check waits ("for more than 6 hours", the message Sonarr and Prowlarr
+/// show).
 pub const FAILING_LONG_S: i64 = 6 * 3600;
 
 api_enum! {
@@ -28,6 +31,12 @@ api_enum! {
         /// While one is in back-off, its searches are answered at once with the back-off notice
         /// the apps understand; its `status` says why it failed.
         IndexersFailing = "indexersFailing",
+        /// Apps failing for 6 hours or more: their last sync or test failed, and none has
+        /// worked since.
+        AppsFailingLong = "appsFailingLong",
+        /// Apps failing: their last sync or test failed, and none has worked since. While one
+        /// is in back-off, the automatic syncs leave it alone; its `status` says why it failed.
+        AppsFailing = "appsFailing",
         /// Files in the definition folders that dredgr's loader refuses: not offered
         /// (`/definition-files` says why).
         DefinitionsRefused = "definitionsRefused",
@@ -57,11 +66,17 @@ api_object! {
         pub indexers: Vec<u32>,
         /// The definitions it concerns, by id; empty when it concerns none.
         pub definitions: Vec<String>,
+        /// The apps it concerns, by id; empty when it concerns none.
+        pub apps: Vec<u32>,
     }
 }
 
 fn issue(check: HealthCheck, level: HealthLevel, message: String, indexers: Vec<u32>, definitions: Vec<String>) -> HealthIssue {
-    HealthIssue { check, level, message, indexers, definitions }
+    HealthIssue { check, level, message, indexers, definitions, apps: Vec::new() }
+}
+
+fn app_issue(check: HealthCheck, level: HealthLevel, message: String, apps: &[(u32, String)]) -> HealthIssue {
+    HealthIssue { apps: apps.iter().map(|a| a.0).collect(), ..issue(check, level, message, Vec::new(), Vec::new()) }
 }
 
 /// Indexers by name, as a message lists them.
@@ -105,9 +120,48 @@ pub(super) async fn health_checks(call: Call) -> Result<Vec<HealthIssue>, Proble
         let (level, message) = if every { (HealthLevel::Error, format!("Indexers failing: {}; no indexer works.", names(&failing))) } else { (HealthLevel::Warning, format!("Indexers failing: {}.", names(&failing))) };
         issues.push(issue(HealthCheck::IndexersFailing, level, message, failing.iter().map(|b| b.0).collect(), Vec::new()));
     }
+    apps(&call, &mut issues).await;
     if !refused.is_empty() {
         let message = format!("Definition files dredgr's loader refuses, so they are not offered: {}.", refused.join(", "));
         issues.push(issue(HealthCheck::DefinitionsRefused, HealthLevel::Notice, message, Vec::new(), refused));
     }
-    Ok(issues)
+    // Most severe first, each level in the order above (moved rather than sorted: a sort's code
+    // for the type cost 6.7 KB).
+    let mut sorted = Vec::with_capacity(issues.len());
+    for level in [HealthLevel::Error, HealthLevel::Warning, HealthLevel::Notice] {
+        let (now, later): (Vec<_>, Vec<_>) = issues.into_iter().partition(|i| i.level == level);
+        sorted.extend(now);
+        issues = later;
+    }
+    Ok(sorted)
+}
+
+/// The apps not disabled that are failing (none when the store has stopped: that is an issue of
+/// its own).
+async fn apps(call: &Call, issues: &mut Vec<HealthIssue>) {
+    let state = &call.state;
+    let Some(store) = state.system.store.as_ref().filter(|s| s.running()) else { return };
+    let Ok(all) = store.call(|c| crate::store::apps::apps(c)).await else { return };
+    let all: Vec<_> = all.into_iter().filter(|a| a.level != crate::sync::Level::Disabled).collect();
+    let now = crate::indexer::unix_now();
+    let (mut long, mut failing) = (Vec::new(), Vec::new());
+    {
+        let health = crate::sync::run::health(state);
+        for a in &all {
+            match health.get(a.id).failing_since {
+                Some(t) if now - t >= FAILING_LONG_S => long.push((a.id, a.name.clone())),
+                Some(_) => failing.push((a.id, a.name.clone())),
+                None => {}
+            }
+        }
+    }
+    if !long.is_empty() {
+        let message = format!("Apps failing for 6 hours or more: {}.", names(&long));
+        issues.push(app_issue(HealthCheck::AppsFailingLong, HealthLevel::Error, message, &long));
+    }
+    if !failing.is_empty() {
+        let every = failing.len() + long.len() == all.len();
+        let (level, message) = if every { (HealthLevel::Error, format!("Apps failing: {}; dredgr reaches no app.", names(&failing))) } else { (HealthLevel::Warning, format!("Apps failing: {}.", names(&failing))) };
+        issues.push(app_issue(HealthCheck::AppsFailing, level, message, &failing));
+    }
 }

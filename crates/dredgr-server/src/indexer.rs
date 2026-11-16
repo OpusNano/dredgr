@@ -63,7 +63,8 @@ pub fn start_grace(started: SystemTime) {
     GRACE_UNTIL.store(at + GRACE_S, std::sync::atomic::Ordering::Relaxed);
 }
 
-fn in_grace(now: i64) -> bool {
+/// Whether `now` (unix seconds) is in the window after start ([`GRACE_S`]).
+pub fn in_grace(now: i64) -> bool {
     now < GRACE_UNTIL.load(std::sync::atomic::Ordering::Relaxed)
 }
 

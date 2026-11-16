@@ -426,6 +426,7 @@ pub fn field<'a>(entry: &'a Value, name: &str) -> Option<&'a Value> {
 }
 
 pub mod run;
+pub mod status;
 
 #[cfg(test)]
 mod tests;

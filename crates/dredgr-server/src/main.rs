@@ -107,7 +107,7 @@ async fn serve(mut config: ServiceConfig, workers: usize, started: std::time::Sy
             (id, Arc::new(Indexer::new(c).validating(validation.clone()).saving(&saver, kept.remove(&id), statuses.remove(&id))))
         })
         .collect();
-    let system = System { started, data_dir: config.data_dir.clone(), store: Some(store.clone()), catalogue: Arc::new(Catalogue::new(definition_dirs)), saver: Some(Arc::clone(&saver)), apps: dredgr_server::transport::Transport::default().validating(validation.clone()), validation, settings: std::sync::Mutex::new(settings), listen: values.listen, edit: Default::default(), sync: Default::default(), syncs: Default::default() };
+    let system = System { started, data_dir: config.data_dir.clone(), store: Some(store.clone()), catalogue: Arc::new(Catalogue::new(definition_dirs)), saver: Some(Arc::clone(&saver)), apps: dredgr_server::transport::Transport::default().validating(validation.clone()), validation, settings: std::sync::Mutex::new(settings), listen: values.listen, edit: Default::default(), sync: Default::default(), syncs: Default::default(), app_status: std::sync::Mutex::new(dredgr_server::sync::status::Apps::new(started.duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64))) };
     let state = Arc::new(State { api_key: config.api_key, deadline: values.deadline().into(), url_base: values.url_base, config: Current::new(Snapshot { indexers }), hosts: HostQueue::default(), zone, links, system });
     // The worker count follows the cores the process may use (its affinity mask), which the
     // one-core bench row checks here (D-115).
@@ -156,6 +156,8 @@ async fn serve(mut config: ServiceConfig, workers: usize, started: std::time::Sy
             }
             // Sessions and statuses whose save the store's full queue refused (D-161, D-169).
             saver.queue();
+            // The apps' schedule and the syncs they missed in back-off (D-182).
+            dredgr_server::sync::run::tick(&bg);
         }
     });
 

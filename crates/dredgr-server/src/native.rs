@@ -29,12 +29,12 @@ type Answer = Response<Full<Bytes>>;
 type Pending = Pin<Box<dyn Future<Output = Answer> + Send>>;
 
 mod apps;
-mod health;
+pub(crate) mod health;
 mod indexers;
 mod settings;
 mod tags;
 
-use apps::{create_app, create_sync_profile, delete_app, delete_sync_profile, get_app, get_sync_profile, list_apps, list_sync_profiles, sync_app, test_app, update_app, update_sync_profile};
+use apps::{create_app, create_sync_profile, delete_app, delete_sync_profile, get_app, get_sync_profile, list_apps, list_sync_profiles, sync_app, test_app, test_apps, update_app, update_sync_profile};
 use health::health_checks;
 use indexers::{create_indexer, delete_indexer, get_definition, get_indexer, list_definition_files, list_definitions, list_indexers, test_indexer, update_indexer};
 use settings::{get_settings, reset_setting, update_settings};
@@ -405,10 +405,17 @@ pub static ROUTES: &[Route] = &[
         errors: [(404, "No app has this id."), (503, "dredgr's store has stopped: nothing can be changed.")],
     },
     route! {
+        "POST" "/apptests" => test_apps -> Vec<apps::AppTested>,
+        id: "testApps", tag: "apps", public: false,
+        summary: "Test every app now, all at once.",
+        description: "Tests each app as `POST /apps/{id}/test` does, all at the same time; the answer lists every app with its outcome, by id, also those that do not work (200 all the same). Each outcome counts for the app's `status`: a failure puts it in back-off, a pass ends it (and runs a sync it missed meanwhile). Nothing is written into the apps.",
+        errors: [(503, "dredgr's store has stopped.")],
+    },
+    route! {
         "POST" "/apps/{id}/test" => test_app -> apps::AppTest,
         id: "testApp", tag: "apps", public: false,
         summary: "Test an app now.",
-        description: "Asks the app its version and has it test an indexer entry at dredgr's test feed (`{dredgrUrl}/0/api`), as Prowlarr's test does: the answer says whether the app works with dredgr, also when it does not (`ok` false and the reason: the app cannot be reached, refuses the key, is not Sonarr or Radarr 3 or later, or cannot reach dredgr at `dredgrUrl`). Nothing is written into the app.",
+        description: "Asks the app its version and has it test an indexer entry at dredgr's test feed (`{dredgrUrl}/0/api`), as Prowlarr's test does: the answer says whether the app works with dredgr, also when it does not (`ok` false and the reason: the app cannot be reached, refuses the key, is not Sonarr or Radarr 3 or later, or cannot reach dredgr at `dredgrUrl`). Nothing is written into the app. Sent also while the app is in back-off; the outcome counts for its `status` (a pass ends the back-off and runs a sync it missed meanwhile).",
         params: [("id", u32, "The app's id.")],
         errors: [(404, "No app has this id."), (503, "dredgr's store has stopped.")],
     },
@@ -416,7 +423,7 @@ pub static ROUTES: &[Route] = &[
         "POST" "/apps/{id}/sync" => sync_app -> apps::SyncReport,
         id: "syncApp", tag: "apps", public: false,
         summary: "Sync an app now.",
-        description: "Brings the app's indexer entries in line with dredgr's indexers at the app's sync level: adds an entry for each indexer the app should have (by its sync categories and tags), deletes dredgr's entries it should not, and at `fullSync` writes dredgr's values into dredgr's entries that differ. Entries dredgr did not make are never touched, but those at dredgr's feed URL, which dredgr adopts. Takes as long as the app does: the app tests each entry it is sent by searching dredgr. An entry the app refuses because its own test failed is saved anyway, as Prowlarr does, and named in `warnings`.",
+        description: "Brings the app's indexer entries in line with dredgr's indexers at the app's sync level: adds an entry for each indexer the app should have (by its sync categories and tags), deletes dredgr's entries it should not, and at `fullSync` writes dredgr's values into dredgr's entries that differ. Entries dredgr did not make are never touched, but those at dredgr's feed URL, which dredgr adopts. Takes as long as the app does: the app tests each entry it is sent by searching dredgr. An entry the app refuses because its own test failed is saved anyway, as Prowlarr does, and named in `warnings`. Sent also while the app is in back-off (the automatic syncs wait); the outcome counts for its `status`.",
         params: [("id", u32, "The app's id.")],
         errors: [
             (404, "No app has this id."),
@@ -1389,11 +1396,11 @@ mod tests {
         assert_eq!(
             got,
             json!([
-                { "check": "storeStopped", "level": "error", "message": "The store has stopped: changes are not saved. dredgr's log says why; restart dredgr.", "indexers": [], "definitions": [] },
-                { "check": "indexerDefinitionUnusable", "level": "error", "message": "Indexers that cannot search, their definition file missing or refused: gone.", "indexers": [9], "definitions": [] },
-                { "check": "indexersFailingLong", "level": "error", "message": "Indexers failing for 6 hours or more: probe.", "indexers": [2], "definitions": [] },
-                { "check": "indexersFailing", "level": "warning", "message": "Indexers failing: tz.", "indexers": [7], "definitions": [] },
-                { "check": "definitionsRefused", "level": "notice", "message": "Definition files dredgr's loader refuses, so they are not offered: broken.", "indexers": [], "definitions": ["broken"] },
+                { "check": "storeStopped", "level": "error", "message": "The store has stopped: changes are not saved. dredgr's log says why; restart dredgr.", "indexers": [], "definitions": [], "apps": [] },
+                { "check": "indexerDefinitionUnusable", "level": "error", "message": "Indexers that cannot search, their definition file missing or refused: gone.", "indexers": [9], "definitions": [], "apps": [] },
+                { "check": "indexersFailingLong", "level": "error", "message": "Indexers failing for 6 hours or more: probe.", "indexers": [2], "definitions": [], "apps": [] },
+                { "check": "indexersFailing", "level": "warning", "message": "Indexers failing: tz.", "indexers": [7], "definitions": [], "apps": [] },
+                { "check": "definitionsRefused", "level": "notice", "message": "Definition files dredgr's loader refuses, so they are not offered: broken.", "indexers": [], "definitions": ["broken"], "apps": [] },
             ])
         );
         // A site that answers again is no longer failing.
@@ -1406,7 +1413,7 @@ mod tests {
         for id in [1, 2, 7] {
             s.indexer(id).expect("indexer").record(&Err(crate::indexer::Failure { message: "refused".into(), upstream_429: None, unsupported: false, local: false }), now);
         }
-        assert_eq!(checks(s).await, json!([{ "check": "indexersFailing", "level": "error", "message": "Indexers failing: login, probe, tz; no indexer works.", "indexers": [1, 2, 7], "definitions": [] }]));
+        assert_eq!(checks(s).await, json!([{ "check": "indexersFailing", "level": "error", "message": "Indexers failing: login, probe, tz; no indexer works.", "indexers": [1, 2, 7], "definitions": [], "apps": [] }]));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -1668,6 +1675,14 @@ mod tests {
         let port = s.system.listen.port();
         let made = send_json(s, "POST", &apps("?forceSave=true"), json!({ "name": "  Sonarr anime ", "kind": "sonarr", "apiKey": " anime-SECRET " })).await;
         assert_eq!(made.status, StatusCode::CREATED, "{}", made.body);
+        // A new app's status: nothing failed or synced yet, its schedule from dredgr's start.
+        let mut made = made;
+        let status = made.body.as_object_mut().expect("app").remove("status").expect("status");
+        let next = crate::sync::run::health(s).next_sync(2);
+        let started = s.system.started.duration_since(std::time::UNIX_EPOCH).expect("time").as_secs() as i64;
+        assert!((next - started - crate::sync::status::SCHEDULE_S).abs() <= 1, "6 h after the start: {next}, started {started}");
+        let next = serde_json::to_value(crate::openapi::DateTime(std::time::UNIX_EPOCH + Duration::from_secs(next as u64))).expect("time");
+        assert_eq!(status, json!({ "disabledUntil": null, "failingSince": null, "lastFailure": null, "lastFailureReason": null, "lastSync": null, "nextSync": next }));
         assert_eq!(
             made.body,
             json!({

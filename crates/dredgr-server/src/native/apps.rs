@@ -10,7 +10,7 @@
 use hyper::StatusCode;
 
 use super::{Call, NoContent, Problem};
-use crate::openapi::{api_enum, api_input, api_object};
+use crate::openapi::{DateTime, api_enum, api_input, api_object};
 use crate::store::apps::{self as stored, Error};
 use crate::sync::{self, Profile};
 
@@ -61,6 +61,49 @@ api_object! {
         /// The tags it holds, by id (`/tags`): with tags, the app gets only the indexers that
         /// share one of them; without, every indexer.
         pub tags: Vec<u32>,
+        pub status: AppStatus,
+    }
+}
+
+api_object! {
+    /// How the app is doing since dredgr started: its back-off, its last failure and its
+    /// schedule. A sync or test that fails puts the app in back-off (60 s, then 5 min, 15 min,
+    /// 30 min, 1 h, 3 h, 6 h, 12 h and 24 h for failures in a row; none in the first 15 minutes
+    /// after dredgr starts); a sync or test that works ends it.
+    pub struct AppStatus {
+        /// Until when the automatic syncs (after changes, and the schedule) leave the app
+        /// alone; the syncs they skip are made up for when it ends, or at once when a test of
+        /// the app passes. A sync or test asked through the API is always sent. Null when the
+        /// app is not in back-off.
+        pub disabled_until: Option<DateTime>,
+        /// The first failure since the app last worked: when it started failing; null while it
+        /// works.
+        pub failing_since: Option<DateTime>,
+        /// When a sync or test of the app last failed, kept after it works again; null when none
+        /// has failed since dredgr started.
+        pub last_failure: Option<DateTime>,
+        /// Why it last failed; null with `lastFailure`.
+        pub last_failure_reason: Option<String>,
+        /// When dredgr last synced the app (or tried to); null when it has not since it started.
+        pub last_sync: Option<DateTime>,
+        /// When the schedule syncs the app next, whole (6 hours after its last sync, or after
+        /// dredgr started); null while its sync level is `disabled`.
+        pub next_sync: Option<DateTime>,
+    }
+}
+
+api_object! {
+    /// One app's test, in a test of every app.
+    pub struct AppTested {
+        /// The app's id.
+        pub id: u32,
+        pub name: String,
+        /// Whether the app works with dredgr.
+        pub ok: bool,
+        /// The app's version, as it says it; null when it could not be asked.
+        pub version: Option<String>,
+        /// Why the app does not work with dredgr, when it does not; null when it does.
+        pub reason: Option<String>,
     }
 }
 
@@ -178,8 +221,23 @@ fn kind_of(k: sync::AppKind) -> AppKind {
     }
 }
 
-fn app_of(a: stored::App) -> App {
+fn status_of(s: &sync::status::Apps, id: u32, disabled: bool, now: i64) -> AppStatus {
+    use super::indexers::at;
+    let st = s.get(id);
+    let (last_failure, last_failure_reason) = st.last_failure.clone().map_or((None, None), |(t, why)| (Some(at(t)), Some(why)));
+    AppStatus {
+        disabled_until: st.disabled_until(now).map(at),
+        failing_since: st.failing_since.map(at),
+        last_failure,
+        last_failure_reason,
+        last_sync: st.last_sync.map(at),
+        next_sync: (!disabled).then(|| at(s.next_sync(id))),
+    }
+}
+
+fn app_of(a: stored::App, health: &sync::status::Apps, now: i64) -> App {
     let sonarr = a.kind == sync::AppKind::Sonarr;
+    let status = status_of(health, a.id, a.level == sync::Level::Disabled, now);
     App {
         id: a.id,
         name: a.name,
@@ -196,6 +254,7 @@ fn app_of(a: stored::App) -> App {
         anime_standard_format_search: sonarr.then_some(a.anime_standard_format_search),
         reject_blocklisted_torrent_hashes: a.reject_blocklisted,
         tags: a.tags,
+        status,
     }
 }
 
@@ -374,7 +433,11 @@ fn answer(found: Result<Found, Error>, what: &str) -> Result<Found, Problem> {
 async fn apps(call: &Call, op: Op, id: u32) -> Result<Vec<App>, Problem> {
     let missing_ok = matches!(op, Op::Apps);
     match answer(run(call, op).await?, "app")? {
-        Found::Apps(a) if !a.is_empty() || missing_ok => Ok(a.into_iter().map(app_of).collect()),
+        Found::Apps(a) if !a.is_empty() || missing_ok => {
+            let health = sync::run::health(&call.state);
+            let now = crate::indexer::unix_now();
+            Ok(a.into_iter().map(|a| app_of(a, &health, now)).collect())
+        }
         _ => Err(missing("app", id)),
     }
 }
@@ -432,7 +495,13 @@ async fn save_app(call: Call, input: AppInput, change: bool) -> Result<App, Prob
         edit
     };
     let id = app.id;
-    let saved = apps(&call, Op::SaveApp(app, change), id).await.map(one)?;
+    let mut saved = apps(&call, Op::SaveApp(app, change), id).await.map(one)?;
+    // A changed app starts afresh: its failures were another app's (D-182).
+    {
+        let mut health = sync::run::health(&call.state);
+        health.forget(saved.id);
+        saved.status = status_of(&health, saved.id, saved.sync_level == SyncLevel::Disabled, crate::indexer::unix_now());
+    }
     drop(edit);
     eprintln!("dredgr: app {} ({}) {} through the API", saved.id, saved.name, if change { "changed" } else { "added" });
     if saved.sync_level != SyncLevel::Disabled {
@@ -454,6 +523,7 @@ pub(super) async fn delete_app(call: Call) -> Result<NoContent, Problem> {
     let id = id_of(&call, "app")?;
     match answer(run(&call, Op::DeleteApp(id)).await?, "app")? {
         Found::Deleted(true) => {
+            sync::run::health(&call.state).forget(id);
             eprintln!("dredgr: app {id} deleted through the API (its indexer entries stay in the app)");
             Ok(NoContent)
         }
@@ -478,6 +548,28 @@ pub(super) async fn test_app(call: Call) -> Result<AppTest, Problem> {
     };
     eprintln!("dredgr: app {id} tested through the API: {}", if test.ok { "works" } else { "does not work" });
     Ok(test)
+}
+
+pub(super) async fn test_apps(call: Call) -> Result<Vec<AppTested>, Problem> {
+    let tested = match sync::run::test_all(&call.state).await {
+        Ok(t) => t,
+        Err(e) => {
+            eprintln!("dredgr: the apps not tested: {e}");
+            return Err(stopped());
+        }
+    };
+    let failing = tested.iter().filter(|(_, o)| o.is_err()).count();
+    eprintln!("dredgr: {} app(s) tested through the API, {failing} not working", tested.len());
+    Ok(tested
+        .into_iter()
+        .map(|(a, o)| {
+            let (ok, version, reason) = match o {
+                Ok(v) => (true, Some(v), None),
+                Err(why) => (false, None, Some(why)),
+            };
+            AppTested { id: a.id, name: a.name, ok, version, reason }
+        })
+        .collect())
 }
 
 pub(super) async fn sync_app(call: Call) -> Result<SyncReport, Problem> {

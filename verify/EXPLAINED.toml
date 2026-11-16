@@ -346,3 +346,31 @@ prowlarr = "`GET /api/v3/indexer`, then `GET /api/v3/indexer/{id}` for every ent
 dredgr = "`GET /api/v3/indexer` once; the entries are compared from the list"
 reason = "The list holds the same entries; a sync with nothing to do costs the app one request instead of one per indexer. The writes are the same. D-175 (2)."
 compared = "xtask compare_sync::replay compares the writes (POST, PUT, DELETE), not the GETs"
+
+[[difference]]
+what = "app-backoff-user: a sync of one app the user asks for while the app is in back-off"
+prowlarr = "the manual full sync (`ApplicationIndexerSync` command) skips an app in back-off, also once it is up again (verify/golden/.../sync/appdown-*.json, step `Sonarr up, at once: a full sync`: nothing sent to Sonarr)"
+dredgr = "`POST /dredgr/v1/apps/{id}/sync` is always sent and its outcome counts for the back-off (a sync that works ends it); the automatic syncs (after changes, the schedule) skip the app as Prowlarr's do"
+reason = "The user asked for it, most likely because the app is back: a silent skip would leave them believing it synced. Tests are sent in back-off by Prowlarr too. D-182."
+compared = "dredgr_server sync::status::tests::sonarr_down_as_prowlarr_saw_it (declared: step 17 of each recording) and sync::run::tests::an_app_down_is_left_alone_then_caught_up"
+
+[[difference]]
+what = "app-backoff-catchup: when a sync an app missed while in back-off is made up"
+prowlarr = "only at the next full sync (manual or the 6-hourly schedule): an indexer added while Sonarr was down reached it at the full sync after it was up (appdown-*.json, steps `Sonarr down: indexer 3 added` to `Sonarr up: a full sync`), not at the next change of another indexer"
+dredgr = "the app is synced whole as soon as its back-off ends (the sweep's tick, every 15 s) or at once when a test of it passes"
+reason = "Until then the app searches without the indexers it missed or with entries that point wrong, for up to 6 hours in Prowlarr. A sync at the back-off's end that fails only steps the ladder up, so a down app is asked no more often than the ladder allows. D-182."
+compared = "dredgr_server sync::run::tests::an_app_down_is_left_alone_then_caught_up (the missed sync after the passing test and at the back-off's end; the app then holds what a full sync gives, which `cargo xt arr sync` shows equal to Prowlarr's after its full sync); in the recordings the user's sync of step 17 already made Sonarr whole, so no catch-up is replayed"
+
+[[difference]]
+what = "app-backoff-schedule: what the 6-hourly app sync counts from"
+prowlarr = "one task for every app, every 360 minutes from its last run (a manual full sync counts; appdown-*.json `scheduled_sync`: due 48921, ran 48933)"
+dredgr = "each app is synced whole 6 hours after its own last sync of any kind (every dredgr sync of an app is whole: after a change, the user's, the schedule's, a catch-up); the first 6 hours after the start"
+reason = "In Prowlarr a change syncs one indexer, so only the full sync puts hand edits right; in dredgr every sync does (D-178), so an app synced 1 hour ago is as whole as one just synced by the schedule. Same guarantee, fewer requests. D-182."
+compared = "dredgr_server sync::status::tests::sonarr_down_as_prowlarr_saw_it (declared: step 28, `the scheduled sync`, not due for Sonarr: 6 h after the sync of step 27) and the_schedule_every_six_hours_from_the_last_sync"
+
+[[difference]]
+what = "app-backoff-health: when the health checks name a failing app"
+prowlarr = "\"Applications unavailable due to failures: Sonarr\" once the app is in back-off (never in the first 15 minutes, when no failure puts it there), shown an event late and cleared an event late; \"... for more than 6 hours\" when the first failure is 6 hours old (appdown-*.json `health`)"
+dredgr = "`appsFailing` (warning; an error when no app works) from the first failure of a sync or test until one works, `appsFailingLong` (error) once that is 6 hours or more, worked out when asked (`GET /dredgr/v1/health/checks`), as for indexers"
+reason = "An app dredgr cannot reach does not get the indexers' changes: the user should know as soon as dredgr does, and know it is fixed as soon as it is. D-182."
+compared = "dredgr_server sync::status::tests::sonarr_down_as_prowlarr_saw_it (declared: steps 2 to 8 and 22 reported at once, 17, 18 and 25 cleared at once; never the other way round)"

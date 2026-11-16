@@ -22,10 +22,18 @@
 //! sync (`soon`): of that app after its add or change, of every app not disabled after a change
 //! of the indexers or a sync profile. One background task runs the queue, one sync at a time;
 //! changes made while it runs are merged into one more pass, so a burst of changes costs at
-//! most two syncs of each app. A sync that fails is logged; the next change or `POST
-//! /apps/{id}/sync` tries again (the schedule comes with SY-c).
+//! most two syncs of each app. A sync that fails is logged; the next change, the schedule or
+//! `POST /apps/{id}/sync` tries again.
+//!
+//! The apps' health (SY-c2, D-182, `super::status`): every sync and test that reaches an app
+//! (or fails to) is recorded; the automatic syncs skip an app in back-off and run the sync it
+//! missed when the back-off ends ([`tick`], from the sweep `main` runs every 15 s, which also
+//! runs the 6-hourly schedule) or at once when a test of it passes.
 
+use std::future::Future;
+use std::pin::Pin;
 use std::sync::Arc;
+use std::task::Poll;
 use std::time::Duration;
 
 use serde_json::Value;
@@ -33,7 +41,7 @@ use tokio::time::Instant;
 
 use super::{App, AppKind, Op, Profile, Protocol, caps_categories, plan_keyed, test_entry};
 use crate::api::State;
-use crate::indexer::Engine;
+use crate::indexer::{Engine, unix_now};
 use crate::store::apps::{self as stored, Entry, key_digest};
 
 /// The apps' API (Sonarr 3 and 4, Radarr 3 and later).
@@ -225,10 +233,64 @@ pub async fn test(state: &State, app: &stored::App) -> Result<String, String> {
     if a.ok() { Ok(version) } else { Err(a.refusal("the app's test of dredgr")) }
 }
 
-/// Test the stored app `id`.
-pub async fn test_stored(state: &State, id: u32) -> Result<Result<String, String>, Failed> {
+/// Test the stored app `id`; its outcome recorded in the app's health.
+pub async fn test_stored(state: &Arc<State>, id: u32) -> Result<Result<String, String>, Failed> {
     let app = read(state, move |c| stored::app(c, id)).await?.ok_or(Failed::NoApp)?;
-    Ok(test(state, &app).await)
+    let outcome = test(state, &app).await;
+    tested(state, id, &outcome);
+    Ok(outcome)
+}
+
+/// Test every app at once (`POST /apptests`): each app and its test's outcome, in id order;
+/// each recorded in the app's health.
+pub async fn test_all(state: &Arc<State>) -> Result<Vec<(stored::App, Result<String, String>)>, Failed> {
+    let apps = read(state, |c| stored::apps(c)).await?;
+    let outcomes = join_all(apps.iter().map(|a| test(state, a)).collect()).await;
+    for (a, o) in apps.iter().zip(&outcomes) {
+        tested(state, a.id, o);
+    }
+    Ok(apps.into_iter().zip(outcomes).collect())
+}
+
+/// Await every future, polled together on this task; their outputs in order (one task and no
+/// `futures` dependency for the few apps a test all asks).
+async fn join_all<F: Future>(futures: Vec<F>) -> Vec<F::Output> {
+    let mut futures: Vec<Pin<Box<F>>> = futures.into_iter().map(Box::pin).collect();
+    let mut out: Vec<Option<F::Output>> = futures.iter().map(|_| None).collect();
+    std::future::poll_fn(|cx| {
+        let mut waiting = false;
+        for (f, o) in futures.iter_mut().zip(out.iter_mut()) {
+            if o.is_none() {
+                match f.as_mut().poll(cx) {
+                    Poll::Ready(v) => *o = Some(v),
+                    Poll::Pending => waiting = true,
+                }
+            }
+        }
+        if waiting { Poll::Pending } else { Poll::Ready(()) }
+    })
+    .await;
+    out.into_iter().map(|o| o.expect("every future is ready")).collect()
+}
+
+/// The apps' health (`System::app_status`).
+pub fn health(state: &State) -> std::sync::MutexGuard<'_, super::status::Apps> {
+    // Nothing panics while holding it; a poisoned status is still a status.
+    state.system.app_status.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// Record a test's outcome; a sync the app missed in back-off runs when its test passes.
+fn tested(state: &Arc<State>, id: u32, outcome: &Result<String, String>) {
+    let now = unix_now();
+    match outcome {
+        Ok(_) => {
+            let owed = health(state).worked(id, false);
+            if owed {
+                soon(state, Which::App(id));
+            }
+        }
+        Err(why) => health(state).failed(id, now, why.clone(), crate::indexer::in_grace(now)),
+    }
 }
 
 /// dredgr's indexers as the planner needs them, by id; those whose categories cannot be known
@@ -288,12 +350,31 @@ pub async fn sync(state: &State, id: u32) -> Result<Report, Failed> {
         report.warnings.push("The app's sync level is disabled: nothing was asked of it or written.".into());
         return Ok(report);
     }
+    let now = unix_now();
+    health(state).syncing(id, now);
+    let outcome = exchange(state, &app, &profiles, known, report).await;
+    match &outcome {
+        Ok(_) => {
+            health(state).worked(id, true);
+        }
+        Err(Failed::App(why)) => {
+            let now = unix_now();
+            health(state).failed(id, now, why.clone(), crate::indexer::in_grace(now));
+        }
+        Err(_) => {}
+    }
+    outcome
+}
+
+/// What a sync asks of the app and writes into it.
+async fn exchange(state: &State, app: &stored::App, profiles: &[stored::SyncProfile], known: Vec<Entry>, mut report: Report) -> Result<Report, Failed> {
+    let id = app.id;
     // The app first: one that cannot be synced fails before any site is asked for its caps.
-    let c = Client::new(state, &app);
+    let c = Client::new(state, app);
     let (version, schema) = c.schema().await.map_err(Failed::App)?;
     report.version = version;
     let mut left_out = Vec::new();
-    let indexers = indexers(state, &profiles, &mut left_out).await;
+    let indexers = indexers(state, profiles, &mut left_out).await;
     let list = c.ask("GET", "/indexer", None).await.map_err(Failed::App)?;
     let Value::Array(actual) = &list.body else {
         return Err(Failed::App(list.refusal("GET /api/v3/indexer")));
@@ -305,7 +386,7 @@ pub async fn sync(state: &State, id: u32) -> Result<Report, Failed> {
     let pairs: Vec<(u64, u64)> = known.iter().map(|e| (e.entry, u64::from(e.indexer))).collect();
     let ids: Vec<u64> = actual.iter().filter_map(|e| e.get("id").and_then(Value::as_u64)).collect();
     let stale: Vec<u64> = ids.iter().copied().filter(|id| !known.iter().any(|k| k.entry == *id && k.key == digest)).collect();
-    let mut plan = plan_keyed(&planned(state, &app), &indexers, actual, &schema, &pairs, &stale);
+    let mut plan = plan_keyed(&planned(state, app), &indexers, actual, &schema, &pairs, &stale);
     for (ix, why) in &left_out {
         report.warnings.push(format!("Indexer {ix} was left out (its entries in the app stay as they are): its categories cannot be known now: {why}"));
     }
@@ -376,6 +457,8 @@ pub fn log(id: u32, how: &str, r: &Report) {
 pub struct Queue {
     /// Every app not disabled.
     all: bool,
+    /// The apps whose schedule or missed sync is due ([`tick`]).
+    due: bool,
     /// These apps, in the order asked.
     apps: Vec<u32>,
     /// Whether the task that runs the queue is running.
@@ -387,6 +470,8 @@ pub struct Queue {
 pub enum Which {
     All,
     App(u32),
+    /// Those whose schedule or missed sync is due ([`tick`]).
+    Due,
 }
 
 fn queue(state: &State) -> std::sync::MutexGuard<'_, Queue> {
@@ -403,6 +488,7 @@ pub fn soon(state: &Arc<State>, which: Which) {
     let mut q = queue(state);
     match which {
         Which::All => q.all = true,
+        Which::Due => q.due = true,
         Which::App(id) if !q.apps.contains(&id) => q.apps.push(id),
         Which::App(_) => {}
     }
@@ -437,34 +523,63 @@ async fn drain(state: Arc<State>) {
     let mut guard = Running { state: Arc::clone(&state), ended: false };
     let state = &state;
     loop {
-        let (all, mut ids) = {
+        let (all, due, mut ids) = {
             let mut q = queue(state);
-            if !q.all && q.apps.is_empty() {
+            if !q.all && !q.due && q.apps.is_empty() {
                 // Marked stopped under the same lock that found it empty: a change queued after
                 // this starts a new task.
                 q.running = false;
                 guard.ended = true;
                 return;
             }
-            (std::mem::take(&mut q.all), std::mem::take(&mut q.apps))
+            (std::mem::take(&mut q.all), std::mem::take(&mut q.due), std::mem::take(&mut q.apps))
         };
-        if all {
+        if all || due {
             match read(state, |c| stored::apps(c)).await {
-                Ok(apps) => ids = apps.into_iter().filter(|a| a.level != super::Level::Disabled).map(|a| a.id).collect(),
+                Ok(apps) => {
+                    let enabled: Vec<u32> = apps.into_iter().filter(|a| a.level != super::Level::Disabled).map(|a| a.id).collect();
+                    // Taken even when every app is synced anyway: their schedule counts from now.
+                    let due = if due { health(state).due(unix_now(), &enabled) } else { Vec::new() };
+                    if all {
+                        ids = enabled;
+                    } else {
+                        for d in due {
+                            if !ids.contains(&d) {
+                                ids.push(d);
+                            }
+                        }
+                    }
+                }
+                // The schedule's own reads stay quiet (tried again at the next sweep; a stopped
+                // store is in the health checks).
+                Err(_) if !all => continue,
                 Err(e) => {
-                    eprintln!("dredgr: the apps not synced after a change: {e}");
+                    eprintln!("dredgr: the apps not synced automatically: {e}");
                     continue;
                 }
             }
         }
         for id in ids {
+            if health(state).skip(id, unix_now()) {
+                eprintln!("dredgr: app {id} not synced now: it is in back-off after failures; synced when that ends");
+                continue;
+            }
             match sync(state, id).await {
-                Ok(r) => log(id, "after a change", &r),
+                Ok(r) => log(id, "automatically", &r),
                 // Deleted meanwhile.
                 Err(Failed::NoApp) => {}
-                Err(e) => eprintln!("dredgr: app {id} not synced after a change: {e}"),
+                Err(e) => eprintln!("dredgr: app {id} not synced automatically: {e}"),
             }
         }
+    }
+}
+
+/// The schedule (`main`'s sweep, every 15 s): when something may be due, the queue's task syncs
+/// each app not disabled that is ([`super::status::Apps::due`]: 6 h after its last sync, or a
+/// sync it missed in back-off once that ends).
+pub fn tick(state: &Arc<State>) {
+    if health(state).wants(unix_now()) {
+        soon(state, Which::Due);
     }
 }
 
