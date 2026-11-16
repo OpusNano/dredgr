@@ -791,6 +791,7 @@ mod replay {
                 hosts: Default::default(),
                 zone: berlin.clone(),
                 links: dredgr_server::links::LinkKey::from_bytes([7; dredgr_server::links::KEY_LEN]),
+                system: Default::default(),
             });
 
             // The site's cases as Prowlarr met them: those that reached the site (RSS first),

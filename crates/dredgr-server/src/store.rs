@@ -190,6 +190,12 @@ impl Store {
         self.jobs.try_send(Msg::Job(Box::new(work))).is_ok()
     }
 
+    /// Whether the writer still takes work (false once it has stopped, by [`Store::close`] or a
+    /// panic).
+    pub fn running(&self) -> bool {
+        !self.jobs.is_closed()
+    }
+
     /// Finish the work queued so far, close the file and stop the writer; later calls on any
     /// handle answer [`Error::Closed`]. For a clean stop (the journal folded into the file).
     pub async fn close(&self) {

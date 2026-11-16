@@ -47,3 +47,6 @@ brotli-reference = { package = "brotli-decompressor", version = "6.3.1" }
 # The brotli decoder dredgr shipped before its own (D-154), for the speed rows of `examples/inflate.rs`.
 brotli-decompressor = "5.0.3"
 miniz_oxide = "0.9"
+# JSON Schema 2020-12 validation, to check the OpenAPI document against the OpenAPI 3.1 schema
+# (`testdata/oas-3.1-schema.json`) and every API answer against its documented schema (D-163).
+jsonschema = { version = "0.61", default-features = false }

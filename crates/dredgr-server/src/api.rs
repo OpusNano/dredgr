@@ -81,6 +81,23 @@ pub struct State {
     pub hosts: HostQueue,
     pub zone: LocalZone,
     pub links: LinkKey,
+    /// What the native API reports of the process (`crate::native`).
+    pub system: System,
+}
+
+/// The process as the native API reports it: since when it runs, where it keeps its state, and
+/// the store, whose writer the health route checks (D-163).
+pub struct System {
+    pub started: std::time::SystemTime,
+    pub data_dir: std::path::PathBuf,
+    /// None only where no store is open (tests, profilers).
+    pub store: Option<crate::store::Store>,
+}
+
+impl Default for System {
+    fn default() -> System {
+        System { started: std::time::SystemTime::now(), data_dir: std::path::PathBuf::new(), store: None }
+    }
 }
 
 /// What the request path reads of the configuration: built from the store (the config file's
@@ -200,7 +217,7 @@ fn flight_key(q: &Query) -> Query {
     Query { limit: None, offset: None, ..q.clone() }
 }
 
-fn authorized<B>(state: &State, p: &HashMap<String, String>, req: &Request<B>) -> bool {
+pub(crate) fn authorized<B>(state: &State, p: &HashMap<String, String>, req: &Request<B>) -> bool {
     let header = req.headers().get("x-api-key").and_then(|v| v.to_str().ok());
     let given = p.get("apikey").map(String::as_str).or(header).unwrap_or("");
     constant_time_eq(given.as_bytes(), state.api_key.as_bytes())
@@ -249,6 +266,14 @@ pub async fn handle<B>(state: Arc<State>, req: Request<B>) -> Answer {
     let Some(path) = path.strip_prefix(state.url_base.as_str()) else {
         return answer(StatusCode::NOT_FOUND, None, "");
     };
+    if let Some(rest) = path.strip_prefix(crate::native::PREFIX)
+        && (rest.is_empty() || rest.starts_with('/'))
+    {
+        // Boxed: the native API is not on the search path, and its futures stay out of this one,
+        // which hyper keeps per request (D-101).
+        let rest = rest.to_string();
+        return Box::pin(crate::native::handle(state, req, &rest)).await;
+    }
     if path == "/ping" {
         return answer(StatusCode::OK, Some("application/json"), "{\"status\":\"OK\"}");
     }
@@ -544,6 +569,7 @@ mod tests {
             hosts: HostQueue::default(),
             zone: LocalZone::utc(),
             links: key.clone(),
+            system: Default::default(),
         });
         let grab = |token: String| {
             let state = Arc::clone(&state);
@@ -610,6 +636,7 @@ mod tests {
             hosts: HostQueue::default(),
             zone: LocalZone::utc(),
             links: LinkKey::from_bytes([7; crate::links::KEY_LEN]),
+            system: Default::default(),
         })
     }
 
@@ -815,6 +842,7 @@ mod tests {
             hosts: HostQueue::default(),
             zone: LocalZone::utc(),
             links: LinkKey::from_bytes([7; crate::links::KEY_LEN]),
+            system: Default::default(),
         })
     }
 
@@ -1062,6 +1090,7 @@ mod tests {
             hosts: HostQueue::default(),
             zone: LocalZone::utc(),
             links: LinkKey::from_bytes([7; crate::links::KEY_LEN]),
+            system: Default::default(),
         })
     }
 

@@ -340,6 +340,7 @@ fn main() {
         hosts: HostQueue::default(),
         zone: LocalZone::utc(),
         links: LinkKey::from_bytes([7; 32]),
+        system: Default::default(),
     });
     let st = Arc::clone(&state);
     runtime.spawn(async move {

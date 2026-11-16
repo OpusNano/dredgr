@@ -13,7 +13,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use dredgr_server::api::{self, Snapshot, State};
+use dredgr_server::api::{self, Snapshot, State, System};
 use dredgr_server::config::ServiceConfig;
 use dredgr_server::indexer::Indexer;
 use dredgr_server::links::LinkKey;
@@ -27,6 +27,7 @@ fn usage() -> ! {
 }
 
 fn main() {
+    let started = std::time::SystemTime::now();
     dredgr_server::alloc::tune();
     let mut args = std::env::args().skip(1);
     let mut config_path = None;
@@ -50,13 +51,13 @@ fn main() {
     };
     let workers = std::thread::available_parallelism().map_or(2, |n| n.get());
     let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(workers).enable_all().build().expect("tokio runtime");
-    if let Err(e) = runtime.block_on(serve(config, workers)) {
+    if let Err(e) = runtime.block_on(serve(config, workers, started)) {
         eprintln!("dredgr: {e}");
         std::process::exit(1);
     }
 }
 
-async fn serve(mut config: ServiceConfig, workers: usize) -> Result<(), String> {
+async fn serve(mut config: ServiceConfig, workers: usize, started: std::time::SystemTime) -> Result<(), String> {
     let store = Store::open(&config.data_dir).map_err(|e| e.to_string())?;
     // The file's indexers into the store; the snapshot from everything the store holds.
     let file = std::mem::take(&mut config.indexers);
@@ -95,7 +96,7 @@ async fn serve(mut config: ServiceConfig, workers: usize) -> Result<(), String> 
             (id, Arc::new(Indexer::new(c).validating(validation).saving(&saver, kept.remove(&id))))
         })
         .collect();
-    let state = Arc::new(State { api_key: config.api_key, url_base: config.url_base, deadline, config: Current::new(Snapshot { indexers }), hosts: HostQueue::default(), zone, links });
+    let state = Arc::new(State { api_key: config.api_key, url_base: config.url_base, deadline, config: Current::new(Snapshot { indexers }), hosts: HostQueue::default(), zone, links, system: System { started, data_dir: config.data_dir.clone(), store: Some(store.clone()) } });
     // The worker count follows the cores the process may use (its affinity mask), which the
     // one-core bench row checks here (D-115).
     eprintln!("dredgr {}: listening on {}, {} indexer(s), zone {}, {workers} worker(s)", env!("CARGO_PKG_VERSION"), config.listen, state.config.with(|c| c.indexers.len()), state.zone.name);

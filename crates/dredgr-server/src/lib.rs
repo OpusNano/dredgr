@@ -3,7 +3,8 @@
 //! What exists so far is the part the *arr apps talk to: the Torznab feed and caps routes,
 //! answered by running definitions through the engine against the sites, with Prowlarr's
 //! request spacing, retries, back-off and failure signals ([`torznab`], [`links`], [`tz`]), and
-//! Generic Torznab sites passed through ([`indexer`], D-139).
+//! Generic Torznab sites passed through ([`indexer`], D-139); the store ([`store`]); and the
+//! frame of dredgr's own API under `/dredgr/v1/` ([`native`], [`openapi`], D-163).
 
 pub mod alloc;
 pub mod api;
@@ -12,6 +13,8 @@ pub mod decode;
 pub mod h1;
 pub mod indexer;
 pub mod links;
+pub mod native;
+pub mod openapi;
 pub mod torznab;
 pub mod tls;
 pub mod transport;
