@@ -318,3 +318,24 @@ prowlarr = "saves it and keeps the id on the indexer (tags [1, 9999] answered an
 dredgr = "refuses the indexer with 400 naming the id; nothing is saved"
 reason = "A tag binds proxies and apps to indexers; an id that names nothing binds nothing now and would bind whatever later got it (Prowlarr never gives an id again, so it stays a dead entry). The importer drops such ids and lists them (IM-b). D-172 (2)."
 compared = "xtask compare_tags::replay::tags_answer_as_prowlarr (declared: the step `add an indexer with an unknown tag`; the indexer is then added with the ids that exist, and later answers compare those)"
+
+[[difference]]
+what = "the name of an app's indexer entry the sync manages"
+prowlarr = "`{Name} (Prowlarr)` for the entries it creates; an adopted entry and a name changed in the app are overwritten with it at the next sync (verify/golden/.../sync/sync.json, steps `Sonarr added (full sync)` and `Sonarr's entry for indexer 3 edited in Sonarr`)"
+dredgr = "`{Name} (dredgr)` for the entries it creates, and only names ending ` (dredgr)` follow the indexer's; any other name (an adopted Prowlarr entry, a name the user gave in the app) is kept"
+reason = "P1 (user, 2026-11-10): adopted entries keep their names, new ones are `{Name} (dredgr)`. The name is the user's label in the app; the apps act on the feed URL, categories and flags, which dredgr still overwrites. D-175 (2)."
+compared = "xtask compare_sync::replay::prowlarrs_sync_steps_plan_the_same_writes: Prowlarr's suffix read as dredgr's, names the user gave kept; Prowlarr's PUT that only renames the adopted entry is not expected"
+
+[[difference]]
+what = "when an app's tags take effect on its indexer entries"
+prowlarr = "the app edit adds what the tags allow but removes the entries they exclude only at the next full sync (scheduled; steps `Sonarr tagged` and `Sonarr tagged: a full sync`)"
+dredgr = "every sync compares the app's whole list with the wanted set, so the edit that sets the tags removes them at once"
+reason = "The user tagged the app to narrow what it gets; until the scheduled sync the app would keep searching indexers it should no longer have. Prowlarr itself removes entries at once when the app's sync categories narrow (step `Radarr: full sync, sync categories 2040 only`). D-175 (2)."
+compared = "xtask compare_sync::replay (declared: the step `Sonarr tagged` expects the deletes Prowlarr sent at the next step)"
+
+[[difference]]
+what = "the requests a sync sends an app before writing"
+prowlarr = "`GET /api/v3/indexer`, then `GET /api/v3/indexer/{id}` for every entry it manages, also when nothing changed (step `a full sync with nothing changed`: 4 GETs to each app after its list)"
+dredgr = "`GET /api/v3/indexer` once; the entries are compared from the list"
+reason = "The list holds the same entries; a sync with nothing to do costs the app one request instead of one per indexer. The writes are the same. D-175 (2)."
+compared = "xtask compare_sync::replay compares the writes (POST, PUT, DELETE), not the GETs"

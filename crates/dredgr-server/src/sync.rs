@@ -1,0 +1,335 @@
+//! App sync's planner (DESIGN 3.7, SY-b1, D-175): what dredgr must write into one app (Sonarr,
+//! Radarr) so that the app holds an indexer entry for each indexer it should, set as it should,
+//! and none it should not. Pure: it reads the app's entries as the app's API lists them
+//! (`GET /api/v3/indexer`) and the app's indexer schema (`GET /api/v3/indexer/schema`), and gives
+//! the requests to send; sending them, retrying and recording what was created is the caller's.
+//!
+//! The rules are those Prowlarr's sync follows (observed, D-174, `verify/golden/<prowlarr>/sync/`),
+//! but for three deliberate differences (`verify/EXPLAINED.toml`): entries dredgr creates are
+//! named `{Name} (dredgr)` and only names ending that way follow the indexer's (P1: adopted
+//! entries, and names a user gave in the app, are kept); every sync is a full comparison of the
+//! app's list against the wanted set, so a change (an app's tags, too) applies at once rather
+//! than at the next scheduled sync; and the list is read once, not each entry again.
+//!
+//! - **Ours**: an entry whose `baseUrl` is `{dredgr_url}/{id}/` (the trailing `/` optional, the
+//!   address compared without letter case), or one the caller knows dredgr wrote (`known`) whose
+//!   URL still ends in `/{id}/` (the app's dredgr URL changed since). Everything else in the app
+//!   is never touched.
+//! - **Wanted**: the app is not disabled; the app has no tags or shares one with the indexer; the
+//!   indexer's caps share a category with the app's sync categories (Sonarr: or its anime ones).
+//! - **Added** (wanted, none of ours, the indexer enabled): the app's schema entry for Torznab or
+//!   Newznab with dredgr's values; a disabled indexer is not added, but one already in the app is
+//!   kept with its three search flags off.
+//! - **Updated** (full sync only): an entry of ours whose values differ from the wanted ones; only
+//!   the values dredgr owns are compared and written, the rest of the entry is the app's.
+//! - **Deleted** (full sync and add-only): an entry of ours that is not wanted (the indexer gone,
+//!   its categories or tags no longer matching).
+
+use serde_json::{Map, Value, json};
+
+/// The suffix of the names dredgr gives the entries it creates (P1).
+pub const SUFFIX: &str = " (dredgr)";
+
+/// What the API key looks like in the apps' answers (they never show it).
+const MASKED: &str = "********";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AppKind {
+    Sonarr,
+    Radarr,
+}
+
+/// Prowlarr's sync levels: `disabled`, `addOnly` ("add and remove only"), `fullSync`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Level {
+    Disabled,
+    AddOnly,
+    Full,
+}
+
+/// One app as the planner needs it.
+#[derive(Clone, Debug)]
+pub struct App {
+    pub kind: AppKind,
+    pub level: Level,
+    /// dredgr's address as the app reaches it, without a trailing `/`.
+    pub dredgr_url: String,
+    /// The API key the app sends dredgr.
+    pub api_key: String,
+    pub sync_categories: Vec<u32>,
+    /// Sonarr's anime categories (empty for the others).
+    pub anime_categories: Vec<u32>,
+    /// Sonarr's "anime standard format search".
+    pub anime_standard_format_search: bool,
+    /// "Reject blocklisted torrent hashes while grabbing" (torrent entries).
+    pub reject_blocklisted: bool,
+    pub tags: Vec<u64>,
+}
+
+/// A sync profile (Prowlarr's "app profile").
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Profile {
+    pub rss: bool,
+    pub automatic: bool,
+    pub interactive: bool,
+    pub minimum_seeders: u32,
+}
+
+impl Default for Profile {
+    /// Prowlarr's "Standard" profile.
+    fn default() -> Profile {
+        Profile { rss: true, automatic: true, interactive: true, minimum_seeders: 1 }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Protocol {
+    Torrent,
+    Usenet,
+}
+
+/// One dredgr indexer as the planner needs it.
+#[derive(Clone, Debug)]
+pub struct Indexer {
+    pub id: u64,
+    pub name: String,
+    pub enabled: bool,
+    pub protocol: Protocol,
+    pub priority: i64,
+    /// The standard categories of the indexer's caps (see [`caps_categories`]).
+    pub categories: Vec<u32>,
+    pub tags: Vec<u64>,
+    pub profile: Profile,
+    /// The indexer's own minimum seeders, over the profile's.
+    pub minimum_seeders: Option<u32>,
+    pub seed_ratio: Option<f64>,
+    /// Minutes.
+    pub seed_time: Option<u32>,
+    /// Minutes (Sonarr's season packs).
+    pub pack_seed_time: Option<u32>,
+}
+
+/// One request to send the app.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Op {
+    /// `POST /api/v3/indexer` with this entry.
+    Add { indexer: u64, entry: Value },
+    /// `PUT /api/v3/indexer/{id}` with the app's entry, dredgr's values written in.
+    Update { indexer: u64, id: u64, entry: Value },
+    /// `DELETE /api/v3/indexer/{id}`.
+    Delete { indexer: u64, id: u64 },
+}
+
+/// What a sync must do, and what it could not plan (each problem names the indexer).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Plan {
+    pub ops: Vec<Op>,
+    pub problems: Vec<String>,
+}
+
+/// The standard categories of a caps category map, as its caps document lists them: each mapped
+/// standard category and its parent, sorted, once.
+pub fn caps_categories(map: &dredgr_engine::categories::CategoryMap) -> Vec<u32> {
+    let mut out: Vec<u32> = map.mappings.iter().flat_map(|m| [m.standard, dredgr_engine::categories::parent(m.standard)]).collect();
+    out.sort_unstable();
+    out.dedup();
+    out
+}
+
+/// The values dredgr owns in one entry.
+struct Wanted<'a> {
+    indexer: &'a Indexer,
+    implementation: &'static str,
+    /// Top-level values, name apart.
+    top: [(&'static str, Value); 5],
+    /// Field values by field name; a field the app's entry does not have is skipped.
+    fields: Vec<(&'static str, Value)>,
+}
+
+impl App {
+    /// The values this app's entry for `ix` should hold, or `None` when the app should not hold
+    /// one.
+    fn wanted<'a>(&self, ix: &'a Indexer) -> Option<Wanted<'a>> {
+        if !self.tags.is_empty() && !self.tags.iter().any(|t| ix.tags.contains(t)) {
+            return None;
+        }
+        let within = |of: &[u32]| -> Vec<u32> {
+            let mut c: Vec<u32> = ix.categories.iter().copied().filter(|c| of.contains(c)).collect();
+            c.sort_unstable();
+            c.dedup();
+            c
+        };
+        let categories = within(&self.sync_categories);
+        let anime = match self.kind {
+            AppKind::Sonarr => within(&self.anime_categories),
+            AppKind::Radarr => Vec::new(),
+        };
+        if categories.is_empty() && anime.is_empty() {
+            return None;
+        }
+        let p = &ix.profile;
+        let on = ix.enabled;
+        let (implementation, contract) = match ix.protocol {
+            Protocol::Torrent => ("Torznab", "TorznabSettings"),
+            Protocol::Usenet => ("Newznab", "NewznabSettings"),
+        };
+        let top = [
+            ("enableRss", json!(on && p.rss)),
+            ("enableAutomaticSearch", json!(on && p.automatic)),
+            ("enableInteractiveSearch", json!(on && p.interactive)),
+            ("priority", json!(ix.priority)),
+            ("configContract", json!(contract)),
+        ];
+        let mut fields = vec![
+            ("baseUrl", json!(format!("{}/{}/", self.dredgr_url, ix.id))),
+            ("apiPath", json!("/api")),
+            ("apiKey", json!(self.api_key)),
+            ("categories", json!(categories)),
+        ];
+        if self.kind == AppKind::Sonarr {
+            fields.push(("animeCategories", json!(anime)));
+            fields.push(("animeStandardFormatSearch", json!(self.anime_standard_format_search)));
+        }
+        if ix.protocol == Protocol::Torrent {
+            fields.push(("minimumSeeders", json!(ix.minimum_seeders.unwrap_or(p.minimum_seeders))));
+            fields.push(("seedCriteria.seedRatio", json!(ix.seed_ratio)));
+            fields.push(("seedCriteria.seedTime", json!(ix.seed_time)));
+            if self.kind == AppKind::Sonarr {
+                fields.push(("seedCriteria.seasonPackSeedTime", json!(ix.pack_seed_time)));
+            }
+            fields.push(("rejectBlocklistedTorrentHashesWhileGrabbing", json!(self.reject_blocklisted)));
+        }
+        Some(Wanted { indexer: ix, implementation, top, fields })
+    }
+
+    /// The indexer id an entry of the app is dredgr's entry for, if it is one of ours.
+    fn ours(&self, entry: &Value, known: &[(u64, u64)]) -> Option<u64> {
+        let url = field(entry, "baseUrl")?.as_str()?;
+        let trimmed = url.trim_end_matches('/');
+        let (base, id) = trimmed.rsplit_once('/')?;
+        if id.is_empty() || !id.bytes().all(|b| b.is_ascii_digit()) {
+            return None;
+        }
+        let id: u64 = id.parse().ok()?;
+        if base.eq_ignore_ascii_case(self.dredgr_url.trim_end_matches('/')) {
+            return Some(id);
+        }
+        let entry_id = entry.get("id").and_then(Value::as_u64)?;
+        known.contains(&(entry_id, id)).then_some(id)
+    }
+}
+
+/// The requests that bring `app` in line: `actual` is the app's indexer list, `schema` its
+/// indexer schema (the entries new ones are made from), `known` the (app entry id, indexer id)
+/// pairs dredgr wrote before.
+pub fn plan(app: &App, indexers: &[Indexer], actual: &[Value], schema: &[Value], known: &[(u64, u64)]) -> Plan {
+    let mut plan = Plan::default();
+    if app.level == Level::Disabled {
+        return plan;
+    }
+    let wanted: Vec<Wanted<'_>> = indexers.iter().filter_map(|ix| app.wanted(ix)).collect();
+    let mut held: Vec<u64> = Vec::new();
+    for entry in actual {
+        let Some(ix) = app.ours(entry, known) else { continue };
+        let Some(id) = entry.get("id").and_then(Value::as_u64) else { continue };
+        held.push(ix);
+        let Some(w) = wanted.iter().find(|w| w.indexer.id == ix) else {
+            plan.ops.push(Op::Delete { indexer: ix, id });
+            continue;
+        };
+        if app.level != Level::Full {
+            continue;
+        }
+        if entry.get("implementation").and_then(Value::as_str) != Some(w.implementation) {
+            // Torznab became Newznab or back: the app keeps an entry's kind, so a new entry.
+            plan.ops.push(Op::Delete { indexer: ix, id });
+            held.pop();
+            continue;
+        }
+        let mut updated = entry.clone();
+        if write(&mut updated, w, None) {
+            plan.ops.push(Op::Update { indexer: ix, id, entry: updated });
+        }
+    }
+    for w in &wanted {
+        if held.contains(&w.indexer.id) || !w.indexer.enabled {
+            continue;
+        }
+        let Some(template) = schema.iter().find(|s| s.get("implementation").and_then(Value::as_str) == Some(w.implementation)) else {
+            plan.problems.push(format!("indexer {}: the app's indexer schema has no {} entry", w.indexer.id, w.implementation));
+            continue;
+        };
+        let mut entry = template.clone();
+        if let Some(o) = entry.as_object_mut() {
+            o.insert("id".into(), json!(0));
+            o.insert("tags".into(), json!([]));
+            o.insert("implementation".into(), json!(w.implementation));
+            for k in ["infoLink", "presets", "message"] {
+                o.remove(k);
+            }
+        }
+        write(&mut entry, w, Some(format!("{}{SUFFIX}", w.indexer.name)));
+        plan.ops.push(Op::Add { indexer: w.indexer.id, entry });
+    }
+    plan
+}
+
+/// Write `w`'s values into `entry`; whether anything changed. The name: `name` when given (a new
+/// entry), else the indexer's when the entry's name is one dredgr gave (ends in [`SUFFIX`]).
+fn write(entry: &mut Value, w: &Wanted<'_>, name: Option<String>) -> bool {
+    let Some(o) = entry.as_object_mut() else { return false };
+    let mut changed = false;
+    let name = name.or_else(|| o.get("name").and_then(Value::as_str).filter(|n| n.ends_with(SUFFIX)).map(|_| format!("{}{SUFFIX}", w.indexer.name)));
+    if let Some(name) = name {
+        changed |= set(o, "name", json!(name));
+    }
+    for (k, v) in &w.top {
+        changed |= set(o, k, v.clone());
+    }
+    if let Some(Value::Array(fields)) = o.get_mut("fields") {
+        for (k, v) in &w.fields {
+            let Some(f) = fields.iter_mut().find(|f| f.get("name").and_then(Value::as_str) == Some(k)).and_then(Value::as_object_mut) else { continue };
+            let current = f.get("value").cloned().unwrap_or(Value::Null);
+            // The app never shows the key: a masked one is taken as dredgr's (a changed key is
+            // the caller's to push).
+            let masked = *k == "apiKey" && current.as_str() == Some(MASKED);
+            if !masked && !same(&current, v) {
+                changed = true;
+            }
+            f.insert("value".into(), v.clone());
+        }
+    }
+    changed
+}
+
+fn set(o: &mut Map<String, Value>, k: &str, v: Value) -> bool {
+    let differs = !o.get(k).is_some_and(|c| same(c, &v));
+    o.insert(k.to_string(), v);
+    differs
+}
+
+/// Equal as the app stores them: numbers by value (`1` and `1.0`), number lists as sets.
+fn same(a: &Value, b: &Value) -> bool {
+    match (a, b) {
+        (Value::Number(x), Value::Number(y)) => x.as_f64() == y.as_f64(),
+        (Value::Array(x), Value::Array(y)) if x.iter().chain(y).all(Value::is_number) => {
+            let sorted = |v: &[Value]| {
+                let mut n: Vec<f64> = v.iter().filter_map(Value::as_f64).collect();
+                n.sort_by(f64::total_cmp);
+                n.dedup();
+                n
+            };
+            sorted(x) == sorted(y)
+        }
+        (Value::Array(x), Value::Array(y)) => x.len() == y.len() && x.iter().zip(y).all(|(a, b)| same(a, b)),
+        _ => a == b,
+    }
+}
+
+/// An entry's field value by name.
+pub fn field<'a>(entry: &'a Value, name: &str) -> Option<&'a Value> {
+    entry.get("fields")?.as_array()?.iter().find(|f| f.get("name").and_then(Value::as_str) == Some(name))?.get("value")
+}
+
+#[cfg(test)]
+mod tests;
