@@ -262,8 +262,14 @@ pub struct Transport {
     /// When a new connection to each host was last ready.
     connected: Mutex<HashMap<String, Instant>>,
     history: Mutex<History>,
-    /// The TLS configuration, when not the system's (tests, D-147).
-    tls: Option<std::sync::Arc<rustls::ClientConfig>>,
+    /// The roots to trust instead of the system's (tests, D-147).
+    roots: Option<std::sync::Arc<rustls::RootCertStore>>,
+    /// The certificates the indexer's definition accepts where the roots do not (its
+    /// `certificates`, D-150); set when the definition is compiled, before its first request.
+    accepted: std::sync::OnceLock<Vec<crate::tls::Thumbprint>>,
+    /// The TLS configuration, made on the first HTTPS connection: the one indexers without
+    /// exceptions share, or one of the indexer's own.
+    tls: std::sync::OnceLock<std::sync::Arc<rustls::ClientConfig>>,
 }
 
 /// How long an idle connection is kept.
@@ -355,14 +361,41 @@ impl Transport {
             idle: Mutex::new(Vec::new()),
             connected: Mutex::new(HashMap::new()),
             history: Mutex::new(History::default()),
-            tls: None,
+            roots: None,
+            accepted: std::sync::OnceLock::new(),
+            tls: std::sync::OnceLock::new(),
         }
     }
 
-    /// The same, trusting what `config` trusts instead of the system's roots.
-    pub fn with_tls(mut self, config: std::sync::Arc<rustls::ClientConfig>) -> Transport {
-        self.tls = Some(config);
+    /// The same, trusting `roots` instead of the system's.
+    pub fn with_roots(mut self, roots: std::sync::Arc<rustls::RootCertStore>) -> Transport {
+        self.roots = Some(roots);
         self
+    }
+
+    /// Accept these certificates too where the roots do not (a definition's `certificates`,
+    /// D-150). Only before the first HTTPS connection, which fixes the configuration; later
+    /// calls change nothing.
+    pub fn accept_certificates(&self, accepted: Vec<crate::tls::Thumbprint>) {
+        if self.tls.get().is_none() {
+            let _ = self.accepted.set(accepted);
+        }
+    }
+
+    /// The TLS configuration of this transport's connections, made the first time.
+    async fn tls_config(&self) -> Result<std::sync::Arc<rustls::ClientConfig>, TransportError> {
+        if let Some(c) = self.tls.get() {
+            return Ok(c.clone());
+        }
+        let accepted = self.accepted.get().map_or(&[][..], Vec::as_slice);
+        let made = match &self.roots {
+            Some(roots) => crate::tls::config(roots.clone(), accepted),
+            None => {
+                let (roots, shared) = crate::tls::system().await.map_err(TransportError::Tls)?;
+                if accepted.is_empty() { shared } else { crate::tls::config(roots, accepted) }
+            }
+        };
+        Ok(self.tls.get_or_init(|| made).clone())
     }
 
     /// An idle connection to `site` that is still open, the most recently used first.
@@ -420,10 +453,7 @@ impl Transport {
             if !site.tls {
                 return Ok(Conn::Plain(stream));
             }
-            let config = match &self.tls {
-                Some(c) => c.clone(),
-                None => crate::tls::system().await.map_err(TransportError::Tls)?,
-            };
+            let config = self.tls_config().await?;
             let name = crate::tls::server_name(host).map_err(TransportError::Tls)?;
             h1::handshake(stream, config, name).await
         };
@@ -919,7 +949,7 @@ mod tests {
     async fn https_sites_are_reached_and_their_connections_kept() {
         let pki = crate::tls::testing::pki();
         let (url, heads, accepted) = tls_site(pki.site.clone(), b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok");
-        let t = Transport::default().with_tls(pki.client.clone());
+        let t = Transport::default().with_roots(pki.roots.clone());
         for _ in 0..3 {
             assert_eq!(get(&t, &url, Duration::from_secs(5)).await.expect("answer").body, b"ok");
         }
@@ -941,7 +971,7 @@ mod tests {
         ];
         for (server, why, alert) in cases {
             let (url, heads, accepted) = tls_site(server.clone(), b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok");
-            let t = Transport::default().with_tls(pki.client.clone());
+            let t = Transport::default().with_roots(pki.roots.clone());
             match get(&t, &url, Duration::from_secs(5)).await {
                 Err(TransportError::Tls(e)) => assert!(e.starts_with(why), "{e}"),
                 other => panic!("{other:?}"),
@@ -956,6 +986,50 @@ mod tests {
         }
     }
 
+    /// A definition's `certificates` (D-150): the site's own certificate, by its thumbprint, is
+    /// accepted where the roots refuse it, whatever their reason; an issuer's thumbprint or
+    /// another certificate's is not; a trusted site stays trusted; and an indexer that lists
+    /// nothing still refuses the certificate another indexer accepts (no shared trust or session).
+    #[tokio::test]
+    async fn a_listed_certificate_is_accepted_by_its_indexer_alone() {
+        let pki = crate::tls::testing::pki();
+        let [site, other_name, self_signed, ca] = &pki.ders;
+        let print = |der: &rustls::pki_types::CertificateDer<'_>| dredgr_engine::sha1::sha1(der);
+        let cases = [
+            ("self-signed, its own", &pki.self_signed, vec![print(self_signed)], None),
+            ("another name, its own", &pki.other_name, vec![print(other_name)], None),
+            ("self-signed, its own among others", &pki.self_signed, vec![print(site), print(self_signed)], None),
+            ("self-signed, another's", &pki.self_signed, vec![print(other_name)], Some("invalid peer certificate: UnknownIssuer")),
+            ("another name, its issuer's", &pki.other_name, vec![print(ca)], Some("invalid peer certificate: certificate not valid for name")),
+            ("trusted, another's listed", &pki.site, vec![print(self_signed)], None),
+        ];
+        for (case, server, listed, refused) in cases {
+            let (url, _, accepted) = tls_site(server.clone(), b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok");
+            let t = Transport::default().with_roots(pki.roots.clone());
+            t.accept_certificates(listed);
+            for _ in 0..2 {
+                match (get(&t, &url, Duration::from_secs(5)).await, refused) {
+                    (Ok(r), None) => assert_eq!(r.body, b"ok", "{case}"),
+                    (Err(TransportError::Tls(e)), Some(why)) => assert!(e.starts_with(why), "{case}: {e}"),
+                    (other, _) => panic!("{case}: {other:?}"),
+                }
+            }
+            // Accepted: one connection kept for both requests; refused: one attempt only, and
+            // the second request failed again on a new connection.
+            assert_eq!(accepted.load(std::sync::atomic::Ordering::SeqCst), if refused.is_some() { 2 } else { 1 }, "{case}");
+        }
+        // The certificate one indexer accepted, met by another that lists nothing.
+        let (url, _, _) = tls_site(pki.self_signed.clone(), b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok");
+        let listing = Transport::default().with_roots(pki.roots.clone());
+        listing.accept_certificates(vec![print(self_signed)]);
+        assert!(get(&listing, &url, Duration::from_secs(5)).await.is_ok());
+        let plain = Transport::default().with_roots(pki.roots.clone());
+        assert!(matches!(get(&plain, &url, Duration::from_secs(5)).await, Err(TransportError::Tls(_))));
+        // Exceptions come before the first connection, which fixes them.
+        plain.accept_certificates(vec![print(self_signed)]);
+        assert!(matches!(get(&plain, &url, Duration::from_secs(5)).await, Err(TransportError::Tls(_))));
+    }
+
     /// A site that accepts the connection but never answers the TLS handshake is cut at the
     /// connect limit: the handshake is part of connecting.
     #[tokio::test]
@@ -968,7 +1042,7 @@ mod tests {
                 held.push(s);
             }
         });
-        let t = Transport::new(short(200, 5000, 5000)).with_tls(crate::tls::testing::pki().client.clone());
+        let t = Transport::new(short(200, 5000, 5000)).with_roots(crate::tls::testing::pki().roots.clone());
         let started = Instant::now();
         assert_eq!(get(&t, &url, Duration::from_secs(5)).await.unwrap_err(), TransportError::Timeout(Cut::Connect(Duration::from_millis(200))));
         assert!(started.elapsed() < Duration::from_secs(1));

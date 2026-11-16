@@ -199,7 +199,12 @@ impl Indexer {
                 let base = self.cfg.base_url.clone();
                 let settings = self.cfg.settings.clone();
                 let spacing = self.transport.spacing();
-                tokio::task::spawn_blocking(move || compile(&path, &base, &settings, spacing)).await.unwrap_or_else(|e| Err(format!("compilation panicked: {e}")))
+                let ready = tokio::task::spawn_blocking(move || compile(&path, &base, &settings, spacing)).await.unwrap_or_else(|e| Err(format!("compilation panicked: {e}")));
+                // The definition's certificate exceptions, before its first request (D-150).
+                if let Ok(Engine::Definition { def, .. }) = ready.as_deref().map(|r| &r.engine) {
+                    self.transport.accept_certificates(crate::tls::thumbprints(&def.definition.certificates));
+                }
+                ready
             })
             .await
             .clone()

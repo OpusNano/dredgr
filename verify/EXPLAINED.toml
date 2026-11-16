@@ -262,3 +262,10 @@ prowlarr = "never logs in for a grab: sends the old cookie, follows the redirect
 dredgr = "logs in once (sharing the login with searches and grabs that found the session ended at the same time) and asks for the link again; the app gets the file. A page at the link that shows the session (the login test passes) fails without a login"
 reason = "The site would hand over the file after a login; the user should not lose the release and the indexer should not be marked failing for a session one login renews. D-145."
 compared = "xtask login.rs replay_grab (requests up to dredgr's login, outcome otherwise); dredgr-engine test grabs_follow_redirects_and_log_in_once_when_turned_away; dredgr-server test a_grab_logs_in_when_the_site_turned_it_away"
+
+[[difference]]
+what = "a site whose certificate the system refuses (expired, self-signed, another CA's, another name) and whose definition lists that certificate's SHA-1 thumbprint in `certificates` (15 upstream definitions)"
+prowlarr = "ignores the list: refuses the certificate (\"Certificate validation for <host> failed\"), answers 429 and backs off, as for any untrusted certificate (row D8t, 2026-11-16 06:27 UTC; its certificate validation setting at its default, enabled)"
+dredgr = "accepts exactly the listed certificate for that indexer's connections (the site's own certificate, not an issuer's; the handshake signature still checked; either case of hex); other indexers keep full validation and their own session cache (row D8t, 06:29 UTC)"
+reason = "The definitions' authors list the exact certificate of a site that works but whose certificate has lapsed or signed itself; a Prowlarr user's only way to reach those 15 sites is to turn validation off for every indexer. Accepting one known certificate by its thumbprint keeps the rest of the protection and gives the user the site's releases. D-150."
+compared = "not by the comparison harness; row D8t of both systems (`cargo xtask bench d8t` / `d8t-prowlarr`), transport::tests::a_listed_certificate_is_accepted_by_its_indexer_alone"

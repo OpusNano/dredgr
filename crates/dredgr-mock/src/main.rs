@@ -130,6 +130,9 @@ struct SiteConfig {
     /// HTTPS connections to `host` may resume an earlier session (the default, as most sites
     /// allow); `false`: every handshake is a full one (H-b2, D-149).
     tls_resume: bool,
+    /// HTTPS connections to `host` get the certificate made for this name instead of their own:
+    /// one certificate at two addresses (whose thumbprint exceptions count where: H-c, D-150).
+    tls_as: Option<String>,
     /// Every answer says `Connection: close`, so every request comes on a new connection (and
     /// over HTTPS with a new handshake), as from a site that keeps no connection alive.
     close: bool,
@@ -251,6 +254,7 @@ impl Default for SiteConfig {
             torrent_bytes: None,
             tls: tls::Cert::Good,
             tls_resume: true,
+            tls_as: None,
             close: false,
         }
     }
@@ -340,21 +344,30 @@ struct State {
     /// Bumped whenever a site's configuration is put: HTTPS connections whose certificate is no
     /// longer their host's close when idle.
     tls_generation: tokio::sync::watch::Sender<u64>,
+    /// The certificates of the HTTPS listener, when there is one (`/__mock/cert`).
+    pki: std::sync::OnceLock<Arc<tls::Pki>>,
 }
 
 /// Pages kept at most; the cache starts over when full.
 const MAX_CACHED_PAGES: usize = 4096;
 
 impl State {
-    /// The certificate for HTTPS connections to this name: the setting of the site at that host.
-    fn cert_for(&self, name: &str) -> tls::Cert {
-        self.tls_for(name).0
+    /// The certificate for HTTPS connections to this name: its kind and the name it was made
+    /// for (the site's `tls` and `tls_as`, else the connection's own name).
+    fn cert_for(&self, name: &str) -> (tls::Cert, String) {
+        let (cert, _, made_for) = self.tls_for(name);
+        (cert, made_for)
     }
 
-    /// The certificate for HTTPS connections to this name and whether they may resume a session:
-    /// the settings of the site at that host.
-    fn tls_for(&self, name: &str) -> (tls::Cert, bool) {
-        self.sites.lock().unwrap().values().find(|c| c.host.as_deref() == Some(name)).map_or((tls::Cert::Good, true), |c| (c.tls, c.tls_resume))
+    /// The certificate for HTTPS connections to this name (kind, and the name it was made for)
+    /// and whether they may resume a session: the settings of the site at that host.
+    fn tls_for(&self, name: &str) -> (tls::Cert, bool, String) {
+        self.sites
+            .lock()
+            .unwrap()
+            .values()
+            .find(|c| c.host.as_deref() == Some(name))
+            .map_or((tls::Cert::Good, true, name.to_string()), |c| (c.tls, c.tls_resume, c.tls_as.clone().unwrap_or_else(|| name.to_string())))
     }
 
     fn push_handshake(&self, h: Handshake) {
@@ -510,6 +523,22 @@ async fn control(state: &State, method: &Method, path: &str, query: &str, body: 
             let log = state.log.lock().unwrap();
             let entries: Vec<&LogEntry> = log.iter().filter(|e| e.seq >= since && site.is_none_or(|s| e.site == s)).collect();
             json_response(StatusCode::OK, &entries)
+        }
+        // The SHA-1 thumbprints of the certificates HTTPS connections to `name` get with `tls`
+        // (the site's own first, then its issuers), made now if not yet (H-c, D-150).
+        (&Method::GET, "cert") => {
+            let Some(pki) = state.pki.get() else {
+                return respond(StatusCode::NOT_FOUND, "text/plain", "no HTTPS listener");
+            };
+            let name = query_param(query, "name").unwrap_or_default();
+            let kind = query_param(query, "tls").unwrap_or("good");
+            match serde_json::from_value::<tls::Cert>(serde_json::Value::String(kind.to_string())) {
+                Ok(cert) if !name.is_empty() => match pki.thumbprints(name, cert) {
+                    Ok(sha1) => json_response(StatusCode::OK, &serde_json::json!({ "name": name, "tls": cert, "sha1": sha1 })),
+                    Err(e) => respond(StatusCode::INTERNAL_SERVER_ERROR, "text/plain", e),
+                },
+                _ => respond(StatusCode::BAD_REQUEST, "text/plain", "cert: name=<host or address>&tls=<good|unknown_ca|self_signed|expired|wrong_name>"),
+            }
         }
         (&Method::GET, "handshakes") => {
             let since = query_param(query, "since").and_then(|v| v.parse::<u64>().ok()).unwrap_or(0);
@@ -891,9 +920,9 @@ async fn serve_tls(listen: SocketAddr, state: Arc<State>, pki: Arc<tls::Pki>) ->
                 record.name = sni.to_string();
                 record.sni = true;
             }
-            let resume;
-            (record.cert, resume) = state.tls_for(&record.name);
-            let config = match pki.config(&record.name, record.cert, resume) {
+            let (resume, made_for);
+            (record.cert, resume, made_for) = state.tls_for(&record.name);
+            let config = match pki.config(&made_for, record.cert, resume) {
                 Ok(c) => c,
                 Err(e) => {
                     record.error = Some(format!("no certificate: {e}"));
@@ -909,7 +938,7 @@ async fn serve_tls(listen: SocketAddr, state: Arc<State>, pki: Arc<tls::Pki>) ->
             };
             record.version = stream.get_ref().1.protocol_version().map(|v| format!("{v:?}"));
             record.resumed = Some(stream.get_ref().1.handshake_kind() == Some(rustls::HandshakeKind::Resumed));
-            let (name, cert) = (record.name.clone(), record.cert);
+            let (name, cert) = (record.name.clone(), (record.cert, made_for));
             done(&state, record);
             // Closed once idle when its host's certificate is set to another.
             let mut changes = state.tls_generation.subscribe();
@@ -986,6 +1015,7 @@ fn main() -> std::process::ExitCode {
 
     let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().expect("tokio runtime");
     if let (Some(addr), Some(pki)) = (tls_listen, pki) {
+        let _ = state.pki.set(pki.clone());
         let state = state.clone();
         runtime.spawn(async move {
             if let Err(e) = serve_tls(addr, state, pki).await {

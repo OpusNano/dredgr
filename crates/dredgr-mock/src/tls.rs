@@ -44,7 +44,12 @@ pub struct Pki {
     other_ca: Issuer<'static, KeyPair>,
     other_ca_der: CertificateDer<'static>,
     configs: Mutex<HashMap<(String, Cert, bool), Arc<ServerConfig>>>,
+    /// Each name's certificate of each kind, made once: the same certificate whether sessions
+    /// resume or not, so its thumbprint can be asked for before any connection (H-c, D-150).
+    chains: Mutex<HashMap<(String, Cert), Chain>>,
 }
+
+type Chain = (Vec<CertificateDer<'static>>, Arc<PrivateKeyDer<'static>>);
 
 /// The rig CA's parameters: fixed, so that the key alone rebuilds the issuer of `ca.pem`.
 fn ca_params(name: &str) -> CertificateParams {
@@ -85,7 +90,7 @@ impl Pki {
         let pem = read(&cert_path)?;
         let ca_der = pem_der(&pem).ok_or_else(|| format!("{}: no certificate", cert_path.display()))?;
         let (other_ca, other_ca_der) = new_ca("dredgr mock, a CA nobody trusts")?;
-        Ok(Pki { ca: Issuer::new(ca_params(RIG_CA), key), ca_der, other_ca, other_ca_der, configs: Mutex::default() })
+        Ok(Pki { ca: Issuer::new(ca_params(RIG_CA), key), ca_der, other_ca, other_ca_der, configs: Mutex::default(), chains: Mutex::default() })
     }
 
     /// The server configuration for a connection to `name` (a host name or an address). With
@@ -97,6 +102,7 @@ impl Pki {
             return Ok(c.clone());
         }
         let (chain, leaf_key) = self.chain(name, cert)?;
+        let leaf_key = leaf_key.clone_key();
         let provider = Arc::new(rustls::crypto::ring::default_provider());
         let mut config = ServerConfig::builder_with_provider(provider)
             .with_safe_default_protocol_versions()
@@ -114,8 +120,24 @@ impl Pki {
         Ok(config)
     }
 
-    /// The certificate chain and key a connection to `name` is served.
-    fn chain(&self, name: &str, cert: Cert) -> Result<(Vec<CertificateDer<'static>>, PrivateKeyDer<'static>), String> {
+    /// The SHA-1 of each certificate a connection to `name` is served, the site's own first, in
+    /// lowercase hex: what the definitions' `certificates` list (H-c, D-150).
+    pub fn thumbprints(&self, name: &str, cert: Cert) -> Result<Vec<String>, String> {
+        let (chain, _) = self.chain(name, cert)?;
+        Ok(chain.iter().map(|c| ring::digest::digest(&ring::digest::SHA1_FOR_LEGACY_USE_ONLY, c).as_ref().iter().map(|b| format!("{b:02x}")).collect()).collect())
+    }
+
+    /// The certificate chain and key a connection to `name` is served, made on first use.
+    fn chain(&self, name: &str, cert: Cert) -> Result<Chain, String> {
+        let key = (name.to_string(), cert);
+        if let Some(c) = self.chains.lock().unwrap().get(&key) {
+            return Ok(c.clone());
+        }
+        let made = self.make_chain(name, cert)?;
+        Ok(self.chains.lock().unwrap().entry(key).or_insert(made).clone())
+    }
+
+    fn make_chain(&self, name: &str, cert: Cert) -> Result<Chain, String> {
         let leaf_key = KeyPair::generate().map_err(|e| e.to_string())?;
         let subject = if cert == Cert::WrongName { "wrong.invalid" } else { name };
         let mut params = CertificateParams::new(vec![subject.to_string()]).map_err(|e| e.to_string())?;
@@ -130,7 +152,7 @@ impl Pki {
             Cert::UnknownCa => vec![params.signed_by(&leaf_key, &self.other_ca).map_err(err)?.der().clone(), self.other_ca_der.clone()],
             Cert::SelfSigned => vec![params.self_signed(&leaf_key).map_err(err)?.der().clone()],
         };
-        Ok((chain, PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(leaf_key.serialize_der()))))
+        Ok((chain, Arc::new(PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(leaf_key.serialize_der())))))
     }
 }
 
@@ -202,6 +224,14 @@ mod tests {
             let e = check(&second, "127.0.9.1", cert).expect_err("refused");
             assert!(e.contains(why), "{cert:?}: {e}");
         }
+        // One certificate per name and kind, whether sessions resume or not; its thumbprints
+        // (the site's, then its issuer's) stay the same.
+        let prints = second.thumbprints("127.0.9.1", Cert::UnknownCa).expect("thumbprints");
+        assert_eq!(prints.len(), 2);
+        assert!(prints.iter().all(|p| p.len() == 40 && p.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())), "{prints:?}");
+        second.config("127.0.9.1", Cert::UnknownCa, false).expect("no resumption");
+        assert_eq!(second.thumbprints("127.0.9.1", Cert::UnknownCa).expect("again"), prints);
+        assert_eq!(second.thumbprints("127.0.9.1", Cert::SelfSigned).expect("self-signed").len(), 1);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

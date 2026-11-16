@@ -180,7 +180,10 @@ fn site_net(kind: &str) -> u8 {
 
 pub(crate) fn site_url(kind: &str, i: usize, tag: &str, tls: bool) -> String {
     let net = site_net(kind);
-    let url = if tls {
+    let named = if kind == "html" { SITE_NAMES.lock().expect("names lock").get(&i).copied() } else { None };
+    let url = if let (true, Some(name)) = (tls, named) {
+        format!("https://{name}:{}/site/{}/", rig::MOCK_TLS_PORT, site_name(kind, i, tag))
+    } else if tls {
         format!("https://127.0.{net}.{i}:{}/site/{}/", rig::MOCK_TLS_PORT, site_name(kind, i, tag))
     } else {
         format!("http://127.0.{net}.{i}:{}/site/{}/", rig::MOCK_PORT, site_name(kind, i, tag))
@@ -256,6 +259,7 @@ pub(crate) fn definition_files(p: Profile) -> Vec<(String, String)> {
         };
         for (id, file, sites) in files {
             let links: String = sites.iter().map(|&i| format!("  - {}\n", site_url(kind, i, "", p.tls))).collect();
+            let certificates = if own && kind == "html" { DEF_CERTIFICATES.lock().expect("certificates lock").get(&sites[0]).cloned() } else { None };
             let mut out = String::new();
             let mut replaced = false;
             for line in template.lines() {
@@ -265,6 +269,12 @@ pub(crate) fn definition_files(p: Profile) -> Vec<(String, String)> {
                 } else if let Some(old) = line.strip_prefix("id: ") {
                     assert_eq!(old, format!("dredgrbench{kind}"), "{name}: unexpected id");
                     out.push_str(&format!("id: {id}\n"));
+                    if let Some(list) = &certificates {
+                        out.push_str("certificates:\n");
+                        for t in list {
+                            out.push_str(&format!("  - {t}\n"));
+                        }
+                    }
                 } else if own && let Some(old) = line.strip_prefix("name: ") {
                     // Prowlarr keeps one of several definitions with the same name.
                     out.push_str(&format!("name: {old} {}\n", sites[0]));
@@ -279,6 +289,14 @@ pub(crate) fn definition_files(p: Profile) -> Vec<(String, String)> {
     }
     out_files
 }
+
+/// The `certificates` of HTML sites' own definitions, by site number (row D8t, H-c, D-150): set
+/// before a start, read by `definition_files`. A site absent here gets none.
+static DEF_CERTIFICATES: std::sync::Mutex<std::collections::BTreeMap<usize, Vec<String>>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
+
+/// HTML sites reached over HTTPS by a host name instead of their address, by site number (row
+/// D8t): set before a start, read by `site_url`.
+static SITE_NAMES: std::sync::Mutex<std::collections::BTreeMap<usize, &'static str>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
 
 /// Write the bench definitions into Prowlarr's custom definitions folder.
 /// Prowlarr's own files: its install (with the .NET runtime it bundles) and its data directory
@@ -1571,7 +1589,8 @@ const BENCH_NOTE: &str = "`cargo xtask bench`: the bench scenarios against `dred
 /// `d5-prowlarr`: only D5 (a start with two sites answering 429); `d6` and
 /// `d6-prowlarr`: only D6 and its G rows (a start with 200 indexers); `d7` and `d7-prowlarr`: only
 /// D7 (a start on one core); `d8` and `d8-prowlarr`: only D8 (a start with five HTTPS sites,
-/// certificates the system must refuse); `h1` and `h1-prowlarr`: only H1 (a start with 30 JSON indexers);
+/// certificates the system must refuse); `d8t` and `d8t-prowlarr`: only D8t (the definitions'
+/// `certificates` exceptions, a start with one HTTPS site per case); `h1` and `h1-prowlarr`: only H1 (a start with 30 JSON indexers);
 /// `tls` and `tls-prowlarr`: only the HTTPS rows (B1-tls, B2-tls, B1-tls-resumed, B1-tls-full,
 /// C1-tls, C3-tls; a start with 60 HTTPS sites);
 /// `e-prowlarr`: only E1 and E1-hang (a start with 50 indexers; `e` has no dredgr side yet, D-142).
@@ -1586,7 +1605,7 @@ pub fn bench(which: &str) -> bool {
             b_only = true;
             &[System::Dredgr]
         }
-        "a2" | "a3" | "b3" | "c2" | "d5" | "d6" | "d7" | "d8" | "f2" | "h1" | "tls" => {
+        "a2" | "a3" | "b3" | "c2" | "d5" | "d6" | "d7" | "d8" | "d8t" | "f2" | "h1" | "tls" => {
             alone = Some(which);
             &[System::Dredgr]
         }
@@ -1595,14 +1614,14 @@ pub fn bench(which: &str) -> bool {
             eprintln!("dredgr has no aggregate search yet: row E's dredgr side comes with the native API (D-142); `e-prowlarr` measures Prowlarr's");
             return false;
         }
-        "a2-prowlarr" | "a3-prowlarr" | "b3-prowlarr" | "c2-prowlarr" | "d5-prowlarr" | "d6-prowlarr" | "d7-prowlarr" | "d8-prowlarr" | "e-prowlarr" | "f2-prowlarr" | "h1-prowlarr" | "tls-prowlarr" => {
+        "a2-prowlarr" | "a3-prowlarr" | "b3-prowlarr" | "c2-prowlarr" | "d5-prowlarr" | "d6-prowlarr" | "d7-prowlarr" | "d8-prowlarr" | "d8t-prowlarr" | "e-prowlarr" | "f2-prowlarr" | "h1-prowlarr" | "tls-prowlarr" => {
             alone = which.split('-').next();
             &[System::Prowlarr]
         }
         "prowlarr" => &[System::Prowlarr],
         "both" => &[System::Prowlarr, System::Dredgr],
         other => {
-            eprintln!("unknown bench target `{other}`: use dredgr (default), b (dredgr's B rows only), a2, a3, b3, c2, d5, d6, d7, d8, f2, h1, tls, prowlarr, both, a2-prowlarr, a3-prowlarr, b3-prowlarr, c2-prowlarr, d5-prowlarr, d6-prowlarr, d7-prowlarr, d8-prowlarr, e-prowlarr, f2-prowlarr, h1-prowlarr or tls-prowlarr");
+            eprintln!("unknown bench target `{other}`: use dredgr (default), b (dredgr's B rows only), a2, a3, b3, c2, d5, d6, d7, d8, d8t, f2, h1, tls, prowlarr, both, a2-prowlarr, a3-prowlarr, b3-prowlarr, c2-prowlarr, d5-prowlarr, d6-prowlarr, d7-prowlarr, d8-prowlarr, d8t-prowlarr, e-prowlarr, f2-prowlarr, h1-prowlarr or tls-prowlarr");
             return false;
         }
     };
@@ -1627,6 +1646,7 @@ pub fn bench(which: &str) -> bool {
         Some("d5") => format!("{note} D5 only (`cargo xtask bench {which}`), on a start with one HTML site per case."),
         Some("d6") => format!("{note} D6 and its G rows only (`cargo xtask bench {which}`)."),
         Some("d8") => format!("{note} D8 only (`cargo xtask bench {which}`), on a start with one HTTPS site per certificate case (the mock's TLS listener; the rig CA through SSL_CERT_FILE)."),
+        Some("d8t") => format!("{note} D8t only (`cargo xtask bench {which}`), on a start with one HTTPS site per case, each of an HTML definition of its own whose `certificates` name the case's thumbprints (the mock's TLS listener; the rig CA through SSL_CERT_FILE)."),
         Some("e") => format!(
             "{note} E1 and E1-hang only (`cargo xtask bench {which}`), on a start with 25 JSON and 25 HTML indexers, each of a definition of its own: one aggregate search over all 50 (Prowlarr: `/api/v1/search`)."
         ),
@@ -1651,6 +1671,7 @@ pub fn bench(which: &str) -> bool {
                 "d5" => retry_burst(&sut, &chrono_free_date()),
                 "d6" => many_indexers(&sut, &chrono_free_date()),
                 "d8" => cert_failures(&sut, &chrono_free_date()),
+                "d8t" => cert_exceptions(&sut, &chrono_free_date()),
                 "e" => aggregate_only(&sut, &chrono_free_date()),
                 "f2" => paging_only(&sut, &chrono_free_date()),
                 "h1" => grab_only(&sut, &chrono_free_date()),
@@ -2783,39 +2804,7 @@ fn cert_failures(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
             let address = format!("127.0.2.{}", n + 1);
             configure(&ix, json!({"total": 100, "host": address, "tls": cert}));
             sleep_until(Instant::now() + HOST_SPACING);
-            let mut searches = Vec::new();
-            let mut handshakes = 0usize;
-            let mut requests = 0usize;
-            for k in 0..D8_SEARCHES {
-                if k > 0 {
-                    sleep_until(Instant::now() + HOST_SPACING);
-                }
-                let (hmark, lmark) = (handshake_mark(), log_mark());
-                let t = Instant::now();
-                let answer = c.search(&ix, &token("t"), 120);
-                let ms = (t.elapsed().as_secs_f64() * 10_000.0).round() / 10.0;
-                // Late handshakes of this search (a retry after the answer) belong to it too.
-                std::thread::sleep(Duration::from_millis(200));
-                let hs: Vec<Value> = handshakes_since(hmark).into_iter().filter(|h| h["name"] == address.as_str()).collect();
-                let reached = mock_log_since(lmark).iter().filter(|e| e["site"] == ix.site.as_str()).count();
-                handshakes += hs.len();
-                requests += reached;
-                let told = match &answer {
-                    Ok(r) => {
-                        let body: String = r.body.chars().filter(|ch| !ch.is_ascii_digit()).take(240).collect();
-                        json!({"status": r.status, "items": items(&r.body), "body_without_digits": body.replace('\n', " ")})
-                    }
-                    Err(e) => json!({"client_error": e}),
-                };
-                searches.push(json!({
-                    "answer": told,
-                    "ms": ms,
-                    "handshakes": hs.len(),
-                    "handshake_errors": hs.iter().filter_map(|h| h["error"].as_str()).collect::<Vec<_>>(),
-                    "tls_versions": hs.iter().filter_map(|h| h["version"].as_str()).collect::<Vec<_>>(),
-                    "requests_reaching_site": reached,
-                }));
-            }
+            let TlsSearches { searches, handshakes, requests, .. } = tls_searches(c, &ix, &address, D8_SEARCHES);
             let mut extra = json!({"certificate": cert, "address": address, "searches": searches, "requests_reaching_site": requests});
             if c.sut.name == "prowlarr" {
                 // Its record of the indexer's failures: the back-off the apps meet next.
@@ -2826,6 +2815,175 @@ fn cert_failures(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
         }
     }
     eprintln!("  (D8 with its start: {:.1} s)", started.elapsed().as_secs_f64());
+    cs.into_iter().map(|c| c.run).collect()
+}
+
+/// What `n` searches of one HTTPS indexer, `HOST_SPACING` apart, met.
+struct TlsSearches {
+    /// Per search: what the client was told, how long it waited, the handshakes and their
+    /// failure reasons, the requests that reached the site.
+    searches: Vec<Value>,
+    handshakes: usize,
+    requests: usize,
+    /// Searches answered 200 with the site's 100 items.
+    answered: usize,
+}
+
+fn tls_searches(c: &Ctx, ix: &Indexer, address: &str, n: usize) -> TlsSearches {
+    let mut out = TlsSearches { searches: Vec::new(), handshakes: 0, requests: 0, answered: 0 };
+    for k in 0..n {
+        if k > 0 {
+            sleep_until(Instant::now() + HOST_SPACING);
+        }
+        let (hmark, lmark) = (handshake_mark(), log_mark());
+        let t = Instant::now();
+        let answer = c.search(ix, &token("t"), 120);
+        let ms = (t.elapsed().as_secs_f64() * 10_000.0).round() / 10.0;
+        // Late handshakes of this search (a retry after the answer) belong to it too.
+        std::thread::sleep(Duration::from_millis(200));
+        let hs: Vec<Value> = handshakes_since(hmark).into_iter().filter(|h| h["name"] == address).collect();
+        let reached = mock_log_since(lmark).iter().filter(|e| e["site"] == ix.site.as_str()).count();
+        out.handshakes += hs.len();
+        out.requests += reached;
+        let told = match &answer {
+            Ok(r) => {
+                if r.status == 200 && items(&r.body) == 100 {
+                    out.answered += 1;
+                }
+                let body: String = r.body.chars().filter(|ch| !ch.is_ascii_digit()).take(240).collect();
+                json!({"status": r.status, "items": items(&r.body), "body_without_digits": body.replace('\n', " ")})
+            }
+            Err(e) => json!({"client_error": e}),
+        };
+        out.searches.push(json!({
+            "answer": told,
+            "ms": ms,
+            "handshakes": hs.len(),
+            "handshake_errors": hs.iter().filter_map(|h| h["error"].as_str()).collect::<Vec<_>>(),
+            "tls_versions": hs.iter().filter_map(|h| h["version"].as_str()).collect::<Vec<_>>(),
+            "requests_reaching_site": reached,
+        }));
+    }
+    out
+}
+
+/// D8t's indexers: one HTML site per case, each of a definition of its own, all over HTTPS.
+const D8T: Profile = Profile { json: 0, html: 11, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: true, torznab: 0, tls: true };
+
+/// D8t's searches per case, `HOST_SPACING` apart.
+const D8T_SEARCHES: usize = 3;
+
+/// Which thumbprint a D8t case's definition lists.
+#[derive(Clone, Copy)]
+enum Listed {
+    /// The site's own certificate's, as the upstream definitions do.
+    Own,
+    /// The same, in capitals.
+    OwnUpper,
+    /// Its issuer's (the CA in the chain the site sends).
+    Issuer,
+    /// A certificate's the site does not send (one made for another address).
+    Other,
+    /// Nothing: no `certificates` in the definition.
+    Nothing,
+}
+
+/// D8t's cases, site `n + 1` each: row id, label, the certificate (the mock's `tls`), what the
+/// definition lists, and the address whose certificate the site sends instead of its own.
+/// The last two cases' sites are reached by a name (`D8T_NAMED`), the others by address.
+fn d8t_cases() -> [(&'static str, &'static str, &'static str, Listed, Option<&'static str>); 11] {
+    [
+        ("D8t-self-signed", "a self-signed certificate, its thumbprint in the definition's `certificates`", "self_signed", Listed::Own, None),
+        ("D8t-expired", "the rig CA's certificate, expired in 2021, its thumbprint listed", "expired", Listed::Own, None),
+        ("D8t-wrong-name", "the rig CA's certificate for another name (wrong.invalid), its thumbprint listed", "wrong_name", Listed::Own, None),
+        ("D8t-unknown-ca", "a certificate from a CA the system does not trust, its thumbprint listed", "unknown_ca", Listed::Own, None),
+        ("D8t-upper", "a self-signed certificate, its thumbprint listed in capitals", "self_signed", Listed::OwnUpper, None),
+        ("D8t-issuer", "a certificate from a CA the system does not trust, the CA's thumbprint listed (not the site's)", "unknown_ca", Listed::Issuer, None),
+        ("D8t-other", "a self-signed certificate, another certificate's thumbprint listed", "self_signed", Listed::Other, None),
+        ("D8t-good", "the rig CA's certificate for the site (trusted), another certificate's thumbprint listed", "good", Listed::Other, None),
+        ("D8t-scope", "the self-signed certificate of D8t-self-signed's site, served here; this definition lists nothing (does another definition's exception count?)", "self_signed", Listed::Nothing, Some("127.0.2.1")),
+        ("D8t-named", "a self-signed certificate for a site reached by name (localhost), its thumbprint listed", "self_signed", Listed::Own, None),
+        ("D8t-named-unlisted", "the same self-signed certificate for localhost, this definition listing nothing (control: is it the thumbprint or the name?)", "self_signed", Listed::Nothing, None),
+    ]
+}
+
+/// D8t's sites reached by a name, from this site number on, and the name: the one name every
+/// machine resolves to loopback. One case at a time has the name as its mock `host`.
+const D8T_NAMED: (usize, &str) = (10, "localhost");
+
+/// The name a D8t site's connections are logged and certified under: its address, or its name.
+fn d8t_host(n: usize) -> String {
+    if n + 1 >= D8T_NAMED.0 { D8T_NAMED.1.to_string() } else { format!("127.0.2.{}", n + 1) }
+}
+
+/// The thumbprints (site's first) of the certificate the mock serves `name` as `tls`.
+fn mock_thumbprints(name: &str, tls: &str) -> Vec<String> {
+    let r = mock("GET", &format!("/__mock/cert?name={name}&tls={tls}"), None);
+    r.json()["sha1"].as_array().expect("thumbprints").iter().map(|v| v.as_str().expect("hex").to_string()).collect()
+}
+
+/// D8t (VERIFICATION 3.3), the definitions' `certificates` (H-c, D-150): per case an HTML site
+/// over HTTPS and a definition of its own listing a thumbprint (`d8t_cases`). Each system is
+/// started with every site trusted (Prowlarr tests each while adding it), then each site's
+/// certificate is set to its case and the indexer searched `D8T_SEARCHES` times, `HOST_SPACING`
+/// apart. The row's value is the searches answered with the site's 100 items; the extras hold
+/// what each search met (as D8's) and the thumbprint listed.
+fn cert_exceptions(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
+    let started = Instant::now();
+    let cases = d8t_cases();
+    let mut listed = std::collections::BTreeMap::new();
+    for (n, &(_, _, cert, which, served_as)) in cases.iter().enumerate() {
+        let address = d8t_host(n);
+        let own = mock_thumbprints(served_as.unwrap_or(&address), cert);
+        let print = match which {
+            Listed::Own => own[0].clone(),
+            Listed::OwnUpper => own[0].to_uppercase(),
+            Listed::Issuer => own.get(1).expect("an issuer in the chain").clone(),
+            Listed::Other => mock_thumbprints("127.0.2.99", "self_signed")[0].clone(),
+            Listed::Nothing => continue,
+        };
+        listed.insert(n + 1, vec![print]);
+    }
+    *DEF_CERTIFICATES.lock().expect("certificates lock") = listed.clone();
+    for i in D8T_NAMED.0..=D8T.html {
+        SITE_NAMES.lock().expect("names lock").insert(i, D8T_NAMED.1);
+    }
+    let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, D8T, b, date)).collect();
+    DEF_CERTIFICATES.lock().expect("certificates lock").clear();
+    SITE_NAMES.lock().expect("names lock").clear();
+    for (n, (id, label, cert, _, served_as)) in cases.into_iter().enumerate() {
+        for c in cs.iter_mut() {
+            let ix = c.html[n].clone();
+            let address = d8t_host(n);
+            let mut site = json!({"total": 100, "host": address, "tls": cert});
+            if let Some(other) = served_as {
+                site["tls_as"] = json!(other);
+            }
+            configure(&ix, site);
+            sleep_until(Instant::now() + HOST_SPACING);
+            let s = tls_searches(c, &ix, &address, D8T_SEARCHES);
+            // The name is the next case's host.
+            configure(&ix, json!({"total": 100}));
+            let mut extra = json!({
+                "certificate": cert,
+                "address": address,
+                "served_as": served_as,
+                "listed": listed.get(&(n + 1)),
+                "served_sha1": mock_thumbprints(served_as.unwrap_or(&address), cert),
+                "searches": s.searches,
+                "handshakes": s.handshakes,
+                "requests_reaching_site": s.requests,
+            });
+            if c.sut.name == "prowlarr" {
+                let status = api(&c.sut, "GET", "/api/v1/indexerstatus", None).json();
+                extra["indexer_status"] = status.as_array().and_then(|a| a.iter().find(|s| s["indexerId"] == ix.id).cloned()).unwrap_or(Value::Null);
+                // Its certificate validation setting (Settings, General), as the run had it.
+                extra["certificate_validation"] = api(&c.sut, "GET", "/api/v1/config/host", None).json()["certificateValidation"].clone();
+            }
+            c.run.value("D", id, &format!("{label}: searches answered with the site's 100 items, of {D8T_SEARCHES} {} s apart", HOST_SPACING.as_secs_f64()), "searches", s.answered as f64, extra);
+        }
+    }
+    eprintln!("  (D8t with its start: {:.1} s)", started.elapsed().as_secs_f64());
     cs.into_iter().map(|c| c.run).collect()
 }
 
