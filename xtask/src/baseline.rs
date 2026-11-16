@@ -180,7 +180,7 @@ fn site_net(kind: &str) -> u8 {
 
 pub(crate) fn site_url(kind: &str, i: usize, tag: &str, tls: bool) -> String {
     let net = site_net(kind);
-    let named = if kind == "html" { SITE_NAMES.lock().expect("names lock").get(&i).copied() } else { None };
+    let named = if kind == "html" { SITE_NAMES.lock().expect("names lock").get(&i).cloned() } else { None };
     let url = if let (true, Some(name)) = (tls, named) {
         format!("https://{name}:{}/site/{}/", rig::MOCK_TLS_PORT, site_name(kind, i, tag))
     } else if tls {
@@ -294,9 +294,30 @@ pub(crate) fn definition_files(p: Profile) -> Vec<(String, String)> {
 /// before a start, read by `definition_files`. A site absent here gets none.
 static DEF_CERTIFICATES: std::sync::Mutex<std::collections::BTreeMap<usize, Vec<String>>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
 
-/// HTML sites reached over HTTPS by a host name instead of their address, by site number (row
-/// D8t): set before a start, read by `site_url`.
-static SITE_NAMES: std::sync::Mutex<std::collections::BTreeMap<usize, &'static str>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
+/// HTML sites reached over HTTPS at a host of their own instead of `127.0.2.<n>`, by site number
+/// (rows D8t, D8v): a name or an address as written in a URL (`[::1]`); set before a start, read
+/// by `site_url`.
+static SITE_NAMES: std::sync::Mutex<std::collections::BTreeMap<usize, String>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
+
+/// Prowlarr's host settings (`/api/v1/config/host`) changed right after its start, before the
+/// indexers are added (row D8v: its proxy); set before a start, read by `Ctx::setup`.
+static PROWLARR_HOST: std::sync::Mutex<Option<Value>> = std::sync::Mutex::new(None);
+
+/// Prowlarr's host settings (Settings, General) with `changes` merged in, put back whole and read
+/// again; panics when a change did not take.
+fn prowlarr_host_settings(p: &Sut, changes: &Value) -> Value {
+    let mut config = api(p, "GET", "/api/v1/config/host", None).json();
+    for (k, v) in changes.as_object().expect("changes are an object") {
+        config[k] = v.clone();
+    }
+    let r = api(p, "PUT", "/api/v1/config/host", Some(&config.to_string()));
+    assert!(r.status == 200 || r.status == 202, "Prowlarr refused its host settings: {} {:.400}", r.status, r.body);
+    let now = api(p, "GET", "/api/v1/config/host", None).json();
+    for (k, v) in changes.as_object().expect("changes are an object") {
+        assert_eq!(&now[k], v, "Prowlarr's host setting {k} did not take");
+    }
+    now
+}
 
 /// Write the bench definitions into Prowlarr's custom definitions folder.
 /// Prowlarr's own files: its install (with the .NET runtime it bundles) and its data directory
@@ -418,6 +439,9 @@ impl Ctx {
                 install_definitions(profile);
                 let sut: Sut = rig::start_prowlarr().into();
                 eprintln!("Prowlarr {} answered /ping after {:.2} s (first run, creates its database)", sut.version, sut.ready_after.as_secs_f64());
+                if let Some(changes) = PROWLARR_HOST.lock().expect("host settings lock").clone() {
+                    prowlarr_host_settings(&sut, &changes);
+                }
                 let schema = api(&sut, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
                 for (ix, &(kind, i)) in indexers.iter_mut().zip(&all) {
                     ix.id = add_indexer(&sut, profile, &schema, ix, &site_url(kind, i, "", profile.tls));
@@ -1590,7 +1614,8 @@ const BENCH_NOTE: &str = "`cargo xtask bench`: the bench scenarios against `dred
 /// `d6-prowlarr`: only D6 and its G rows (a start with 200 indexers); `d7` and `d7-prowlarr`: only
 /// D7 (a start on one core); `d8` and `d8-prowlarr`: only D8 (a start with five HTTPS sites,
 /// certificates the system must refuse); `d8t` and `d8t-prowlarr`: only D8t (the definitions'
-/// `certificates` exceptions, a start with one HTTPS site per case); `h1` and `h1-prowlarr`: only H1 (a start with 30 JSON indexers);
+/// `certificates` exceptions, a start with one HTTPS site per case); `d8v-prowlarr`: only D8v
+/// (Prowlarr's certificate validation setting, per host kind); `h1` and `h1-prowlarr`: only H1 (a start with 30 JSON indexers);
 /// `tls` and `tls-prowlarr`: only the HTTPS rows (B1-tls, B2-tls, B1-tls-resumed, B1-tls-full,
 /// C1-tls, C3-tls; a start with 60 HTTPS sites);
 /// `e-prowlarr`: only E1 and E1-hang (a start with 50 indexers; `e` has no dredgr side yet, D-142).
@@ -1614,14 +1639,14 @@ pub fn bench(which: &str) -> bool {
             eprintln!("dredgr has no aggregate search yet: row E's dredgr side comes with the native API (D-142); `e-prowlarr` measures Prowlarr's");
             return false;
         }
-        "a2-prowlarr" | "a3-prowlarr" | "b3-prowlarr" | "c2-prowlarr" | "d5-prowlarr" | "d6-prowlarr" | "d7-prowlarr" | "d8-prowlarr" | "d8t-prowlarr" | "e-prowlarr" | "f2-prowlarr" | "h1-prowlarr" | "tls-prowlarr" => {
+        "a2-prowlarr" | "a3-prowlarr" | "b3-prowlarr" | "c2-prowlarr" | "d5-prowlarr" | "d6-prowlarr" | "d7-prowlarr" | "d8-prowlarr" | "d8t-prowlarr" | "d8v-prowlarr" | "e-prowlarr" | "f2-prowlarr" | "h1-prowlarr" | "tls-prowlarr" => {
             alone = which.split('-').next();
             &[System::Prowlarr]
         }
         "prowlarr" => &[System::Prowlarr],
         "both" => &[System::Prowlarr, System::Dredgr],
         other => {
-            eprintln!("unknown bench target `{other}`: use dredgr (default), b (dredgr's B rows only), a2, a3, b3, c2, d5, d6, d7, d8, d8t, f2, h1, tls, prowlarr, both, a2-prowlarr, a3-prowlarr, b3-prowlarr, c2-prowlarr, d5-prowlarr, d6-prowlarr, d7-prowlarr, d8-prowlarr, d8t-prowlarr, e-prowlarr, f2-prowlarr, h1-prowlarr or tls-prowlarr");
+            eprintln!("unknown bench target `{other}`: use dredgr (default), b (dredgr's B rows only), a2, a3, b3, c2, d5, d6, d7, d8, d8t, f2, h1, tls, prowlarr, both, a2-prowlarr, a3-prowlarr, b3-prowlarr, c2-prowlarr, d5-prowlarr, d6-prowlarr, d7-prowlarr, d8-prowlarr, d8t-prowlarr, d8v-prowlarr, e-prowlarr, f2-prowlarr, h1-prowlarr or tls-prowlarr");
             return false;
         }
     };
@@ -1647,6 +1672,7 @@ pub fn bench(which: &str) -> bool {
         Some("d6") => format!("{note} D6 and its G rows only (`cargo xtask bench {which}`)."),
         Some("d8") => format!("{note} D8 only (`cargo xtask bench {which}`), on a start with one HTTPS site per certificate case (the mock's TLS listener; the rig CA through SSL_CERT_FILE)."),
         Some("d8t") => format!("{note} D8t only (`cargo xtask bench {which}`), on a start with one HTTPS site per case, each of an HTML definition of its own whose `certificates` name the case's thumbprints (the mock's TLS listener; the rig CA through SSL_CERT_FILE)."),
+        Some("d8v") => format!("{note} D8v only (`cargo xtask bench {which}`), on a start with one HTTPS site per case and setting, all of one HTML definition, reached at the case's host directly or through the mock as the system's HTTP proxy (`CONNECT`), each with a certificate the system's trust refuses."),
         Some("e") => format!(
             "{note} E1 and E1-hang only (`cargo xtask bench {which}`), on a start with 25 JSON and 25 HTML indexers, each of a definition of its own: one aggregate search over all 50 (Prowlarr: `/api/v1/search`)."
         ),
@@ -1672,6 +1698,7 @@ pub fn bench(which: &str) -> bool {
                 "d6" => many_indexers(&sut, &chrono_free_date()),
                 "d8" => cert_failures(&sut, &chrono_free_date()),
                 "d8t" => cert_exceptions(&sut, &chrono_free_date()),
+                "d8v" => cert_validation(&sut, &chrono_free_date()),
                 "e" => aggregate_only(&sut, &chrono_free_date()),
                 "f2" => paging_only(&sut, &chrono_free_date()),
                 "h1" => grab_only(&sut, &chrono_free_date()),
@@ -2861,6 +2888,7 @@ fn tls_searches(c: &Ctx, ix: &Indexer, address: &str, n: usize) -> TlsSearches {
             "handshakes": hs.len(),
             "handshake_errors": hs.iter().filter_map(|h| h["error"].as_str()).collect::<Vec<_>>(),
             "tls_versions": hs.iter().filter_map(|h| h["version"].as_str()).collect::<Vec<_>>(),
+            "proxied_handshakes": hs.iter().filter(|h| h["proxied"] == true).count(),
             "requests_reaching_site": reached,
         }));
     }
@@ -2946,7 +2974,7 @@ fn cert_exceptions(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run>
     }
     *DEF_CERTIFICATES.lock().expect("certificates lock") = listed.clone();
     for i in D8T_NAMED.0..=D8T.html {
-        SITE_NAMES.lock().expect("names lock").insert(i, D8T_NAMED.1);
+        SITE_NAMES.lock().expect("names lock").insert(i, D8T_NAMED.1.to_string());
     }
     let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, D8T, b, date)).collect();
     DEF_CERTIFICATES.lock().expect("certificates lock").clear();
@@ -2984,6 +3012,136 @@ fn cert_exceptions(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run>
         }
     }
     eprintln!("  (D8t with its start: {:.1} s)", started.elapsed().as_secs_f64());
+    cs.into_iter().map(|c| c.run).collect()
+}
+
+/// Prowlarr's certificate validation settings (Settings, General), in the order D8v measures them.
+const D8V_SETTINGS: [&str; 3] = ["enabled", "disabledForLocalAddresses", "disabled"];
+
+/// D8v's searches per case and setting, `HOST_SPACING` apart.
+const D8V_SEARCHES: usize = 2;
+
+/// One D8v case: the row id's tail, a label, the host as written in the site's URL, the
+/// certificate the site sends there, and whether the system reaches it through its HTTP proxy
+/// (the mock's `CONNECT`: addresses the namespace does not have).
+struct D8vCase {
+    id: &'static str,
+    label: &'static str,
+    host: String,
+    cert: &'static str,
+    proxied: bool,
+}
+
+/// D8v's cases: the hosts a "local addresses" rule could cover and some it must not. Direct ones
+/// first (the system resolves and connects itself), then through the proxy. The machine's own
+/// name is a case only where it resolves to a loopback address (Debian's `127.0.1.1`).
+fn d8v_cases() -> Vec<D8vCase> {
+    let case = |id, label, host: &str, cert, proxied| D8vCase { id, label, host: host.to_string(), cert, proxied };
+    let mut out = vec![
+        case("direct-good", "control: the rig CA's certificate at 127.0.2.1, reached directly", "127.0.2.1", "good", false),
+        case("localhost", "a self-signed certificate at `localhost`", "localhost", "self_signed", false),
+        case("localhost-wrong-name", "a certificate for another name (wrong.invalid) at `localhost`", "localhost", "wrong_name", false),
+        case("127.0.0.1", "a self-signed certificate at 127.0.0.1", "127.0.0.1", "self_signed", false),
+        case("127.x", "a self-signed certificate at 127.0.2.4 (loopback, not 127.0.0.1)", "127.0.2.4", "self_signed", false),
+        case("::1", "a self-signed certificate at [::1]", "[::1]", "self_signed", false),
+        case("ip6-localhost", "a self-signed certificate at `ip6-localhost` (a name for ::1 alone, /etc/hosts)", "ip6-localhost", "self_signed", false),
+    ];
+    if let Some(name) = own_loopback_name() {
+        out.push(case("own-name", "a self-signed certificate at the machine's own name (a loopback address other than 127.0.0.1, /etc/hosts)", &name, "self_signed", false));
+    }
+    out.extend([
+        case("proxy-good", "control: the rig CA's certificate at 198.51.100.7, through the proxy", "198.51.100.7", "good", true),
+        case("proxy-127.x", "a self-signed certificate at 127.0.2.12, through the proxy (against 127.x: does the proxy change the rule?)", "127.0.2.12", "self_signed", true),
+        case("10/8", "a self-signed certificate at 10.77.0.1, through the proxy", "10.77.0.1", "self_signed", true),
+        case("172.16/12", "a self-signed certificate at 172.16.5.1, through the proxy", "172.16.5.1", "self_signed", true),
+        case("192.168/16", "a self-signed certificate at 192.168.7.1, through the proxy", "192.168.7.1", "self_signed", true),
+        case("100.64/10", "a self-signed certificate at 100.64.3.1 (shared address space, CGNAT and Tailscale), through the proxy", "100.64.3.1", "self_signed", true),
+        case("169.254/16", "a self-signed certificate at 169.254.9.1 (link-local), through the proxy", "169.254.9.1", "self_signed", true),
+        case("fc00::/7", "a self-signed certificate at [fd12:3456::1] (IPv6 unique local), through the proxy", "[fd12:3456::1]", "self_signed", true),
+        case("fe80::/10", "a self-signed certificate at [fe80::1] (IPv6 link-local), through the proxy", "[fe80::1]", "self_signed", true),
+        case("public", "a self-signed certificate at 203.0.113.7 (a public address), through the proxy", "203.0.113.7", "self_signed", true),
+        case("public-v6", "a self-signed certificate at [2001:db8::7] (a public IPv6 address), through the proxy", "[2001:db8::7]", "self_signed", true),
+        case("unresolved", "a self-signed certificate at `site.example` (a name that does not resolve in the rig), through the proxy", "site.example", "self_signed", true),
+        case("unresolved-good", "control: the rig CA's certificate at `site.example` (a name that does not resolve in the rig), through the proxy", "site.example", "good", true),
+    ]);
+    out
+}
+
+/// The machine's own name, where it resolves to loopback addresses only and is not `localhost`.
+fn own_loopback_name() -> Option<String> {
+    use std::net::ToSocketAddrs as _;
+    let name = std::fs::read_to_string("/proc/sys/kernel/hostname").ok()?.trim().to_string();
+    let addrs: Vec<std::net::SocketAddr> = (name.as_str(), 443).to_socket_addrs().ok()?.collect();
+    (!name.is_empty() && name != "localhost" && !addrs.is_empty() && addrs.iter().all(|a| a.ip().is_loopback())).then_some(name)
+}
+
+/// The name the mock's handshake log gives a host: its server name, or the address without
+/// brackets.
+fn handshake_name(host: &str) -> String {
+    host.trim_start_matches('[').trim_end_matches(']').to_string()
+}
+
+/// D8v (VERIFICATION 3.3), Prowlarr's certificate validation setting (H-c2, D-151): which hosts
+/// a certificate the system's trust refuses passes at, per setting. One start with one HTML site
+/// per case and setting (all of one definition), every one trusted while added; Prowlarr's HTTP
+/// proxy is the mock (`proxyBypassLocalAddresses` off, so every request goes through it), set
+/// before the indexers are added. Per setting: the setting put, then each case's site gets its
+/// host and certificate (no session resumption) and is searched `D8V_SEARCHES` times, the
+/// direct cases with the proxy off, the proxied ones with it on. Value: searches answered with
+/// the site's 100 items; the extras hold each search's handshakes (and how many came through the
+/// proxy) and the setting as read back.
+fn cert_validation(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
+    let started = Instant::now();
+    let cases = d8v_cases();
+    let html = cases.len() * D8V_SETTINGS.len();
+    let profile = Profile { json: 0, html, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: true };
+    for (k, _) in D8V_SETTINGS.iter().enumerate() {
+        for (n, case) in cases.iter().enumerate() {
+            SITE_NAMES.lock().expect("names lock").insert(k * cases.len() + n + 1, case.host.clone());
+        }
+    }
+    let proxy_on = json!({"proxyEnabled": true, "proxyType": "http", "proxyHostname": "127.0.0.1", "proxyPort": rig::MOCK_PORT, "proxyBypassFilter": "", "proxyBypassLocalAddresses": false});
+    *PROWLARR_HOST.lock().expect("host settings lock") = Some(proxy_on.clone());
+    let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, profile, b, date)).collect();
+    *PROWLARR_HOST.lock().expect("host settings lock") = None;
+    SITE_NAMES.lock().expect("names lock").clear();
+    for c in cs.iter_mut() {
+        assert!(c.sut.name == "prowlarr", "D8v measures Prowlarr's setting; dredgr's comes with H-c2b");
+        for (k, setting) in D8V_SETTINGS.iter().enumerate() {
+            let mut proxy: Option<bool> = None;
+            for (n, case) in cases.iter().enumerate() {
+                if proxy != Some(case.proxied) {
+                    let mut changes = if case.proxied { proxy_on.clone() } else { json!({"proxyEnabled": false}) };
+                    changes["certificateValidation"] = json!(setting);
+                    prowlarr_host_settings(&c.sut, &changes);
+                    proxy = Some(case.proxied);
+                }
+                let ix = c.html[k * cases.len() + n].clone();
+                let name = handshake_name(&case.host);
+                configure(&ix, json!({"total": 100, "host": name, "tls": case.cert, "tls_resume": false}));
+                sleep_until(Instant::now() + HOST_SPACING);
+                let s = tls_searches(c, &ix, &name, D8V_SEARCHES);
+                // The host is the next case's (two cases share `localhost`).
+                configure(&ix, json!({"total": 100}));
+                let status = api(&c.sut, "GET", "/api/v1/indexerstatus", None).json();
+                let shown = if case.id == "own-name" { "(the machine's own name)".to_string() } else { case.host.clone() };
+                let extra = json!({
+                    "setting": setting,
+                    "host": shown,
+                    "certificate": case.cert,
+                    "through_proxy": case.proxied,
+                    "searches": s.searches,
+                    "handshakes": s.handshakes,
+                    "requests_reaching_site": s.requests,
+                    "indexer_status": status.as_array().and_then(|a| a.iter().find(|s| s["indexerId"] == ix.id).cloned()).unwrap_or(Value::Null),
+                    "certificate_validation": api(&c.sut, "GET", "/api/v1/config/host", None).json()["certificateValidation"].clone(),
+                });
+                let label = format!("{}; validation `{setting}`: searches answered with the site's 100 items, of {D8V_SEARCHES} {} s apart", case.label, HOST_SPACING.as_secs_f64());
+                c.run.value("D", &format!("D8v-{setting}-{}", case.id), &label, "searches", s.answered as f64, extra);
+            }
+        }
+    }
+    eprintln!("  (D8v with its start: {:.1} s)", started.elapsed().as_secs_f64());
     cs.into_iter().map(|c| c.run).collect()
 }
 

@@ -157,7 +157,7 @@ impl Pki {
 }
 
 /// The DER of the first certificate in a PEM text.
-fn pem_der(pem: &str) -> Option<CertificateDer<'static>> {
+pub(crate) fn pem_der(pem: &str) -> Option<CertificateDer<'static>> {
     let body = pem.split_once("-----BEGIN CERTIFICATE-----")?.1.split_once("-----END CERTIFICATE-----")?.0;
     let b64: Vec<u8> = body.bytes().filter(|b| !b.is_ascii_whitespace()).collect();
     base64_decode(&b64).map(CertificateDer::from)

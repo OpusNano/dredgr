@@ -15,7 +15,11 @@
 //!   control API logs every client out.
 //! * HTTPS (`--tls-listen`, `--tls-dir`): the same sites over TLS, with certificates from the
 //!   rig's throwaway CA, or ones a client must refuse (`tls` in the site config; `tls.rs`). Every
-//!   handshake is logged (`/__mock/handshakes`), failed ones too.
+//!   handshake is logged (`/__mock/handshakes`), failed ones too. Inside the rig it also listens
+//!   on `[::1]`, and the plain listener takes `CONNECT host:port` as an HTTP proxy would and
+//!   serves the TLS site of that host itself (`proxied` in the handshake log): a client
+//!   configured with the mock as its proxy reaches "sites" at addresses the namespace does not
+//!   have (private and public ones, H-c2, D-151).
 //!
 //! It must only ever be run inside the rig's isolated namespace or on loopback.
 
@@ -318,6 +322,10 @@ struct Handshake {
     /// It resumed an earlier session (no certificate sent), when it finished.
     #[serde(skip_serializing_if = "Option::is_none")]
     resumed: Option<bool>,
+    /// It came through a `CONNECT` to the plain listener; `name` is then the requested host
+    /// (unless the client sent a server name).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    proxied: bool,
 }
 
 /// A body as the log keeps it: its text when it is UTF-8, else one character per byte (and
@@ -860,9 +868,15 @@ where
     let requests = Arc::new(AtomicU64::new(0));
     let service = hyper::service::service_fn(move |req| {
         let conn_req = requests.fetch_add(1, Ordering::Relaxed);
-        handle(state.clone(), conn, conn_req, tls, req)
+        let state = state.clone();
+        async move {
+            if req.method() == Method::CONNECT && !tls {
+                return Ok(tunnel(state, req));
+            }
+            handle(state, conn, conn_req, tls, req).await
+        }
     });
-    let connection = hyper::server::conn::http1::Builder::new().serve_connection(hyper_util::rt::TokioIo::new(io), service);
+    let connection = hyper::server::conn::http1::Builder::new().serve_connection(hyper_util::rt::TokioIo::new(io), service).with_upgrades();
     let mut connection = std::pin::pin!(connection);
     // Errors are the injected resets and truncations, or the peer going away.
     match close {
@@ -899,61 +913,88 @@ async fn serve_tls(listen: SocketAddr, state: Arc<State>, pki: Arc<tls::Pki>) ->
         let (stream, _) = listener.accept().await?;
         let _ = stream.set_nodelay(true);
         let conn = state.connections.fetch_add(1, Ordering::Relaxed);
-        let (state, pki) = (state.clone(), pki.clone());
-        tokio::spawn(async move {
-            let start_us = now_us();
-            let local = stream.local_addr().map(|a| a.ip().to_string()).unwrap_or_default();
-            let mut record = Handshake { seq: 0, conn, name: local, sni: false, cert: tls::Cert::Good, start_us, end_us: 0, error: None, version: None, resumed: None };
-            let done = |state: &State, mut record: Handshake| {
-                record.end_us = now_us();
-                record.seq = state.handshake_seq.fetch_add(1, Ordering::Relaxed);
-                state.push_handshake(record);
-            };
-            let start = match tokio_rustls::LazyConfigAcceptor::new(rustls::server::Acceptor::default(), stream).await {
-                Ok(start) => start,
-                Err(e) => {
-                    record.error = Some(format!("before the client's hello: {e}"));
-                    return done(&state, record);
-                }
-            };
-            if let Some(sni) = start.client_hello().server_name() {
-                record.name = sni.to_string();
-                record.sni = true;
-            }
-            let (resume, made_for);
-            (record.cert, resume, made_for) = state.tls_for(&record.name);
-            let config = match pki.config(&made_for, record.cert, resume) {
-                Ok(c) => c,
-                Err(e) => {
-                    record.error = Some(format!("no certificate: {e}"));
-                    return done(&state, record);
-                }
-            };
-            let stream = match start.into_stream(config).await {
-                Ok(s) => s,
-                Err(e) => {
-                    record.error = Some(e.to_string());
-                    return done(&state, record);
-                }
-            };
-            record.version = stream.get_ref().1.protocol_version().map(|v| format!("{v:?}"));
-            record.resumed = Some(stream.get_ref().1.handshake_kind() == Some(rustls::HandshakeKind::Resumed));
-            let (name, cert) = (record.name.clone(), (record.cert, made_for));
-            done(&state, record);
-            // Closed once idle when its host's certificate is set to another.
-            let mut changes = state.tls_generation.subscribe();
-            let watcher = state.clone();
-            let close = Box::pin(async move {
-                while changes.changed().await.is_ok() {
-                    if watcher.cert_for(&name) != cert {
-                        return;
-                    }
-                }
-                std::future::pending::<()>().await;
-            });
-            serve_conn(state, conn, true, stream, Some(close)).await;
-        });
+        let local = stream.local_addr().map(|a| a.ip().to_string()).unwrap_or_default();
+        tokio::spawn(serve_tls_conn(state.clone(), pki.clone(), conn, stream, local, false));
     }
+}
+
+/// A `CONNECT host:port` on the plain listener: answered 200, then the connection is the TLS
+/// site of `host`, as if the client had reached that host's HTTPS listener (the port is not
+/// looked at). Refused without the HTTPS listener or with a target that is not `host:port`.
+fn tunnel(state: Arc<State>, req: Request<Incoming>) -> MockResponse {
+    let Some(pki) = state.pki.get().cloned() else {
+        return respond(StatusCode::BAD_GATEWAY, "text/plain", "no HTTPS listener");
+    };
+    let Some(host) = req.uri().authority().map(|a| a.host().trim_start_matches('[').trim_end_matches(']').to_string()) else {
+        return respond(StatusCode::BAD_REQUEST, "text/plain", "CONNECT needs host:port");
+    };
+    tokio::spawn(async move {
+        let Ok(upgraded) = hyper::upgrade::on(req).await else { return };
+        let conn = state.connections.fetch_add(1, Ordering::Relaxed);
+        serve_tls_conn(state, pki, conn, hyper_util::rt::TokioIo::new(upgraded), host, true).await;
+    });
+    let mut resp = Response::new(MockBody::full(Bytes::new()));
+    *resp.status_mut() = StatusCode::OK;
+    resp
+}
+
+/// One HTTPS connection: the handshake with the certificate `name`'s site asks for (`name`: the
+/// address connected to, or the proxied host; the client's server name wins), logged, then the
+/// sites over it.
+async fn serve_tls_conn<IO>(state: Arc<State>, pki: Arc<tls::Pki>, conn: u64, stream: IO, name: String, proxied: bool)
+where
+    IO: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + Send + 'static,
+{
+    let start_us = now_us();
+    let mut record = Handshake { seq: 0, conn, name, sni: false, cert: tls::Cert::Good, start_us, end_us: 0, error: None, version: None, resumed: None, proxied };
+    let done = |state: &State, mut record: Handshake| {
+        record.end_us = now_us();
+        record.seq = state.handshake_seq.fetch_add(1, Ordering::Relaxed);
+        state.push_handshake(record);
+    };
+    let start = match tokio_rustls::LazyConfigAcceptor::new(rustls::server::Acceptor::default(), stream).await {
+        Ok(start) => start,
+        Err(e) => {
+            record.error = Some(format!("before the client's hello: {e}"));
+            return done(&state, record);
+        }
+    };
+    if let Some(sni) = start.client_hello().server_name() {
+        record.name = sni.to_string();
+        record.sni = true;
+    }
+    let (resume, made_for);
+    (record.cert, resume, made_for) = state.tls_for(&record.name);
+    let config = match pki.config(&made_for, record.cert, resume) {
+        Ok(c) => c,
+        Err(e) => {
+            record.error = Some(format!("no certificate: {e}"));
+            return done(&state, record);
+        }
+    };
+    let stream = match start.into_stream(config).await {
+        Ok(s) => s,
+        Err(e) => {
+            record.error = Some(e.to_string());
+            return done(&state, record);
+        }
+    };
+    record.version = stream.get_ref().1.protocol_version().map(|v| format!("{v:?}"));
+    record.resumed = Some(stream.get_ref().1.handshake_kind() == Some(rustls::HandshakeKind::Resumed));
+    let (name, cert) = (record.name.clone(), (record.cert, made_for));
+    done(&state, record);
+    // Closed once idle when its host's certificate is set to another.
+    let mut changes = state.tls_generation.subscribe();
+    let watcher = state.clone();
+    let close = Box::pin(async move {
+        while changes.changed().await.is_ok() {
+            if watcher.cert_for(&name) != cert {
+                return;
+            }
+        }
+        std::future::pending::<()>().await;
+    });
+    serve_conn(state, conn, true, stream, Some(close)).await;
 }
 
 fn main() -> std::process::ExitCode {
@@ -1016,13 +1057,24 @@ fn main() -> std::process::ExitCode {
     let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().expect("tokio runtime");
     if let (Some(addr), Some(pki)) = (tls_listen, pki) {
         let _ = state.pki.set(pki.clone());
-        let state = state.clone();
+        let (s, p) = (state.clone(), pki.clone());
         runtime.spawn(async move {
-            if let Err(e) = serve_tls(addr, state, pki).await {
+            if let Err(e) = serve_tls(addr, s, p).await {
                 eprintln!("dredgr-mock: HTTPS listener: {e}");
                 std::process::exit(1);
             }
         });
+        // Inside the rig the IPv6 loopback address too (`https://[::1]:port/`, names resolving
+        // to it only): optional, IPv6 may be off.
+        if addr.ip().is_unspecified() && contained {
+            let v6 = SocketAddr::from((std::net::Ipv6Addr::LOCALHOST, addr.port()));
+            let state = state.clone();
+            runtime.spawn(async move {
+                if let Err(e) = serve_tls(v6, state, pki).await {
+                    eprintln!("dredgr-mock: HTTPS listener on {v6} (left out): {e}");
+                }
+            });
+        }
     }
     match runtime.block_on(serve(listen, state)) {
         Ok(()) => std::process::ExitCode::SUCCESS,
@@ -1039,4 +1091,59 @@ fn usage(problem: &str) -> std::process::ExitCode {
     }
     eprintln!("usage: dredgr-mock [--listen 127.0.0.1:18100] [--sites sites.json] [--tls-listen 127.0.0.1:18443 --tls-dir DIR]");
     if problem.is_empty() { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::from(2) }
+}
+
+#[cfg(test)]
+mod tests {
+    use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+
+    use super::*;
+
+    /// A `CONNECT` to the plain listener: answered 200, then the TLS site of the requested host
+    /// (an address the machine does not have), its certificate made for that host and trusted
+    /// through the CA; the handshake logged as proxied under that host.
+    #[tokio::test]
+    async fn a_connect_reaches_the_tls_site_of_the_requested_host() {
+        let dir = std::env::temp_dir().join(format!("dredgr-mock-connect-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let pki = Arc::new(tls::Pki::load_or_create(&dir).expect("pki"));
+        let ca = std::fs::read_to_string(dir.join("ca.pem")).expect("ca.pem");
+        let state = Arc::new(State::default());
+        let _ = state.pki.set(pki);
+        state.sites.lock().unwrap().insert("html1".into(), serde_json::from_value(serde_json::json!({"kind": "html", "total": 3})).expect("site"));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
+        let addr = listener.local_addr().expect("addr");
+        let server = state.clone();
+        tokio::spawn(async move {
+            let (stream, _) = listener.accept().await.expect("accept");
+            serve_conn(server, 0, false, stream, None).await;
+        });
+
+        let mut tcp = tokio::net::TcpStream::connect(addr).await.expect("connect");
+        tcp.write_all(b"CONNECT 10.77.0.1:18443 HTTP/1.1\r\nHost: 10.77.0.1:18443\r\n\r\n").await.expect("write");
+        let mut head = Vec::new();
+        while !head.ends_with(b"\r\n\r\n") {
+            let mut b = [0u8; 1];
+            assert_eq!(tcp.read(&mut b).await.expect("read"), 1, "closed before the answer: {:?}", String::from_utf8_lossy(&head));
+            head.push(b[0]);
+        }
+        assert!(head.starts_with(b"HTTP/1.1 200"), "{:?}", String::from_utf8_lossy(&head));
+
+        let mut roots = rustls::RootCertStore::empty();
+        roots.add(tls::pem_der(&ca).expect("the CA")).expect("a root");
+        let provider = Arc::new(rustls::crypto::ring::default_provider());
+        let config = rustls::ClientConfig::builder_with_provider(provider).with_safe_default_protocol_versions().expect("versions").with_root_certificates(roots).with_no_client_auth();
+        let name = rustls::pki_types::ServerName::try_from("10.77.0.1").expect("name");
+        let mut tls = tokio_rustls::TlsConnector::from(Arc::new(config)).connect(name, tcp).await.expect("the site's certificate is trusted for 10.77.0.1");
+        tls.write_all(b"GET /site/html1/ HTTP/1.1\r\nHost: 10.77.0.1:18443\r\nConnection: close\r\n\r\n").await.expect("request");
+        let mut answer = Vec::new();
+        let _ = tls.read_to_end(&mut answer).await;
+        assert!(answer.starts_with(b"HTTP/1.1 200"), "{:?}", String::from_utf8_lossy(&answer[..answer.len().min(200)]));
+
+        let log = state.handshakes.lock().unwrap();
+        let h = log.back().expect("a handshake");
+        assert!(h.proxied && h.name == "10.77.0.1" && !h.sni && h.error.is_none(), "{:?} {} {} {:?}", h.name, h.proxied, h.sni, h.error);
+        drop(log);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }
