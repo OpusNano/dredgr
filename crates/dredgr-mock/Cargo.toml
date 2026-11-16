@@ -21,3 +21,6 @@ rustls = { version = "0.23", default-features = false, features = ["ring", "std"
 # SHA-1 thumbprints of the certificates (H-c, D-150); already under rustls.
 ring = { version = "0.17", default-features = false }
 tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+# Compressed answers (row D9, D-153): the mock only, to encode pages.
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+brotli = "8"

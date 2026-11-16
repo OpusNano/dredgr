@@ -1620,7 +1620,7 @@ const BENCH_NOTE: &str = "`cargo xtask bench`: the bench scenarios against `dred
 /// certificates the system must refuse); `d8t` and `d8t-prowlarr`: only D8t (the definitions'
 /// `certificates` exceptions, a start with one HTTPS site per case); `d8v` and `d8v-prowlarr`: only
 /// D8v (the certificate validation setting, per host kind; dredgr: the direct cases, a start per
-/// setting); `h1` and `h1-prowlarr`: only H1 (a start with 30 JSON indexers);
+/// setting); `d9` and `d9-prowlarr`: only D9 (compressed answers, a start with one site per case); `h1` and `h1-prowlarr`: only H1 (a start with 30 JSON indexers);
 /// `tls` and `tls-prowlarr`: only the HTTPS rows (B1-tls, B2-tls, B1-tls-resumed, B1-tls-full,
 /// C1-tls, C3-tls; a start with 60 HTTPS sites);
 /// `e-prowlarr`: only E1 and E1-hang (a start with 50 indexers; `e` has no dredgr side yet, D-142).
@@ -1635,7 +1635,7 @@ pub fn bench(which: &str) -> bool {
             b_only = true;
             &[System::Dredgr]
         }
-        "a2" | "a3" | "b3" | "c2" | "d5" | "d6" | "d7" | "d8" | "d8t" | "d8v" | "f2" | "h1" | "tls" => {
+        "a2" | "a3" | "b3" | "c2" | "d5" | "d6" | "d7" | "d8" | "d8t" | "d8v" | "d9" | "f2" | "h1" | "tls" => {
             alone = Some(which);
             &[System::Dredgr]
         }
@@ -1644,14 +1644,14 @@ pub fn bench(which: &str) -> bool {
             eprintln!("dredgr has no aggregate search yet: row E's dredgr side comes with the native API (D-142); `e-prowlarr` measures Prowlarr's");
             return false;
         }
-        "a2-prowlarr" | "a3-prowlarr" | "b3-prowlarr" | "c2-prowlarr" | "d5-prowlarr" | "d6-prowlarr" | "d7-prowlarr" | "d8-prowlarr" | "d8t-prowlarr" | "d8v-prowlarr" | "e-prowlarr" | "f2-prowlarr" | "h1-prowlarr" | "tls-prowlarr" => {
+        "a2-prowlarr" | "a3-prowlarr" | "b3-prowlarr" | "c2-prowlarr" | "d5-prowlarr" | "d6-prowlarr" | "d7-prowlarr" | "d8-prowlarr" | "d8t-prowlarr" | "d8v-prowlarr" | "d9-prowlarr" | "e-prowlarr" | "f2-prowlarr" | "h1-prowlarr" | "tls-prowlarr" => {
             alone = which.split('-').next();
             &[System::Prowlarr]
         }
         "prowlarr" => &[System::Prowlarr],
         "both" => &[System::Prowlarr, System::Dredgr],
         other => {
-            eprintln!("unknown bench target `{other}`: use dredgr (default), b (dredgr's B rows only), a2, a3, b3, c2, d5, d6, d7, d8, d8t, d8v, f2, h1, tls, prowlarr, both, a2-prowlarr, a3-prowlarr, b3-prowlarr, c2-prowlarr, d5-prowlarr, d6-prowlarr, d7-prowlarr, d8-prowlarr, d8t-prowlarr, d8v-prowlarr, e-prowlarr, f2-prowlarr, h1-prowlarr or tls-prowlarr");
+            eprintln!("unknown bench target `{other}`: use dredgr (default), b (dredgr's B rows only), a2, a3, b3, c2, d5, d6, d7, d8, d8t, d8v, d9, f2, h1, tls, prowlarr, both, a2-prowlarr, a3-prowlarr, b3-prowlarr, c2-prowlarr, d5-prowlarr, d6-prowlarr, d7-prowlarr, d8-prowlarr, d8t-prowlarr, d8v-prowlarr, d9-prowlarr, e-prowlarr, f2-prowlarr, h1-prowlarr or tls-prowlarr");
             return false;
         }
     };
@@ -1679,6 +1679,7 @@ pub fn bench(which: &str) -> bool {
         Some("d8t") => format!("{note} D8t only (`cargo xtask bench {which}`), on a start with one HTTPS site per case, each of an HTML definition of its own whose `certificates` name the case's thumbprints (the mock's TLS listener; the rig CA through SSL_CERT_FILE)."),
         Some("d8v") if which == "d8v" => format!("{note} D8v only (`cargo xtask bench {which}`): one start per certificate validation setting (`certificate_validation` in the configuration file), each with one HTTPS site per direct case, all of one HTML definition, each with a certificate the system's trust refuses (dredgr has no HTTP proxy: the proxied cases are Prowlarr's alone)."),
         Some("d8v") => format!("{note} D8v only (`cargo xtask bench {which}`), on a start with one HTTPS site per case and setting, all of one HTML definition, reached at the case's host directly or through the mock as the system's HTTP proxy (`CONNECT`), each with a certificate the system's trust refuses."),
+        Some("d9") => format!("{note} D9 only (`cargo xtask bench {which}`), on a start with one JSON or HTML site per case, its pages and torrent files sent with the case's Content-Encoding whatever the request asked for."),
         Some("e") => format!(
             "{note} E1 and E1-hang only (`cargo xtask bench {which}`), on a start with 25 JSON and 25 HTML indexers, each of a definition of its own: one aggregate search over all 50 (Prowlarr: `/api/v1/search`)."
         ),
@@ -1705,6 +1706,7 @@ pub fn bench(which: &str) -> bool {
                 "d8" => cert_failures(&sut, &chrono_free_date()),
                 "d8t" => cert_exceptions(&sut, &chrono_free_date()),
                 "d8v" => cert_validation(&sut, &chrono_free_date()),
+                "d9" => encodings(&sut, &chrono_free_date()),
                 "e" => aggregate_only(&sut, &chrono_free_date()),
                 "f2" => paging_only(&sut, &chrono_free_date()),
                 "h1" => grab_only(&sut, &chrono_free_date()),
@@ -3088,6 +3090,132 @@ fn own_loopback_name() -> Option<String> {
 /// brackets.
 fn handshake_name(host: &str) -> String {
     host.trim_start_matches('[').trim_end_matches(']').to_string()
+}
+
+/// D9's cases: row id, label, the site's kind, the mock's `encoding` (none: the plain control
+/// of that kind). Each case has a site of its own; every site serves its kind's control site's
+/// pages (`pages_of`), so every case's titles can be compared with the control's.
+fn d9_cases() -> [(&'static str, &'static str, &'static str, Option<&'static str>); 22] {
+    [
+        ("D9-plain", "no Content-Encoding (control)", "json", None),
+        ("D9-gzip", "gzip, Content-Length of the compressed bytes", "json", Some("gzip")),
+        ("D9-gzip-chunked", "gzip in chunked transfer", "json", Some("gzip_chunked")),
+        ("D9-gzip-named", "gzip whose header has a file name, a comment and an extra field", "json", Some("gzip_named")),
+        ("D9-x-gzip", "x-gzip", "json", Some("x_gzip")),
+        ("D9-gzip-upper", "GZIP (capitals)", "json", Some("gzip_upper")),
+        ("D9-br", "br (quality 5, 4 MB window)", "json", Some("br")),
+        ("D9-deflate", "deflate as a zlib stream (RFC 9110)", "json", Some("deflate")),
+        ("D9-deflate-raw", "deflate as raw deflate data (no zlib wrapper)", "json", Some("deflate_raw")),
+        ("D9-gzip-br", "gzip, br: gzip first, then brotli", "json", Some("gzip_br")),
+        ("D9-identity", "identity", "json", Some("identity")),
+        ("D9-unknown", "zstd named, the body plain (a coding the client cannot decode)", "json", Some("unknown_label")),
+        ("D9-gzip-plain", "gzip named, the body plain", "json", Some("gzip_plain")),
+        ("D9-gzip-corrupt", "gzip, 16 bytes in the middle damaged", "json", Some("gzip_corrupt")),
+        ("D9-gzip-truncated", "gzip cut in half (HTTP framing whole)", "json", Some("gzip_truncated")),
+        ("D9-gzip-bad-crc", "gzip with a wrong CRC-32", "json", Some("gzip_bad_crc")),
+        ("D9-gzip-trailing", "gzip followed by 22 bytes that are not gzip", "json", Some("gzip_trailing")),
+        ("D9-gzip-multi", "gzip as two members, half the body each", "json", Some("gzip_multi")),
+        ("D9-br-truncated", "br cut in half", "json", Some("br_truncated")),
+        ("D9-html-plain", "HTML, no Content-Encoding (control)", "html", None),
+        ("D9-html-gzip-truncated", "HTML, gzip cut in half (HTTP framing whole)", "html", Some("gzip_truncated")),
+        ("D9-html-br-truncated", "HTML, br cut in half (HTTP framing whole)", "html", Some("br_truncated")),
+    ]
+}
+
+/// D9's searches per case, `HOST_SPACING` apart (the second shows a back-off after a failure).
+const D9_SEARCHES: usize = 2;
+
+/// The `<title>`s of a feed's items, in order.
+fn titles(body: &str) -> Vec<String> {
+    body.split("<item>").skip(1).filter_map(|i| i.split("<title>").nth(1).and_then(|t| t.split("</title>").next()).map(str::to_string)).collect()
+}
+
+/// D9 (VERIFICATION 3.3), compressed answers (Z-a, D-153): one site per case, its pages
+/// and torrent files sent with the case's `Content-Encoding` whatever the request asked for
+/// (`encode.rs` in the mock). Per case `D9_SEARCHES` searches `HOST_SPACING` apart, then a grab
+/// of the first item when a search gave links. The row's value is the searches answered with the
+/// control's 100 titles, in order; the extras hold per search what the client was told, the
+/// requests that reached the site and the `Accept-Encoding` they carried, and the grab's outcome
+/// (status, size, whether the bytes are the plain torrent).
+fn encodings(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
+    let started = Instant::now();
+    let cases = d9_cases();
+    let json_cases = cases.iter().filter(|c| c.2 == "json").count();
+    let profile = Profile { json: json_cases, html: cases.len() - json_cases, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: false };
+    let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, profile, b, date)).collect();
+    for c in cs.iter_mut() {
+        let mut want: HashMap<&str, Vec<String>> = HashMap::new();
+        for (n, (id, label, kind, encoding)) in cases.into_iter().enumerate() {
+            let at = cases[..n].iter().filter(|c| c.2 == kind).count();
+            let ix = c.of(kind)[at].clone();
+            let control = c.of(kind)[0].site.clone();
+            configure(&ix, json!({"total": 100, "torrent_bytes": H1_TORRENT_BYTES, "pages_of": control, "encoding": encoding}));
+            sleep_until(Instant::now() + HOST_SPACING);
+            let mut searches = Vec::new();
+            let mut answered = 0;
+            let mut link: Option<String> = None;
+            for k in 0..D9_SEARCHES {
+                if k > 0 {
+                    sleep_until(Instant::now() + HOST_SPACING);
+                }
+                let mark = log_mark();
+                let t = Instant::now();
+                let answer = c.search(&ix, &token("z"), 60);
+                let ms = (t.elapsed().as_secs_f64() * 10_000.0).round() / 10.0;
+                std::thread::sleep(Duration::from_millis(200));
+                let reached: Vec<Value> = mock_log_since(mark).into_iter().filter(|e| e["site"] == ix.site.as_str()).collect();
+                let asked: Vec<Value> = reached.iter().map(|e| e["headers"].as_array().and_then(|h| h.iter().find(|kv| kv[0] == "accept-encoding")).map_or(Value::Null, |kv| kv[1].clone())).collect();
+                let told = match &answer {
+                    Ok(r) => {
+                        let got = titles(&r.body);
+                        if encoding.is_none() && r.status == 200 && got.len() == 100 {
+                            want.entry(kind).or_insert_with(|| got.clone());
+                        }
+                        let same = want.get(kind).is_some_and(|w| *w == got);
+                        if r.status == 200 && same {
+                            answered += 1;
+                        }
+                        if link.is_none() {
+                            link = grab_links_any(&r.body).into_iter().next();
+                        }
+                        let body: String = r.body.chars().filter(|ch| !ch.is_ascii_digit()).take(300).collect();
+                        json!({"status": r.status, "items": items(&r.body), "titles_as_control": same, "body_without_digits": body.replace('\n', " ")})
+                    }
+                    Err(e) => json!({"client_error": e}),
+                };
+                searches.push(json!({"answer": told, "ms": ms, "requests_reaching_site": reached.len(), "accept_encoding": asked}));
+            }
+            let grab = match &link {
+                None => Value::Null,
+                Some(link) => {
+                    sleep_until(Instant::now() + HOST_SPACING);
+                    match http::get_bytes(link, 60) {
+                        Ok((reply, body)) => json!({
+                            "status": reply.status,
+                            "bytes": body.len(),
+                            "plain_torrent": body.len() == H1_TORRENT_BYTES && body.starts_with(b"d8:announce") && body.ends_with(b"ee"),
+                            "content_encoding": reply.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("content-encoding")).map(|(_, v)| v.clone()),
+                            "start": String::from_utf8_lossy(&body[..body.len().min(60)]).chars().filter(|ch| !ch.is_ascii_digit()).collect::<String>(),
+                        }),
+                        Err(e) => json!({"client_error": e}),
+                    }
+                }
+            };
+            let mut extra = json!({"encoding": encoding, "searches": searches, "grab": grab});
+            if c.sut.name == "prowlarr" {
+                let status = api(&c.sut, "GET", "/api/v1/indexerstatus", None).json();
+                extra["indexer_status"] = status.as_array().and_then(|a| a.iter().find(|s| s["indexerId"] == ix.id).cloned()).unwrap_or(Value::Null);
+            }
+            c.run.value("D", id, &format!("{label}: searches answered with the control's 100 titles, of {D9_SEARCHES} {} s apart", HOST_SPACING.as_secs_f64()), "searches", answered as f64, extra);
+        }
+    }
+    eprintln!("  (D9 with its start: {:.1} s)", started.elapsed().as_secs_f64());
+    cs.into_iter().map(|c| c.run).collect()
+}
+
+/// The download links of a feed's items, unescaped, in order.
+fn grab_links_any(body: &str) -> Vec<String> {
+    body.split("<item>").skip(1).filter_map(|item| item.split("<enclosure url=\"").nth(1).and_then(|l| l.split('"').next()).map(|l| l.replace("&amp;", "&"))).collect()
 }
 
 /// D8v (VERIFICATION 3.3), Prowlarr's certificate validation setting (H-c2, D-151): which hosts

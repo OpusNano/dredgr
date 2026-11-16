@@ -4,7 +4,8 @@
 //!   or at their own loopback host (`host` in the site config) for definitions whose paths start
 //!   at the root.
 //! * Per-site fault injection: latency, jitter, connection-setup cost, slow bodies, status
-//!   overrides, `Retry-After`, hangs, resets, truncation, challenge pages, garbage.
+//!   overrides, `Retry-After`, hangs, resets, truncation, challenge pages, garbage; pages sent
+//!   compressed, well-formed or broken (`encoding`, `encode.rs`).
 //! * A log of every site request with arrival and completion timestamps and the connection it
 //!   came in on. The log is the measuring instrument: it shows what a system under test sent
 //!   upstream, how many connections it opened, and how long it spent outside the upstream call.
@@ -23,6 +24,7 @@
 //!
 //! It must only ever be run inside the rig's isolated namespace or on loopback.
 
+mod encode;
 mod sites;
 mod tls;
 
@@ -140,6 +142,9 @@ struct SiteConfig {
     /// Every answer says `Connection: close`, so every request comes on a new connection (and
     /// over HTTPS with a new handshake), as from a site that keeps no connection alive.
     close: bool,
+    /// The site's generated pages and torrent files go compressed this way (row D9, D-153),
+    /// whatever the request's `Accept-Encoding`.
+    encoding: Option<encode::Encoding>,
 }
 
 /// A fixed answer for one path of a site.
@@ -258,6 +263,7 @@ impl Default for SiteConfig {
             torrent_bytes: None,
             tls: tls::Cert::Good,
             tls_resume: true,
+            encoding: None,
             tls_as: None,
             close: false,
         }
@@ -407,12 +413,14 @@ struct MockBody {
     delay: Duration,
     sleep: Option<Pin<Box<tokio::time::Sleep>>>,
     fail_after: bool,
+    /// No size announced: the body goes in chunked transfer.
+    chunked: bool,
 }
 
 impl MockBody {
     fn full(data: impl Into<Bytes>) -> Self {
         let data: Bytes = data.into();
-        Self { remaining: data.len() as u64, chunks: VecDeque::from([data]), delay: Duration::ZERO, sleep: None, fail_after: false }
+        Self { remaining: data.len() as u64, chunks: VecDeque::from([data]), delay: Duration::ZERO, sleep: None, fail_after: false, chunked: false }
     }
 
     fn paced(data: Bytes, parts: usize, delay: Duration) -> Self {
@@ -424,12 +432,12 @@ impl MockBody {
             chunks.push_back(data.slice(at..end));
             at = end;
         }
-        Self { remaining: data.len() as u64, chunks, delay, sleep: None, fail_after: false }
+        Self { remaining: data.len() as u64, chunks, delay, sleep: None, fail_after: false, chunked: false }
     }
 
     fn truncated(data: Bytes) -> Self {
         let half = data.slice(..data.len() / 2);
-        Self { remaining: data.len() as u64, chunks: VecDeque::from([half]), delay: Duration::ZERO, sleep: None, fail_after: true }
+        Self { remaining: data.len() as u64, chunks: VecDeque::from([half]), delay: Duration::ZERO, sleep: None, fail_after: true, chunked: false }
     }
 }
 
@@ -464,6 +472,9 @@ impl Body for MockBody {
     }
 
     fn size_hint(&self) -> SizeHint {
+        if self.chunked {
+            return SizeHint::default();
+        }
         SizeHint::with_exact(self.remaining)
     }
 }
@@ -768,13 +779,25 @@ async fn handle(state: Arc<State>, conn: u64, conn_req: u64, tls: bool, req: Req
             Fault::Garbage => respond(StatusCode::OK, "application/octet-stream", &b"\x00\xff\xfe<<<not a document>>>\x00"[..]),
             fault => {
                 let page_site = cfg.pages_of.clone().unwrap_or_else(|| name.clone());
-                let (status, content_type, data) = match page_key(&page_site, &cfg, &origin, rest, query) {
+                // The page as sent: compressed when the site says so (D9), and kept that way.
+                let build = || {
+                    let (status, content_type, data) = site_page(&page_site, &cfg, &origin, rest, query);
+                    match cfg.encoding {
+                        Some(e) => (status, content_type, Bytes::from(e.encode(&data))),
+                        None => (status, content_type, data),
+                    }
+                };
+                let key = page_key(&page_site, &cfg, &origin, rest, query).map(|k| match cfg.encoding {
+                    Some(e) => format!("{k}\u{0}{e:?}"),
+                    None => k,
+                });
+                let (status, content_type, data) = match key {
                     Some(key) => {
                         let cached = state.pages.lock().unwrap().get(&key).cloned();
                         match cached {
                             Some(page) => page,
                             None => {
-                                let page = site_page(&page_site, &cfg, &origin, rest, query);
+                                let page = build();
                                 let mut pages = state.pages.lock().unwrap();
                                 if pages.len() >= MAX_CACHED_PAGES {
                                     pages.clear();
@@ -784,19 +807,23 @@ async fn handle(state: Arc<State>, conn: u64, conn_req: u64, tls: bool, req: Req
                             }
                         }
                     }
-                    None => site_page(&page_site, &cfg, &origin, rest, query),
+                    None => build(),
                 };
                 recorded_body = Some(data.clone());
-                let body = if fault == Fault::Truncate {
+                let mut body = if fault == Fault::Truncate {
                     MockBody::truncated(data)
                 } else if cfg.chunk_delay_ms > 0 {
                     MockBody::paced(data, 4, Duration::from_millis(cfg.chunk_delay_ms))
                 } else {
                     MockBody::full(data)
                 };
+                body.chunked = cfg.encoding.is_some_and(encode::Encoding::chunked);
                 let mut resp = Response::new(body);
                 *resp.status_mut() = status;
                 resp.headers_mut().insert(CONTENT_TYPE, HeaderValue::from_static(content_type));
+                if let Some(e) = cfg.encoding {
+                    resp.headers_mut().insert(hyper::header::CONTENT_ENCODING, HeaderValue::from_static(e.header()));
+                }
                 resp
             }
         }
