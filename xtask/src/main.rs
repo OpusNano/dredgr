@@ -24,6 +24,8 @@ mod train;
 
 fn main() -> std::process::ExitCode {
     let task = std::env::args().nth(1).unwrap_or_default();
+    // Timed measurements keep the soak quiet while they run (D-143).
+    let _quiet = matches!(task.as_str(), "baseline" | "bench" | "ab" | "arr" | "floor" | "floor-ab" | "pgo").then(rig::hold_quiet);
     match task.as_str() {
         "baseline" => {
             match std::env::args().nth(2).as_deref() {

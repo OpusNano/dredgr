@@ -43,6 +43,34 @@ pub fn listen(addr: std::net::SocketAddr) -> std::io::Result<tokio::net::TcpList
     socket.listen(LISTEN_BACKLOG)
 }
 
+/// How long a client connection may wait for its next request's head, from the moment it is
+/// accepted or its last answer was sent, until the head has fully arrived: then it is closed.
+/// Without a limit a client that went away without closing (an app killed or cut off by the
+/// network, a port scan, a request head never finished) held a descriptor and a task for as long
+/// as the process ran (found in session 75, D-143: 150 such connections still open after 120 s).
+/// 130 s is how long Prowlarr (Kestrel) keeps an idle or silent connection (measured: closed
+/// after 131 s; a request head left unfinished after 32 s, where dredgr waits the same 130 s:
+/// hyper has one timer for both, `verify/EXPLAINED.toml`), so an app's kept-alive connection
+/// lasts as long as with Prowlarr and never meets an earlier close.
+pub const CLIENT_QUIET_LIMIT: Duration = Duration::from_secs(130);
+
+/// Serve one accepted client connection until it closes, fails, or stays quiet longer than
+/// `quiet_limit` (see [`CLIENT_QUIET_LIMIT`]). A request being worked on is never cut: the limit
+/// runs only while the connection waits for a request head.
+pub async fn serve_connection(state: Arc<State>, stream: tokio::net::TcpStream, quiet_limit: Duration) {
+    let _ = stream.set_nodelay(true);
+    let service = hyper::service::service_fn(move |req| {
+        let state = Arc::clone(&state);
+        async move { Ok::<_, std::convert::Infallible>(handle(state, req).await) }
+    });
+    let _ = hyper::server::conn::http1::Builder::new()
+        .timer(hyper_util::rt::TokioTimer::new())
+        .header_read_timeout(quiet_limit)
+        .keep_alive(true)
+        .serve_connection(hyper_util::rt::TokioIo::new(stream), service)
+        .await;
+}
+
 pub struct State {
     pub api_key: String,
     pub url_base: String,
@@ -401,6 +429,51 @@ mod tests {
         let failed = clients.iter().filter(|c| c.is_err()).count();
         assert_eq!(failed, 0, "{failed} of {n} connections did not complete within 500 ms");
         drop(listener);
+    }
+
+    /// A client connection that stays quiet is closed after the limit (D-143): one that never
+    /// sends, one whose request head never ends, and one kept alive after its answer. A request
+    /// that takes longer than the limit to answer (a hung site, cut by the deadline) is answered:
+    /// the limit runs only while the connection waits for a head.
+    #[tokio::test]
+    async fn quiet_client_connections_are_closed_and_slow_answers_are_not() {
+        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+        const LIMIT: Duration = Duration::from_millis(300);
+        // A site that accepts nothing: its connections complete in the backlog, no answer comes.
+        let hung = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
+        let state = one_indexer(format!("http://{}/", hung.local_addr().expect("addr")), Duration::from_millis(900));
+        let listener = super::listen("127.0.0.1:0".parse().expect("addr")).expect("listen");
+        let addr = listener.local_addr().expect("addr");
+        tokio::spawn(async move {
+            loop {
+                let (stream, _) = listener.accept().await.expect("accept");
+                tokio::spawn(super::serve_connection(Arc::clone(&state), stream, LIMIT));
+            }
+        });
+        /// Reads until the server closes the connection; what it sent and when it closed.
+        async fn until_closed(mut s: tokio::net::TcpStream, from: Instant) -> (String, Duration) {
+            let mut got = Vec::new();
+            let read = tokio::time::timeout(Duration::from_secs(5), s.read_to_end(&mut got)).await;
+            assert!(read.is_ok(), "still open after 5 s: {}", String::from_utf8_lossy(&got));
+            (String::from_utf8_lossy(&got).into_owned(), from.elapsed())
+        }
+        let connect = || tokio::net::TcpStream::connect(addr);
+        let silent = connect().await.expect("connect");
+        let mut partial = connect().await.expect("connect");
+        partial.write_all(b"GET /ping HTTP/1.1\r\nHo").await.expect("write");
+        let mut idle = connect().await.expect("connect");
+        idle.write_all(b"GET /ping HTTP/1.1\r\nHost: x\r\n\r\n").await.expect("write");
+        let mut slow = connect().await.expect("connect");
+        slow.write_all(b"GET /api/v1/indexer/1/newznab?t=search&q=x&apikey=k HTTP/1.1\r\nHost: x\r\n\r\n").await.expect("write");
+        let from = Instant::now();
+        let (silent, partial, idle, slow) = tokio::join!(until_closed(silent, from), until_closed(partial, from), until_closed(idle, from), until_closed(slow, from));
+        for (what, after) in [("silent", silent.1), ("partial head", partial.1), ("kept alive", idle.1)] {
+            assert!(after >= LIMIT - Duration::from_millis(50) && after < LIMIT * 3, "{what}: closed after {after:?}");
+        }
+        assert!(idle.0.starts_with("HTTP/1.1 200"), "{}", idle.0);
+        assert!(slow.1 >= Duration::from_millis(850), "the slow request ended after {:?}: {}", slow.1, slow.0);
+        assert!(slow.0.starts_with("HTTP/1.1 "), "the slow request was cut without an answer");
+        drop(hung);
     }
 
     /// A grab goes to the indexer's base URL of the moment when its link was minted under the

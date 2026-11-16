@@ -44,6 +44,32 @@ pub fn ensure_contained() {
     std::process::exit(status.code().unwrap_or(1));
 }
 
+/// Measurements that time something (bench, baseline, ab, arr, floor, floor-ab, pgo) hold this
+/// lock exclusively for their whole run; the soak (row I1), which runs for a day in a namespace of
+/// its own, sends nothing new while it is held (D-143). Its CPU still counts in `others_cores`.
+pub fn quiet_lock_path() -> PathBuf {
+    root().join(".rig/quiet.lock")
+}
+
+/// Take the measurement lock for the rest of this process (and its children: a re-run inside the
+/// namespace finds `DREDGR_QUIET_HELD` and does not wait for its own parent). Waits while another
+/// measurement holds it.
+pub fn hold_quiet() -> Option<std::fs::File> {
+    if std::env::var_os("DREDGR_QUIET_HELD").is_some() {
+        return None;
+    }
+    let path = quiet_lock_path();
+    std::fs::create_dir_all(path.parent().expect("lock dir")).expect(".rig dir");
+    let file = std::fs::OpenOptions::new().create(true).truncate(false).write(true).open(&path).expect("open .rig/quiet.lock");
+    if let Err(std::fs::TryLockError::WouldBlock) = file.try_lock() {
+        eprintln!("xtask: another measurement holds {}; waiting", path.display());
+        file.lock().expect("lock .rig/quiet.lock");
+    }
+    // SAFETY: called at the start of `main`, before any thread is started.
+    unsafe { std::env::set_var("DREDGR_QUIET_HELD", "1") };
+    Some(file)
+}
+
 /// Read `KEY=value` from `rig/pins.env`.
 pub fn pin(key: &str) -> String {
     let text = std::fs::read_to_string(root().join("rig/pins.env")).expect("rig/pins.env");

@@ -17,9 +17,6 @@ use dredgr_server::indexer::Indexer;
 use dredgr_server::links::LinkKey;
 use dredgr_server::transport::HostQueue;
 use dredgr_server::tz::LocalZone;
-use hyper::server::conn::http1;
-use hyper::service::service_fn;
-use hyper_util::rt::TokioIo;
 
 fn usage() -> ! {
     eprintln!("usage: dredgr --config <file.json>");
@@ -105,14 +102,6 @@ async fn serve(config: ServiceConfig, workers: usize) -> Result<(), String> {
                 continue;
             }
         };
-        let _ = stream.set_nodelay(true);
-        let state = Arc::clone(&state);
-        tokio::spawn(async move {
-            let service = service_fn(move |req| {
-                let state = Arc::clone(&state);
-                async move { Ok::<_, std::convert::Infallible>(api::handle(state, req).await) }
-            });
-            let _ = http1::Builder::new().keep_alive(true).serve_connection(TokioIo::new(stream), service).await;
-        });
+        tokio::spawn(api::serve_connection(Arc::clone(&state), stream, api::CLIENT_QUIET_LIMIT));
     }
 }

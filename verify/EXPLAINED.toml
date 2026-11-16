@@ -248,3 +248,10 @@ prowlarr = "once when the indexer is added (with one RSS search to test it), the
 dredgr = "when the indexer is first needed after each start (a caps or search request), not at start; no test search; a failed fetch is a failure with the usual back-off and is tried again after it"
 reason = "dredgr has no database or add step yet (persistence and the native API come later); fetching on first need keeps a start free of requests to sites (rows A1 to A3). D-139."
 compared = "replay::generic_goldens_through_the_server (one caps fetch per site), api::tests::a_failed_caps_fetch_backs_off"
+
+[[difference]]
+what = "client connection whose request head is left unfinished"
+prowlarr = "closed 30 s after it was opened or its last answer (Kestrel; measured 31.9 s, 2026-11-16)"
+dredgr = "closed after 130 s, the limit for every quiet client connection (idle and silent ones: 130 s in both, Prowlarr measured 131 s)"
+reason = "D-143: hyper has one timer for waiting on a request head, idle time included, and the 130 s that keeps the apps' kept-alive connections as long as Prowlarr does decides it. Only a client that never finishes its request (none of the apps) meets the difference; either way the connection is bounded."
+compared = "not compared; `api::tests::quiet_client_connections_are_closed_and_slow_answers_are_not` checks the limit"
