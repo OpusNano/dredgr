@@ -14,7 +14,7 @@ use std::time::Duration;
 
 use bytes::Bytes;
 use dredgr_engine::newznab::Protocol;
-use dredgr_engine::search::{Method, Query, Request as EngineRequest, SearchType};
+use dredgr_engine::search::{Grabbed, Method, Query, Request as EngineRequest, SearchType};
 use http_body_util::Full;
 use hyper::header::{CONTENT_TYPE, HeaderValue, LOCATION, RETRY_AFTER};
 use hyper::{Request, Response, StatusCode};
@@ -355,38 +355,53 @@ async fn download(state: &Arc<State>, id: u32, p: &HashMap<String, String>) -> A
     if let SiteLink::Whole(magnet) = &link
         && magnet.starts_with("magnet:")
     {
-        let mut r = answer(StatusCode::MOVED_PERMANENTLY, None, "");
-        if let Ok(v) = HeaderValue::from_str(magnet) {
-            r.headers_mut().insert(LOCATION, v);
-        }
-        return r;
+        return magnet_redirect(magnet);
     }
+    let usenet = ix.is_usenet();
+    let file = |body: Vec<u8>| answer(StatusCode::OK, Some(if usenet { "application/x-nzb" } else { "application/x-bittorrent" }), body);
     // A Torznab or Newznab site's link is its own, under its base URL; the caps are not needed
     // for it.
-    let (sitelink, gap) = if ix.is_generic() {
-        (ix.torznab_sitelink(), ix.spacing())
-    } else {
-        let ready = match ix.ready().await {
-            Ok(r) => r,
-            Err(e) => return error_doc(StatusCode::INTERNAL_SERVER_ERROR, 900, &e),
+    if ix.is_generic() {
+        let link = link.with_base(&ix.torznab_sitelink());
+        let req = EngineRequest { method: Method::Get, url: link, headers: Vec::new(), body: None };
+        return match ix.fetch(state, &req, Instant::now() + state.deadline, ix.spacing()).await {
+            // An nzb is answered as one (assumed from Prowlarr's documented grab answer; no nzb
+            // grab through Prowlarr is recorded yet).
+            Ok(resp) if resp.status == 200 => file(resp.body),
+            Ok(resp) => error_doc(StatusCode::BAD_GATEWAY, 900, &format!("the site answered HTTP {}", resp.status)),
+            Err(e) => error_doc(StatusCode::BAD_GATEWAY, 900, &e.to_string()),
         };
-        if let crate::indexer::Engine::Definition { def, .. } = &ready.engine
-            && def.definition.download.is_some()
-        {
-            return error_doc(StatusCode::NOT_IMPLEMENTED, 900, "dredgr cannot run this definition's download block yet");
-        }
-        (ready.sitelink.clone(), ready.gap)
-    };
-    // A link minted under the indexer's base URL goes to its base URL now (D-083).
-    let link = link.with_base(&sitelink);
-    let req = EngineRequest { method: Method::Get, url: link, headers: ix.cookie_headers(), body: None };
-    match ix.fetch(state, &req, Instant::now() + state.deadline, gap).await {
-        // An nzb is answered as one (assumed from Prowlarr's documented grab answer; no nzb grab
-        // through Prowlarr is recorded yet).
-        Ok(resp) if resp.status == 200 => answer(StatusCode::OK, Some(if ix.is_usenet() { "application/x-nzb" } else { "application/x-bittorrent" }), resp.body),
-        Ok(resp) => error_doc(StatusCode::BAD_GATEWAY, 900, &format!("the site answered HTTP {}", resp.status)),
-        Err(e) => error_doc(StatusCode::BAD_GATEWAY, 900, &e.to_string()),
     }
+    let ready = match ix.ready().await {
+        Ok(r) => r,
+        Err(e) => return error_doc(StatusCode::INTERNAL_SERVER_ERROR, 900, &e),
+    };
+    if let crate::indexer::Engine::Definition { def, .. } = &ready.engine
+        && def.definition.download.is_some()
+    {
+        return error_doc(StatusCode::NOT_IMPLEMENTED, 900, "dredgr cannot run this definition's download block yet");
+    }
+    // A link minted under the indexer's base URL goes to its base URL now (D-083). The grab
+    // logs in when the site turned it away (D-145).
+    let link = link.with_base(&ready.sitelink);
+    match ix.grab(state, &ready, &link, Instant::now() + state.deadline).await {
+        Ok(Grabbed::File(resp)) => file(resp.body),
+        Ok(Grabbed::Magnet(magnet)) => magnet_redirect(&magnet),
+        Err(f) if f.unsupported => error_doc(StatusCode::NOT_IMPLEMENTED, 900, &f.message),
+        Err(f) => {
+            eprintln!("dredgr: indexer {} ({}): grab failed: {}", ix.id, ix.name, f.message);
+            error_doc(StatusCode::BAD_GATEWAY, 900, &format!("grab failed: {}", f.message))
+        }
+    }
+}
+
+/// The app is sent on to a magnet link.
+fn magnet_redirect(magnet: &str) -> Answer {
+    let mut r = answer(StatusCode::MOVED_PERMANENTLY, None, "");
+    if let Ok(v) = HeaderValue::from_str(magnet) {
+        r.headers_mut().insert(LOCATION, v);
+    }
+    r
 }
 
 #[cfg(test)]
@@ -634,6 +649,8 @@ mod tests {
         session: std::sync::atomic::AtomicU64,
         logins: std::sync::atomic::AtomicUsize,
         searches: std::sync::atomic::AtomicUsize,
+        /// Requests to `download.php`.
+        grabs: std::sync::atomic::AtomicUsize,
         /// The login answers with an error page instead of a session.
         refuse: std::sync::atomic::AtomicBool,
     }
@@ -641,7 +658,9 @@ mod tests {
     /// A site in the shape of `rig/defs/dredgrbenchlogin.yml`: `browse.php` gives one row and
     /// the logout link with the current session's cookie and redirects to the login page
     /// without it; `POST takelogin.php` hands out a new session (or an error page when told to
-    /// refuse) and redirects to `welcome.php`.
+    /// refuse) and redirects to `welcome.php`. `download.php` gives a torrent file with the
+    /// session and redirects to the login page without; `magnet.php` redirects to a magnet link;
+    /// any other path is a page with the logout link (a "torrent not found" page for `gone.php`).
     async fn login_site() -> (String, Arc<LoginSite>) {
         use std::sync::atomic::Ordering::SeqCst;
         use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
@@ -681,6 +700,16 @@ mod tests {
                                     let n = site.session.fetch_add(1, SeqCst) + 1;
                                     format!("HTTP/1.1 302 Found\r\nlocation: welcome.php\r\nset-cookie: sid={n}; path=/\r\ncontent-length: 0\r\n\r\n")
                                 }
+                            } else if line.starts_with("GET /download.php") {
+                                site.grabs.fetch_add(1, SeqCst);
+                                if has_session {
+                                    let file = "d8:announce23:http://tracker.invalid/4:infod6:lengthi1e4:name4:file12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee";
+                                    format!("HTTP/1.1 200 OK\r\ncontent-type: application/x-bittorrent\r\ncontent-length: {}\r\n\r\n{file}", file.len())
+                                } else {
+                                    "HTTP/1.1 302 Found\r\nlocation: login.php?returnto=%2Fdownload.php\r\ncontent-length: 0\r\n\r\n".to_string()
+                                }
+                            } else if line.starts_with("GET /magnet.php") {
+                                "HTTP/1.1 302 Found\r\nlocation: magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567\r\ncontent-length: 0\r\n\r\n".to_string()
                             } else if line.starts_with("GET /browse.php") {
                                 site.searches.fetch_add(1, SeqCst);
                                 if has_session {
@@ -773,6 +802,58 @@ mod tests {
         assert!(done.iter().all(|(s, _)| s.result.is_err()));
         assert_eq!(site.logins.load(SeqCst), 1, "logins");
         assert!(state.indexers[&1].disabled(unix_now()).is_some(), "in back-off");
+    }
+
+    /// A grab from a login site logs in when the site turns it away (D-145; found by the soak,
+    /// D-144 (5)): with no session yet (as after a restart, before any search) and after the
+    /// site ended the session, through the same one login at a time as searches. Prowlarr never
+    /// logs in for a grab: it fails and backs off (`cargo xtask login grab-`).
+    #[tokio::test]
+    async fn a_grab_logs_in_when_the_site_turned_it_away() {
+        use std::sync::atomic::Ordering::SeqCst;
+        let (base, site) = login_site().await;
+        let state = login_indexer(base.clone());
+        let ix = Arc::clone(&state.indexers[&1]);
+        let ready = ix.ready().await.expect("definition");
+        let deadline = Instant::now() + state.deadline;
+        let link = format!("{base}download.php?id=7");
+        let is_file = |g: &Result<Grabbed, crate::indexer::Failure>| matches!(g, Ok(Grabbed::File(r)) if r.body.starts_with(b"d8:announce"));
+        // No session yet: turned away (302 to the login page, followed), one login, asked again.
+        let got = ix.grab(&state, &ready, &link, deadline).await;
+        assert!(is_file(&got), "{got:?}");
+        assert_eq!((site.logins.load(SeqCst), site.grabs.load(SeqCst)), (1, 2));
+        // The session the grab got is the indexer's: a search needs no login.
+        let done = burst(&state, 1, "a").await;
+        assert!(done[0].0.result.is_ok());
+        assert_eq!((site.logins.load(SeqCst), site.searches.load(SeqCst)), (1, 1));
+        // The site ends the session; three grabs and two searches at once share one login.
+        site.session.fetch_add(100, SeqCst);
+        let (g1, g2, g3, searches) = tokio::join!(ix.grab(&state, &ready, &link, deadline), ix.grab(&state, &ready, &link, deadline), ix.grab(&state, &ready, &link, deadline), burst(&state, 2, "b"));
+        assert!([g1, g2, g3].iter().all(is_file));
+        assert!(searches.iter().all(|(s, _)| s.result.is_ok()));
+        assert_eq!(site.logins.load(SeqCst), 2, "one login for the five");
+        // A page that shows the session (the logout link) is no reason to log in: the grab fails.
+        let gone = ix.grab(&state, &ready, &format!("{base}gone.php?id=9"), deadline).await;
+        assert!(gone.as_ref().is_err_and(|f| f.message.contains("web page")), "{gone:?}");
+        assert_eq!(site.logins.load(SeqCst), 2);
+        // A redirect to a magnet link ends the grab with it.
+        let magnet = ix.grab(&state, &ready, &format!("{base}magnet.php?id=3"), deadline).await;
+        assert!(matches!(&magnet, Ok(Grabbed::Magnet(m)) if m.starts_with("magnet:?xt=urn:btih:0123")), "{magnet:?}");
+        // Through the API, with the link of a feed: the site ended the session again.
+        let (status, feed) = get(&state, "/1/api?t=search&q=c&apikey=k").await;
+        assert_eq!(status, StatusCode::OK);
+        site.session.fetch_add(100, SeqCst);
+        let token = feed.split("?link=").nth(1).and_then(|r| r.split("&amp;").next()).expect("download link");
+        let r = download(&state, 1, &HashMap::from([("link".to_string(), token.to_string())])).await;
+        assert_eq!(r.status(), StatusCode::OK);
+        assert_eq!(r.headers().get(CONTENT_TYPE).and_then(|v| v.to_str().ok()), Some("application/x-bittorrent"));
+        assert_eq!(site.logins.load(SeqCst), 3);
+        // A refused login: the grab fails after one login, with the reason.
+        site.refuse.store(true, SeqCst);
+        site.session.fetch_add(100, SeqCst);
+        let r = download(&state, 1, &HashMap::from([("link".to_string(), token.to_string())])).await;
+        assert_eq!(r.status(), StatusCode::BAD_GATEWAY);
+        assert_eq!(site.logins.load(SeqCst), 4);
     }
 
     /// A Generic Torznab site: `t=caps` answers `caps` (HTTP `caps_status`), any other `api`

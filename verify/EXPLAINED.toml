@@ -255,3 +255,10 @@ prowlarr = "closed 30 s after it was opened or its last answer (Kestrel; measure
 dredgr = "closed after 130 s, the limit for every quiet client connection (idle and silent ones: 130 s in both, Prowlarr measured 131 s)"
 reason = "D-143: hyper has one timer for waiting on a request head, idle time included, and the 130 s that keeps the apps' kept-alive connections as long as Prowlarr does decides it. Only a client that never finishes its request (none of the apps) meets the difference; either way the connection is bounded."
 compared = "not compared; `api::tests::quiet_client_connections_are_closed_and_slow_answers_are_not` checks the limit"
+
+[[difference]]
+what = "a grab from a site with a login, when the site turns it away (session ended, or none yet)"
+prowlarr = "never logs in for a grab: sends the old cookie, follows the redirect to the login page, answers the app 500 \"Download failed\" and puts the indexer into back-off (`grab-relogin-*`, `grab-login-refused`)"
+dredgr = "logs in once (sharing the login with searches and grabs that found the session ended at the same time) and asks for the link again; the app gets the file. A page at the link that shows the session (the login test passes) fails without a login"
+reason = "The site would hand over the file after a login; the user should not lose the release and the indexer should not be marked failing for a session one login renews. D-145."
+compared = "xtask login.rs replay_grab (requests up to dredgr's login, outcome otherwise); dredgr-engine test grabs_follow_redirects_and_log_in_once_when_turned_away; dredgr-server test a_grab_logs_in_when_the_site_turned_it_away"

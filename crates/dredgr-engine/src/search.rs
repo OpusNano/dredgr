@@ -377,6 +377,23 @@ impl CompiledDefinition {
         SearchRun::new(self, config, session, query, clock)
     }
 
+    /// Fetch a release's file (a grab) from `link`, a download link one of this definition's
+    /// searches found, with the session's cookies and the definition's search headers, as
+    /// Prowlarr sends a grab (observed 2026-11-16, `cargo xtask login grab-`, D-145). Redirects
+    /// are followed (at most [`MAX_SEARCH_REDIRECTS`]; a redirect to a `magnet:` link ends the
+    /// grab with it; another host gets neither the cookies nor the headers). When the site turns
+    /// the grab away (a web page reached through a redirect, or answered at the link without
+    /// passing the login's `test` selector; an empty answer; 401, 403; a redirect chain that
+    /// ends nowhere) and the definition has a login,
+    /// the run logs in once ([`SearchRun::login_due`], [`SearchRun::adopt_session`] as for a
+    /// search) and asks again; Prowlarr does not, and the grab fails. The file is in
+    /// [`Outcome::grabbed`]. Definitions with a `download` block are not run here yet.
+    pub fn grab<'a>(&'a self, config: &'a Config, session: &'a mut Session, link: &str, clock: Clock<'a>) -> SearchRun<'a> {
+        let mut run = SearchRun::new(self, config, session, &NO_QUERY, clock);
+        run.grab = Some(link.to_string());
+        run
+    }
+
     /// Fetch the login page and the captcha it shows, for a user to answer (what Prowlarr's
     /// `checkCaptcha` action does, D-128). Both are kept in `session` ([`Session::captcha`],
     /// [`Session::answer_captcha`]) and the next login submits that page's form with the answer,
@@ -650,6 +667,17 @@ impl std::error::Error for SearchError {}
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Outcome {
     pub releases: Releases,
+    /// What a grab ([`CompiledDefinition::grab`]) got; `None` for a search.
+    pub grabbed: Option<Grabbed>,
+}
+
+/// What a grab got from the site.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Grabbed {
+    /// The file: the site's answer (2xx, not a web page) at the end of any redirects.
+    File(Response),
+    /// The site redirected the grab to this magnet link.
+    Magnet(String),
 }
 
 /// The next thing a search needs.
@@ -766,8 +794,26 @@ impl Ctx<'_> {
 }
 
 /// Redirects followed for one search request on a `followredirect` path (see
-/// [`SearchRun::follow_redirect`]).
+/// [`SearchRun::follow_redirect`]), and for a grab (observed: four, `grab-relogin-json-302`).
 const MAX_SEARCH_REDIRECTS: u32 = 4;
+
+/// `scheme://host:port` of an absolute URL, lowercased; the whole string when it has none.
+fn authority(url: &str) -> String {
+    let end = url.find("://").map_or(url.len(), |s| url[s + 3..].find(['/', '?', '#']).map_or(url.len(), |e| s + 3 + e));
+    url[..end].to_ascii_lowercase()
+}
+
+/// Whether an answer is a web page rather than a file: sent as HTML, or a body whose first
+/// non-blank byte is `<` (a torrent file starts with `d`). A login page, a "not found" page and a
+/// Cloudflare challenge all are.
+fn is_web_page(resp: &Response) -> bool {
+    let html = resp.header("content-type").is_some_and(|ct| {
+        let ct = ct.trim_start().to_ascii_lowercase();
+        ct.starts_with("text/html") || ct.starts_with("application/xhtml")
+    });
+    let body = resp.body.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&resp.body);
+    html || body.iter().find(|b| !b.is_ascii_whitespace()) == Some(&b'<')
+}
 
 enum State {
     /// Not started: the requests are built on the first step.
@@ -813,6 +859,14 @@ pub struct SearchRun<'a> {
     error: Option<SearchError>,
     /// A [`CompiledDefinition::captcha`] run: the session's cookies, put back when it ends.
     challenge: Option<Vec<(String, String)>>,
+    /// A [`CompiledDefinition::grab`] run: the download link.
+    grab: Option<String>,
+    /// A grab's redirect leads to another host: the session's cookies and the definition's
+    /// headers stay with the site, and cookies that host sets are not kept. Cleared when its
+    /// answer is read.
+    follow_foreign: bool,
+    /// The URL a grab's last redirect went to, against which the next `Location` resolves.
+    follow_at: String,
 }
 
 impl<'a> SearchRun<'a> {
@@ -852,6 +906,9 @@ impl<'a> SearchRun<'a> {
             outcome: Outcome::default(),
             error: None,
             challenge: None,
+            grab: None,
+            follow_foreign: false,
+            follow_at: String::new(),
         }
     }
 
@@ -881,10 +938,12 @@ impl<'a> SearchRun<'a> {
                             Err(e) => return self.finish(Err(SearchError::Login(e))),
                         }
                     }
-                    if self.answered_without_asking() {
-                        return self.finish(Ok(Outcome::default()));
-                    }
-                    match self.prepare() {
+                    let prepared = match &self.grab {
+                        Some(link) => self.grab_request(link),
+                        None if self.answered_without_asking() => return self.finish(Ok(Outcome::default())),
+                        None => self.prepare(),
+                    };
+                    match prepared {
                         Ok(requests) => {
                             self.requests = requests;
                             self.state = State::Next(0);
@@ -909,7 +968,7 @@ impl<'a> SearchRun<'a> {
                 State::Follow(i) => {
                     self.state = State::Waiting(i);
                     let req = self.follow.take().expect("a pending redirect");
-                    return Step::Request(self.with_cookies(req));
+                    return Step::Request(if self.follow_foreign { req } else { self.with_cookies(req) });
                 }
                 State::LoginSend(i) => {
                     self.login_fresh = false;
@@ -1003,8 +1062,11 @@ impl<'a> SearchRun<'a> {
     /// When no request is waiting for an answer.
     pub fn feed(&mut self, response: Response) {
         // **Probe**: cookies set by search answers are kept, as a browser would.
-        self.session.absorb(&response.headers);
+        if !std::mem::take(&mut self.follow_foreign) {
+            self.session.absorb(&response.headers);
+        }
         let result = match self.state {
+            State::Waiting(i) if self.grab.is_some() => self.grab_answer(i, response),
             State::Waiting(i) if self.follows(i, &response) => self.follow_redirect(i, &response),
             State::Waiting(i) => {
                 if self.turned_away(i, &response) {
@@ -1049,6 +1111,77 @@ impl<'a> SearchRun<'a> {
                 self.state = State::Next(self.requests.len());
             }
         }
+    }
+
+    /// The grab's request: the link with the definition's search headers (observed: Prowlarr
+    /// sends them with a grab, `grab-relogin-json-302`), no `Referer`.
+    fn grab_request(&self, link: &str) -> Result<Vec<Request>, SearchError> {
+        let headers = self.search_headers()?;
+        Ok(vec![Request { method: Method::Get, url: link.to_string(), headers, body: None }])
+    }
+
+    /// A grab's answer to request `i` (the link, or a redirect it led to). Prowlarr follows
+    /// redirects on a grab (observed: `grab-redirect`, a 302 to the file; `grab-relogin-json-302`,
+    /// a 302 loop asked five times) and never logs in on one: a grab after the site ended the
+    /// session fails with "Download failed" and the indexer goes into back-off (observed:
+    /// `grab-relogin-*`, `grab-login-refused`). dredgr logs in once and asks again, as a search
+    /// does: the user gets the file the site would give (D-145). Kept out of [`SearchRun::feed`]:
+    /// inlined there it grew that function by 3 KB and HTML searches by 6% (B2, `cargo xtask ab`).
+    #[cold]
+    #[inline(never)]
+    fn grab_answer(&mut self, i: usize, resp: Response) -> Result<State, SearchError> {
+        if (300..400).contains(&resp.status)
+            && let Some(location) = resp.header("location").map(str::trim)
+        {
+            if location.len() > 7 && location[..7].eq_ignore_ascii_case("magnet:") {
+                self.outcome.grabbed = Some(Grabbed::Magnet(location.to_string()));
+                return Ok(State::Next(self.requests.len()));
+            }
+            if self.hops < MAX_SEARCH_REDIRECTS {
+                self.hops += 1;
+                let from = if self.hops > 1 { &self.follow_at } else { &self.requests[i].url };
+                let url = uri_normalize(&release::resolve_url(from, location));
+                self.follow_foreign = authority(&url) != authority(&self.requests[i].url);
+                let headers = if self.follow_foreign { Vec::new() } else { self.requests[i].headers.clone() };
+                self.follow_at.clone_from(&url);
+                self.follow = Some(Request { method: Method::Get, url, headers, body: None });
+                return Ok(State::Follow(i));
+            }
+        }
+        let page = is_web_page(&resp);
+        if (200..300).contains(&resp.status) && !page && !resp.body.is_empty() {
+            self.outcome.grabbed = Some(Grabbed::File(resp));
+            return Ok(State::Next(self.requests.len()));
+        }
+        // A page the link redirected to is the site turning the grab away; a page answered
+        // at the link itself is, unless it shows the session (the login's test).
+        let turned_away = matches!(resp.status, 300..=399 | 401 | 403) || ((200..300).contains(&resp.status) && !(page && self.hops == 0 && self.page_passes_login_test(&resp)?));
+        if turned_away && self.compiled.definition.login.is_some() {
+            if self.logged_in {
+                return Err(SearchError::LoggedOut(resp.status));
+            }
+            self.logged_in = true;
+            return self.start_login(i);
+        }
+        Err(match resp.status {
+            200..=299 if page => SearchError::Response(format!("a web page where the file belongs (HTTP {})", resp.status)),
+            200..=299 => SearchError::Response(format!("an empty answer (HTTP {})", resp.status)),
+            300..=399 => SearchError::Redirects(format!("HTTP {} after {} redirects", resp.status, self.hops)),
+            s => SearchError::Status(s),
+        })
+    }
+
+    /// Whether a web page shows a session: the login's `test` selector finds something on it
+    /// (a site's "torrent not found" page with its logout link is no reason to log in). False
+    /// without a test selector. The page is read in the definition's encoding.
+    fn page_passes_login_test(&self, resp: &Response) -> Result<bool, SearchError> {
+        let Some(test) = self.compiled.definition.login.as_ref().and_then(|l| l.test.as_ref()).and_then(|t| t.selector.as_ref()) else {
+            return Ok(false);
+        };
+        let test = self.css_selector(test, &[])?;
+        let body = resp.body.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&resp.body);
+        let text = if self.compiled.encoding.is_utf8() { String::from_utf8_lossy(body) } else { self.compiled.encoding.decode(body) };
+        Ok(test.select_first(&Document::parse(&text), DOCUMENT).is_some())
     }
 
     /// Whether the answer to search request `i` is a redirect to follow: its path has
@@ -1291,8 +1424,14 @@ impl<'a> SearchRun<'a> {
             Method::Post => body = Some(query),
         }
         uri_normalize_tail(&mut url, 0);
+        let headers = self.search_headers()?;
+        Ok(Request { method, url, headers, body })
+    }
+
+    /// The definition's `search.headers`, rendered.
+    fn search_headers(&self) -> Result<Vec<(String, String)>, SearchError> {
         let mut headers = Vec::new();
-        for (name, values) in &search.headers {
+        for (name, values) in &self.compiled.definition.search.headers {
             for v in values {
                 let mut value = self.render(v, &[])?;
                 if name.eq_ignore_ascii_case("accept") {
@@ -1301,7 +1440,7 @@ impl<'a> SearchRun<'a> {
                 headers.push((name.clone(), value));
             }
         }
-        Ok(Request { method, url, headers, body })
+        Ok(headers)
     }
 
     /// Read one response into releases.

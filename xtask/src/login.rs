@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use dredgr_engine::date::{Clock, Timestamp, UTC};
 use dredgr_engine::login::{LoginError, Session};
-use dredgr_engine::search::{CompiledDefinition, Config, Method, Query, Request, Response, SearchError, SearchType, run_blocking};
+use dredgr_engine::search::{CompiledDefinition, Config, Grabbed, Method, Query, Request, Response, SearchError, SearchType, Step as RunStep, run_blocking};
 use serde_json::{Value, json};
 
 use crate::compare::{api, encode, feed_items, golden_body, golden_body_bytes, install_defs, logged_body, mock};
@@ -36,6 +36,9 @@ pub(crate) enum Step {
     Captcha,
     /// Type this into the `cardigannCaptcha` field, as a user who read the image would.
     Answer(&'static str),
+    /// A grab, as an app sends it: the first download link of the last search's feed (I1b2,
+    /// D-145).
+    Grab,
 }
 
 pub(crate) struct Scenario {
@@ -201,6 +204,43 @@ fn relogin_xml(name: &'static str, answer: Value) -> Scenario {
         steps: vec![Step::Add, Step::Search("x"), Step::Site(site("xmlsess=s2")), Step::Search("after")],
     }
 }
+
+/// A grab from a site whose session ends between two grabs (I1b2, D-145): the search logs in,
+/// the first grab carries its session, then the site ends it (`answer` is its logged-out answer,
+/// `takelogin` its login after that) and two more grabs follow: whether a grab logs in again, and
+/// what the app gets when it cannot. `json`: `dredgrloginpost` (JSON search, links under
+/// `download/`), else `dredgrloginhtml` (HTML search, `download.php?id=`).
+fn grab_relogin(name: &'static str, json: bool, answer: Value, takelogin: Value) -> Scenario {
+    let site = |cookie: &str, takelogin: Value| {
+        let mut s = with_logged_out(cookie_site(cookie, takelogin), answer.clone());
+        if !json {
+            s["kind"] = json!("html");
+        }
+        s
+    };
+    Scenario {
+        name,
+        def: if json { "dredgrloginpost" } else { "dredgrloginhtml" },
+        settings: vec![("username", "alice"), ("password", "pa ss&word")],
+        site: site("sid=good1", takelogin_ok()),
+        steps: vec![Step::Add, Step::Search("x"), Step::Grab, Step::Site(site("sid=good2", takelogin)), Step::Grab, Step::Grab],
+    }
+}
+
+/// `dredgrloginhtml` with a valid session whose `download.php` gives `routes` (the routes after
+/// it as well): a grab the site answers with something else than the file while logged in.
+fn grab_answered(name: &'static str, routes: Vec<Value>) -> Scenario {
+    let mut site = cookie_site("sid=good1", takelogin_ok());
+    site["kind"] = json!("html");
+    for r in routes {
+        let path = r["path"].as_str().expect("path").to_string();
+        site = with_route(site, &path, r);
+    }
+    Scenario { name, def: "dredgrloginhtml", settings: vec![("username", "alice"), ("password", "pa ss&word")], site, steps: vec![Step::Add, Step::Search("x"), Step::Grab] }
+}
+
+/// A torrent file as the mock's start-of-file check takes it.
+const SMALL_TORRENT: &str = "d8:announce23:http://tracker.invalid/4:infod6:lengthi1e4:name4:file12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee";
 
 /// A Torznab error document, as Torznab sites answer a bad API key.
 const TORZNAB_AUTH_ERROR: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"100\" description=\"Incorrect user credentials\"/>\n";
@@ -377,6 +417,21 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
         html_session_page("html-session-rows-nologout", ROWS_NO_LOGOUT, None),
         html_session_page("html-session-norows-logout", NO_ROWS_LOGOUT, Some("search=again")),
         relogin_html("html-relogin-500", json!({"status": 500, "body": "oops"})),
+        // Grabs from a login site (I1b2, D-145).
+        grab_relogin("grab-relogin-302", false, json!({"status": 302, "headers": [["Location", "login.php?returnto=%2Fdownload.php"]]}), takelogin_ok()),
+        grab_relogin("grab-relogin-200-loginpage", false, json!({"status": 200, "body": LOGIN_FORM}), takelogin_ok()),
+        grab_relogin("grab-relogin-403", false, json!({"status": 403, "body": "no"}), takelogin_ok()),
+        grab_relogin("grab-relogin-json-302", true, json!({"status": 302, "headers": [["Location", "login.php?returnto=%2Fdownload"]]}), takelogin_ok()),
+        grab_relogin("grab-login-refused", false, json!({"status": 302, "headers": [["Location", "login.php"]]}), takelogin_error()),
+        grab_answered(
+            "grab-redirect",
+            vec![
+                json!({"method": "GET", "path": "download.php", "needs_session": true, "status": 302, "headers": [["Location", "files/a.torrent"]]}),
+                json!({"method": "GET", "path": "files/a.torrent", "needs_session": true, "content_type": "application/x-bittorrent", "body": SMALL_TORRENT}),
+            ],
+        ),
+        grab_answered("grab-200-html", vec![json!({"method": "GET", "path": "download.php", "needs_session": true, "body": "<html><body><p>Torrent not found</p></body></html>"})]),
+        grab_answered("grab-404", vec![json!({"method": "GET", "path": "download.php", "needs_session": true, "status": 404, "body": "no such torrent"})]),
         // XML paths (D-121): what turns a search away there.
         relogin_xml("xml-relogin-302", json!({"status": 302, "headers": [["Location", "/login"]]})),
         relogin_xml("xml-relogin-401", json!({"status": 401, "content_type": "application/xml", "body": TORZNAB_AUTH_ERROR})),
@@ -867,6 +922,7 @@ pub fn run() -> bool {
         let mut item = resource(&schema, s, url);
         let def_installed = installed_name(s);
         let mut id: Option<u64> = None;
+        let mut links: Vec<String> = Vec::new();
         let mut steps_out = Vec::new();
         println!("\n=== {} ({})", s.name, s.def);
         // LOGIN_DEBUG=1: what Prowlarr sent this site before the scenario's first step (how
@@ -898,7 +954,13 @@ pub fn run() -> bool {
                     let r = http::get(&feed, 120).expect("feed");
                     let items = if r.status == 200 { feed_items(&r.body).len() } else { 0 };
                     let error = if r.status != 200 || r.body.contains("<error") { short(&r.body) } else { String::new() };
+                    links = enclosures(&r.body);
                     (format!("search {q:?}"), json!({"status": r.status, "items": items, "error": error}))
+                }
+                Step::Grab => {
+                    let Some(link) = links.first() else { continue };
+                    let (r, body) = http::request_bytes("GET", link, &[], None, 120).expect("grab");
+                    ("grab".to_string(), grab_answer(&r, &body))
                 }
                 Step::Test => {
                     if id.is_none() {
@@ -965,6 +1027,25 @@ pub fn run() -> bool {
     differences == 0
 }
 
+/// The download links of a feed (`<enclosure url="...">`), unescaped.
+fn enclosures(body: &str) -> Vec<String> {
+    body.split("<enclosure url=\"").skip(1).filter_map(|s| s.split('"').next()).map(|l| l.replace("&amp;", "&")).collect()
+}
+
+/// What a grab answered, as kept in a golden: whether it is the torrent file (the mock's start
+/// with `d8:announce`), else its start.
+fn grab_answer(r: &http::Reply, body: &[u8]) -> Value {
+    let torrent = body.starts_with(b"d8:announce") && body.ends_with(b"e");
+    json!({
+        "status": r.status,
+        "content_type": r.header("content-type").unwrap_or(""),
+        "location": r.header("location").unwrap_or(""),
+        "bytes": body.len(),
+        "torrent": torrent,
+        "body": if torrent { String::new() } else { short(&String::from_utf8_lossy(body)) },
+    })
+}
+
 /// Headers the transport sets (or the mock's client adds); not compared.
 const TRANSPORT_HEADERS: &[&str] = &["connection", "accept-encoding", "content-type", "content-length", "host", "user-agent", "traceparent"];
 
@@ -989,6 +1070,8 @@ pub(crate) fn replay(g: &Value) -> Vec<String> {
     // keeps it with the definition, not with the indexer's session.
     let mut kept = Session::new();
     let mut diffs = Vec::new();
+    // The first download link of the last search, for a grab.
+    let mut link: Option<String> = None;
     for (n, step) in g["steps"].as_array().expect("steps").iter().enumerate() {
         let label = format!("{name} step {n} ({})", step["step"].as_str().unwrap_or("?"));
         let what = step["step"].as_str().unwrap_or("");
@@ -998,6 +1081,10 @@ pub(crate) fn replay(g: &Value) -> Vec<String> {
         if let Some(text) = what.strip_prefix("answer ") {
             let text: String = serde_json::from_str(text).expect("answer text");
             kept.answer_captcha(&text);
+            continue;
+        }
+        if what == "grab" {
+            replay_grab(&label, &compiled, &config, clock, &mut indexer_session, link.as_deref(), &upstream, answer, &mut diffs);
             continue;
         }
         let q = match what {
@@ -1048,6 +1135,11 @@ pub(crate) fn replay(g: &Value) -> Vec<String> {
             diffs.push(format!("{label}: stopped at a captcha: prowlarr {their_captcha}, dredgr {our_captcha} ({:?})", outcome.as_ref().err()));
         }
         let no_results_rule = what == "add" && answer["body"].as_str().is_some_and(|b| b.contains("no results were returned"));
+        if what.starts_with("search ")
+            && let Ok(o) = &outcome
+        {
+            link = o.releases.first().and_then(|r| r.download()).map(str::to_string);
+        }
         match (&outcome, prowlarr_ok) {
             (Ok(o), true) => {
                 let items = answer["items"].as_u64();
@@ -1073,6 +1165,47 @@ pub(crate) fn replay(g: &Value) -> Vec<String> {
         }
     }
     diffs
+}
+
+/// A grab step: dredgr's engine fetches `link` with the indexer's session, answered as Prowlarr
+/// was answered. Where Prowlarr gave up and dredgr logs in instead (D-145, `verify/EXPLAINED.toml`)
+/// the replay stops at that login: the requests up to it and the decision are compared, the rest
+/// has no recording. A grab Prowlarr answered from its back-off, unasked, is skipped.
+#[allow(clippy::too_many_arguments)]
+fn replay_grab(label: &str, compiled: &CompiledDefinition, config: &Config, clock: Clock<'_>, session: &mut Session, link: Option<&str>, upstream: &[Value], answer: &Value, diffs: &mut Vec<String>) {
+    if upstream.is_empty() && answer["status"] == 429 {
+        return;
+    }
+    let Some(link) = link else {
+        diffs.push(format!("{label}: no download link from dredgr's last search"));
+        return;
+    };
+    let theirs = answer["torrent"] == true;
+    let mut sent = 0usize;
+    let mut run = compiled.grab(config, session, link, clock);
+    let outcome = loop {
+        if run.login_due() && !theirs {
+            break None;
+        }
+        match run.step() {
+            RunStep::Request(req) => {
+                let resp = send_as_recorded(label, upstream, &mut sent, diffs, &req);
+                run.feed(resp);
+            }
+            RunStep::Done(o) => break Some(o),
+        }
+    };
+    if sent < upstream.len() {
+        diffs.push(format!("{label}: Prowlarr sent {} request(s), dredgr {sent}", upstream.len()));
+    }
+    let ours = match &outcome {
+        None => return,
+        Some(Ok(o)) => matches!(&o.grabbed, Some(Grabbed::File(r)) if r.body.starts_with(b"d8:announce")),
+        Some(Err(_)) => false,
+    };
+    if ours != theirs {
+        diffs.push(format!("{label}: Prowlarr {} the file, dredgr {}", if theirs { "got" } else { "did not get" }, if ours { "did".to_string() } else { format!("did not ({outcome:?})") }));
+    }
 }
 
 /// Answer one of dredgr's requests with the answer the mock gave Prowlarr's request at the same

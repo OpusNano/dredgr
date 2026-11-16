@@ -12,9 +12,9 @@
 //!   While in back-off every request, caps included, is answered at once with Prowlarr's signal
 //!   and nothing is sent upstream: also the searches already waiting for their turn at the site
 //!   end at once, unsent (D-132; Prowlarr sends them all, 2 s apart, row D5).
-//! - One login at a time: searches run on copies of the session, and when several find it
-//!   ended at once, one logs in and the others take the session it got (D-134, row C2-expired;
-//!   Prowlarr logs in once per search).
+//! - One login at a time: searches and grabs run on copies of the session, and when several
+//!   find it ended at once, one logs in and the others take the session it got (D-134, row
+//!   C2-expired; Prowlarr logs in once per search, and never for a grab: D-145).
 //! - A Generic Torznab or Newznab indexer (D-139, D-140) has no definition: its caps are fetched
 //!   from the site when
 //!   the indexer is first needed and kept (until persistence exists, a restart fetches them again);
@@ -30,13 +30,12 @@ use dredgr_engine::definition::Privacy;
 use dredgr_engine::login::Session;
 use dredgr_engine::newznab::{self, FeedError};
 use dredgr_engine::release::Releases;
-use dredgr_engine::search::{CompiledDefinition, Config, Query, SearchError, Step};
+use dredgr_engine::search::{CompiledDefinition, Config, Grabbed, Outcome, Query, SearchError, SearchRun, Step};
 use tokio::sync::OnceCell;
 use tokio::time::Instant;
 
 use crate::config::IndexerConfig;
 use crate::transport::{HOST_SPACING, Limits, SendTimes, Stop, Transport, TransportError, host_of};
-use crate::tz::LocalZone;
 
 /// The back-off ladder in seconds. The first step (60 s) and the 5 min and 1 h steps for an
 /// upstream 429 are measured in Prowlarr 2.7.0; the rest is assumed to be the apps' own ladder,
@@ -372,85 +371,115 @@ impl Indexer {
         };
         // Searches run on a copy of the session, so concurrent searches do not wait for each
         // other; a login during the search stores the new session at once (D-134).
-        let (mut session, mut seen) = {
-            let shared = self.session.lock().expect("session lock");
-            (shared.session.clone(), shared.logins)
-        };
+        let (mut session, mut seen) = self.session_copy();
         let before = session.clone();
-        let mut login_turn: Option<tokio::sync::MutexGuard<'_, ()>> = None;
-        let zone: &LocalZone = &ctx.zone;
-        let clock = Clock { now: Timestamp(unix_now()), zone };
-        let mut last_429: Option<Option<u64>> = None;
-        let stopped = || self.disabled(unix_now()).is_some();
-        let stop = Stop { wake: &self.failed, stopped: &stopped };
+        let clock = Clock { now: Timestamp(unix_now()), zone: &ctx.zone };
         let outcome = {
             let t = std::time::Instant::now();
             let mut run = def.search(config, &mut session, query, clock);
             times.engine += t.elapsed();
-            loop {
-                if run.login_due() {
-                    // One login at a time. A search that waited takes the session another
-                    // search got meanwhile instead of logging in again; past its deadline it
-                    // goes on without the turn and its own request is refused as usual.
-                    let turn = tokio::time::timeout_at(deadline, self.login.lock()).await.ok();
-                    let newer = {
-                        let shared = self.session.lock().expect("session lock");
-                        (shared.logins != seen).then(|| (shared.session.clone(), shared.logins))
-                    };
-                    match newer {
-                        Some((s, n)) => {
-                            run.adopt_session(s);
-                            seen = n;
-                        }
-                        None => login_turn = turn,
-                    }
-                }
-                let t = std::time::Instant::now();
-                let step = run.step();
-                times.engine += t.elapsed();
-                match step {
-                    Step::Request(req) => match self.transport.send(&ctx.hosts, ready.gap, &req, deadline, Some(&stop), &mut times.send).await {
-                        Ok(resp) => {
-                            last_429 = retry_of(&resp);
-                            let t = std::time::Instant::now();
-                            run.feed(resp);
-                            times.engine += t.elapsed();
-                            if login_turn.is_some() && !run.logging_in() {
-                                if !run.failed() {
-                                    let mut shared = self.session.lock().expect("session lock");
-                                    shared.session = run.session().clone();
-                                    shared.logins += 1;
-                                    seen = shared.logins;
-                                }
-                                login_turn = None;
-                            }
-                        }
-                        Err(e) => break Err(Failure::transport(e)),
-                    },
-                    Step::Done(Ok(o)) => break Ok(o.releases),
-                    Step::Done(Err(e)) => {
-                        let mut f = Failure::new(e.to_string());
-                        if matches!(e, SearchError::Status(429) | SearchError::LoggedOut(429)) {
-                            f.upstream_429 = Some(last_429.flatten());
-                        }
-                        if let SearchError::Unsupported(_) = e {
-                            f.unsupported = true;
-                        }
-                        break Err(f);
-                    }
-                }
-            }
+            self.drive(ctx, &mut run, ready.gap, deadline, &mut seen, times).await
         };
-        drop(login_turn);
-        // Cookies the search's answers set are kept, unless a login of another search stored a
-        // newer session meanwhile.
-        if session != before {
+        self.keep_session(session, &before, seen);
+        outcome.map(|o| o.releases)
+    }
+
+    /// A grab from a definition's site: the file at `link` (or the magnet link it redirects to),
+    /// logging in once if the site turned the grab away, through the same one-login-at-a-time
+    /// turn as searches (D-145). A failure is not recorded in the back-off: a grab that fails is
+    /// the app's to report (assumed; Prowlarr does back off, observed `grab-relogin-*`).
+    pub async fn grab(&self, ctx: &crate::api::State, ready: &Ready, link: &str, deadline: Instant) -> Result<Grabbed, Failure> {
+        let Engine::Definition { def, config } = &ready.engine else {
+            return Err(Failure { unsupported: true, ..Failure::new("not a definition") });
+        };
+        let (mut session, mut seen) = self.session_copy();
+        let before = session.clone();
+        let clock = Clock { now: Timestamp(unix_now()), zone: &ctx.zone };
+        let outcome = {
+            let mut run = def.grab(config, &mut session, link, clock);
+            self.drive(ctx, &mut run, ready.gap, deadline, &mut seen, &mut SearchTimes::default()).await
+        };
+        self.keep_session(session, &before, seen);
+        outcome.and_then(|o| o.grabbed.ok_or_else(|| Failure::new("the grab ended without a file")))
+    }
+
+    /// The session to run a search or grab on, and the count of logins it reflects.
+    fn session_copy(&self) -> (Session, u64) {
+        let shared = self.session.lock().expect("session lock");
+        (shared.session.clone(), shared.logins)
+    }
+
+    /// Cookies a run's answers set are kept, unless a login of another run stored a newer
+    /// session meanwhile.
+    fn keep_session(&self, session: Session, before: &Session, seen: u64) {
+        if session != *before {
             let mut shared = self.session.lock().expect("session lock");
             if shared.logins == seen {
                 shared.session = session;
             }
         }
-        outcome
+    }
+
+    /// Send a run's requests until it ends. One login at a time per indexer: a run whose login
+    /// is due waits for the turn and takes the session another run got meanwhile instead of
+    /// logging in again; a login that ends stores its session at once (D-134).
+    async fn drive(&self, ctx: &crate::api::State, run: &mut SearchRun<'_>, gap: Duration, deadline: Instant, seen: &mut u64, times: &mut SearchTimes) -> Result<Outcome, Failure> {
+        let mut login_turn: Option<tokio::sync::MutexGuard<'_, ()>> = None;
+        let mut last_429: Option<Option<u64>> = None;
+        let stopped = || self.disabled(unix_now()).is_some();
+        let stop = Stop { wake: &self.failed, stopped: &stopped };
+        loop {
+            if run.login_due() {
+                // Past its deadline a run goes on without the turn and its own request is
+                // refused as usual.
+                let turn = tokio::time::timeout_at(deadline, self.login.lock()).await.ok();
+                let newer = {
+                    let shared = self.session.lock().expect("session lock");
+                    (shared.logins != *seen).then(|| (shared.session.clone(), shared.logins))
+                };
+                match newer {
+                    Some((s, n)) => {
+                        run.adopt_session(s);
+                        *seen = n;
+                    }
+                    None => login_turn = turn,
+                }
+            }
+            let t = std::time::Instant::now();
+            let step = run.step();
+            times.engine += t.elapsed();
+            match step {
+                Step::Request(req) => match self.transport.send(&ctx.hosts, gap, &req, deadline, Some(&stop), &mut times.send).await {
+                    Ok(resp) => {
+                        last_429 = retry_of(&resp);
+                        let t = std::time::Instant::now();
+                        run.feed(resp);
+                        times.engine += t.elapsed();
+                        if login_turn.is_some() && !run.logging_in() {
+                            if !run.failed() {
+                                let mut shared = self.session.lock().expect("session lock");
+                                shared.session = run.session().clone();
+                                shared.logins += 1;
+                                *seen = shared.logins;
+                            }
+                            login_turn = None;
+                        }
+                    }
+                    Err(e) => return Err(Failure::transport(e)),
+                },
+                Step::Done(Ok(o)) => return Ok(o),
+                Step::Done(Err(e)) => {
+                    let mut f = Failure::new(e.to_string());
+                    if matches!(e, SearchError::Status(429) | SearchError::LoggedOut(429)) {
+                        f.upstream_429 = Some(last_429.flatten());
+                    }
+                    if let SearchError::Unsupported(_) = e {
+                        f.unsupported = true;
+                    }
+                    return Err(f);
+                }
+            }
+        }
     }
 
     /// A Torznab search: one request as the engine plans it (none for a search the site cannot
@@ -481,11 +510,6 @@ impl Indexer {
     /// How long the site's recent answers took, for log lines.
     pub fn history(&self) -> String {
         self.transport.history()
-    }
-
-    /// The session's cookies as a request header, for a grab.
-    pub fn cookie_headers(&self) -> Vec<(String, String)> {
-        self.session.lock().expect("session lock").session.header().map(|c| vec![("Cookie".to_string(), c)]).unwrap_or_default()
     }
 
     /// One request through this indexer's transport, with the usual spacing and retries.
