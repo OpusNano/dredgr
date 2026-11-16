@@ -222,6 +222,8 @@ api_object! {
         /// A fixed limit on each request to the site, in seconds, instead of the one learned from
         /// its answers; null when not set.
         pub request_timeout_seconds: Option<u64>,
+        /// The tags it holds, by id, ascending (`/tags`).
+        pub tags: Vec<u32>,
         pub source: IndexerSource,
         pub status: IndexerStatus,
     }
@@ -362,6 +364,7 @@ fn indexer_of(ix: &crate::indexer::Indexer, summary: Option<&Summary>) -> Indexe
             .collect(),
         generic: c.generic().map(|(g, _)| GenericSettings { api_path: g.api_path.clone(), api_key_set: g.api_key.as_ref().is_some_and(|k| !k.is_empty()), additional_parameters: g.additional_parameters.clone() }),
         request_timeout_seconds: c.request_timeout_s,
+        tags: c.tags.clone(),
         source: match c.source {
             crate::config::Source::File => IndexerSource::File,
             crate::config::Source::Api => IndexerSource::Api,
@@ -467,6 +470,8 @@ api_input! {
         /// A fixed limit on each request to the site, in seconds (1 to 86400), instead of the
         /// one learned from its answers; left out for none.
         pub request_timeout_seconds: Option<u64>,
+        /// The tags it holds, by id (`/tags`); each must exist. Left out for none.
+        pub tags: Option<Vec<u32>>,
     }
 }
 
@@ -538,7 +543,12 @@ fn configure(input: &IndexerInput, current: Option<&IndexerConfig>, summary: Opt
             None => Ok(url.clone()),
         }
     };
-    let mut cfg = IndexerConfig { id: current.map_or(0, |c| c.id), name: name.to_string(), definition: None, torznab: None, newznab: None, base_url: String::new(), settings: Vec::new(), request_timeout_s: timeout, source: Source::Api };
+    let mut cfg = IndexerConfig { id: current.map_or(0, |c| c.id), name: name.to_string(), definition: None, torznab: None, newznab: None, base_url: String::new(), settings: Vec::new(), request_timeout_s: timeout, tags: Vec::new(), source: Source::Api };
+    if let Some(tags) = &input.tags {
+        cfg.tags = tags.clone();
+        cfg.tags.sort_unstable();
+        cfg.tags.dedup();
+    }
     if input.kind == IndexerKind::Definition {
         if input.generic.is_some() {
             return Err(bad("generic: only a torznab or newznab indexer takes it."));
@@ -740,7 +750,10 @@ async fn save(call: Call, input: IndexerInput, change: bool) -> Result<Indexer, 
         })
         .await
         .map_err(store_failed)?
-        .map_err(store_failed)?;
+        .map_err(|e| match e {
+            crate::store::indexers::SyncError::UnknownTag(tag) => bad(format!("tags: no tag has the id {tag}; `/tags` lists them.")),
+            e => store_failed(e),
+        })?;
     cfg.id = written.ok_or_else(|| store_failed(format!("indexer {} is not the API's in the store", cfg.id)))?;
     let ix = build(&call, cfg, old.as_deref());
     swap(&call, ix.id, Some(Arc::clone(&ix)));

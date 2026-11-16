@@ -39,6 +39,8 @@ pub enum SyncError {
     TakenByApi { id: u32, name: String },
     /// A value the store cannot hold as given.
     Invalid { id: u32, why: &'static str },
+    /// The indexer holds a tag id no tag has.
+    UnknownTag(u32),
 }
 
 impl std::fmt::Display for SyncError {
@@ -47,6 +49,7 @@ impl std::fmt::Display for SyncError {
             SyncError::Sqlite(e) => write!(f, "store: {e}"),
             SyncError::TakenByApi { id, name } => write!(f, "indexer id {id} in the config file belongs to an indexer added through the API ({name:?}); give the file's indexer another id or delete the other one"),
             SyncError::Invalid { id, why } => write!(f, "indexer {id} in the config file: {why}"),
+            SyncError::UnknownTag(tag) => write!(f, "no tag has the id {tag}"),
         }
     }
 }
@@ -67,6 +70,9 @@ pub fn sync_file(conn: &mut Connection, file: &[IndexerConfig]) -> Result<(Vec<I
     for ix in file {
         if ix.source != Source::File {
             return Err(SyncError::Invalid { id: ix.id, why: "is not the config file's" });
+        }
+        if !ix.tags.is_empty() {
+            return Err(SyncError::Invalid { id: ix.id, why: "holds tags (only the API's indexers do)" });
         }
         let row = Stored::of(ix)?;
         let held: Option<(String, IndexerConfig)> = tx.query_row(&format!("SELECT source, {COLUMNS} FROM indexer WHERE id = ?1"), [ix.id], |r| Ok((r.get(0)?, read(r, 1)?))).optional()?;
@@ -107,6 +113,7 @@ pub fn insert(conn: &mut Connection, ix: &IndexerConfig) -> Result<u32, SyncErro
     row.write(&tx, "INSERT INTO indexer (id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s, source) VALUES (NULL, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 'api')")?;
     // The table's CHECK keeps ids within u32; past the last one the insert fails instead.
     let id = u32::try_from(tx.last_insert_rowid()).map_err(|_| SyncError::Invalid { id: 0, why: "no indexer id is left" })?;
+    write_tags(&tx, id, &ix.tags)?;
     tx.commit()?;
     Ok(id)
 }
@@ -116,8 +123,28 @@ pub fn insert(conn: &mut Connection, ix: &IndexerConfig) -> Result<u32, SyncErro
 /// written.
 pub fn update(conn: &mut Connection, ix: &IndexerConfig) -> Result<bool, SyncError> {
     let row = Stored::of(ix)?;
-    let n = row.write(conn, "UPDATE indexer SET name = ?2, kind = ?3, definition = ?4, base_url = ?5, settings = ?6, api_path = ?7, api_key = ?8, additional_parameters = ?9, request_timeout_s = ?10 WHERE id = ?1 AND source = 'api'")?;
-    Ok(n == 1)
+    let tx = conn.transaction()?;
+    let n = row.write(&tx, "UPDATE indexer SET name = ?2, kind = ?3, definition = ?4, base_url = ?5, settings = ?6, api_path = ?7, api_key = ?8, additional_parameters = ?9, request_timeout_s = ?10 WHERE id = ?1 AND source = 'api'")?;
+    if n != 1 {
+        return Ok(false);
+    }
+    tx.execute("DELETE FROM indexer_tag WHERE indexer = ?1", [ix.id])?;
+    write_tags(&tx, ix.id, &ix.tags)?;
+    tx.commit()?;
+    Ok(true)
+}
+
+/// The tags indexer `id` holds, each of which must exist (a tag id no tag has is refused, not
+/// kept as Prowlarr keeps it: D-172).
+fn write_tags(conn: &Connection, id: u32, tags: &[u32]) -> Result<(), SyncError> {
+    if let Some(tag) = crate::store::tags::unknown(conn, tags)? {
+        return Err(SyncError::UnknownTag(tag));
+    }
+    let mut q = conn.prepare("INSERT OR IGNORE INTO indexer_tag (indexer, tag) VALUES (?1, ?2)")?;
+    for tag in tags {
+        q.execute([id, *tag])?;
+    }
+    Ok(())
 }
 
 /// Delete the API's indexer `id`, and its session and status with it. False when the store holds no
@@ -129,7 +156,15 @@ pub fn delete(conn: &mut Connection, id: u32) -> rusqlite::Result<bool> {
 /// Every indexer in the store, in id order.
 pub fn load(conn: &Connection) -> rusqlite::Result<Vec<IndexerConfig>> {
     let mut q = conn.prepare(&format!("SELECT {COLUMNS} FROM indexer ORDER BY id"))?;
-    q.query_map([], |r| read(r, 0))?.collect()
+    let mut all: Vec<IndexerConfig> = q.query_map([], |r| read(r, 0))?.collect::<rusqlite::Result<_>>()?;
+    let mut q = conn.prepare("SELECT indexer, tag FROM indexer_tag ORDER BY indexer, tag")?;
+    for pair in q.query_map([], |r| Ok((r.get::<_, u32>(0)?, r.get::<_, u32>(1)?)))? {
+        let (indexer, tag) = pair?;
+        if let Ok(i) = all.binary_search_by_key(&indexer, |ix| ix.id) {
+            all[i].tags.push(tag);
+        }
+    }
+    Ok(all)
 }
 
 const COLUMNS: &str = "id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s, source";
@@ -196,6 +231,7 @@ fn read(r: &Row<'_>, at: usize) -> rusqlite::Result<IndexerConfig> {
         base_url: r.get(at + 4)?,
         settings,
         request_timeout_s: timeout.map(|t| u64::try_from(t).map_err(|_| bad(9, "negative timeout"))).transpose()?,
+        tags: Vec::new(),
         source,
     })
 }
@@ -226,13 +262,14 @@ mod tests {
             base_url: format!("https://{name}.example/"),
             settings: settings.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(),
             request_timeout_s: None,
+            tags: Vec::new(),
             source: Default::default(),
         }
     }
 
     fn generic(id: u32, newznab: bool) -> IndexerConfig {
         let g = TorznabConfig { api_path: "/api".into(), api_key: Some("k3y-secret".into()), additional_parameters: Some("&extended=1".into()) };
-        IndexerConfig { id, name: format!("generic {id}"), definition: None, torznab: (!newznab).then(|| g.clone()), newznab: newznab.then_some(g), base_url: "http://site.example/".into(), settings: Vec::new(), request_timeout_s: Some(30), source: Default::default() }
+        IndexerConfig { id, name: format!("generic {id}"), definition: None, torznab: (!newznab).then(|| g.clone()), newznab: newznab.then_some(g), base_url: "http://site.example/".into(), settings: Vec::new(), request_timeout_s: Some(30), tags: Vec::new(), source: Default::default() }
     }
 
     fn sync(store: &Store, file: Vec<IndexerConfig>) -> Result<(Vec<IndexerConfig>, FileSync), SyncError> {

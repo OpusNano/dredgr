@@ -30,9 +30,11 @@ type Pending = Pin<Box<dyn Future<Output = Answer> + Send>>;
 
 mod health;
 mod indexers;
+mod tags;
 
 use health::health_checks;
 use indexers::{create_indexer, delete_indexer, get_definition, get_indexer, list_definition_files, list_definitions, list_indexers, test_indexer, update_indexer};
+use tags::{create_tag, delete_tag, get_tag, list_tags, update_tag};
 
 /// What a handler gets.
 pub struct Call {
@@ -242,6 +244,60 @@ pub static ROUTES: &[Route] = &[
         description: "Asks the site what an app's RSS check asks (a search without terms) and answers whether it gave releases, also when the test fails (`ok` false and the reason). Sent even while the indexer is in back-off: a test that works ends the back-off, one that fails starts one. A Generic Torznab or Newznab site's capabilities are fetched again first. Takes as long as the site does, up to the search deadline.",
         params: [("id", u32, "The indexer's id, as in its feed's URL (`/{id}/api`).")],
         errors: [(404, "No indexer has this id.")],
+    },
+    route! {
+        "GET" "/tags" => list_tags -> Vec<tags::Tag>,
+        id: "listTags", tag: "tags", public: false,
+        summary: "Every tag, with what holds it.",
+        description: "The tags, by id, each with the indexers that hold it. A tag binds what holds it: later, an app gets the indexers that share one of its tags, and a proxy serves them.",
+        errors: [(503, "dredgr's store has stopped.")],
+    },
+    route! {
+        "GET" "/tags/{id}" => get_tag -> tags::Tag,
+        id: "getTag", tag: "tags", public: false,
+        summary: "One tag, with what holds it.",
+        description: "The tag `id` and the indexers that hold it.",
+        params: [("id", u32, "The tag's id.")],
+        errors: [(404, "No tag has this id."), (503, "dredgr's store has stopped.")],
+    },
+    route! {
+        "POST" "/tags" => create_tag(tags::TagInput) -> tags::Tag, 201,
+        id: "createTag", tag: "tags", public: false,
+        summary: "Add a tag, or find the one with this label.",
+        description: "Saves a tag of this label, in lower case, and answers with it; when a tag has the label already (in any letter case), answers with that one and adds none, as Prowlarr does. A tag's id is never given again, even after it is deleted.",
+        errors: [
+            (400, "The body is not a tag, or the label is empty or holds something but letters, digits and `-`."),
+            (413, "The body is too large."),
+            (415, "The body is not sent as JSON."),
+            (503, "dredgr's store has stopped: nothing can be changed."),
+        ],
+    },
+    route! {
+        "PUT" "/tags/{id}" => update_tag(tags::TagInput) -> tags::Tag,
+        id: "updateTag", tag: "tags", public: false,
+        summary: "Rename a tag.",
+        description: "Gives the tag `id` the label, in lower case. What holds the tag keeps holding it.",
+        params: [("id", u32, "The tag's id.")],
+        errors: [
+            (400, "The body is not a tag, or the label is empty or holds something but letters, digits and `-`."),
+            (404, "No tag has this id."),
+            (409, "Another tag has this label."),
+            (413, "The body is too large."),
+            (415, "The body is not sent as JSON."),
+            (503, "dredgr's store has stopped: nothing can be changed."),
+        ],
+    },
+    route! {
+        "DELETE" "/tags/{id}" => delete_tag -> NoContent, 204,
+        id: "deleteTag", tag: "tags", public: false,
+        summary: "Delete a tag nothing holds.",
+        description: "Deletes the tag; its id is never given again. A tag an indexer holds is not deleted: take it off the indexers first (the detail names them), as in Prowlarr.",
+        params: [("id", u32, "The tag's id.")],
+        errors: [
+            (404, "No tag has this id."),
+            (409, "An indexer holds the tag."),
+            (503, "dredgr's store has stopped: nothing can be changed."),
+        ],
     },
 ];
 
@@ -560,12 +616,14 @@ mod tests {
             base_url: format!("http://127.0.0.1:9/{name}/"),
             settings: setting_pairs(settings),
             request_timeout_s: None,
+            tags: Vec::new(),
             source: crate::config::Source::File,
         };
         let mut generic = ix(7, "tz", None, &[]);
         generic.torznab = Some(crate::config::TorznabConfig { api_path: "/api".into(), api_key: Some("tzk3y-SECRET".into()), additional_parameters: Some("&extended=1".into()) });
         generic.source = crate::config::Source::Api;
         generic.request_timeout_s = Some(20);
+        generic.tags = vec![2];
         vec![
             ix(1, "login", Some(rig_def("dredgrbenchlogin")), &[("username", "alice-SECRET"), ("password", "pw-SECRET"), ("unknown", "u-SECRET")]),
             ix(2, "probe", Some(rig_def("dredgrprobejson")), &[("flag", "false"), ("mode", "failfield"), ("word", "w-SECRET"), ("countstr", "")]),
@@ -580,14 +638,17 @@ mod tests {
     }
 
     /// A route's path with its parameters filled with values the fixture has, and its body: an
-    /// indexer made, the API's indexer (7) changed and deleted, in [`ROUTES`]' order.
+    /// indexer made, the API's indexer (7) changed and deleted, a tag added, the unheld tag (1)
+    /// renamed and deleted, in [`ROUTES`]' order.
     fn example(method: &str, path: &str) -> (String, Option<Value>) {
         // The test action on the file's definition indexer (its site refuses connections).
         let id = if method == "GET" || path.ends_with("/test") { "2" } else { "7" };
-        let path = path.replace("/definitions/{id}", "/definitions/dredgrbenchlogin").replace("/indexers/{id}", &format!("/indexers/{id}"));
+        let path = path.replace("/definitions/{id}", "/definitions/dredgrbenchlogin").replace("/indexers/{id}", &format!("/indexers/{id}")).replace("/tags/{id}", "/tags/1");
         let body = match (method, path.as_str()) {
-            ("POST", "/indexers") => Some(json!({ "name": "made", "kind": "definition", "definition": "dredgrprobejson", "settings": [{ "name": "mode", "value": "failfield" }, { "name": "word", "value": "w-SECRET" }] })),
-            ("PUT", _) => Some(json!({ "name": "tz changed", "kind": "torznab", "baseUrl": "http://127.0.0.1:9/tz2/", "generic": { "apiPath": "/torznab/api" } })),
+            ("POST", "/indexers") => Some(json!({ "name": "made", "kind": "definition", "definition": "dredgrprobejson", "settings": [{ "name": "mode", "value": "failfield" }, { "name": "word", "value": "w-SECRET" }], "tags": [2] })),
+            ("PUT", "/indexers/7") => Some(json!({ "name": "tz changed", "kind": "torznab", "baseUrl": "http://127.0.0.1:9/tz2/", "generic": { "apiPath": "/torznab/api" } })),
+            ("POST", "/tags") => Some(json!({ "label": "New-One" })),
+            ("PUT", "/tags/1") => Some(json!({ "label": "renamed" })),
             _ => None,
         };
         (path, body)
@@ -654,6 +715,7 @@ mod tests {
                 .call(move |c| {
                     crate::store::indexers::sync_file(c, &file).expect("file indexers");
                     c.execute("INSERT INTO indexer (id, name, kind, base_url, api_path, api_key, additional_parameters, request_timeout_s, source) VALUES (7, 'tz', 'torznab', 'http://127.0.0.1:9/tz/', '/api', 'tzk3y-SECRET', '&extended=1', 20, 'api')", [])?;
+                    c.execute_batch("INSERT INTO tag (id, label) VALUES (1, 'unheld'), (2, 'held'); INSERT INTO indexer_tag (indexer, tag) VALUES (7, 2);")?;
                     Ok(())
                 })
                 .await
@@ -1076,7 +1138,7 @@ mod tests {
                     { "name": "password", "value": null, "secret": true, "set": true },
                     { "name": "unknown", "value": null, "secret": true, "set": true },
                 ],
-                "generic": null, "requestTimeoutSeconds": null, "source": "file",
+                "generic": null, "requestTimeoutSeconds": null, "tags": [], "source": "file",
                 "status": { "disabledUntil": null, "failingSince": null, "lastFailure": null, "lastFailureReason": null },
             })
         );
@@ -1151,7 +1213,7 @@ mod tests {
                     { "name": "word", "value": null, "secret": true, "set": true },
                     { "name": "mode", "value": "failfield", "secret": false, "set": true },
                 ],
-                "generic": null, "requestTimeoutSeconds": null, "source": "api",
+                "generic": null, "requestTimeoutSeconds": null, "tags": [], "source": "api",
                 "status": { "disabledUntil": null, "failingSince": null, "lastFailure": null, "lastFailureReason": null },
             })
         );
@@ -1224,6 +1286,73 @@ mod tests {
         let after = fx.stored().await;
         assert_eq!(after[..2], before[..2]);
         assert_eq!(after[3], before[3]);
+        fx.done().await;
+    }
+
+    /// Tags as Prowlarr keeps them (D-172): labels of letters, digits and `-` in lower case, a
+    /// label that exists gives its tag (in any letter case), a rename onto another's label and
+    /// the delete of a held tag refused, ids never given again; an indexer holds tags that exist,
+    /// each once, in the store and served as saved; a tag-only change keeps the indexer's
+    /// back-off and session.
+    #[tokio::test]
+    async fn tags_are_kept_and_bound_to_indexers() {
+        let fx = Stored::new("", "tags").await;
+        let s = &fx.state;
+        let doc = document("");
+        let tags = |path: &str| format!("/dredgr/v1/tags{path}");
+        let list = |v: &Value| v.as_array().expect("list").iter().map(|t| (t["id"].as_u64().expect("id"), t["label"].as_str().expect("label").to_string(), t["indexerIds"].clone())).collect::<Vec<_>>();
+        assert_eq!(list(&ask(s, "GET", &tags(""), Some("k/y+1")).await.body), [(1, "unheld".into(), json!([])), (2, "held".into(), json!([7]))]);
+
+        let movies = send_json(s, "POST", &tags(""), json!({ "label": "Movies" })).await;
+        assert_eq!((movies.status, &movies.body), (StatusCode::CREATED, &json!({ "id": 3, "label": "movies", "indexerIds": [] })));
+        for again in ["movies", "MOVIES"] {
+            assert_eq!(send_json(s, "POST", &tags(""), json!({ "label": again })).await.body, movies.body, "{again}");
+        }
+        for bad in ["", "tv shows", "a_b", "a.b", " padded ", "ünïcode"] {
+            assert_problem(&doc, &send_json(s, "POST", &tags(""), json!({ "label": bad })).await, StatusCode::BAD_REQUEST, bad);
+        }
+        assert_problem(&doc, &send_json(s, "POST", &tags(""), json!({ "id": 77, "label": "given-id" })).await, StatusCode::BAD_REQUEST, "an id");
+        assert_problem(&doc, &send_json(s, "PUT", &tags("/3"), json!({ "label": "Held" })).await, StatusCode::CONFLICT, "onto another");
+        assert_problem(&doc, &send_json(s, "PUT", &tags("/3"), json!({ "label": "bad label" })).await, StatusCode::BAD_REQUEST, "bad rename");
+        assert_problem(&doc, &send_json(s, "PUT", &tags("/99"), json!({ "label": "x" })).await, StatusCode::NOT_FOUND, "rename missing");
+        assert_eq!(send_json(s, "PUT", &tags("/3"), json!({ "label": "Films" })).await.body, json!({ "id": 3, "label": "films", "indexerIds": [] }));
+        for missing in ["/99", "/x", "/+3", "/-1"] {
+            assert_problem(&doc, &ask(s, "GET", &tags(missing), Some("k/y+1")).await, StatusCode::NOT_FOUND, missing);
+        }
+
+        // An indexer with tags: an unknown one refuses the whole indexer, nothing written.
+        let before = fx.stored().await;
+        let tz = |tags: Value| json!({ "name": "tagged", "kind": "torznab", "baseUrl": "http://127.0.0.1:9/tagged/", "tags": tags });
+        let got = send_json(s, "POST", "/dredgr/v1/indexers", tz(json!([3, 99]))).await;
+        assert_problem(&doc, &got, StatusCode::BAD_REQUEST, "unknown tag");
+        assert!(got.body["detail"].as_str().expect("detail").contains("99"), "{}", got.body);
+        assert_eq!(fx.stored().await, before);
+        let made = send_json(s, "POST", "/dredgr/v1/indexers", tz(json!([3, 1, 3]))).await;
+        assert_eq!((made.status, &made.body["tags"]), (StatusCode::CREATED, &json!([1, 3])), "{}", made.body);
+        let id = made.body["id"].as_u64().expect("id") as u32;
+        assert_eq!(fx.stored().await.last().map(|c| (c.id, c.tags.clone())), Some((id, vec![1, 3])));
+        assert_eq!(ask(s, "GET", &tags("/3"), Some("k/y+1")).await.body["indexerIds"], json!([id]));
+
+        // A held tag is not deleted; the detail names the holders.
+        let held = ask(s, "DELETE", &tags("/3"), Some("k/y+1")).await;
+        assert_problem(&doc, &held, StatusCode::CONFLICT, "held");
+        assert!(held.body["detail"].as_str().expect("detail").contains(&id.to_string()), "{}", held.body);
+        // A tag-only change keeps the indexer's back-off.
+        let ix = s.indexer(id).expect("served");
+        ix.record(&Err(crate::indexer::Failure { message: "down".into(), upstream_429: None, unsupported: false, local: false }), crate::indexer::unix_now());
+        assert!(ix.disabled(crate::indexer::unix_now()).is_some());
+        let changed = send_json(s, "PUT", &format!("/dredgr/v1/indexers/{id}"), tz(json!([2]))).await;
+        assert_eq!((changed.status, &changed.body["tags"]), (StatusCode::OK, &json!([2])), "{}", changed.body);
+        assert!(s.indexer(id).expect("served").disabled(crate::indexer::unix_now()).is_some(), "back-off kept");
+        assert_eq!(list(&ask(s, "GET", &tags(""), Some("k/y+1")).await.body), [(1, "unheld".into(), json!([])), (2, "held".into(), json!([7, id])), (3, "films".into(), json!([]))]);
+        // Left out, an indexer holds none.
+        assert_eq!(send_json(s, "PUT", &format!("/dredgr/v1/indexers/{id}"), tz(Value::Null)).await.body["tags"], json!([]));
+        assert_eq!(ask(s, "DELETE", &tags("/3"), Some("k/y+1")).await.status, StatusCode::NO_CONTENT);
+        assert_problem(&doc, &ask(s, "DELETE", &tags("/3"), Some("k/y+1")).await, StatusCode::NOT_FOUND, "deleted");
+        // Deleting the indexer frees its tags; the newest id is not given again.
+        assert_eq!(ask(s, "DELETE", "/dredgr/v1/indexers/7", Some("k/y+1")).await.status, StatusCode::NO_CONTENT);
+        assert_eq!(ask(s, "GET", &tags("/2"), Some("k/y+1")).await.body["indexerIds"], json!([]));
+        assert_eq!(send_json(s, "POST", &tags(""), json!({ "label": "after" })).await.body["id"], 4);
         fx.done().await;
     }
 

@@ -130,6 +130,7 @@ mod tests {
             base_url: format!("https://site{id}.example/"),
             settings: vec![("username".into(), user.into()), ("password".into(), "secret".into())],
             request_timeout_s: None,
+            tags: Vec::new(),
             source: Default::default(),
         }
     }

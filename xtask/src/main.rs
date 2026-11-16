@@ -7,6 +7,7 @@ mod compare;
 mod compare_newznab;
 mod compare_ladder;
 mod compare_restart;
+mod compare_tags;
 mod compare_test;
 mod corpus;
 mod corpus_html;
@@ -70,6 +71,7 @@ fn main() -> std::process::ExitCode {
                 Some("test") => compare_test::run(),
                 Some("ladder") => compare_ladder::run(),
                 Some("restart") => compare_restart::run(),
+                Some("tags") => compare_tags::run(),
                 _ => compare::run(),
             };
             if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }

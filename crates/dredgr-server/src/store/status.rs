@@ -83,6 +83,7 @@ mod tests {
             base_url: format!("https://site{id}.example/"),
             settings: Vec::new(),
             request_timeout_s: None,
+            tags: Vec::new(),
             source: Default::default(),
         }
     }

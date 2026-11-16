@@ -115,6 +115,8 @@ cargo xt compare          # dredgr's engine and feed writer against Prowlarr on 
                              # which `cargo test` replays. COMPARE_ONLY=a,b: definitions starting with
                              # these, nothing written (COMPARE_DUMP=<dir>: Prowlarr's side and feed per
                              # case); COMPARE_ENC_FIT=1: the encoding probe's `fit` mode (D-122)
+cargo xt compare tags     # Prowlarr's tag API (/api/v1/tag, tags on an indexer), ~1 min (D-172);
+                             # rewrites verify/golden/.../tags/tags.json, replayed by `cargo test`
 cargo xt compare newznab  # Prowlarr's Generic Torznab and Newznab on 36 mock sites (~3 min,
                              # D-137); rewrites verify/golden/.../newznab. COMPARE_ONLY=a,b: sites
                              # starting with these, nothing written; the summary is printed always

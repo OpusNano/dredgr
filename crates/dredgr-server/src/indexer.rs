@@ -895,7 +895,7 @@ mod tests {
     #[test]
     fn the_status_follows_failures_and_successes() {
         let tz = crate::config::TorznabConfig { api_path: "/api".into(), api_key: Some("KEY-SECRET".into()), additional_parameters: None };
-        let cfg = IndexerConfig { id: 4, name: "s".into(), definition: None, torznab: Some(tz), newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: Vec::new(), request_timeout_s: None, source: Default::default() };
+        let cfg = IndexerConfig { id: 4, name: "s".into(), definition: None, torznab: Some(tz), newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), source: Default::default() };
         let ix = Indexer::new(cfg.clone());
         assert_eq!(ix.status(1_000), Status::default());
         ix.record(&Err(Failure::new("refused for /api?apikey=KEY-SECRET")), 1_000);
@@ -949,6 +949,7 @@ mod tests {
             base_url: base.into(),
             settings: vec![("username".into(), "me".into()), ("password".into(), password.into())],
             request_timeout_s: None,
+            tags: Vec::new(),
             source: crate::config::Source::Api,
         };
         let old = Indexer::new(cfg("a", "pw1", "https://site.example/"));

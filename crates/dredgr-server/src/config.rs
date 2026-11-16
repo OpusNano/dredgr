@@ -67,6 +67,10 @@ pub struct IndexerConfig {
     /// its answers (P16); the service deadline still applies.
     #[serde(default)]
     pub request_timeout_s: Option<u64>,
+    /// The tags the indexer holds (`store::tags`), by id, ascending, each once. Set through the
+    /// API only: the config file's indexers hold none (D-172).
+    #[serde(skip)]
+    pub tags: Vec<u32>,
     /// Where the indexer was made: the config file (its authority, D-160) or the API. Not read
     /// from the file: everything the file lists is the file's.
     #[serde(skip)]
@@ -133,6 +137,7 @@ impl std::fmt::Debug for IndexerConfig {
             .field("base_url", &self.base_url)
             .field("settings", &settings)
             .field("request_timeout_s", &self.request_timeout_s)
+            .field("tags", &self.tags)
             .field("source", &self.source)
             .finish()
     }

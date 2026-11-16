@@ -304,3 +304,17 @@ prowlarr = "fails it (\"Query successful, but no results were returned from your
 dredgr = "reports it as not working (`ok` false, \"The site answered, but with no releases...\") and does not back off: the site answered correctly, so the back-off ends as after any answer"
 reason = "P9: only proof makes a failure. An empty answer is a right answer for a site with nothing new in the indexer's categories, and a back-off would make the apps' searches fail for a minute. D-166 (4)."
 compared = "xtask compare_test::replay::generic_test_action_as_prowlarr (declared: the search after the empty test is answered and sent by dredgr); the login replay checks the verdict"
+
+[[difference]]
+what = "adding a tag whose label exists in other letter case (`MOVIES` after `Movies`)"
+prowlarr = "409 \"UNIQUE constraint failed: Tags.Label\" (its lookup compares the label as sent, its store keeps it in lower case), while `movies` gives the existing tag (verify/golden/.../tags/tags.json)"
+dredgr = "gives the existing tag, as for the same letters (`POST /dredgr/v1/tags`)"
+reason = "Labels are kept in lower case by both; Prowlarr's own rule is that adding an existing label gives its tag, and only its lookup's letter case breaks it. D-172 (2)."
+compared = "xtask compare_tags::replay::tags_answer_as_prowlarr (declared: the step `add MOVIES again`)"
+
+[[difference]]
+what = "an indexer saved with a tag id that no tag has"
+prowlarr = "saves it and keeps the id on the indexer (tags [1, 9999] answered and kept; verify/golden/.../tags/tags.json)"
+dredgr = "refuses the indexer with 400 naming the id; nothing is saved"
+reason = "A tag binds proxies and apps to indexers; an id that names nothing binds nothing now and would bind whatever later got it (Prowlarr never gives an id again, so it stays a dead entry). The importer drops such ids and lists them (IM-b). D-172 (2)."
+compared = "xtask compare_tags::replay::tags_answer_as_prowlarr (declared: the step `add an indexer with an unknown tag`; the indexer is then added with the ids that exist, and later answers compare those)"

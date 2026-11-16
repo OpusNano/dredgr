@@ -31,6 +31,7 @@ pub mod indexers;
 mod saver;
 pub mod sessions;
 pub mod status;
+pub mod tags;
 
 pub use saver::Saver;
 
@@ -84,6 +85,22 @@ pub const MIGRATIONS: &[&str] = &[
         last_reason TEXT,
         CHECK ((last_failure IS NULL) = (last_reason IS NULL))
     ) STRICT;",
+    // 4 (D-172): tags, and the tags each indexer holds. A label is Prowlarr's kind (letters,
+    // digits and `-`, recorded in `verify/golden/<prowlarr>/tags/`), kept in lower case, once.
+    // AUTOINCREMENT: a deleted tag's id is never given again (as in Prowlarr, recorded), so an
+    // id an app or an import still holds never names another tag. A tag an indexer holds cannot
+    // be deleted (`indexer_tag.tag` has no ON DELETE action: the delete fails); deleting the
+    // indexer drops its rows.
+    "CREATE TABLE tag (
+        id INTEGER PRIMARY KEY AUTOINCREMENT CHECK (id BETWEEN 1 AND 4294967295),
+        label TEXT NOT NULL UNIQUE CHECK (label <> '' AND label NOT GLOB '*[^a-z0-9-]*')
+    ) STRICT;
+    CREATE TABLE indexer_tag (
+        indexer INTEGER NOT NULL REFERENCES indexer (id) ON DELETE CASCADE,
+        tag INTEGER NOT NULL REFERENCES tag (id),
+        PRIMARY KEY (indexer, tag)
+    ) STRICT, WITHOUT ROWID;
+    CREATE INDEX indexer_tag_by_tag ON indexer_tag (tag);",
 ];
 
 /// Work queued for the writer thread before senders wait (each job is small; the API awaits its
