@@ -3,8 +3,15 @@
 //! choice), and the brotli decoder, on the mock's bench pages compressed as the mock's D9 sites
 //! send them (gzip level 6; brotli quality 5, window 22).
 //!
-//! `cargo run --release -p dredgr-server --example inflate [-- iterations] [--json]`, or
-//! `cargo xtask decode` (builds it, runs it on one core and logs the rows `L-decode-*`).
+//! `cargo run --release -p dredgr-server --example inflate [-- iterations] [--json] [--disturbed]`,
+//! or `cargo xtask decode` (builds it, runs it on one core, hot and disturbed, and logs the rows
+//! `L-decode-*`).
+//!
+//! `--disturbed`: about 100,000 unpredictable branches run before every timed decode (not timed),
+//! so that the decode meets a branch predictor that has not learned its stream. Decoding the same
+//! page again and again lets the predictor learn it (233 mispredictions per JSON gzip decode
+//! against about 3,100 disturbed); in the server a search's other work runs between two decodes,
+//! and real pages differ, so the disturbed rows are the ones that match the server (Z-d, D-156).
 //!
 //! Prints per page and decoder the median and p90 microseconds of one decode and the decoded
 //! megabytes per second at the median; with `--json`, one line per page and decoder with every
@@ -81,12 +88,44 @@ fn heap_of(body: &[u8], decode: impl Fn(Vec<u8>) -> Vec<u8>) -> (usize, usize) {
     (peak - base, allocs)
 }
 
-fn time(iters: usize, mut f: impl FnMut() -> usize) -> Vec<f64> {
+/// About 100,000 branches the predictor cannot learn (`--disturbed`).
+fn disturb(x: &mut u64) {
+    let mut acc = 0u64;
+    for _ in 0..100_000 {
+        *x ^= *x << 13;
+        *x ^= *x >> 7;
+        *x ^= *x << 17;
+        let v = black_box(*x);
+        if v & 1 == 1 {
+            acc = acc.wrapping_add(v);
+        } else {
+            acc ^= v >> 3;
+        }
+        if v & 6 == 2 {
+            acc = acc.rotate_left(3);
+        }
+        match (v >> 5) & 7 {
+            0 => acc += 1,
+            1 => acc ^= 9,
+            2 => acc = acc.wrapping_mul(3),
+            3 => acc >>= 1,
+            4 => acc |= 4,
+            _ => acc = acc.wrapping_sub(7),
+        }
+    }
+    black_box(acc);
+}
+
+fn time(iters: usize, disturbed: bool, mut f: impl FnMut() -> usize) -> Vec<f64> {
     for _ in 0..iters / 10 + 1 {
         black_box(f());
     }
+    let mut x = 0x9e37_79b9_7f4a_7c15u64;
     (0..iters)
         .map(|_| {
+            if disturbed {
+                disturb(&mut x);
+            }
             let t = Instant::now();
             black_box(f());
             t.elapsed().as_secs_f64() * 1e6
@@ -97,6 +136,7 @@ fn time(iters: usize, mut f: impl FnMut() -> usize) -> Vec<f64> {
 fn main() {
     let iters: usize = std::env::args().skip(1).find_map(|a| a.parse().ok()).unwrap_or(2000);
     let json = std::env::args().any(|a| a == "--json");
+    let disturbed = std::env::args().any(|a| a == "--disturbed");
     let pages = [
         ("benchhtml", sites::html_page("benchhtml", 1000, 0..100).into_bytes()),
         ("benchjson", sites::json_page("benchjson", 1000, 0..100).into_bytes()),
@@ -124,31 +164,31 @@ fn main() {
         };
         let heaps = [("gzip, dredgr", heap_of(&gz, ours_owned("gzip"))), ("zlib, dredgr", heap_of(&zl, ours_owned("deflate"))), ("br, brotli-decompressor", heap_of(&br, ours_owned("br")))];
         let rows: Vec<(&str, Vec<f64>)> = vec![
-            ("gzip, dredgr", time(iters, || ours("gzip", &gz))),
-            ("gzip, flate2 + miniz_oxide + crc32fast", time(iters, || {
+            ("gzip, dredgr", time(iters, disturbed, || ours("gzip", &gz))),
+            ("gzip, flate2 + miniz_oxide + crc32fast", time(iters, disturbed, || {
                 let mut out = Vec::with_capacity(plain.len());
                 flate2::read::MultiGzDecoder::new(&gz[..]).read_to_end(&mut out).expect("gzip");
                 out.len()
             })),
-            ("zlib, dredgr", time(iters, || ours("deflate", &zl))),
-            ("zlib, miniz_oxide (decompress_to_vec_zlib)", time(iters, || miniz_oxide::inflate::decompress_to_vec_zlib(&zl).expect("zlib").len())),
-            ("br, brotli-decompressor", time(iters, || ours("br", &br))),
-            ("raw inflate, dredgr", time(iters, || dredgr_server::decode::inflate_raw(&raw, limit).expect("raw").len())),
-            ("raw inflate, miniz_oxide (decompress_to_vec)", time(iters, || miniz_oxide::inflate::decompress_to_vec(&raw).expect("raw").len())),
-            ("CRC-32, dredgr", time(iters, || dredgr_server::decode::crc32(black_box(plain)) as usize)),
-            ("CRC-32, crc32fast", time(iters, || {
+            ("zlib, dredgr", time(iters, disturbed, || ours("deflate", &zl))),
+            ("zlib, miniz_oxide (decompress_to_vec_zlib)", time(iters, disturbed, || miniz_oxide::inflate::decompress_to_vec_zlib(&zl).expect("zlib").len())),
+            ("br, brotli-decompressor", time(iters, disturbed, || ours("br", &br))),
+            ("raw inflate, dredgr", time(iters, disturbed, || dredgr_server::decode::inflate_raw(&raw, limit).expect("raw").len())),
+            ("raw inflate, miniz_oxide (decompress_to_vec)", time(iters, disturbed, || miniz_oxide::inflate::decompress_to_vec(&raw).expect("raw").len())),
+            ("CRC-32, dredgr", time(iters, disturbed, || dredgr_server::decode::crc32(black_box(plain)) as usize)),
+            ("CRC-32, crc32fast", time(iters, disturbed, || {
                 let mut h = flate2::Crc::new();
                 h.update(black_box(plain));
                 h.sum() as usize
             })),
-            ("Adler-32, dredgr", time(iters, || dredgr_server::decode::adler32(black_box(plain)) as usize)),
+            ("Adler-32, dredgr", time(iters, disturbed, || dredgr_server::decode::adler32(black_box(plain)) as usize)),
         ];
         for (what, mut us) in rows {
             let heap = heaps.iter().find(|(w, _)| *w == what).map(|(_, h)| *h);
             if json {
                 let samples: Vec<String> = us.iter().map(|u| format!("{u:.3}")).collect();
                 let heap = heap.map_or(String::new(), |(bytes, allocs)| format!(",\"peak_heap_bytes\":{bytes},\"allocations\":{allocs}"));
-                println!("{{\"page\":\"{name}\",\"decoder\":\"{what}\",\"plain_bytes\":{},\"gzip_bytes\":{},\"br_bytes\":{}{heap},\"samples_us\":[{}]}}", plain.len(), gz.len(), br.len(), samples.join(","));
+                println!("{{\"page\":\"{name}\",\"decoder\":\"{what}\",\"disturbed\":{disturbed},\"plain_bytes\":{},\"gzip_bytes\":{},\"br_bytes\":{}{heap},\"samples_us\":[{}]}}", plain.len(), gz.len(), br.len(), samples.join(","));
                 continue;
             }
             us.sort_by(f64::total_cmp);

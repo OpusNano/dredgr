@@ -11,7 +11,8 @@
 //! answer ([`Broken`]), never part of a page taken for all of it. The decoded size is bounded
 //! like a plain body's, checked while decoding.
 //!
-//! Inflate, CRC-32 and Adler-32 are dredgr's own (measured against `miniz_oxide` in D-154);
+//! Inflate, CRC-32 and Adler-32 are dredgr's own (measured against `miniz_oxide` in D-154;
+//! inflate's fast loop, which keeps data-dependent branches out of the common case, D-156);
 //! brotli is `brotli-decompressor`'s, held to RFC 7932's windows (no large-window streams).
 
 use std::fmt;
@@ -163,7 +164,7 @@ fn gunzip(data: &[u8], out: &mut Vec<u8>, limit: usize) -> Result<(), Error> {
     // The last member's ISIZE is the whole size when there is one member: a good first guess.
     if data.len() >= 18 {
         let isize = u32::from_le_bytes(data[data.len() - 4..].try_into().expect("4 bytes")) as usize;
-        out.reserve(isize.min(data.len().saturating_mul(1032)).clamp(data.len(), limit.max(data.len())));
+        out.reserve(isize.min(data.len().saturating_mul(1032)).clamp(data.len(), limit.max(data.len())) + ROOM);
     }
     let mut rest = data;
     let mut first = true;
@@ -400,6 +401,7 @@ pub fn adler32(data: &[u8]) -> u32 {
 /// The input as a stream of bits, least significant first. Up to 64 bits are held; `n` of
 /// them are valid. The bits above `n` are either zero or the next input bytes in their places,
 /// so a refill may OR the same bytes in again.
+#[derive(Clone, Copy)]
 struct Bits<'a> {
     input: &'a [u8],
     pos: usize,
@@ -421,6 +423,15 @@ impl Bits<'_> {
                 self.n += 8;
             }
         }
+    }
+
+    /// [`Bits::refill`] when at least 8 input bytes are left: to 56 bits or more.
+    #[inline(always)]
+    fn refill_whole(&mut self) {
+        let word: [u8; 8] = self.input[self.pos..self.pos + 8].try_into().expect("8 bytes");
+        self.buf |= u64::from_le_bytes(word) << self.n;
+        self.pos += ((63 - self.n) >> 3) as usize;
+        self.n |= 56;
     }
 
     #[inline(always)]
@@ -543,18 +554,40 @@ impl Huffman {
         self.slow(b)
     }
 
-    #[cold]
+    /// [`Huffman::decode`] when the bit buffer holds at least 15 bits.
+    #[inline(always)]
+    fn decode_filled(&self, b: &mut Bits<'_>) -> Result<u16, Error> {
+        let e = self.fast[(b.buf & FAST_MASK) as usize];
+        let len = u32::from(e & 15);
+        if len != 0 {
+            b.take(len);
+            return Ok(e >> 4);
+        }
+        self.slow(b)
+    }
+
+    /// A code longer than [`FAST_BITS`], bit by bit.
+    #[inline(always)]
     fn slow(&self, b: &mut Bits<'_>) -> Result<u16, Error> {
+        let (sym, len) = self.long(b.buf, b.n)?;
+        b.take(len);
+        Ok(sym)
+    }
+
+    /// The symbol whose code starts `buf` (`n` valid bits) and its length. Takes the bits by
+    /// value so that the bit buffer of the caller can stay in registers.
+    #[cold]
+    #[inline(never)]
+    fn long(&self, buf: u64, n: u32) -> Result<(u16, u32), Error> {
         let (mut code, mut first, mut index) = (0i32, 0i32, 0i32);
         for len in 1..16u32 {
-            if len > b.n {
+            if len > n {
                 return Err(Error::Cut);
             }
-            code |= ((b.buf >> (len - 1)) & 1) as i32;
+            code |= ((buf >> (len - 1)) & 1) as i32;
             let count = i32::from(self.counts[len as usize]);
             if code - first < count {
-                b.take(len);
-                return Ok(self.symbols[(index + code - first) as usize]);
+                return Ok((self.symbols[(index + code - first) as usize], len));
             }
             index += count;
             first = (first + count) << 1;
@@ -577,10 +610,55 @@ pub fn inflate_raw(data: &[u8], limit: usize) -> Result<Vec<u8>, Broken> {
     Ok(out)
 }
 
+/// The room past the output's end the fast loop keeps: the longest copy (258 bytes) and the
+/// 15 bytes a chunked copy may write past its end.
+const ROOM: usize = 258 + 16;
+
+/// The output while inflating: `buf[..at]` is decoded; `buf[at..]` is zeroed room that copies
+/// may write a little past their end (overwritten by what follows, cut off at the end). Grows
+/// by doubling, within the capacity reserved ahead where that is enough, and never past
+/// `limit + ROOM`.
+struct Window<'a> {
+    buf: &'a mut Vec<u8>,
+    at: usize,
+    /// Where this stream's output starts (distances reach no further back).
+    start: usize,
+    limit: usize,
+}
+
+impl Window<'_> {
+    /// At least `n` bytes of room after `at` (`at + n` at most `limit + ROOM`).
+    #[inline(always)]
+    fn room_for(&mut self, n: usize) {
+        if self.at + n > self.buf.len() {
+            self.grow(n);
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn grow(&mut self, n: usize) {
+        let need = self.at + n;
+        let mut want = (self.buf.len() * 2).max(need).max(1 << 15).min(self.limit + ROOM);
+        if self.buf.capacity() >= need {
+            want = want.min(self.buf.capacity());
+        }
+        self.buf.resize(want.max(need), 0);
+    }
+}
+
 /// Raw deflate data into `out` (appended; distances reach back no further than this stream's
 /// own output). Returns the bytes of `data` used, up to the byte after the last block.
 fn inflate(data: &[u8], out: &mut Vec<u8>, limit: usize) -> Result<usize, Error> {
     let start = out.len();
+    let mut w = Window { buf: out, at: start, start, limit };
+    let used = blocks(data, &mut w);
+    let at = w.at;
+    out.truncate(at);
+    used
+}
+
+fn blocks(data: &[u8], w: &mut Window<'_>) -> Result<usize, Error> {
     let mut b = Bits { input: data, pos: 0, buf: 0, n: 0 };
     let mut lit = Huffman::new();
     let mut dist = Huffman::new();
@@ -596,10 +674,12 @@ fn inflate(data: &[u8], out: &mut Vec<u8>, limit: usize) -> Result<usize, Error>
                     return Err(Error::Bad("has a stored block whose lengths disagree"));
                 }
                 let bytes = data.get(at + 4..at + 4 + len).ok_or(Error::Cut)?;
-                if out.len() + len > limit {
+                if w.at + len > w.limit {
                     return Err(Error::TooLarge);
                 }
-                out.extend_from_slice(bytes);
+                w.room_for(len);
+                w.buf[w.at..w.at + len].copy_from_slice(bytes);
+                w.at += len;
                 b.pos = at + 4 + len;
             }
             1 => {
@@ -613,12 +693,12 @@ fn inflate(data: &[u8], out: &mut Vec<u8>, limit: usize) -> Result<usize, Error>
                     dist.build(&[5; 32], false)?;
                     fixed_built = true;
                 }
-                codes(&mut b, &lit, &dist, out, start, limit)?;
+                codes(&mut b, &lit, &dist, w)?;
             }
             2 => {
                 dynamic(&mut b, &mut lit, &mut dist)?;
                 fixed_built = false;
-                codes(&mut b, &lit, &dist, out, start, limit)?;
+                codes(&mut b, &lit, &dist, w)?;
             }
             _ => return Err(Error::Bad("has an invalid block type")),
         }
@@ -671,48 +751,120 @@ fn dynamic(b: &mut Bits<'_>, lit: &mut Huffman, dist: &mut Huffman) -> Result<()
 }
 
 /// One block's literals and copies, up to its end-of-block code.
-#[inline(always)]
-fn codes(b: &mut Bits<'_>, lit: &Huffman, dist: &Huffman, out: &mut Vec<u8>, start: usize, limit: usize) -> Result<(), Error> {
-    loop {
-        let sym = lit.decode(b)?;
-        if sym < 256 {
-            if out.len() >= limit {
-                return Err(Error::TooLarge);
+///
+/// While at least 8 input bytes and [`ROOM`] bytes of output room are left, the bit buffer is
+/// filled once per symbol without checks (to 56 bits or more: a length code with its extra bits
+/// and a distance code with its extra bits take 48 at most) and nothing after it checks for
+/// bits; the input's last bytes go the checked way. Those checks are branches that depend on the
+/// data and so miss often on a stream the processor has not seen (Z-d). The bit buffer, the
+/// output position and the output slice are locals here, so that the byte stores do not make
+/// the compiler read them from memory again.
+fn codes(b: &mut Bits<'_>, lit: &Huffman, dist: &Huffman, w: &mut Window<'_>) -> Result<(), Error> {
+    let (start, limit) = (w.start, w.limit);
+    let mut bits = *b;
+    let mut at = w.at;
+    let done = loop {
+        if at + ROOM > w.buf.len() {
+            w.at = at;
+            w.grow(ROOM);
+        }
+        let buf = &mut w.buf[..];
+        let fast_end = buf.len() - ROOM;
+        let mut ended = None;
+        while bits.pos + 8 <= bits.input.len() && at <= fast_end {
+            bits.refill_whole();
+            match step::<false>(&mut bits, lit, dist, buf, &mut at, start, limit) {
+                Ok(false) => {}
+                end => {
+                    ended = Some(end);
+                    break;
+                }
             }
-            out.push(sym as u8);
-            continue;
         }
-        if sym == 256 {
-            return Ok(());
+        if let Some(end) = ended {
+            break end;
         }
-        let s = usize::from(sym - 257);
-        if s >= 29 {
-            return Err(Error::Bad("has an invalid length code"));
+        // Out of room (grow first), or at the input's last bytes: one step the checked way.
+        if at <= fast_end {
+            match step::<true>(&mut bits, lit, dist, buf, &mut at, start, limit) {
+                Ok(false) => {}
+                end => break end,
+            }
         }
-        let len = usize::from(LEN_BASE[s]) + b.bits(u32::from(LEN_EXTRA[s]))? as usize;
-        let d = usize::from(dist.decode(b)?);
-        if d >= 30 {
-            return Err(Error::Bad("has an invalid distance code"));
-        }
-        let distance = usize::from(DIST_BASE[d]) + b.bits(u32::from(DIST_EXTRA[d]))? as usize;
-        if distance > out.len() - start {
-            return Err(Error::Bad("refers back before its start"));
-        }
-        if out.len() + len > limit {
+    };
+    *b = bits;
+    w.at = at;
+    done.map(|_| ())
+}
+
+/// One literal or copy into `buf` at `at`, which has [`ROOM`] bytes of room; `true` at the
+/// end-of-block code. `CHECKED` false: the caller filled the bit buffer (see [`codes`]).
+#[inline(always)]
+fn step<const CHECKED: bool>(b: &mut Bits<'_>, lit: &Huffman, dist: &Huffman, buf: &mut [u8], at: &mut usize, start: usize, limit: usize) -> Result<bool, Error> {
+    let sym = if CHECKED { lit.decode(b)? } else { lit.decode_filled(b)? };
+    if sym < 256 {
+        if *at >= limit {
             return Err(Error::TooLarge);
         }
-        let from = out.len() - distance;
-        if distance >= len {
-            out.extend_from_within(from..from + len);
-        } else {
-            // Overlapping: the copied stretch doubles each step and stays a whole number of
-            // periods, so it repeats the pattern.
-            let mut left = len;
-            while left > 0 {
-                let n = left.min(out.len() - from);
-                out.extend_from_within(from..from + n);
-                left -= n;
-            }
+        buf[*at] = sym as u8;
+        *at += 1;
+        return Ok(false);
+    }
+    if sym == 256 {
+        return Ok(true);
+    }
+    let s = usize::from(sym - 257);
+    if s >= 29 {
+        return Err(Error::Bad("has an invalid length code"));
+    }
+    let extra = u32::from(LEN_EXTRA[s]);
+    let len = usize::from(LEN_BASE[s]) + if CHECKED { b.bits(extra)? } else { b.take(extra) } as usize;
+    let d = usize::from(if CHECKED { dist.decode(b)? } else { dist.decode_filled(b)? });
+    if d >= 30 {
+        return Err(Error::Bad("has an invalid distance code"));
+    }
+    let extra = u32::from(DIST_EXTRA[d]);
+    let distance = usize::from(DIST_BASE[d]) + if CHECKED { b.bits(extra)? } else { b.take(extra) } as usize;
+    if distance > *at - start {
+        return Err(Error::Bad("refers back before its start"));
+    }
+    if *at + len > limit {
+        return Err(Error::TooLarge);
+    }
+    copy(buf, *at - distance, *at, len);
+    *at += len;
+    Ok(false)
+}
+
+/// Copies `len` bytes (258 at most) from `from` to `to` (after it) in whole chunks, the last
+/// one possibly past `len`: `buf` has 15 bytes of room after `to + len`. Each chunk's source
+/// lies before its destination by at least the chunk's size, so it is written in full before
+/// it is read, and overlapping copies repeat their pattern as they must. Fixed-size chunks
+/// rather than one copy of `len` bytes: `memmove`'s branches on the size miss often on a
+/// stream the processor has not seen (Z-d).
+#[inline(always)]
+fn copy(buf: &mut [u8], from: usize, to: usize, len: usize) {
+    let distance = to - from;
+    // The source at `i`, the destination at `distance + i`: one slice, so that the compiler can
+    // see every chunk inside it from the loop's condition alone.
+    let span = &mut buf[from..to + len + 15];
+    let mut i = 0;
+    if distance >= 16 {
+        while i < len {
+            let chunk: [u8; 16] = span[i..i + 16].try_into().expect("16 bytes");
+            span[distance + i..distance + i + 16].copy_from_slice(&chunk);
+            i += 16;
+        }
+    } else if distance >= 8 {
+        while i < len {
+            let chunk: [u8; 8] = span[i..i + 8].try_into().expect("8 bytes");
+            span[distance + i..distance + i + 8].copy_from_slice(&chunk);
+            i += 8;
+        }
+    } else {
+        while i < len {
+            span[distance + i] = span[i];
+            i += 1;
         }
     }
 }
@@ -973,6 +1125,96 @@ mod tests {
 
     /// Random bytes, cut streams and streams with bytes changed: never a panic, never more than
     /// the limit, and a damaged gzip stream (CRC-checked) either fails or gives the page.
+    /// Fixed-code deflate streams written by hand (RFC 1951 3.2.6): bits least significant
+    /// first, Huffman codes most significant first.
+    struct FixedWriter {
+        out: Vec<u8>,
+        bits: u64,
+        n: u32,
+    }
+
+    impl FixedWriter {
+        fn new() -> FixedWriter {
+            let mut w = FixedWriter { out: Vec::new(), bits: 0, n: 0 };
+            w.put(1, 1); // the last block
+            w.put(1, 2); // fixed codes
+            w
+        }
+        fn put(&mut self, value: u32, k: u32) {
+            self.bits |= u64::from(value) << self.n;
+            self.n += k;
+            while self.n >= 8 {
+                self.out.push(self.bits as u8);
+                self.bits >>= 8;
+                self.n -= 8;
+            }
+        }
+        fn code(&mut self, code: u32, len: u32) {
+            self.put(code.reverse_bits() >> (32 - len), len);
+        }
+        fn symbol(&mut self, sym: u32) {
+            match sym {
+                0..=143 => self.code(0x30 + sym, 8),
+                144..=255 => self.code(0x190 + sym - 144, 9),
+                256..=279 => self.code(sym - 256, 7),
+                _ => self.code(0xc0 + sym - 280, 8),
+            }
+        }
+        fn copy(&mut self, len: usize, distance: usize) {
+            let s = LEN_BASE.iter().rposition(|&b| usize::from(b) <= len).expect("length code");
+            let s = if len == 258 { 28 } else { s.min(27) };
+            self.symbol(257 + s as u32);
+            self.put((len - usize::from(LEN_BASE[s])) as u32, u32::from(LEN_EXTRA[s]));
+            let d = DIST_BASE.iter().rposition(|&b| usize::from(b) <= distance).expect("distance code");
+            self.code(d as u32, 5);
+            self.put((distance - usize::from(DIST_BASE[d])) as u32, u32::from(DIST_EXTRA[d]));
+        }
+        fn finish(mut self) -> Vec<u8> {
+            self.symbol(256);
+            if self.n > 0 {
+                self.out.push(self.bits as u8);
+            }
+            self.out
+        }
+    }
+
+    /// Copies of every distance up to 40 (the byte, 8-byte and 16-byte chunk ways and their
+    /// edges), at lengths around the chunk sizes, overlapping or not, decoded early in a stream
+    /// (the unchecked fast loop) and at its very end (the checked way), each against the bytes
+    /// a copy must give, one byte at a time.
+    #[test]
+    fn copies_of_every_distance_and_length() {
+        let lens = [3, 4, 7, 8, 9, 15, 16, 17, 31, 32, 33, 47, 48, 100, 255, 257, 258];
+        for distance in 1..=40usize {
+            for &len in &lens {
+                for tail in [0usize, 64] {
+                    let mut w = FixedWriter::new();
+                    let mut want: Vec<u8> = (0..distance).map(|i| (i * 37 + 11) as u8).collect();
+                    for &b in &want {
+                        w.symbol(u32::from(b));
+                    }
+                    w.copy(len, distance);
+                    for _ in 0..len {
+                        want.push(want[want.len() - distance]);
+                    }
+                    for i in 0..tail {
+                        let b = (i * 5 + 1) as u8;
+                        w.symbol(u32::from(b));
+                        want.push(b);
+                    }
+                    let stream = w.finish();
+                    let mut out = Vec::new();
+                    let used = inflate(&stream, &mut out, LIMIT).unwrap_or_else(|e| panic!("distance {distance}, length {len}, tail {tail}: {e:?}"));
+                    assert_eq!(used, stream.len());
+                    assert_eq!(out, want, "distance {distance}, length {len}, tail {tail}");
+                    assert_eq!(miniz_oxide::inflate::decompress_to_vec(&stream).expect("miniz_oxide"), want);
+                    // Bounded exactly: one byte less is too large.
+                    assert_eq!(inflate(&stream, &mut Vec::new(), want.len() - 1), Err(Error::TooLarge));
+                }
+            }
+        }
+    }
+
     #[test]
     fn damaged_and_random_streams() {
         let mut r = Rng(42);

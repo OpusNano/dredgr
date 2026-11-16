@@ -153,8 +153,11 @@ pub fn ab(args: &[String]) -> bool {
 /// `cargo xtask decode [iterations]`: what decoding a compressed bench page costs (Z-b, D-154).
 /// Builds and runs `crates/dredgr-server/examples/inflate.rs` on one core: dredgr's gzip, zlib
 /// and raw inflate, CRC-32 and Adler-32, against flate2 on `miniz_oxide` with `crc32fast`, and
-/// brotli, on the mock's bench pages compressed as its D9 sites send them. Appends rows
-/// `L-decode-<page>-<decoder>` (microseconds per decode) to `bench/LOG.md` and `bench/log.jsonl`.
+/// brotli, on the mock's bench pages compressed as its D9 sites send them; once hot and once with
+/// the branch predictor disturbed before every decode (the example's `--disturbed`, Z-d, D-156:
+/// what the server sees). Appends rows `L-decode-<page>-<decoder>` and
+/// `L-decode-<page>-<decoder>-disturbed` (microseconds per decode) to `bench/LOG.md` and
+/// `bench/log.jsonl`.
 pub fn decode(iterations: Option<usize>) -> bool {
     let root = rig::root();
     let status = std::process::Command::new("cargo").args(["build", "--release", "-p", "dredgr-server", "--example", "inflate"]).current_dir(&root).status().expect("cargo build");
@@ -174,12 +177,16 @@ pub fn decode(iterations: Option<usize>) -> bool {
         last_others: (0, 0.0),
         tag: String::new(),
     };
-    let out = std::process::Command::new("taskset").args(["-c", "2"]).arg(&bin).args(["--json", &iters.to_string()]).output().expect("inflate example");
-    if !out.status.success() {
-        eprintln!("inflate example failed:\n{}", String::from_utf8_lossy(&out.stderr));
-        return false;
+    let mut lines = String::new();
+    for mode in [None, Some("--disturbed")] {
+        let out = std::process::Command::new("taskset").args(["-c", "2"]).arg(&bin).args(["--json", &iters.to_string()]).args(mode).output().expect("inflate example");
+        if !out.status.success() {
+            eprintln!("inflate example failed:\n{}", String::from_utf8_lossy(&out.stderr));
+            return false;
+        }
+        lines.push_str(&String::from_utf8_lossy(&out.stdout));
     }
-    for line in String::from_utf8_lossy(&out.stdout).lines() {
+    for line in lines.lines() {
         let Ok(v) = serde_json::from_str::<Value>(line) else { continue };
         let page = v["page"].as_str().unwrap_or("");
         let decoder = v["decoder"].as_str().unwrap_or("");
@@ -189,8 +196,9 @@ pub fn decode(iterations: Option<usize>) -> bool {
         }
         let slug: String = decoder.split(" (").next().unwrap_or(decoder).chars().map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_lowercase() } else { '-' }).collect();
         let slug = slug.split('-').filter(|p| !p.is_empty()).collect::<Vec<_>>().join("-");
-        let id = format!("L-decode-{page}-{slug}");
-        run.dist("L", &id, &format!("{page} page ({} bytes): {decoder}", v["plain_bytes"]), "us", &samples, {
+        let disturbed = v["disturbed"].as_bool().unwrap_or(false);
+        let (id, how) = if disturbed { (format!("L-decode-{page}-{slug}-disturbed"), ", branch predictor disturbed before each decode") } else { (format!("L-decode-{page}-{slug}"), "") };
+        run.dist("L", &id, &format!("{page} page ({} bytes): {decoder}{how}", v["plain_bytes"]), "us", &samples, {
             let mut extra = json!({"plain_bytes": v["plain_bytes"], "gzip_bytes": v["gzip_bytes"], "br_bytes": v["br_bytes"]});
             if v.get("peak_heap_bytes").is_some() {
                 extra["peak_heap_bytes"] = v["peak_heap_bytes"].clone();
@@ -202,7 +210,8 @@ pub fn decode(iterations: Option<usize>) -> bool {
     run.append(
         &root.join("bench"),
         "`cargo xtask decode`: decoding one compressed bench page on one core (`crates/dredgr-server/examples/inflate.rs`; D-154). \
-         Microseconds per decode, the decoded page counted whole. gzip at level 6 and brotli at quality 5, window 22, as the mock's D9 sites send.",
+         Microseconds per decode, the decoded page counted whole. gzip at level 6 and brotli at quality 5, window 22, as the mock's D9 sites send. \
+         `-disturbed` rows: about 100,000 unpredictable branches before each decode, so the predictor has not learned the stream (as in the server; D-156).",
     );
     eprintln!("appended {} L rows to bench/LOG.md and bench/log.jsonl", run.rows.len());
     true

@@ -13,7 +13,8 @@
 //!
 //! Instead of the profile (sequential searches only): `SERVE_STACK=1` counts the stack lines the
 //! workers write per search (module `stack`); `SERVE_COUNTERS=1` reads hardware counters of the
-//! workers (cycles, instructions, lines from beyond L2) per search (D-101).
+//! workers (cycles, instructions, lines from beyond L2) per search (D-101); `SERVE_COUNTER_SET=1`
+//! the second set of `counters::SETS` instead (branches mispredicted, op cache misses, TLB walks).
 //!
 //! `SERVE_ENCODING=gzip` (or `br`, any of the mock's `encoding`s): every site's pages sent
 //! compressed (D-155).
@@ -300,10 +301,13 @@ fn main() {
     let mut builder = tokio::runtime::Builder::new_multi_thread();
     builder.worker_threads(4).enable_all();
     let counter_mode = std::env::var_os("SERVE_COUNTERS").is_some();
+    // `SERVE_COUNTER_SET=n`: another of `counters::SETS` (1: TLB walks, branches mispredicted,
+    // op cache misses; 2: software events).
+    let counter_set: &'static [(&str, u64)] = counters::SETS[std::env::var("SERVE_COUNTER_SET").ok().and_then(|v| v.parse().ok()).unwrap_or(0)];
     if stack_mode {
         builder.on_thread_unpark(stack::paint).on_thread_park(stack::count);
     } else if counter_mode {
-        builder.on_thread_start(|| WORKER_COUNTERS.lock().expect("lock").push(counters::Group::open(counters::SETS[0]).expect("counters (perf_event_paranoid 2?)")));
+        builder.on_thread_start(|| WORKER_COUNTERS.lock().expect("lock").push(counters::Group::open(counter_set).expect("counters (perf_event_paranoid 2?)")));
     } else {
         builder.on_thread_start(sampler::sample_this_thread);
     }
@@ -477,7 +481,7 @@ fn main() {
         stack::report(n);
     }
     if counter_mode {
-        let mut sum = vec![0u64; counters::SETS[0].len()];
+        let mut sum = vec![0u64; counter_set.len()];
         // A thread that never ran while counted has no counts (sequential searches often keep
         // every worker but one parked; the blocking pool's thread is counted too).
         let mut missing = 0;
@@ -496,7 +500,7 @@ fn main() {
             println!("({missing} threads did not run while counted)");
         }
         println!("runtime workers per search (user space):");
-        for ((name, _), v) in counters::SETS[0].iter().zip(sum) {
+        for ((name, _), v) in counter_set.iter().zip(sum) {
             println!("  {:>12.1}  {name}", v as f64 / n.max(1) as f64);
         }
     }
