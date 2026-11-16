@@ -72,10 +72,12 @@ pub(crate) struct Profile {
     pub(crate) own_definitions: bool,
     /// Generic Torznab indexers of the mock's Torznab site (row B3), created last.
     pub(crate) torznab: usize,
+    /// Every site reached over HTTPS, on the mock's TLS listener (row D8, D-148).
+    pub(crate) tls: bool,
 }
 
 /// The baseline of 2026-11-10: 30 JSON, 30 HTML and 16 spare HTML indexers.
-const BASELINE: Profile = Profile { json: 30, html: 30, spare: 16, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0 };
+const BASELINE: Profile = Profile { json: 30, html: 30, spare: 16, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: false };
 /// `cargo xtask bench`: the baseline's indexers, now that dredgr runs HTML definitions too.
 const BENCH: Profile = BASELINE;
 
@@ -165,7 +167,7 @@ pub(crate) fn site_name(kind: &str, i: usize, tag: &str) -> String {
     format!("{kind}{i}{tag}")
 }
 
-pub(crate) fn site_url(kind: &str, i: usize, tag: &str) -> String {
+pub(crate) fn site_url(kind: &str, i: usize, tag: &str, tls: bool) -> String {
     // One loopback address per site: Prowlarr's request spacing is per host.
     let net = match kind {
         "json" => 1,
@@ -173,7 +175,11 @@ pub(crate) fn site_url(kind: &str, i: usize, tag: &str) -> String {
         "torznab" => 4,
         _ => 3,
     };
-    let url = format!("http://127.0.{net}.{i}:{}/site/{}/", rig::MOCK_PORT, site_name(kind, i, tag));
+    let url = if tls {
+        format!("https://127.0.{net}.{i}:{}/site/{}/", rig::MOCK_TLS_PORT, site_name(kind, i, tag))
+    } else {
+        format!("http://127.0.{net}.{i}:{}/site/{}/", rig::MOCK_PORT, site_name(kind, i, tag))
+    };
     // A Torznab site's API path (`/api`) follows its base URL, as in Prowlarr's Generic Torznab.
     if kind == "torznab" { url.trim_end_matches('/').to_string() } else { url }
 }
@@ -244,7 +250,7 @@ pub(crate) fn definition_files(p: Profile) -> Vec<(String, String)> {
             vec![(format!("dredgrbench{kind}"), name.clone(), (1..=count).collect())]
         };
         for (id, file, sites) in files {
-            let links: String = sites.iter().map(|&i| format!("  - {}\n", site_url(kind, i, ""))).collect();
+            let links: String = sites.iter().map(|&i| format!("  - {}\n", site_url(kind, i, "", p.tls))).collect();
             let mut out = String::new();
             let mut replaced = false;
             for line in template.lines() {
@@ -391,7 +397,7 @@ impl Ctx {
                 eprintln!("Prowlarr {} answered /ping after {:.2} s (first run, creates its database)", sut.version, sut.ready_after.as_secs_f64());
                 let schema = api(&sut, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
                 for (ix, &(kind, i)) in indexers.iter_mut().zip(&all) {
-                    ix.id = add_indexer(&sut, profile, &schema, ix, &site_url(kind, i, ""));
+                    ix.id = add_indexer(&sut, profile, &schema, ix, &site_url(kind, i, "", profile.tls));
                 }
                 // Guard: every indexer must have been tested against its own site, proving the
                 // base URL selection took effect and each indexer has its own host.
@@ -1555,7 +1561,8 @@ const BENCH_NOTE: &str = "`cargo xtask bench`: the bench scenarios against `dred
 /// `c2-prowlarr`: only C2 (a start with three login sites); `d5` and
 /// `d5-prowlarr`: only D5 (a start with two sites answering 429); `d6` and
 /// `d6-prowlarr`: only D6 and its G rows (a start with 200 indexers); `d7` and `d7-prowlarr`: only
-/// D7 (a start on one core); `h1` and `h1-prowlarr`: only H1 (a start with 30 JSON indexers);
+/// D7 (a start on one core); `d8` and `d8-prowlarr`: only D8 (a start with five HTTPS sites,
+/// certificates the system must refuse); `h1` and `h1-prowlarr`: only H1 (a start with 30 JSON indexers);
 /// `e-prowlarr`: only E1 and E1-hang (a start with 50 indexers; `e` has no dredgr side yet, D-142).
 /// BENCH_NO_LOG=1: rows printed, not appended.
 pub fn bench(which: &str) -> bool {
@@ -1568,7 +1575,7 @@ pub fn bench(which: &str) -> bool {
             b_only = true;
             &[System::Dredgr]
         }
-        "a2" | "a3" | "b3" | "c2" | "d5" | "d6" | "d7" | "f2" | "h1" => {
+        "a2" | "a3" | "b3" | "c2" | "d5" | "d6" | "d7" | "d8" | "f2" | "h1" => {
             alone = Some(which);
             &[System::Dredgr]
         }
@@ -1577,14 +1584,14 @@ pub fn bench(which: &str) -> bool {
             eprintln!("dredgr has no aggregate search yet: row E's dredgr side comes with the native API (D-142); `e-prowlarr` measures Prowlarr's");
             return false;
         }
-        "a2-prowlarr" | "a3-prowlarr" | "b3-prowlarr" | "c2-prowlarr" | "d5-prowlarr" | "d6-prowlarr" | "d7-prowlarr" | "e-prowlarr" | "f2-prowlarr" | "h1-prowlarr" => {
+        "a2-prowlarr" | "a3-prowlarr" | "b3-prowlarr" | "c2-prowlarr" | "d5-prowlarr" | "d6-prowlarr" | "d7-prowlarr" | "d8-prowlarr" | "e-prowlarr" | "f2-prowlarr" | "h1-prowlarr" => {
             alone = which.split('-').next();
             &[System::Prowlarr]
         }
         "prowlarr" => &[System::Prowlarr],
         "both" => &[System::Prowlarr, System::Dredgr],
         other => {
-            eprintln!("unknown bench target `{other}`: use dredgr (default), b (dredgr's B rows only), a2, a3, b3, c2, d5, d6, d7, f2, h1, prowlarr, both, a2-prowlarr, a3-prowlarr, b3-prowlarr, c2-prowlarr, d5-prowlarr, d6-prowlarr, d7-prowlarr, e-prowlarr, f2-prowlarr or h1-prowlarr");
+            eprintln!("unknown bench target `{other}`: use dredgr (default), b (dredgr's B rows only), a2, a3, b3, c2, d5, d6, d7, d8, f2, h1, prowlarr, both, a2-prowlarr, a3-prowlarr, b3-prowlarr, c2-prowlarr, d5-prowlarr, d6-prowlarr, d7-prowlarr, d8-prowlarr, e-prowlarr, f2-prowlarr or h1-prowlarr");
             return false;
         }
     };
@@ -1608,6 +1615,7 @@ pub fn bench(which: &str) -> bool {
         ),
         Some("d5") => format!("{note} D5 only (`cargo xtask bench {which}`), on a start with one HTML site per case."),
         Some("d6") => format!("{note} D6 and its G rows only (`cargo xtask bench {which}`)."),
+        Some("d8") => format!("{note} D8 only (`cargo xtask bench {which}`), on a start with one HTTPS site per certificate case (the mock's TLS listener; the rig CA through SSL_CERT_FILE)."),
         Some("e") => format!(
             "{note} E1 and E1-hang only (`cargo xtask bench {which}`), on a start with 25 JSON and 25 HTML indexers, each of a definition of its own: one aggregate search over all 50 (Prowlarr: `/api/v1/search`)."
         ),
@@ -1628,6 +1636,7 @@ pub fn bench(which: &str) -> bool {
                 "c2" => login_only(&sut, &chrono_free_date()),
                 "d5" => retry_burst(&sut, &chrono_free_date()),
                 "d6" => many_indexers(&sut, &chrono_free_date()),
+                "d8" => cert_failures(&sut, &chrono_free_date()),
                 "e" => aggregate_only(&sut, &chrono_free_date()),
                 "f2" => paging_only(&sut, &chrono_free_date()),
                 "h1" => grab_only(&sut, &chrono_free_date()),
@@ -1719,7 +1728,7 @@ fn write_dredgr_config(all: &[(&str, usize)], profile: Profile, tag: &str) -> Pa
         .iter()
         .enumerate()
         .map(|(n, &(kind, i))| {
-            let url = site_url(kind, i, tag);
+            let url = site_url(kind, i, tag, profile.tls);
             // The connect case of the failure matrix: the mock's port that never accepts.
             let url = if Some(n) == blackhole { url.replace(&format!(":{}/", rig::MOCK_PORT), &format!(":{}/", rig::MOCK_PORT + 1)) } else { url };
             let mut ix = json!({
@@ -1818,7 +1827,7 @@ fn settle_rss(cs: &[Ctx]) -> Vec<(u64, u64)> {
 }
 
 /// D6's indexers: 100 JSON and 100 HTML ones, on their own start of the system.
-const D6: Profile = Profile { json: 100, html: 100, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0 };
+const D6: Profile = Profile { json: 100, html: 100, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: false };
 
 /// D6's latency mix: F3's (D-113 (1)), 60 ms to 1.5 s with 10% jitter, spread over the 200
 /// indexers so that every latency has 10 JSON and 10 HTML sites.
@@ -1856,7 +1865,7 @@ fn many_indexers(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
 
 /// A2's indexers: 250 JSON and 250 HTML ones, each of a definition of its own, as a user's 500
 /// indexers would be (every site numbered 1 to 250 per kind keeps a loopback address of its own).
-const A2: Profile = Profile { json: 250, html: 250, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: true, torznab: 0 };
+const A2: Profile = Profile { json: 250, html: 250, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: true, torznab: 0, tls: false };
 
 /// A2 (VERIFICATION 3.3): each system set up with 500 indexers, its idle memory once settled
 /// (`G1-500`), then started again ten times: process start to `/ping` (`A0-500`) and to the
@@ -1921,7 +1930,7 @@ fn cold_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
 /// `cargo xtask bench h1` (`h1-prowlarr`): H1 alone, on a start with the bench's 30 JSON
 /// indexers only (H1 grabs from those), for a quick look or Prowlarr's baseline column.
 fn grab_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
-    const H1_ALONE: Profile = Profile { json: 30, html: 0, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0 };
+    const H1_ALONE: Profile = Profile { json: 30, html: 0, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: false };
     let started = Instant::now();
     let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, H1_ALONE, b, date)).collect();
     grabs(&mut cs, H1_ROUNDS);
@@ -2055,7 +2064,7 @@ fn guids(body: &str) -> std::collections::HashSet<&str> {
 
 /// F2 alone (`cargo xtask bench f2`): two JSON and one HTML indexer.
 fn paging_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
-    const F2_ALONE: Profile = Profile { json: 3, html: 1, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0 };
+    const F2_ALONE: Profile = Profile { json: 3, html: 1, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: false };
     let started = Instant::now();
     let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, F2_ALONE, b, date)).collect();
     paging(&mut cs);
@@ -2064,7 +2073,7 @@ fn paging_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
 }
 
 /// B3's indexers: 30 Generic Torznab indexers of the mock's Torznab site, a round of 30 like B1's.
-const B3: Profile = Profile { json: 0, html: 0, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 30 };
+const B3: Profile = Profile { json: 0, html: 0, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 30, tls: false };
 
 /// The items B3's paged case's sites hold: more than the apps' page of 100, so the second page
 /// must come from the site (D-133 (5)).
@@ -2126,7 +2135,7 @@ fn passthrough_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run
 
 /// E's indexers: D1's mix of 25 JSON and 25 HTML ones, each of a definition of its own as a
 /// user's are (Prowlarr mixes up indexers that share one, D-113 (7)).
-const E: Profile = Profile { json: 25, html: 25, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: true, torznab: 0 };
+const E: Profile = Profile { json: 25, html: 25, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: true, torznab: 0, tls: false };
 
 /// E1's measured aggregate searches, after one unmeasured one (the first contact with every site).
 const E1_SEARCHES: usize = 20;
@@ -2386,7 +2395,7 @@ const C2_EXPIRY_ROUNDS: usize = 3;
 /// C2's indexers: three login sites (results, no results, session ending). The default
 /// deadline: after a session ends, a burst's searches and logins queue at one site for longer
 /// than the bench's 35 s if each search logs in on its own.
-const C2: Profile = Profile { json: 0, html: 0, spare: 0, spare_kind: "html", login: 3, default_deadline: true, own_definitions: false, torznab: 0 };
+const C2: Profile = Profile { json: 0, html: 0, spare: 0, spare_kind: "html", login: 3, default_deadline: true, own_definitions: false, torznab: 0, tls: false };
 
 /// What a login site was asked: searches (`browse.php`), logins (`takelogin.php`), the login's
 /// redirect (`welcome.php`), session checks (`index.php`, the login test's page), login pages
@@ -2621,7 +2630,7 @@ fn login_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
 
 /// D5's indexers: one HTML site per case (HTML like the failure matrix's spares).
 // The default deadline: the burst's last turns come after 38 s, past the bench's 35 s.
-const D5: Profile = Profile { json: 0, html: 2, spare: 0, spare_kind: "html", login: 0, default_deadline: true, own_definitions: false, torznab: 0 };
+const D5: Profile = Profile { json: 0, html: 2, spare: 0, spare_kind: "html", login: 0, default_deadline: true, own_definitions: false, torznab: 0, tls: false };
 
 /// D5's burst: 20 different searches to one indexer at once (VERIFICATION 3.3).
 const D5_BURST: usize = 20;
@@ -2716,9 +2725,98 @@ fn retry_burst(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     cs.into_iter().map(|c| c.run).collect()
 }
 
+/// D8's indexers: one HTML site per certificate case, all over HTTPS (D-148).
+const D8: Profile = Profile { json: 0, html: 5, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: true };
+
+/// D8's searches per case, `HOST_SPACING` apart.
+const D8_SEARCHES: usize = 5;
+
+/// D8's cases: row id, label, the certificate the site's connections get (the mock's `tls`).
+fn d8_cases() -> [(&'static str, &'static str, &'static str); 5] {
+    [
+        ("D8-good", "the rig CA's certificate for the site's address (control: the search works over HTTPS)", "good"),
+        ("D8-unknown-ca", "a certificate for the site's address from a CA the system does not trust", "unknown_ca"),
+        ("D8-self-signed", "a self-signed certificate for the site's address", "self_signed"),
+        ("D8-expired", "the rig CA's certificate for the site's address, expired in 2021", "expired"),
+        ("D8-wrong-name", "the rig CA's certificate for another name (wrong.invalid)", "wrong_name"),
+    ]
+}
+
+/// The mock's handshake count so far: what arrives later is read with `handshakes_since`.
+fn handshake_mark() -> u64 {
+    mock("GET", "/__mock/stats", None).json()["handshakes"].as_u64().expect("handshakes")
+}
+
+fn handshakes_since(mark: u64) -> Vec<Value> {
+    mock("GET", &format!("/__mock/handshakes?since={mark}"), None).json().as_array().cloned().expect("handshakes are an array")
+}
+
+/// D8 (VERIFICATION 3.3), a certificate the system cannot trust (D-148): each system started
+/// with one HTTPS site per case, all trusted while the indexers are added (Prowlarr tests each
+/// over HTTPS then, which also shows it trusts the rig CA). Then the site's certificate is set to
+/// the case's (its idle connections closed by the mock) and the indexer is searched
+/// `D8_SEARCHES` times, `HOST_SPACING` apart. The row's value is the TLS handshakes the site saw
+/// over those searches (one per search at most; fewer once the indexer backs off); the extras
+/// hold, per search, what the client was told, how long it waited, the handshakes and their
+/// failure reasons, and the requests that reached the site (none but in the control).
+fn cert_failures(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
+    let started = Instant::now();
+    let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, D8, b, date)).collect();
+    for (n, (id, label, cert)) in d8_cases().into_iter().enumerate() {
+        for c in cs.iter_mut() {
+            let ix = c.html[n].clone();
+            let address = format!("127.0.2.{}", n + 1);
+            configure(&ix, json!({"total": 100, "host": address, "tls": cert}));
+            sleep_until(Instant::now() + HOST_SPACING);
+            let mut searches = Vec::new();
+            let mut handshakes = 0usize;
+            let mut requests = 0usize;
+            for k in 0..D8_SEARCHES {
+                if k > 0 {
+                    sleep_until(Instant::now() + HOST_SPACING);
+                }
+                let (hmark, lmark) = (handshake_mark(), log_mark());
+                let t = Instant::now();
+                let answer = c.search(&ix, &token("t"), 120);
+                let ms = (t.elapsed().as_secs_f64() * 10_000.0).round() / 10.0;
+                // Late handshakes of this search (a retry after the answer) belong to it too.
+                std::thread::sleep(Duration::from_millis(200));
+                let hs: Vec<Value> = handshakes_since(hmark).into_iter().filter(|h| h["name"] == address.as_str()).collect();
+                let reached = mock_log_since(lmark).iter().filter(|e| e["site"] == ix.site.as_str()).count();
+                handshakes += hs.len();
+                requests += reached;
+                let told = match &answer {
+                    Ok(r) => {
+                        let body: String = r.body.chars().filter(|ch| !ch.is_ascii_digit()).take(240).collect();
+                        json!({"status": r.status, "items": items(&r.body), "body_without_digits": body.replace('\n', " ")})
+                    }
+                    Err(e) => json!({"client_error": e}),
+                };
+                searches.push(json!({
+                    "answer": told,
+                    "ms": ms,
+                    "handshakes": hs.len(),
+                    "handshake_errors": hs.iter().filter_map(|h| h["error"].as_str()).collect::<Vec<_>>(),
+                    "tls_versions": hs.iter().filter_map(|h| h["version"].as_str()).collect::<Vec<_>>(),
+                    "requests_reaching_site": reached,
+                }));
+            }
+            let mut extra = json!({"certificate": cert, "address": address, "searches": searches, "requests_reaching_site": requests});
+            if c.sut.name == "prowlarr" {
+                // Its record of the indexer's failures: the back-off the apps meet next.
+                let status = api(&c.sut, "GET", "/api/v1/indexerstatus", None).json();
+                extra["indexer_status"] = status.as_array().and_then(|a| a.iter().find(|s| s["indexerId"] == ix.id).cloned()).unwrap_or(Value::Null);
+            }
+            c.run.value("D", id, &format!("{label}: TLS handshakes over {D8_SEARCHES} searches {} s apart", HOST_SPACING.as_secs_f64()), "handshakes", handshakes as f64, extra);
+        }
+    }
+    eprintln!("  (D8 with its start: {:.1} s)", started.elapsed().as_secs_f64());
+    cs.into_iter().map(|c| c.run).collect()
+}
+
 /// D7's indexers: the bench's 30 JSON and 30 HTML ones (B2 in rounds of 30 and D1's 25 + 25, as on
 /// four cores), without the failure probes' spares.
-const D7: Profile = Profile { json: 30, html: 30, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0 };
+const D7: Profile = Profile { json: 30, html: 30, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: false };
 
 /// D7 (VERIFICATION 3.3), the slow machine: each system started again on one core of its own
 /// (`rig::OneCore`: the system runs on one core from its first instruction, the bench client and

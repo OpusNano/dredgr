@@ -7,6 +7,19 @@ use std::time::{Duration, Instant};
 use crate::http;
 
 pub const MOCK_PORT: u16 = 18100;
+/// The mock's HTTPS listener: the same sites over TLS (D-148).
+pub const MOCK_TLS_PORT: u16 = 18443;
+
+/// The rig's throwaway CA (made by the first mock that starts, kept under `.rig/`, never
+/// committed): `ca.pem` is what dredgr and Prowlarr trust in the rig (`SSL_CERT_FILE`), in place
+/// of the system's store. Nothing in the namespace can reach a real site anyway.
+pub fn tls_dir() -> PathBuf {
+    root().join(".rig/tls")
+}
+
+pub fn rig_ca() -> PathBuf {
+    tls_dir().join("ca.pem")
+}
 pub const PROWLARR_PORT: u16 = 9696;
 
 pub fn root() -> PathBuf {
@@ -129,6 +142,11 @@ fn spawn(name: &'static str, cmd: &mut Command, log: &Path) -> Proc {
         // SAFETY: the closure makes one system call (async-signal-safe) and allocates nothing.
         unsafe { cmd.pre_exec(move || set_cores(0, &[core])) };
     }
+    if matches!(name, "dredgr" | "prowlarr") {
+        // Both read OpenSSL's variable: dredgr through rustls-native-certs, .NET on Linux through
+        // OpenSSL itself (D-147 (1), measured in D-148). Only HTTPS connections read it.
+        cmd.env("SSL_CERT_FILE", rig_ca());
+    }
     let child = cmd
         .stdin(Stdio::null())
         .stdout(out)
@@ -161,7 +179,12 @@ pub fn start_mock() -> Proc {
 /// Start this mock binary with its output in `log` and wait until it answers.
 pub fn start_mock_with(bin: &Path, log: &Path) -> Proc {
     assert!(bin.exists(), "build the mock first: cargo build --release -p dredgr-mock");
-    let proc = spawn("dredgr-mock", Command::new(bin).args(["--listen", &format!("0.0.0.0:{MOCK_PORT}")]), log);
+    let tls_dir = tls_dir();
+    let proc = spawn(
+        "dredgr-mock",
+        Command::new(bin).args(["--listen", &format!("0.0.0.0:{MOCK_PORT}"), "--tls-listen", &format!("0.0.0.0:{MOCK_TLS_PORT}"), "--tls-dir"]).arg(&tls_dir),
+        log,
+    );
     wait_until("dredgr-mock", Duration::from_secs(10), || http::get(&mock_url("/__mock/health"), 1).is_ok_and(|r| r.status == 200));
     MOCK_PID.store(proc.pid(), std::sync::atomic::Ordering::Relaxed);
     proc

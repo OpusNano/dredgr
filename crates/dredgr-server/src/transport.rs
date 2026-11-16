@@ -897,7 +897,9 @@ mod tests {
                     loop {
                         while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
                             match s.read(&mut chunk) {
-                                Ok(0) | Err(_) => return,
+                                Ok(0) => return,
+                                // What the client said when it gave up (its alert), for the tests.
+                                Err(e) => return seen.lock().expect("heads").push(format!("error: {e}")),
                                 Ok(n) => buf.extend_from_slice(&chunk[..n]),
                             }
                         }
@@ -928,11 +930,16 @@ mod tests {
     }
 
     /// A certificate dredgr cannot trust, or one for another name, fails the request with the
-    /// reason, after one connection: another attempt would fail the same way.
+    /// reason, after one connection: another attempt would fail the same way. The site is told
+    /// why with an alert, as other clients do (D-148).
     #[tokio::test]
     async fn an_untrusted_certificate_fails_once_and_says_why() {
         let pki = crate::tls::testing::pki();
-        for (server, why) in [(&pki.self_signed, "invalid peer certificate: UnknownIssuer"), (&pki.other_name, "invalid peer certificate: certificate not valid for name \"localhost\"")] {
+        let cases = [
+            (&pki.self_signed, "invalid peer certificate: UnknownIssuer", "UnknownCA"),
+            (&pki.other_name, "invalid peer certificate: certificate not valid for name \"localhost\"", "BadCertificate"),
+        ];
+        for (server, why, alert) in cases {
             let (url, heads, accepted) = tls_site(server.clone(), b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok");
             let t = Transport::default().with_tls(pki.client.clone());
             match get(&t, &url, Duration::from_secs(5)).await {
@@ -940,7 +947,12 @@ mod tests {
                 other => panic!("{other:?}"),
             }
             assert_eq!(accepted.load(std::sync::atomic::Ordering::SeqCst), 1);
-            assert!(heads.lock().expect("heads").is_empty());
+            // The site's thread may still be reading the alert.
+            let deadline = Instant::now() + Duration::from_secs(5);
+            while heads.lock().expect("heads").is_empty() && Instant::now() < deadline {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+            assert_eq!(*heads.lock().expect("heads"), [format!("error: received fatal alert: {alert}")]);
         }
     }
 

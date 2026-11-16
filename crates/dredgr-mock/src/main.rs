@@ -13,10 +13,14 @@
 //!   session (a cookie handed out by the login route, or an API-key header) without which the
 //!   site's pages give a configured logged-out answer. Changing the session cookie through the
 //!   control API logs every client out.
+//! * HTTPS (`--tls-listen`, `--tls-dir`): the same sites over TLS, with certificates from the
+//!   rig's throwaway CA, or ones a client must refuse (`tls` in the site config; `tls.rs`). Every
+//!   handshake is logged (`/__mock/handshakes`), failed ones too.
 //!
 //! It must only ever be run inside the rig's isolated namespace or on loopback.
 
 mod sites;
+mod tls;
 
 use std::collections::{BTreeMap, VecDeque};
 use std::future::Future as _;
@@ -120,6 +124,9 @@ struct SiteConfig {
     /// The size in bytes of the torrent files the site serves; about 260 bytes when absent
     /// (`sites::torrent_file`). The grab row H1 asks for 50 kB.
     torrent_bytes: Option<usize>,
+    /// The certificate of HTTPS connections to `host` (the TLS listener; D-148). Changing it
+    /// closes that host's idle HTTPS connections, so that the next request meets the new one.
+    tls: tls::Cert,
 }
 
 /// A fixed answer for one path of a site.
@@ -236,6 +243,7 @@ impl Default for SiteConfig {
             host: None,
             fallback: None,
             torrent_bytes: None,
+            tls: tls::Cert::Good,
         }
     }
 }
@@ -270,6 +278,31 @@ struct LogEntry {
     /// encoding).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     resp_body_latin1: bool,
+    /// The request came over HTTPS.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    tls: bool,
+}
+
+/// One TLS handshake on the HTTPS listener, finished or failed.
+#[derive(Clone, Debug, Serialize)]
+struct Handshake {
+    seq: u64,
+    conn: u64,
+    /// The name the certificate was chosen for: the client's server name, else the address it
+    /// connected to.
+    name: String,
+    /// The client sent that name (SNI).
+    sni: bool,
+    cert: tls::Cert,
+    /// Unix microseconds when the connection was accepted and when the handshake ended.
+    start_us: u64,
+    end_us: u64,
+    /// Why it failed (the client's alert, or the connection closing); absent when it finished.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    error: Option<String>,
+    /// The protocol version agreed, when it finished.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    version: Option<String>,
 }
 
 /// A body as the log keeps it: its text when it is UTF-8, else one character per byte (and
@@ -291,12 +324,30 @@ struct State {
     /// A page is a pure function of those, so it is built once and then served from here: the
     /// mock should not spend the measured systems' CPU on building 168 kB pages during a burst.
     pages: Mutex<std::collections::HashMap<String, (StatusCode, &'static str, Bytes)>>,
+    handshakes: Mutex<VecDeque<Handshake>>,
+    handshake_seq: AtomicU64,
+    /// Bumped whenever a site's configuration is put: HTTPS connections whose certificate is no
+    /// longer their host's close when idle.
+    tls_generation: tokio::sync::watch::Sender<u64>,
 }
 
 /// Pages kept at most; the cache starts over when full.
 const MAX_CACHED_PAGES: usize = 4096;
 
 impl State {
+    /// The certificate for HTTPS connections to this name: the setting of the site at that host.
+    fn cert_for(&self, name: &str) -> tls::Cert {
+        self.sites.lock().unwrap().values().find(|c| c.host.as_deref() == Some(name)).map_or(tls::Cert::Good, |c| c.tls)
+    }
+
+    fn push_handshake(&self, h: Handshake) {
+        let mut log = self.handshakes.lock().unwrap();
+        if log.len() == MAX_LOG_ENTRIES {
+            log.pop_front();
+        }
+        log.push_back(h);
+    }
+
     fn push_log(&self, entry: LogEntry) {
         let mut log = self.log.lock().unwrap();
         if log.len() == MAX_LOG_ENTRIES {
@@ -433,6 +484,7 @@ async fn control(state: &State, method: &Method, path: &str, query: &str, body: 
             &serde_json::json!({
                 "connections": state.connections.load(Ordering::Relaxed),
                 "requests": state.seq.load(Ordering::Relaxed),
+                "handshakes": state.handshake_seq.load(Ordering::Relaxed),
             }),
         ),
         (&Method::GET, "log") => {
@@ -440,6 +492,12 @@ async fn control(state: &State, method: &Method, path: &str, query: &str, body: 
             let site = query_param(query, "site");
             let log = state.log.lock().unwrap();
             let entries: Vec<&LogEntry> = log.iter().filter(|e| e.seq >= since && site.is_none_or(|s| e.site == s)).collect();
+            json_response(StatusCode::OK, &entries)
+        }
+        (&Method::GET, "handshakes") => {
+            let since = query_param(query, "since").and_then(|v| v.parse::<u64>().ok()).unwrap_or(0);
+            let log = state.handshakes.lock().unwrap();
+            let entries: Vec<&Handshake> = log.iter().filter(|h| h.seq >= since).collect();
             json_response(StatusCode::OK, &entries)
         }
         (&Method::DELETE, "log") => {
@@ -458,6 +516,7 @@ async fn control(state: &State, method: &Method, path: &str, query: &str, body: 
                 Method::PUT => match serde_json::from_slice::<SiteConfig>(if body.is_empty() { b"{}" } else { body }) {
                     Ok(cfg) => {
                         state.sites.lock().unwrap().insert(name.to_string(), cfg.clone());
+                        state.tls_generation.send_modify(|g| *g += 1);
                         json_response(StatusCode::OK, &cfg)
                     }
                     Err(e) => respond(StatusCode::BAD_REQUEST, "text/plain", format!("bad site config: {e}")),
@@ -476,19 +535,20 @@ async fn control(state: &State, method: &Method, path: &str, query: &str, body: 
 /// The cache key of a listing page: JSON and HTML listings depend only on the site, its shape and
 /// the `page` parameter (not on the search terms, which the bench makes unique per request).
 /// Downloads and Torznab feeds are built every time (small, or rare in the bench).
-fn page_key(name: &str, cfg: &SiteConfig, host: &str, rest: &str, query: &str) -> Option<String> {
-    // The UNIT3D JSON page holds absolute links, so it depends on the host too.
-    let host = if cfg.style == Style::Unit3d && cfg.kind == Kind::Json { host } else { "" };
+fn page_key(name: &str, cfg: &SiteConfig, origin: &str, rest: &str, query: &str) -> Option<String> {
+    // The UNIT3D JSON page holds absolute links, so it depends on the scheme and host too.
+    let origin = if cfg.style == Style::Unit3d && cfg.kind == Kind::Json { origin } else { "" };
     let listing = match cfg.kind {
         Kind::Json => !rest.starts_with("download/"),
         Kind::Html => !rest.starts_with("download.php"),
         Kind::Xml => false,
     };
-    listing.then(|| format!("{name}\u{0}{:?}\u{0}{:?}\u{0}{}\u{0}{}\u{0}{}\u{0}{host}", cfg.kind, cfg.style, cfg.total, cfg.page_size, query_usize(query, "page").unwrap_or(0)))
+    listing.then(|| format!("{name}\u{0}{:?}\u{0}{:?}\u{0}{}\u{0}{}\u{0}{}\u{0}{origin}", cfg.kind, cfg.style, cfg.total, cfg.page_size, query_usize(query, "page").unwrap_or(0)))
 }
 
-/// The page a healthy site serves for this request: status, content type and body.
-fn site_page(name: &str, cfg: &SiteConfig, host: &str, rest: &str, query: &str) -> (StatusCode, &'static str, Bytes) {
+/// The page a healthy site serves for this request: status, content type and body. `origin` is
+/// the scheme and host the request came to (`https://127.0.2.1:18443`), for absolute links.
+fn site_page(name: &str, cfg: &SiteConfig, origin: &str, rest: &str, query: &str) -> (StatusCode, &'static str, Bytes) {
     let torrent = |id: Option<u64>| match id {
         Some(id) if id >= 1 && id as usize <= cfg.total => {
             (StatusCode::OK, "application/x-bittorrent", Bytes::from(sites::torrent_file(name, id, cfg.torrent_bytes)))
@@ -504,7 +564,7 @@ fn site_page(name: &str, cfg: &SiteConfig, host: &str, rest: &str, query: &str) 
             let range = sites::page_range(cfg.total, cfg.page_size, page);
             let body = match cfg.style {
                 Style::Classic => sites::json_page(name, cfg.total, range),
-                Style::Unit3d => sites::json_page_unit3d(name, &format!("http://{host}/site/{name}/"), cfg.total, range),
+                Style::Unit3d => sites::json_page_unit3d(name, &format!("{origin}/site/{name}/"), cfg.total, range),
             };
             (StatusCode::OK, "application/json", Bytes::from(body))
         }
@@ -529,7 +589,7 @@ fn site_page(name: &str, cfg: &SiteConfig, host: &str, rest: &str, query: &str) 
             let offset = query_usize(query, "offset").unwrap_or(0).min(cfg.total);
             let limit = query_usize(query, "limit").unwrap_or(100).min(100);
             let range = offset..(offset + limit).min(cfg.total);
-            let base = format!("http://{host}/site/{name}/");
+            let base = format!("{origin}/site/{name}/");
             (StatusCode::OK, "application/rss+xml", Bytes::from(sites::torznab_feed(name, &base, cfg.total, offset, range)))
         }
     }
@@ -541,7 +601,7 @@ const CHALLENGE_PAGE: &str = "<!DOCTYPE html><html lang=\"en-US\"><head><title>J
 </div></div><script>(function(){window._cf_chl_opt={cvId:'3',cZone:'mock.invalid',cType:'managed'};})();</script>\
 <script src=\"/cdn-cgi/challenge-platform/h/b/orchestrate/chl_page/v1\"></script></body></html>";
 
-async fn handle(state: Arc<State>, conn: u64, conn_req: u64, req: Request<Incoming>) -> Result<MockResponse, std::io::Error> {
+async fn handle(state: Arc<State>, conn: u64, conn_req: u64, tls: bool, req: Request<Incoming>) -> Result<MockResponse, std::io::Error> {
     let recv_us = now_us();
     let (parts, incoming) = req.into_parts();
     let body = match http_body_util::Limited::new(incoming, MAX_REQUEST_BODY).collect().await {
@@ -590,6 +650,7 @@ async fn handle(state: Arc<State>, conn: u64, conn_req: u64, req: Request<Incomi
         resp_headers: None,
         resp_body: None,
         resp_body_latin1: false,
+        tls,
     };
     (entry.body, entry.body_latin1) = log_text(&body);
     let Some(cfg) = cfg else {
@@ -618,6 +679,7 @@ async fn handle(state: Arc<State>, conn: u64, conn_req: u64, req: Request<Incomi
     }
 
     let host = parts.headers.get(HOST).and_then(|h| h.to_str().ok()).unwrap_or("127.0.0.1");
+    let origin = format!("{}://{host}", if tls { "https" } else { "http" });
     let route = cfg.routes.iter().find(|r| r.path == rest && r.query.as_deref().is_none_or(|q| q == query) && r.method.as_deref().is_none_or(|m| m.eq_ignore_ascii_case(parts.method.as_str())));
     let logged_out = cfg.session.as_ref().filter(|s| route.is_none_or(|r| r.needs_session) && !s.holds(&parts.headers));
     let mut recorded_body: Option<Bytes> = None;
@@ -652,13 +714,13 @@ async fn handle(state: Arc<State>, conn: u64, conn_req: u64, req: Request<Incomi
             Fault::Garbage => respond(StatusCode::OK, "application/octet-stream", &b"\x00\xff\xfe<<<not a document>>>\x00"[..]),
             fault => {
                 let page_site = cfg.pages_of.clone().unwrap_or_else(|| name.clone());
-                let (status, content_type, data) = match page_key(&page_site, &cfg, host, rest, query) {
+                let (status, content_type, data) = match page_key(&page_site, &cfg, &origin, rest, query) {
                     Some(key) => {
                         let cached = state.pages.lock().unwrap().get(&key).cloned();
                         match cached {
                             Some(page) => page,
                             None => {
-                                let page = site_page(&page_site, &cfg, host, rest, query);
+                                let page = site_page(&page_site, &cfg, &origin, rest, query);
                                 let mut pages = state.pages.lock().unwrap();
                                 if pages.len() >= MAX_CACHED_PAGES {
                                     pages.clear();
@@ -668,7 +730,7 @@ async fn handle(state: Arc<State>, conn: u64, conn_req: u64, req: Request<Incomi
                             }
                         }
                     }
-                    None => site_page(&page_site, &cfg, host, rest, query),
+                    None => site_page(&page_site, &cfg, &origin, rest, query),
                 };
                 recorded_body = Some(data.clone());
                 let body = if fault == Fault::Truncate {
@@ -730,30 +792,115 @@ async fn blackhole(mut addr: SocketAddr) {
     std::future::pending::<()>().await;
 }
 
-async fn serve(listen: SocketAddr, state: Arc<State>) -> std::io::Result<()> {
-    // One listener stands in for every site, each of which would have its own accept queue: a
-    // burst to 200 sites must not overflow tokio's default backlog of 128 (D-114).
+/// A listener with room for a burst to every site: one listener stands in for every site, each of
+/// which would have its own accept queue; a burst to 200 sites must not overflow tokio's default
+/// backlog of 128 (D-114).
+fn listener(listen: SocketAddr) -> std::io::Result<tokio::net::TcpListener> {
     let socket = if listen.is_ipv4() { tokio::net::TcpSocket::new_v4()? } else { tokio::net::TcpSocket::new_v6()? };
     socket.set_reuseaddr(true)?;
     socket.bind(listen)?;
-    let listener = socket.listen(4096)?;
+    socket.listen(4096)
+}
+
+/// Serve HTTP/1.1 on one accepted connection (plain or TLS) until it ends; with `close`, close
+/// it once idle when that future resolves.
+async fn serve_conn<IO>(state: Arc<State>, conn: u64, tls: bool, io: IO, close: Option<Pin<Box<dyn std::future::Future<Output = ()> + Send>>>)
+where
+    IO: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + Send + 'static,
+{
+    let requests = Arc::new(AtomicU64::new(0));
+    let service = hyper::service::service_fn(move |req| {
+        let conn_req = requests.fetch_add(1, Ordering::Relaxed);
+        handle(state.clone(), conn, conn_req, tls, req)
+    });
+    let connection = hyper::server::conn::http1::Builder::new().serve_connection(hyper_util::rt::TokioIo::new(io), service);
+    let mut connection = std::pin::pin!(connection);
+    // Errors are the injected resets and truncations, or the peer going away.
+    match close {
+        None => {
+            let _ = connection.await;
+        }
+        Some(mut close) => {
+            tokio::select! {
+                _ = connection.as_mut() => return,
+                () = close.as_mut() => connection.as_mut().graceful_shutdown(),
+            }
+            let _ = connection.await;
+        }
+    }
+}
+
+async fn serve(listen: SocketAddr, state: Arc<State>) -> std::io::Result<()> {
+    let listener = listener(listen)?;
     eprintln!("dredgr-mock listening on {}", listener.local_addr()?);
     tokio::spawn(blackhole(listen));
     loop {
         let (stream, _) = listener.accept().await?;
         let _ = stream.set_nodelay(true);
         let conn = state.connections.fetch_add(1, Ordering::Relaxed);
-        let state = state.clone();
+        tokio::spawn(serve_conn(state.clone(), conn, false, stream, None));
+    }
+}
+
+/// The HTTPS listener: each connection gets the certificate its host's site asks for (D-148).
+async fn serve_tls(listen: SocketAddr, state: Arc<State>, pki: Arc<tls::Pki>) -> std::io::Result<()> {
+    let listener = listener(listen)?;
+    eprintln!("dredgr-mock listening for HTTPS on {}", listener.local_addr()?);
+    loop {
+        let (stream, _) = listener.accept().await?;
+        let _ = stream.set_nodelay(true);
+        let conn = state.connections.fetch_add(1, Ordering::Relaxed);
+        let (state, pki) = (state.clone(), pki.clone());
         tokio::spawn(async move {
-            let requests = Arc::new(AtomicU64::new(0));
-            let service = hyper::service::service_fn(move |req| {
-                let conn_req = requests.fetch_add(1, Ordering::Relaxed);
-                handle(state.clone(), conn, conn_req, req)
+            let start_us = now_us();
+            let local = stream.local_addr().map(|a| a.ip().to_string()).unwrap_or_default();
+            let mut record = Handshake { seq: 0, conn, name: local, sni: false, cert: tls::Cert::Good, start_us, end_us: 0, error: None, version: None };
+            let done = |state: &State, mut record: Handshake| {
+                record.end_us = now_us();
+                record.seq = state.handshake_seq.fetch_add(1, Ordering::Relaxed);
+                state.push_handshake(record);
+            };
+            let start = match tokio_rustls::LazyConfigAcceptor::new(rustls::server::Acceptor::default(), stream).await {
+                Ok(start) => start,
+                Err(e) => {
+                    record.error = Some(format!("before the client's hello: {e}"));
+                    return done(&state, record);
+                }
+            };
+            if let Some(sni) = start.client_hello().server_name() {
+                record.name = sni.to_string();
+                record.sni = true;
+            }
+            record.cert = state.cert_for(&record.name);
+            let config = match pki.config(&record.name, record.cert) {
+                Ok(c) => c,
+                Err(e) => {
+                    record.error = Some(format!("no certificate: {e}"));
+                    return done(&state, record);
+                }
+            };
+            let stream = match start.into_stream(config).await {
+                Ok(s) => s,
+                Err(e) => {
+                    record.error = Some(e.to_string());
+                    return done(&state, record);
+                }
+            };
+            record.version = stream.get_ref().1.protocol_version().map(|v| format!("{v:?}"));
+            let (name, cert) = (record.name.clone(), record.cert);
+            done(&state, record);
+            // Closed once idle when its host's certificate is set to another.
+            let mut changes = state.tls_generation.subscribe();
+            let watcher = state.clone();
+            let close = Box::pin(async move {
+                while changes.changed().await.is_ok() {
+                    if watcher.cert_for(&name) != cert {
+                        return;
+                    }
+                }
+                std::future::pending::<()>().await;
             });
-            // Errors here are the injected resets and truncations, or the peer going away.
-            let _ = hyper::server::conn::http1::Builder::new()
-                .serve_connection(hyper_util::rt::TokioIo::new(stream), service)
-                .await;
+            serve_conn(state, conn, true, stream, Some(close)).await;
         });
     }
 }
@@ -761,6 +908,8 @@ async fn serve(listen: SocketAddr, state: Arc<State>) -> std::io::Result<()> {
 fn main() -> std::process::ExitCode {
     let mut listen: SocketAddr = "127.0.0.1:18100".parse().expect("valid default");
     let mut sites_file: Option<String> = None;
+    let mut tls_listen: Option<SocketAddr> = None;
+    let mut tls_dir: Option<std::path::PathBuf> = None;
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         match arg.as_str() {
@@ -772,6 +921,14 @@ fn main() -> std::process::ExitCode {
                 Some(path) => sites_file = Some(path),
                 None => return usage("--sites needs a file path"),
             },
+            "--tls-listen" => match args.next().and_then(|v| v.parse().ok()) {
+                Some(addr) => tls_listen = Some(addr),
+                None => return usage("--tls-listen needs an address like 127.0.0.1:18443"),
+            },
+            "--tls-dir" => match args.next() {
+                Some(path) => tls_dir = Some(path.into()),
+                None => return usage("--tls-dir needs a directory"),
+            },
             "-h" | "--help" => return usage(""),
             other => return usage(&format!("unknown argument: {other}")),
         }
@@ -780,9 +937,19 @@ fn main() -> std::process::ExitCode {
     // "every 127.x.y.z address", which lets each mock site have its own host. Anywhere else the
     // mock must stay on loopback.
     let contained = std::env::var("DREDGR_CONTAINED").as_deref() == Ok("1");
-    if !(listen.ip().is_loopback() || (listen.ip().is_unspecified() && contained)) {
-        return usage("refusing to listen on a non-loopback address outside the rig namespace");
+    for addr in std::iter::once(listen).chain(tls_listen) {
+        if !(addr.ip().is_loopback() || (addr.ip().is_unspecified() && contained)) {
+            return usage("refusing to listen on a non-loopback address outside the rig namespace");
+        }
     }
+    let pki = match (tls_listen, &tls_dir) {
+        (None, None) => None,
+        (Some(_), Some(dir)) => match tls::Pki::load_or_create(dir) {
+            Ok(pki) => Some(Arc::new(pki)),
+            Err(e) => return usage(&format!("cannot set up the rig CA: {e}")),
+        },
+        _ => return usage("--tls-listen and --tls-dir go together"),
+    };
 
     let state = Arc::new(State::default());
     if let Some(path) = sites_file {
@@ -796,6 +963,15 @@ fn main() -> std::process::ExitCode {
     }
 
     let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().expect("tokio runtime");
+    if let (Some(addr), Some(pki)) = (tls_listen, pki) {
+        let state = state.clone();
+        runtime.spawn(async move {
+            if let Err(e) = serve_tls(addr, state, pki).await {
+                eprintln!("dredgr-mock: HTTPS listener: {e}");
+                std::process::exit(1);
+            }
+        });
+    }
     match runtime.block_on(serve(listen, state)) {
         Ok(()) => std::process::ExitCode::SUCCESS,
         Err(e) => {
@@ -809,6 +985,6 @@ fn usage(problem: &str) -> std::process::ExitCode {
     if !problem.is_empty() {
         eprintln!("dredgr-mock: {problem}");
     }
-    eprintln!("usage: dredgr-mock [--listen 127.0.0.1:18100] [--sites sites.json]");
+    eprintln!("usage: dredgr-mock [--listen 127.0.0.1:18100] [--sites sites.json] [--tls-listen 127.0.0.1:18443 --tls-dir DIR]");
     if problem.is_empty() { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::from(2) }
 }

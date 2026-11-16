@@ -60,7 +60,7 @@ const API_KEY: &str = "soakkey0123456789abcdef";
 
 /// The soak's indexers: definitions of their own (JSON, HTML), one login site, Generic Torznab
 /// (`torznab`), Generic Newznab, and one whose port never accepts.
-const PROFILE: Profile = Profile { json: 6, html: 6, spare: 0, spare_kind: "html", login: 1, default_deadline: true, own_definitions: true, torznab: 2 };
+const PROFILE: Profile = Profile { json: 6, html: 6, spare: 0, spare_kind: "html", login: 1, default_deadline: true, own_definitions: true, torznab: 2, tls: false };
 
 /// What the mock does to a site for a cycle.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -648,13 +648,13 @@ fn setup_indexers() -> (Vec<Ix>, PathBuf) {
             let n: usize = ix.site.trim_start_matches(|c: char| c.is_ascii_alphabetic()).parse().unwrap_or(1);
             match ix.kind {
                 "json" | "html" | "login" => {
-                    let mut v = json!({"id": ix.id, "name": ix.site, "definition": defs.join(format!("dredgrbench{}{n}.yml", ix.kind)), "base_url": baseline::site_url(ix.kind, n, "")});
+                    let mut v = json!({"id": ix.id, "name": ix.site, "definition": defs.join(format!("dredgrbench{}{n}.yml", ix.kind)), "base_url": baseline::site_url(ix.kind, n, "", PROFILE.tls)});
                     if ix.kind == "login" {
                         v["settings"] = json!(baseline::LOGIN_SETTINGS);
                     }
                     v
                 }
-                "torznab" => json!({"id": ix.id, "name": ix.site, "torznab": {}, "base_url": baseline::site_url("torznab", n, "")}),
+                "torznab" => json!({"id": ix.id, "name": ix.site, "torznab": {}, "base_url": baseline::site_url("torznab", n, "", PROFILE.tls)}),
                 "newznab" => json!({"id": ix.id, "name": ix.site, "newznab": {}, "base_url": format!("http://127.0.7.1:{}/site/newznab1", rig::MOCK_PORT)}),
                 _ => json!({"id": ix.id, "name": ix.site, "definition": rig::root().join("rig/defs/dredgrbenchjson.yml"), "base_url": format!("http://127.0.8.1:{}/site/never1/", rig::MOCK_PORT + 1)}),
             }

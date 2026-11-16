@@ -145,7 +145,13 @@ async fn flush_tls(t: &mut Tls) -> Result<(), TransportError> {
 fn take_records(t: &mut Tls) -> Result<Option<usize>, TransportError> {
     match t.tls.read_tls(&mut Sock(&t.tcp)) {
         Ok(n) => {
-            t.tls.process_new_packets().map_err(tls_failed)?;
+            if let Err(e) = t.tls.process_new_packets() {
+                // rustls queued the alert that says why (a certificate it refused: `bad_certificate`,
+                // `unknown_ca`); written without waiting, as the connection is dropped next (D-148).
+                // One record per write (the ChangeCipherSpec of TLS 1.3's compatibility mode first).
+                while t.tls.wants_write() && matches!(t.tls.write_tls(&mut Sock(&t.tcp)), Ok(1..)) {}
+                return Err(tls_failed(e));
+            }
             Ok(Some(n))
         }
         Err(e) if e.kind() == io::ErrorKind::WouldBlock => Ok(None),
