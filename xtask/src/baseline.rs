@@ -1448,7 +1448,7 @@ fn finish_probes(cs: &mut [Ctx], probes: Vec<Probe>, mark: u64) {
     }
 }
 
-const A1_ROWS: StartRows<'static> = StartRows { ping: "A0", caps: "A1", all_ids: &[] };
+const A1_ROWS: StartRows<'static> = StartRows { ping: "A0", caps: "A1", all_ids: &[], fresh_store: false };
 
 /// A system to start again and again: its rows, how to start it, and the file its output goes to.
 struct Restart<'a> {
@@ -1467,6 +1467,10 @@ struct StartRows<'a> {
     /// Also time, after the first caps, until every one of these indexers has answered `t=caps`
     /// (asked one after the other): what is left of the start for the rest of them.
     all_ids: &'a [u64],
+    /// dredgr only: its data directory removed before every start, so each start creates the
+    /// store and writes every indexer's row (a first start after install, D-162); otherwise the
+    /// starts reuse the store the setup start wrote and write nothing.
+    fresh_store: bool,
 }
 
 /// One `Restart` per system from the parts of its `Ctx`.
@@ -1513,6 +1517,11 @@ fn startup(systems: &mut [Restart], configured: usize, first_caps_path: &str, it
         systems.iter().map(|_| Times { to_ping: Vec::new(), to_caps: Vec::new(), to_all_caps: Vec::new(), upstream: Vec::new(), slowest: (0.0, Vec::new()) }).collect();
     for i in 0..iterations {
         for (s, t) in systems.iter_mut().zip(&mut times) {
+            if rows.fresh_store {
+                assert_eq!(s.run.system, "dredgr", "only dredgr's store can be started fresh");
+                let data = dredgr_data_dir(s.own);
+                std::fs::remove_dir_all(&data).unwrap_or_else(|e| panic!("remove {}: {e}", data.display()));
+            }
             let mark = log_mark();
             let started = Instant::now();
             let p = (s.start)();
@@ -1742,7 +1751,7 @@ pub fn bench(which: &str) -> bool {
     let note = if std::env::var("BENCH_PROBE").is_ok_and(|v| v == "1") { format!("{note} Probe run (BENCH_PROBE=1): /proc read around every B search.") } else { note };
     let note = if b_only { format!("{note} B rows only (`cargo xtask bench b`), for working on the local overhead; G1 as usual.") } else { note };
     let note = match alone {
-        Some("a2") => format!("{note} A2 and its G row only (`cargo xtask bench {which}`), on a start with 250 JSON and 250 HTML indexers, each of a definition of its own."),
+        Some("a2") => format!("{note} A2 and its G row only (`cargo xtask bench {which}`), on a start with 250 JSON and 250 HTML indexers, each of a definition of its own. dredgr's A0-500 and A2 starts reuse the store its first start wrote (nothing written); A0-500-fresh and A2-fresh start on an empty data directory each time (the store created, all 500 rows written)."),
         Some("a3") => format!("{note} A0, A1, A3, A3-ping and A3-caps only (`cargo xtask bench {which}`): ten warm starts, then ten with the system's files dropped from the page cache, on the bench's 76 indexers."),
         Some("b3") => format!("{note} B3 and B3-paged only (`cargo xtask bench {which}`), on a start with 30 Generic Torznab indexers of the mock's Torznab site."),
         Some("c2") => format!(
@@ -1899,11 +1908,18 @@ fn write_dredgr_config(all: &[(&str, usize)], profile: Profile, tag: &str) -> Pa
             ix
         })
         .collect();
+    // Every bench start begins with an empty store, so no row depends on an earlier run's (a
+    // login site's saved session would make C2's first search need no login, D-161); the
+    // restarts within a run reuse it (D-162).
+    let data = dir.join("data");
+    if data.exists() {
+        std::fs::remove_dir_all(&data).unwrap_or_else(|e| panic!("remove {}: {e}", data.display()));
+    }
     let mut config = json!({
         "listen": format!("127.0.0.1:{port}"),
         "api_key": "benchkey0123456789abcdef",
         "deadline_s": DREDGR_BENCH_DEADLINE_S,
-        "data_dir": dir.join("data"),
+        "data_dir": data,
         "indexers": indexers,
     });
     if profile.default_deadline {
@@ -1915,6 +1931,14 @@ fn write_dredgr_config(all: &[(&str, usize)], profile: Profile, tag: &str) -> Pa
     let path = dir.join("dredgr.json");
     std::fs::write(&path, serde_json::to_string_pretty(&config).expect("json")).expect("write dredgr config");
     path
+}
+
+/// dredgr's data directory in a bench start, from its own files as `Ctx::setup` lists them (the
+/// binary, then the directory of its configuration file).
+fn dredgr_data_dir(own: &[PathBuf]) -> PathBuf {
+    let dir = &own[1];
+    assert!(dir.join("dredgr.json").is_file(), "{} holds no dredgr configuration", dir.display());
+    dir.join("data")
 }
 
 /// The 25 JSON and 25 HTML indexers of the mixed fan-out rows.
@@ -2025,7 +2049,9 @@ const A2: Profile = Profile { json: 250, html: 250, spare: 0, spare_kind: "html"
 /// (`G1-500`), then started again ten times: process start to `/ping` (`A0-500`) and to the
 /// first successful `t=caps` of the last indexer created (`A2`), and in A2's extras the time
 /// until all 500 have answered `t=caps`, asked one after the other. No search is sent, so no
-/// indexer is in back-off when caps is asked.
+/// indexer is in back-off when caps is asked. These starts reuse the store the setup start wrote
+/// (nothing written); dredgr is then started ten times more on an empty data directory
+/// (`A0-500-fresh`, `A2-fresh`: the store created and all 500 rows written, D-162).
 fn many_at_start(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     let started = Instant::now();
     let cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, A2, b, date)).collect();
@@ -2049,8 +2075,15 @@ fn many_at_start(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     std::thread::sleep(Duration::from_secs(1));
     let last = *ids.last().expect("indexers");
     let mut restarts = restarts_of(&mut runs, &starts, &logs, &owns);
-    startup(&mut restarts, n, &format!("/{last}/api?t=caps"), 10, StartRows { ping: "A0-500", caps: "A2", all_ids: &ids });
-    drop(restarts);
+    startup(&mut restarts, n, &format!("/{last}/api?t=caps"), 10, StartRows { ping: "A0-500", caps: "A2", all_ids: &ids, fresh_store: false });
+    // The same starts on an empty data directory each time: the store created and all 500 rows
+    // written before the socket answers (D-162). dredgr only: Prowlarr's indexers are added
+    // through its API after its first start, so it has no such start.
+    let mut fresh: Vec<Restart> = restarts.into_iter().filter(|s| s.run.system == "dredgr").collect();
+    if !fresh.is_empty() {
+        startup(&mut fresh, n, &format!("/{last}/api?t=caps"), 10, StartRows { ping: "A0-500-fresh", caps: "A2-fresh", all_ids: &ids, fresh_store: true });
+    }
+    drop(fresh);
     eprintln!("  (A2 with its start: {:.1} s)", started.elapsed().as_secs_f64());
     runs
 }

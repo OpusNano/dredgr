@@ -244,9 +244,9 @@ compared = "dredgr-engine newznab tests (caps_map_site_categories_as_prowlarr_do
 
 [[difference]]
 what = "Generic Torznab and Newznab: when the site's caps are fetched"
-prowlarr = "once when the indexer is added (with one RSS search to test it), then from its database"
-dredgr = "when the indexer is first needed after each start (a caps or search request), not at start; no test search; a failed fetch is a failure with the usual back-off and is tried again after it"
-reason = "dredgr has no database or add step yet (persistence and the native API come later); fetching on first need keeps a start free of requests to sites (rows A1 to A3). D-139."
+prowlarr = "when the indexer is added (with one RSS search to test it), and again by the first search after each start (row B3-restart, 2026-11-16 00:53 UTC: one caps request for each of 10 indexers): the caps it stores are not what its searches use after a restart"
+dredgr = "when the indexer is first needed after each start (a caps or search request), not at start and not kept across a restart; no test search yet; a failed fetch is a failure with the usual back-off and is tried again after it"
+reason = "After a restart both fetch once at the first search (the same requests; D-162 decided not to keep caps in the store: a restart stays the way to take a site's new categories). The difference left is the add step: dredgr has none until the native API (API-b's test action). Fetching on first need keeps a start free of requests to sites (rows A1 to A3). D-139, D-162."
 compared = "replay::generic_goldens_through_the_server (one caps fetch per site), api::tests::a_failed_caps_fetch_backs_off"
 
 [[difference]]
