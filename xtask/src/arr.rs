@@ -32,7 +32,7 @@ pub(crate) struct Site {
     pub id: u64,
 }
 
-fn sites() -> Vec<Site> {
+pub(crate) fn sites() -> Vec<Site> {
     ["json", "html"]
         .iter()
         .enumerate()
