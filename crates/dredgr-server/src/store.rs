@@ -28,6 +28,7 @@ pub const FILE_NAME: &str = "dredgr.db";
 pub const APPLICATION_ID: i32 = 0x6472_6467;
 
 pub mod indexers;
+pub mod sessions;
 
 /// The schema, as forward-only steps: step `i` takes the file from version `i` to `i + 1`. Never
 /// edit or remove a step once committed; add one.
@@ -54,6 +55,17 @@ pub const MIGRATIONS: &[&str] = &[
         CHECK ((kind = 'definition') = (definition IS NOT NULL)),
         CHECK ((kind = 'definition') = (api_path IS NULL)),
         CHECK (kind <> 'definition' OR (api_key IS NULL AND additional_parameters IS NULL))
+    ) STRICT;",
+    // 2 (D-161): a definition indexer's session cookies, so a restart needs no login while the
+    // site still honours them. `credentials`: the SHA-256 of what the session was got with (the
+    // definition's file, base URL and settings, `sessions::credentials`); a session whose
+    // indexer now has other values is dropped at the next start, not sent. `cookies`: a JSON
+    // array of [name, value] pairs in the order they were set. `saved`: Unix seconds.
+    "CREATE TABLE session (
+        indexer INTEGER PRIMARY KEY REFERENCES indexer (id) ON DELETE CASCADE,
+        credentials BLOB NOT NULL CHECK (length(credentials) = 32),
+        cookies TEXT NOT NULL,
+        saved INTEGER NOT NULL
     ) STRICT;",
 ];
 
@@ -169,6 +181,13 @@ impl Store {
         });
         self.jobs.send(Msg::Job(job)).await.map_err(|_| Error::Closed)?;
         rx.await.map_err(|_| Error::Closed)?.map_err(Error::from)
+    }
+
+    /// Queue `work` for the writer thread without waiting, for callers that must not wait (the
+    /// request path's session saves). False when the queue is full or the writer is gone: the
+    /// work was not queued.
+    pub fn submit(&self, work: impl FnOnce(&mut Connection) + Send + 'static) -> bool {
+        self.jobs.try_send(Msg::Job(Box::new(work))).is_ok()
     }
 
     /// Finish the work queued so far, close the file and stop the writer; later calls on any

@@ -792,19 +792,100 @@ mod tests {
 
     /// One `dredgrbenchlogin` indexer on `base`, with requests to the site 20 ms apart.
     fn login_indexer(base: String) -> Arc<State> {
+        login_state(login_indexer_with(login_config(base, "p")))
+    }
+
+    fn login_config(base: String, password: &str) -> crate::config::IndexerConfig {
         let definition = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchlogin.yml"));
-        let settings = vec![("username".to_string(), "u".to_string()), ("password".to_string(), "p".to_string())];
-        let cfg = crate::config::IndexerConfig { id: 1, name: "x".into(), definition: Some(definition), torznab: None, newznab: None, base_url: base, settings, request_timeout_s: None };
+        let settings = vec![("username".to_string(), "u".to_string()), ("password".to_string(), password.to_string())];
+        crate::config::IndexerConfig { id: 1, name: "x".into(), definition: Some(definition), torznab: None, newznab: None, base_url: base, settings, request_timeout_s: None }
+    }
+
+    fn login_indexer_with(cfg: crate::config::IndexerConfig) -> Indexer {
         let limits = crate::transport::Limits { spacing: Duration::from_millis(20), ..crate::transport::Limits::default() };
+        Indexer::with_limits(cfg, limits)
+    }
+
+    fn login_state(ix: Indexer) -> Arc<State> {
         Arc::new(State {
             api_key: "k".into(),
             url_base: String::new(),
             deadline: Duration::from_secs(20),
-            config: Current::new(Snapshot { indexers: HashMap::from([(1, Arc::new(Indexer::with_limits(cfg, limits)))]) }),
+            config: Current::new(Snapshot { indexers: HashMap::from([(1, Arc::new(ix))]) }),
             hosts: HostQueue::default(),
             zone: LocalZone::utc(),
             links: LinkKey::from_bytes([7; crate::links::KEY_LEN]),
         })
+    }
+
+    /// Row C2's restart (D-161): the session a search logged in for is saved to the store without
+    /// the search waiting, and after a restart the first search goes out with it and needs no
+    /// login, as in Prowlarr. With another password the saved session is dropped, not sent: the
+    /// search logs in.
+    #[tokio::test]
+    async fn a_saved_session_needs_no_login_after_a_restart_unless_the_credentials_changed() {
+        use crate::store::{Store, indexers::sync_file, rusqlite::OptionalExtension as _, sessions};
+        use std::sync::atomic::Ordering::SeqCst;
+        let dir = std::env::temp_dir().join(format!("dredgr-api-session-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let (base, site) = login_site().await;
+        // A start as `main` does it: the file's indexer synced, its saved session loaded.
+        let start = |cfg: crate::config::IndexerConfig| {
+            let dir = dir.clone();
+            async move {
+                let store = Store::open(&dir).expect("open");
+                let file = vec![cfg];
+                let (stored, mut loaded) = store
+                    .call(move |c| {
+                        let (stored, _) = sync_file(c, &file).expect("sync");
+                        let loaded = sessions::load(c, &stored)?;
+                        Ok((stored, loaded))
+                    })
+                    .await
+                    .expect("store");
+                let saver = sessions::Saver::new(store.clone());
+                let cfg = stored.into_iter().next().expect("indexer");
+                let state = login_state(login_indexer_with(cfg).saving(&saver, loaded.sessions.remove(&1)));
+                (store, saver, state, loaded.dropped)
+            }
+        };
+        let (store, saver, state, _) = start(login_config(base.clone(), "p")).await;
+        let done = burst(&state, 1, "a").await;
+        assert!(done[0].0.result.is_ok());
+        assert_eq!((site.logins.load(SeqCst), site.searches.load(SeqCst)), (1, 2), "turned away, one login, asked again");
+        // A clean stop: what is pending is written, the store closed.
+        saver.flush().await;
+        store.close().await;
+
+        let (store, saver, state, dropped) = start(login_config(base.clone(), "p")).await;
+        assert_eq!(dropped, 0);
+        let done = burst(&state, 1, "b").await;
+        assert!(done[0].0.result.is_ok());
+        assert_eq!((site.logins.load(SeqCst), site.searches.load(SeqCst)), (1, 3), "the saved session is sent: no login");
+        saver.flush().await;
+        store.close().await;
+
+        // Another password: the session got with the old one is dropped, so the search logs in.
+        let (store, saver, state, dropped) = start(login_config(base, "new password")).await;
+        assert_eq!(dropped, 1);
+        let done = burst(&state, 1, "c").await;
+        assert!(done[0].0.result.is_ok());
+        assert_eq!((site.logins.load(SeqCst), site.searches.load(SeqCst)), (2, 5));
+        // The new session is saved under the new credentials without a flush: the save queues
+        // its own write.
+        let digest = sessions::credentials(&state.indexer(1).expect("indexer").cfg).expect("digest");
+        let mut stored = None;
+        for _ in 0..200 {
+            stored = store.call(|c| c.query_row("SELECT credentials, cookies FROM session WHERE indexer = 1", [], |r| Ok((r.get::<_, Vec<u8>>(0)?, r.get::<_, String>(1)?))).optional()).await.expect("read");
+            if stored.as_ref().is_some_and(|(_, k)| k.contains("\"2\"")) {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        assert_eq!(stored, Some((digest.to_vec(), r#"[["sid","2"]]"#.to_string())));
+        drop((saver, state));
+        store.close().await;
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// `n` different searches at once on indexer 1.

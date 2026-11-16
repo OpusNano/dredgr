@@ -15,9 +15,12 @@
 //! - One login at a time: searches and grabs run on copies of the session, and when several
 //!   find it ended at once, one logs in and the others take the session it got (D-134, row
 //!   C2-expired; Prowlarr logs in once per search, and never for a grab: D-145).
+//! - The session's cookies are saved to the store whenever they change, without the search
+//!   waiting ([`crate::store::sessions::Saver`]), and the indexer starts with them after a
+//!   restart, as Prowlarr does (D-161, row C2's restart).
 //! - A Generic Torznab or Newznab indexer (D-139, D-140) has no definition: its caps are fetched
 //!   from the site when
-//!   the indexer is first needed and kept (until persistence exists, a restart fetches them again);
+//!   the indexer is first needed and kept (not stored: a restart fetches them again, D-161 (4));
 //!   a failed fetch is a failure like a search's and is tried again after the back-off. Searches
 //!   go to the site as `dredgr_engine::newznab` plans them, with paging (`offset`) passed on.
 
@@ -166,6 +169,9 @@ pub struct Indexer {
     /// A Generic Torznab or Newznab site's API key (as written and URL-encoded); a definition's
     /// secrets are its `Ready`'s.
     secrets: Vec<String>,
+    /// Where the session goes when its cookies change, and the digest it is bound to (D-161);
+    /// none in tests that do not save, and for Generic sites (no session).
+    saver: Option<(Arc<crate::store::sessions::Saver>, [u8; 32])>,
 }
 
 pub fn unix_now() -> i64 {
@@ -196,7 +202,20 @@ impl Indexer {
             flights: Mutex::new(HashMap::new()),
             transport: Transport::new(limits),
             secrets,
+            saver: None,
         }
+    }
+
+    /// The same, starting with the session `cookies` saved before (when there are any) and
+    /// saving its session through `saver` from now on (D-161). Nothing for a Generic site.
+    pub fn saving(mut self, saver: &Arc<crate::store::sessions::Saver>, cookies: Option<crate::store::sessions::Cookies>) -> Indexer {
+        if let Some(digest) = crate::store::sessions::credentials(&self.cfg) {
+            self.saver = Some((Arc::clone(saver), digest));
+            if let Some(cookies) = cookies {
+                self.session.get_mut().expect("session lock").session = Session::from_cookies(cookies);
+            }
+        }
+        self
     }
 
     /// `text` with the indexer's secrets (its API key, its definition's text and password
@@ -452,8 +471,20 @@ impl Indexer {
         if session != *before {
             let mut shared = self.session.lock().expect("session lock");
             if shared.logins == seen {
+                let changed = shared.session.cookies() != session.cookies();
                 shared.session = session;
+                if changed {
+                    self.save_session(&shared.session);
+                }
             }
+        }
+    }
+
+    /// Hand the session to the store (called under the session lock, so the saves keep the order
+    /// of the changes); never waits for it.
+    fn save_session(&self, session: &Session) {
+        if let Some((saver, digest)) = &self.saver {
+            saver.save(self.id, *digest, session.cookies().to_vec());
         }
     }
 
@@ -495,9 +526,13 @@ impl Indexer {
                         if login_turn.is_some() && !run.logging_in() {
                             if !run.failed() {
                                 let mut shared = self.session.lock().expect("session lock");
+                                let changed = shared.session.cookies() != run.session().cookies();
                                 shared.session = run.session().clone();
                                 shared.logins += 1;
                                 *seen = shared.logins;
+                                if changed {
+                                    self.save_session(&shared.session);
+                                }
                             }
                             login_turn = None;
                         }

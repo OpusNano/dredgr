@@ -6,7 +6,8 @@
 //!
 //! Start-up order (`docs/DESIGN.md` 2, "Startup rule", and 3.8): read the small configuration
 //! file, open the store (migrating it if this build's schema is newer), write the file's
-//! indexers to it and read every indexer back (D-160), bind the socket, answer. Definitions are
+//! indexers to it and read every indexer back (D-160) with the sessions they keep (D-161), bind
+//! the socket, answer. Definitions are
 //! compiled in the background afterwards, or on the first request that needs one (D-030).
 
 use std::collections::HashMap;
@@ -16,7 +17,7 @@ use dredgr_server::api::{self, Snapshot, State};
 use dredgr_server::config::ServiceConfig;
 use dredgr_server::indexer::Indexer;
 use dredgr_server::links::LinkKey;
-use dredgr_server::store::{Current, Store};
+use dredgr_server::store::{Current, Store, sessions};
 use dredgr_server::transport::HostQueue;
 use dredgr_server::tz::LocalZone;
 
@@ -59,10 +60,26 @@ async fn serve(mut config: ServiceConfig, workers: usize) -> Result<(), String> 
     let store = Store::open(&config.data_dir).map_err(|e| e.to_string())?;
     // The file's indexers into the store; the snapshot from everything the store holds.
     let file = std::mem::take(&mut config.indexers);
-    let (stored, done) = store.call(move |c| Ok(dredgr_server::store::indexers::sync_file(c, &file))).await.map_err(|e| e.to_string())?.map_err(|e| e.to_string())?;
+    let (stored, done, sessions) = store
+        .call(move |c| {
+            let (stored, done) = match dredgr_server::store::indexers::sync_file(c, &file) {
+                Ok(synced) => synced,
+                Err(e) => return Ok(Err(e)),
+            };
+            let loaded = sessions::load(c, &stored)?;
+            Ok(Ok((stored, done, loaded)))
+        })
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())?;
     if !done.is_empty() {
         eprintln!("dredgr: indexers from the config file: {} added, {} changed, {} removed", done.added, done.changed, done.removed);
     }
+    if sessions.dropped > 0 {
+        eprintln!("dredgr: {} saved session(s) dropped: their indexer's site or settings changed", sessions.dropped);
+    }
+    let mut kept = sessions.sessions;
+    let saver = sessions::Saver::new(store.clone());
     let listener = api::listen(config.listen).map_err(|e| format!("cannot listen on {}: {e}", config.listen))?;
     let zone = LocalZone::from_host().unwrap_or_else(|e| {
         eprintln!("dredgr: time zone: {e}; using UTC");
@@ -71,7 +88,13 @@ async fn serve(mut config: ServiceConfig, workers: usize) -> Result<(), String> 
     let links = LinkKey::load_or_create(&config.data_dir.join("link.key")).map_err(|e| format!("download-link key: {e}"))?;
     let deadline = config.deadline();
     let validation = config.certificate_validation;
-    let indexers: HashMap<u32, Arc<Indexer>> = stored.into_iter().map(|c| (c.id, Arc::new(Indexer::new(c).validating(validation)))).collect();
+    let indexers: HashMap<u32, Arc<Indexer>> = stored
+        .into_iter()
+        .map(|c| {
+            let id = c.id;
+            (id, Arc::new(Indexer::new(c).validating(validation).saving(&saver, kept.remove(&id))))
+        })
+        .collect();
     let state = Arc::new(State { api_key: config.api_key, url_base: config.url_base, deadline, config: Current::new(Snapshot { indexers }), hosts: HostQueue::default(), zone, links });
     // The worker count follows the cores the process may use (its affinity mask), which the
     // one-core bench row checks here (D-115).
@@ -79,14 +102,15 @@ async fn serve(mut config: ServiceConfig, workers: usize) -> Result<(), String> 
 
     // SIGTERM and SIGINT end the process through `exit`, so exit handlers run (the training
     // build of profile-guided optimisation writes its profile there, D-075; persistence will
-    // close the store there, its journal folded into the file) and the exit status is 0 rather
-    // than "killed by a signal".
+    // save the sessions not yet written and close the store there, its journal folded into the
+    // file) and the exit status is 0 rather than "killed by a signal".
     for kind in [tokio::signal::unix::SignalKind::terminate(), tokio::signal::unix::SignalKind::interrupt()] {
         let mut signal = tokio::signal::unix::signal(kind).map_err(|e| format!("signal handler: {e}"))?;
-        let store = store.clone();
+        let (store, saver) = (store.clone(), Arc::clone(&saver));
         tokio::spawn(async move {
             signal.recv().await;
             eprintln!("dredgr: stopping on signal");
+            saver.flush().await;
             store.close().await;
             std::process::exit(0);
         });
@@ -97,6 +121,7 @@ async fn serve(mut config: ServiceConfig, workers: usize) -> Result<(), String> 
     // start sends nothing to a site.
     let bg = Arc::clone(&state);
     tokio::spawn(async move {
+        let saver = saver;
         // The snapshot as it was at start, dropped after (a later one is the API's to compile).
         for ix in bg.config.load().indexers.values().filter(|ix| !ix.is_generic()) {
             if let Err(e) = ix.ready().await {
@@ -116,6 +141,8 @@ async fn serve(mut config: ServiceConfig, workers: usize) -> Result<(), String> 
             for ix in bg.config.load().indexers.values() {
                 ix.close_idle(now);
             }
+            // Sessions whose save the store's full queue refused (D-161).
+            saver.queue();
         }
     });
 

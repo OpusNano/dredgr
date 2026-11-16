@@ -449,6 +449,7 @@ dependencies = [
  "libc",
  "miniz_oxide",
  "rcgen",
+ "ring",
  "rusqlite",
  "rustls",
  "rustls-native-certs",
