@@ -1,0 +1,428 @@
+{
+  "caps_page": "tzcaps-all.xml",
+  "clock": "stepped",
+  "clock_offset_s": 342390,
+  "ladderlong": {
+    "id": 1,
+    "steps": [
+      {
+        "answer_body": null,
+        "answer_status": 429,
+        "backoff_s": 60,
+        "secs_since_prowlarr_start": 968,
+        "sent_secs": 960,
+        "status": {
+          "disabledTill": "2026-11-16T20:30:08Z",
+          "indexerId": 1,
+          "initialFailure": "2026-11-16T20:29:08Z",
+          "mostRecentFailure": "2026-11-16T20:29:08Z"
+        },
+        "step": "fail",
+        "upstream": [
+          {
+            "recv_us": 1794859987953255,
+            "status": 200,
+            "uri": "/site/ladderlong/api?t=caps"
+          },
+          {
+            "recv_us": 1794859987958800,
+            "status": 500,
+            "uri": "/site/ladderlong/api?t=search&extended=1&q=ladderlong+1"
+          },
+          {
+            "recv_us": 1794859989959312,
+            "status": 500,
+            "uri": "/site/ladderlong/api?t=search&extended=1&q=ladderlong+1"
+          },
+          {
+            "recv_us": 1794859993186902,
+            "status": 500,
+            "uri": "/site/ladderlong/api?t=search&extended=1&q=ladderlong+1"
+          }
+        ],
+        "upstream_between": [
+          {
+            "recv_us": 1794859984599353,
+            "status": 200,
+            "uri": "/site/ladderlong/api?t=caps"
+          },
+          {
+            "recv_us": 1794859984624771,
+            "status": 200,
+            "uri": "/site/ladderlong/api?t=search&extended=1"
+          }
+        ]
+      },
+      {
+        "answer_body": null,
+        "answer_status": 429,
+        "backoff_s": 300,
+        "secs_since_prowlarr_start": 1036,
+        "sent_secs": 1029,
+        "status": {
+          "disabledTill": "2026-11-16T20:35:15Z",
+          "indexerId": 1,
+          "initialFailure": "2026-11-16T20:29:08Z",
+          "mostRecentFailure": "2026-11-16T20:30:15Z"
+        },
+        "step": "fail",
+        "upstream": [
+          {
+            "recv_us": 1794859998754914,
+            "status": 500,
+            "uri": "/site/ladderlong/api?t=search&extended=1&q=ladderlong+2"
+          },
+          {
+            "recv_us": 1794860000755246,
+            "status": 500,
+            "uri": "/site/ladderlong/api?t=search&extended=1&q=ladderlong+2"
+          },
+          {
+            "recv_us": 1794860002755784,
+            "status": 500,
+            "uri": "/site/ladderlong/api?t=search&extended=1&q=ladderlong+2"
+          }
+        ],
+        "upstream_between": []
+      },
+      {
+        "answer_body": null,
+        "answer_status": 429,
+        "backoff_s": 900,
+        "secs_since_prowlarr_start": 1344,
+        "sent_secs": 1336,
+        "status": {
+          "disabledTill": "2026-11-16T20:50:24Z",
+          "indexerId": 1,
+          "initialFailure": "2026-11-16T20:29:08Z",
+          "mostRecentFailure": "2026-11-16T20:35:24Z"
+        },
+        "step": "fail",
+        "upstream": [
+          {
+            "recv_us": 1794860008296112,
+            "status": 500,
+            "uri": "/site/ladderlong/api?t=search&extended=1&q=ladderlong+3"
+          },
+          {
+            "recv_us": 1794860010296821,
+            "status": 500,
+            "uri": "/site/ladderlong/api?t=search&extended=1&q=ladderlong+3"
+          },
+          {
+            "recv_us": 1794860014059352,
+            "status": 500,
+            "uri": "/site/ladderlong/api?t=search&extended=1&q=ladderlong+3"
+          }
+        ],
+        "upstream_between": []
+      },
+      {
+        "answer_body": null,
+        "answer_status": 429,
+        "backoff_s": 1800,
+        "secs_since_prowlarr_start": 2253,
+        "sent_secs": 2245,
+        "status": {
+          "disabledTill": "2026-11-16T21:20:33Z",
+          "indexerId": 1,
+          "initialFailure": "2026-11-16T20:29:08Z",
+          "mostRecentFailure": "2026-11-16T20:50:33Z"
+        },
+        "step": "fail",
+        "upstream": [
+          {
+            "recv_us": 1794860019590500,
+            "status": 500,
+            "uri": "/site/ladderlong/api?t=search&extended=1&q=ladderlong+4"
+          },
+          {
+            "recv_us": 1794860021590820,
+            "status": 500,
+            "uri": "/site/ladderlong/api?t=search&extended=1&q=ladderlong+4"
+          },
+          {
+            "recv_us": 1794860025197873,
+            "status": 500,
+            "uri": "/site/ladderlong/api?t=search&extended=1&q=ladderlong+4"
+          }
+        ],
+        "upstream_between": []
+      },
+      {
+        "answer_body": null,
+        "answer_status": 429,
+        "backoff_s": 3600,
+        "secs_since_prowlarr_start": 4061,
+        "sent_secs": 4054,
+        "status": {
+          "disabledTill": "2026-11-16T22:20:41Z",
+          "indexerId": 1,
+          "initialFailure": "2026-11-16T20:29:08Z",
+          "mostRecentFailure": "2026-11-16T21:20:41Z"
+        },
+        "step": "fail",
+        "upstream": [
+          {
+            "recv_us": 1794860030730497,
+            "status": 500,
+            "uri": "/site/ladderlong/api?t=search&extended=1&q=ladderlong+5"
+          },
+          {
+            "recv_us": 1794860033287263,
+            "status": 500,
+            "uri": "/site/ladderlong/api?t=search&extended=1&q=ladderlong+5"
+          },
+          {
+            "recv_us": 1794860035299731,
+            "status": 500,
+            "uri": "/site/ladderlong/api?t=search&extended=1&q=ladderlong+5"
+          }
+        ],
+        "upstream_between": []
+      },
+      {
+        "answer_body": null,
+        "answer_status": 429,
+        "backoff_s": 10800,
+        "secs_since_prowlarr_start": 7669,
+        "sent_secs": 7662,
+        "status": {
+          "disabledTill": "2026-11-17T01:20:49Z",
+          "indexerId": 1,
+          "initialFailure": "2026-11-16T20:29:08Z",
+          "mostRecentFailure": "2026-11-16T22:20:49Z"
+        },
+        "step": "fail",
+        "upstream": [
+          {
+            "recv_us": 1794860040832336,
+            "status": 500,
+            "uri": "/site/ladderlong/api?t=search&extended=1&q=ladderlong+6"
+          },
+          {
+            "recv_us": 1794860042832599,
+            "status": 500,
+            "uri": "/site/ladderlong/api?t=search&extended=1&q=ladderlong+6"
+          },
+          {
+            "recv_us": 1794860045509680,
+            "status": 500,
+            "uri": "/site/ladderlong/api?t=search&extended=1&q=ladderlong+6"
+          }
+        ],
+        "upstream_between": []
+      },
+      {
+        "answer_body": null,
+        "answer_status": 429,
+        "backoff_s": 21600,
+        "secs_since_prowlarr_start": 18476,
+        "sent_secs": 18470,
+        "status": {
+          "disabledTill": "2026-11-17T07:20:56Z",
+          "indexerId": 1,
+          "initialFailure": "2026-11-16T20:29:08Z",
+          "mostRecentFailure": "2026-11-17T01:20:56Z"
+        },
+        "step": "fail",
+        "upstream": [
+          {
+            "recv_us": 1794860050038111,
+            "status": 500,
+            "uri": "/site/ladderlong/api?t=search&extended=1&q=ladderlong+7"
+          },
+          {
+            "recv_us": 1794860052526865,
+            "status": 500,
+            "uri": "/site/ladderlong/api?t=search&extended=1&q=ladderlong+7"
+          },
+          {
+            "recv_us": 1794860054526249,
+            "status": 500,
+            "uri": "/site/ladderlong/api?t=search&extended=1&q=ladderlong+7"
+          }
+        ],
+        "upstream_between": []
+      },
+      {
+        "answer_body": null,
+        "answer_status": 429,
+        "backoff_s": 43200,
+        "secs_since_prowlarr_start": 40085,
+        "sent_secs": 40077,
+        "status": {
+          "disabledTill": "2026-11-17T19:21:04Z",
+          "indexerId": 1,
+          "initialFailure": "2026-11-16T20:29:08Z",
+          "mostRecentFailure": "2026-11-17T07:21:04Z"
+        },
+        "step": "fail",
+        "upstream": [
+          {
+            "recv_us": 1794860059060551,
+            "status": 500,
+            "uri": "/site/ladderlong/api?t=search&extended=1&q=ladderlong+8"
+          },
+          {
+            "recv_us": 1794860061062178,
+            "status": 500,
+            "uri": "/site/ladderlong/api?t=search&extended=1&q=ladderlong+8"
+          },
+          {
+            "recv_us": 1794860064977295,
+            "status": 500,
+            "uri": "/site/ladderlong/api?t=search&extended=1&q=ladderlong+8"
+          }
+        ],
+        "upstream_between": []
+      },
+      {
+        "answer_body": null,
+        "answer_status": 429,
+        "backoff_s": 86400,
+        "secs_since_prowlarr_start": 83292,
+        "sent_secs": 83285,
+        "status": {
+          "disabledTill": "2026-11-18T19:21:12Z",
+          "indexerId": 1,
+          "initialFailure": "2026-11-16T20:29:08Z",
+          "mostRecentFailure": "2026-11-17T19:21:12Z"
+        },
+        "step": "fail",
+        "upstream": [
+          {
+            "recv_us": 1794860070509648,
+            "status": 500,
+            "uri": "/site/ladderlong/api?t=search&extended=1&q=ladderlong+9"
+          },
+          {
+            "recv_us": 1794860073040678,
+            "status": 500,
+            "uri": "/site/ladderlong/api?t=search&extended=1&q=ladderlong+9"
+          },
+          {
+            "recv_us": 1794860075262647,
+            "status": 500,
+            "uri": "/site/ladderlong/api?t=search&extended=1&q=ladderlong+9"
+          }
+        ],
+        "upstream_between": []
+      },
+      {
+        "answer_body": null,
+        "answer_status": 429,
+        "backoff_s": 86400,
+        "secs_since_prowlarr_start": 169701,
+        "sent_secs": 169693,
+        "status": {
+          "disabledTill": "2026-11-19T19:21:20Z",
+          "indexerId": 1,
+          "initialFailure": "2026-11-16T20:29:08Z",
+          "mostRecentFailure": "2026-11-18T19:21:20Z"
+        },
+        "step": "fail",
+        "upstream": [
+          {
+            "recv_us": 1794860080813917,
+            "status": 500,
+            "uri": "/site/ladderlong/api?t=search&extended=1&q=ladderlong+10"
+          },
+          {
+            "recv_us": 1794860083361002,
+            "status": 500,
+            "uri": "/site/ladderlong/api?t=search&extended=1&q=ladderlong+10"
+          },
+          {
+            "recv_us": 1794860085909873,
+            "status": 500,
+            "uri": "/site/ladderlong/api?t=search&extended=1&q=ladderlong+10"
+          }
+        ],
+        "upstream_between": []
+      },
+      {
+        "answer_body": null,
+        "answer_status": 200,
+        "backoff_s": null,
+        "secs_since_prowlarr_start": 256103,
+        "sent_secs": 256101,
+        "status": null,
+        "step": "work",
+        "upstream": [
+          {
+            "recv_us": 1794860091441117,
+            "status": 200,
+            "uri": "/site/ladderlong/api?t=search&extended=1&q=ladderlong+11"
+          }
+        ],
+        "upstream_between": []
+      },
+      {
+        "answer_body": null,
+        "answer_status": 429,
+        "backoff_s": 86400,
+        "secs_since_prowlarr_start": 256110,
+        "sent_secs": 256103,
+        "status": {
+          "disabledTill": "2026-11-20T19:21:30Z",
+          "indexerId": 1,
+          "initialFailure": "2026-11-16T20:29:08Z",
+          "mostRecentFailure": "2026-11-19T19:21:30Z"
+        },
+        "step": "fail",
+        "upstream": [
+          {
+            "recv_us": 1794860093786392,
+            "status": 500,
+            "uri": "/site/ladderlong/api?t=search&extended=1&q=ladderlong+12"
+          },
+          {
+            "recv_us": 1794860095785812,
+            "status": 500,
+            "uri": "/site/ladderlong/api?t=search&extended=1&q=ladderlong+12"
+          },
+          {
+            "recv_us": 1794860098638941,
+            "status": 500,
+            "uri": "/site/ladderlong/api?t=search&extended=1&q=ladderlong+12"
+          }
+        ],
+        "upstream_between": []
+      },
+      {
+        "answer_body": null,
+        "answer_status": 429,
+        "backoff_s": 86400,
+        "secs_since_prowlarr_start": 342517,
+        "sent_secs": 342511,
+        "status": {
+          "disabledTill": "2026-11-21T19:21:37Z",
+          "indexerId": 1,
+          "initialFailure": "2026-11-16T20:29:08Z",
+          "mostRecentFailure": "2026-11-20T19:21:37Z"
+        },
+        "step": "fail",
+        "upstream": [
+          {
+            "recv_us": 1794860103164104,
+            "status": 500,
+            "uri": "/site/ladderlong/api?t=search&extended=1&q=ladderlong+13"
+          },
+          {
+            "recv_us": 1794860105164074,
+            "status": 500,
+            "uri": "/site/ladderlong/api?t=search&extended=1&q=ladderlong+13"
+          },
+          {
+            "recv_us": 1794860107390978,
+            "status": 500,
+            "uri": "/site/ladderlong/api?t=search&extended=1&q=ladderlong+13"
+          }
+        ],
+        "upstream_between": []
+      }
+    ]
+  },
+  "prowlarr": "2.7.0.5723"
+}

@@ -267,15 +267,107 @@ pub fn start_prowlarr() -> Prowlarr {
 
 /// Start the pinned Prowlarr on the given data directory and wait until it answers.
 pub fn start_prowlarr_at(data: &Path) -> Prowlarr {
+    start_prowlarr_clocked(data, None)
+}
+
+/// libfaketime as Ubuntu installs it (`apt install faketime`, 0.9.10): it replaces the C
+/// library's wall-clock calls (`clock_gettime(CLOCK_REALTIME)`, `gettimeofday`, `time`) in the
+/// process it is preloaded into. .NET reads the wall clock through them (CLK-a, D-171: Kestrel's
+/// `Date` header and the back-off times moved with the file).
+pub const FAKETIME_LIB: &str = "/usr/lib/x86_64-linux-gnu/faketime/libfaketime.so.1";
+
+/// How long libfaketime may serve the offset it read before (`FAKETIME_CACHE_DURATION=1`: it
+/// reads the file again once its whole-second real clock is more than a second past the last
+/// read, so up to 2 s), plus a margin.
+const CLOCK_CACHE: Duration = Duration::from_millis(2200);
+
+/// A stepped wall clock for Prowlarr and the apps in the rig (CLK-a, D-171), never for dredgr or
+/// the mock: the process sees real time plus an offset kept in a file (`+N`, seconds), which only
+/// grows. Timers, HTTP timeouts and Kestrel's own clocks stay real (`DONT_FAKE_MONOTONIC=1`), so
+/// a wait measured on the monotonic clock still takes real time. One clock per data directory,
+/// a fresh one per recording: the clock never steps back.
+pub struct Clock {
+    file: PathBuf,
+    offset: std::cell::Cell<i64>,
+}
+
+impl Clock {
+    /// A clock at real time, its file next to the data directory (`<data>.clock`).
+    pub fn new(data: &Path) -> Clock {
+        let mut name = data.as_os_str().to_owned();
+        name.push(".clock");
+        let clock = Clock { file: PathBuf::from(name), offset: std::cell::Cell::new(0) };
+        clock.write(0);
+        clock
+    }
+
+    fn write(&self, offset: i64) {
+        std::fs::write(&self.file, format!("+{offset}\n")).expect("write the clock file");
+        self.offset.set(offset);
+    }
+
+    /// The environment that puts a process on this clock.
+    pub fn apply(&self, cmd: &mut Command) {
+        assert!(Path::new(FAKETIME_LIB).exists(), "{FAKETIME_LIB} is missing: apt install faketime");
+        cmd.env("LD_PRELOAD", FAKETIME_LIB)
+            .env("FAKETIME_TIMESTAMP_FILE", &self.file)
+            .env("FAKETIME_CACHE_DURATION", "1")
+            .env("DONT_FAKE_MONOTONIC", "1");
+    }
+
+    /// Seconds the clock is ahead of real time.
+    pub fn offset(&self) -> i64 {
+        self.offset.get()
+    }
+
+    /// Unix seconds as the clocked process reads them.
+    pub fn now(&self) -> i64 {
+        unix_now() + self.offset()
+    }
+
+    /// Move the clock forward so that the process reads at least `t` (unix seconds) once this
+    /// returns; nothing when it already does. Waits out libfaketime's cache.
+    pub fn advance_to(&self, t: i64) {
+        // The process reads the new offset at the latest `CLOCK_CACHE` from now.
+        let after = unix_now() + CLOCK_CACHE.as_secs() as i64 + 1;
+        let offset = t - after;
+        if offset <= self.offset() {
+            // Real time alone gets there: wait for it.
+            let wait = t - self.now();
+            if wait > 0 {
+                std::thread::sleep(Duration::from_secs(wait as u64));
+            }
+            return;
+        }
+        self.write(offset);
+        std::thread::sleep(CLOCK_CACHE);
+        let wait = t - self.now();
+        if wait > 0 {
+            std::thread::sleep(Duration::from_secs(wait as u64));
+        }
+    }
+}
+
+fn unix_now() -> i64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64)
+}
+
+/// Prowlarr on a fresh or kept data directory, on the stepped `clock` when one is given.
+pub fn start_prowlarr_clocked(data: &Path, clock: Option<&Clock>) -> Prowlarr {
     let version = pin("PROWLARR_VERSION");
     let bin = root().join(format!("vendor/prowlarr/{version}/Prowlarr/Prowlarr"));
     assert!(bin.exists(), "Prowlarr {version} is not fetched: run rig/fetch.sh");
     let data = data.to_path_buf();
     std::fs::create_dir_all(&data).expect("prowlarr data dir");
     let started = Instant::now();
+    let mut cmd = Command::new(bin);
+    cmd.arg("-nobrowser").arg(format!("-data={}", data.display()));
+    if let Some(clock) = clock {
+        clock.apply(&mut cmd);
+    }
     let proc = spawn(
         "prowlarr",
-        Command::new(bin).arg("-nobrowser").arg(format!("-data={}", data.display())),
+        &mut cmd,
         &run_dir().join("prowlarr.log"),
     );
     wait_until("Prowlarr", Duration::from_secs(120), || http::get(&prowlarr_url("/ping"), 1).is_ok_and(|r| r.status == 200));
@@ -658,4 +750,29 @@ pub fn storage_read_bytes(pid: u32) -> u64 {
         .find_map(|l| l.strip_prefix("read_bytes:"))
         .and_then(|v| v.trim().parse().ok())
         .unwrap_or(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The clock file holds the total offset, which only grows; a time real time reaches by itself
+    /// leaves it alone.
+    #[test]
+    fn the_stepped_clock_only_moves_forward() {
+        let dir = std::env::temp_dir().join(format!("dredgr-clock-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("temp dir");
+        let data = dir.join("prowlarr");
+        let clock = Clock::new(&data);
+        let file = dir.join("prowlarr.clock");
+        assert_eq!(std::fs::read_to_string(&file).expect("clock file"), "+0\n");
+        let target = clock.now() + 3600;
+        clock.advance_to(target);
+        let offset = clock.offset();
+        assert!(clock.now() >= target && clock.now() <= target + 2, "{} against {target}", clock.now());
+        assert_eq!(std::fs::read_to_string(&file).expect("clock file"), format!("+{offset}\n"));
+        clock.advance_to(target - 600);
+        assert_eq!(clock.offset(), offset, "never back");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

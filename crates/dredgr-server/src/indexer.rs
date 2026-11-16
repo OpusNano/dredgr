@@ -44,7 +44,8 @@ use crate::transport::{HOST_SPACING, Limits, SendTimes, Stop, Transport, Transpo
 /// the indexer one step up, each success one step down. Measured in Prowlarr 2.7.0 (`cargo xtask
 /// compare ladder`, D-167): 60, 300, 900, 1800 and 3600 s for failures in a row, each after the
 /// last back-off ran out or during it (a test); 300 s and 1 h for an upstream 429 (D-132). The
-/// steps above are assumed to be the apps' own ladder, which Prowlarr's answers suggest it shares.
+/// steps above, 3, 6, 12 and 24 h, the last one kept for every failure after, were measured on
+/// the stepped clock (`compare ladder long`, D-171).
 pub const LADDER: [u64; 10] = [0, 60, 300, 900, 1800, 3600, 10_800, 21_600, 43_200, 86_400];
 
 /// For this long after dredgr starts a failure backs off at the first step at most, as Prowlarr

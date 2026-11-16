@@ -24,7 +24,8 @@ Moved here from `docs/PROGRESS.md` (D-170); grep it for the command you need.
   `DREDGR_BIN=$PWD/target/debug/dredgr` (after `cargo build -p dredgr-server`). The mock is always
   `target/release/dredgr-mock`: `cargo build --release -p dredgr-mock` after a mock change.
 - **Waiting on Prowlarr or an app**: never more than 10 min in real time in a session (AGENTS.md,
-  "Until v1"): the stepped clock (CLK-a, once done) or the command API (`GET /api/v1/system/task`
+  "Until v1"): the stepped clock (`rig::Clock`, D-171: `start_prowlarr_clocked`, then
+  `clock.advance_to(t)`; wall clock only, timers stay real) or the command API (`GET /api/v1/system/task`
   for intervals, `POST /api/v1/command` to run a task now; `xtask/src/arr.rs` `command` does it
   for Sonarr's RssSync). What still needs real time runs detached, like the soak.
 
@@ -118,10 +119,10 @@ cargo xt compare newznab  # Prowlarr's Generic Torznab and Newznab on 36 mock si
                              # D-137); rewrites verify/golden/.../newznab. COMPARE_ONLY=a,b: sites
                              # starting with these, nothing written; the summary is printed always
 cargo xt compare ladder    # Prowlarr's back-off ladder: failures in a row on two Generic Torznab
-                             # sites, each past the last back-off (~45 min, mostly waiting; D-167);
-                             # `compare ladder grace`: where its 15 min without climbing ends (~16
-                             # min; may run at once in a second namespace: RIG_NS=<name> rig/ns.sh
-                             # up, then RIG_NS=<name> rig/in.sh target/release/xtask compare ...)
+                             # sites, each past the last back-off, on the stepped clock (~2 min,
+                             # `ladder-stepped.json`; D-171); `grace`: where its 15 min without
+                             # climbing ends (~2 min); `long`: the rungs above 3600 s (~2 min);
+                             # `real`: D-167's real-time recording (~45 min, grace ~16 min)
 python3 -I tools/gen_encodings.py <dump> > crates/dredgr-engine/src/encoding_tables.rs
                              # the encoding tables from a COMPARE_ONLY=dredgrprobeenc
                              # COMPARE_ENC_FIT=1 COMPARE_DUMP=<dump> run (D-122)

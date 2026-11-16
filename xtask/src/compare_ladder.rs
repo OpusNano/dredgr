@@ -15,10 +15,18 @@
 //! failing twice, the second time at 300, 600, 840, 880, 910 and 960 s after the start: where the
 //! window without escalation ends.
 //!
+//! `cargo xtask compare ladder long`: one indexer failing ten times in a row past the window,
+//! then a success and two failures: the rungs above 3600 s and the cap.
+//!
 //! After each search Prowlarr's `/api/v1/indexerstatus` is read: the back-off is its
-//! `disabledTill` less its `mostRecentFailure`. Written to
-//! `verify/golden/<prowlarr>/test/ladder.json`. About 45 minutes, mostly waiting; nothing leaves
-//! loopback; the run happens inside the rig namespace.
+//! `disabledTill` less its `mostRecentFailure`. Nothing leaves loopback; the run happens inside
+//! the rig namespace.
+//!
+//! Prowlarr runs on the stepped clock (CLK-a, D-171; `rig::Clock`): the waits for a back-off to
+//! run out are clock steps, about 2 minutes a recording, written to `<stem>-stepped.json`. With
+//! `real` it waits in real time as D-167 did (`ladder.json` about 45 minutes, `ladder-grace.json`
+//! about 16); the test `the_stepped_clock_records_the_ladder_as_real_time_does` holds the two
+//! kinds of recording equal.
 
 use std::time::{Duration, Instant};
 
@@ -94,161 +102,251 @@ pub(crate) fn upstream(site: &str, since: u64) -> (u64, Vec<Value>) {
 
 struct Run<'a> {
     key: &'a str,
-    started: Instant,
+    /// Unix seconds, as Prowlarr reads them, at which it answered first.
+    start: i64,
+    /// The stepped clock Prowlarr runs on; `None`: real time.
+    clock: Option<&'a rig::Clock>,
+}
+
+/// One indexer's place in its plan.
+struct Lane<'a> {
+    site: &'a str,
+    id: u64,
+    steps: &'a [Step],
+    next: usize,
+    /// The mock log's sequence number after the last entry read.
+    since: u64,
+    out: Vec<Value>,
 }
 
 impl Run<'_> {
-    fn secs(&self) -> u64 {
-        self.started.elapsed().as_secs()
+    /// Unix seconds as Prowlarr reads them.
+    fn now(&self) -> i64 {
+        self.clock.map_or_else(dredgr_server::indexer::unix_now, rig::Clock::now)
     }
 
-    /// One indexer's steps; returns what each did.
-    fn indexer(
-        &self,
-        site: &str,
-        id: u64,
-        ok_site: &Value,
-        failing_site: &Value,
-        steps: &[Step],
-    ) -> Vec<Value> {
-        let mut out = Vec::new();
-        let mut since = 0u64;
-        for (n, step) in steps.iter().enumerate() {
-            if let Step::Until(at) = step {
-                let wait = Duration::from_secs(*at).saturating_sub(self.started.elapsed());
-                println!(
-                    "[{:>5} s] {site}: waiting {} s, until {at} s after the start",
-                    self.secs(),
-                    wait.as_secs()
-                );
-                std::thread::sleep(wait);
-                continue;
-            }
-            // Wait until the back-off, if any, has run out (and 3 s more for clocks).
-            let status = status_of(self.key, id);
-            let now = dredgr_server::indexer::unix_now();
-            if let Some(till) = status["disabledTill"]
+    fn secs(&self) -> i64 {
+        self.now() - self.start
+    }
+
+    /// When the lane's next step is due (Prowlarr's unix seconds): its `Until`, or once the
+    /// back-off, if any, has run out (3 s more for clocks); a test at once.
+    fn due(&self, lane: &Lane) -> i64 {
+        let now = self.now();
+        match lane.steps[lane.next] {
+            Step::Until(at) => self.start + at as i64,
+            Step::Test => now,
+            Step::Fail | Step::Work => status_of(self.key, lane.id)["disabledTill"]
                 .as_str()
                 .and_then(unix)
-                .filter(|&t| t + 3 > now && !matches!(step, Step::Test))
-            {
-                let wait = (till + 3 - now) as u64;
-                println!(
-                    "[{:>5} s] {site}: waiting {wait} s for the back-off to end",
-                    self.secs()
-                );
-                std::thread::sleep(Duration::from_secs(wait));
-            }
-            let (next, between) = upstream(site, since);
-            since = next;
-            let cfg = if matches!(step, Step::Work) {
-                ok_site
-            } else {
-                failing_site
-            };
-            let r = mock(
-                "PUT",
-                &format!("/__mock/sites/{site}"),
-                Some(&cfg.to_string()),
-            );
-            assert_eq!(r.status, 200, "mock rejected the site change: {}", r.body);
-            let q = format!("{site} {n}");
-            let sent = dredgr_server::indexer::unix_now();
-            let r = if matches!(step, Step::Test) {
-                let item = api(self.key, "GET", &format!("/api/v1/indexer/{id}"), None).body;
-                api(self.key, "POST", "/api/v1/indexer/test", Some(&item))
-            } else {
-                http::get(
-                    &rig::prowlarr_url(&format!(
-                        "/{id}/api?{}&apikey={}",
-                        encode(&[("t", "search"), ("q", &q)]),
-                        self.key
-                    )),
-                    120,
-                )
-                .expect("feed")
-            };
-            std::thread::sleep(SETTLE);
-            let status = status_of(self.key, id);
-            let (next, up) = upstream(site, since);
-            since = next;
-            let backoff = match (
-                status["disabledTill"].as_str().and_then(unix),
-                status["mostRecentFailure"].as_str().and_then(unix),
-            ) {
-                (Some(till), Some(last)) if till > sent - 1 => json!(till - last),
-                _ => Value::Null,
-            };
-            println!(
-                "[{:>5} s] {site}: {step:?} -> {} ; back-off {backoff} ; status {status}",
-                self.secs(),
-                r.status
-            );
-            out.push(json!({
-                "step": format!("{step:?}").to_lowercase(),
-                "secs_since_prowlarr_start": self.secs(),
-                "answer_status": r.status,
-                "answer_body": if matches!(step, Step::Test) { json!(r.body.chars().take(600).collect::<String>()) } else { Value::Null },
-                "upstream_between": between,
-                "upstream": up,
-                "status": status,
-                "backoff_s": backoff,
-            }));
+                .map_or(now, |till| (till + 3).max(now)),
         }
-        out
+    }
+
+    /// Wait (real time) or step the clock until Prowlarr reads `t`.
+    fn wait_until(&self, t: i64) {
+        match self.clock {
+            Some(clock) => clock.advance_to(t),
+            None => {
+                let wait = t - self.now();
+                if wait > 0 {
+                    std::thread::sleep(Duration::from_secs(wait as u64));
+                }
+            }
+        }
+    }
+
+    /// Every lane's steps, the one due first next, one at a time: on the stepped clock the
+    /// lanes share one clock, so none may jump past another's due step.
+    fn all(&self, lanes: &mut [Lane], ok_site: &Value, failing_site: &Value) {
+        loop {
+            let Some((i, due)) = lanes
+                .iter()
+                .enumerate()
+                .filter(|(_, l)| l.next < l.steps.len())
+                .map(|(i, l)| (i, self.due(l)))
+                .min_by_key(|&(_, due)| due)
+            else {
+                return;
+            };
+            let lane = &mut lanes[i];
+            let wait = due - self.now();
+            if wait > 0 {
+                println!(
+                    "[{:>6} s] {}: {} {wait} s, until {} s after the start",
+                    self.secs(),
+                    lane.site,
+                    if self.clock.is_some() { "stepping" } else { "waiting" },
+                    due - self.start
+                );
+                self.wait_until(due);
+            }
+            let step = lane.steps[lane.next];
+            lane.next += 1;
+            if !matches!(step, Step::Until(_)) {
+                self.step(lane, lane.next - 1, step, ok_site, failing_site);
+            }
+        }
+    }
+
+    /// One step, now; what it did goes to the lane's `out`.
+    fn step(&self, lane: &mut Lane, n: usize, step: Step, ok_site: &Value, failing_site: &Value) {
+        let site = lane.site;
+        let (next, between) = upstream(site, lane.since);
+        lane.since = next;
+        let cfg = if matches!(step, Step::Work) {
+            ok_site
+        } else {
+            failing_site
+        };
+        let r = mock(
+            "PUT",
+            &format!("/__mock/sites/{site}"),
+            Some(&cfg.to_string()),
+        );
+        assert_eq!(r.status, 200, "mock rejected the site change: {}", r.body);
+        let q = format!("{site} {n}");
+        let sent = self.now();
+        let sent_secs = sent - self.start;
+        let r = if matches!(step, Step::Test) {
+            let item = api(self.key, "GET", &format!("/api/v1/indexer/{}", lane.id), None).body;
+            api(self.key, "POST", "/api/v1/indexer/test", Some(&item))
+        } else {
+            http::get(
+                &rig::prowlarr_url(&format!(
+                    "/{}/api?{}&apikey={}",
+                    lane.id,
+                    encode(&[("t", "search"), ("q", &q)]),
+                    self.key
+                )),
+                120,
+            )
+            .expect("feed")
+        };
+        std::thread::sleep(SETTLE);
+        let status = status_of(self.key, lane.id);
+        let (next, up) = upstream(site, lane.since);
+        lane.since = next;
+        let backoff = match (
+            status["disabledTill"].as_str().and_then(unix),
+            status["mostRecentFailure"].as_str().and_then(unix),
+        ) {
+            (Some(till), Some(last)) if till > sent - 1 => json!(till - last),
+            _ => Value::Null,
+        };
+        println!(
+            "[{:>6} s] {site}: {step:?} -> {} ; back-off {backoff} ; status {status}",
+            self.secs(),
+            r.status
+        );
+        lane.out.push(json!({
+            "step": format!("{step:?}").to_lowercase(),
+            // After the step, as D-167's recordings have it; `sent_secs` when it was sent.
+            "secs_since_prowlarr_start": self.secs(),
+            "sent_secs": sent_secs,
+            "answer_status": r.status,
+            "answer_body": if matches!(step, Step::Test) { json!(r.body.chars().take(600).collect::<String>()) } else { Value::Null },
+            "upstream_between": between,
+            "upstream": up,
+            "status": status,
+            "backoff_s": backoff,
+        }));
     }
 }
 
-/// What each mode runs: (output file, the indexers with their steps).
-fn plan(grace: bool) -> (&'static str, Vec<(&'static str, Vec<Step>)>) {
+/// What a recording runs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Mode {
+    /// The ladder from the start, success and test included (`ladder.json`).
+    Ladder,
+    /// Where the window without climbing ends (`ladder-grace.json`).
+    Grace,
+    /// The rungs above 3600 s: failures in a row past the window until the ladder stops
+    /// climbing (`ladder-long-stepped.json`; days of waiting, so on the stepped clock only).
+    Long,
+}
+
+/// What each mode runs: (output file stem, the indexers with their steps).
+fn plan(mode: Mode) -> (&'static str, Vec<(&'static str, Vec<Step>)>) {
     use Step::{Fail, Test, Until, Work};
-    if grace {
-        // Two failures each, the second at these seconds after the start: within or past the
-        // window in which Prowlarr does not escalate.
-        let at = |name, second: u64| (name, vec![Until(second - 65), Fail, Fail]);
-        return (
-            "ladder-grace.json",
-            vec![
-                at("gracec", 300),
-                at("graced", 600),
-                at("gracee", 840),
-                at("gracef", 880),
-                at("graceg", 910),
-                at("graceh", 960),
-            ],
-        );
-    }
-    (
-        "ladder.json",
-        vec![
+    match mode {
+        Mode::Grace => {
+            // Two failures each, the second at these seconds after the start: within or past
+            // the window in which Prowlarr does not escalate.
+            let at = |name, second: u64| (name, vec![Until(second - 65), Fail, Fail]);
             (
-                "laddera",
+                "ladder-grace",
                 vec![
-                    Fail,
-                    Fail,
-                    Fail,
-                    Work,
-                    Fail,
-                    Until(17 * 60),
-                    Fail,
-                    Fail,
-                    Fail,
-                    Work,
-                    Fail,
+                    at("gracec", 300),
+                    at("graced", 600),
+                    at("gracee", 840),
+                    at("gracef", 880),
+                    at("graceg", 910),
+                    at("graceh", 960),
                 ],
-            ),
-            (
-                "ladderb",
-                vec![Until(16 * 60), Fail, Fail, Test, Fail, Fail],
-            ),
-        ],
-    )
+            )
+        }
+        Mode::Ladder => (
+            "ladder",
+            vec![
+                (
+                    "laddera",
+                    vec![
+                        Fail,
+                        Fail,
+                        Fail,
+                        Work,
+                        Fail,
+                        Until(17 * 60),
+                        Fail,
+                        Fail,
+                        Fail,
+                        Work,
+                        Fail,
+                    ],
+                ),
+                (
+                    "ladderb",
+                    vec![Until(16 * 60), Fail, Fail, Test, Fail, Fail],
+                ),
+            ],
+        ),
+        // Ten failures from the first step reach a rung of 24 h and more if the ladder has one;
+        // then a success and two failures: how far a success steps a long back-off down.
+        Mode::Long => (
+            "ladder-long",
+            vec![(
+                "ladderlong",
+                [vec![Until(16 * 60)], vec![Fail; 10], vec![Work, Fail, Fail]].concat(),
+            )],
+        ),
+    }
 }
 
 pub fn run() -> bool {
     rig::ensure_contained();
-    let grace = std::env::args().nth(3).as_deref() == Some("grace");
-    let (file, plan) = plan(grace);
+    let words: Vec<String> = std::env::args().skip(3).collect();
+    let has = |w: &str| words.iter().any(|a| a == w);
+    if let Some(w) = words.iter().find(|w| !["grace", "long", "real"].contains(&w.as_str())) {
+        eprintln!("compare ladder: unknown word {w:?} (grace, long, real)");
+        return false;
+    }
+    let mode = if has("grace") {
+        Mode::Grace
+    } else if has("long") {
+        Mode::Long
+    } else {
+        Mode::Ladder
+    };
+    // Real time only when asked (D-167's recordings, about 45 and 16 minutes); the stepped
+    // clock otherwise (CLK-a, D-171).
+    let stepped = !has("real");
+    if mode == Mode::Long && !stepped {
+        eprintln!("compare ladder long: days of real time; only on the stepped clock");
+        return false;
+    }
+    let (stem, plan) = plan(mode);
+    let file = format!("{stem}{}.json", if stepped { "-stepped" } else { "" });
     let _mock = rig::start_mock();
     let version = rig::pin("PROWLARR_VERSION");
     let dir = rig::root().join(format!("verify/golden/prowlarr-{version}/test"));
@@ -266,15 +364,12 @@ pub fn run() -> bool {
         assert_eq!(r.status, 200, "mock rejected the site: {}", r.body);
     }
 
-    let data = rig::run_dir().join(if grace {
-        "prowlarr-ladder-grace"
-    } else {
-        "prowlarr-ladder"
-    });
+    let data = rig::run_dir().join(format!("prowlarr-{}", file.trim_end_matches(".json")));
     let _ = std::fs::remove_dir_all(&data);
-    let prowlarr = rig::start_prowlarr_at(&data);
-    let started = Instant::now();
-    eprintln!("Prowlarr {} is up", prowlarr.version);
+    let clock = stepped.then(|| rig::Clock::new(&data));
+    let prowlarr = rig::start_prowlarr_clocked(&data, clock.as_ref());
+    let real_start = Instant::now();
+    eprintln!("Prowlarr {} is up{}", prowlarr.version, if stepped { " on the stepped clock" } else { "" });
     let key = prowlarr.key.clone();
 
     let schema = api(&key, "GET", "/api/v1/indexer/schema", None)
@@ -295,32 +390,32 @@ pub fn run() -> bool {
         ids.push(r.json()["id"].as_u64().expect("id"));
     }
 
-    let run = Run { key: &key, started };
-    let results: Vec<Vec<Value>> = std::thread::scope(|s| {
-        let threads: Vec<_> = plan
-            .iter()
-            .zip(&ids)
-            .map(|((site, steps), &id)| {
-                let (run, ok_site, failing_site) = (&run, &ok_site, &failing_site);
-                s.spawn(move || run.indexer(site, id, ok_site, failing_site, steps))
-            })
-            .collect();
-        threads
-            .into_iter()
-            .map(|t| t.join().expect("indexer thread"))
-            .collect()
-    });
+    // The start as Prowlarr reads it, less the time the indexers took to add (as D-167's
+    // recordings counted from Prowlarr's first answer).
+    let start = clock.as_ref().map_or_else(dredgr_server::indexer::unix_now, rig::Clock::now)
+        - real_start.elapsed().as_secs() as i64;
+    let run = Run { key: &key, start, clock: clock.as_ref() };
+    let mut lanes: Vec<Lane> = plan
+        .iter()
+        .zip(&ids)
+        .map(|((site, steps), &id)| Lane { site, id, steps, next: 0, since: 0, out: Vec::new() })
+        .collect();
+    run.all(&mut lanes, &ok_site, &failing_site);
 
-    let mut doc = json!({ "prowlarr": version, "caps_page": caps });
-    for (((site, _), id), steps) in plan.iter().zip(&ids).zip(results) {
-        doc[*site] = json!({ "id": id, "steps": steps });
+    let mut doc = json!({ "prowlarr": version, "caps_page": caps, "clock": if stepped { "stepped" } else { "real" } });
+    for lane in lanes {
+        doc[lane.site] = json!({ "id": lane.id, "steps": lane.out });
+    }
+    if let Some(clock) = &clock {
+        doc["clock_offset_s"] = json!(clock.offset());
+        println!("\nreal time {} s, Prowlarr's clock moved {} s ahead", real_start.elapsed().as_secs(), clock.offset());
     }
     std::fs::write(
-        dir.join(file),
+        dir.join(&file),
         serde_json::to_string_pretty(&doc).expect("json") + "\n",
     )
     .expect("write golden");
-    println!("\nProwlarr's answers are in {}", dir.join(file).display());
+    println!("\nProwlarr's answers are in {}", dir.join(&file).display());
     true
 }
 
@@ -377,12 +472,45 @@ pub(crate) mod replay {
     #[test]
     fn the_ladder_as_prowlarr_climbs_it() {
         let _grace = GRACE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        for name in ["ladder.json", "ladder-grace.json"] {
+        for name in ["ladder.json", "ladder-grace.json", "ladder-stepped.json", "ladder-grace-stepped.json", "ladder-long-stepped.json"] {
             let steps = replay(name);
             assert!(steps.len() >= 10, "{name}: {} steps", steps.len());
             for (label, theirs, ours) in steps {
                 assert_eq!(ours, theirs, "{name}: {label}: the back-off in seconds, Prowlarr's then dredgr's");
             }
         }
+    }
+
+    /// One step of a recording: what it was, Prowlarr's answer, the back-off.
+    type Rung = (String, i64, Option<i64>);
+
+    /// What each step did in a recording, per indexer.
+    fn rungs(name: &str) -> Vec<(String, Vec<Rung>)> {
+        let g = golden(name);
+        g.as_object()
+            .expect("object")
+            .iter()
+            .filter(|(_, v)| v["steps"].is_array())
+            .map(|(site, rec)| {
+                let steps = rec["steps"].as_array().expect("steps").iter();
+                (site.clone(), steps.map(|s| (s["step"].as_str().expect("step").to_string(), s["answer_status"].as_i64().expect("status"), s["backoff_s"].as_i64())).collect())
+            })
+            .collect()
+    }
+
+    /// The stepped clock (CLK-a, D-171) is valid for Prowlarr's back-off: the recordings made on it
+    /// equal D-167's in real time rung for rung, the window after start included.
+    #[test]
+    fn the_stepped_clock_records_the_ladder_as_real_time_does() {
+        for (real, stepped) in [("ladder.json", "ladder-stepped.json"), ("ladder-grace.json", "ladder-grace-stepped.json")] {
+            assert_eq!(golden(real)["clock"], serde_json::Value::Null, "{real} is D-167's real-time recording");
+            assert_eq!(golden(stepped)["clock"], "stepped", "{stepped}");
+            assert_eq!(rungs(stepped), rungs(real), "{stepped} against {real}");
+        }
+        // The rungs above 3600 s: observed only on the stepped clock.
+        let long = rungs("ladder-long-stepped.json");
+        let backoffs: Vec<_> = long[0].1.iter().map(|(_, _, b)| *b).collect();
+        let ladder: Vec<_> = dredgr_server::indexer::LADDER[1..].iter().map(|&s| Some(s as i64)).collect();
+        assert_eq!(backoffs[..ladder.len()], ladder[..], "ladder-long-stepped.json climbs dredgr's LADDER");
     }
 }
