@@ -97,6 +97,35 @@ pub fn sync_file(conn: &mut Connection, file: &[IndexerConfig]) -> Result<(Vec<I
     Ok((all, done))
 }
 
+/// Add an indexer made through the API (`source` `api`) and return the id the store gave it: one
+/// above every id it ever held, so a deleted indexer's id, which an app may still hold in a feed
+/// URL, never reaches another indexer. `ix.id` is not read.
+pub fn insert(conn: &mut Connection, ix: &IndexerConfig) -> Result<u32, SyncError> {
+    let row = Stored::of(ix)?;
+    let tx = conn.transaction()?;
+    // The id is NULL in the statement (`?1` unused), so AUTOINCREMENT picks it.
+    row.write(&tx, "INSERT INTO indexer (id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s, source) VALUES (NULL, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 'api')")?;
+    // The table's CHECK keeps ids within u32; past the last one the insert fails instead.
+    let id = u32::try_from(tx.last_insert_rowid()).map_err(|_| SyncError::Invalid { id: 0, why: "no indexer id is left" })?;
+    tx.commit()?;
+    Ok(id)
+}
+
+/// Write `ix` over the API's indexer of its id. False when the store holds no indexer of that id
+/// that the API made (the config file's are changed only in the file, D-160 (2)): nothing was
+/// written.
+pub fn update(conn: &mut Connection, ix: &IndexerConfig) -> Result<bool, SyncError> {
+    let row = Stored::of(ix)?;
+    let n = row.write(conn, "UPDATE indexer SET name = ?2, kind = ?3, definition = ?4, base_url = ?5, settings = ?6, api_path = ?7, api_key = ?8, additional_parameters = ?9, request_timeout_s = ?10 WHERE id = ?1 AND source = 'api'")?;
+    Ok(n == 1)
+}
+
+/// Delete the API's indexer `id`, and its session with it. False when the store holds no
+/// indexer of that id that the API made: nothing was deleted.
+pub fn delete(conn: &mut Connection, id: u32) -> rusqlite::Result<bool> {
+    Ok(conn.execute("DELETE FROM indexer WHERE id = ?1 AND source = 'api'", [id])? == 1)
+}
+
 /// Every indexer in the store, in id order.
 pub fn load(conn: &Connection) -> rusqlite::Result<Vec<IndexerConfig>> {
     let mut q = conn.prepare(&format!("SELECT {COLUMNS} FROM indexer ORDER BY id"))?;
@@ -308,6 +337,55 @@ mod tests {
         assert_eq!(id, 41, "id 40 is not given again");
         let version: i64 = rt().block_on(store.call(|c| c.pragma_query_value(None, "user_version", |r| r.get(0)))).expect("version");
         assert_eq!(version, MIGRATIONS.len() as i64);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// The API's indexers (D-165): ids above every id the store ever held, never given again
+    /// after a delete; an update or delete reaches the API's indexers only; the file's sync
+    /// leaves them as they are.
+    #[test]
+    fn the_apis_indexers_are_added_changed_and_deleted() {
+        let d = dir("api");
+        let store = Store::open(&d).expect("open");
+        sync(&store, vec![definition(4, "file", &[])]).expect("file");
+        type Change = Box<dyn FnOnce(&mut Connection) -> Result<bool, SyncError> + Send>;
+        let call = |f: Change| rt().block_on(store.call(move |c| Ok(f(c)))).expect("store").expect("change");
+        let add = |ix: IndexerConfig| rt().block_on(store.call(move |c| Ok(insert(c, &ix)))).expect("store").expect("insert");
+        let mut a = definition(0, "a", &[("username", "me")]);
+        a.source = Source::Api;
+        assert_eq!(add(a.clone()), 5, "above the file's 4");
+        let mut g = generic(0, true);
+        g.source = Source::Api;
+        assert_eq!(add(g.clone()), 6);
+
+        // Changed in place; the file's indexer is refused, and so is an id the store lacks.
+        let mut a5 = definition(5, "a again", &[("username", "you")]);
+        a5.source = Source::Api;
+        assert!(call(Box::new({
+            let a5 = a5.clone();
+            move |c| update(c, &a5)
+        })));
+        let mut f4 = definition(4, "file changed", &[]);
+        f4.source = Source::Api;
+        assert!(!call(Box::new(move |c| update(c, &f4))));
+        let mut none = a5.clone();
+        none.id = 77;
+        assert!(!call(Box::new(move |c| update(c, &none))));
+
+        // Deleted: the file's refused; the highest id gone, the next is still above it.
+        assert!(!call(Box::new(|c| Ok(delete(c, 4)?))));
+        assert!(call(Box::new(|c| Ok(delete(c, 6)?))));
+        assert!(!call(Box::new(|c| Ok(delete(c, 6)?))), "deleted once");
+        assert_eq!(add(a.clone()), 7, "6 is not given again");
+
+        // The file's next sync keeps the API's indexers; a restart reads them as the API left them.
+        let (all, _) = sync(&store, vec![definition(4, "file", &[])]).expect("file again");
+        assert_eq!(all.iter().map(|i| (i.id, i.name.as_str(), i.source)).collect::<Vec<_>>(), [(4, "file", Source::File), (5, "a again", Source::Api), (7, "a", Source::Api)]);
+        assert_eq!(all[1], a5);
+        rt().block_on(store.close());
+        let store = Store::open(&d).expect("reopen");
+        let all = rt().block_on(store.call(|c| load(c))).expect("load");
+        assert_eq!(all[1], a5);
         let _ = std::fs::remove_dir_all(&d);
     }
 }

@@ -94,11 +94,26 @@ pub struct System {
     pub store: Option<crate::store::Store>,
     /// The definitions the API offers, read when it first asks (D-164).
     pub catalogue: Arc<crate::catalogue::Catalogue>,
+    /// Where indexers made or changed through the API save their sessions (none without a
+    /// store), and the certificate validation their connections use (D-152).
+    pub saver: Option<Arc<crate::store::sessions::Saver>>,
+    pub validation: crate::tls::Validation,
+    /// Held by an API change of the indexers from its checks to the snapshot's swap, so two
+    /// changes at once cannot each swap in a snapshot without the other's (D-165).
+    pub edit: tokio::sync::Mutex<()>,
 }
 
 impl Default for System {
     fn default() -> System {
-        System { started: std::time::SystemTime::now(), data_dir: std::path::PathBuf::new(), store: None, catalogue: Arc::new(crate::catalogue::Catalogue::new(Vec::new())) }
+        System {
+            started: std::time::SystemTime::now(),
+            data_dir: std::path::PathBuf::new(),
+            store: None,
+            catalogue: Arc::new(crate::catalogue::Catalogue::new(Vec::new())),
+            saver: None,
+            validation: crate::tls::Validation::default(),
+            edit: tokio::sync::Mutex::new(()),
+        }
     }
 }
 
@@ -262,7 +277,12 @@ fn server_timing(pre: Duration, s: &crate::indexer::SearchTimes, back: Duration,
 
 /// Answer one request. Generic over the body, which no route reads, so tests can call it
 /// without a connection (`Request<()>`); the server passes hyper's `Incoming`.
-pub async fn handle<B>(state: Arc<State>, req: Request<B>) -> Answer {
+pub async fn handle<B>(state: Arc<State>, req: Request<B>) -> Answer
+where
+    B: hyper::body::Body + Send,
+    B::Data: Send,
+    B::Error: Into<Box<dyn std::error::Error + Send + Sync>>,
+{
     let t0 = std::time::Instant::now();
     let path = req.uri().path().to_string();
     let Some(path) = path.strip_prefix(state.url_base.as_str()) else {
@@ -272,9 +292,11 @@ pub async fn handle<B>(state: Arc<State>, req: Request<B>) -> Answer {
         && (rest.is_empty() || rest.starts_with('/'))
     {
         // Boxed: the native API is not on the search path, and its futures stay out of this one,
-        // which hyper keeps per request (D-101).
+        // which hyper keeps per request (D-101); behind `dyn`, so its code (reading a body,
+        // D-165) is not inlined into this function either.
         let rest = rest.to_string();
-        return Box::pin(crate::native::handle(state, req, &rest)).await;
+        let native: std::pin::Pin<Box<dyn std::future::Future<Output = Answer> + Send + '_>> = Box::pin(crate::native::handle(state, req, &rest));
+        return native.await;
     }
     if path == "/ping" {
         return answer(StatusCode::OK, Some("application/json"), "{\"status\":\"OK\"}");
@@ -1107,7 +1129,7 @@ mod tests {
 
     async fn get(state: &Arc<State>, uri: &str) -> (StatusCode, String) {
         use http_body_util::BodyExt as _;
-        let req = Request::builder().uri(uri).header("host", "localhost:9696").body(()).expect("request");
+        let req = Request::builder().uri(uri).header("host", "localhost:9696").body(http_body_util::Empty::<Bytes>::new()).expect("request");
         let r = handle(Arc::clone(state), req).await;
         let status = r.status();
         (status, String::from_utf8(r.into_body().collect().await.expect("body").to_bytes().to_vec()).expect("UTF-8"))

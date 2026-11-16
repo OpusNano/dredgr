@@ -3,14 +3,19 @@
 //! An indexer is shown as dredgr serves it (the configuration snapshot), its secrets never: a
 //! setting's value is shown only for a checkbox or a select (the definition's own option keys),
 //! every other value only as set or not (DESIGN 3.5), as is a Generic site's API key.
+//!
+//! Indexers are made, changed and deleted here too (API-b2, D-165): each change is written to the
+//! store, then the configuration snapshot the request path reads is swapped for one with the
+//! change, one change at a time. An indexer the config file lists is changed only in the file.
 
 use std::sync::Arc;
 
 use hyper::StatusCode;
 
-use super::{Call, Problem};
+use super::{Call, NoContent, Problem};
 use crate::catalogue::Summary;
-use crate::openapi::{api_enum, api_object};
+use crate::config::{IndexerConfig, Source, TorznabConfig};
+use crate::openapi::{api_enum, api_input, api_object};
 
 api_enum! {
     /// How dredgr searches the site.
@@ -67,6 +72,8 @@ api_object! {
         pub label: Option<String>,
         /// The value an indexer that does not set it has, as text (`true` or `false` for a
         /// checkbox, values joined by commas for a multi-select); for `info`, the text to show.
+        /// Null for a select whose definition gives as its default a value that is not one of its
+        /// options: an indexer must choose one.
         pub default: Option<String>,
         /// For a select or a multi-select: the values it takes, in the definition's order.
         pub options: Vec<SettingOption>,
@@ -171,7 +178,8 @@ fn definition_of(s: &Summary) -> Definition {
                 // As the engine reads an unset setting (`search::Config::new`).
                 default: match d.kind.as_str() {
                     "checkbox" => Some(if d.default.as_deref().is_some_and(|v| v.eq_ignore_ascii_case("true")) { "true" } else { "false" }.into()),
-                    "multi-select" => Some(d.defaults.join(",")),
+                    "multi-select" => usable_default(d).then(|| d.defaults.join(",")),
+                    "select" => d.default.clone().filter(|_| usable_default(d)),
                     _ => d.default.clone(),
                 },
                 options: d.options.iter().map(|(value, label)| SettingOption { value: value.clone(), label: label.clone() }).collect(),
@@ -272,4 +280,360 @@ pub(super) async fn get_indexer(call: Call) -> Result<Indexer, Problem> {
     let missing = || Problem::new(StatusCode::NOT_FOUND, format!("No indexer has the id {raw:?}."));
     let ix = raw.parse::<u32>().ok().filter(|_| !raw.starts_with('+')).and_then(|id| call.state.indexer(id)).ok_or_else(missing)?;
     shown(&call, vec![ix]).await?.pop().ok_or_else(missing)
+}
+
+/// Whether a select's or multi-select's default is among its options (korsar's `sort` and
+/// rousi-pro's `type` are not, D-165: an indexer of them must choose).
+fn usable_default(d: &dredgr_engine::definition::Setting) -> bool {
+    let offered = |v: &str| d.options.iter().any(|(o, _)| o == v);
+    match d.kind.as_str() {
+        "select" => d.default.as_deref().is_some_and(offered),
+        "multi-select" => d.defaults.iter().all(|v| offered(v)),
+        _ => true,
+    }
+}
+
+api_input! {
+    /// One setting of an indexer to make or change.
+    pub struct SettingInput {
+        /// The setting's name, as the definition declares it.
+        pub name: String,
+        /// Its value as text: `true` or `false` for a checkbox, one of the options for a select,
+        /// options joined by commas for a multi-select. Null keeps the value the indexer has (to
+        /// leave a secret as it is without sending it); for a new indexer, null leaves it unset.
+        pub value: Option<String>,
+    }
+}
+
+api_input! {
+    /// A Generic Torznab or Newznab site's own settings, to make or change an indexer.
+    pub struct GenericInput {
+        /// The API's path after the base URL, starting with `/`; `/api` when left out.
+        pub api_path: Option<String>,
+        /// The site's API key. Left out or null keeps the key the indexer has (none for a new
+        /// one); an empty text removes it.
+        pub api_key: Option<String>,
+        /// Text added to every search URL as written (`&extended=1`); left out for none.
+        pub additional_parameters: Option<String>,
+    }
+}
+
+api_input! {
+    /// An indexer as it should be: a new one, or every value of one to change (what is left out
+    /// takes its default), except secrets, which are written and never shown: a secret setting
+    /// left out or sent as null, and an API key left out, keep the value the indexer has.
+    pub struct IndexerInput {
+        /// What to call it; no other indexer may have the same name (letter case aside).
+        pub name: String,
+        /// How dredgr searches the site; an indexer's kind cannot change.
+        pub kind: IndexerKind,
+        /// For `definition`: the definition's id, as `/definitions` lists it. Null otherwise.
+        pub definition: Option<String>,
+        /// The site's address (`http://` or `https://`, no user name, query or fragment). For
+        /// `definition`, left out for the definition's first link; required for the others.
+        pub base_url: Option<String>,
+        /// For `definition`: the settings to set, each named once; settings left out have the
+        /// definition's default, but secrets left out keep their value. Null or empty for the
+        /// other kinds.
+        pub settings: Option<Vec<SettingInput>>,
+        /// For `torznab` and `newznab`: the site's own settings (left out: `/api`, no key, no
+        /// additional parameters). Null for `definition`.
+        pub generic: Option<GenericInput>,
+        /// A fixed limit on each request to the site, in seconds (1 to 86400), instead of the
+        /// one learned from its answers; left out for none.
+        pub request_timeout_seconds: Option<u64>,
+    }
+}
+
+fn bad(detail: impl Into<String>) -> Problem {
+    Problem::new(StatusCode::BAD_REQUEST, detail)
+}
+
+/// Whether `url` can be an indexer's base URL: `http` or `https`, a host, a port of digits if
+/// any; no user name or password (it would be shown and logged as part of the address), no
+/// query or fragment (paths are joined after it), no spaces or control characters.
+fn base_url_problem(url: &str) -> Option<&'static str> {
+    if url.bytes().any(|b| b <= b' ' || b == 0x7f) {
+        return Some("holds a space or a control character");
+    }
+    let Some((scheme, rest)) = url.split_once("://") else { return Some("is not an absolute http:// or https:// address") };
+    if !scheme.eq_ignore_ascii_case("http") && !scheme.eq_ignore_ascii_case("https") {
+        return Some("is not an http:// or https:// address");
+    }
+    if rest.contains(['?', '#']) {
+        return Some("has a query or a fragment; give the site's address only");
+    }
+    let authority = rest.split('/').next().unwrap_or("");
+    if authority.contains('@') {
+        return Some("holds a user name or password; give them as the indexer's settings");
+    }
+    let host = match authority.strip_prefix('[') {
+        Some(v6) => match v6.split_once(']') {
+            Some((h, port)) if port.is_empty() || port.strip_prefix(':').is_some_and(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit())) => h,
+            _ => return Some("has a bad IPv6 address or port"),
+        },
+        None => match authority.split_once(':') {
+            Some((h, port)) if !port.is_empty() && port.len() <= 5 && port.bytes().all(|b| b.is_ascii_digit()) => h,
+            Some(_) => return Some("has a bad port"),
+            None => authority,
+        },
+    };
+    if host.is_empty() {
+        return Some("has no host");
+    }
+    None
+}
+
+/// The indexer `input` describes, checked: `current` is the indexer it changes (None for a new
+/// one), `summary` its definition (for `definition`), `taken` whether another indexer has a
+/// name. Secrets the input leaves out are taken from `current`. Settings are kept in the
+/// definition's order, so their order in the request changes nothing (not the session's
+/// digest either, D-161).
+fn configure(input: &IndexerInput, current: Option<&IndexerConfig>, summary: Option<&Summary>, taken: impl Fn(&str) -> bool) -> Result<IndexerConfig, Problem> {
+    let name = input.name.trim();
+    if name.is_empty() || name.chars().any(char::is_control) {
+        return Err(bad("name: give the indexer a name, without control characters."));
+    }
+    if taken(name) {
+        return Err(Problem::new(StatusCode::CONFLICT, format!("name: another indexer is called {name:?}.")));
+    }
+    if let Some(c) = current
+        && kind_of(c) != input.kind
+    {
+        return Err(bad(format!("kind: an indexer's kind cannot change (this one is {}); add a new indexer and delete this one.", kind_of(c).word())));
+    }
+    let timeout = input.request_timeout_seconds;
+    if timeout.is_some_and(|t| !(1..=86_400).contains(&t)) {
+        return Err(bad("requestTimeoutSeconds: give 1 to 86400 seconds, or leave it out."));
+    }
+    let base_url = |default: Option<&String>| -> Result<String, Problem> {
+        let url = input.base_url.as_ref().or(default).ok_or_else(|| bad("baseUrl: give the site's address."))?;
+        match base_url_problem(url) {
+            Some(why) => Err(bad(format!("baseUrl: {url:?} {why}."))),
+            None => Ok(url.clone()),
+        }
+    };
+    let mut cfg = IndexerConfig { id: current.map_or(0, |c| c.id), name: name.to_string(), definition: None, torznab: None, newznab: None, base_url: String::new(), settings: Vec::new(), request_timeout_s: timeout, source: Source::Api };
+    if input.kind == IndexerKind::Definition {
+        if input.generic.is_some() {
+            return Err(bad("generic: only a torznab or newznab indexer takes it."));
+        }
+        let s = summary.ok_or_else(|| bad("definition: give the id of a definition `/definitions` lists."))?;
+        cfg.base_url = base_url(s.links.first())?;
+        cfg.definition = Some(s.path.clone());
+        cfg.settings = settings(input.settings.as_deref().unwrap_or_default(), current.map_or(&[][..], |c| &c.settings), s)?;
+        return Ok(cfg);
+    }
+    if input.definition.is_some() {
+        return Err(bad("definition: only a definition indexer takes it."));
+    }
+    if input.settings.as_ref().is_some_and(|s| !s.is_empty()) {
+        return Err(bad("settings: a torznab or newznab indexer takes its own in `generic`."));
+    }
+    cfg.base_url = base_url(None)?;
+    let g = input.generic.clone().unwrap_or(GenericInput { api_path: None, api_key: None, additional_parameters: None });
+    let api_path = g.api_path.unwrap_or_else(|| "/api".into());
+    if !api_path.starts_with('/') || api_path.bytes().any(|b| b <= b' ' || b == 0x7f || b == b'?' || b == b'#') {
+        return Err(bad(format!("generic.apiPath: {api_path:?} must start with / and hold no spaces, control characters, query or fragment.")));
+    }
+    let api_key = match g.api_key {
+        Some(k) if k.is_empty() => None,
+        Some(k) => Some(k),
+        None => current.and_then(|c| c.generic()).and_then(|(g, _)| g.api_key.clone()),
+    };
+    let generic = TorznabConfig { api_path, api_key, additional_parameters: g.additional_parameters.filter(|a| !a.is_empty()) };
+    if input.kind == IndexerKind::Torznab {
+        cfg.torznab = Some(generic);
+    } else {
+        cfg.newznab = Some(generic);
+    }
+    Ok(cfg)
+}
+
+/// A definition indexer's settings from the request, checked against the definition and in its
+/// order: names it declares (not its `info` texts), each once; a checkbox `true` or `false`; a
+/// select one of its options; a multi-select options joined by commas. A secret left out, and
+/// any setting sent as null, keeps the value in `held`. A select whose default is not among its
+/// options must be set.
+fn settings(given: &[SettingInput], held: &[(String, String)], s: &Summary) -> Result<Vec<(String, String)>, Problem> {
+    for (i, g) in given.iter().enumerate() {
+        let Some(d) = s.settings.iter().find(|d| d.name == g.name) else {
+            return Err(bad(format!("settings: {:?} is not a setting of the definition {}.", g.name, s.id)));
+        };
+        if d.kind.starts_with("info") {
+            return Err(bad(format!("settings: {:?} is text for the user and takes no value.", g.name)));
+        }
+        if given[..i].iter().any(|o| o.name == g.name) {
+            return Err(bad(format!("settings: {:?} is given twice.", g.name)));
+        }
+    }
+    let held_value = |name: &str| held.iter().rev().find(|(n, _)| n == name).map(|(_, v)| v.clone());
+    let mut out = Vec::new();
+    for d in &s.settings {
+        let value = match given.iter().find(|g| g.name == d.name) {
+            Some(SettingInput { value: Some(v), .. }) => Some(v.clone()),
+            Some(SettingInput { value: None, .. }) => held_value(&d.name),
+            None if s.is_secret(&d.name) => held_value(&d.name),
+            None => None,
+        };
+        let options = || d.options.iter().map(|(o, _)| format!("{o:?}")).collect::<Vec<_>>().join(", ");
+        let offered = |v: &str| d.options.iter().any(|(o, _)| o == v);
+        let value = match (d.kind.as_str(), value) {
+            ("checkbox", Some(v)) if v.eq_ignore_ascii_case("true") || v.eq_ignore_ascii_case("false") => Some(v.to_ascii_lowercase()),
+            ("checkbox", Some(v)) => return Err(bad(format!("settings: {:?} is a checkbox: give true or false, not {v:?}.", d.name))),
+            ("select", Some(v)) if !offered(&v) => return Err(bad(format!("settings: {:?} takes one of {}, not {v:?}.", d.name, options()))),
+            ("multi-select", Some(v)) if !v.split(',').filter(|x| !x.is_empty()).all(offered) => return Err(bad(format!("settings: {:?} takes options among {} joined by commas, not {v:?}.", d.name, options()))),
+            ("select" | "multi-select", None) if !usable_default(d) => {
+                return Err(bad(format!("settings: {:?} must be set: the definition's default is not one of its options ({}).", d.name, options())));
+            }
+            (_, v) => v,
+        };
+        if let Some(v) = value {
+            out.push((d.name.clone(), v));
+        }
+    }
+    Ok(out)
+}
+
+fn kind_of(c: &IndexerConfig) -> IndexerKind {
+    match (&c.torznab, &c.newznab) {
+        (Some(_), _) => IndexerKind::Torznab,
+        (_, Some(_)) => IndexerKind::Newznab,
+        _ => IndexerKind::Definition,
+    }
+}
+
+/// The store, or why an indexer cannot be changed without one.
+fn store_of(call: &Call) -> Result<crate::store::Store, Problem> {
+    match &call.state.system.store {
+        Some(s) if s.running() => Ok(s.clone()),
+        _ => Err(Problem::new(StatusCode::SERVICE_UNAVAILABLE, "The store has stopped: nothing can be changed. dredgr's log says why; restart dredgr.")),
+    }
+}
+
+fn store_failed(e: impl std::fmt::Display) -> Problem {
+    eprintln!("dredgr: changing an indexer in the store: {e}");
+    Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "The store refused the change; dredgr's log says why. Nothing was changed.")
+}
+
+/// The definition an input names, read off the runtime's workers.
+async fn definition_for(call: &Call, input: &IndexerInput) -> Result<Option<Arc<Summary>>, Problem> {
+    let Some(id) = input.definition.clone().filter(|_| input.kind == IndexerKind::Definition) else { return Ok(None) };
+    let catalogue = Arc::clone(&call.state.system.catalogue);
+    let found = {
+        let id = id.clone();
+        blocking(move || catalogue.find(&id)).await?
+    };
+    found.map(Some).ok_or_else(|| bad(format!("definition: no definition folder offers {id:?}.")))
+}
+
+/// Whether an indexer other than `id` is called `name` (letter case aside).
+fn name_taken(call: &Call, id: Option<u32>, name: &str) -> bool {
+    call.state.config.with(|c| c.indexers.values().any(|ix| Some(ix.id) != id && ix.name.trim().to_lowercase() == name.to_lowercase()))
+}
+
+/// The indexer `cfg` as the request path will run it: its connections validated as the service
+/// says, its session saved, and taking over from `old` when it replaces one.
+fn build(call: &Call, cfg: IndexerConfig, old: Option<&crate::indexer::Indexer>) -> Arc<crate::indexer::Indexer> {
+    let sys = &call.state.system;
+    let mut ix = crate::indexer::Indexer::new(cfg).validating(sys.validation);
+    if let Some(saver) = &sys.saver {
+        ix = ix.saving(saver, None);
+    }
+    if let Some(old) = old {
+        ix = ix.continuing(old);
+    }
+    Arc::new(ix)
+}
+
+/// Swap in a snapshot with indexer `id` put in (or taken out, with None). Under the edit lock.
+fn swap(call: &Call, id: u32, ix: Option<Arc<crate::indexer::Indexer>>) {
+    let mut indexers = call.state.config.with(|c| c.indexers.clone());
+    match ix {
+        Some(ix) => indexers.insert(id, ix),
+        None => indexers.remove(&id),
+    };
+    call.state.config.replace(crate::api::Snapshot { indexers });
+}
+
+/// Compile a definition indexer now, as a start does in the background (D-030), so its first
+/// search does not wait for it; a definition that fails is logged as at start.
+async fn compile(ix: &crate::indexer::Indexer) {
+    if ix.is_generic() {
+        return;
+    }
+    match ix.ready().await {
+        Err(e) => eprintln!("dredgr: indexer {} ({}): {}", ix.id, ix.name, ix.redact(&e)),
+        Ok(r) => {
+            if let Some(why) = &r.unsupported {
+                eprintln!("dredgr: indexer {} ({}): cannot be searched yet: {why}", ix.id, ix.name);
+            }
+        }
+    }
+}
+
+/// The indexer `id` names, for a change: 404 when there is none, 409 when the config file has it.
+fn changeable(call: &Call) -> Result<Arc<crate::indexer::Indexer>, Problem> {
+    let raw = call.param("id");
+    let ix = raw.parse::<u32>().ok().filter(|_| !raw.starts_with('+')).and_then(|id| call.state.indexer(id)).ok_or_else(|| Problem::new(StatusCode::NOT_FOUND, format!("No indexer has the id {raw:?}.")))?;
+    if ix.cfg.source == Source::File {
+        return Err(Problem::new(StatusCode::CONFLICT, format!("Indexer {} is listed in the config file, which is written to dredgr's store at each start: change or remove it there, then restart dredgr.", ix.id)));
+    }
+    Ok(ix)
+}
+
+pub(super) async fn create_indexer(call: Call, input: IndexerInput) -> Result<Indexer, Problem> {
+    save(call, input, false).await
+}
+
+pub(super) async fn update_indexer(call: Call, input: IndexerInput) -> Result<Indexer, Problem> {
+    save(call, input, true).await
+}
+
+/// Make an indexer, or change the one the path names: checked, written to the store, then
+/// served (one future for both routes: each async handler is ~12 KB of binary, D-165).
+async fn save(call: Call, input: IndexerInput, change: bool) -> Result<Indexer, Problem> {
+    let store = store_of(&call)?;
+    let summary = definition_for(&call, &input).await?;
+    let edit = call.state.system.edit.lock().await;
+    // Looked up under the lock: the indexer as the last change left it.
+    let old = if change { Some(changeable(&call)?) } else { None };
+    let mut cfg = configure(&input, old.as_ref().map(|o| &o.cfg), summary.as_deref(), |n| name_taken(&call, old.as_ref().map(|o| o.id), n))?;
+    if let Some(old) = old.as_ref().filter(|o| o.cfg == cfg) {
+        // Nothing changes: the indexer keeps running as it is (compiled, its caps, connections).
+        drop(edit);
+        return Ok(indexer_of(old, summary.as_deref()));
+    }
+    let row = cfg.clone();
+    let written = store
+        .call(move |c| {
+            Ok(if change {
+                crate::store::indexers::update(c, &row).map(|done| done.then_some(row.id))
+            } else {
+                crate::store::indexers::insert(c, &row).map(Some)
+            })
+        })
+        .await
+        .map_err(store_failed)?
+        .map_err(store_failed)?;
+    cfg.id = written.ok_or_else(|| store_failed(format!("indexer {} is not the API's in the store", cfg.id)))?;
+    let ix = build(&call, cfg, old.as_deref());
+    swap(&call, ix.id, Some(Arc::clone(&ix)));
+    drop(edit);
+    eprintln!("dredgr: indexer {} ({}) {} through the API", ix.id, ix.name, if change { "changed" } else { "added" });
+    compile(&ix).await;
+    Ok(indexer_of(&ix, summary.as_deref()))
+}
+
+pub(super) async fn delete_indexer(call: Call) -> Result<NoContent, Problem> {
+    let store = store_of(&call)?;
+    let _edit = call.state.system.edit.lock().await;
+    let old = changeable(&call)?;
+    let id = old.id;
+    if !store.call(move |c| crate::store::indexers::delete(c, id)).await.map_err(store_failed)? {
+        return Err(store_failed(format!("indexer {id} is not the API's in the store")));
+    }
+    swap(&call, id, None);
+    eprintln!("dredgr: indexer {id} ({}) deleted through the API", old.name);
+    Ok(NoContent)
 }

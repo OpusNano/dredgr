@@ -814,7 +814,7 @@ mod replay {
                 site.asked.lock().unwrap().clear();
                 let uri = g["query"].as_str().expect("query").replace("{APIKEY}", "k");
                 assert!(uri.starts_with(&format!("/{indexer_id}/api?")), "{label}: {uri}");
-                let req = hyper::Request::builder().uri(&uri).header("host", "localhost:9696").body(()).expect("request");
+                let req = hyper::Request::builder().uri(&uri).header("host", "localhost:9696").body(http_body_util::Empty::<hyper::body::Bytes>::new()).expect("request");
                 let answer = api::handle(Arc::clone(&state), req).await;
                 let status = answer.status().as_u16();
                 let header = |n: &str| answer.headers().get(n).and_then(|v| v.to_str().ok()).map(str::to_string);

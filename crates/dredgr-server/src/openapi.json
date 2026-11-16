@@ -60,7 +60,7 @@
         "description": "A setting a definition asks for.",
         "properties": {
           "default": {
-            "description": "The value an indexer that does not set it has, as text (`true` or `false` for a checkbox, values joined by commas for a multi-select); for `info`, the text to show.",
+            "description": "The value an indexer that does not set it has, as text (`true` or `false` for a checkbox, values joined by commas for a multi-select); for `info`, the text to show. Null for a select whose definition gives as its default a value that is not one of its options: an indexer must choose one.",
             "type": [
               "string",
               "null"
@@ -101,6 +101,35 @@
           "options",
           "secret"
         ],
+        "type": "object"
+      },
+      "GenericInput": {
+        "additionalProperties": false,
+        "description": "A Generic Torznab or Newznab site's own settings, to make or change an indexer.",
+        "properties": {
+          "additionalParameters": {
+            "description": "Text added to every search URL as written (`&extended=1`); left out for none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "apiKey": {
+            "description": "The site's API key. Left out or null keeps the key the indexer has (none for a new one); an empty text removes it.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "apiPath": {
+            "description": "The API's path after the base URL, starting with `/`; `/api` when left out.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [],
         "type": "object"
       },
       "GenericSettings": {
@@ -220,6 +249,69 @@
         ],
         "type": "object"
       },
+      "IndexerInput": {
+        "additionalProperties": false,
+        "description": "An indexer as it should be: a new one, or every value of one to change (what is left out takes its default), except secrets, which are written and never shown: a secret setting left out or sent as null, and an API key left out, keep the value the indexer has.",
+        "properties": {
+          "baseUrl": {
+            "description": "The site's address (`http://` or `https://`, no user name, query or fragment). For `definition`, left out for the definition's first link; required for the others.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "definition": {
+            "description": "For `definition`: the definition's id, as `/definitions` lists it. Null otherwise.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "generic": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GenericInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For `torznab` and `newznab`: the site's own settings (left out: `/api`, no key, no additional parameters). Null for `definition`."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/IndexerKind",
+            "description": "How dredgr searches the site; an indexer's kind cannot change."
+          },
+          "name": {
+            "description": "What to call it; no other indexer may have the same name (letter case aside).",
+            "type": "string"
+          },
+          "requestTimeoutSeconds": {
+            "description": "A fixed limit on each request to the site, in seconds (1 to 86400), instead of the one learned from its answers; left out for none.",
+            "maximum": 18446744073709551615,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "settings": {
+            "description": "For `definition`: the settings to set, each named once; settings left out have the definition's default, but secrets left out keep their value. Null or empty for the other kinds.",
+            "items": {
+              "$ref": "#/components/schemas/SettingInput"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "kind"
+        ],
+        "type": "object"
+      },
       "IndexerKind": {
         "description": "How dredgr searches the site.\n\n- `definition`: Through a definition (a Cardigann YAML file).\n- `torznab`: The site answers the Torznab API itself (Generic Torznab).\n- `newznab`: The site answers the Newznab API itself (Generic Newznab, nzb files).",
         "enum": [
@@ -304,6 +396,27 @@
           "title",
           "status",
           "detail"
+        ],
+        "type": "object"
+      },
+      "SettingInput": {
+        "additionalProperties": false,
+        "description": "One setting of an indexer to make or change.",
+        "properties": {
+          "name": {
+            "description": "The setting's name, as the definition declares it.",
+            "type": "string"
+          },
+          "value": {
+            "description": "Its value as text: `true` or `false` for a checkbox, one of the options for a select, options joined by commas for a multi-select. Null keeps the value the indexer has (to leave a secret as it is without sending it); for a new indexer, null leaves it unset.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name"
         ],
         "type": "object"
       },
@@ -598,9 +711,185 @@
         "tags": [
           "indexers"
         ]
+      },
+      "post": {
+        "description": "Saves a new indexer and serves it at once; its id is given by dredgr and never given again, even after it is deleted. A definition indexer's settings are checked against its definition. The answer is the indexer as `GET /indexers/{id}` shows it.",
+        "operationId": "createIndexer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IndexerInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Indexer"
+                }
+              }
+            },
+            "description": "Created."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is not an indexer, or a value is not one the indexer takes; the detail names it."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Another indexer has this name."
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is too large."
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is not sent as JSON."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr's store has stopped: nothing can be changed."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Add an indexer.",
+        "tags": [
+          "indexers"
+        ]
       }
     },
     "/indexers/{id}": {
+      "delete": {
+        "description": "Deletes the indexer and its saved session; its feed answers 404 from then on, and its id is never given to another indexer. A search under way finishes. An indexer the config file lists is removed from the file, not here.",
+        "operationId": "deleteIndexer",
+        "parameters": [
+          {
+            "description": "The indexer's id, as in its feed's URL (`/{id}/api`).",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done; nothing to send."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No indexer has this id."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The config file lists this indexer."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr's store has stopped: nothing can be changed."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Delete an indexer.",
+        "tags": [
+          "indexers"
+        ]
+      },
       "get": {
         "description": "The indexer `id` as dredgr serves it. Secret settings are never shown: only whether they are set.",
         "operationId": "getIndexer",
@@ -660,6 +949,129 @@
           }
         },
         "summary": "One indexer.",
+        "tags": [
+          "indexers"
+        ]
+      },
+      "put": {
+        "description": "Saves the indexer as the body gives it and serves it so at once: values left out take their default, except secrets (secret settings and the API key), which keep their value unless given. A search under way finishes as it started. The session is kept only while the definition, base URL and settings stay the same, and so is a back-off the site caused. An indexer the config file lists is changed in the file, not here.",
+        "operationId": "updateIndexer",
+        "parameters": [
+          {
+            "description": "The indexer's id, as in its feed's URL (`/{id}/api`).",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IndexerInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Indexer"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is not an indexer, or a value is not one the indexer takes; the detail names it."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No indexer has this id."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The config file lists this indexer, or another indexer has this name."
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is too large."
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is not sent as JSON."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr's store has stopped: nothing can be changed."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Change an indexer.",
         "tags": [
           "indexers"
         ]

@@ -30,19 +30,35 @@ type Pending = Pin<Box<dyn Future<Output = Answer> + Send>>;
 
 mod indexers;
 
-use indexers::{get_definition, get_indexer, list_definitions, list_indexers};
+use indexers::{create_indexer, delete_indexer, get_definition, get_indexer, list_definitions, list_indexers, update_indexer};
 
 /// What a handler gets.
 pub struct Call {
     pub state: Arc<State>,
     /// The path's parameters (`{id}` in a route's path), by name, percent-decoded.
     pub params: Vec<(&'static str, String)>,
+    /// The request's body (at most [`BODY_LIMIT`] bytes), and whether it was sent as JSON.
+    pub body: Bytes,
+    pub json: bool,
 }
+
+/// The largest request body taken. An indexer with every setting is a few kB; a site's cookie
+/// header rarely passes 8 kB.
+pub const BODY_LIMIT: usize = 256 * 1024;
 
 impl Call {
     /// The path parameter `name` (a route only names those its path has).
     pub fn param(&self, name: &str) -> &str {
         self.params.iter().find(|(n, _)| *n == name).map_or("", |(_, v)| v.as_str())
+    }
+
+    /// The body as a `T`: 415 when it was not sent as JSON, 400 with serde's reason (which names
+    /// the field and the position) when it is not a `T`.
+    fn input<T: serde::de::DeserializeOwned>(&self) -> Result<T, Problem> {
+        if !self.json {
+            return Err(Problem::new(StatusCode::UNSUPPORTED_MEDIA_TYPE, "Send the body as JSON, with Content-Type: application/json."));
+        }
+        serde_json::from_slice(&self.body).map_err(|e| Problem::new(StatusCode::BAD_REQUEST, format!("The body is not what this route takes: {e}.")))
     }
 }
 
@@ -52,21 +68,42 @@ pub struct Route {
     run: fn(Call) -> Pending,
 }
 
-/// One entry of [`ROUTES`]: the handler's answer type is written here once, and the compiler
-/// checks it against the handler's (`async fn(Call) -> Result<Answer, Problem>`).
+/// One entry of [`ROUTES`]: the handler's answer type, and the request body's type for a route
+/// that takes one, are written here once, and the compiler checks them against the handler's
+/// (`async fn(Call) -> Result<Answer, Problem>`, or `async fn(Call, Body) -> ...`). `status` is
+/// a success's (200 unless given).
 macro_rules! route {
+    (@run $handler:ident, $answer:ty, $status:expr) => {
+        |call| Box::pin(async move { reply::<$answer>($status, $handler(call).await) })
+    };
+    (@run $handler:ident, $answer:ty, $status:expr, $body:ty) => {
+        |call| {
+            Box::pin(async move {
+                let result = match call.input::<$body>() {
+                    Ok(input) => $handler(call, input).await,
+                    Err(p) => Err(p),
+                };
+                reply::<$answer>($status, result)
+            })
+        }
+    };
+    (@status) => { 200 };
+    (@status $status:literal) => { $status };
+    (@body) => { None };
+    (@body $body:ty) => { Some(<$body as Schema>::schema) };
     (
-        $method:literal $path:literal => $handler:ident -> $answer:ty,
+        $method:literal $path:literal => $handler:ident $(($body:ty))? -> $answer:ty $(, $status:literal)?,
         id: $id:literal, tag: $tag:literal, public: $public:literal,
         summary: $summary:literal, description: $description:literal,
         $(params: [$(($pname:literal, $pty:ty, $pdoc:literal)),* $(,)?],)?
-        errors: [$(($status:literal, $why:literal)),* $(,)?] $(,)?
+        errors: [$(($estatus:literal, $why:literal)),* $(,)?] $(,)?
     ) => {
         Route {
             op: Operation {
                 method: $method,
                 path: $path,
                 public: $public,
+                status: route!(@status $($status)?),
                 #[cfg(test)]
                 id: $id,
                 #[cfg(test)]
@@ -78,11 +115,13 @@ macro_rules! route {
                 #[cfg(test)]
                 answer: <$answer as Schema>::schema,
                 #[cfg(test)]
+                body: route!(@body $($body)?),
+                #[cfg(test)]
                 params: &[$($(($pname, <$pty as Schema>::schema, $pdoc)),*)?],
                 #[cfg(test)]
-                errors: &[$(($status, $why)),*],
+                errors: &[$(($estatus, $why)),*],
             },
-            run: |call| Box::pin(async move { reply::<$answer>($handler(call).await) }),
+            run: route!(@run $handler, $answer, route!(@status $($status)?) $(, $body)?),
         }
     };
 }
@@ -140,6 +179,46 @@ pub static ROUTES: &[Route] = &[
         params: [("id", u32, "The indexer's id, as in its feed's URL (`/{id}/api`).")],
         errors: [(404, "No indexer has this id.")],
     },
+    route! {
+        "POST" "/indexers" => create_indexer(indexers::IndexerInput) -> indexers::Indexer, 201,
+        id: "createIndexer", tag: "indexers", public: false,
+        summary: "Add an indexer.",
+        description: "Saves a new indexer and serves it at once; its id is given by dredgr and never given again, even after it is deleted. A definition indexer's settings are checked against its definition. The answer is the indexer as `GET /indexers/{id}` shows it.",
+        errors: [
+            (400, "The body is not an indexer, or a value is not one the indexer takes; the detail names it."),
+            (409, "Another indexer has this name."),
+            (413, "The body is too large."),
+            (415, "The body is not sent as JSON."),
+            (503, "dredgr's store has stopped: nothing can be changed."),
+        ],
+    },
+    route! {
+        "PUT" "/indexers/{id}" => update_indexer(indexers::IndexerInput) -> indexers::Indexer,
+        id: "updateIndexer", tag: "indexers", public: false,
+        summary: "Change an indexer.",
+        description: "Saves the indexer as the body gives it and serves it so at once: values left out take their default, except secrets (secret settings and the API key), which keep their value unless given. A search under way finishes as it started. The session is kept only while the definition, base URL and settings stay the same, and so is a back-off the site caused. An indexer the config file lists is changed in the file, not here.",
+        params: [("id", u32, "The indexer's id, as in its feed's URL (`/{id}/api`).")],
+        errors: [
+            (400, "The body is not an indexer, or a value is not one the indexer takes; the detail names it."),
+            (404, "No indexer has this id."),
+            (409, "The config file lists this indexer, or another indexer has this name."),
+            (413, "The body is too large."),
+            (415, "The body is not sent as JSON."),
+            (503, "dredgr's store has stopped: nothing can be changed."),
+        ],
+    },
+    route! {
+        "DELETE" "/indexers/{id}" => delete_indexer -> NoContent, 204,
+        id: "deleteIndexer", tag: "indexers", public: false,
+        summary: "Delete an indexer.",
+        description: "Deletes the indexer and its saved session; its feed answers 404 from then on, and its id is never given to another indexer. A search under way finishes. An indexer the config file lists is removed from the file, not here.",
+        params: [("id", u32, "The indexer's id, as in its feed's URL (`/{id}/api`).")],
+        errors: [
+            (404, "No indexer has this id."),
+            (409, "The config file lists this indexer."),
+            (503, "dredgr's store has stopped: nothing can be changed."),
+        ],
+    },
 ];
 
 api_object! {
@@ -182,14 +261,35 @@ pub trait Body {
     fn json(&self) -> Vec<u8>;
 }
 
-fn reply<T: Body>(result: Result<T, Problem>) -> Answer {
+fn reply<T: Body>(status: u16, result: Result<T, Problem>) -> Answer {
     match result {
+        Ok(_) if status == 204 => {
+            let mut r = Response::new(Full::new(Bytes::new()));
+            *r.status_mut() = StatusCode::NO_CONTENT;
+            r
+        }
         Ok(body) => {
             let mut r = Response::new(Full::new(Bytes::from(body.json())));
+            *r.status_mut() = StatusCode::from_u16(status).unwrap_or(StatusCode::OK);
             r.headers_mut().insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
             r
         }
         Err(p) => p.answer(),
+    }
+}
+
+/// The answer of a route that sends no body (204).
+pub struct NoContent;
+
+impl Body for NoContent {
+    fn json(&self) -> Vec<u8> {
+        Vec::new()
+    }
+}
+
+impl Schema for NoContent {
+    fn schema(_: &mut Components) -> Value {
+        Value::Null
     }
 }
 
@@ -240,7 +340,12 @@ fn percent_decode(s: &str) -> Option<String> {
 }
 
 /// Answer a request whose path, after the URL base, is `PREFIX` followed by `path`.
-pub async fn handle<B>(state: Arc<State>, req: Request<B>, path: &str) -> Answer {
+pub async fn handle<B>(state: Arc<State>, req: Request<B>, path: &str) -> Answer
+where
+    B: hyper::body::Body + Send,
+    B::Data: Send,
+    B::Error: Into<Box<dyn std::error::Error + Send + Sync>>,
+{
     let at_path: Vec<(&Route, Vec<(&'static str, String)>)> = ROUTES.iter().filter_map(|r| matches(r.op.path, path).map(|p| (r, p))).collect();
     if at_path.is_empty() {
         return Problem::new(StatusCode::NOT_FOUND, format!("No route {PREFIX}{path}; the routes are listed in {PREFIX}/openapi.json.")).answer();
@@ -262,7 +367,22 @@ pub async fn handle<B>(state: Arc<State>, req: Request<B>, path: &str) -> Answer
         r.headers_mut().insert(WWW_AUTHENTICATE, HeaderValue::from_static("ApiKey header=\"X-Api-Key\", query=\"apikey\""));
         return r;
     }
-    (route.run)(Call { state, params }).await
+    // The body is read only once the key is good, and only up to its limit.
+    let json = req.headers().get(CONTENT_TYPE).and_then(|v| v.to_str().ok()).is_some_and(is_json);
+    let body = match http_body_util::BodyExt::collect(http_body_util::Limited::new(req.into_body(), BODY_LIMIT)).await {
+        Ok(b) => b.to_bytes(),
+        Err(e) if e.downcast_ref::<http_body_util::LengthLimitError>().is_some() => {
+            return Problem::new(StatusCode::PAYLOAD_TOO_LARGE, format!("The body is larger than {BODY_LIMIT} bytes.")).answer();
+        }
+        Err(_) => return Problem::new(StatusCode::BAD_REQUEST, "The body could not be read to its end.").answer(),
+    };
+    (route.run)(Call { state, params, body, json }).await
+}
+
+/// Whether a Content-Type names JSON: `application/json` or a `+json` type, parameters allowed.
+fn is_json(content_type: &str) -> bool {
+    let essence = content_type.split(';').next().unwrap_or("").trim().as_bytes();
+    essence.eq_ignore_ascii_case(b"application/json") || (essence.len() > 5 && essence[essence.len() - 5..].eq_ignore_ascii_case(b"+json") && essence.contains(&b'/'))
 }
 
 /// The document as the tests build it from [`ROUTES`], for `url_base`.
@@ -435,9 +555,17 @@ mod tests {
         state_with(url_base, system, fixture_indexers())
     }
 
-    /// A route's path with its parameters filled with values the fixture has.
-    fn example(path: &str) -> String {
-        path.replace("/definitions/{id}", "/definitions/dredgrbenchlogin").replace("/indexers/{id}", "/indexers/1")
+    /// A route's path with its parameters filled with values the fixture has, and its body: an
+    /// indexer made, the API's indexer (7) changed and deleted, in [`ROUTES`]' order.
+    fn example(method: &str, path: &str) -> (String, Option<Value>) {
+        let id = if method == "GET" { "1" } else { "7" };
+        let path = path.replace("/definitions/{id}", "/definitions/dredgrbenchlogin").replace("/indexers/{id}", &format!("/indexers/{id}"));
+        let body = match (method, path.as_str()) {
+            ("POST", "/indexers") => Some(json!({ "name": "made", "kind": "definition", "definition": "dredgrprobejson", "settings": [{ "name": "mode", "value": "failfield" }, { "name": "word", "value": "w-SECRET" }] })),
+            ("PUT", _) => Some(json!({ "name": "tz changed", "kind": "torznab", "baseUrl": "http://127.0.0.1:9/tz2/", "generic": { "apiPath": "/torznab/api" } })),
+            _ => None,
+        };
+        (path, body)
     }
 
     struct Got {
@@ -448,17 +576,83 @@ mod tests {
     }
 
     async fn ask(state: &Arc<State>, method: &str, uri: &str, key: Option<&str>) -> Got {
+        send(state, method, uri, key, None).await
+    }
+
+    /// A request with `body` sent as JSON (`application/json`).
+    async fn send_json(state: &Arc<State>, method: &str, uri: &str, body: Value) -> Got {
+        send(state, method, uri, Some("k/y+1"), Some(("application/json", body.to_string()))).await
+    }
+
+    async fn send(state: &Arc<State>, method: &str, uri: &str, key: Option<&str>, body: Option<(&str, String)>) -> Got {
         let mut req = Request::builder().method(method).uri(uri).header("host", "localhost:9696");
         if let Some(k) = key {
             req = req.header("X-Api-Key", k);
         }
-        let r = serve(Arc::clone(state), req.body(()).expect("request")).await;
+        let body = match body {
+            Some((content_type, text)) => {
+                req = req.header(CONTENT_TYPE, content_type);
+                Full::new(Bytes::from(text))
+            }
+            None => Full::new(Bytes::new()),
+        };
+        let r = serve(Arc::clone(state), req.body(body).expect("request")).await;
         let status = r.status();
         let headers = r.headers().clone();
         let content_type = headers.get(CONTENT_TYPE).map(|v| v.to_str().expect("text").to_string()).unwrap_or_default();
         let bytes = r.into_body().collect().await.expect("body").to_bytes();
         let body = if bytes.is_empty() { Value::Null } else { serde_json::from_slice(&bytes).expect("JSON") };
         Got { status, content_type, headers, body }
+    }
+
+    /// The fixture with a store holding its indexers (the file's written as at start, the
+    /// Generic one as the API's) and a session saver, as `main` builds it. Its directory goes at
+    /// the end of the test (`Stored::done`).
+    struct Stored {
+        state: Arc<State>,
+        store: Store,
+        dir: std::path::PathBuf,
+    }
+
+    impl Stored {
+        async fn new(url_base: &str, tag: &str) -> Stored {
+            Stored::with(url_base, tag, vec![RIG_DEFS.into()]).await
+        }
+
+        async fn with(url_base: &str, tag: &str, definition_dirs: Vec<std::path::PathBuf>) -> Stored {
+            let dir = std::env::temp_dir().join(format!("dredgr-native-{}-{tag}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&dir);
+            let store = Store::open(&dir).expect("store");
+            let all = fixture_indexers();
+            let file: Vec<IndexerConfig> = all.iter().filter(|i| i.source == crate::config::Source::File).cloned().collect();
+            store
+                .call(move |c| {
+                    crate::store::indexers::sync_file(c, &file).expect("file indexers");
+                    c.execute("INSERT INTO indexer (id, name, kind, base_url, api_path, api_key, additional_parameters, request_timeout_s, source) VALUES (7, 'tz', 'torznab', 'http://127.0.0.1:9/tz/', '/api', 'tzk3y-SECRET', '&extended=1', 20, 'api')", [])?;
+                    Ok(())
+                })
+                .await
+                .expect("fixture rows");
+            let loaded = store.call(|c| crate::store::indexers::load(c)).await.expect("load");
+            assert_eq!(loaded, all, "the store holds the fixture as the snapshot has it");
+            let system = System {
+                catalogue: Arc::new(crate::catalogue::Catalogue::new(definition_dirs)),
+                store: Some(store.clone()),
+                saver: Some(crate::store::sessions::Saver::new(store.clone())),
+                data_dir: dir.clone(),
+                ..System::default()
+            };
+            Stored { state: state_with(url_base, system, all), store, dir }
+        }
+
+        async fn stored(&self) -> Vec<IndexerConfig> {
+            self.store.call(|c| crate::store::indexers::load(c)).await.expect("load")
+        }
+
+        async fn done(self) {
+            self.store.close().await;
+            let _ = std::fs::remove_dir_all(&self.dir);
+        }
     }
 
     /// A validator for `schema` (a `$ref` into `doc`'s components, or inline), with every object
@@ -528,38 +722,52 @@ mod tests {
         assert_eq!(ids.len(), ROUTES.len(), "an operationId twice");
     }
 
-    /// Every route, asked as documented, answers 200 with JSON its documented schema accepts;
-    /// asked without the key, a route that needs it answers 401 and a public one 200.
+    /// Every route, asked as documented, answers its success status with JSON its documented
+    /// schema accepts (the request's body accepted by its own); asked without the key, a route
+    /// that needs it answers 401 and a public one 200.
     #[tokio::test]
     async fn every_route_answers_as_documented() {
-        let s = fixture("/base");
+        let fx = Stored::new("/base", "every").await;
+        let s = &fx.state;
         let doc = document("/base");
         for r in ROUTES {
-            let uri = format!("/base{PREFIX}{}", example(r.op.path));
+            let (path, body) = example(r.op.method, r.op.path);
+            let uri = format!("/base{PREFIX}{path}");
             assert!(!uri.contains('{'), "{uri}: no example for its parameters");
-            let got = ask(&s, r.op.method, &uri, Some("k/y+1")).await;
-            assert_eq!(got.status, StatusCode::OK, "{uri}: {}", got.body);
-            assert_eq!(got.content_type, "application/json", "{uri}");
-            let schema = &doc["paths"][r.op.path][r.op.method.to_ascii_lowercase()]["responses"]["200"]["content"]["application/json"]["schema"];
-            assert_valid(&doc, schema, &got.body, &uri);
+            let operation = &doc["paths"][r.op.path][r.op.method.to_ascii_lowercase()];
+            assert_eq!(body.is_some(), operation["requestBody"].is_object(), "{uri}: a body exactly where one is documented");
+            if let Some(b) = &body {
+                assert_valid(&doc, &operation["requestBody"]["content"]["application/json"]["schema"], b, &format!("{uri} request"));
+            }
+            let got = send(s, r.op.method, &uri, Some("k/y+1"), body.as_ref().map(|b| ("application/json", b.to_string()))).await;
+            assert_eq!(got.status.as_u16(), r.op.status, "{uri}: {}", got.body);
+            if r.op.status == 204 {
+                assert_eq!((got.body.clone(), got.content_type.as_str()), (Value::Null, ""), "{uri}");
+                assert!(operation["responses"]["204"].is_object() && operation["responses"]["204"].get("content").is_none(), "{uri}");
+            } else {
+                assert_eq!(got.content_type, "application/json", "{uri}");
+                let schema = &operation["responses"][r.op.status.to_string()]["content"]["application/json"]["schema"];
+                assert_valid(&doc, schema, &got.body, &uri);
+            }
 
-            let anon = ask(&s, r.op.method, &uri, None).await;
+            let anon = ask(s, r.op.method, &uri, None).await;
             if r.op.public {
                 assert_eq!(anon.status, StatusCode::OK, "{uri} without a key");
             } else {
                 assert_problem(&doc, &anon, StatusCode::UNAUTHORIZED, &uri);
                 assert!(anon.headers.contains_key(WWW_AUTHENTICATE), "{uri}: 401 without WWW-Authenticate");
-                assert!(doc["paths"][r.op.path][r.op.method.to_ascii_lowercase()]["responses"]["401"].is_object(), "{uri}: 401 not documented");
+                assert!(operation["responses"]["401"].is_object(), "{uri}: 401 not documented");
             }
         }
         // The document served is the one generated, for the URL base it is served under.
-        let got = ask(&s, "GET", "/base/dredgr/v1/openapi.json", None).await;
+        let got = ask(s, "GET", "/base/dredgr/v1/openapi.json", None).await;
         assert_eq!(got.body, doc);
         // Any text the configuration may hold, escaped (one a request path could not reach too).
         for base in ["", "/a \"b\\"] {
-            let text = openapi(Call { state: state(base, System::default()), params: Vec::new() }).await.expect("document").json();
+            let text = openapi(Call { state: state(base, System::default()), params: Vec::new(), body: Bytes::new(), json: false }).await.expect("document").json();
             assert_eq!(serde_json::from_slice::<Value>(&text).expect("JSON"), document(base), "{base}");
         }
+        fx.done().await;
     }
 
     fn assert_problem(doc: &Value, got: &Got, status: StatusCode, what: &str) {
@@ -768,5 +976,241 @@ mod tests {
         assert_eq!(ask(&s, "GET", "/dredgr/v1/definitions/dredgr%62enchlogin", Some("k/y+1")).await.status, StatusCode::OK);
         // Without the key, nothing is told about which ids exist.
         assert_eq!(ask(&s, "GET", "/dredgr/v1/indexers/3", None).await.status, StatusCode::UNAUTHORIZED);
+    }
+
+    /// An indexer made, changed and deleted through the API: in the store and served at once,
+    /// its secrets kept when left out, never shown; an unchanged PUT changes nothing; a deleted
+    /// id is not given again.
+    #[tokio::test]
+    async fn indexers_are_made_changed_and_deleted() {
+        let fx = Stored::new("", "lifecycle").await;
+        let s = &fx.state;
+        let doc = document("");
+        let made = send_json(s, "POST", "/dredgr/v1/indexers", json!({
+            "name": "  probe two ", "kind": "definition", "definition": "dredgrprobejson",
+            // In another order than the definition's, a checkbox in capitals.
+            "settings": [{ "name": "word", "value": "w-SECRET" }, { "name": "mode", "value": "failfield" }, { "name": "flag", "value": "FALSE" }],
+        }))
+        .await;
+        assert_eq!(made.status, StatusCode::CREATED, "{}", made.body);
+        assert!(!made.body.to_string().contains("SECRET"), "{}", made.body);
+        let id = made.body["id"].as_u64().expect("id") as u32;
+        assert_eq!(id, 10, "above the fixture's 1, 2, 7 and 9");
+        assert_eq!(
+            made.body,
+            json!({
+                "id": 10, "name": "probe two", "kind": "definition", "definition": "dredgrprobejson",
+                "definitionFile": rig_def("dredgrprobejson").display().to_string(),
+                "baseUrl": "http://127.0.0.1:18100/site/probejson/",
+                "settings": [
+                    { "name": "flag", "value": "false", "secret": false, "set": true },
+                    { "name": "word", "value": null, "secret": true, "set": true },
+                    { "name": "mode", "value": "failfield", "secret": false, "set": true },
+                ],
+                "generic": null, "requestTimeoutSeconds": null, "source": "api",
+            })
+        );
+        assert_eq!(ask(s, "GET", "/dredgr/v1/indexers/10", Some("k/y+1")).await.body, made.body);
+        // Served at once, compiled, and in the store as served.
+        let ix = s.indexer(10).expect("served");
+        assert!(ix.ready().await.is_ok());
+        let stored = fx.stored().await;
+        assert_eq!(stored.last(), Some(&ix.cfg));
+        assert_eq!(ix.cfg.settings, [("flag".to_string(), "false".to_string()), ("word".into(), "w-SECRET".into()), ("mode".into(), "failfield".into())]);
+
+        // Changed: the secret left out is kept, the select left out back to its default.
+        let changed = send_json(s, "PUT", "/dredgr/v1/indexers/10", json!({ "name": "probe 2", "kind": "definition", "definition": "dredgrprobejson", "baseUrl": "http://127.0.0.1:18100/site/probejson/", "settings": [{ "name": "flag", "value": "true" }] })).await;
+        assert_eq!(changed.status, StatusCode::OK, "{}", changed.body);
+        assert_valid(&doc, &json!({ "$ref": "#/components/schemas/Indexer" }), &changed.body, "changed");
+        let now = s.indexer(10).expect("served");
+        assert_eq!((now.name.as_str(), &now.cfg.settings[..]), ("probe 2", &[("flag".to_string(), "true".to_string()), ("word".into(), "w-SECRET".into())][..]));
+        assert_eq!(fx.stored().await.last(), Some(&now.cfg));
+        // Null keeps a value too; an empty text sets it empty.
+        let put = |settings: Value| send_json(s, "PUT", "/dredgr/v1/indexers/10", json!({ "name": "probe 2", "kind": "definition", "definition": "dredgrprobejson", "settings": settings }));
+        assert_eq!(put(json!([{ "name": "flag", "value": "true" }, { "name": "word", "value": null }])).await.status, StatusCode::OK);
+        let same = s.indexer(10).expect("served");
+        assert!(Arc::ptr_eq(&same, &now), "an unchanged indexer is not rebuilt");
+        assert_eq!(put(json!([{ "name": "flag", "value": "true" }, { "name": "word", "value": "" }])).await.body["settings"][1], json!({ "name": "word", "value": null, "secret": true, "set": false }));
+
+        // A Generic site: its key kept when left out, removed when empty.
+        let tz = send_json(s, "POST", "/dredgr/v1/indexers", json!({ "name": "nz", "kind": "newznab", "baseUrl": "https://nz.example:8443", "generic": { "apiKey": "nzk3y-SECRET" }, "requestTimeoutSeconds": 15 })).await;
+        assert_eq!(tz.status, StatusCode::CREATED, "{}", tz.body);
+        assert_eq!((&tz.body["id"], &tz.body["kind"], &tz.body["generic"]), (&json!(11), &json!("newznab"), &json!({ "apiPath": "/api", "apiKeySet": true, "additionalParameters": null })));
+        let put_nz = |generic: Value| send_json(s, "PUT", "/dredgr/v1/indexers/11", json!({ "name": "nz", "kind": "newznab", "baseUrl": "https://nz.example:8443", "generic": generic }));
+        assert_eq!(put_nz(json!({ "additionalParameters": "&extended=1" })).await.body["generic"], json!({ "apiPath": "/api", "apiKeySet": true, "additionalParameters": "&extended=1" }));
+        assert_eq!(s.indexer(11).expect("nz").cfg.newznab.as_ref().and_then(|g| g.api_key.as_deref()), Some("nzk3y-SECRET"));
+        assert_eq!(s.indexer(11).expect("nz").cfg.request_timeout_s, None, "left out: none");
+        assert_eq!(put_nz(json!({ "apiKey": "" })).await.body["generic"]["apiKeySet"], false);
+
+        // Deleted: gone from the feeds, the API and the store; its id not given again.
+        let gone = send(s, "DELETE", "/dredgr/v1/indexers/10", Some("k/y+1"), None).await;
+        assert_eq!((gone.status, gone.body), (StatusCode::NO_CONTENT, Value::Null));
+        assert!(s.indexer(10).is_none());
+        assert_problem(&doc, &ask(s, "GET", "/dredgr/v1/indexers/10", Some("k/y+1")).await, StatusCode::NOT_FOUND, "deleted");
+        assert_problem(&doc, &send(s, "DELETE", "/dredgr/v1/indexers/10", Some("k/y+1"), None).await, StatusCode::NOT_FOUND, "deleted twice");
+        assert!(fx.stored().await.iter().all(|i| i.id != 10));
+        let again = send_json(s, "POST", "/dredgr/v1/indexers", json!({ "name": "probe two", "kind": "definition", "definition": "dredgrprobejson" })).await;
+        assert_eq!(again.body["id"], 12, "{}", again.body);
+        let feed = crate::api::handle(Arc::clone(s), Request::builder().uri("/10/api?t=caps&apikey=k%2Fy%2B1").body(http_body_util::Empty::<Bytes>::new()).expect("request")).await;
+        assert_eq!(feed.status(), StatusCode::NOT_FOUND);
+        fx.done().await;
+    }
+
+    /// The config file's indexers are changed only in the file; a name another indexer has is
+    /// refused, letter case aside; nothing is written.
+    #[tokio::test]
+    async fn file_indexers_and_taken_names_are_refused() {
+        let fx = Stored::new("", "refused").await;
+        let s = &fx.state;
+        let doc = document("");
+        let before = fx.stored().await;
+        let body = json!({ "name": "x", "kind": "definition", "definition": "dredgrbenchlogin" });
+        for (method, path) in [("PUT", "/indexers/1"), ("DELETE", "/indexers/1"), ("PUT", "/indexers/9")] {
+            let got = send(s, method, &format!("/dredgr/v1{path}"), Some("k/y+1"), Some(("application/json", body.to_string()))).await;
+            assert_problem(&doc, &got, StatusCode::CONFLICT, path);
+            assert!(got.body["detail"].as_str().expect("detail").contains("config file"), "{}", got.body);
+        }
+        for (method, path, name) in [("POST", "/indexers", " LOGIN "), ("PUT", "/indexers/7", "Probe")] {
+            let got = send_json(s, method, &format!("/dredgr/v1{path}"), json!({ "name": name, "kind": if method == "PUT" { "torznab" } else { "definition" }, "definition": if method == "PUT" { Value::Null } else { json!("dredgrbenchlogin") }, "baseUrl": "http://127.0.0.1:9/" })).await;
+            assert_problem(&doc, &got, StatusCode::CONFLICT, name);
+        }
+        // Its own name, in other letters, is not taken.
+        assert_eq!(send_json(s, "PUT", "/dredgr/v1/indexers/7", json!({ "name": "TZ", "kind": "torznab", "baseUrl": "http://127.0.0.1:9/tz/" })).await.status, StatusCode::OK);
+        let after = fx.stored().await;
+        assert_eq!(after[..2], before[..2]);
+        assert_eq!(after[3], before[3]);
+        fx.done().await;
+    }
+
+    /// Every value an indexer cannot take is refused with 400 and a detail naming it; nothing is
+    /// written. A body that is not JSON, or too large, is refused before.
+    #[tokio::test]
+    async fn bad_indexers_are_refused() {
+        let fx = Stored::new("", "bad").await;
+        let s = &fx.state;
+        let doc = document("");
+        let before = fx.stored().await;
+        let def = |extra: Value| {
+            let mut b = json!({ "name": "new", "kind": "definition", "definition": "dredgrprobejson" });
+            b.as_object_mut().expect("object").extend(extra.as_object().expect("object").clone());
+            b
+        };
+        let cases = [
+            (json!({ "name": "new", "kind": "definition", "definition": "dredgrprobejson", "baseURL": "http://x/" }), "baseURL"),
+            (json!({ "name": "new", "definition": "dredgrprobejson" }), "kind"),
+            (json!({ "name": "new", "kind": "cardigann" }), "cardigann"),
+            (def(json!({ "definition": "nothing" })), "definition"),
+            (json!({ "name": "new", "kind": "definition" }), "definition"),
+            (def(json!({ "name": " " })), "name"),
+            (def(json!({ "name": "a\u{7}b" })), "name"),
+            (def(json!({ "settings": [{ "name": "nosuch", "value": "1" }] })), "nosuch"),
+            (def(json!({ "settings": [{ "name": "mode", "value": "main" }, { "name": "mode", "value": "main" }] })), "twice"),
+            (def(json!({ "settings": [{ "name": "flag", "value": "yes" }] })), "checkbox"),
+            (def(json!({ "settings": [{ "name": "mode", "value": "Main" }] })), "\"main\", \"failfield\""),
+            (def(json!({ "settings": [{ "name": "mode", "value": "" }] })), "mode"),
+            (def(json!({ "baseUrl": "ftp://127.0.0.1/" })), "baseUrl"),
+            (def(json!({ "baseUrl": "http://user:pw@127.0.0.1/" })), "user name"),
+            (def(json!({ "baseUrl": "http://127.0.0.1/?a=1" })), "query"),
+            (def(json!({ "baseUrl": "http:///path" })), "host"),
+            (def(json!({ "baseUrl": "http://127.0.0.1:99999999/" })), "port"),
+            (def(json!({ "baseUrl": "http://a b/" })), "space"),
+            (def(json!({ "baseUrl": "127.0.0.1" })), "absolute"),
+            (def(json!({ "requestTimeoutSeconds": 0 })), "requestTimeoutSeconds"),
+            (def(json!({ "requestTimeoutSeconds": 86401 })), "requestTimeoutSeconds"),
+            (def(json!({ "generic": {} })), "generic"),
+            (json!({ "name": "new", "kind": "torznab" }), "baseUrl"),
+            (json!({ "name": "new", "kind": "torznab", "baseUrl": "http://x/", "definition": "dredgrprobejson" }), "definition"),
+            (json!({ "name": "new", "kind": "torznab", "baseUrl": "http://x/", "settings": [{ "name": "a", "value": "b" }] }), "settings"),
+            (json!({ "name": "new", "kind": "torznab", "baseUrl": "http://x/", "generic": { "apiPath": "api" } }), "apiPath"),
+            (json!({ "name": "new", "kind": "newznab", "baseUrl": "http://x/", "generic": { "apiPath": "/api?t=x" } }), "apiPath"),
+        ];
+        for (body, says) in &cases {
+            let got = send_json(s, "POST", "/dredgr/v1/indexers", body.clone()).await;
+            assert_problem(&doc, &got, StatusCode::BAD_REQUEST, &body.to_string());
+            assert!(got.body["detail"].as_str().expect("detail").contains(says), "{body}: {} does not name {says}", got.body["detail"]);
+        }
+        // An indexer's kind cannot change.
+        let kinds = send_json(s, "PUT", "/dredgr/v1/indexers/7", json!({ "name": "tz", "kind": "newznab", "baseUrl": "http://127.0.0.1:9/tz/" })).await;
+        assert_problem(&doc, &kinds, StatusCode::BAD_REQUEST, "kind change");
+        assert!(kinds.body["detail"].as_str().expect("detail").contains("kind"));
+        // Not JSON, sent as something else, too large.
+        let not_json = send(s, "POST", "/dredgr/v1/indexers", Some("k/y+1"), Some(("application/json", "{\"name\": ".into()))).await;
+        assert_problem(&doc, &not_json, StatusCode::BAD_REQUEST, "not JSON");
+        let form = send(s, "POST", "/dredgr/v1/indexers", Some("k/y+1"), Some(("application/x-www-form-urlencoded", def(json!({})).to_string()))).await;
+        assert_problem(&doc, &form, StatusCode::UNSUPPORTED_MEDIA_TYPE, "form");
+        let none = send(s, "POST", "/dredgr/v1/indexers", Some("k/y+1"), None).await;
+        assert_problem(&doc, &none, StatusCode::UNSUPPORTED_MEDIA_TYPE, "no body");
+        let huge = format!("{{\"name\": \"{}\"}}", "x".repeat(BODY_LIMIT));
+        assert_problem(&doc, &send(s, "POST", "/dredgr/v1/indexers", Some("k/y+1"), Some(("application/json", huge))).await, StatusCode::PAYLOAD_TOO_LARGE, "huge");
+        // A JSON type with parameters, or a +json type, is JSON.
+        for ct in ["application/json; charset=utf-8", "application/vnd.dredgr+json", "Application/JSON"] {
+            let got = send(s, "POST", "/dredgr/v1/indexers", Some("k/y+1"), Some((ct, def(json!({ "name": ct })).to_string()))).await;
+            assert_eq!(got.status, StatusCode::CREATED, "{ct}: {}", got.body);
+        }
+        assert_eq!(fx.stored().await.len(), before.len() + 3, "only the three good ones written");
+        // Every status the routes answer is documented for them.
+        for (path, method, status) in [("/indexers", "post", "400"), ("/indexers", "post", "413"), ("/indexers", "post", "415"), ("/indexers/{id}", "put", "409"), ("/indexers/{id}", "delete", "409")] {
+            assert!(doc["paths"][path][method]["responses"][status].is_object(), "{method} {path} {status}");
+        }
+        fx.done().await;
+    }
+
+    /// A select whose definition's default is not one of its options (upstream: korsar's `sort`,
+    /// rousi-pro's `type`) is listed without a default and must be set; a multi-select's values
+    /// must be its options; an info text takes no value.
+    #[tokio::test]
+    async fn a_select_without_a_usable_default_must_be_set() {
+        let dir = std::env::temp_dir().join(format!("dredgr-native-{}-select-defs", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("dir");
+        let base = std::fs::read_to_string(rig_def("dredgrbenchlogin")).expect("rig definition");
+        let (head, tail) = base.split_once("settings:").expect("settings");
+        let rest = &tail[tail.find("\nlogin:").expect("login")..];
+        std::fs::write(dir.join("odd.yml"), format!("{head}settings:\n  - {{name: sort, type: select, label: Sort, default: t, options: {{nt: created, ts: seeders}}}}\n  - {{name: cats, type: multi-select, label: Cats, defaults: [a], options: {{a: A, b: B}}}}\n  - {{name: note, type: info, label: Note, default: Read this}}\n{rest}")).expect("write");
+        let fx = Stored::with("", "select", vec![dir.clone()]).await;
+        let s = &fx.state;
+        let doc = document("");
+        let listed = ask(s, "GET", "/dredgr/v1/definitions/odd", Some("k/y+1")).await.body;
+        assert_eq!((&listed["settings"][0]["default"], &listed["settings"][1]["default"]), (&Value::Null, &json!("a")));
+        let make = |settings: Value| send_json(s, "POST", "/dredgr/v1/indexers", json!({ "name": settings.to_string(), "kind": "definition", "definition": "odd", "settings": settings }));
+        let unset = make(json!([])).await;
+        assert_problem(&doc, &unset, StatusCode::BAD_REQUEST, "unset");
+        assert!(unset.body["detail"].as_str().expect("detail").contains("\"sort\" must be set"), "{}", unset.body);
+        assert_problem(&doc, &make(json!([{ "name": "sort", "value": "t" }])).await, StatusCode::BAD_REQUEST, "t");
+        assert_problem(&doc, &make(json!([{ "name": "sort", "value": "ts" }, { "name": "cats", "value": "a,c" }])).await, StatusCode::BAD_REQUEST, "c");
+        assert_problem(&doc, &make(json!([{ "name": "sort", "value": "ts" }, { "name": "note", "value": "x" }])).await, StatusCode::BAD_REQUEST, "info");
+        for cats in ["b,a", ""] {
+            let got = make(json!([{ "name": "sort", "value": "ts" }, { "name": "cats", "value": cats }])).await;
+            assert_eq!(got.status, StatusCode::CREATED, "{cats}: {}", got.body);
+        }
+        fx.done().await;
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Changes at once each get their own id and all end in the snapshot (the edit lock: without
+    /// it, one change's snapshot would replace another's).
+    #[tokio::test(flavor = "multi_thread", worker_threads = 8)]
+    async fn changes_at_once_are_all_kept() {
+        let fx = Stored::new("", "racing").await;
+        let s = &fx.state;
+        // Rounds of 32 at once: without the lock a snapshot was lost in nearly every run.
+        let (rounds, at_once) = (4, 32);
+        for round in 0..rounds {
+            let tasks: Vec<_> = (0..at_once)
+                .map(|i| {
+                    let s = Arc::clone(s);
+                    tokio::spawn(async move { send_json(&s, "POST", "/dredgr/v1/indexers", json!({ "name": format!("racer {round}.{i}"), "kind": "torznab", "baseUrl": "http://127.0.0.1:9/" })).await })
+                })
+                .collect();
+            for t in tasks {
+                let got = t.await.expect("task");
+                assert_eq!(got.status, StatusCode::CREATED, "{}", got.body);
+            }
+        }
+        let made = rounds * at_once;
+        let served: BTreeSet<u32> = s.config.with(|c| c.indexers.keys().copied().filter(|id| *id >= 10).collect());
+        assert_eq!(served, (10..10 + made).collect::<BTreeSet<u32>>(), "every one served, each its own id");
+        assert_eq!(fx.stored().await.len() as u32, 4 + made);
+        fx.done().await;
     }
 }

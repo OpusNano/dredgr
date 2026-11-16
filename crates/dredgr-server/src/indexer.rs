@@ -218,6 +218,24 @@ impl Indexer {
         self
     }
 
+    /// The same, taking over from `old`, the indexer it replaces after an API change (D-165):
+    /// its back-off (a site that asked to be left alone is left alone; the test action resets
+    /// it, API-b3) and, when the session is bound to the same values (D-161 (2)), its session
+    /// (otherwise the new values log in afresh: cookies of one account never search as another).
+    pub fn continuing(mut self, old: &Indexer) -> Indexer {
+        {
+            let from = old.backoff.lock().expect("backoff lock");
+            let to = self.backoff.get_mut().expect("backoff lock");
+            (to.level, to.until) = (from.level, from.until);
+        }
+        let same = crate::store::sessions::credentials(&self.cfg);
+        if same.is_some() && same == crate::store::sessions::credentials(&old.cfg) {
+            let cookies = old.session.lock().expect("session lock").session.cookies().to_vec();
+            self.session.get_mut().expect("session lock").session = Session::from_cookies(cookies);
+        }
+        self
+    }
+
     /// `text` with the indexer's secrets (its API key, its definition's text and password
     /// settings) replaced by `<redacted>`: for every line logged about the indexer and every error
     /// answered for it, whatever the site or the engine put in the message (a redirect's
@@ -718,5 +736,42 @@ mod tests {
         for bad in ["", "-5", "1.5", "soon", "Sun, 06 Nov 1994 08:49:37 CET", "Sun, 32 Nov 1994 08:49:37 GMT", "Sun, 06 Nov 1994 24:00:00 GMT", "Sun, 06 Foo 1994 08:49:37 GMT"] {
             assert_eq!(retry_after_s(bad, now), None, "{bad:?}");
         }
+    }
+
+    /// An indexer rebuilt by an API change (D-165) keeps the back-off of the one it replaces, and
+    /// its session only while the session's digest is the same (D-161 (2)): a new name or timeout
+    /// keeps it, another password or site drops it.
+    #[test]
+    fn a_rebuilt_indexer_continues_its_backoff_and_same_session() {
+        let cfg = |name: &str, password: &str, base: &str| IndexerConfig {
+            id: 3,
+            name: name.into(),
+            definition: Some("/defs/login.yml".into()),
+            torznab: None,
+            newznab: None,
+            base_url: base.into(),
+            settings: vec![("username".into(), "me".into()), ("password".into(), password.into())],
+            request_timeout_s: None,
+            source: crate::config::Source::Api,
+        };
+        let old = Indexer::new(cfg("a", "pw1", "https://site.example/"));
+        old.session.lock().expect("session").session = Session::from_cookies(vec![("uid".into(), "1".into()), ("pass".into(), "x".into())]);
+        old.record(&Err(Failure::new("site down")), 1_000);
+        old.record(&Err(Failure::new("site down")), 1_100);
+        let cookies = |ix: &Indexer| ix.session.lock().expect("session").session.cookies().to_vec();
+        let mut renamed = cfg("b", "pw1", "https://site.example/");
+        renamed.request_timeout_s = Some(9);
+        for (next, kept) in [(renamed, true), (cfg("a", "pw2", "https://site.example/"), false), (cfg("a", "pw1", "https://other.example/"), false)] {
+            let new = Indexer::new(next).continuing(&old);
+            assert_eq!(cookies(&new).len(), if kept { 2 } else { 0 }, "{}", new.cfg.base_url);
+            assert_eq!(new.disabled(1_101), old.disabled(1_101), "the back-off goes on");
+            assert!(new.disabled(1_101).is_some());
+        }
+        // A Generic site keeps no session; its back-off goes on all the same.
+        let mut g = cfg("g", "", "https://site.example/");
+        (g.definition, g.settings, g.torznab) = (None, Vec::new(), Some(crate::config::TorznabConfig::default()));
+        let new = Indexer::new(g).continuing(&old);
+        assert!(cookies(&new).is_empty());
+        assert!(new.disabled(1_101).is_some());
     }
 }

@@ -37,6 +37,9 @@ impl Components {
 /// A type the API sends (or, later, takes), described as a JSON Schema (draft 2020-12, the
 /// dialect of OpenAPI 3.1).
 pub trait Schema {
+    /// Whether a request may leave a field of this type out ([`api_input!`]): only an `Option`.
+    const OPTIONAL: bool = false;
+
     /// The schema inline, or a `$ref` to a component registered in `c`.
     fn schema(c: &mut Components) -> Value;
 }
@@ -73,6 +76,8 @@ impl Schema for i64 {
 /// `None` is sent as `null`: the property is always there, so a client tells "not set" from a
 /// field it does not know.
 impl<T: Schema> Schema for Option<T> {
+    const OPTIONAL: bool = true;
+
     fn schema(c: &mut Components) -> Value {
         let mut s = T::schema(c);
         match s.get_mut("type") {
@@ -210,6 +215,47 @@ macro_rules! api_object {
 }
 pub(crate) use api_object;
 
+/// Declare a struct the API takes as a request body: serde's `Deserialize` with camelCase names
+/// and unknown fields refused (a misspelt field is an error, not a value silently left out), and
+/// its [`Schema`] as a component of its own name, closed (`additionalProperties: false`), every
+/// field required but an `Option`, which may be left out or sent as `null` alike.
+macro_rules! api_input {
+    (
+        $(#[doc = $doc:literal])*
+        pub struct $name:ident {
+            $( $(#[doc = $fdoc:literal])* pub $field:ident : $ty:ty ),* $(,)?
+        }
+    ) => {
+        $(#[doc = $doc])*
+        #[derive(serde::Deserialize, Debug, Clone, PartialEq)]
+        #[serde(rename_all = "camelCase", deny_unknown_fields)]
+        pub struct $name {
+            $( $(#[doc = $fdoc])* pub $field: $ty ),*
+        }
+
+        impl $crate::openapi::Schema for $name {
+            fn schema(c: &mut $crate::openapi::Components) -> serde_json::Value {
+                c.component(stringify!($name), |c| {
+                    let mut properties = serde_json::Map::new();
+                    let mut required: Vec<String> = Vec::new();
+                    $(
+                        let mut p = <$ty as $crate::openapi::Schema>::schema(c);
+                        $crate::openapi::describe(&mut p, &[$($fdoc),*]);
+                        properties.insert($crate::openapi::camel(stringify!($field)), p);
+                        if !<$ty as $crate::openapi::Schema>::OPTIONAL {
+                            required.push($crate::openapi::camel(stringify!($field)));
+                        }
+                    )*
+                    let mut s = serde_json::json!({ "type": "object", "properties": properties, "required": required, "additionalProperties": false });
+                    $crate::openapi::describe(&mut s, &[$($doc),*]);
+                    s
+                })
+            }
+        }
+    };
+}
+pub(crate) use api_input;
+
 /// Declare an enum the API sends as one of a fixed set of words: its JSON (the word) and its
 /// [`Schema`] (a component of its own name, `enum` of the words, each variant's doc comment in
 /// the description).
@@ -238,6 +284,16 @@ macro_rules! api_enum {
         impl serde::Serialize for $name {
             fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
                 s.serialize_str(self.word())
+            }
+        }
+
+        impl<'de> serde::Deserialize<'de> for $name {
+            fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+                let word = <std::borrow::Cow<'de, str> as serde::Deserialize>::deserialize(d)?;
+                match &*word {
+                    $( $word => Ok($name::$variant), )*
+                    other => Err(<D::Error as serde::de::Error>::unknown_variant(other, &[$($word),*])),
+                }
             }
         }
 
@@ -292,6 +348,8 @@ pub struct Operation {
     pub path: &'static str,
     /// Answered without the API key.
     pub public: bool,
+    /// The status of a success: 200, 201 for a resource made, 204 for one with no body.
+    pub status: u16,
     #[cfg(test)]
     pub id: &'static str,
     #[cfg(test)]
@@ -300,9 +358,12 @@ pub struct Operation {
     pub summary: &'static str,
     #[cfg(test)]
     pub description: &'static str,
-    /// What a success (200) carries: the handler's answer type's schema.
+    /// What a success carries: the handler's answer type's schema (none for 204).
     #[cfg(test)]
     pub answer: fn(&mut Components) -> Value,
+    /// The request body's schema, for a route that takes one (JSON).
+    #[cfg(test)]
+    pub body: Option<fn(&mut Components) -> Value>,
     /// The path's parameters (`{id}`), in the path's order: name, schema, description.
     #[cfg(test)]
     pub params: &'static [Param],
@@ -321,7 +382,12 @@ pub fn document(operations: &[&Operation], server: &str, problem: fn(&mut Compon
     let mut paths = Map::new();
     for op in operations {
         let mut responses = Map::new();
-        responses.insert("200".into(), json!({ "description": "Success.", "content": { "application/json": { "schema": (op.answer)(&mut c) } } }));
+        let success = match op.status {
+            204 => json!({ "description": "Done; nothing to send." }),
+            201 => json!({ "description": "Created.", "content": { "application/json": { "schema": (op.answer)(&mut c) } } }),
+            _ => json!({ "description": "Success.", "content": { "application/json": { "schema": (op.answer)(&mut c) } } }),
+        };
+        responses.insert(op.status.to_string(), success);
         if !op.public {
             responses.insert("401".into(), problem_answer("The API key is missing or wrong."));
         }
@@ -336,6 +402,9 @@ pub fn document(operations: &[&Operation], server: &str, problem: fn(&mut Compon
             "description": op.description,
             "responses": responses,
         });
+        if let Some(body) = op.body {
+            o["requestBody"] = json!({ "required": true, "content": { "application/json": { "schema": body(&mut c) } } });
+        }
         if !op.params.is_empty() {
             let params: Vec<Value> = op.params.iter().map(|(name, schema, description)| json!({ "name": name, "in": "path", "required": true, "description": description, "schema": schema(&mut c) })).collect();
             o["parameters"] = Value::Array(params);
