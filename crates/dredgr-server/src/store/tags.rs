@@ -18,6 +18,8 @@ pub struct Tag {
     pub label: String,
     /// The indexers that hold it, by id.
     pub indexers: Vec<u32>,
+    /// The apps that hold it, by id (`store::apps`).
+    pub apps: Vec<u32>,
 }
 
 /// Why a tag could not be written; nothing was changed.
@@ -26,8 +28,8 @@ pub enum TagError {
     Sqlite(rusqlite::Error),
     /// Another tag has the label (its id).
     Taken(u32),
-    /// Indexers hold the tag (their ids).
-    InUse(Vec<u32>),
+    /// Indexers or apps hold the tag (their ids).
+    InUse { indexers: Vec<u32>, apps: Vec<u32> },
 }
 
 impl From<rusqlite::Error> for TagError {
@@ -53,7 +55,7 @@ pub fn label(given: &str) -> Result<String, &'static str> {
 pub fn list(conn: &Connection) -> rusqlite::Result<Vec<Tag>> {
     let mut tags: Vec<Tag> = {
         let mut q = conn.prepare("SELECT id, label FROM tag ORDER BY id")?;
-        q.query_map([], |r| Ok(Tag { id: r.get(0)?, label: r.get(1)?, indexers: Vec::new() }))?.collect::<rusqlite::Result<_>>()?
+        q.query_map([], |r| Ok(Tag { id: r.get(0)?, label: r.get(1)?, indexers: Vec::new(), apps: Vec::new() }))?.collect::<rusqlite::Result<_>>()?
     };
     let mut q = conn.prepare("SELECT tag, indexer FROM indexer_tag ORDER BY tag, indexer")?;
     let held = q.query_map([], |r| Ok((r.get::<_, u32>(0)?, r.get::<_, u32>(1)?)))?;
@@ -63,15 +65,30 @@ pub fn list(conn: &Connection) -> rusqlite::Result<Vec<Tag>> {
             tags[i].indexers.push(indexer);
         }
     }
+    let mut q = conn.prepare("SELECT tag, app FROM app_tag ORDER BY tag, app")?;
+    for pair in q.query_map([], |r| Ok((r.get::<_, u32>(0)?, r.get::<_, u32>(1)?)))? {
+        let (tag, app) = pair?;
+        if let Ok(i) = tags.binary_search_by_key(&tag, |t| t.id) {
+            tags[i].apps.push(app);
+        }
+    }
     Ok(tags)
 }
 
 /// The tag `id`, if there is one.
 pub fn get(conn: &Connection, id: u32) -> rusqlite::Result<Option<Tag>> {
     let Some(label) = conn.query_row("SELECT label FROM tag WHERE id = ?1", [id], |r| r.get::<_, String>(0)).optional()? else { return Ok(None) };
+    let (indexers, apps) = holders(conn, id)?;
+    Ok(Some(Tag { id, label, indexers, apps }))
+}
+
+/// The indexers and the apps that hold the tag `id`.
+fn holders(conn: &Connection, id: u32) -> rusqlite::Result<(Vec<u32>, Vec<u32>)> {
     let mut q = conn.prepare("SELECT indexer FROM indexer_tag WHERE tag = ?1 ORDER BY indexer")?;
     let indexers = q.query_map([id], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
-    Ok(Some(Tag { id, label, indexers }))
+    let mut q = conn.prepare("SELECT app FROM app_tag WHERE tag = ?1 ORDER BY app")?;
+    let apps = q.query_map([id], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
+    Ok((indexers, apps))
 }
 
 /// The tag of `label` (as [`label`] stores it), added if there is none.
@@ -108,12 +125,9 @@ pub fn rename(conn: &mut Connection, id: u32, label: &str) -> Result<Option<Tag>
 /// Delete the tag `id` if nothing holds it. False when there is no tag `id`.
 pub fn delete(conn: &mut Connection, id: u32) -> Result<bool, TagError> {
     let tx = conn.transaction()?;
-    let holders: Vec<u32> = {
-        let mut q = tx.prepare("SELECT indexer FROM indexer_tag WHERE tag = ?1 ORDER BY indexer")?;
-        q.query_map([id], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?
-    };
-    if !holders.is_empty() {
-        return Err(TagError::InUse(holders));
+    let (indexers, apps) = holders(&tx, id)?;
+    if !indexers.is_empty() || !apps.is_empty() {
+        return Err(TagError::InUse { indexers, apps });
     }
     let n = tx.execute("DELETE FROM tag WHERE id = ?1", [id])?;
     tx.commit()?;
@@ -161,7 +175,7 @@ mod tests {
         let rt = tokio::runtime::Builder::new_current_thread().build().expect("rt");
         rt.block_on(store.call(|c| {
             let movies = add(c, "movies").expect("add");
-            assert_eq!(movies, Tag { id: 1, label: "movies".into(), indexers: vec![] });
+            assert_eq!(movies, Tag { id: 1, label: "movies".into(), indexers: vec![], apps: vec![] });
             assert_eq!(add(c, "movies").expect("again"), movies);
             let tv = add(c, "tv").expect("tv");
             assert_eq!(tv.id, 2);
@@ -171,7 +185,7 @@ mod tests {
             assert!(rename(c, 9, "x").expect("missing").is_none());
             c.execute("INSERT INTO indexer (id, name, kind, base_url, api_path, source) VALUES (5, 'a', 'torznab', 'http://x/', '/api', 'api')", [])?;
             c.execute("INSERT INTO indexer_tag (indexer, tag) VALUES (5, 1)", [])?;
-            assert!(matches!(delete(c, 1), Err(TagError::InUse(ref ids)) if ids == &[5]));
+            assert!(matches!(delete(c, 1), Err(TagError::InUse { ref indexers, .. }) if indexers == &[5]));
             assert_eq!(get(c, 1).expect("get").map(|t| t.indexers), Some(vec![5]));
             assert_eq!(list(c).expect("list").iter().map(|t| (t.id, t.label.as_str(), t.indexers.clone())).collect::<Vec<_>>(), [(1, "films", vec![5]), (2, "tv", vec![])]);
             // The table itself refuses a held tag's delete, a bad label, and a tag that is not one.

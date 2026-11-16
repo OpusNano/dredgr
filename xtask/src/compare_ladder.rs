@@ -450,7 +450,7 @@ pub(crate) mod replay {
         let g = golden(name);
         let mut out = Vec::new();
         for (site, rec) in g.as_object().expect("object").iter().filter(|(_, v)| v["steps"].is_array()) {
-            let cfg = IndexerConfig { id: 1, name: site.clone(), definition: None, torznab: Some(Default::default()), newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), source: Default::default() };
+            let cfg = IndexerConfig { id: 1, name: site.clone(), definition: None, torznab: Some(Default::default()), newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, source: Default::default() };
             let ix = Indexer::new(cfg);
             for (n, step) in rec["steps"].as_array().expect("steps").iter().enumerate() {
                 let t = START + step["secs_since_prowlarr_start"].as_i64().expect("secs");

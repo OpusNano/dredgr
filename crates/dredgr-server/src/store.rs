@@ -27,6 +27,7 @@ pub const FILE_NAME: &str = "dredgr.db";
 /// `PRAGMA application_id` of a dredgr store ("drdg"), so a file of another program is refused.
 pub const APPLICATION_ID: i32 = 0x6472_6467;
 
+pub mod apps;
 pub mod indexers;
 mod saver;
 pub mod sessions;
@@ -109,6 +110,53 @@ pub const MIGRATIONS: &[&str] = &[
     "CREATE TABLE setting (
         name TEXT PRIMARY KEY CHECK (name <> ''),
         value TEXT NOT NULL
+    ) STRICT, WITHOUT ROWID;",
+    // 6 (D-176): app sync (DESIGN 3.7). `sync_profile`: Prowlarr's app profiles; row 1 is the
+    // default ("Standard", Prowlarr's values), which an indexer without a profile of its own
+    // has (`indexer.sync_profile` NULL: SQLite adds a column with a reference only with a NULL
+    // default) and which is never deleted; a profile an indexer holds cannot be deleted (no ON
+    // DELETE action). `app`: Sonarr or Radarr, how dredgr reaches it (`base_url`, `api_key`)
+    // and how it reaches dredgr (`dredgr_url`, no trailing `/`); categories are JSON arrays of
+    // numbers. `app_tag`: as `indexer_tag`. `app_entry`: the indexer entries dredgr made or
+    // adopted in an app (the planner's `known` pairs) and the SHA-256 of dredgr's API key last
+    // written into each (a changed key is pushed); `indexer` has no reference, the row outlives
+    // its indexer until the app's entry is deleted.
+    "CREATE TABLE sync_profile (
+        id INTEGER PRIMARY KEY AUTOINCREMENT CHECK (id BETWEEN 1 AND 4294967295),
+        name TEXT NOT NULL UNIQUE COLLATE NOCASE CHECK (name <> ''),
+        rss INTEGER NOT NULL CHECK (rss IN (0, 1)),
+        automatic INTEGER NOT NULL CHECK (automatic IN (0, 1)),
+        interactive INTEGER NOT NULL CHECK (interactive IN (0, 1)),
+        minimum_seeders INTEGER NOT NULL CHECK (minimum_seeders BETWEEN 0 AND 4294967295)
+    ) STRICT;
+    INSERT INTO sync_profile (id, name, rss, automatic, interactive, minimum_seeders) VALUES (1, 'Standard', 1, 1, 1, 1);
+    ALTER TABLE indexer ADD COLUMN sync_profile INTEGER REFERENCES sync_profile (id);
+    CREATE INDEX indexer_by_sync_profile ON indexer (sync_profile);
+    CREATE TABLE app (
+        id INTEGER PRIMARY KEY AUTOINCREMENT CHECK (id BETWEEN 1 AND 4294967295),
+        name TEXT NOT NULL UNIQUE COLLATE NOCASE CHECK (name <> ''),
+        kind TEXT NOT NULL CHECK (kind IN ('sonarr', 'radarr')),
+        level TEXT NOT NULL CHECK (level IN ('disabled', 'addOnly', 'fullSync')),
+        base_url TEXT NOT NULL,
+        api_key TEXT NOT NULL CHECK (api_key <> ''),
+        dredgr_url TEXT NOT NULL,
+        sync_categories TEXT NOT NULL,
+        anime_categories TEXT NOT NULL,
+        anime_standard_format_search INTEGER NOT NULL CHECK (anime_standard_format_search IN (0, 1)),
+        reject_blocklisted INTEGER NOT NULL CHECK (reject_blocklisted IN (0, 1))
+    ) STRICT;
+    CREATE TABLE app_tag (
+        app INTEGER NOT NULL REFERENCES app (id) ON DELETE CASCADE,
+        tag INTEGER NOT NULL REFERENCES tag (id),
+        PRIMARY KEY (app, tag)
+    ) STRICT, WITHOUT ROWID;
+    CREATE INDEX app_tag_by_tag ON app_tag (tag);
+    CREATE TABLE app_entry (
+        app INTEGER NOT NULL REFERENCES app (id) ON DELETE CASCADE,
+        entry INTEGER NOT NULL CHECK (entry BETWEEN 1 AND 9223372036854775807),
+        indexer INTEGER NOT NULL CHECK (indexer BETWEEN 0 AND 4294967295),
+        key BLOB NOT NULL CHECK (length(key) = 32),
+        PRIMARY KEY (app, entry)
     ) STRICT, WITHOUT ROWID;",
 ];
 

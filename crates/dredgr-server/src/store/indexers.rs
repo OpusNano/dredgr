@@ -41,6 +41,8 @@ pub enum SyncError {
     Invalid { id: u32, why: &'static str },
     /// The indexer holds a tag id no tag has.
     UnknownTag(u32),
+    /// The indexer names a sync profile there is none of.
+    UnknownProfile(u32),
 }
 
 impl std::fmt::Display for SyncError {
@@ -50,6 +52,7 @@ impl std::fmt::Display for SyncError {
             SyncError::TakenByApi { id, name } => write!(f, "indexer id {id} in the config file belongs to an indexer added through the API ({name:?}); give the file's indexer another id or delete the other one"),
             SyncError::Invalid { id, why } => write!(f, "indexer {id} in the config file: {why}"),
             SyncError::UnknownTag(tag) => write!(f, "no tag has the id {tag}"),
+            SyncError::UnknownProfile(p) => write!(f, "no sync profile has the id {p}"),
         }
     }
 }
@@ -74,17 +77,20 @@ pub fn sync_file(conn: &mut Connection, file: &[IndexerConfig]) -> Result<(Vec<I
         if !ix.tags.is_empty() {
             return Err(SyncError::Invalid { id: ix.id, why: "holds tags (only the API's indexers do)" });
         }
+        if ix.sync_profile != crate::store::apps::DEFAULT_PROFILE {
+            return Err(SyncError::Invalid { id: ix.id, why: "names a sync profile (only the API's indexers do)" });
+        }
         let row = Stored::of(ix)?;
         let held: Option<(String, IndexerConfig)> = tx.query_row(&format!("SELECT source, {COLUMNS} FROM indexer WHERE id = ?1"), [ix.id], |r| Ok((r.get(0)?, read(r, 1)?))).optional()?;
         match held {
             Some((source, other)) if source != "file" => return Err(SyncError::TakenByApi { id: ix.id, name: other.name }),
             Some((_, other)) if other == *ix => {}
             Some(_) => {
-                row.write(&tx, "UPDATE indexer SET name = ?2, kind = ?3, definition = ?4, base_url = ?5, settings = ?6, api_path = ?7, api_key = ?8, additional_parameters = ?9, request_timeout_s = ?10 WHERE id = ?1")?;
+                row.write(&tx, "UPDATE indexer SET name = ?2, kind = ?3, definition = ?4, base_url = ?5, settings = ?6, api_path = ?7, api_key = ?8, additional_parameters = ?9, request_timeout_s = ?10, sync_profile = ?11 WHERE id = ?1")?;
                 done.changed += 1;
             }
             None => {
-                row.write(&tx, "INSERT INTO indexer (id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s, source) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 'file')")?;
+                row.write(&tx, "INSERT INTO indexer (id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s, sync_profile, source) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, 'file')")?;
                 done.added += 1;
             }
         }
@@ -109,8 +115,9 @@ pub fn sync_file(conn: &mut Connection, file: &[IndexerConfig]) -> Result<(Vec<I
 pub fn insert(conn: &mut Connection, ix: &IndexerConfig) -> Result<u32, SyncError> {
     let row = Stored::of(ix)?;
     let tx = conn.transaction()?;
+    known_profile(&tx, ix.sync_profile)?;
     // The id is NULL in the statement (`?1` unused), so AUTOINCREMENT picks it.
-    row.write(&tx, "INSERT INTO indexer (id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s, source) VALUES (NULL, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 'api')")?;
+    row.write(&tx, "INSERT INTO indexer (id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s, sync_profile, source) VALUES (NULL, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, 'api')")?;
     // The table's CHECK keeps ids within u32; past the last one the insert fails instead.
     let id = u32::try_from(tx.last_insert_rowid()).map_err(|_| SyncError::Invalid { id: 0, why: "no indexer id is left" })?;
     write_tags(&tx, id, &ix.tags)?;
@@ -124,7 +131,8 @@ pub fn insert(conn: &mut Connection, ix: &IndexerConfig) -> Result<u32, SyncErro
 pub fn update(conn: &mut Connection, ix: &IndexerConfig) -> Result<bool, SyncError> {
     let row = Stored::of(ix)?;
     let tx = conn.transaction()?;
-    let n = row.write(&tx, "UPDATE indexer SET name = ?2, kind = ?3, definition = ?4, base_url = ?5, settings = ?6, api_path = ?7, api_key = ?8, additional_parameters = ?9, request_timeout_s = ?10 WHERE id = ?1 AND source = 'api'")?;
+    known_profile(&tx, ix.sync_profile)?;
+    let n = row.write(&tx, "UPDATE indexer SET name = ?2, kind = ?3, definition = ?4, base_url = ?5, settings = ?6, api_path = ?7, api_key = ?8, additional_parameters = ?9, request_timeout_s = ?10, sync_profile = ?11 WHERE id = ?1 AND source = 'api'")?;
     if n != 1 {
         return Ok(false);
     }
@@ -132,6 +140,11 @@ pub fn update(conn: &mut Connection, ix: &IndexerConfig) -> Result<bool, SyncErr
     write_tags(&tx, ix.id, &ix.tags)?;
     tx.commit()?;
     Ok(true)
+}
+
+/// `profile` names a sync profile there is.
+fn known_profile(conn: &Connection, profile: u32) -> Result<(), SyncError> {
+    if crate::store::apps::profile_exists(conn, profile)? { Ok(()) } else { Err(SyncError::UnknownProfile(profile)) }
 }
 
 /// The tags indexer `id` holds, each of which must exist (a tag id no tag has is refused, not
@@ -167,7 +180,7 @@ pub fn load(conn: &Connection) -> rusqlite::Result<Vec<IndexerConfig>> {
     Ok(all)
 }
 
-const COLUMNS: &str = "id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s, source";
+const COLUMNS: &str = "id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s, source, sync_profile";
 
 /// One indexer as its columns hold it.
 struct Stored<'a> {
@@ -198,7 +211,20 @@ impl<'a> Stored<'a> {
         let g = self.generic;
         conn.execute(
             sql,
-            params![self.ix.id, self.ix.name, self.kind, self.definition, self.ix.base_url, self.settings, g.map(|g| &g.api_path), g.and_then(|g| g.api_key.as_ref()), g.and_then(|g| g.additional_parameters.as_ref()), self.timeout],
+            params![
+                self.ix.id,
+                self.ix.name,
+                self.kind,
+                self.definition,
+                self.ix.base_url,
+                self.settings,
+                g.map(|g| &g.api_path),
+                g.and_then(|g| g.api_key.as_ref()),
+                g.and_then(|g| g.additional_parameters.as_ref()),
+                self.timeout,
+                // The default as NULL, as the rows from before migration 6 hold it.
+                (self.ix.sync_profile != crate::store::apps::DEFAULT_PROFILE).then_some(self.ix.sync_profile)
+            ],
         )
     }
 }
@@ -232,6 +258,7 @@ fn read(r: &Row<'_>, at: usize) -> rusqlite::Result<IndexerConfig> {
         settings,
         request_timeout_s: timeout.map(|t| u64::try_from(t).map_err(|_| bad(9, "negative timeout"))).transpose()?,
         tags: Vec::new(),
+        sync_profile: r.get::<_, Option<u32>>(at + 11)?.unwrap_or(crate::store::apps::DEFAULT_PROFILE),
         source,
     })
 }
@@ -263,13 +290,14 @@ mod tests {
             settings: settings.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(),
             request_timeout_s: None,
             tags: Vec::new(),
+            sync_profile: 1,
             source: Default::default(),
         }
     }
 
     fn generic(id: u32, newznab: bool) -> IndexerConfig {
         let g = TorznabConfig { api_path: "/api".into(), api_key: Some("k3y-secret".into()), additional_parameters: Some("&extended=1".into()) };
-        IndexerConfig { id, name: format!("generic {id}"), definition: None, torznab: (!newznab).then(|| g.clone()), newznab: newznab.then_some(g), base_url: "http://site.example/".into(), settings: Vec::new(), request_timeout_s: Some(30), tags: Vec::new(), source: Default::default() }
+        IndexerConfig { id, name: format!("generic {id}"), definition: None, torznab: (!newznab).then(|| g.clone()), newznab: newznab.then_some(g), base_url: "http://site.example/".into(), settings: Vec::new(), request_timeout_s: Some(30), tags: Vec::new(), sync_profile: 1, source: Default::default() }
     }
 
     fn sync(store: &Store, file: Vec<IndexerConfig>) -> Result<(Vec<IndexerConfig>, FileSync), SyncError> {

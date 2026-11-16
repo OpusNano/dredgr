@@ -1,6 +1,198 @@
 {
   "components": {
     "schemas": {
+      "App": {
+        "description": "An app dredgr keeps in step with its indexers: each indexer the app should use is an indexer entry in the app that searches through dredgr.",
+        "properties": {
+          "animeStandardFormatSearch": {
+            "description": "Sonarr's \"anime standard format search\" for the entries; null for the other apps.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "animeSyncCategories": {
+            "description": "Sonarr's anime categories; null for the other apps.",
+            "items": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "baseUrl": {
+            "description": "The app's address, as dredgr reaches it. The app's API key is never shown.",
+            "type": "string"
+          },
+          "dredgrUrl": {
+            "description": "dredgr's address as the app reaches it, without a trailing `/`: the app's entries search `{dredgrUrl}/{indexer id}/api`.",
+            "type": "string"
+          },
+          "id": {
+            "description": "The app's id, given by dredgr and never given again.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AppKind"
+          },
+          "name": {
+            "type": "string"
+          },
+          "rejectBlocklistedTorrentHashes": {
+            "description": "The entries' \"reject blocklisted torrent hashes while grabbing\" (torrent indexers).",
+            "type": "boolean"
+          },
+          "syncCategories": {
+            "description": "The categories the app takes: an indexer that has none of them (and, for Sonarr, none of the anime ones) is not given to the app.",
+            "items": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "syncLevel": {
+            "$ref": "#/components/schemas/SyncLevel"
+          },
+          "tags": {
+            "description": "The tags it holds, by id (`/tags`): with tags, the app gets only the indexers that share one of them; without, every indexer.",
+            "items": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "syncLevel",
+          "baseUrl",
+          "dredgrUrl",
+          "syncCategories",
+          "animeSyncCategories",
+          "animeStandardFormatSearch",
+          "rejectBlocklistedTorrentHashes",
+          "tags"
+        ],
+        "type": "object"
+      },
+      "AppInput": {
+        "additionalProperties": false,
+        "description": "An app as it should be: a new one, or every value of one to change (what is left out takes its default), except the API key, which is kept unless given.",
+        "properties": {
+          "animeStandardFormatSearch": {
+            "description": "Sonarr only; left out: true.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "animeSyncCategories": {
+            "description": "Sonarr only; left out: 5070.",
+            "items": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "apiKey": {
+            "description": "The app's API key (the app's Settings, General). Required for a new app; left out or null keeps the one the app has.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "baseUrl": {
+            "description": "The app's address (`http://` or `https://`, its URL base included). Left out: where the app listens by default (`http://localhost:8989` for Sonarr, `:7878` for Radarr).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dredgrUrl": {
+            "description": "dredgr's address as the app reaches it. Left out: `http://localhost:{port}{url base}` of the address and URL base dredgr runs with.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AppKind",
+            "description": "Which app it is; an app's kind cannot change."
+          },
+          "name": {
+            "description": "What to call it; no other app may have the same name (letter case aside).",
+            "type": "string"
+          },
+          "rejectBlocklistedTorrentHashes": {
+            "description": "Left out: false.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "syncCategories": {
+            "description": "Left out: the app's usual ones (Sonarr: 5000, 5010, 5020, 5030, 5040, 5045, 5050, 5090; Radarr: 2000 to 2090).",
+            "items": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "syncLevel": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SyncLevel"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Left out: `fullSync`."
+          },
+          "tags": {
+            "description": "Tag ids (`/tags`); each must exist. Left out for none.",
+            "items": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "AppKind": {
+        "description": "Which app it is.\n\n- `sonarr`\n- `radarr`",
+        "enum": [
+          "sonarr",
+          "radarr"
+        ],
+        "type": "string"
+      },
       "Definition": {
         "description": "A definition: a site dredgr can search, and the settings an indexer of it takes.",
         "properties": {
@@ -338,6 +530,12 @@
           "status": {
             "$ref": "#/components/schemas/IndexerStatus"
           },
+          "syncProfileId": {
+            "description": "The sync profile that says which of the apps' searches it serves (`/syncprofiles`).",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
           "tags": {
             "description": "The tags it holds, by id, ascending (`/tags`).",
             "items": {
@@ -359,6 +557,7 @@
           "generic",
           "requestTimeoutSeconds",
           "tags",
+          "syncProfileId",
           "source",
           "status"
         ],
@@ -417,6 +616,15 @@
             },
             "type": [
               "array",
+              "null"
+            ]
+          },
+          "syncProfileId": {
+            "description": "The sync profile that says which of the apps' searches it serves (`/syncprofiles`); left out for the default profile (1).",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": [
+              "integer",
               "null"
             ]
           },
@@ -764,6 +972,110 @@
         ],
         "type": "string"
       },
+      "SyncLevel": {
+        "description": "How far dredgr keeps the app's indexers in step with its own (Prowlarr's sync levels).\n\n- `disabled`: dredgr writes nothing into the app.\n- `addOnly`: dredgr adds the indexers the app should have and removes those it should not, but leaves the entries it holds as the app has them.\n- `fullSync`: dredgr also writes its values into the entries it holds when they differ.",
+        "enum": [
+          "disabled",
+          "addOnly",
+          "fullSync"
+        ],
+        "type": "string"
+      },
+      "SyncProfile": {
+        "description": "A sync profile: which of the apps' searches the indexers holding it serve, written into their entries in the apps (Prowlarr's app profile).",
+        "properties": {
+          "enableAutomaticSearch": {
+            "description": "Whether the apps search the indexers on their own (missing and upgrades).",
+            "type": "boolean"
+          },
+          "enableInteractiveSearch": {
+            "description": "Whether the apps search the indexers when the user asks.",
+            "type": "boolean"
+          },
+          "enableRss": {
+            "description": "Whether the apps use the indexers for their RSS sync.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "The profile's id; 1 is the default, which an indexer has unless it names another and which is never deleted.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "indexerIds": {
+            "description": "The indexers that hold it, by id.",
+            "items": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "minimumSeeders": {
+            "description": "The fewest seeders a torrent release needs for the apps to take it, unless the indexer sets its own.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "enableRss",
+          "enableAutomaticSearch",
+          "enableInteractiveSearch",
+          "minimumSeeders",
+          "indexerIds"
+        ],
+        "type": "object"
+      },
+      "SyncProfileInput": {
+        "additionalProperties": false,
+        "description": "A sync profile to add or change; what is left out takes its default.",
+        "properties": {
+          "enableAutomaticSearch": {
+            "description": "Left out: true.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "enableInteractiveSearch": {
+            "description": "Left out: true.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "enableRss": {
+            "description": "Left out: true.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "minimumSeeders": {
+            "description": "Left out: 1.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "name": {
+            "description": "What to call it; no other profile may have the same name (letter case aside).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
       "SystemStatus": {
         "description": "What runs, and since when.",
         "properties": {
@@ -820,6 +1132,15 @@
       "Tag": {
         "description": "A tag: a label that binds what holds it (an indexer, later an app or a proxy). Its id is given by dredgr and never given again.",
         "properties": {
+          "appIds": {
+            "description": "The apps that hold it, by id (`/apps`): an app with tags gets only the indexers that share one of them.",
+            "items": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          },
           "id": {
             "maximum": 4294967295,
             "minimum": 0,
@@ -842,7 +1163,8 @@
         "required": [
           "id",
           "label",
-          "indexerIds"
+          "indexerIds",
+          "appIds"
         ],
         "type": "object"
       },
@@ -941,6 +1263,425 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/apps": {
+      "get": {
+        "description": "Every app (Sonarr, Radarr), by id. Their API keys are never shown.",
+        "operationId": "listApps",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/App"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr's store has stopped."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "The apps dredgr keeps in step with its indexers.",
+        "tags": [
+          "apps"
+        ]
+      },
+      "post": {
+        "description": "Saves a new app; its id is given by dredgr and never given again. Values left out take Prowlarr's defaults for the kind of app. The answer is the app as `GET /apps/{id}` shows it.",
+        "operationId": "createApp",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/App"
+                }
+              }
+            },
+            "description": "Created."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is not an app, or a value is not one the app takes; the detail names it."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Another app has this name."
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is too large."
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is not sent as JSON."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr's store has stopped: nothing can be changed."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Add an app.",
+        "tags": [
+          "apps"
+        ]
+      }
+    },
+    "/apps/{id}": {
+      "delete": {
+        "description": "Forgets the app. The indexer entries dredgr made in it stay there, as Prowlarr leaves them; delete them in the app if they should go.",
+        "operationId": "deleteApp",
+        "parameters": [
+          {
+            "description": "The app's id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done; nothing to send."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No app has this id."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr's store has stopped: nothing can be changed."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Delete an app.",
+        "tags": [
+          "apps"
+        ]
+      },
+      "get": {
+        "description": "The app `id`. Its API key is never shown.",
+        "operationId": "getApp",
+        "parameters": [
+          {
+            "description": "The app's id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/App"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No app has this id."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr's store has stopped."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "One app.",
+        "tags": [
+          "apps"
+        ]
+      },
+      "put": {
+        "description": "Saves the app as the body gives it: values left out take their default, except the API key, which is kept unless given.",
+        "operationId": "updateApp",
+        "parameters": [
+          {
+            "description": "The app's id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/App"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is not an app, or a value is not one the app takes; the detail names it."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No app has this id."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Another app has this name."
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is too large."
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is not sent as JSON."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr's store has stopped: nothing can be changed."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Change an app.",
+        "tags": [
+          "apps"
+        ]
+      }
+    },
     "/definition-files": {
       "get": {
         "description": "Each `.yml` file of the definition folders, by id and then in the folders' order: offered, refused by dredgr's loader (and why), or hidden by a file of the same id in an earlier folder. For finding out why a definition is not offered.",
@@ -1915,6 +2656,435 @@
         ]
       }
     },
+    "/syncprofiles": {
+      "get": {
+        "description": "The sync profiles, by id. Profile 1 is the default: an indexer has it unless it names another.",
+        "operationId": "listSyncProfiles",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SyncProfile"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr's store has stopped."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Every sync profile, with the indexers that hold it.",
+        "tags": [
+          "sync profiles"
+        ]
+      },
+      "post": {
+        "description": "Saves a new sync profile; its id is never given again. Values left out take the default profile's first values (every search on, one seeder).",
+        "operationId": "createSyncProfile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncProfileInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncProfile"
+                }
+              }
+            },
+            "description": "Created."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is not a sync profile, or a value is not one it takes; the detail names it."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Another sync profile has this name."
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is too large."
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is not sent as JSON."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr's store has stopped: nothing can be changed."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Add a sync profile.",
+        "tags": [
+          "sync profiles"
+        ]
+      }
+    },
+    "/syncprofiles/{id}": {
+      "delete": {
+        "description": "Deletes the profile; its id is never given again. The default profile (1) is never deleted, and a profile an indexer holds is not: give the indexers another first (the detail names them).",
+        "operationId": "deleteSyncProfile",
+        "parameters": [
+          {
+            "description": "The profile's id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done; nothing to send."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No sync profile has this id."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "It is the default profile, or an indexer holds it."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr's store has stopped: nothing can be changed."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Delete a sync profile no indexer holds.",
+        "tags": [
+          "sync profiles"
+        ]
+      },
+      "get": {
+        "description": "The sync profile `id` and the indexers that hold it.",
+        "operationId": "getSyncProfile",
+        "parameters": [
+          {
+            "description": "The profile's id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncProfile"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No sync profile has this id."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr's store has stopped."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "One sync profile.",
+        "tags": [
+          "sync profiles"
+        ]
+      },
+      "put": {
+        "description": "Saves the profile as the body gives it (values left out take their default). The indexers holding it keep it.",
+        "operationId": "updateSyncProfile",
+        "parameters": [
+          {
+            "description": "The profile's id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncProfileInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncProfile"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is not a sync profile, or a value is not one it takes; the detail names it."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No sync profile has this id."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Another sync profile has this name."
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is too large."
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is not sent as JSON."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr's store has stopped: nothing can be changed."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Change a sync profile.",
+        "tags": [
+          "sync profiles"
+        ]
+      }
+    },
     "/system/status": {
       "get": {
         "description": "dredgr's version, the platform, when the process started, its URL base and data directory, and how many indexers are configured.",
@@ -1959,7 +3129,7 @@
     },
     "/tags": {
       "get": {
-        "description": "The tags, by id, each with the indexers that hold it. A tag binds what holds it: later, an app gets the indexers that share one of its tags, and a proxy serves them.",
+        "description": "The tags, by id, each with the indexers and the apps that hold it. A tag binds what holds it: an app with tags gets the indexers that share one of them (later, a proxy serves them).",
         "operationId": "listTags",
         "responses": {
           "200": {
@@ -2104,7 +3274,7 @@
     },
     "/tags/{id}": {
       "delete": {
-        "description": "Deletes the tag; its id is never given again. A tag an indexer holds is not deleted: take it off the indexers first (the detail names them), as in Prowlarr.",
+        "description": "Deletes the tag; its id is never given again. A tag an indexer or an app holds is not deleted: take it off them first (the detail names them), as in Prowlarr.",
         "operationId": "deleteTag",
         "parameters": [
           {
@@ -2151,7 +3321,7 @@
                 }
               }
             },
-            "description": "An indexer holds the tag."
+            "description": "An indexer or an app holds the tag."
           },
           "503": {
             "content": {
@@ -2180,7 +3350,7 @@
         ]
       },
       "get": {
-        "description": "The tag `id` and the indexers that hold it.",
+        "description": "The tag `id` and the indexers and apps that hold it.",
         "operationId": "getTag",
         "parameters": [
           {

@@ -1,0 +1,432 @@
+//! Apps and sync profiles in dredgr's own API (SY-b2a, D-176): `/apps` (the Sonarr and Radarr
+//! instances dredgr keeps in step with its indexers) and `/syncprofiles` (which of an app's
+//! searches an indexer serves; an indexer names its profile, `syncProfileId`). They live in the
+//! store alone (`store::apps`): the request path does not read them. The sync that writes the
+//! indexers into the apps is `crate::sync`.
+//!
+//! The values and their defaults are Prowlarr's (its app schema and its "Standard" profile,
+//! recorded in `verify/golden/<prowlarr>/sync/sync.json`); the names are dredgr's API's.
+
+use hyper::StatusCode;
+
+use super::{Call, NoContent, Problem};
+use crate::openapi::{api_enum, api_input, api_object};
+use crate::store::apps::{self as stored, Error};
+use crate::sync::{self, Profile};
+
+api_enum! {
+    /// Which app it is.
+    pub enum AppKind {
+        Sonarr = "sonarr",
+        Radarr = "radarr",
+    }
+}
+
+api_enum! {
+    /// How far dredgr keeps the app's indexers in step with its own (Prowlarr's sync levels).
+    pub enum SyncLevel {
+        /// dredgr writes nothing into the app.
+        Disabled = "disabled",
+        /// dredgr adds the indexers the app should have and removes those it should not, but
+        /// leaves the entries it holds as the app has them.
+        AddOnly = "addOnly",
+        /// dredgr also writes its values into the entries it holds when they differ.
+        FullSync = "fullSync",
+    }
+}
+
+api_object! {
+    /// An app dredgr keeps in step with its indexers: each indexer the app should use is an
+    /// indexer entry in the app that searches through dredgr.
+    pub struct App {
+        /// The app's id, given by dredgr and never given again.
+        pub id: u32,
+        pub name: String,
+        pub kind: AppKind,
+        pub sync_level: SyncLevel,
+        /// The app's address, as dredgr reaches it. The app's API key is never shown.
+        pub base_url: String,
+        /// dredgr's address as the app reaches it, without a trailing `/`: the app's entries
+        /// search `{dredgrUrl}/{indexer id}/api`.
+        pub dredgr_url: String,
+        /// The categories the app takes: an indexer that has none of them (and, for Sonarr, none
+        /// of the anime ones) is not given to the app.
+        pub sync_categories: Vec<u32>,
+        /// Sonarr's anime categories; null for the other apps.
+        pub anime_sync_categories: Option<Vec<u32>>,
+        /// Sonarr's "anime standard format search" for the entries; null for the other apps.
+        pub anime_standard_format_search: Option<bool>,
+        /// The entries' "reject blocklisted torrent hashes while grabbing" (torrent indexers).
+        pub reject_blocklisted_torrent_hashes: bool,
+        /// The tags it holds, by id (`/tags`): with tags, the app gets only the indexers that
+        /// share one of them; without, every indexer.
+        pub tags: Vec<u32>,
+    }
+}
+
+api_input! {
+    /// An app as it should be: a new one, or every value of one to change (what is left out
+    /// takes its default), except the API key, which is kept unless given.
+    pub struct AppInput {
+        /// What to call it; no other app may have the same name (letter case aside).
+        pub name: String,
+        /// Which app it is; an app's kind cannot change.
+        pub kind: AppKind,
+        /// Left out: `fullSync`.
+        pub sync_level: Option<SyncLevel>,
+        /// The app's address (`http://` or `https://`, its URL base included). Left out: where
+        /// the app listens by default (`http://localhost:8989` for Sonarr, `:7878` for Radarr).
+        pub base_url: Option<String>,
+        /// The app's API key (the app's Settings, General). Required for a new app; left out or
+        /// null keeps the one the app has.
+        pub api_key: Option<String>,
+        /// dredgr's address as the app reaches it. Left out: `http://localhost:{port}{url base}`
+        /// of the address and URL base dredgr runs with.
+        pub dredgr_url: Option<String>,
+        /// Left out: the app's usual ones (Sonarr: 5000, 5010, 5020, 5030, 5040, 5045, 5050,
+        /// 5090; Radarr: 2000 to 2090).
+        pub sync_categories: Option<Vec<u32>>,
+        /// Sonarr only; left out: 5070.
+        pub anime_sync_categories: Option<Vec<u32>>,
+        /// Sonarr only; left out: true.
+        pub anime_standard_format_search: Option<bool>,
+        /// Left out: false.
+        pub reject_blocklisted_torrent_hashes: Option<bool>,
+        /// Tag ids (`/tags`); each must exist. Left out for none.
+        pub tags: Option<Vec<u32>>,
+    }
+}
+
+api_object! {
+    /// A sync profile: which of the apps' searches the indexers holding it serve, written into
+    /// their entries in the apps (Prowlarr's app profile).
+    pub struct SyncProfile {
+        /// The profile's id; 1 is the default, which an indexer has unless it names another and
+        /// which is never deleted.
+        pub id: u32,
+        pub name: String,
+        /// Whether the apps use the indexers for their RSS sync.
+        pub enable_rss: bool,
+        /// Whether the apps search the indexers on their own (missing and upgrades).
+        pub enable_automatic_search: bool,
+        /// Whether the apps search the indexers when the user asks.
+        pub enable_interactive_search: bool,
+        /// The fewest seeders a torrent release needs for the apps to take it, unless the indexer
+        /// sets its own.
+        pub minimum_seeders: u32,
+        /// The indexers that hold it, by id.
+        pub indexer_ids: Vec<u32>,
+    }
+}
+
+api_input! {
+    /// A sync profile to add or change; what is left out takes its default.
+    pub struct SyncProfileInput {
+        /// What to call it; no other profile may have the same name (letter case aside).
+        pub name: String,
+        /// Left out: true.
+        pub enable_rss: Option<bool>,
+        /// Left out: true.
+        pub enable_automatic_search: Option<bool>,
+        /// Left out: true.
+        pub enable_interactive_search: Option<bool>,
+        /// Left out: 1.
+        pub minimum_seeders: Option<u32>,
+    }
+}
+
+fn kind_of(k: sync::AppKind) -> AppKind {
+    match k {
+        sync::AppKind::Sonarr => AppKind::Sonarr,
+        sync::AppKind::Radarr => AppKind::Radarr,
+    }
+}
+
+fn app_of(a: stored::App) -> App {
+    let sonarr = a.kind == sync::AppKind::Sonarr;
+    App {
+        id: a.id,
+        name: a.name,
+        kind: kind_of(a.kind),
+        sync_level: match a.level {
+            sync::Level::Disabled => SyncLevel::Disabled,
+            sync::Level::AddOnly => SyncLevel::AddOnly,
+            sync::Level::Full => SyncLevel::FullSync,
+        },
+        base_url: a.base_url,
+        dredgr_url: a.dredgr_url,
+        sync_categories: a.sync_categories,
+        anime_sync_categories: sonarr.then_some(a.anime_categories),
+        anime_standard_format_search: sonarr.then_some(a.anime_standard_format_search),
+        reject_blocklisted_torrent_hashes: a.reject_blocklisted,
+        tags: a.tags,
+    }
+}
+
+fn profile_of(p: stored::SyncProfile) -> SyncProfile {
+    let f = p.profile;
+    SyncProfile { id: p.id, name: p.name, enable_rss: f.rss, enable_automatic_search: f.automatic, enable_interactive_search: f.interactive, minimum_seeders: f.minimum_seeders, indexer_ids: p.indexers }
+}
+
+fn bad(detail: impl Into<String>) -> Problem {
+    Problem::new(StatusCode::BAD_REQUEST, detail)
+}
+
+fn name_of(given: &str, what: &str) -> Result<String, Problem> {
+    let name = given.trim();
+    if name.is_empty() || name.chars().any(char::is_control) {
+        return Err(bad(format!("name: give the {what} a name, without control characters.")));
+    }
+    Ok(name.to_string())
+}
+
+/// `url` checked as an address (`base_url_problem`), without its trailing `/`s.
+fn address(field: &str, url: &str) -> Result<String, Problem> {
+    match super::indexers::base_url_problem(url) {
+        Some(why) => Err(bad(format!("{field}: {url:?} {why}."))),
+        None => Ok(url.trim_end_matches('/').to_string()),
+    }
+}
+
+/// Sorted, each once.
+fn set_of(mut v: Vec<u32>) -> Vec<u32> {
+    v.sort_unstable();
+    v.dedup();
+    v
+}
+
+/// The app `input` describes, checked; `current` is the app it changes (None for a new one).
+fn configure(call: &Call, input: AppInput, current: Option<&stored::App>) -> Result<stored::App, Problem> {
+    let name = name_of(&input.name, "app")?;
+    let kind = match input.kind {
+        AppKind::Sonarr => sync::AppKind::Sonarr,
+        AppKind::Radarr => sync::AppKind::Radarr,
+    };
+    if let Some(c) = current
+        && c.kind != kind
+    {
+        return Err(bad(format!("kind: an app's kind cannot change (this one is {}); add a new app and delete this one.", c.kind.word())));
+    }
+    let (default_url, default_sync, default_anime) = kind.defaults();
+    let sonarr = kind == sync::AppKind::Sonarr;
+    if !sonarr && (input.anime_sync_categories.is_some() || input.anime_standard_format_search.is_some()) {
+        return Err(bad("animeSyncCategories, animeStandardFormatSearch: only Sonarr takes them."));
+    }
+    let api_key = match input.api_key {
+        Some(k) => k.trim().to_string(),
+        None => current.map(|c| c.api_key.clone()).unwrap_or_default(),
+    };
+    if api_key.is_empty() || api_key.chars().any(char::is_control) {
+        return Err(bad("apiKey: give the app's API key (the app's Settings, General), without spaces or control characters around it."));
+    }
+    let dredgr_url = match &input.dredgr_url {
+        Some(u) => address("dredgrUrl", u)?,
+        None => format!("http://localhost:{}{}", call.state.system.listen.port(), call.state.url_base),
+    };
+    Ok(stored::App {
+        id: current.map_or(0, |c| c.id),
+        name,
+        kind,
+        level: match input.sync_level.unwrap_or(SyncLevel::FullSync) {
+            SyncLevel::Disabled => sync::Level::Disabled,
+            SyncLevel::AddOnly => sync::Level::AddOnly,
+            SyncLevel::FullSync => sync::Level::Full,
+        },
+        base_url: address("baseUrl", input.base_url.as_deref().unwrap_or(default_url))?,
+        api_key,
+        dredgr_url,
+        sync_categories: set_of(input.sync_categories.unwrap_or_else(|| default_sync.to_vec())),
+        anime_categories: set_of(input.anime_sync_categories.unwrap_or_else(|| default_anime.to_vec())),
+        anime_standard_format_search: sonarr && input.anime_standard_format_search.unwrap_or(true),
+        reject_blocklisted: input.reject_blocklisted_torrent_hashes.unwrap_or(false),
+        tags: set_of(input.tags.unwrap_or_default()),
+    })
+}
+
+fn profile_from(input: SyncProfileInput, id: u32) -> Result<stored::SyncProfile, Problem> {
+    let d = Profile::default();
+    Ok(stored::SyncProfile {
+        id,
+        name: name_of(&input.name, "profile")?,
+        profile: Profile {
+            rss: input.enable_rss.unwrap_or(d.rss),
+            automatic: input.enable_automatic_search.unwrap_or(d.automatic),
+            interactive: input.enable_interactive_search.unwrap_or(d.interactive),
+            minimum_seeders: input.minimum_seeders.unwrap_or(d.minimum_seeders),
+        },
+        indexers: Vec::new(),
+    })
+}
+
+/// What a route asks of the store.
+enum Op {
+    Apps,
+    App(u32),
+    SaveApp(stored::App, bool),
+    DeleteApp(u32),
+    Profiles,
+    Profile(u32),
+    SaveProfile(stored::SyncProfile, bool),
+    DeleteProfile(u32),
+}
+
+/// What the store gave: the apps or profiles found, made or changed (none when missing), or
+/// whether a delete found its row.
+enum Found {
+    Apps(Vec<stored::App>),
+    Profiles(Vec<stored::SyncProfile>),
+    Deleted(bool),
+}
+
+/// Run `op` on the store's writer: every route goes through this one call (each closure type
+/// and future costs its own copy of the store's and tokio's code, D-165).
+async fn run(call: &Call, op: Op) -> Result<Result<Found, Error>, Problem> {
+    let store = match &call.state.system.store {
+        Some(s) if s.running() => s.clone(),
+        _ => return Err(Problem::new(StatusCode::SERVICE_UNAVAILABLE, "The store has stopped: apps and sync profiles can be neither read nor changed. dredgr's log says why; restart dredgr.")),
+    };
+    store
+        .call(move |c| {
+            let apps = |r: rusqlite::Result<Vec<stored::App>>| r.map(Found::Apps).map_err(Error::from);
+            let profiles = |r: rusqlite::Result<Vec<stored::SyncProfile>>| r.map(Found::Profiles).map_err(Error::from);
+            Ok(match op {
+                Op::Apps => apps(stored::apps(c)),
+                Op::App(id) => apps(stored::app(c, id).map(|a| a.into_iter().collect())),
+                Op::SaveApp(a, false) => stored::add_app(c, &a).map(|a| Found::Apps(vec![a])),
+                Op::SaveApp(a, true) => stored::update_app(c, &a).map(|a| Found::Apps(a.into_iter().collect())),
+                Op::DeleteApp(id) => stored::delete_app(c, id).map(Found::Deleted).map_err(Error::from),
+                Op::Profiles => profiles(stored::profiles(c)),
+                Op::Profile(id) => profiles(stored::profile(c, id).map(|p| p.into_iter().collect())),
+                Op::SaveProfile(p, false) => stored::add_profile(c, &p).map(|p| Found::Profiles(vec![p])),
+                Op::SaveProfile(p, true) => stored::update_profile(c, &p).map(|p| Found::Profiles(p.into_iter().collect())),
+                Op::DeleteProfile(id) => stored::delete_profile(c, id).map(Found::Deleted),
+            })
+        })
+        .await
+        .map_err(failed)
+}
+
+fn failed(e: impl std::fmt::Display) -> Problem {
+    eprintln!("dredgr: apps or sync profiles in the store: {e}");
+    Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "The store refused the work; dredgr's log says why. Nothing was changed.")
+}
+
+/// The id the path names; 404 when it cannot be one.
+fn id_of(call: &Call, what: &str) -> Result<u32, Problem> {
+    let raw = call.param("id");
+    raw.parse::<u32>().ok().filter(|_| !raw.starts_with('+')).ok_or_else(|| missing(what, raw))
+}
+
+fn missing(what: &str, raw: impl std::fmt::Display) -> Problem {
+    Problem::new(StatusCode::NOT_FOUND, format!("No {what} has the id {raw}."))
+}
+
+/// The store's answer as the API gives it; its refusals as 400 or 409 (`what` names the kind
+/// of row in a taken name's detail).
+fn answer(found: Result<Found, Error>, what: &str) -> Result<Found, Problem> {
+    let ids = |ids: &[u32]| ids.iter().map(u32::to_string).collect::<Vec<_>>().join(", ");
+    match found {
+        Ok(f) => Ok(f),
+        Err(Error::NameTaken(other)) => Err(Problem::new(StatusCode::CONFLICT, format!("name: {what} {other} has this name."))),
+        Err(Error::UnknownTag(tag)) => Err(bad(format!("tags: no tag has the id {tag}; `/tags` lists them."))),
+        Err(Error::InUse(held)) => Err(Problem::new(StatusCode::CONFLICT, format!("Indexer(s) {} hold this profile: give them another first.", ids(&held)))),
+        Err(Error::Default) => Err(Problem::new(StatusCode::CONFLICT, "The default profile (1) is never deleted: indexers that name no profile have it. Change it instead.")),
+        Err(e) => Err(failed(e)),
+    }
+}
+
+async fn apps(call: &Call, op: Op, id: u32) -> Result<Vec<App>, Problem> {
+    let missing_ok = matches!(op, Op::Apps);
+    match answer(run(call, op).await?, "app")? {
+        Found::Apps(a) if !a.is_empty() || missing_ok => Ok(a.into_iter().map(app_of).collect()),
+        _ => Err(missing("app", id)),
+    }
+}
+
+async fn profiles(call: &Call, op: Op, id: u32) -> Result<Vec<SyncProfile>, Problem> {
+    let missing_ok = matches!(op, Op::Profiles);
+    match answer(run(call, op).await?, "profile")? {
+        Found::Profiles(p) if !p.is_empty() || missing_ok => Ok(p.into_iter().map(profile_of).collect()),
+        _ => Err(missing("sync profile", id)),
+    }
+}
+
+fn one<T>(mut v: Vec<T>) -> T {
+    v.pop().expect("a route of one gives one")
+}
+
+pub(super) async fn list_apps(call: Call) -> Result<Vec<App>, Problem> {
+    apps(&call, Op::Apps, 0).await
+}
+
+pub(super) async fn get_app(call: Call) -> Result<App, Problem> {
+    let id = id_of(&call, "app")?;
+    apps(&call, Op::App(id), id).await.map(one)
+}
+
+pub(super) async fn create_app(call: Call, input: AppInput) -> Result<App, Problem> {
+    save_app(call, input, false).await
+}
+
+pub(super) async fn update_app(call: Call, input: AppInput) -> Result<App, Problem> {
+    save_app(call, input, true).await
+}
+
+/// Add an app, or change the one the path names (under the edit lock: the app read is the one
+/// written over).
+async fn save_app(call: Call, input: AppInput, change: bool) -> Result<App, Problem> {
+    let _edit = call.state.system.edit.lock().await;
+    let current = if change {
+        let id = id_of(&call, "app")?;
+        match answer(run(&call, Op::App(id)).await?, "app")? {
+            Found::Apps(mut a) if !a.is_empty() => Some(a.remove(0)),
+            _ => return Err(missing("app", id)),
+        }
+    } else {
+        None
+    };
+    let app = configure(&call, input, current.as_ref())?;
+    let id = app.id;
+    let saved = apps(&call, Op::SaveApp(app, change), id).await.map(one)?;
+    eprintln!("dredgr: app {} ({}) {} through the API", saved.id, saved.name, if change { "changed" } else { "added" });
+    Ok(saved)
+}
+
+pub(super) async fn delete_app(call: Call) -> Result<NoContent, Problem> {
+    let id = id_of(&call, "app")?;
+    match answer(run(&call, Op::DeleteApp(id)).await?, "app")? {
+        Found::Deleted(true) => {
+            eprintln!("dredgr: app {id} deleted through the API (its indexer entries stay in the app)");
+            Ok(NoContent)
+        }
+        _ => Err(missing("app", id)),
+    }
+}
+
+pub(super) async fn list_sync_profiles(call: Call) -> Result<Vec<SyncProfile>, Problem> {
+    profiles(&call, Op::Profiles, 0).await
+}
+
+pub(super) async fn get_sync_profile(call: Call) -> Result<SyncProfile, Problem> {
+    let id = id_of(&call, "sync profile")?;
+    profiles(&call, Op::Profile(id), id).await.map(one)
+}
+
+pub(super) async fn create_sync_profile(call: Call, input: SyncProfileInput) -> Result<SyncProfile, Problem> {
+    let p = profile_from(input, 0)?;
+    profiles(&call, Op::SaveProfile(p, false), 0).await.map(one)
+}
+
+pub(super) async fn update_sync_profile(call: Call, input: SyncProfileInput) -> Result<SyncProfile, Problem> {
+    let id = id_of(&call, "sync profile")?;
+    let p = profile_from(input, id)?;
+    profiles(&call, Op::SaveProfile(p, true), id).await.map(one)
+}
+
+pub(super) async fn delete_sync_profile(call: Call) -> Result<NoContent, Problem> {
+    let id = id_of(&call, "sync profile")?;
+    match answer(run(&call, Op::DeleteProfile(id)).await?, "profile")? {
+        Found::Deleted(true) => Ok(NoContent),
+        _ => Err(missing("sync profile", id)),
+    }
+}

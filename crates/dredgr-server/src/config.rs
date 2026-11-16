@@ -72,10 +72,18 @@ pub struct IndexerConfig {
     /// API only: the config file's indexers hold none (D-172).
     #[serde(skip)]
     pub tags: Vec<u32>,
+    /// The sync profile (`store::apps`) that says which of the apps' searches it serves. Set
+    /// through the API only: the config file's indexers have the default (D-176).
+    #[serde(skip, default = "default_sync_profile")]
+    pub sync_profile: u32,
     /// Where the indexer was made: the config file (its authority, D-160) or the API. Not read
     /// from the file: everything the file lists is the file's.
     #[serde(skip)]
     pub source: Source,
+}
+
+fn default_sync_profile() -> u32 {
+    crate::store::apps::DEFAULT_PROFILE
 }
 
 /// Where an indexer was made, which decides who may change it (D-160 (2)).
@@ -139,6 +147,7 @@ impl std::fmt::Debug for IndexerConfig {
             .field("settings", &settings)
             .field("request_timeout_s", &self.request_timeout_s)
             .field("tags", &self.tags)
+            .field("sync_profile", &self.sync_profile)
             .field("source", &self.source)
             .finish()
     }

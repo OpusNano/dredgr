@@ -28,11 +28,13 @@ pub const PREFIX: &str = "/dredgr/v1";
 type Answer = Response<Full<Bytes>>;
 type Pending = Pin<Box<dyn Future<Output = Answer> + Send>>;
 
+mod apps;
 mod health;
 mod indexers;
 mod settings;
 mod tags;
 
+use apps::{create_app, create_sync_profile, delete_app, delete_sync_profile, get_app, get_sync_profile, list_apps, list_sync_profiles, update_app, update_sync_profile};
 use health::health_checks;
 use indexers::{create_indexer, delete_indexer, get_definition, get_indexer, list_definition_files, list_definitions, list_indexers, test_indexer, update_indexer};
 use settings::{get_settings, reset_setting, update_settings};
@@ -283,14 +285,14 @@ pub static ROUTES: &[Route] = &[
         "GET" "/tags" => list_tags -> Vec<tags::Tag>,
         id: "listTags", tag: "tags", public: false,
         summary: "Every tag, with what holds it.",
-        description: "The tags, by id, each with the indexers that hold it. A tag binds what holds it: later, an app gets the indexers that share one of its tags, and a proxy serves them.",
+        description: "The tags, by id, each with the indexers and the apps that hold it. A tag binds what holds it: an app with tags gets the indexers that share one of them (later, a proxy serves them).",
         errors: [(503, "dredgr's store has stopped.")],
     },
     route! {
         "GET" "/tags/{id}" => get_tag -> tags::Tag,
         id: "getTag", tag: "tags", public: false,
         summary: "One tag, with what holds it.",
-        description: "The tag `id` and the indexers that hold it.",
+        description: "The tag `id` and the indexers and apps that hold it.",
         params: [("id", u32, "The tag's id.")],
         errors: [(404, "No tag has this id."), (503, "dredgr's store has stopped.")],
     },
@@ -325,11 +327,117 @@ pub static ROUTES: &[Route] = &[
         "DELETE" "/tags/{id}" => delete_tag -> NoContent, 204,
         id: "deleteTag", tag: "tags", public: false,
         summary: "Delete a tag nothing holds.",
-        description: "Deletes the tag; its id is never given again. A tag an indexer holds is not deleted: take it off the indexers first (the detail names them), as in Prowlarr.",
+        description: "Deletes the tag; its id is never given again. A tag an indexer or an app holds is not deleted: take it off them first (the detail names them), as in Prowlarr.",
         params: [("id", u32, "The tag's id.")],
         errors: [
             (404, "No tag has this id."),
-            (409, "An indexer holds the tag."),
+            (409, "An indexer or an app holds the tag."),
+            (503, "dredgr's store has stopped: nothing can be changed."),
+        ],
+    },
+    route! {
+        "GET" "/apps" => list_apps -> Vec<apps::App>,
+        id: "listApps", tag: "apps", public: false,
+        summary: "The apps dredgr keeps in step with its indexers.",
+        description: "Every app (Sonarr, Radarr), by id. Their API keys are never shown.",
+        errors: [(503, "dredgr's store has stopped.")],
+    },
+    route! {
+        "GET" "/apps/{id}" => get_app -> apps::App,
+        id: "getApp", tag: "apps", public: false,
+        summary: "One app.",
+        description: "The app `id`. Its API key is never shown.",
+        params: [("id", u32, "The app's id.")],
+        errors: [(404, "No app has this id."), (503, "dredgr's store has stopped.")],
+    },
+    route! {
+        "POST" "/apps" => create_app(apps::AppInput) -> apps::App, 201,
+        id: "createApp", tag: "apps", public: false,
+        summary: "Add an app.",
+        description: "Saves a new app; its id is given by dredgr and never given again. Values left out take Prowlarr's defaults for the kind of app. The answer is the app as `GET /apps/{id}` shows it.",
+        errors: [
+            (400, "The body is not an app, or a value is not one the app takes; the detail names it."),
+            (409, "Another app has this name."),
+            (413, "The body is too large."),
+            (415, "The body is not sent as JSON."),
+            (503, "dredgr's store has stopped: nothing can be changed."),
+        ],
+    },
+    route! {
+        "PUT" "/apps/{id}" => update_app(apps::AppInput) -> apps::App,
+        id: "updateApp", tag: "apps", public: false,
+        summary: "Change an app.",
+        description: "Saves the app as the body gives it: values left out take their default, except the API key, which is kept unless given.",
+        params: [("id", u32, "The app's id.")],
+        errors: [
+            (400, "The body is not an app, or a value is not one the app takes; the detail names it."),
+            (404, "No app has this id."),
+            (409, "Another app has this name."),
+            (413, "The body is too large."),
+            (415, "The body is not sent as JSON."),
+            (503, "dredgr's store has stopped: nothing can be changed."),
+        ],
+    },
+    route! {
+        "DELETE" "/apps/{id}" => delete_app -> NoContent, 204,
+        id: "deleteApp", tag: "apps", public: false,
+        summary: "Delete an app.",
+        description: "Forgets the app. The indexer entries dredgr made in it stay there, as Prowlarr leaves them; delete them in the app if they should go.",
+        params: [("id", u32, "The app's id.")],
+        errors: [(404, "No app has this id."), (503, "dredgr's store has stopped: nothing can be changed.")],
+    },
+    route! {
+        "GET" "/syncprofiles" => list_sync_profiles -> Vec<apps::SyncProfile>,
+        id: "listSyncProfiles", tag: "sync profiles", public: false,
+        summary: "Every sync profile, with the indexers that hold it.",
+        description: "The sync profiles, by id. Profile 1 is the default: an indexer has it unless it names another.",
+        errors: [(503, "dredgr's store has stopped.")],
+    },
+    route! {
+        "GET" "/syncprofiles/{id}" => get_sync_profile -> apps::SyncProfile,
+        id: "getSyncProfile", tag: "sync profiles", public: false,
+        summary: "One sync profile.",
+        description: "The sync profile `id` and the indexers that hold it.",
+        params: [("id", u32, "The profile's id.")],
+        errors: [(404, "No sync profile has this id."), (503, "dredgr's store has stopped.")],
+    },
+    route! {
+        "POST" "/syncprofiles" => create_sync_profile(apps::SyncProfileInput) -> apps::SyncProfile, 201,
+        id: "createSyncProfile", tag: "sync profiles", public: false,
+        summary: "Add a sync profile.",
+        description: "Saves a new sync profile; its id is never given again. Values left out take the default profile's first values (every search on, one seeder).",
+        errors: [
+            (400, "The body is not a sync profile, or a value is not one it takes; the detail names it."),
+            (409, "Another sync profile has this name."),
+            (413, "The body is too large."),
+            (415, "The body is not sent as JSON."),
+            (503, "dredgr's store has stopped: nothing can be changed."),
+        ],
+    },
+    route! {
+        "PUT" "/syncprofiles/{id}" => update_sync_profile(apps::SyncProfileInput) -> apps::SyncProfile,
+        id: "updateSyncProfile", tag: "sync profiles", public: false,
+        summary: "Change a sync profile.",
+        description: "Saves the profile as the body gives it (values left out take their default). The indexers holding it keep it.",
+        params: [("id", u32, "The profile's id.")],
+        errors: [
+            (400, "The body is not a sync profile, or a value is not one it takes; the detail names it."),
+            (404, "No sync profile has this id."),
+            (409, "Another sync profile has this name."),
+            (413, "The body is too large."),
+            (415, "The body is not sent as JSON."),
+            (503, "dredgr's store has stopped: nothing can be changed."),
+        ],
+    },
+    route! {
+        "DELETE" "/syncprofiles/{id}" => delete_sync_profile -> NoContent, 204,
+        id: "deleteSyncProfile", tag: "sync profiles", public: false,
+        summary: "Delete a sync profile no indexer holds.",
+        description: "Deletes the profile; its id is never given again. The default profile (1) is never deleted, and a profile an indexer holds is not: give the indexers another first (the detail names them).",
+        params: [("id", u32, "The profile's id.")],
+        errors: [
+            (404, "No sync profile has this id."),
+            (409, "It is the default profile, or an indexer holds it."),
             (503, "dredgr's store has stopped: nothing can be changed."),
         ],
     },
@@ -651,6 +759,7 @@ mod tests {
             settings: setting_pairs(settings),
             request_timeout_s: None,
             tags: Vec::new(),
+            sync_profile: 1,
             source: crate::config::Source::File,
         };
         let mut generic = ix(7, "tz", None, &[]);
@@ -677,13 +786,25 @@ mod tests {
     fn example(method: &str, path: &str) -> (String, Option<Value>) {
         // The test action on the file's definition indexer (its site refuses connections).
         let id = if method == "GET" || path.ends_with("/test") { "2" } else { "7" };
-        let path = path.replace("/definitions/{id}", "/definitions/dredgrbenchlogin").replace("/indexers/{id}", &format!("/indexers/{id}")).replace("/tags/{id}", "/tags/1").replace("/settings/{name}", "/settings/deadlineSeconds");
+        // The sync profile read is the default; the one changed and deleted is the fixture's 2.
+        let profile = if method == "GET" { "1" } else { "2" };
+        let path = path
+            .replace("/definitions/{id}", "/definitions/dredgrbenchlogin")
+            .replace("/indexers/{id}", &format!("/indexers/{id}"))
+            .replace("/tags/{id}", "/tags/1")
+            .replace("/settings/{name}", "/settings/deadlineSeconds")
+            .replace("/apps/{id}", "/apps/1")
+            .replace("/syncprofiles/{id}", &format!("/syncprofiles/{profile}"));
         let body = match (method, path.as_str()) {
-            ("POST", "/indexers") => Some(json!({ "name": "made", "kind": "definition", "definition": "dredgrprobejson", "settings": [{ "name": "mode", "value": "failfield" }, { "name": "word", "value": "w-SECRET" }], "tags": [2] })),
+            ("POST", "/indexers") => Some(json!({ "name": "made", "kind": "definition", "definition": "dredgrprobejson", "settings": [{ "name": "mode", "value": "failfield" }, { "name": "word", "value": "w-SECRET" }], "tags": [2], "syncProfileId": 1 })),
             ("PUT", "/indexers/7") => Some(json!({ "name": "tz changed", "kind": "torznab", "baseUrl": "http://127.0.0.1:9/tz2/", "generic": { "apiPath": "/torznab/api" } })),
             ("POST", "/tags") => Some(json!({ "label": "New-One" })),
             ("PUT", "/tags/1") => Some(json!({ "label": "renamed" })),
             ("PATCH", "/settings") => Some(json!({ "deadlineSeconds": 30, "urlBase": "x", "listen": null })),
+            ("POST", "/apps") => Some(json!({ "name": "Radarr", "kind": "radarr", "apiKey": "radarr-SECRET", "tags": [2] })),
+            ("PUT", "/apps/1") => Some(json!({ "name": "Sonarr 4", "kind": "sonarr", "syncLevel": "addOnly", "animeSyncCategories": [] })),
+            ("POST", "/syncprofiles") => Some(json!({ "name": "RSS only", "enableAutomaticSearch": false, "enableInteractiveSearch": false })),
+            ("PUT", "/syncprofiles/2") => Some(json!({ "name": "Interactive only", "enableRss": false, "enableAutomaticSearch": false, "minimumSeeders": 3 })),
             _ => None,
         };
         (path, body)
@@ -751,6 +872,11 @@ mod tests {
                     crate::store::indexers::sync_file(c, &file).expect("file indexers");
                     c.execute("INSERT INTO indexer (id, name, kind, base_url, api_path, api_key, additional_parameters, request_timeout_s, source) VALUES (7, 'tz', 'torznab', 'http://127.0.0.1:9/tz/', '/api', 'tzk3y-SECRET', '&extended=1', 20, 'api')", [])?;
                     c.execute_batch("INSERT INTO tag (id, label) VALUES (1, 'unheld'), (2, 'held'); INSERT INTO indexer_tag (indexer, tag) VALUES (7, 2);")?;
+                    c.execute_batch(
+                        "INSERT INTO sync_profile (id, name, rss, automatic, interactive, minimum_seeders) VALUES (2, 'Interactive', 0, 0, 1, 7);
+                        INSERT INTO app (id, name, kind, level, base_url, api_key, dredgr_url, sync_categories, anime_categories, anime_standard_format_search, reject_blocklisted)
+                            VALUES (1, 'Sonarr', 'sonarr', 'fullSync', 'http://127.0.0.1:8989', 'sonarr-SECRET', 'http://127.0.0.1:9696', '[5000,5040]', '[5070]', 1, 0);",
+                    )?;
                     Ok(())
                 })
                 .await
@@ -1256,7 +1382,7 @@ mod tests {
                     { "name": "password", "value": null, "secret": true, "set": true },
                     { "name": "unknown", "value": null, "secret": true, "set": true },
                 ],
-                "generic": null, "requestTimeoutSeconds": null, "tags": [], "source": "file",
+                "generic": null, "requestTimeoutSeconds": null, "tags": [], "syncProfileId": 1, "source": "file",
                 "status": { "disabledUntil": null, "failingSince": null, "lastFailure": null, "lastFailureReason": null },
             })
         );
@@ -1331,7 +1457,7 @@ mod tests {
                     { "name": "word", "value": null, "secret": true, "set": true },
                     { "name": "mode", "value": "failfield", "secret": false, "set": true },
                 ],
-                "generic": null, "requestTimeoutSeconds": null, "tags": [], "source": "api",
+                "generic": null, "requestTimeoutSeconds": null, "tags": [], "syncProfileId": 1, "source": "api",
                 "status": { "disabledUntil": null, "failingSince": null, "lastFailure": null, "lastFailureReason": null },
             })
         );
@@ -1422,7 +1548,7 @@ mod tests {
         assert_eq!(list(&ask(s, "GET", &tags(""), Some("k/y+1")).await.body), [(1, "unheld".into(), json!([])), (2, "held".into(), json!([7]))]);
 
         let movies = send_json(s, "POST", &tags(""), json!({ "label": "Movies" })).await;
-        assert_eq!((movies.status, &movies.body), (StatusCode::CREATED, &json!({ "id": 3, "label": "movies", "indexerIds": [] })));
+        assert_eq!((movies.status, &movies.body), (StatusCode::CREATED, &json!({ "id": 3, "label": "movies", "indexerIds": [], "appIds": [] })));
         for again in ["movies", "MOVIES"] {
             assert_eq!(send_json(s, "POST", &tags(""), json!({ "label": again })).await.body, movies.body, "{again}");
         }
@@ -1433,7 +1559,7 @@ mod tests {
         assert_problem(&doc, &send_json(s, "PUT", &tags("/3"), json!({ "label": "Held" })).await, StatusCode::CONFLICT, "onto another");
         assert_problem(&doc, &send_json(s, "PUT", &tags("/3"), json!({ "label": "bad label" })).await, StatusCode::BAD_REQUEST, "bad rename");
         assert_problem(&doc, &send_json(s, "PUT", &tags("/99"), json!({ "label": "x" })).await, StatusCode::NOT_FOUND, "rename missing");
-        assert_eq!(send_json(s, "PUT", &tags("/3"), json!({ "label": "Films" })).await.body, json!({ "id": 3, "label": "films", "indexerIds": [] }));
+        assert_eq!(send_json(s, "PUT", &tags("/3"), json!({ "label": "Films" })).await.body, json!({ "id": 3, "label": "films", "indexerIds": [], "appIds": [] }));
         for missing in ["/99", "/x", "/+3", "/-1"] {
             assert_problem(&doc, &ask(s, "GET", &tags(missing), Some("k/y+1")).await, StatusCode::NOT_FOUND, missing);
         }
@@ -1471,6 +1597,147 @@ mod tests {
         assert_eq!(ask(s, "DELETE", "/dredgr/v1/indexers/7", Some("k/y+1")).await.status, StatusCode::NO_CONTENT);
         assert_eq!(ask(s, "GET", &tags("/2"), Some("k/y+1")).await.body["indexerIds"], json!([]));
         assert_eq!(send_json(s, "POST", &tags(""), json!({ "label": "after" })).await.body["id"], 4);
+        fx.done().await;
+    }
+
+    /// Apps (SY-b2a, D-176): Prowlarr's defaults for each kind, the key never shown and kept when
+    /// left out, the kind fixed, names unique, Sonarr's own fields refused for Radarr, tags held
+    /// as indexers hold them; every refusal writes nothing.
+    #[tokio::test]
+    async fn apps_are_kept_with_prowlarrs_defaults() {
+        let fx = Stored::new("/base", "apps").await;
+        let s = &fx.state;
+        let doc = document("/base");
+        let apps = |path: &str| format!("/base/dredgr/v1/apps{path}");
+        let stored = || async { fx.store.call(|c| crate::store::apps::apps(c)).await.expect("apps") };
+        let listed = ask(s, "GET", &apps(""), Some("k/y+1")).await;
+        assert!(!listed.body.to_string().contains("SECRET"), "{}", listed.body);
+        assert_eq!(listed.body.as_array().map(Vec::len), Some(1));
+
+        // Left out: Prowlarr's schema defaults; dredgr's own address from what it runs with.
+        let port = s.system.listen.port();
+        let made = send_json(s, "POST", &apps(""), json!({ "name": "  Sonarr anime ", "kind": "sonarr", "apiKey": " anime-SECRET " })).await;
+        assert_eq!(made.status, StatusCode::CREATED, "{}", made.body);
+        assert_eq!(
+            made.body,
+            json!({
+                "id": 2, "name": "Sonarr anime", "kind": "sonarr", "syncLevel": "fullSync", "baseUrl": "http://localhost:8989",
+                "dredgrUrl": format!("http://localhost:{port}/base"), "syncCategories": [5000, 5010, 5020, 5030, 5040, 5045, 5050, 5090],
+                "animeSyncCategories": [5070], "animeStandardFormatSearch": true, "rejectBlocklistedTorrentHashes": false, "tags": []
+            })
+        );
+        let radarr = send_json(s, "POST", &apps(""), json!({ "name": "Radarr", "kind": "radarr", "apiKey": "r-SECRET", "baseUrl": "https://radarr.lan/radarr/", "dredgrUrl": "http://dredgr.lan:9696/", "syncCategories": [2040, 2000, 2040], "rejectBlocklistedTorrentHashes": true, "tags": [2, 1] })).await;
+        assert_eq!(
+            (radarr.status, radarr.body["baseUrl"].clone(), radarr.body["dredgrUrl"].clone(), radarr.body["syncCategories"].clone(), radarr.body["animeSyncCategories"].clone(), radarr.body["animeStandardFormatSearch"].clone(), radarr.body["tags"].clone()),
+            (StatusCode::CREATED, json!("https://radarr.lan/radarr"), json!("http://dredgr.lan:9696"), json!([2000, 2040]), Value::Null, Value::Null, json!([1, 2])),
+            "{}",
+            radarr.body
+        );
+        assert_valid(&doc, &json!({ "$ref": "#/components/schemas/App" }), &radarr.body, "radarr");
+
+        let before = stored().await;
+        for (body, status, names) in [
+            (json!({ "name": "x", "kind": "radarr", "apiKey": "k", "animeSyncCategories": [5070] }), StatusCode::BAD_REQUEST, "animeSyncCategories"),
+            (json!({ "name": "x", "kind": "radarr", "apiKey": "k", "animeStandardFormatSearch": false }), StatusCode::BAD_REQUEST, "animeStandardFormatSearch"),
+            (json!({ "name": "x", "kind": "radarr" }), StatusCode::BAD_REQUEST, "apiKey"),
+            (json!({ "name": "x", "kind": "radarr", "apiKey": "  " }), StatusCode::BAD_REQUEST, "apiKey"),
+            (json!({ "name": "x", "kind": "radarr", "apiKey": "k", "baseUrl": "radarr:7878" }), StatusCode::BAD_REQUEST, "baseUrl"),
+            (json!({ "name": "x", "kind": "radarr", "apiKey": "k", "dredgrUrl": "http://u:p@dredgr/" }), StatusCode::BAD_REQUEST, "dredgrUrl"),
+            (json!({ "name": "x", "kind": "radarr", "apiKey": "k", "tags": [1, 99] }), StatusCode::BAD_REQUEST, "99"),
+            (json!({ "name": " ", "kind": "radarr", "apiKey": "k" }), StatusCode::BAD_REQUEST, "name"),
+            (json!({ "name": "x", "kind": "lidarr", "apiKey": "k" }), StatusCode::BAD_REQUEST, "lidarr"),
+            (json!({ "name": "SONARR", "kind": "radarr", "apiKey": "k" }), StatusCode::CONFLICT, "app 1"),
+        ] {
+            let got = send_json(s, "POST", &apps(""), body.clone()).await;
+            assert_problem(&doc, &got, status, &body.to_string());
+            assert!(got.body["detail"].as_str().expect("detail").contains(names), "{body}: {}", got.body);
+        }
+        assert_eq!(stored().await, before, "a refused app writes nothing");
+
+        // A change: every value as given, the key kept when left out, the kind never changed.
+        let changed = send_json(s, "PUT", &apps("/3"), json!({ "name": "Radarr 4K", "kind": "radarr", "syncLevel": "disabled" })).await;
+        assert_eq!((changed.status, &changed.body["syncLevel"], &changed.body["baseUrl"], &changed.body["tags"]), (StatusCode::OK, &json!("disabled"), &json!("http://localhost:7878"), &json!([])), "{}", changed.body);
+        let held = stored().await;
+        assert_eq!(held.iter().map(|a| (a.id, a.api_key.as_str())).collect::<Vec<_>>(), [(1, "sonarr-SECRET"), (2, "anime-SECRET"), (3, "r-SECRET")]);
+        assert_problem(&doc, &send_json(s, "PUT", &apps("/3"), json!({ "name": "Radarr 4K", "kind": "sonarr" })).await, StatusCode::BAD_REQUEST, "kind changed");
+        assert_problem(&doc, &send_json(s, "PUT", &apps("/3"), json!({ "name": "sonarr anime", "kind": "radarr" })).await, StatusCode::CONFLICT, "name taken");
+        assert_problem(&doc, &send_json(s, "PUT", &apps("/9"), json!({ "name": "Sonarr", "kind": "radarr" })).await, StatusCode::NOT_FOUND, "missing");
+        let rekeyed = send_json(s, "PUT", &apps("/3"), json!({ "name": "Radarr 4K", "kind": "radarr", "apiKey": "new-SECRET", "tags": [1] })).await;
+        assert!(!rekeyed.body.to_string().contains("SECRET"), "{}", rekeyed.body);
+        assert_eq!(stored().await.last().map(|a| a.api_key.clone()), Some("new-SECRET".into()));
+        assert_eq!(stored().await.iter().filter(|a| a.id != 3).cloned().collect::<Vec<_>>(), held.iter().filter(|a| a.id != 3).cloned().collect::<Vec<_>>(), "the others untouched");
+
+        // An app's tag is held: not deleted, the detail names the app.
+        let tag = ask(s, "GET", "/base/dredgr/v1/tags/1", Some("k/y+1")).await;
+        assert_eq!((&tag.body["indexerIds"], &tag.body["appIds"]), (&json!([]), &json!([3])));
+        let refused = ask(s, "DELETE", "/base/dredgr/v1/tags/1", Some("k/y+1")).await;
+        assert_problem(&doc, &refused, StatusCode::CONFLICT, "held by an app");
+        assert!(refused.body["detail"].as_str().expect("detail").contains("app(s) 3"), "{}", refused.body);
+
+        for missing in ["/9", "/x", "/+1", "/-1"] {
+            assert_problem(&doc, &ask(s, "GET", &apps(missing), Some("k/y+1")).await, StatusCode::NOT_FOUND, missing);
+        }
+        assert_eq!(ask(s, "DELETE", &apps("/3"), Some("k/y+1")).await.status, StatusCode::NO_CONTENT);
+        assert_problem(&doc, &ask(s, "DELETE", &apps("/3"), Some("k/y+1")).await, StatusCode::NOT_FOUND, "deleted");
+        assert_eq!(ask(s, "DELETE", "/base/dredgr/v1/tags/1", Some("k/y+1")).await.status, StatusCode::NO_CONTENT, "freed by the app's delete");
+        assert_eq!(send_json(s, "POST", &apps(""), json!({ "name": "after", "kind": "radarr", "apiKey": "k" })).await.body["id"], 4, "an id is not given again");
+        fx.done().await;
+    }
+
+    /// Sync profiles (SY-b2a, D-176): the default is there and never deleted, an indexer names
+    /// one (left out: the default), a held profile is kept, an unknown one refuses the indexer.
+    #[tokio::test]
+    async fn sync_profiles_are_kept_and_held_by_indexers() {
+        let fx = Stored::new("", "profiles").await;
+        let s = &fx.state;
+        let doc = document("");
+        let profiles = |path: &str| format!("/dredgr/v1/syncprofiles{path}");
+        let list = ask(s, "GET", &profiles(""), Some("k/y+1")).await.body;
+        assert_eq!(
+            list,
+            json!([
+                { "id": 1, "name": "Standard", "enableRss": true, "enableAutomaticSearch": true, "enableInteractiveSearch": true, "minimumSeeders": 1, "indexerIds": [1, 2, 7, 9] },
+                { "id": 2, "name": "Interactive", "enableRss": false, "enableAutomaticSearch": false, "enableInteractiveSearch": true, "minimumSeeders": 7, "indexerIds": [] },
+            ])
+        );
+        let made = send_json(s, "POST", &profiles(""), json!({ "name": "Seeded", "minimumSeeders": 20 })).await;
+        assert_eq!(
+            (made.status, &made.body),
+            (StatusCode::CREATED, &json!({ "id": 3, "name": "Seeded", "enableRss": true, "enableAutomaticSearch": true, "enableInteractiveSearch": true, "minimumSeeders": 20, "indexerIds": [] }))
+        );
+        assert_problem(&doc, &send_json(s, "POST", &profiles(""), json!({ "name": "STANDARD" })).await, StatusCode::CONFLICT, "name taken");
+        assert_problem(&doc, &send_json(s, "POST", &profiles(""), json!({ "name": "" })).await, StatusCode::BAD_REQUEST, "no name");
+        assert_problem(&doc, &send_json(s, "POST", &profiles(""), json!({ "name": "x", "minimumSeeders": -1 })).await, StatusCode::BAD_REQUEST, "negative");
+        assert_problem(&doc, &send_json(s, "PUT", &profiles("/9"), json!({ "name": "Standard" })).await, StatusCode::NOT_FOUND, "missing, its name taken");
+
+        // The API's indexer takes profile 3 and keeps its back-off; the snapshot and the store
+        // follow; an unknown profile refuses the change and writes nothing.
+        let tz = |profile: Value| json!({ "name": "tz", "kind": "torznab", "baseUrl": "http://127.0.0.1:9/tz/", "generic": { "additionalParameters": "&extended=1" }, "requestTimeoutSeconds": 20, "tags": [2], "syncProfileId": profile });
+        let ix = s.indexer(7).expect("served");
+        ix.record(&Err(crate::indexer::Failure { message: "down".into(), upstream_429: None, unsupported: false, local: false }), crate::indexer::unix_now());
+        let before = fx.stored().await;
+        let got = send_json(s, "PUT", "/dredgr/v1/indexers/7", tz(json!(99))).await;
+        assert_problem(&doc, &got, StatusCode::BAD_REQUEST, "unknown profile");
+        assert!(got.body["detail"].as_str().expect("detail").contains("syncProfileId"), "{}", got.body);
+        assert_eq!(fx.stored().await, before);
+        let changed = send_json(s, "PUT", "/dredgr/v1/indexers/7", tz(json!(3))).await;
+        assert_eq!((changed.status, &changed.body["syncProfileId"]), (StatusCode::OK, &json!(3)), "{}", changed.body);
+        assert_eq!(s.indexer(7).map(|ix| ix.cfg.sync_profile), Some(3));
+        assert!(s.indexer(7).expect("served").disabled(crate::indexer::unix_now()).is_some(), "back-off kept");
+        assert_eq!(fx.stored().await.iter().map(|c| (c.id, c.sync_profile)).collect::<Vec<_>>(), [(1, 1), (2, 1), (7, 3), (9, 1)]);
+        assert_eq!(ask(s, "GET", &profiles("/3"), Some("k/y+1")).await.body["indexerIds"], json!([7]));
+
+        let held = ask(s, "DELETE", &profiles("/3"), Some("k/y+1")).await;
+        assert_problem(&doc, &held, StatusCode::CONFLICT, "held");
+        assert!(held.body["detail"].as_str().expect("detail").contains('7'), "{}", held.body);
+        assert_problem(&doc, &ask(s, "DELETE", &profiles("/1"), Some("k/y+1")).await, StatusCode::CONFLICT, "the default");
+        let renamed = send_json(s, "PUT", &profiles("/1"), json!({ "name": "Everything", "minimumSeeders": 2 })).await;
+        assert_eq!((&renamed.body["name"], &renamed.body["indexerIds"]), (&json!("Everything"), &json!([1, 2, 9])), "{}", renamed.body);
+        // Left out, the indexer goes back to the default; the profile is free then.
+        assert_eq!(send_json(s, "PUT", "/dredgr/v1/indexers/7", tz(Value::Null)).await.body["syncProfileId"], 1);
+        assert_eq!(ask(s, "DELETE", &profiles("/3"), Some("k/y+1")).await.status, StatusCode::NO_CONTENT);
+        assert_problem(&doc, &ask(s, "GET", &profiles("/3"), Some("k/y+1")).await, StatusCode::NOT_FOUND, "deleted");
+        assert_eq!(send_json(s, "POST", &profiles(""), json!({ "name": "after" })).await.body["id"], 4, "an id is not given again");
         fx.done().await;
     }
 

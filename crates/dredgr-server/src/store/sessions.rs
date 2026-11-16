@@ -131,6 +131,7 @@ mod tests {
             settings: vec![("username".into(), user.into()), ("password".into(), "secret".into())],
             request_timeout_s: None,
             tags: Vec::new(),
+            sync_profile: 1,
             source: Default::default(),
         }
     }

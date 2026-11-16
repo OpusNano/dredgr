@@ -224,6 +224,8 @@ api_object! {
         pub request_timeout_seconds: Option<u64>,
         /// The tags it holds, by id, ascending (`/tags`).
         pub tags: Vec<u32>,
+        /// The sync profile that says which of the apps' searches it serves (`/syncprofiles`).
+        pub sync_profile_id: u32,
         pub source: IndexerSource,
         pub status: IndexerStatus,
     }
@@ -365,6 +367,7 @@ fn indexer_of(ix: &crate::indexer::Indexer, summary: Option<&Summary>) -> Indexe
         generic: c.generic().map(|(g, _)| GenericSettings { api_path: g.api_path.clone(), api_key_set: g.api_key.as_ref().is_some_and(|k| !k.is_empty()), additional_parameters: g.additional_parameters.clone() }),
         request_timeout_seconds: c.request_timeout_s,
         tags: c.tags.clone(),
+        sync_profile_id: c.sync_profile,
         source: match c.source {
             crate::config::Source::File => IndexerSource::File,
             crate::config::Source::Api => IndexerSource::Api,
@@ -472,6 +475,9 @@ api_input! {
         pub request_timeout_seconds: Option<u64>,
         /// The tags it holds, by id (`/tags`); each must exist. Left out for none.
         pub tags: Option<Vec<u32>>,
+        /// The sync profile that says which of the apps' searches it serves (`/syncprofiles`);
+        /// left out for the default profile (1).
+        pub sync_profile_id: Option<u32>,
     }
 }
 
@@ -482,7 +488,7 @@ fn bad(detail: impl Into<String>) -> Problem {
 /// Whether `url` can be an indexer's base URL: `http` or `https`, a host, a port of digits if
 /// any; no user name or password (it would be shown and logged as part of the address), no
 /// query or fragment (paths are joined after it), no spaces or control characters.
-fn base_url_problem(url: &str) -> Option<&'static str> {
+pub(super) fn base_url_problem(url: &str) -> Option<&'static str> {
     if url.bytes().any(|b| b <= b' ' || b == 0x7f) {
         return Some("holds a space or a control character");
     }
@@ -543,7 +549,7 @@ fn configure(input: &IndexerInput, current: Option<&IndexerConfig>, summary: Opt
             None => Ok(url.clone()),
         }
     };
-    let mut cfg = IndexerConfig { id: current.map_or(0, |c| c.id), name: name.to_string(), definition: None, torznab: None, newznab: None, base_url: String::new(), settings: Vec::new(), request_timeout_s: timeout, tags: Vec::new(), source: Source::Api };
+    let mut cfg = IndexerConfig { id: current.map_or(0, |c| c.id), name: name.to_string(), definition: None, torznab: None, newznab: None, base_url: String::new(), settings: Vec::new(), request_timeout_s: timeout, tags: Vec::new(), sync_profile: input.sync_profile_id.unwrap_or(crate::store::apps::DEFAULT_PROFILE), source: Source::Api };
     if let Some(tags) = &input.tags {
         cfg.tags = tags.clone();
         cfg.tags.sort_unstable();
@@ -752,6 +758,7 @@ async fn save(call: Call, input: IndexerInput, change: bool) -> Result<Indexer, 
         .map_err(store_failed)?
         .map_err(|e| match e {
             crate::store::indexers::SyncError::UnknownTag(tag) => bad(format!("tags: no tag has the id {tag}; `/tags` lists them.")),
+            crate::store::indexers::SyncError::UnknownProfile(p) => bad(format!("syncProfileId: no sync profile has the id {p}; `/syncprofiles` lists them.")),
             e => store_failed(e),
         })?;
     cfg.id = written.ok_or_else(|| store_failed(format!("indexer {} is not the API's in the store", cfg.id)))?;

@@ -788,6 +788,7 @@ mod replay {
                 settings: Vec::new(),
                 request_timeout_s: None,
                 tags: Vec::new(),
+                sync_profile: 1,
                 source: Default::default(),
             };
             let limits = dredgr_server::transport::Limits { spacing: std::time::Duration::from_millis(20), ..Default::default() };

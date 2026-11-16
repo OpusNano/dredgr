@@ -233,7 +233,7 @@ mod replay {
     }
 
     fn cfg(id: u32, site: &str) -> IndexerConfig {
-        IndexerConfig { id, name: site.into(), definition: None, torznab: Some(Default::default()), newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), source: Default::default() }
+        IndexerConfig { id, name: site.into(), definition: None, torznab: Some(Default::default()), newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, source: Default::default() }
     }
 
     fn grace_at(secs: i64) {

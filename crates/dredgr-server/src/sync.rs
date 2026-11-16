@@ -66,6 +66,41 @@ pub struct App {
     pub tags: Vec<u64>,
 }
 
+impl AppKind {
+    pub const ALL: [AppKind; 2] = [AppKind::Sonarr, AppKind::Radarr];
+
+    /// The word the store and the API use.
+    pub fn word(self) -> &'static str {
+        match self {
+            AppKind::Sonarr => "sonarr",
+            AppKind::Radarr => "radarr",
+        }
+    }
+
+    /// Where the app listens unless told otherwise, and the categories it syncs and (Sonarr)
+    /// syncs as anime: the defaults of Prowlarr's app schema (recorded, `app_schema` in
+    /// `verify/golden/<prowlarr>/sync/sync.json`).
+    pub fn defaults(self) -> (&'static str, &'static [u32], &'static [u32]) {
+        match self {
+            AppKind::Sonarr => ("http://localhost:8989", &[5000, 5010, 5020, 5030, 5040, 5045, 5050, 5090], &[5070]),
+            AppKind::Radarr => ("http://localhost:7878", &[2000, 2010, 2020, 2030, 2040, 2045, 2050, 2060, 2070, 2080, 2090], &[]),
+        }
+    }
+}
+
+impl Level {
+    pub const ALL: [Level; 3] = [Level::Disabled, Level::AddOnly, Level::Full];
+
+    /// Prowlarr's word, which the store and the API use.
+    pub fn word(self) -> &'static str {
+        match self {
+            Level::Disabled => "disabled",
+            Level::AddOnly => "addOnly",
+            Level::Full => "fullSync",
+        }
+    }
+}
+
 /// A sync profile (Prowlarr's "app profile").
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Profile {
