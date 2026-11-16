@@ -25,7 +25,8 @@
 //! behind that answer, where Prowlarr sends every one of them, 2 s apart (measured, row D5). A
 //! request whose turn would come after its deadline is not queued at all ([`TransportError::NoTurn`]).
 //!
-//! Not yet: HTTPS (sites with `https` links are refused with a clear error), compressed
+//! HTTPS runs on the same sockets and pool (`crate::tls`, D-147); a connection includes its TLS
+//! handshake, within the connect limit. Not yet: compressed
 //! answers (no `Accept-Encoding` is sent), proxies, cookies persisted across restarts.
 
 use std::collections::{HashMap, VecDeque};
@@ -35,7 +36,7 @@ use std::time::Duration;
 use dredgr_engine::search::{Method, Request, Response};
 use tokio::time::Instant;
 
-use crate::h1;
+use crate::h1::{self, Conn};
 
 /// Largest answer accepted from a site.
 pub const MAX_BODY: usize = 32 << 20;
@@ -92,9 +93,12 @@ pub enum TransportError {
     Timeout(Cut),
     /// No connection, or the connection broke before a whole answer arrived.
     Connection(String),
+    /// The site's TLS failed: its certificate is not trusted or not for this name, or it
+    /// refused the handshake (D-147). Not retried: another attempt would fail the same way.
+    Tls(String),
     /// The answer was larger than [`MAX_BODY`].
     TooLarge,
-    /// Something the transport cannot do yet (HTTPS) or a URL it cannot send.
+    /// A URL the transport cannot send.
     Unsupported(String),
     /// Not sent: the host's next free turn comes after the request's deadline (too many requests
     /// queued for this host). Not the site's doing.
@@ -117,6 +121,7 @@ impl std::fmt::Display for TransportError {
                 p99.as_secs_f64()
             ),
             TransportError::Connection(e) => write!(f, "connection failed: {e}"),
+            TransportError::Tls(e) => write!(f, "TLS failed: {e}"),
             TransportError::TooLarge => write!(f, "the answer is larger than {} MiB", MAX_BODY >> 20),
             TransportError::Unsupported(e) => write!(f, "{e}"),
             TransportError::NoTurn => f.write_str("not sent: too many requests are queued for this site; its next turn comes after this request's deadline"),
@@ -257,6 +262,8 @@ pub struct Transport {
     /// When a new connection to each host was last ready.
     connected: Mutex<HashMap<String, Instant>>,
     history: Mutex<History>,
+    /// The TLS configuration, when not the system's (tests, D-147).
+    tls: Option<std::sync::Arc<rustls::ClientConfig>>,
 }
 
 /// How long an idle connection is kept.
@@ -268,8 +275,10 @@ pub const MAX_IDLE_PER_HOST: usize = 4;
 pub const IDLE_SWEEP: Duration = Duration::from_secs(15);
 
 struct Idle {
+    /// What the connection is to: the host as URLs give it, and whether it is TLS.
     host: String,
-    stream: tokio::net::TcpStream,
+    tls: bool,
+    conn: Conn,
     since: Instant,
 }
 
@@ -346,18 +355,25 @@ impl Transport {
             idle: Mutex::new(Vec::new()),
             connected: Mutex::new(HashMap::new()),
             history: Mutex::new(History::default()),
+            tls: None,
         }
     }
 
-    /// An idle connection to `host` that is still open, the most recently used first.
-    fn checkout(&self, host: &str) -> Option<tokio::net::TcpStream> {
+    /// The same, trusting what `config` trusts instead of the system's roots.
+    pub fn with_tls(mut self, config: std::sync::Arc<rustls::ClientConfig>) -> Transport {
+        self.tls = Some(config);
+        self
+    }
+
+    /// An idle connection to `site` that is still open, the most recently used first.
+    fn checkout(&self, site: &Site<'_>) -> Option<Conn> {
         let mut idle = self.idle.lock().expect("idle lock");
         let now = Instant::now();
         idle.retain(|c| now.duration_since(c.since) < IDLE_TIMEOUT);
-        while let Some(at) = idle.iter().rposition(|c| c.host == host) {
+        while let Some(at) = idle.iter().rposition(|c| c.host == site.host && c.tls == site.tls) {
             let c = idle.remove(at);
-            if still_open(&c.stream) {
-                return Some(c.stream);
+            if still_open(c.conn.tcp()) {
+                return Some(c.conn);
             }
         }
         None
@@ -370,25 +386,27 @@ impl Transport {
     pub fn close_idle(&self, now: Instant) -> usize {
         let mut idle = self.idle.lock().expect("idle lock");
         let before = idle.len();
-        idle.retain(|c| now.saturating_duration_since(c.since) < IDLE_TIMEOUT && still_open(&c.stream));
+        idle.retain(|c| now.saturating_duration_since(c.since) < IDLE_TIMEOUT && still_open(c.conn.tcp()));
         before - idle.len()
     }
 
-    fn checkin(&self, host: &str, stream: tokio::net::TcpStream) {
+    fn checkin(&self, site: &Site<'_>, conn: Conn) {
         let mut idle = self.idle.lock().expect("idle lock");
-        if idle.iter().filter(|c| c.host == host).count() >= MAX_IDLE_PER_HOST {
-            let oldest = idle.iter().position(|c| c.host == host).expect("a connection to this host");
+        let same = |c: &Idle| c.host == site.host && c.tls == site.tls;
+        if idle.iter().filter(|c| same(c)).count() >= MAX_IDLE_PER_HOST {
+            let oldest = idle.iter().position(same).expect("a connection to this site");
             idle.remove(oldest);
         }
-        idle.push(Idle { host: host.to_string(), stream, since: Instant::now() });
+        idle.push(Idle { host: site.host.to_string(), tls: site.tls, conn, since: Instant::now() });
     }
 
-    /// A new connection to `host` (`name:port`), within the connect limit.
-    async fn connect(&self, host: &str) -> Result<tokio::net::TcpStream, TransportError> {
+    /// A new connection to `site`, TLS handshake included, within the connect limit.
+    async fn connect(&self, site: &Site<'_>) -> Result<Conn, TransportError> {
         let limit = self.limits.connect;
-        let attempt = async {
+        let host = site.host;
+        let tcp = async {
             let mut last = None;
-            for addr in tokio::net::lookup_host(host).await? {
+            for addr in tokio::net::lookup_host(site.address().as_ref()).await? {
                 match tokio::net::TcpStream::connect(addr).await {
                     Ok(s) => return Ok(s),
                     Err(e) => last = Some(e),
@@ -396,14 +414,25 @@ impl Transport {
             }
             Err(last.unwrap_or_else(|| std::io::Error::new(std::io::ErrorKind::NotFound, "the name has no addresses")))
         };
-        let stream = match tokio::time::timeout(limit, attempt).await {
-            Err(_) => return Err(TransportError::Timeout(Cut::Connect(limit))),
-            Ok(Err(e)) => return Err(TransportError::Connection(format!("cannot connect to {host}: {e}"))),
-            Ok(Ok(s)) => s,
+        let attempt = async {
+            let stream = tcp.await.map_err(|e| TransportError::Connection(format!("cannot connect to {host}: {e}")))?;
+            let _ = stream.set_nodelay(true);
+            if !site.tls {
+                return Ok(Conn::Plain(stream));
+            }
+            let config = match &self.tls {
+                Some(c) => c.clone(),
+                None => crate::tls::system().await.map_err(TransportError::Tls)?,
+            };
+            let name = crate::tls::server_name(host).map_err(TransportError::Tls)?;
+            h1::handshake(stream, config, name).await
         };
-        let _ = stream.set_nodelay(true);
+        let conn = match tokio::time::timeout(limit, attempt).await {
+            Err(_) => return Err(TransportError::Timeout(Cut::Connect(limit))),
+            Ok(r) => r?,
+        };
         self.connected.lock().expect("connected lock").insert(host.to_string(), Instant::now());
-        Ok(stream)
+        Ok(conn)
     }
 
     /// The limit on one attempt that is not the request's deadline: the fixed one, or the
@@ -426,10 +455,7 @@ impl Transport {
     /// (whatever its status) or a transport failure. With a `stop`, a request (or a retry) that
     /// waits for its turn is dropped unsent once the stop says so.
     pub async fn send(&self, queue: &HostQueue, gap: Duration, req: &Request, deadline: Instant, stop: Option<&Stop<'_>>, times: &mut SendTimes) -> Result<Response, TransportError> {
-        let host = host_of(&req.url).ok_or_else(|| TransportError::Unsupported(format!("not an absolute URL: {}", without_query(&req.url))))?;
-        if req.url.starts_with("https:") {
-            return Err(TransportError::Unsupported("HTTPS sites are not supported yet".into()));
-        }
+        let host = Site::of(&req.url)?.host;
         let (mut answers_5xx, mut broken) = (0, 0);
         let mut wait = true;
         loop {
@@ -490,11 +516,11 @@ impl Transport {
     /// One attempt, no retries, no spacing. Adds its head and body times to `times`.
     pub async fn send_once(&self, req: &Request, times: &mut SendTimes) -> Result<Response, TransportError> {
         let started = Instant::now();
-        let host = host_of(&req.url).ok_or_else(|| TransportError::Unsupported(format!("not an absolute URL: {}", without_query(&req.url))))?;
-        let request = self.build(req, host)?;
-        let stream = match self.checkout(host) {
+        let site = Site::of(&req.url)?;
+        let request = self.build(req, &site)?;
+        let mut conn = match self.checkout(&site) {
             Some(s) => s,
-            None => match self.connect(host).await {
+            None => match self.connect(&site).await {
                 Ok(s) => s,
                 Err(e) => {
                     times.head += started.elapsed();
@@ -504,18 +530,18 @@ impl Transport {
         };
         let mut buf = Vec::new();
         let exchanged = async {
-            h1::write_all(&stream, &request).await?;
-            h1::read_head(&stream, &mut buf).await
+            h1::write_all(&mut conn, &request).await?;
+            h1::read_head(&mut conn, &mut buf).await
         }
         .await;
         let head = Instant::now();
         times.head += head - started;
         let answer = exchanged?;
-        let body = h1::read_body(&stream, &answer, &mut buf, self.limits.stall).await;
+        let body = h1::read_body(&mut conn, &answer, &mut buf, self.limits.stall).await;
         times.body += head.elapsed();
         let (body, clean_end) = body?;
-        if answer.keep_alive && clean_end {
-            self.checkin(host, stream);
+        if answer.keep_alive && clean_end && conn.nothing_buffered() {
+            self.checkin(&site, conn);
         }
         Ok(Response { status: answer.status, headers: answer.headers, body })
     }
@@ -528,7 +554,7 @@ impl Transport {
     /// rules, as before. Framing headers from a definition are dropped: the transport frames
     /// the body (no definition sets them). A definition's own `User-Agent` replaces dredgr's
     /// (Prowlarr sends only the definition's: 21 corpus definitions, D-104).
-    fn build(&self, req: &Request, host: &str) -> Result<Vec<u8>, TransportError> {
+    fn build(&self, req: &Request, site: &Site<'_>) -> Result<Vec<u8>, TransportError> {
         let refuse = |e: &dyn std::fmt::Display| TransportError::Unsupported(format!("cannot send {}: {e}", without_query(&req.url)));
         let rest = req.url.split_once("://").map_or("", |(_, r)| r);
         let target = match rest.find(['/', '?']) {
@@ -537,7 +563,7 @@ impl Transport {
             None => "/".to_string(),
         };
         let target = hyper::Uri::try_from(target).map_err(|e| refuse(&e))?;
-        let host_header = host.strip_suffix(":80").unwrap_or(host);
+        let host_header = site.host.strip_suffix(if site.tls { ":443" } else { ":80" }).unwrap_or(site.host);
         let mut lines: Vec<(hyper::header::HeaderName, &str)> = Vec::with_capacity(req.headers.len() + 4);
         lines.push((hyper::header::HOST, host_header));
         let own_agent = req.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("user-agent")).map(|(_, v)| v.as_str());
@@ -609,6 +635,42 @@ pub fn host_of(url: &str) -> Option<&str> {
     let end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
     let authority = &rest[..end];
     Some(authority.rsplit_once('@').map_or(authority, |(_, h)| h))
+}
+
+/// Where a request goes: its host as the URL gives it (`name`, `name:port`, `[v6]:port`), and
+/// whether it is HTTPS.
+struct Site<'a> {
+    host: &'a str,
+    tls: bool,
+}
+
+impl<'a> Site<'a> {
+    fn of(url: &'a str) -> Result<Site<'a>, TransportError> {
+        let not = |why: &str| TransportError::Unsupported(format!("{why}: {}", without_query(url)));
+        let (scheme, _) = url.split_once("://").ok_or_else(|| not("not an absolute URL"))?;
+        let tls = if scheme.eq_ignore_ascii_case("https") {
+            true
+        } else if scheme.eq_ignore_ascii_case("http") {
+            false
+        } else {
+            return Err(not("not an HTTP or HTTPS URL"));
+        };
+        let host = host_of(url).filter(|h| !h.is_empty()).ok_or_else(|| not("no host in the URL"))?;
+        Ok(Site { host, tls })
+    }
+
+    /// The host with its port: the URL's, or the scheme's default.
+    fn address(&self) -> std::borrow::Cow<'a, str> {
+        let has_port = match self.host.rfind(']') {
+            Some(close) => self.host[close..].contains(':'),
+            None => self.host.contains(':'),
+        };
+        if has_port {
+            self.host.into()
+        } else {
+            format!("{}:{}", self.host, if self.tls { 443 } else { 80 }).into()
+        }
+    }
 }
 
 #[cfg(test)]
@@ -812,6 +874,116 @@ mod tests {
             }
         });
         (url, accepted)
+    }
+
+    /// A local HTTPS site with `config`'s certificate, at `localhost`, answering every request
+    /// with `answer`; the heads it received, and how many connections it accepted.
+    fn tls_site(config: Arc<rustls::ServerConfig>, answer: &'static [u8]) -> (String, Arc<Mutex<Vec<String>>>, Arc<std::sync::atomic::AtomicUsize>) {
+        use std::io::{Read as _, Write as _};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
+        let url = format!("https://localhost:{}/x?a=1", listener.local_addr().expect("addr").port());
+        let heads = Arc::new(Mutex::new(Vec::new()));
+        let accepted = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let (seen, count) = (Arc::clone(&heads), Arc::clone(&accepted));
+        std::thread::spawn(move || {
+            for s in listener.incoming() {
+                let Ok(s) = s else { return };
+                count.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                let (config, seen) = (Arc::clone(&config), Arc::clone(&seen));
+                std::thread::spawn(move || {
+                    let mut s = rustls::StreamOwned::new(rustls::ServerConnection::new(config).expect("server"), s);
+                    let mut buf = Vec::new();
+                    let mut chunk = [0u8; 4096];
+                    loop {
+                        while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
+                            match s.read(&mut chunk) {
+                                Ok(0) | Err(_) => return,
+                                Ok(n) => buf.extend_from_slice(&chunk[..n]),
+                            }
+                        }
+                        seen.lock().expect("heads").push(String::from_utf8_lossy(&buf).into_owned());
+                        buf.clear();
+                        if s.write_all(answer).and_then(|()| s.flush()).is_err() {
+                            return;
+                        }
+                    }
+                });
+            }
+        });
+        (url, heads, accepted)
+    }
+
+    #[tokio::test]
+    async fn https_sites_are_reached_and_their_connections_kept() {
+        let pki = crate::tls::testing::pki();
+        let (url, heads, accepted) = tls_site(pki.site.clone(), b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok");
+        let t = Transport::default().with_tls(pki.client.clone());
+        for _ in 0..3 {
+            assert_eq!(get(&t, &url, Duration::from_secs(5)).await.expect("answer").body, b"ok");
+        }
+        assert_eq!(accepted.load(std::sync::atomic::Ordering::SeqCst), 1);
+        let port = url.split(':').nth(2).and_then(|p| p.split('/').next()).expect("port");
+        let ua = format!("dredgr/{}", env!("CARGO_PKG_VERSION"));
+        assert_eq!(heads.lock().expect("heads")[0], format!("GET /x?a=1 HTTP/1.1\r\nhost: localhost:{port}\r\nuser-agent: {ua}\r\n\r\n"));
+    }
+
+    /// A certificate dredgr cannot trust, or one for another name, fails the request with the
+    /// reason, after one connection: another attempt would fail the same way.
+    #[tokio::test]
+    async fn an_untrusted_certificate_fails_once_and_says_why() {
+        let pki = crate::tls::testing::pki();
+        for (server, why) in [(&pki.self_signed, "invalid peer certificate: UnknownIssuer"), (&pki.other_name, "invalid peer certificate: certificate not valid for name \"localhost\"")] {
+            let (url, heads, accepted) = tls_site(server.clone(), b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok");
+            let t = Transport::default().with_tls(pki.client.clone());
+            match get(&t, &url, Duration::from_secs(5)).await {
+                Err(TransportError::Tls(e)) => assert!(e.starts_with(why), "{e}"),
+                other => panic!("{other:?}"),
+            }
+            assert_eq!(accepted.load(std::sync::atomic::Ordering::SeqCst), 1);
+            assert!(heads.lock().expect("heads").is_empty());
+        }
+    }
+
+    /// A site that accepts the connection but never answers the TLS handshake is cut at the
+    /// connect limit: the handshake is part of connecting.
+    #[tokio::test]
+    async fn a_handshake_that_never_comes_is_cut_at_the_connect_limit() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
+        let url = format!("https://127.0.0.1:{}/x", listener.local_addr().expect("addr").port());
+        tokio::spawn(async move {
+            let mut held = Vec::new();
+            while let Ok((s, _)) = listener.accept().await {
+                held.push(s);
+            }
+        });
+        let t = Transport::new(short(200, 5000, 5000)).with_tls(crate::tls::testing::pki().client.clone());
+        let started = Instant::now();
+        assert_eq!(get(&t, &url, Duration::from_secs(5)).await.unwrap_err(), TransportError::Timeout(Cut::Connect(Duration::from_millis(200))));
+        assert!(started.elapsed() < Duration::from_secs(1));
+    }
+
+    /// Without a port the scheme's is used, and `Host` leaves out the scheme's own port.
+    #[test]
+    fn ports_follow_the_scheme() {
+        let address = |url: &str| Site::of(url).map(|s| s.address().into_owned());
+        assert_eq!(address("http://h.example/x").unwrap(), "h.example:80");
+        assert_eq!(address("https://h.example?q").unwrap(), "h.example:443");
+        assert_eq!(address("HTTPS://u:p@h.example:8443/").unwrap(), "h.example:8443");
+        assert_eq!(address("https://[::1]/").unwrap(), "[::1]:443");
+        assert_eq!(address("http://[::1]:8080/").unwrap(), "[::1]:8080");
+        assert!(matches!(address("ftp://h.example/"), Err(TransportError::Unsupported(_))));
+        assert!(matches!(address("http:///x"), Err(TransportError::Unsupported(_))));
+        let t = Transport::default();
+        let host = |url: &str| {
+            let req = Request { method: Method::Get, url: url.to_string(), headers: Vec::new(), body: None };
+            let bytes = t.build(&req, &Site::of(url).expect("site")).expect("request");
+            String::from_utf8(bytes).expect("text").lines().nth(1).expect("host line").to_string()
+        };
+        assert_eq!(host("https://h.example:443/x"), "host: h.example");
+        assert_eq!(host("https://h.example:80/x"), "host: h.example:80");
+        assert_eq!(host("http://h.example:80/x"), "host: h.example");
+        assert_eq!(host("http://h.example:443/x"), "host: h.example:443");
+        assert_eq!(host("http://h.example/x"), "host: h.example");
     }
 
     #[tokio::test]

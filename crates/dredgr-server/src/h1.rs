@@ -67,53 +67,207 @@ fn io_broken(e: io::Error) -> TransportError {
     TransportError::Connection(e.to_string())
 }
 
-/// Write all of `bytes`.
-pub async fn write_all(stream: &TcpStream, mut bytes: &[u8]) -> Result<(), TransportError> {
-    while !bytes.is_empty() {
-        match stream.try_write(bytes) {
+/// A connection to a site: a plain socket, or TLS on one (D-147). Both are driven in the
+/// search's own task, as before: no connection task, no copy through a stream adapter.
+pub enum Conn {
+    Plain(TcpStream),
+    Tls(Box<Tls>),
+}
+
+/// rustls's state on the socket it runs over.
+pub struct Tls {
+    pub tcp: TcpStream,
+    pub tls: rustls::ClientConnection,
+}
+
+impl Conn {
+    /// The socket under the connection.
+    pub fn tcp(&self) -> &TcpStream {
+        match self {
+            Conn::Plain(s) => s,
+            Conn::Tls(t) => &t.tcp,
+        }
+    }
+
+    /// Nothing is left unread in the connection's own buffers (TLS: plaintext decrypted beyond
+    /// the answer, or the site's close), so that it can carry another request.
+    pub fn nothing_buffered(&mut self) -> bool {
+        match self {
+            Conn::Plain(_) => true,
+            Conn::Tls(t) => {
+                use io::Read as _;
+                matches!(t.tls.reader().read(&mut [0u8; 1]), Err(e) if e.kind() == io::ErrorKind::WouldBlock)
+            }
+        }
+    }
+}
+
+/// The socket as `io::Read` and `io::Write` for rustls: reads and writes that never wait
+/// (`WouldBlock` instead).
+struct Sock<'a>(&'a TcpStream);
+
+impl io::Read for Sock<'_> {
+    fn read(&mut self, b: &mut [u8]) -> io::Result<usize> {
+        self.0.try_read(b)
+    }
+}
+
+impl io::Write for Sock<'_> {
+    fn write(&mut self, b: &[u8]) -> io::Result<usize> {
+        self.0.try_write(b)
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+/// A TLS failure the site (or its certificate) caused: not a broken connection, so not retried.
+fn tls_failed(e: rustls::Error) -> TransportError {
+    TransportError::Tls(e.to_string())
+}
+
+/// Send what rustls has to send.
+async fn flush_tls(t: &mut Tls) -> Result<(), TransportError> {
+    while t.tls.wants_write() {
+        match t.tls.write_tls(&mut Sock(&t.tcp)) {
             Ok(0) => return Err(broken("the connection closed while the request was written")),
-            Ok(n) => bytes = &bytes[n..],
-            Err(e) if e.kind() == io::ErrorKind::WouldBlock => stream.writable().await.map_err(io_broken)?,
+            Ok(_) => {}
+            Err(e) if e.kind() == io::ErrorKind::WouldBlock => t.tcp.writable().await.map_err(io_broken)?,
             Err(e) => return Err(io_broken(e)),
         }
     }
     Ok(())
 }
 
+/// Read TLS records once and process them: how many bytes came (0: the end of the stream,
+/// which rustls notes so that its reader says how the stream ended), `None` if the socket would
+/// block.
+fn take_records(t: &mut Tls) -> Result<Option<usize>, TransportError> {
+    match t.tls.read_tls(&mut Sock(&t.tcp)) {
+        Ok(n) => {
+            t.tls.process_new_packets().map_err(tls_failed)?;
+            Ok(Some(n))
+        }
+        Err(e) if e.kind() == io::ErrorKind::WouldBlock => Ok(None),
+        Err(e) => Err(io_broken(e)),
+    }
+}
+
+/// The TLS handshake on a new socket, as the client for `name`.
+pub async fn handshake(tcp: TcpStream, config: std::sync::Arc<rustls::ClientConfig>, name: rustls::pki_types::ServerName<'static>) -> Result<Conn, TransportError> {
+    let tls = rustls::ClientConnection::new(config, name).map_err(tls_failed)?;
+    let mut t = Box::new(Tls { tcp, tls });
+    loop {
+        flush_tls(&mut t).await?;
+        if !t.tls.is_handshaking() {
+            return Ok(Conn::Tls(t));
+        }
+        match take_records(&mut t)? {
+            None => t.tcp.readable().await.map_err(io_broken)?,
+            Some(0) => return Err(broken("the site closed the connection during the TLS handshake")),
+            Some(_) => {}
+        }
+    }
+}
+
+/// Write all of `bytes`.
+pub async fn write_all(conn: &mut Conn, mut bytes: &[u8]) -> Result<(), TransportError> {
+    match conn {
+        Conn::Plain(stream) => {
+            while !bytes.is_empty() {
+                match stream.try_write(bytes) {
+                    Ok(0) => return Err(broken("the connection closed while the request was written")),
+                    Ok(n) => bytes = &bytes[n..],
+                    Err(e) if e.kind() == io::ErrorKind::WouldBlock => stream.writable().await.map_err(io_broken)?,
+                    Err(e) => return Err(io_broken(e)),
+                }
+            }
+        }
+        Conn::Tls(t) => {
+            use io::Write as _;
+            while !bytes.is_empty() {
+                let n = t.tls.writer().write(bytes).map_err(io_broken)?;
+                bytes = &bytes[n..];
+                flush_tls(t).await?;
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Most plaintext taken from rustls in one read: a TLS record's (the spare room it is read
+/// into is zeroed first).
+const TLS_READ: usize = 16 * 1024;
+
 /// Read once into `buf`'s spare room (at most `limit` bytes), waiting for the socket as long as
 /// needed; with `stall`, fail once no byte has come for that long. Returns 0 at the end of the
-/// stream.
-async fn read_some(stream: &TcpStream, buf: &mut Vec<u8>, limit: usize, mut stall: Option<&mut Stall<'_>>) -> Result<usize, TransportError> {
-    loop {
-        match stream.try_read_buf(&mut (&mut *buf).limit(limit)) {
-            Ok(n) => {
-                if let Some(s) = stall {
-                    s.last = Instant::now();
+/// stream (TLS: also when the site closed the socket without saying so first, as .NET's reader
+/// and most clients take it; a body whose length was announced still fails short).
+async fn read_some(conn: &mut Conn, buf: &mut Vec<u8>, limit: usize, mut stall: Option<&mut Stall<'_>>) -> Result<usize, TransportError> {
+    match conn {
+        Conn::Plain(stream) => loop {
+            match stream.try_read_buf(&mut (&mut *buf).limit(limit)) {
+                Ok(n) => {
+                    if let Some(s) = stall {
+                        s.last = Instant::now();
+                    }
+                    return Ok(n);
                 }
-                return Ok(n);
+                Err(e) if e.kind() == io::ErrorKind::WouldBlock => {}
+                Err(e) => return Err(io_broken(e)),
             }
-            Err(e) if e.kind() == io::ErrorKind::WouldBlock => {}
-            Err(e) => return Err(io_broken(e)),
+            wait_readable(stream, stall.as_deref_mut()).await?;
+        },
+        Conn::Tls(t) => {
+            let mut ended = false;
+            loop {
+            use io::Read as _;
+            let at = buf.len();
+            buf.resize(at + limit.min(TLS_READ), 0);
+            let read = t.tls.reader().read(&mut buf[at..]);
+            buf.truncate(at + *read.as_ref().unwrap_or(&0));
+            match read {
+                Ok(n) => return Ok(n),
+                Err(e) if e.kind() == io::ErrorKind::UnexpectedEof => return Ok(0),
+                Err(e) if e.kind() == io::ErrorKind::WouldBlock && ended => return Ok(0),
+                Err(e) if e.kind() == io::ErrorKind::WouldBlock => {}
+                Err(e) => return Err(io_broken(e)),
+            }
+            match take_records(t)? {
+                Some(n) => {
+                    ended = n == 0;
+                    if let Some(s) = stall.as_deref_mut() {
+                        s.last = Instant::now();
+                    }
+                    flush_tls(t).await?;
+                }
+                None => wait_readable(&t.tcp, stall.as_deref_mut()).await?,
+            }
+            }
         }
-        match stall.as_deref_mut() {
-            None => stream.readable().await.map_err(io_broken)?,
-            Some(s) => {
-                poll_fn(|cx| {
-                    if let Poll::Ready(r) = stream.poll_read_ready(cx) {
-                        return Poll::Ready(r.map_err(io_broken));
+    }
+}
+
+/// Wait until the socket is readable; with `stall`, fail once no byte has come for that long.
+async fn wait_readable(stream: &TcpStream, stall: Option<&mut Stall<'_>>) -> Result<(), TransportError> {
+    match stall {
+        None => stream.readable().await.map_err(io_broken),
+        Some(s) => {
+            poll_fn(|cx| {
+                if let Poll::Ready(r) = stream.poll_read_ready(cx) {
+                    return Poll::Ready(r.map_err(io_broken));
+                }
+                // One timer per body: it is moved only when it fires after progress.
+                while s.sleep.as_mut().poll(cx).is_ready() {
+                    let due = s.last + s.limit;
+                    if Instant::now() >= due {
+                        return Poll::Ready(Err(TransportError::Timeout(Cut::Stall(s.limit))));
                     }
-                    // One timer per body: it is moved only when it fires after progress.
-                    while s.sleep.as_mut().poll(cx).is_ready() {
-                        let due = s.last + s.limit;
-                        if Instant::now() >= due {
-                            return Poll::Ready(Err(TransportError::Timeout(Cut::Stall(s.limit))));
-                        }
-                        s.sleep.as_mut().reset(due);
-                    }
-                    Poll::Pending
-                })
-                .await?;
-            }
+                    s.sleep.as_mut().reset(due);
+                }
+                Poll::Pending
+            })
+            .await
         }
     }
 }
@@ -127,7 +281,7 @@ struct Stall<'a> {
 
 /// Read and parse the answer's head. `buf` receives the bytes read so far; on return, the head
 /// is removed from its front and what follows it (the start of the body) is left.
-pub async fn read_head(stream: &TcpStream, buf: &mut Vec<u8>) -> Result<Head, TransportError> {
+pub async fn read_head(stream: &mut Conn, buf: &mut Vec<u8>) -> Result<Head, TransportError> {
     buf.clear();
     buf.reserve(HEAD_READ);
     loop {
@@ -277,7 +431,7 @@ fn content_length(v: &[u8], mut before: Option<u64>) -> Option<u64> {
 /// Read the body `head` announces. `buf` holds what was read after the head. Returns the body
 /// and whether the connection ended cleanly at its end (nothing read beyond it), so that it can
 /// carry another request.
-pub async fn read_body(stream: &TcpStream, head: &Head, buf: &mut Vec<u8>, stall: Duration) -> Result<(Vec<u8>, bool), TransportError> {
+pub async fn read_body(stream: &mut Conn, head: &Head, buf: &mut Vec<u8>, stall: Duration) -> Result<(Vec<u8>, bool), TransportError> {
     let last = Instant::now();
     let mut stall = Stall { limit: stall, last, sleep: pin!(tokio::time::sleep_until(last + stall)) };
     match head.framing {
@@ -454,7 +608,7 @@ impl Chunked {
     }
 }
 
-async fn read_chunked(stream: &TcpStream, buf: &mut Vec<u8>, stall: &mut Stall<'_>) -> Result<(Vec<u8>, bool), TransportError> {
+async fn read_chunked(stream: &mut Conn, buf: &mut Vec<u8>, stall: &mut Stall<'_>) -> Result<(Vec<u8>, bool), TransportError> {
     let mut c = Chunked { state: Chunk::Start, size: 0, extensions: 0, trailers: None, trailer_lines: 0 };
     let mut body: Vec<u8> = Vec::new();
     let mut at = 0;
@@ -619,6 +773,7 @@ mod tests {
     fn kind(e: &TransportError) -> Outcome {
         match e {
             TransportError::Connection(_) => Outcome::Broken,
+            TransportError::Tls(e) => panic!("TLS failed: {e}"),
             TransportError::TooLarge => Outcome::TooLarge,
             TransportError::Timeout(_) => Outcome::Stall,
             TransportError::Unsupported(e) => panic!("{e}"),
@@ -720,26 +875,70 @@ mod tests {
         Outcome::Answer { status, headers, body, reused }
     }
 
+    /// The same site behind TLS (the test CA's certificate for `localhost`), each piece in
+    /// records of its own; a site that closes says so first (`close_notify`) when `tidy`.
+    fn one_answer_tls(pieces: Vec<Vec<u8>>, close: bool, tidy: bool) -> std::net::SocketAddr {
+        use std::io::{Read as _, Write as _};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
+        let addr = listener.local_addr().expect("addr");
+        std::thread::spawn(move || {
+            let (s, _) = listener.accept().expect("accept");
+            let tls = rustls::ServerConnection::new(crate::tls::testing::pki().site.clone()).expect("server");
+            let mut s = rustls::StreamOwned::new(tls, s);
+            let mut buf = Vec::new();
+            let mut chunk = [0u8; 4096];
+            while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
+                match s.read(&mut chunk) {
+                    Ok(0) | Err(_) => return,
+                    Ok(n) => buf.extend_from_slice(&chunk[..n]),
+                }
+            }
+            for p in pieces {
+                if s.write_all(&p).and_then(|()| s.flush()).is_err() {
+                    return;
+                }
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            if !close {
+                let _ = s.read(&mut chunk);
+            } else if tidy {
+                s.conn.send_close_notify();
+                let _ = s.flush();
+            }
+        });
+        addr
+    }
+
     async fn via_h1(addr: std::net::SocketAddr) -> Outcome {
-        let stream = TcpStream::connect(addr).await.expect("connect");
+        via_h1_on(Conn::Plain(TcpStream::connect(addr).await.expect("connect")), addr).await
+    }
+
+    async fn via_h1_tls(addr: std::net::SocketAddr) -> Outcome {
+        let tcp = TcpStream::connect(addr).await.expect("connect");
+        let name = rustls::pki_types::ServerName::try_from("localhost").expect("name");
+        let conn = handshake(tcp, crate::tls::testing::pki().client.clone(), name).await.expect("handshake");
+        via_h1_on(conn, addr).await
+    }
+
+    async fn via_h1_on(mut stream: Conn, addr: std::net::SocketAddr) -> Outcome {
         let request = format!("GET /x HTTP/1.1\r\nhost: {addr}\r\n\r\n");
         let mut buf = Vec::new();
         let head = match async {
-            write_all(&stream, request.as_bytes()).await?;
-            read_head(&stream, &mut buf).await
+            write_all(&mut stream, request.as_bytes()).await?;
+            read_head(&mut stream, &mut buf).await
         }
         .await
         {
             Ok(h) => h,
             Err(e) => return kind(&e),
         };
-        match read_body(&stream, &head, &mut buf, Duration::from_secs(5)).await {
+        match read_body(&mut stream, &head, &mut buf, Duration::from_secs(5)).await {
             Err(e) => kind(&e),
             Ok((body, clean)) => {
                 let mut reused = false;
-                if head.keep_alive && clean {
+                if head.keep_alive && clean && stream.nothing_buffered() {
                     tokio::time::sleep(Duration::from_millis(20)).await;
-                    reused = still_open_now(&stream);
+                    reused = still_open_now(stream.tcp());
                 }
                 Outcome::Answer { status: head.status, headers: head.headers, body, reused }
             }
@@ -760,8 +959,7 @@ mod tests {
         out
     }
 
-    #[tokio::test]
-    async fn reads_as_hypers_client_did() {
+    fn cases() -> Vec<(&'static str, Vec<u8>, bool)> {
         let big: Vec<u8> = (0..200_000u32).map(|i| b'a' + (i % 26) as u8).collect();
         let mut with_big = format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n", big.len()).into_bytes();
         with_big.extend_from_slice(&big);
@@ -806,13 +1004,46 @@ mod tests {
             ("odd status", b"HTTP/1.1 599 Whatever\r\ncontent-length: 1\r\n\r\nx".to_vec(), false),
             ("bare LF lines", b"HTTP/1.1 200 OK\ncontent-length: 2\n\nok".to_vec(), false),
         ];
-        for (name, bytes, close) in cases {
-            for cuts in [vec![], vec![1, 17, 18, 30, 31, 40, 41, 42, 43, 44, 45, 50, 60, 66, 67, 68, 69, 70, 80, 90, 100], (0..bytes.len().min(200)).collect::<Vec<_>>()] {
+        cases
+    }
+
+    /// The cuts every case is sent in: whole, at some points of the head, at every byte.
+    fn cuts_of(bytes: &[u8]) -> [Vec<usize>; 3] {
+        [vec![], vec![1, 17, 18, 30, 31, 40, 41, 42, 43, 44, 45, 50, 60, 66, 67, 68, 69, 70, 80, 90, 100], (0..bytes.len().min(200)).collect::<Vec<_>>()]
+    }
+
+    #[tokio::test]
+    async fn reads_as_hypers_client_did() {
+        for (name, bytes, close) in cases() {
+            for cuts in cuts_of(&bytes) {
                 let pieces = cut(&bytes, &cuts);
                 let want = via_hyper(one_answer(pieces.clone(), close).await).await;
                 let got = via_h1(one_answer(pieces, close).await).await;
                 assert_eq!(got, want, "{name}, cut at {cuts:?}");
             }
+        }
+    }
+
+    /// Over TLS every answer reads as it does over a plain socket, whether the site's records
+    /// cut the head and the chunks anywhere, and whether a closing site says so first or not.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn tls_reads_as_plain_does() {
+        let mut pending = Vec::new();
+        for (name, bytes, close) in cases() {
+            for cuts in cuts_of(&bytes) {
+                for tidy in if close { vec![true, false] } else { vec![true] } {
+                    let pieces = cut(&bytes, &cuts);
+                    let cuts = cuts.clone();
+                    pending.push(tokio::spawn(async move {
+                        let want = via_h1(one_answer(pieces.clone(), close).await).await;
+                        let got = via_h1_tls(one_answer_tls(pieces, close, tidy)).await;
+                        assert_eq!(got, want, "{name}, cut at {cuts:?}, tidy close {tidy}");
+                    }));
+                }
+            }
+        }
+        for p in pending {
+            p.await.expect("case");
         }
     }
 

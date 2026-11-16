@@ -12,5 +12,6 @@ pub mod h1;
 pub mod indexer;
 pub mod links;
 pub mod torznab;
+pub mod tls;
 pub mod transport;
 pub mod tz;
