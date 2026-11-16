@@ -1,10 +1,12 @@
 [alias]
 xtask = "run --quiet --release --package xtask --"
+# D-170: the same tasks built by the `tool` profile; for every task that times nothing.
+xt = "run --quiet --profile tool --package xtask --"
 
 # D-070: hot loops start on a 64-byte boundary. Without it, where a loop lands moved untouched
 # stages by up to 15% from one build to the next (the feed: 68 or 80 us); with it they agree
 # within 1%. Costs 4.4% of the binary. An explicit RUSTFLAGS replaces this: profiling builds add
-# it themselves (docs/PROGRESS.md, "How to run things").
+# it themselves (docs/RUNNING.md).
 [target.'cfg(target_arch = "x86_64")']
 rustflags = ["-C", "llvm-args=-align-loops=64"]
 

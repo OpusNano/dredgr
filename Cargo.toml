@@ -24,3 +24,18 @@ debug = "line-tables-only"
 # take the server down.
 lto = "fat"
 codegen-units = 1
+
+# D-170: xtask's tasks that time nothing (`cargo xt`: soak status, compare, login, corpus, defs,
+# arr) built without LTO in parallel units: ~1 min less per rebuild after a server change. The
+# timed ones refuse this build (xtask's `timed`).
+[profile.tool]
+inherits = "release"
+lto = false
+codegen-units = 16
+incremental = true
+
+# D-170: the brotli encoder only makes the decoding tests' input (a dev-dependency, never in the
+# binary): optimised, `every_quality_window_and_mode_round_trips` takes ~2 s instead of 35 s in a
+# dev test run. dredgr's own decoder under test stays a dev build, checks included.
+[profile.dev.package.brotli]
+opt-level = 3

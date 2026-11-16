@@ -28,6 +28,18 @@ mod train;
 
 fn main() -> std::process::ExitCode {
     let task = std::env::args().nth(1).unwrap_or_default();
+    let sub = std::env::args().nth(2).unwrap_or_default();
+    if timed(&task, &sub) && !release_build() {
+        let what = format!("{task} {sub}");
+        eprintln!(
+            "xtask: `{}` times things or feeds a timed run: it runs only as the release build \
+             (`cargo xtask {}`, target/release/xtask), not as {} (`cargo xt` is for the rest)",
+            what.trim(),
+            what.trim(),
+            std::env::current_exe().map_or_else(|_| "this build".into(), |p| p.display().to_string())
+        );
+        return std::process::ExitCode::from(2);
+    }
     // Timed measurements keep the soak quiet while they run (D-143).
     let _quiet = matches!(task.as_str(), "baseline" | "bench" | "ab" | "arr" | "floor" | "floor-ab" | "pgo" | "decode").then(rig::hold_quiet);
     match task.as_str() {
@@ -129,6 +141,42 @@ fn main() -> std::process::ExitCode {
                  network namespace (rig/ns.sh, rig/in.sh). Build first: cargo build --release"
             );
             if task.is_empty() || task == "help" || task == "--help" { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::from(2) }
+        }
+    }
+}
+
+/// Tasks whose numbers depend on how this program was built (it is the bench client) or that
+/// copy it for a timed run (the soak): the release build only. The rest also run as the faster to
+/// build `tool` profile (`cargo xt`, D-170). `pgo train` is run by `pgo` itself.
+fn timed(task: &str, sub: &str) -> bool {
+    match task {
+        "baseline" | "bench" | "ab" | "floor" | "floor-ab" | "decode" => true,
+        "pgo" => sub != "train",
+        "soak" => matches!(sub, "run" | "start"),
+        "arr" => sub == "bench",
+        _ => false,
+    }
+}
+
+/// Whether this program is the release profile's build: cargo puts it in `<target dir>/release/`
+/// (`tool` builds go to `tool/`, dev builds to `debug/`).
+fn release_build() -> bool {
+    std::env::current_exe().is_ok_and(|p| p.parent().and_then(|d| d.file_name()).is_some_and(|n| n == "release"))
+}
+
+#[cfg(test)]
+mod tests {
+    /// The tasks that time something or copy this program for a timed run refuse the `tool` and
+    /// dev builds; `pgo train` (run by `pgo` itself) and the soak's reading tasks do not.
+    #[test]
+    fn the_timed_tasks_are_the_ones_refused_outside_the_release_build() {
+        let timed = [("baseline", ""), ("baseline", "startup"), ("bench", ""), ("bench", "b"), ("bench", "c2-prowlarr"), ("ab", "x"), ("floor", ""), ("floor-ab", "a"), ("decode", ""), ("pgo", ""), ("pgo", "bench+shapes"), ("soak", "run"), ("soak", "start"), ("arr", "bench")];
+        for (task, sub) in timed {
+            assert!(super::timed(task, sub), "{task} {sub}");
+        }
+        let untimed = [("pgo", "train"), ("soak", "status"), ("soak", "stop"), ("soak", "report"), ("soak", "inner"), ("arr", ""), ("compare", ""), ("compare", "ladder"), ("corpus", ""), ("login", "cap-"), ("defs", ""), ("lines", "html"), ("entities", ""), ("", "")];
+        for (task, sub) in untimed {
+            assert!(!super::timed(task, sub), "{task} {sub}");
         }
     }
 }

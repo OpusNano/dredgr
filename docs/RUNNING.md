@@ -1,0 +1,233 @@
+# How to run things
+
+Moved here from `docs/PROGRESS.md` (D-170); grep it for the command you need.
+
+## Builds, tests and checks (D-170)
+
+- **Tests and clippy run in dev builds**, as `tools/loop.sh` runs them after each step:
+  `cargo nextest run --workspace` (cargo-nextest 0.9.152 in ~/.cargo/bin; the test binaries side
+  by side, 26 s against 46 s for `cargo test --workspace`), then `cargo test --workspace --doc`
+  (nextest skips doc tests; there is one), then `cargo clippy --workspace --all-targets -- -D
+  warnings`; `cargo test --workspace` where nextest is not installed. Filters: `cargo nextest run
+  -p <crate> <name>`. `cargo test --release` only at MB steps.
+- **G3 once, at the end of the step**: `tools/g3.sh` (release build, stripped, compared with the
+  size recorded for HEAD or the nearest earlier commit in `.rig/g3/<sha>`; with uncommitted
+  changes it compares and records nothing). The loop runs it again after the commit and records
+  it. No per-change size builds unless a dependency is added; no `git stash` builds of the old
+  version (the record is the old version).
+- **xtask has two builds.** `cargo xt <task>` (profile `tool`: no LTO, 16 units, incremental; a
+  server change relinks in ~4 s instead of ~72 s) for every task that times nothing: `soak
+  status|stop|report`, `compare`, `login`, `corpus`, `defs`, `arr`, `entities`, `lines`.
+  `cargo xtask <task>` (release, fat LTO) for the timed ones, which refuse any other build:
+  `baseline`, `bench`, `ab`, `floor`, `floor-ab`, `decode`, `pgo`, `soak run|start`, `arr bench`.
+- **End-to-end checks in the rig use the debug server** unless timing matters:
+  `DREDGR_BIN=$PWD/target/debug/dredgr` (after `cargo build -p dredgr-server`). The mock is always
+  `target/release/dredgr-mock`: `cargo build --release -p dredgr-mock` after a mock change.
+- **Waiting on Prowlarr or an app**: never more than 10 min in real time in a session (AGENTS.md,
+  "Until v1"): the stepped clock (CLK-a, once done) or the command API (`GET /api/v1/system/task`
+  for intervals, `POST /api/v1/command` to run a task now; `xtask/src/arr.rs` `command` does it
+  for Sonarr's RssSync). What still needs real time runs detached, like the soak.
+
+## Commands
+
+```
+tools/loop.sh [steps]        # unattended steps in tmux (default 5), one fresh session each; stops on
+                             # STOP, 3 open questions, no commit, failing checks (D-116); ntfy on
+                             # every stop or abnormal end and each new question, settings from
+                             # ~/.config/dredgr/ntfy.env, outside the repo (D-117); logs in .loop/
+rig/fetch.sh                 # pinned Prowlarr + definitions into vendor/ (GitHub only)
+cargo build --release
+cargo xtask baseline         # about 12 min; appends to bench/LOG.md and bench/log.jsonl
+cargo xtask bench            # dredgr only, about 5 min; prints it beside the latest Prowlarr rows
+                             # (every `bench` runs target/release/dredgr as it is: build it first)
+                             # and each scenario's wall time as it goes; H1 after B2, F2 after F1;
+                             # A3 (cold starts) after A1; ends with D5 (429 sites), D6 (200
+                             # indexers), D7 (one core) and A2 (500 indexers)
+cargo xtask bench a2         # only A2, A0-500, G1-500: ten starts with 500 indexers, each of its
+                             # own definition (about 16 s; `a2-prowlarr`: Prowlarr, 95 s; D-135);
+                             # dredgr also A2-fresh, A0-500-fresh: ten on an empty data dir (D-162)
+cargo xtask bench a3         # only A0, A1 (warm) and A3, A3-ping, A3-caps (cold page cache): ten
+                             # starts each (about 13 s; `a3-prowlarr`: Prowlarr, 115 s; D-136)
+cargo xtask bench d5         # only D5 and D5-date: bursts of 20 to sites answering 429 (about 10 s;
+                             # `d5-prowlarr`: Prowlarr, 90 s, its queued requests 2 s apart; D-132)
+cargo xtask bench d6         # only D6, G1-200, G2-200 (about 30 s; `d6-prowlarr`: Prowlarr, 80 s)
+cargo xtask bench d7         # only D7-B2, D7-D1, D7-D1w: the system alone on one core (about 45 s;
+                             # `d7-prowlarr`: Prowlarr, 80 s; D-115)
+cargo xtask bench d8         # only D8: five HTTPS sites, four with certificates the system must
+                             # refuse (about 60 s; `d8-prowlarr` the same; D-148). The mock always
+                             # serves HTTPS on 18443 too (CA in .rig/tls, trusted via SSL_CERT_FILE)
+cargo xtask bench d8t        # only D8t: 11 HTTPS sites whose definitions list certificate
+                             # thumbprints (about 80 s; `d8t-prowlarr` the same; D-150)
+cargo xtask bench d8v-prowlarr  # only D8v: Prowlarr's certificate validation setting, 21 host
+                             # kinds x 3 settings, private and public ones through the mock as its
+                             # HTTP proxy (about 5.5 min; D-151). `bench d8v`: dredgr's, the 8
+                             # direct cases, one start per setting (about 1 min; D-152)
+cargo xtask bench d9         # only D9: compressed answers, one site per case (22 cases, about
+                             # 2.2 min; `d9-prowlarr` the same; D-153)
+cargo xtask bench z          # only the compression rows: B1 and B2 with pages plain, gzip and br
+                             # interleaved in every round, D1-z (a fan-out over sites of the three
+                             # codings), G2-z (about 5 min; `z-prowlarr` the same; D-155)
+cargo xtask decode [iters]   # decoding a compressed bench page: own gzip/zlib/inflate, CRC-32 and
+                             # Adler-32 against flate2/miniz_oxide/crc32fast, and brotli; one core,
+                             # about 2.2 min; appends L-decode-* rows (D-154), with the heap a decode
+                             # takes (D-155), hot and `-disturbed` (branch predictor disturbed before
+                             # each decode, as in the server: judge decoders by these, D-156).
+                             # By hand: target/release/examples/inflate [iters] [--disturbed]
+                             # [--only <decoder>] [--page <page>]; under `perf stat -e
+                             # instructions:u,cycles:u,branch-misses:u`, less an `--only Adler`
+                             # run, counters per decode (D-157 (4))
+cargo xtask bench tls        # only the HTTPS speed rows: B1-tls, B2-tls, B1-tls-resumed, B1-tls-full,
+                             # C1-tls, C3-tls on 60 HTTPS sites (about 2.5 min; `tls-prowlarr` the
+                             # same; not in the full bench; D-149)
+cargo xtask bench c2         # only C2, C2-empty, C2-expired: logins on three login sites (about
+                             # 3.7 min; `c2-prowlarr` the same; not in the full bench; D-134;
+                             # C2_ONE_DEFINITION=1: one Prowlarr definition for the three)
+cargo xtask bench f2         # only F2, paging as the apps page, on a start with 3 JSON and 1 HTML
+                             # indexer (about 32 s; `f2-prowlarr`: Prowlarr, 37 s; D-133)
+cargo xtask bench b3         # only B3, B3-first, B3-paged, B3-restart: 30 Generic Torznab indexers
+                             # (about 65 s; `b3-prowlarr`: Prowlarr, 75 s; D-141)
+cargo xtask bench e-prowlarr # only E1, E1-hang: one search over 50 indexers through Prowlarr's
+                             # `/api/v1/search` (about 3.5 min, E1-hang's first search waits 100 s;
+                             # `bench e`: dredgr has none yet, D-142). BENCH_NO_LOG=1 on any bench
+                             # target: rows printed, not appended (for trying a new scenario)
+cargo xtask bench h1         # only H1, grabs of a 50 kB torrent, on a start with 30 JSON indexers
+                             # (about 21 s; `h1-prowlarr`: Prowlarr, 31 s; D-118)
+cargo xtask bench b          # dredgr's G1 and B rows only (about 90 s), with stage medians and B0
+cargo xtask ab A B [b]       # two dredgr binaries at once, every scenario alternating (about 4 min;
+                             # `b`: G1 and B rows, 90 s); one log section each, printed side by side
+BENCH_PROBE=1 cargo xtask bench b   # also dredgr's exact CPU, minor faults and thread wake-ups
+                             # per B search, first of round against the rest (D-093; marked in the note)
+cargo xtask bench prowlarr   # Prowlarr again (only after a pin change, or for a new or changed
+                             # scenario: AGENTS.md, D-158); `both` for both
+cargo xtask baseline startup # startup rows only, on the last run's data directory
+rig/fetch.sh arr             # pinned Sonarr and Radarr into vendor/ (also in `all`)
+cargo xt arr                 # real Sonarr and Radarr against dredgr and Prowlarr: Test, RSS sync,
+                             # a grab per indexer into a Torrent Blackhole, compared (about 2 min;
+                             # D-112, D-119; needs `sqlite3`)
+cargo xtask arr bench        # row F3: their searches and RSS syncs timed, both managers alternating,
+                             # every answer checked per site (about 11 min; D-113; needs `sqlite3`);
+                             # F3_NO_LOG=1: nothing appended, extras printed; F3_TURNS=n: shorter
+cargo test -p xtask xml_pages_dry_run -- --ignored --nocapture   # every XML L3 page, locally
+cargo xt defs                # strict loader over all upstream definitions, with diagnostics
+cargo xt compare          # dredgr's engine and feed writer against Prowlarr on the rig's JSON
+                             # and HTML definitions (~4 min); rewrites verify/golden/.../search and .../feed,
+                             # which `cargo test` replays. COMPARE_ONLY=a,b: definitions starting with
+                             # these, nothing written (COMPARE_DUMP=<dir>: Prowlarr's side and feed per
+                             # case); COMPARE_ENC_FIT=1: the encoding probe's `fit` mode (D-122)
+cargo xt compare newznab  # Prowlarr's Generic Torznab and Newznab on 36 mock sites (~3 min,
+                             # D-137); rewrites verify/golden/.../newznab. COMPARE_ONLY=a,b: sites
+                             # starting with these, nothing written; the summary is printed always
+cargo xt compare ladder    # Prowlarr's back-off ladder: failures in a row on two Generic Torznab
+                             # sites, each past the last back-off (~45 min, mostly waiting; D-167);
+                             # `compare ladder grace`: where its 15 min without climbing ends (~16
+                             # min; may run at once in a second namespace: RIG_NS=<name> rig/ns.sh
+                             # up, then RIG_NS=<name> rig/in.sh target/release/xtask compare ...)
+python3 -I tools/gen_encodings.py <dump> > crates/dredgr-engine/src/encoding_tables.rs
+                             # the encoding tables from a COMPARE_ONLY=dredgrprobeenc
+                             # COMPARE_ENC_FIT=1 COMPARE_DUMP=<dump> run (D-122)
+target/release/dredgr --config dredgr.json   # the server; only inside the rig (rig/in.sh)
+cargo xt corpus           # every upstream definition through Prowlarr and dredgr, links rewritten
+                             # to the mock: L0, L1 (caps), L2 (requests, D-104, D-105), L3 (D-106 JSON,
+                             # D-107 HTML: a generated page, items compared). Reuses each committed
+                             # record whose `inputs` digests match and asks Prowlarr only the rest
+                             # (D-131): nothing to ask ~8 s, a few definitions 1 to 3 min (a login one
+                             # ~7 s per case); then also re-asks 8 reused ones and fails, writing
+                             # nothing, if they differ (CORPUS_SPOT=n). CORPUS_FRESH=1: reuse nothing
+                             # (~29 min; every 10th corpus step, "State"); CORPUS_REASK=a,b: ask those
+                             # again. CORPUS_THREADS=n definitions at a time in L2 (32). Rewrites
+                             # verify/golden/.../corpus, coverage/definitions.json, docs/COVERAGE.md
+                             # (D-103); prints seconds per phase and the slowest L2 definitions.
+                             # CORPUS_ONLY=a,b: those only, nothing written; CORPUS_DUMP=<dir>:
+                             # both caps documents and each L2 golden (<id>.search.json);
+                             # `cargo test -p xtask login_sites_dry_run -- --ignored --nocapture`:
+                             # every login site generated locally, no rig;
+                             # `... json_pages_dry_run ...` (`html_pages_dry_run`) every L3 page;
+                             # CORPUS_FROM=<dump dir>: on a CORPUS_DUMP run's records instead
+cargo xt compare restart  # Prowlarr's back-off and status across a restart: four Generic
+                             # Torznab sites, a stop and start at ~17 min (~23 min; D-169);
+                             # replayed by `cargo test -p xtask compare_restart`
+cargo xt compare test     # Prowlarr's test action on a Generic Torznab site and its indexer id 0,
+                             # to verify/golden/.../test/ (~1 min; D-166); replayed by `cargo test -p xtask compare_test`
+cargo xt login [names]    # login scenarios through Prowlarr, then through dredgr (all 103: about 40 min, estimated;
+                             # `grab-` alone (8, a `Grab` step each, D-145) ~4 min;
+                             # `cap-` alone ~5 min; LOGIN_DEBUG=1 also prints requests before the first step);
+                             # rewrites verify/golden/.../login (only the named ones if given)
+cargo run --release -p dredgr-engine --example compile_cost -- vendor/indexers/definitions/v11 vendor/indexers/definitions/v12
+                             # where definition compile time goes (templates vs regexes), then
+                             # every corpus regex matched over four field-like values
+rig/ns.sh up|down|status     # the isolated namespace; rig/in.sh <cmd> runs inside it
+RIG_NS=soak rig/ns.sh up     # a second namespace of that name (own loopback, same ports), for the
+                             # soak (D-143); RIG_NS=soak rig/in.sh <cmd> runs inside it. Timed xtasks
+                             # hold .rig/quiet.lock while they run; the soak idles meanwhile
+cargo xtask soak run|start|status|stop|report   # row I1 (D-143, D-144; status, stop, report also
+                             # as `cargo xt soak ...`, D-170): `run` in the foreground
+                             # (SOAK_MINUTES, 45), `start` detached (1440); both build release, copy
+                             # dredgr, mock and xtask to .rig/soak/bin and use RIG_NS=soak. Files in
+                             # .rig/soak/: samples.jsonl (every minute and each cycle's quiet end),
+                             # cycles.jsonl (faults, answers by class, upstream, logins), events.jsonl
+                             # (every unexpected answer), report.json; `stop` ends its namespace
+cargo xtask floor            # local stage costs of one search, appends L rows (no rig needed); bench
+                             # pages and the UNIT3D training pages (FLOOR_PAGES=bench: bench only,
+                             # FLOOR_PAGES=train: UNIT3D only);
+                             # FLOOR_BIN=<saved floor build> logs that build instead (a pgo one)
+cargo xtask pgo [all|bench|shapes|corpus, joined by +]  # the release build: instrumented server
+                             # trained in the rig (default all = shapes+bench: bench load + UNIT3D-style
+                             # pages, D-088; corpus: not in all, D-111), then target/pgo/use/release/dredgr
+                             # (and its floor); D-075 (needs llvm-tools); TRAIN_CORPUS=even|odd: half the corpus
+DREDGR_BIN=$PWD/target/release/dredgr rig/in.sh target/debug/xtask pgo train corpus
+                             # every corpus definition (L3 page, login) through the real server, ~40 s (D-111)
+FLOOR_PAGES=none FLOOR_CORPUS=all|even|odd target/release/examples/floor   # the corpus definitions
+                             # on their L3 pages, one pass a sample (with floor-ab: how a profile carries over)
+DREDGR_BIN=$PWD/target/pgo/use/release/dredgr cargo xtask bench   # bench that build (named in the note)
+FLOOR_PACE_MS=70 target/release/examples/floor   # also time the search after the core idled (D-076)
+FLOOR_PAGES=bench FLOOR_COUNTERS=1 target/release/examples/floor 200   # hardware counters per
+                             # search, warm and cold (cold as `search cold`, D-095; FLOOR_COLD_BY=idle:
+                             # 500 ms idle and a spin as in D-094; FLOOR_WARM_CODE=1: code read first).
+                             # Needs `sudo sysctl kernel.perf_event_paranoid=2` (user's OK,
+                             # session 29; resets at reboot)
+FLOOR_PACE_MS=500 FLOOR_SPIN_US=1500 target/release/examples/floor 200   # the same with the clock
+                             # spun up first: what is left is cold memory alone (D-093);
+                             # FLOOR_HUGETEXT=1 (dropped experiment) needs a 2 MB-aligned build
+FLOOR_FLUSH_ONLY=code|rodata|data|heap|anon|stack|libs target/release/examples/floor 300
+                             # the cold rows with one class of mapping flushed only (D-095)
+cargo xt lines html|json [top]      # one search single-stepped: the distinct code lines it runs, by
+                             # function (JSON about 1.5 min, HTML about 5); LINES_PAGES=train: the
+                             # UNIT3D page instead of the bench one; LINES_SOURCE=<function>
+                             # also lists the inlined calls and source lines inside that function
+cargo xt lines html|json rodata [top]      # every read of read-only data in one search, by the
+                             # function that made it (seconds; D-096)
+FLOOR_PAGES=bench FLOOR_PROFILE=html-touch target/release/examples/floor 10   # which heap,
+                             # anonymous, stack and data lines one cold search touches, by block and
+                             # allocation site, and each group's cold cost alone (D-097; counters)
+cargo xtask floor-ab A B [rounds] [iters]   # two saved floor builds in turn, per-stage change
+                             # (save one: cargo build --release -p dredgr-server --example floor;
+                             #  cp target/release/examples/floor /somewhere/floor-before)
+cargo xt entities         # regenerate html/entities.rs from vendor/html5lib-tests
+rig/fetch.sh html5lib-tests  # conformance tests the HTML parser's `cargo test` needs
+FLOOR_PROFILE=html-search target/prof/release/examples/floor   # CPU profile of one stage
+                             # (build: CARGO_TARGET_DIR=target/prof RUSTFLAGS="-C force-frame-pointers=yes
+                             #  -C llvm-args=-align-loops=64" cargo build --release -p dredgr-server --example floor);
+                             # FLOOR_FOCUS=<fn> (suffix match: `row` also matches `in_row`), FLOOR_SECONDS=<n>
+rig/in.sh target/prof/release/examples/serve_profile html 20   # CPU profile of the whole server
+SERVE_STACK=1 rig/in.sh target/release/examples/serve_profile json 8   # stack lines the workers
+                             # write per search, by depth, the connection's polls alone (D-101);
+                             # SERVE_COUNTERS=1: the workers' cycles and instructions per search;
+                             # with SERVE_COUNTER_SET=1: branches mispredicted, TLB walks (D-156)
+FLOOR_STACK=1 target/release/examples/floor 10   # stack lines one search and one feed write
+SERVE_BURST=50 rig/in.sh target/prof/release/examples/serve_profile mix 20   # the same in D-row bursts
+                             # (samples only the server's threads, one timer each; prints their exact
+                             #  CPU per burst to check against; SERVE_GAP_MS=n idles before each burst)
+                             # (FLOOR_TOP=n for more inclusive rows; SERVE_SITES=1 for allocation
+                             #  sites instead; allocations per search are printed either way)
+FLOOR_PROFILE=html-walk target/prof/release/examples/floor     # the rows' one selector walk
+FLOOR_DUMP=<dir> target/release/examples/floor 10   # also write each page's feed there (byte checks)
+cargo nextest run --workspace && cargo test --workspace --doc && cargo clippy --workspace --all-targets -- -D warnings
+                             # the checks                             # (dev builds, as tools/loop.sh runs them; `cargo test --workspace` where
+                             # nextest is missing; `cargo test --release` at MB steps only)
+tools/g3.sh                  # G3 once a step: stripped release binary against the last recorded size
+cargo test --release -p dredgr-server --lib system_store -- --ignored --nocapture   # what reading
+                             # the system's root certificates costs (D-147 (3))
+cargo test --release -p dredgr-server --lib handshake_cost -- --ignored --nocapture   # the client's
+                             # CPU per full and resumed handshake and per answer, in memory (D-149)
+SERVE_TLS=1 rig/in.sh target/prof/release/examples/serve_profile html 20   # the profile over HTTPS
+```
