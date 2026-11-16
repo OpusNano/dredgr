@@ -1,9 +1,9 @@
 //! Service configuration, read once at start.
 //!
-//! Interim form (2026-11-11): one JSON file holds the service settings and the configured
-//! indexers. The design keeps indexers in the database, managed through the API
-//! (`docs/DESIGN.md` 3.6); until those exist, this file is how the bench, the comparison harness
-//! and early users configure dredgr.
+//! One JSON file holds the service settings and, optionally, indexers. The indexers live in the
+//! store (`docs/DESIGN.md` 3.6): those the file lists are written to it at each start and the
+//! file stays their authority (`store::indexers`, D-160); the bench, the comparison harness and
+//! the tests configure dredgr this way.
 
 use std::net::SocketAddr;
 use std::path::PathBuf;
@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use serde::Deserialize;
 
-#[derive(Debug, Deserialize)]
+#[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ServiceConfig {
     /// Address and port to listen on; Prowlarr's port by default, so apps need no change.
@@ -36,7 +36,7 @@ pub struct ServiceConfig {
     pub indexers: Vec<IndexerConfig>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct IndexerConfig {
     pub id: u32,
@@ -65,7 +65,7 @@ pub struct IndexerConfig {
 }
 
 /// A Generic Torznab or Newznab indexer's own settings (Prowlarr's names in brackets).
-#[derive(Debug, Default, Deserialize)]
+#[derive(Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TorznabConfig {
     /// The API's path after the base URL (`API Path`, `/api` by default).
@@ -77,6 +77,50 @@ pub struct TorznabConfig {
     /// Raw text appended to every search URL, as written (`Additional Parameters`, `&a=b`).
     #[serde(default)]
     pub additional_parameters: Option<String>,
+}
+
+// Debug output never shows a secret (DESIGN 3.6): API keys and setting values are written as
+// set or unset; setting names are kept.
+const SET: &str = "<set>";
+
+fn secret(v: &Option<String>) -> Option<&'static str> {
+    v.as_ref().map(|_| SET)
+}
+
+impl std::fmt::Debug for ServiceConfig {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ServiceConfig")
+            .field("listen", &self.listen)
+            .field("api_key", &SET)
+            .field("data_dir", &self.data_dir)
+            .field("url_base", &self.url_base)
+            .field("deadline_s", &self.deadline_s)
+            .field("certificate_validation", &self.certificate_validation)
+            .field("indexers", &self.indexers)
+            .finish()
+    }
+}
+
+impl std::fmt::Debug for IndexerConfig {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let settings: Vec<(&str, &str)> = self.settings.iter().map(|(k, _)| (k.as_str(), SET)).collect();
+        f.debug_struct("IndexerConfig")
+            .field("id", &self.id)
+            .field("name", &self.name)
+            .field("definition", &self.definition)
+            .field("torznab", &self.torznab)
+            .field("newznab", &self.newznab)
+            .field("base_url", &self.base_url)
+            .field("settings", &settings)
+            .field("request_timeout_s", &self.request_timeout_s)
+            .finish()
+    }
+}
+
+impl std::fmt::Debug for TorznabConfig {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("TorznabConfig").field("api_path", &self.api_path).field("api_key", &secret(&self.api_key)).field("additional_parameters", &self.additional_parameters).finish()
+    }
 }
 
 fn default_api_path() -> String {

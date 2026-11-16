@@ -5,8 +5,9 @@
 //! ```
 //!
 //! Start-up order (`docs/DESIGN.md` 2, "Startup rule", and 3.8): read the small configuration
-//! file, open the store (migrating it if this build's schema is newer), bind the socket, answer. Definitions are compiled in the background afterwards, or on the first
-//! request that needs one (D-030).
+//! file, open the store (migrating it if this build's schema is newer), write the file's
+//! indexers to it and read every indexer back (D-160), bind the socket, answer. Definitions are
+//! compiled in the background afterwards, or on the first request that needs one (D-030).
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -54,8 +55,14 @@ fn main() {
     }
 }
 
-async fn serve(config: ServiceConfig, workers: usize) -> Result<(), String> {
+async fn serve(mut config: ServiceConfig, workers: usize) -> Result<(), String> {
     let store = Store::open(&config.data_dir).map_err(|e| e.to_string())?;
+    // The file's indexers into the store; the snapshot from everything the store holds.
+    let file = std::mem::take(&mut config.indexers);
+    let (stored, done) = store.call(move |c| Ok(dredgr_server::store::indexers::sync_file(c, &file))).await.map_err(|e| e.to_string())?.map_err(|e| e.to_string())?;
+    if !done.is_empty() {
+        eprintln!("dredgr: indexers from the config file: {} added, {} changed, {} removed", done.added, done.changed, done.removed);
+    }
     let listener = api::listen(config.listen).map_err(|e| format!("cannot listen on {}: {e}", config.listen))?;
     let zone = LocalZone::from_host().unwrap_or_else(|e| {
         eprintln!("dredgr: time zone: {e}; using UTC");
@@ -64,7 +71,7 @@ async fn serve(config: ServiceConfig, workers: usize) -> Result<(), String> {
     let links = LinkKey::load_or_create(&config.data_dir.join("link.key")).map_err(|e| format!("download-link key: {e}"))?;
     let deadline = config.deadline();
     let validation = config.certificate_validation;
-    let indexers: HashMap<u32, Arc<Indexer>> = config.indexers.into_iter().map(|c| (c.id, Arc::new(Indexer::new(c).validating(validation)))).collect();
+    let indexers: HashMap<u32, Arc<Indexer>> = stored.into_iter().map(|c| (c.id, Arc::new(Indexer::new(c).validating(validation)))).collect();
     let state = Arc::new(State { api_key: config.api_key, url_base: config.url_base, deadline, config: Current::new(Snapshot { indexers }), hosts: HostQueue::default(), zone, links });
     // The worker count follows the cores the process may use (its affinity mask), which the
     // one-core bench row checks here (D-115).
@@ -93,7 +100,7 @@ async fn serve(config: ServiceConfig, workers: usize) -> Result<(), String> {
         // The snapshot as it was at start, dropped after (a later one is the API's to compile).
         for ix in bg.config.load().indexers.values().filter(|ix| !ix.is_generic()) {
             if let Err(e) = ix.ready().await {
-                eprintln!("dredgr: indexer {} ({}): {e}", ix.id, ix.name);
+                eprintln!("dredgr: indexer {} ({}): {}", ix.id, ix.name, ix.redact(&e));
             } else if let Ok(r) = ix.ready().await
                 && let Some(why) = &r.unsupported
             {

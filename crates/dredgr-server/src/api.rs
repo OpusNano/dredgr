@@ -83,7 +83,8 @@ pub struct State {
     pub links: LinkKey,
 }
 
-/// What the request path reads of the configuration: built from the config file and the store,
+/// What the request path reads of the configuration: built from the store (the config file's
+/// indexers written to it first, D-160),
 /// replaced whole when either changes, never read from the store on a request (DESIGN 3.6).
 pub struct Snapshot {
     pub indexers: HashMap<u32, Arc<Indexer>>,
@@ -349,13 +350,14 @@ fn feed_answer(state: &State, id: u32, ix: &Indexer, ready: &Ready, indexer: &to
 /// The answer to a failed search or caps fetch: Prowlarr's back-off answer once the failure put
 /// the indexer into back-off, else an error document.
 fn failure_answer(state: &State, ix: &Indexer, f: &crate::indexer::Failure) -> Answer {
+    let message = ix.redact(&f.message);
     if f.unsupported {
-        return error_doc(StatusCode::OK, 900, &f.message);
+        return error_doc(StatusCode::OK, 900, &message);
     }
-    eprintln!("dredgr: indexer {} ({}): search failed: {} ({})", ix.id, ix.name, f.message, ix.history());
+    eprintln!("dredgr: indexer {} ({}): search failed: {message} ({})", ix.id, ix.name, ix.redact(&ix.history()));
     match ix.disabled(unix_now()) {
         Some((left, until)) => disabled(state, left, until),
-        None => error_doc(StatusCode::OK, 900, &f.message),
+        None => error_doc(StatusCode::OK, 900, &message),
     }
 }
 
@@ -384,12 +386,12 @@ async fn download(state: &Arc<State>, id: u32, p: &HashMap<String, String>) -> A
             // grab through Prowlarr is recorded yet).
             Ok(resp) if resp.status == 200 => file(resp.body),
             Ok(resp) => error_doc(StatusCode::BAD_GATEWAY, 900, &format!("the site answered HTTP {}", resp.status)),
-            Err(e) => error_doc(StatusCode::BAD_GATEWAY, 900, &e.to_string()),
+            Err(e) => error_doc(StatusCode::BAD_GATEWAY, 900, &ix.redact(&e.to_string())),
         };
     }
     let ready = match ix.ready().await {
         Ok(r) => r,
-        Err(e) => return error_doc(StatusCode::INTERNAL_SERVER_ERROR, 900, &e),
+        Err(e) => return error_doc(StatusCode::INTERNAL_SERVER_ERROR, 900, &ix.redact(&e)),
     };
     if let crate::indexer::Engine::Definition { def, .. } = &ready.engine
         && def.definition.download.is_some()
@@ -402,10 +404,11 @@ async fn download(state: &Arc<State>, id: u32, p: &HashMap<String, String>) -> A
     match ix.grab(state, &ready, &link, Instant::now() + state.deadline).await {
         Ok(Grabbed::File(resp)) => file(resp.body),
         Ok(Grabbed::Magnet(magnet)) => magnet_redirect(&magnet),
-        Err(f) if f.unsupported => error_doc(StatusCode::NOT_IMPLEMENTED, 900, &f.message),
+        Err(f) if f.unsupported => error_doc(StatusCode::NOT_IMPLEMENTED, 900, &ix.redact(&f.message)),
         Err(f) => {
-            eprintln!("dredgr: indexer {} ({}): grab failed: {}", ix.id, ix.name, f.message);
-            error_doc(StatusCode::BAD_GATEWAY, 900, &format!("grab failed: {}", f.message))
+            let message = ix.redact(&f.message);
+            eprintln!("dredgr: indexer {} ({}): grab failed: {message}", ix.id, ix.name);
+            error_doc(StatusCode::BAD_GATEWAY, 900, &format!("grab failed: {message}"))
         }
     }
 }
@@ -608,6 +611,42 @@ mod tests {
             zone: LocalZone::utc(),
             links: LinkKey::from_bytes([7; crate::links::KEY_LEN]),
         })
+    }
+
+    /// Secrets never reach a log line or an error answer (D-160): a definition's text and
+    /// password settings, as written and URL-encoded, and a Generic Torznab site's API key are
+    /// replaced; select and checkbox values, short values and the rest of the message are not.
+    #[tokio::test]
+    async fn failures_answer_without_secrets() {
+        use http_body_util::BodyExt as _;
+        let dir = std::env::temp_dir().join(format!("dredgr-redact-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("dir");
+        let def = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchhtml.yml")).expect("definition");
+        let settings = "settings:\n  - {name: username, type: text, label: User}\n  - {name: password, type: password, label: Password}\n  - {name: passkey, type: text, label: Passkey}\n  - {name: pin, type: text, label: PIN}\n  - {name: sort, type: select, label: Sort, default: seeders, options: {seeders: Seeders, size: Size}}\n  - {name: freeleech, type: checkbox, label: Freeleech, default: false}\n";
+        let path = dir.join("redact.yml");
+        std::fs::write(&path, def.replace("settings: []\n", settings)).expect("write");
+        let set = |pairs: &[(&str, &str)]| pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+        let cfg = crate::config::IndexerConfig { id: 1, name: "x".into(), definition: Some(path), torznab: None, newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: set(&[("username", "alice.b"), ("password", "s3cr3t pw&x"), ("passkey", "0123abcd"), ("pin", "42"), ("sort", "seeders"), ("freeleech", "true")]), request_timeout_s: None };
+        let ix = Indexer::new(cfg);
+        let ready = ix.ready().await.expect("compiles");
+        for v in ["alice.b", "s3cr3t pw&x", "0123abcd"] {
+            assert!(ready.secrets.iter().any(|s| s == v), "{v} is a secret");
+        }
+        assert!(!ready.secrets.iter().any(|s| ["seeders", "true", "42"].contains(&s.as_str())), "select, checkbox and short values are not");
+        let state = one_indexer("http://127.0.0.1:9/".into(), Duration::from_secs(1));
+        let message = "redirects: to http://site/dl.php?passkey=0123abcd&pw=s3cr3t%20pw%26x for alice.b (s3cr3t pw&x), sort seeders, true, pin 42";
+        let f = crate::indexer::Failure { message: message.into(), upstream_429: None, unsupported: false, local: false };
+        let body = String::from_utf8(failure_answer(&state, &ix, &f).into_body().collect().await.expect("body").to_bytes().to_vec()).expect("utf-8");
+        for secret in ["0123abcd", "s3cr3t", "alice.b", "%20pw%26x"] {
+            assert!(!body.contains(secret), "{secret} in {body}");
+        }
+        assert!(body.contains("passkey=&lt;redacted&gt;&amp;pw=&lt;redacted&gt; for &lt;redacted&gt; (&lt;redacted&gt;), sort seeders, true, pin 42"), "{body}");
+
+        let tz = crate::config::TorznabConfig { api_path: "/api".into(), api_key: Some("k/y+1".into()), additional_parameters: None };
+        let ix = Indexer::new(crate::config::IndexerConfig { id: 2, name: "tz".into(), definition: None, torznab: Some(tz), newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: Vec::new(), request_timeout_s: None });
+        assert_eq!(ix.redact("GET /api?t=caps&apikey=k%2Fy%2B1 (k/y+1)"), "GET /api?t=caps&apikey=<redacted> (<redacted>)");
+        assert!(matches!(ix.redact("nothing here"), std::borrow::Cow::Borrowed(_)));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     fn search_for(q: &str) -> Query {

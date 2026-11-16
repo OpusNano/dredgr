@@ -122,6 +122,9 @@ pub struct Ready {
     pub unsupported: Option<String>,
     /// Spacing between requests to the site: Prowlarr's 2 s, or the definition's larger delay.
     pub gap: Duration,
+    /// Values never written to a log or an error answer ([`Indexer::redact`]): the definition's
+    /// text and password settings as set.
+    pub secrets: Vec<String>,
 }
 
 #[derive(Default)]
@@ -160,6 +163,9 @@ pub struct Indexer {
     failed: tokio::sync::Notify,
     flights: Mutex<HashMap<Query, Arc<Flight>>>,
     transport: Transport,
+    /// A Generic Torznab or Newznab site's API key (as written and URL-encoded); a definition's
+    /// secrets are its `Ready`'s.
+    secrets: Vec<String>,
 }
 
 pub fn unix_now() -> i64 {
@@ -174,6 +180,10 @@ impl Indexer {
 
     /// An indexer whose transport cuts attempts at these limits (tests use short ones).
     pub fn with_limits(cfg: IndexerConfig, limits: Limits) -> Indexer {
+        let mut secrets = Vec::new();
+        if let Some(key) = cfg.generic().and_then(|(g, _)| g.api_key.as_deref()).filter(|k| k.len() >= SECRET_MIN) {
+            add_secret(&mut secrets, key);
+        }
         Indexer {
             id: cfg.id,
             name: cfg.name.clone(),
@@ -185,7 +195,23 @@ impl Indexer {
             failed: tokio::sync::Notify::new(),
             flights: Mutex::new(HashMap::new()),
             transport: Transport::new(limits),
+            secrets,
         }
+    }
+
+    /// `text` with the indexer's secrets (its API key, its definition's text and password
+    /// settings) replaced by `<redacted>`: for every line logged about the indexer and every error
+    /// answered for it, whatever the site or the engine put in the message (a redirect's
+    /// `Location`, a URL with a passkey, a login form echoed back). Borrowed when nothing is found.
+    pub fn redact<'a>(&self, text: &'a str) -> std::borrow::Cow<'a, str> {
+        let compiled = self.ready.get().and_then(|r| r.as_ref().ok()).map_or(&[][..], |r| &r.secrets[..]);
+        let mut out = std::borrow::Cow::Borrowed(text);
+        for s in self.secrets.iter().chain(compiled) {
+            if out.contains(s.as_str()) {
+                out = std::borrow::Cow::Owned(out.replace(s.as_str(), "<redacted>"));
+            }
+        }
+        out
     }
 
     /// The same, its connections under the service's certificate validation setting (D-152).
@@ -277,7 +303,7 @@ impl Indexer {
                 // Prowlarr calls every Generic Torznab and Newznab indexer private (observed in its
                 // feeds).
                 let engine = Engine::Torznab(newznab::Indexer { settings, caps });
-                Ok(Ok(Arc::new(Ready { engine, caps: doc, sitelink, privacy: Some(Privacy::Private), unsupported: None, gap })))
+                Ok(Ok(Arc::new(Ready { engine, caps: doc, sitelink, privacy: Some(Privacy::Private), unsupported: None, gap, secrets: Vec::new() })))
             })
             .await?;
         ready.clone().map_err(|e| Failure { unsupported: true, ..Failure::new(e) })
@@ -593,7 +619,48 @@ fn compile(path: &std::path::Path, base: &str, settings: &[(String, String)], sp
     let gap = delay.map_or(spacing, |d| d.max(spacing));
     let unsupported = def.unsupported().map(str::to_string);
     let (sitelink, privacy) = (config.sitelink.clone(), def.definition.privacy);
-    Ok(Arc::new(Ready { engine: Engine::Definition { def, config }, caps, sitelink, privacy, unsupported, gap }))
+    let secrets = secrets_of(def.definition.settings.as_deref().unwrap_or_default(), settings);
+    Ok(Arc::new(Ready { engine: Engine::Definition { def, config }, caps, sitelink, privacy, unsupported, gap, secrets }))
+}
+
+/// Values shorter than this are not redacted: they would hide every such run of characters in a
+/// message ("1", "en") and keep nothing secret.
+const SECRET_MIN: usize = 4;
+
+/// The values of the settings a definition declares as text or password (D-160): credentials,
+/// keys, cookies, passkeys, user names (all of upstream's text settings are such values or
+/// harmless to hide). Checkbox and select values are the definition's own option keys.
+fn secrets_of(declared: &[dredgr_engine::definition::Setting], settings: &[(String, String)]) -> Vec<String> {
+    let mut secrets = Vec::new();
+    for (k, v) in settings {
+        if v.len() >= SECRET_MIN && declared.iter().any(|d| d.name == *k && matches!(d.kind.as_str(), "text" | "password")) {
+            add_secret(&mut secrets, v);
+        }
+    }
+    secrets
+}
+
+/// A secret as written and as it may appear in a URL (a space as `+` or `%20`, hex in either
+/// case), longest first, so that one containing another is hidden whole.
+fn add_secret(secrets: &mut Vec<String>, value: &str) {
+    let plus = dredgr_engine::filter::url_encode(value);
+    let space = plus.replace('+', "%20");
+    let lower = |e: &str| {
+        let mut out = String::with_capacity(e.len());
+        let mut hex = 0u8;
+        for c in e.chars() {
+            out.push(if hex > 0 { c.to_ascii_lowercase() } else { c });
+            hex = if c == '%' { 2 } else { hex.saturating_sub(1) };
+        }
+        out
+    };
+    for v in [value.to_string(), lower(&plus), lower(&space), plus, space] {
+        if !secrets.contains(&v) {
+            // Kept longest first by inserting in place (a sort would add ~5 KB of binary).
+            let at = secrets.iter().position(|s| s.len() < v.len()).unwrap_or(secrets.len());
+            secrets.insert(at, v);
+        }
+    }
 }
 
 #[cfg(test)]

@@ -27,9 +27,35 @@ pub const FILE_NAME: &str = "dredgr.db";
 /// `PRAGMA application_id` of a dredgr store ("drdg"), so a file of another program is refused.
 pub const APPLICATION_ID: i32 = 0x6472_6467;
 
+pub mod indexers;
+
 /// The schema, as forward-only steps: step `i` takes the file from version `i` to `i + 1`. Never
 /// edit or remove a step once committed; add one.
-pub const MIGRATIONS: &[&str] = &[];
+pub const MIGRATIONS: &[&str] = &[
+    // 1 (D-160): the indexers. `id` is the one in the apps' feed URLs; AUTOINCREMENT so an id is
+    // never given again after its indexer is deleted (an app still holding the old feed URL must
+    // not reach another indexer). `kind` says which of the other columns apply: a definition's
+    // file and its `settings` (a JSON array of [name, value] pairs, in order), or a Generic
+    // Torznab or Newznab site's API path, key and additional parameters. `source`: `file` for an
+    // indexer the config file lists (written from the file at each start), `api` for one added
+    // through the API.
+    "CREATE TABLE indexer (
+        id INTEGER PRIMARY KEY AUTOINCREMENT CHECK (id BETWEEN 0 AND 4294967295),
+        name TEXT NOT NULL,
+        kind TEXT NOT NULL CHECK (kind IN ('definition', 'torznab', 'newznab')),
+        definition TEXT,
+        base_url TEXT NOT NULL,
+        settings TEXT NOT NULL DEFAULT '[]',
+        api_path TEXT,
+        api_key TEXT,
+        additional_parameters TEXT,
+        request_timeout_s INTEGER CHECK (request_timeout_s >= 0),
+        source TEXT NOT NULL CHECK (source IN ('file', 'api')),
+        CHECK ((kind = 'definition') = (definition IS NOT NULL)),
+        CHECK ((kind = 'definition') = (api_path IS NULL)),
+        CHECK (kind <> 'definition' OR (api_key IS NULL AND additional_parameters IS NULL))
+    ) STRICT;",
+];
 
 /// Work queued for the writer thread before senders wait (each job is small; the API awaits its
 /// answer, so the queue rarely holds more than a few).
