@@ -149,3 +149,54 @@ pub fn ab(args: &[String]) -> bool {
     }
     true
 }
+
+/// `cargo xtask decode [iterations]`: what decoding a compressed bench page costs (Z-b, D-154).
+/// Builds and runs `crates/dredgr-server/examples/inflate.rs` on one core: dredgr's gzip, zlib
+/// and raw inflate, CRC-32 and Adler-32, against flate2 on `miniz_oxide` with `crc32fast`, and
+/// brotli, on the mock's bench pages compressed as its D9 sites send them. Appends rows
+/// `L-decode-<page>-<decoder>` (microseconds per decode) to `bench/LOG.md` and `bench/log.jsonl`.
+pub fn decode(iterations: Option<usize>) -> bool {
+    let root = rig::root();
+    let status = std::process::Command::new("cargo").args(["build", "--release", "-p", "dredgr-server", "--example", "inflate"]).current_dir(&root).status().expect("cargo build");
+    if !status.success() {
+        return false;
+    }
+    let bin = root.join("target/release/examples/inflate");
+    let iters = iterations.unwrap_or(2000);
+    let date = std::process::Command::new("date").args(["-u", "+%Y-%m-%d %H:%M UTC"]).output().expect("date");
+    let mut run = Run {
+        date: String::from_utf8_lossy(&date.stdout).trim().to_string(),
+        commit: rig::git_commit(),
+        system: "dredgr".into(),
+        version: format!("{} ({})", env!("CARGO_PKG_VERSION"), rig::git_commit()),
+        rows: Vec::new(),
+        load: Some(rig::Load::now()),
+        last_others: (0, 0.0),
+        tag: String::new(),
+    };
+    let out = std::process::Command::new("taskset").args(["-c", "2"]).arg(&bin).args(["--json", &iters.to_string()]).output().expect("inflate example");
+    if !out.status.success() {
+        eprintln!("inflate example failed:\n{}", String::from_utf8_lossy(&out.stderr));
+        return false;
+    }
+    for line in String::from_utf8_lossy(&out.stdout).lines() {
+        let Ok(v) = serde_json::from_str::<Value>(line) else { continue };
+        let page = v["page"].as_str().unwrap_or("");
+        let decoder = v["decoder"].as_str().unwrap_or("");
+        let samples: Vec<f64> = v["samples_us"].as_array().map(|a| a.iter().filter_map(Value::as_f64).collect()).unwrap_or_default();
+        if samples.is_empty() {
+            continue;
+        }
+        let slug: String = decoder.split(" (").next().unwrap_or(decoder).chars().map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_lowercase() } else { '-' }).collect();
+        let slug = slug.split('-').filter(|p| !p.is_empty()).collect::<Vec<_>>().join("-");
+        let id = format!("L-decode-{page}-{slug}");
+        run.dist("L", &id, &format!("{page} page ({} bytes): {decoder}", v["plain_bytes"]), "us", &samples, json!({"plain_bytes": v["plain_bytes"], "gzip_bytes": v["gzip_bytes"], "br_bytes": v["br_bytes"]}));
+    }
+    run.append(
+        &root.join("bench"),
+        "`cargo xtask decode`: decoding one compressed bench page on one core (`crates/dredgr-server/examples/inflate.rs`; D-154). \
+         Microseconds per decode, the decoded page counted whole. gzip at level 6 and brotli at quality 5, window 22, as the mock's D9 sites send.",
+    );
+    eprintln!("appended {} L rows to bench/LOG.md and bench/log.jsonl", run.rows.len());
+    true
+}

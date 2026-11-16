@@ -26,7 +26,7 @@ mod train;
 fn main() -> std::process::ExitCode {
     let task = std::env::args().nth(1).unwrap_or_default();
     // Timed measurements keep the soak quiet while they run (D-143).
-    let _quiet = matches!(task.as_str(), "baseline" | "bench" | "ab" | "arr" | "floor" | "floor-ab" | "pgo").then(rig::hold_quiet);
+    let _quiet = matches!(task.as_str(), "baseline" | "bench" | "ab" | "arr" | "floor" | "floor-ab" | "pgo" | "decode").then(rig::hold_quiet);
     match task.as_str() {
         "baseline" => {
             match std::env::args().nth(2).as_deref() {
@@ -64,6 +64,9 @@ fn main() -> std::process::ExitCode {
         }
         "floor" => {
             if floor::run(std::env::args().nth(2).and_then(|n| n.parse().ok())) { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
+        }
+        "decode" => {
+            if floor::decode(std::env::args().nth(2).and_then(|n| n.parse().ok())) { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
         }
         "floor-ab" => {
             if floor::ab(&std::env::args().skip(2).collect::<Vec<_>>()) { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
@@ -106,6 +109,7 @@ fn main() -> std::process::ExitCode {
                  entities   regenerate the HTML character reference table from vendor/html5lib-tests\n  \
                  floor      time each stage of one search without server or network; appends L rows to bench/LOG.md\n  \
                  floor-ab   run two saved builds of the floor example in turn and compare their stages\n  \
+                 decode     time decoding a compressed bench page (own inflate, CRC, brotli; D-154); appends L rows\n  \
                  lines      the code lines one search runs, by function (`lines html|json`; single-stepped);\n  \
                             `lines html|json rodata`: the read-only data lines it reads, by reader (D-096)\n  \
                  soak       row I1: dredgr for a day under light faulted load in a namespace of its own (D-143):\n  \

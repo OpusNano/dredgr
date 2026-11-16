@@ -276,3 +276,17 @@ prowlarr = "refuses it: its exemption under `enabled` is the hosts `localhost` a
 dredgr = "accepts it: the exemption is the hosts `localhost`, `127.0.0.1` and `[::1]`, each only when the connection reached a loopback address (a `localhost` pointed elsewhere is checked); other loopback names and addresses are checked, as in Prowlarr (row D8v, 07:15 UTC)"
 reason = "`[::1]` is `127.0.0.1` in IPv6: a user who writes it means this machine as surely as with `localhost`, and the traffic never leaves it. Requiring a loopback peer keeps the exemption from covering a name made to point at another machine. D-152."
 compared = "not by the comparison harness; row D8v of both systems (`cargo xtask bench d8v` / `d8v-prowlarr`), transport::tests::the_validation_setting_skips_the_checks_it_names, tls::tests::each_setting_checks_what_it_says"
+
+[[difference]]
+what = "an answer whose `Content-Encoding` is `x-gzip`, `GZIP` (any case), `deflate` (a zlib stream or raw deflate data) or a list (`gzip, br`)"
+prowlarr = "hands the body on undecoded (or decoded once, for the list): \"Unable to parse JSON\", 429 and back-off; these searches are lost (row D9, 2026-11-16 07:34 UTC)"
+dredgr = "decodes it: `x-gzip` as gzip (RFC 9110 8.4.1.3), names case-insensitive (RFC 9110 8.4.1), deflate as zlib or, when that fails or the first bytes are no zlib header, raw deflate, a list undone last to first; every one of these cases answers the page, 2 of 2 searches (row D9, 08:04 UTC)"
+reason = "The page is right there and correctly labelled by the HTTP rules; browsers read all of them. Losing the search and backing the indexer off helps nobody. D-153 (4), D-154."
+compared = "not by the comparison harness; row D9 of both systems (`cargo xtask bench d9` / `d9-prowlarr`), decode::tests::the_mock_cases_decode_as_d153_says, decode::tests::names_lists_and_unknown_codings"
+
+[[difference]]
+what = "a gzip or brotli answer cut short (the HTTP framing whole, the compressed stream ending before its end)"
+prowlarr = "takes the part it could decode as the whole page: on HTML 200 with 41 of 100 items (gzip) and 39 of 100 (br), silently; on JSON \"Unable to parse JSON\" and back-off (row D9, 2026-11-16 07:34 UTC)"
+dredgr = "refuses it as a broken answer (\"the site's compressed answer is broken: gzip data ends before its end (cut short)\"), one request, no retry, back-off; 0 items, never part of a page (row D9, 08:04 UTC)"
+reason = "Part of a page passed off as all of it is a silent wrong answer: the apps would take the missing releases as not there. A failure reported honestly lets them back off and try again (AGENTS.md, what is right). D-153 (4), D-154."
+compared = "not by the comparison harness; row D9 of both systems, decode::tests::the_mock_cases_decode_as_d153_says, decode::tests::damaged_and_random_streams"

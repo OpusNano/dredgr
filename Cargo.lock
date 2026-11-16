@@ -410,14 +410,18 @@ name = "dredgr-server"
 version = "0.0.0"
 dependencies = [
  "aes-siv",
+ "brotli",
+ "brotli-decompressor",
  "bytes",
  "dredgr-engine",
+ "flate2",
  "html5ever",
  "http-body-util",
  "httparse",
  "hyper",
  "hyper-util",
  "libc",
+ "miniz_oxide",
  "rcgen",
  "rustls",
  "rustls-native-certs",

@@ -26,8 +26,10 @@
 //! request whose turn would come after its deadline is not queued at all ([`TransportError::NoTurn`]).
 //!
 //! HTTPS runs on the same sockets and pool (`crate::tls`, D-147); a connection includes its TLS
-//! handshake, within the connect limit. Not yet: compressed
-//! answers (no `Accept-Encoding` is sent), proxies, cookies persisted across restarts.
+//! handshake, within the connect limit. Every request asks `Accept-Encoding: gzip, br`, as
+//! Prowlarr's do, and a compressed answer is decoded here, before anyone reads it (`crate::decode`,
+//! D-153 (4), D-154); a broken one is [`TransportError::Compressed`], not retried. Not yet:
+//! proxies, cookies persisted across restarts.
 
 use std::collections::{HashMap, VecDeque};
 use std::sync::Mutex;
@@ -40,6 +42,9 @@ use crate::h1::{self, Conn};
 
 /// Largest answer accepted from a site.
 pub const MAX_BODY: usize = 32 << 20;
+
+/// The codings every request offers: Prowlarr's (D-153 (2)), all decoded by `crate::decode`.
+pub const ACCEPT_ENCODING: &str = "gzip, br";
 
 /// Prowlarr's spacing between request starts to one host (measured: 2.0 s).
 pub const HOST_SPACING: Duration = Duration::from_secs(2);
@@ -96,8 +101,11 @@ pub enum TransportError {
     /// The site's TLS failed: its certificate is not trusted or not for this name, or it
     /// refused the handshake (D-147). Not retried: another attempt would fail the same way.
     Tls(String),
-    /// The answer was larger than [`MAX_BODY`].
+    /// The answer was larger than [`MAX_BODY`] (decoded, when it came compressed).
     TooLarge,
+    /// The answer came compressed and its data is broken: damaged, cut short, or not what its
+    /// `Content-Encoding` names (D-153 (4)). Not retried, as Prowlarr's one request.
+    Compressed(String),
     /// A URL the transport cannot send.
     Unsupported(String),
     /// Not sent: the host's next free turn comes after the request's deadline (too many requests
@@ -123,6 +131,7 @@ impl std::fmt::Display for TransportError {
             TransportError::Connection(e) => write!(f, "connection failed: {e}"),
             TransportError::Tls(e) => write!(f, "TLS failed: {e}"),
             TransportError::TooLarge => write!(f, "the answer is larger than {} MiB", MAX_BODY >> 20),
+            TransportError::Compressed(e) => write!(f, "the site's compressed answer is broken: {e}"),
             TransportError::Unsupported(e) => write!(f, "{e}"),
             TransportError::NoTurn => f.write_str("not sent: too many requests are queued for this site; its next turn comes after this request's deadline"),
             TransportError::Stopped => f.write_str("not sent: the indexer went into back-off while this request waited for its turn"),
@@ -586,12 +595,21 @@ impl Transport {
         if answer.keep_alive && clean_end && conn.nothing_buffered() {
             self.checkin(&site, conn);
         }
-        Ok(Response { status: answer.status, headers: answer.headers, body })
+        let mut headers = answer.headers;
+        let decoding = Instant::now();
+        let body = crate::decode::decode(&mut headers, body, MAX_BODY);
+        times.body += decoding.elapsed();
+        let body = body.map_err(|e| match e {
+            crate::decode::Broken::TooLarge => TransportError::TooLarge,
+            e => TransportError::Compressed(e.to_string()),
+        })?;
+        Ok(Response { status: answer.status, headers, body })
     }
 
     /// The request as an HTTP/1.1 client writes it on a connection: origin-form target, `Host`
     /// (the port only when it is not 80) and `User-Agent` first, then the definition's headers,
-    /// and a form body with its type and length. Names are lower-case and one name's lines are
+    /// `Accept-Encoding` ([`ACCEPT_ENCODING`], unless the definition sets its own), and a form
+    /// body with its type and length. Names are lower-case and one name's lines are
     /// written together, in the order the names first appear: the bytes hyper wrote (pinned by
     /// `what_the_site_receives`). Targets, names and values are checked by the `http` crate's
     /// rules, as before. Framing headers from a definition are dropped: the transport frames
@@ -617,6 +635,10 @@ impl Transport {
                 continue;
             }
             lines.push((name, v.as_str()));
+        }
+        // Prowlarr's codings (D-153 (2)), unless the definition asks its own.
+        if !lines.iter().any(|(n, _)| *n == hyper::header::ACCEPT_ENCODING) {
+            lines.push((hyper::header::ACCEPT_ENCODING, ACCEPT_ENCODING));
         }
         let body = req.body.as_deref().filter(|b| !b.is_empty());
         let length;
@@ -978,7 +1000,7 @@ mod tests {
         assert_eq!(accepted.load(std::sync::atomic::Ordering::SeqCst), 1);
         let port = url.split(':').nth(2).and_then(|p| p.split('/').next()).expect("port");
         let ua = format!("dredgr/{}", env!("CARGO_PKG_VERSION"));
-        assert_eq!(heads.lock().expect("heads")[0], format!("GET /x?a=1 HTTP/1.1\r\nhost: 127.0.0.2:{port}\r\nuser-agent: {ua}\r\n\r\n"));
+        assert_eq!(heads.lock().expect("heads")[0], format!("GET /x?a=1 HTTP/1.1\r\nhost: 127.0.0.2:{port}\r\nuser-agent: {ua}\r\naccept-encoding: gzip, br\r\n\r\n"));
     }
 
     /// A certificate dredgr cannot trust, or one for another name, fails the request with the
@@ -1199,6 +1221,30 @@ mod tests {
         assert_eq!(accepted.load(std::sync::atomic::Ordering::SeqCst), 3);
     }
 
+    /// A compressed answer reaches the engine decoded, its `Content-Encoding` and
+    /// `Content-Length` gone; a broken one fails the request once, unretried (D-153 (4)).
+    #[tokio::test]
+    async fn compressed_answers_are_decoded_and_broken_ones_not_retried() {
+        let page = b"<html>a page, a page, a page</html>".repeat(20);
+        let gz = crate::decode::mock_encode::gzip(&page);
+        let answer = |body: &[u8]| -> &'static [u8] {
+            let mut a = format!("HTTP/1.1 200 OK\r\ncontent-encoding: gzip\r\ncontent-length: {}\r\n\r\n", body.len()).into_bytes();
+            a.extend_from_slice(body);
+            Box::leak(a.into_boxed_slice())
+        };
+        let t = Transport::default();
+        let (url, _) = counting_site(answer(&gz), false).await;
+        let resp = get(&t, &url, Duration::from_secs(5)).await.expect("answer");
+        assert_eq!(resp.body, page);
+        assert!(!resp.headers.iter().any(|(k, _)| k == "content-encoding" || k == "content-length"), "{:?}", resp.headers);
+        let (url, _) = counting_site(answer(&gz[..gz.len() / 2]), false).await;
+        let req = Request { method: Method::Get, url, headers: Vec::new(), body: None };
+        let mut times = SendTimes::default();
+        let r = t.send(&HostQueue::default(), Duration::ZERO, &req, Instant::now() + Duration::from_secs(5), None, &mut times).await;
+        assert_eq!(r.map(|r| r.status), Err(TransportError::Compressed("gzip data ends before its end (cut short)".into())));
+        assert_eq!(times.attempts, 1);
+    }
+
     #[tokio::test]
     async fn what_the_site_receives() {
         use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
@@ -1231,14 +1277,14 @@ mod tests {
         let t = Transport::default();
         let get = Request { method: Method::Get, url: format!("http://{addr}/a/b?q=x%20y#frag"), headers: vec![("Cookie".into(), "k=v".into())], body: None };
         t.send_once(&get, &mut SendTimes::default()).await.expect("get");
-        let post = Request { method: Method::Post, url: format!("http://user:pw@{addr}?z=1"), headers: vec![("User-Agent".into(), "Def/1.0".into())], body: Some("a=1&b=2".into()) };
+        let post = Request { method: Method::Post, url: format!("http://user:pw@{addr}?z=1"), headers: vec![("User-Agent".into(), "Def/1.0".into()), ("Accept-Encoding".into(), "identity".into())], body: Some("a=1&b=2".into()) };
         t.send_once(&post, &mut SendTimes::default()).await.expect("post");
         let ua = format!("dredgr/{}", env!("CARGO_PKG_VERSION"));
         assert_eq!(
             seen.await.expect("site"),
             vec![
-                format!("GET /a/b?q=x%20y HTTP/1.1\r\nhost: {addr}\r\nuser-agent: {ua}\r\ncookie: k=v\r\n\r\n"),
-                format!("POST /?z=1 HTTP/1.1\r\nhost: {addr}\r\nuser-agent: Def/1.0\r\ncontent-type: application/x-www-form-urlencoded\r\ncontent-length: 7\r\n\r\na=1&b=2"),
+                format!("GET /a/b?q=x%20y HTTP/1.1\r\nhost: {addr}\r\nuser-agent: {ua}\r\ncookie: k=v\r\naccept-encoding: gzip, br\r\n\r\n"),
+                format!("POST /?z=1 HTTP/1.1\r\nhost: {addr}\r\nuser-agent: Def/1.0\r\naccept-encoding: identity\r\ncontent-type: application/x-www-form-urlencoded\r\ncontent-length: 7\r\n\r\na=1&b=2"),
             ]
         );
     }

@@ -830,6 +830,7 @@ mod tests {
             TransportError::Timeout(_) => Outcome::Stall,
             TransportError::Unsupported(e) => panic!("{e}"),
             TransportError::NoTurn | TransportError::Stopped => panic!("{e}: h1 never queues"),
+            TransportError::Compressed(e) => panic!("{e}: h1 never decodes"),
         }
     }
 

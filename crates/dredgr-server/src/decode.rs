@@ -1,0 +1,1039 @@
+//! Compressed answers (Z-b, D-153 (4), D-154): the body a site sent with a `Content-Encoding`,
+//! decoded before anything reads it, for searches, logins and grabs alike.
+//!
+//! The rule (D-153 (4)): `gzip` and `x-gzip`, `deflate` (a zlib stream, or raw deflate data
+//! when the first two bytes are not a zlib header, as browsers read it) and `br` are decoded;
+//! names are case-insensitive; a list is undone last to first; `identity` is skipped. Every
+//! gzip member is decoded; bytes after a complete member that do not start another are ignored.
+//! A coding dredgr does not know stops the decoding there and the body goes on as it is then
+//! (a plain body under a wrong name keeps working). A damaged stream, a wrong CRC-32, length or
+//! Adler-32, a body named gzip that is not, and a stream that ends before its end are a broken
+//! answer ([`Broken`]), never part of a page taken for all of it. The decoded size is bounded
+//! like a plain body's, checked while decoding.
+//!
+//! Inflate, CRC-32 and Adler-32 are dredgr's own (measured against `miniz_oxide` in D-154);
+//! brotli is `brotli-decompressor`'s, held to RFC 7932's windows (no large-window streams).
+
+use std::fmt;
+
+/// Why a body could not be decoded.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Broken {
+    /// The decoded body would be larger than the limit.
+    TooLarge,
+    /// The coding named and what is wrong with the data.
+    Data(&'static str, &'static str),
+}
+
+impl fmt::Display for Broken {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Broken::TooLarge => f.write_str("the decoded answer is too large"),
+            Broken::Data(coding, why) => write!(f, "{coding} data {why}"),
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Coding {
+    Gzip,
+    Deflate,
+    Br,
+}
+
+impl Coding {
+    /// `None`: not a coding dredgr decodes; `Some(None)`: `identity`.
+    fn named(name: &str) -> Option<Option<Coding>> {
+        let is = |n: &str| name.eq_ignore_ascii_case(n);
+        if is("gzip") || is("x-gzip") {
+            Some(Some(Coding::Gzip))
+        } else if is("deflate") {
+            Some(Some(Coding::Deflate))
+        } else if is("br") {
+            Some(Some(Coding::Br))
+        } else if is("identity") {
+            Some(None)
+        } else {
+            None
+        }
+    }
+
+    fn name(self) -> &'static str {
+        match self {
+            Coding::Gzip => "gzip",
+            Coding::Deflate => "deflate",
+            Coding::Br => "br",
+        }
+    }
+}
+
+/// The body as the site meant it: every `Content-Encoding` dredgr knows undone, last applied
+/// first. When anything was undone, `headers` keep only the codings left (none: no
+/// `Content-Encoding` line) and lose `Content-Length`, which described the encoded body.
+/// Names in `headers` are lower-case (`h1::Head`). An empty body is left as it is.
+pub fn decode(headers: &mut Vec<(String, String)>, body: Vec<u8>, limit: usize) -> Result<Vec<u8>, Broken> {
+    if body.is_empty() || !headers.iter().any(|(k, _)| k == "content-encoding") {
+        return Ok(body);
+    }
+    let mut codings: Vec<&str> = headers.iter().filter(|(k, _)| k == "content-encoding").flat_map(|(_, v)| v.split(',')).map(str::trim).filter(|c| !c.is_empty()).collect();
+    let mut body = body;
+    let mut changed = false;
+    while let Some(&last) = codings.last() {
+        match Coding::named(last) {
+            None => break,
+            Some(None) => {}
+            Some(Some(coding)) => {
+                body = undo(coding, &body, limit)?;
+                changed = true;
+            }
+        }
+        codings.pop();
+    }
+    if changed {
+        let left = codings.join(", ");
+        headers.retain(|(k, _)| k != "content-encoding" && k != "content-length");
+        if !left.is_empty() {
+            headers.push(("content-encoding".into(), left));
+        }
+    }
+    Ok(body)
+}
+
+fn undo(coding: Coding, data: &[u8], limit: usize) -> Result<Vec<u8>, Broken> {
+    let fail = |why| Broken::Data(coding.name(), why);
+    let mut out = Vec::new();
+    match coding {
+        Coding::Gzip => gunzip(data, &mut out, limit).map_err(|e| e.named(fail))?,
+        Coding::Deflate => {
+            out.reserve(data.len().saturating_mul(4).min(limit));
+            let zlib = data.len() >= 2 && data[0] & 0x0f == 8 && data[0] >> 4 <= 7 && (u16::from(data[0]) << 8 | u16::from(data[1])) % 31 == 0;
+            let tried = if zlib { unzlib(data, &mut out, limit) } else { Err(Error::Bad("")) };
+            match tried {
+                Ok(()) => {}
+                Err(Error::TooLarge) => return Err(Broken::TooLarge),
+                // Not a zlib stream after all, or not one: raw deflate data (some servers send
+                // it so, and its first bytes can look like a zlib header).
+                Err(zlib_error) => {
+                    out.clear();
+                    let raw = inflate(data, &mut out, limit);
+                    match (raw, zlib) {
+                        (Ok(_), _) => {}
+                        (Err(Error::TooLarge), _) => return Err(Broken::TooLarge),
+                        (Err(_), true) => return Err(zlib_error.named(fail)),
+                        (Err(e), false) => return Err(e.named(fail)),
+                    }
+                }
+            }
+        }
+        Coding::Br => unbrotli(data, &mut out, limit).map_err(|e| e.named(fail))?,
+    }
+    Ok(out)
+}
+
+/// What went wrong inside a stream.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Error {
+    TooLarge,
+    /// The data ends before the stream does.
+    Cut,
+    Bad(&'static str),
+}
+
+impl Error {
+    fn named(self, fail: impl Fn(&'static str) -> Broken) -> Broken {
+        match self {
+            Error::TooLarge => Broken::TooLarge,
+            Error::Cut => fail("ends before its end (cut short)"),
+            Error::Bad(why) => fail(why),
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// gzip (RFC 1952) and zlib (RFC 1950)
+
+const FTEXT_HCRC: u8 = 0x02;
+const FEXTRA: u8 = 0x04;
+const FNAME: u8 = 0x08;
+const FCOMMENT: u8 = 0x10;
+
+/// Every member of a gzip file, into `out`. Bytes after a complete member that do not start
+/// another one are ignored.
+fn gunzip(data: &[u8], out: &mut Vec<u8>, limit: usize) -> Result<(), Error> {
+    // The last member's ISIZE is the whole size when there is one member: a good first guess.
+    if data.len() >= 18 {
+        let isize = u32::from_le_bytes(data[data.len() - 4..].try_into().expect("4 bytes")) as usize;
+        out.reserve(isize.min(data.len().saturating_mul(1032)).clamp(data.len(), limit.max(data.len())));
+    }
+    let mut rest = data;
+    let mut first = true;
+    loop {
+        if !first && !rest.starts_with(&[0x1f, 0x8b]) {
+            return Ok(());
+        }
+        if rest.len() < 10 {
+            let looks = rest.iter().zip([0x1f, 0x8b]).all(|(a, b)| *a == b);
+            return Err(if looks { Error::Cut } else { Error::Bad("is not gzip data") });
+        }
+        if rest[..2] != [0x1f, 0x8b] {
+            return Err(Error::Bad("is not gzip data"));
+        }
+        if rest[2] != 8 {
+            return Err(Error::Bad("uses an unknown compression method"));
+        }
+        let flags = rest[3];
+        if flags & 0xe0 != 0 {
+            return Err(Error::Bad("has reserved header flags set"));
+        }
+        let mut at = 10;
+        if flags & FEXTRA != 0 {
+            let len = rest.get(at..at + 2).ok_or(Error::Cut)?;
+            at += 2 + usize::from(u16::from_le_bytes([len[0], len[1]]));
+        }
+        for flag in [FNAME, FCOMMENT] {
+            if flags & flag != 0 {
+                at += rest.get(at..).and_then(|r| r.iter().position(|&b| b == 0)).ok_or(Error::Cut)? + 1;
+            }
+        }
+        if flags & FTEXT_HCRC != 0 {
+            let want = rest.get(at..at + 2).ok_or(Error::Cut)?;
+            if (crc32(&rest[..at]) & 0xffff) as u16 != u16::from_le_bytes([want[0], want[1]]) {
+                return Err(Error::Bad("has a wrong header CRC"));
+            }
+            at += 2;
+        }
+        let deflated = rest.get(at..).ok_or(Error::Cut)?;
+        let start = out.len();
+        let used = inflate(deflated, out, limit)?;
+        let trailer = deflated.get(used..used + 8).ok_or(Error::Cut)?;
+        let crc = u32::from_le_bytes(trailer[..4].try_into().expect("4 bytes"));
+        let size = u32::from_le_bytes(trailer[4..].try_into().expect("4 bytes"));
+        if crc32(&out[start..]) != crc {
+            return Err(Error::Bad("has a wrong CRC-32"));
+        }
+        if (out.len() - start) as u32 != size {
+            return Err(Error::Bad("has a wrong length"));
+        }
+        rest = &deflated[used + 8..];
+        first = false;
+    }
+}
+
+/// A zlib stream (header already checked by the caller to look like one).
+fn unzlib(data: &[u8], out: &mut Vec<u8>, limit: usize) -> Result<(), Error> {
+    if data[1] & 0x20 != 0 {
+        return Err(Error::Bad("needs a preset dictionary"));
+    }
+    let start = out.len();
+    let used = inflate(&data[2..], out, limit)?;
+    let sum = data.get(2 + used..2 + used + 4).ok_or(Error::Cut)?;
+    if adler32(&out[start..]) != u32::from_be_bytes(sum.try_into().expect("4 bytes")) {
+        return Err(Error::Bad("has a wrong Adler-32"));
+    }
+    Ok(())
+}
+
+static CRC_TABLES: [[u32; 256]; 8] = crc_tables();
+
+const fn crc_tables() -> [[u32; 256]; 8] {
+    let mut t = [[0u32; 256]; 8];
+    let mut i = 0;
+    while i < 256 {
+        let mut c = i as u32;
+        let mut k = 0;
+        while k < 8 {
+            c = if c & 1 != 0 { 0xedb8_8320 ^ (c >> 1) } else { c >> 1 };
+            k += 1;
+        }
+        t[0][i] = c;
+        i += 1;
+    }
+    let mut i = 0;
+    while i < 256 {
+        let mut j = 1;
+        while j < 8 {
+            t[j][i] = (t[j - 1][i] >> 8) ^ t[0][(t[j - 1][i] & 0xff) as usize];
+            j += 1;
+        }
+        i += 1;
+    }
+    t
+}
+
+/// CRC-32 (ISO 3309, gzip's): by carry-less multiplication where the processor has it
+/// (`PCLMULQDQ`, folding 64 bytes a step, the method of Intel's "Fast CRC Computation for
+/// Generic Polynomials Using PCLMULQDQ"), eight bytes a step by tables otherwise and for the
+/// tail.
+pub fn crc32(data: &[u8]) -> u32 {
+    let mut c = !0u32;
+    let mut rest = data;
+    #[cfg(target_arch = "x86_64")]
+    if rest.len() >= 64 && std::arch::is_x86_feature_detected!("pclmulqdq") && std::arch::is_x86_feature_detected!("sse4.1") {
+        let whole = rest.len() & !15;
+        // SAFETY: the features the function is compiled for were detected just above.
+        c = unsafe { clmul::crc32(c, &rest[..whole]) };
+        rest = &rest[whole..];
+    }
+    !crc32_tables(c, rest)
+}
+
+/// The CRC register `c` (not inverted) after `data`, eight bytes a step.
+fn crc32_tables(mut c: u32, data: &[u8]) -> u32 {
+    let t = &CRC_TABLES;
+    let (chunks, tail) = data.as_chunks::<8>();
+    for ch in chunks {
+        let a = u32::from_le_bytes([ch[0], ch[1], ch[2], ch[3]]) ^ c;
+        let b = u32::from_le_bytes([ch[4], ch[5], ch[6], ch[7]]);
+        c = t[7][(a & 0xff) as usize]
+            ^ t[6][((a >> 8) & 0xff) as usize]
+            ^ t[5][((a >> 16) & 0xff) as usize]
+            ^ t[4][(a >> 24) as usize]
+            ^ t[3][(b & 0xff) as usize]
+            ^ t[2][((b >> 8) & 0xff) as usize]
+            ^ t[1][((b >> 16) & 0xff) as usize]
+            ^ t[0][(b >> 24) as usize];
+    }
+    for &x in tail {
+        c = t[0][((c ^ u32::from(x)) & 0xff) as usize] ^ (c >> 8);
+    }
+    c
+}
+
+#[cfg(target_arch = "x86_64")]
+mod clmul {
+    use std::arch::x86_64::*;
+
+    // The bit-reflected constants for CRC-32's polynomial 0x04c11db7: x^(4*128+32) and
+    // x^(4*128-32) mod P (fold by 64 bytes), x^(128+32) and x^(128-32) mod P (by 16 bytes),
+    // x^64 mod P, and P with its Barrett constant (Intel's paper, appendix).
+    const K1K2: [u64; 2] = [0x0001_5444_2bd4, 0x0001_c6e4_1596];
+    const K3K4: [u64; 2] = [0x0001_7519_97d0, 0x0000_ccaa_009e];
+    const K5: u64 = 0x0001_63cd_6124;
+    const POLY: [u64; 2] = [0x0001_db71_0641, 0x0001_f701_1641];
+
+    fn pair(v: [u64; 2]) -> __m128i {
+        // SAFETY: SSE2 is part of x86_64.
+        unsafe { _mm_set_epi64x(v[1] as i64, v[0] as i64) }
+    }
+
+    /// The CRC register `c` (not inverted) after `data`: at least 64 bytes, a multiple of 16.
+    #[target_feature(enable = "pclmulqdq,sse4.1")]
+    pub(super) unsafe fn crc32(c: u32, data: &[u8]) -> u32 {
+        debug_assert!(data.len() >= 64 && data.len().is_multiple_of(16));
+        let load = |at: usize| -> __m128i {
+            let block: &[u8; 16] = data[at..at + 16].try_into().expect("16 bytes");
+            // SAFETY: an unaligned load of 16 bytes that are there.
+            unsafe { _mm_loadu_si128(block.as_ptr().cast()) }
+        };
+        let fold = |x: __m128i, k: __m128i, next: __m128i| _mm_xor_si128(_mm_xor_si128(_mm_clmulepi64_si128(x, k, 0x00), _mm_clmulepi64_si128(x, k, 0x11)), next);
+        let mut x1 = _mm_xor_si128(load(0), _mm_cvtsi32_si128(c as i32));
+        let (mut x2, mut x3, mut x4) = (load(16), load(32), load(48));
+        let mut at = 64;
+        let k = pair(K1K2);
+        while data.len() - at >= 64 {
+            x1 = fold(x1, k, load(at));
+            x2 = fold(x2, k, load(at + 16));
+            x3 = fold(x3, k, load(at + 32));
+            x4 = fold(x4, k, load(at + 48));
+            at += 64;
+        }
+        let k = pair(K3K4);
+        x1 = fold(x1, k, x2);
+        x1 = fold(x1, k, x3);
+        x1 = fold(x1, k, x4);
+        while data.len() - at >= 16 {
+            x1 = fold(x1, k, load(at));
+            at += 16;
+        }
+        // 128 bits to 64.
+        let mask = _mm_setr_epi32(!0, 0, !0, 0);
+        let x2 = _mm_clmulepi64_si128(x1, k, 0x10);
+        x1 = _mm_xor_si128(_mm_srli_si128(x1, 8), x2);
+        let x2 = _mm_srli_si128(x1, 4);
+        x1 = _mm_xor_si128(_mm_clmulepi64_si128(_mm_and_si128(x1, mask), _mm_set_epi64x(0, K5 as i64), 0x00), x2);
+        // Barrett reduction to 32.
+        let p = pair(POLY);
+        let x2 = _mm_clmulepi64_si128(_mm_and_si128(x1, mask), p, 0x10);
+        let x2 = _mm_clmulepi64_si128(_mm_and_si128(x2, mask), p, 0x00);
+        _mm_extract_epi32(_mm_xor_si128(x1, x2), 1) as u32
+    }
+}
+
+/// Adler-32 (zlib's), 32 lanes at a time: per lane the sum of its bytes (`va`) and the sum of
+/// those sums before each block (`vp`), from which `b` follows (each block adds 32 times the `a`
+/// it starts with plus its bytes weighted by their distance from its end). The compiler turns
+/// the lane loops into vector code.
+pub fn adler32(data: &[u8]) -> u32 {
+    const LANES: usize = 32;
+    const MOD: u64 = 65521;
+    let (mut a, mut b) = (1u64, 0u64);
+    // 173 blocks of 32 (5536 bytes) keep every lane sum, and 32 times their total, in a u32.
+    for chunk in data.chunks(173 * LANES) {
+        let (blocks, tail) = chunk.as_chunks::<LANES>();
+        let (mut va, mut vp) = ([0u32; LANES], [0u32; LANES]);
+        let mut n = 0u64;
+        for block in blocks {
+            for i in 0..LANES {
+                vp[i] += va[i];
+                va[i] += u32::from(block[i]);
+            }
+            n += 1;
+        }
+        let sum_a: u64 = va.iter().map(|&v| u64::from(v)).sum();
+        let sum_p: u64 = vp.iter().map(|&v| u64::from(v)).sum();
+        let weighted: u64 = va.iter().enumerate().map(|(i, &v)| (LANES - i) as u64 * u64::from(v)).sum();
+        b += a * LANES as u64 * n + LANES as u64 * sum_p + weighted;
+        a += sum_a;
+        for &x in tail {
+            a += u64::from(x);
+            b += a;
+        }
+        a %= MOD;
+        b %= MOD;
+    }
+    ((b << 16) | a) as u32
+}
+
+// ---------------------------------------------------------------------------------------------
+// Inflate (RFC 1951)
+
+/// The input as a stream of bits, least significant first. Up to 64 bits are held; `n` of
+/// them are valid. The bits above `n` are either zero or the next input bytes in their places,
+/// so a refill may OR the same bytes in again.
+struct Bits<'a> {
+    input: &'a [u8],
+    pos: usize,
+    buf: u64,
+    n: u32,
+}
+
+impl Bits<'_> {
+    #[inline(always)]
+    fn refill(&mut self) {
+        if let Some(word) = self.input.get(self.pos..self.pos + 8) {
+            self.buf |= u64::from_le_bytes(word.try_into().expect("8 bytes")) << self.n;
+            self.pos += ((63 - self.n) >> 3) as usize;
+            self.n |= 56;
+        } else {
+            while self.n <= 56 && self.pos < self.input.len() {
+                self.buf |= u64::from(self.input[self.pos]) << self.n;
+                self.pos += 1;
+                self.n += 8;
+            }
+        }
+    }
+
+    #[inline(always)]
+    fn take(&mut self, k: u32) -> u32 {
+        let v = (self.buf & ((1u64 << k) - 1)) as u32;
+        self.buf >>= k;
+        self.n -= k;
+        v
+    }
+
+    #[inline(always)]
+    fn bits(&mut self, k: u32) -> Result<u32, Error> {
+        if self.n < k {
+            self.refill();
+            if self.n < k {
+                return Err(Error::Cut);
+            }
+        }
+        Ok(self.take(k))
+    }
+
+    /// Drops the bits up to the next byte boundary and hands the whole bytes held back to
+    /// the input; returns the position of the next byte.
+    fn align(&mut self) -> usize {
+        let partial = self.n % 8;
+        self.take(partial);
+        self.pos -= (self.n / 8) as usize;
+        self.buf = 0;
+        self.n = 0;
+        self.pos
+    }
+}
+
+/// Bits looked up at once; longer codes (rare) are decoded bit by bit.
+const FAST_BITS: u32 = 10;
+const FAST_MASK: u64 = (1 << FAST_BITS) - 1;
+
+/// A canonical Huffman code: a table of the codes up to [`FAST_BITS`] long (entry: symbol << 4
+/// | length, 0 for none) and, for the longer ones, the counts per length and the symbols in code
+/// order.
+struct Huffman {
+    fast: [u16; 1 << FAST_BITS],
+    counts: [u16; 16],
+    symbols: [u16; 320],
+}
+
+impl Huffman {
+    fn new() -> Huffman {
+        Huffman { fast: [0; 1 << FAST_BITS], counts: [0; 16], symbols: [0; 320] }
+    }
+
+    /// Builds the code from its lengths. Over-subscribed lengths are refused; an incomplete set
+    /// only when it has codes longer than one bit or `complete` is asked for (zlib's rule: a
+    /// single one-bit code, or none, is allowed for the literal and distance codes).
+    fn build(&mut self, lengths: &[u8], complete: bool) -> Result<(), Error> {
+        self.counts = [0; 16];
+        for &l in lengths {
+            self.counts[usize::from(l)] += 1;
+        }
+        self.counts[0] = 0;
+        let mut left: i32 = 1;
+        let mut max = 0;
+        for (len, &count) in self.counts.iter().enumerate().skip(1) {
+            left <<= 1;
+            left -= i32::from(count);
+            if left < 0 {
+                return Err(Error::Bad("has an over-subscribed code"));
+            }
+            if count != 0 {
+                max = len;
+            }
+        }
+        if left > 0 && max > 0 && (complete || max != 1) {
+            return Err(Error::Bad("has an incomplete code"));
+        }
+        let mut offs = [0u16; 16];
+        for len in 1..15 {
+            offs[len + 1] = offs[len] + self.counts[len];
+        }
+        let mut next = [0u32; 16];
+        let mut code = 0u32;
+        for len in 1..16 {
+            code = (code + u32::from(self.counts[len - 1])) << 1;
+            next[len] = code;
+        }
+        self.fast = [0; 1 << FAST_BITS];
+        for (sym, &l) in lengths.iter().enumerate() {
+            if l == 0 {
+                continue;
+            }
+            let l = usize::from(l);
+            self.symbols[usize::from(offs[l])] = sym as u16;
+            offs[l] += 1;
+            let c = next[l];
+            next[l] += 1;
+            if l as u32 <= FAST_BITS {
+                let rev = (c.reverse_bits() >> (32 - l)) as usize;
+                let entry = (sym as u16) << 4 | l as u16;
+                let mut k = rev;
+                while k < 1 << FAST_BITS {
+                    self.fast[k] = entry;
+                    k += 1 << l;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    #[inline(always)]
+    fn decode(&self, b: &mut Bits<'_>) -> Result<u16, Error> {
+        if b.n < 15 {
+            b.refill();
+        }
+        let e = self.fast[(b.buf & FAST_MASK) as usize];
+        let len = u32::from(e & 15);
+        if len != 0 && len <= b.n {
+            b.take(len);
+            return Ok(e >> 4);
+        }
+        self.slow(b)
+    }
+
+    #[cold]
+    fn slow(&self, b: &mut Bits<'_>) -> Result<u16, Error> {
+        let (mut code, mut first, mut index) = (0i32, 0i32, 0i32);
+        for len in 1..16u32 {
+            if len > b.n {
+                return Err(Error::Cut);
+            }
+            code |= ((b.buf >> (len - 1)) & 1) as i32;
+            let count = i32::from(self.counts[len as usize]);
+            if code - first < count {
+                b.take(len);
+                return Ok(self.symbols[(index + code - first) as usize]);
+            }
+            index += count;
+            first = (first + count) << 1;
+            code <<= 1;
+        }
+        Err(Error::Bad("has an invalid code"))
+    }
+}
+
+const LEN_BASE: [u16; 29] = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258];
+const LEN_EXTRA: [u8; 29] = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
+const DIST_BASE: [u16; 30] = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
+const DIST_EXTRA: [u8; 30] = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
+const CODE_ORDER: [usize; 19] = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+
+/// Raw deflate data, decoded alone (for `examples/inflate.rs`, D-154).
+pub fn inflate_raw(data: &[u8], limit: usize) -> Result<Vec<u8>, Broken> {
+    let mut out = Vec::with_capacity(data.len().saturating_mul(4).min(limit));
+    inflate(data, &mut out, limit).map_err(|e| e.named(|why| Broken::Data("deflate", why)))?;
+    Ok(out)
+}
+
+/// Raw deflate data into `out` (appended; distances reach back no further than this stream's
+/// own output). Returns the bytes of `data` used, up to the byte after the last block.
+fn inflate(data: &[u8], out: &mut Vec<u8>, limit: usize) -> Result<usize, Error> {
+    let start = out.len();
+    let mut b = Bits { input: data, pos: 0, buf: 0, n: 0 };
+    let mut lit = Huffman::new();
+    let mut dist = Huffman::new();
+    let mut fixed_built = false;
+    loop {
+        let last = b.bits(1)?;
+        match b.bits(2)? {
+            0 => {
+                let at = b.align();
+                let head = data.get(at..at + 4).ok_or(Error::Cut)?;
+                let len = usize::from(u16::from_le_bytes([head[0], head[1]]));
+                if u16::from_le_bytes([head[2], head[3]]) != !(len as u16) {
+                    return Err(Error::Bad("has a stored block whose lengths disagree"));
+                }
+                let bytes = data.get(at + 4..at + 4 + len).ok_or(Error::Cut)?;
+                if out.len() + len > limit {
+                    return Err(Error::TooLarge);
+                }
+                out.extend_from_slice(bytes);
+                b.pos = at + 4 + len;
+            }
+            1 => {
+                if !fixed_built {
+                    let mut lengths = [0u8; 288];
+                    lengths[..144].fill(8);
+                    lengths[144..256].fill(9);
+                    lengths[256..280].fill(7);
+                    lengths[280..].fill(8);
+                    lit.build(&lengths, false)?;
+                    dist.build(&[5; 32], false)?;
+                    fixed_built = true;
+                }
+                codes(&mut b, &lit, &dist, out, start, limit)?;
+            }
+            2 => {
+                dynamic(&mut b, &mut lit, &mut dist)?;
+                fixed_built = false;
+                codes(&mut b, &lit, &dist, out, start, limit)?;
+            }
+            _ => return Err(Error::Bad("has an invalid block type")),
+        }
+        if last == 1 {
+            return Ok(b.align());
+        }
+    }
+}
+
+/// A dynamic block's code lengths, read into `lit` and `dist`.
+fn dynamic(b: &mut Bits<'_>, lit: &mut Huffman, dist: &mut Huffman) -> Result<(), Error> {
+    let nlen = b.bits(5)? as usize + 257;
+    let ndist = b.bits(5)? as usize + 1;
+    let ncode = b.bits(4)? as usize + 4;
+    if nlen > 286 || ndist > 30 {
+        return Err(Error::Bad("has too many length or distance codes"));
+    }
+    let mut lengths = [0u8; 19];
+    for &i in &CODE_ORDER[..ncode] {
+        lengths[i] = b.bits(3)? as u8;
+    }
+    let mut lencode = Huffman::new();
+    lencode.build(&lengths, true)?;
+    let mut all = [0u8; 286 + 30];
+    let mut i = 0;
+    while i < nlen + ndist {
+        let sym = lencode.decode(b)?;
+        let (value, repeat) = match sym {
+            0..=15 => (sym as u8, 1),
+            16 => {
+                if i == 0 {
+                    return Err(Error::Bad("repeats a length before the first"));
+                }
+                (all[i - 1], 3 + b.bits(2)? as usize)
+            }
+            17 => (0, 3 + b.bits(3)? as usize),
+            _ => (0, 11 + b.bits(7)? as usize),
+        };
+        if i + repeat > nlen + ndist {
+            return Err(Error::Bad("repeats lengths past the last code"));
+        }
+        all[i..i + repeat].fill(value);
+        i += repeat;
+    }
+    if all[256] == 0 {
+        return Err(Error::Bad("has no end-of-block code"));
+    }
+    lit.build(&all[..nlen], false)?;
+    dist.build(&all[nlen..nlen + ndist], false)
+}
+
+/// One block's literals and copies, up to its end-of-block code.
+#[inline(always)]
+fn codes(b: &mut Bits<'_>, lit: &Huffman, dist: &Huffman, out: &mut Vec<u8>, start: usize, limit: usize) -> Result<(), Error> {
+    loop {
+        let sym = lit.decode(b)?;
+        if sym < 256 {
+            if out.len() >= limit {
+                return Err(Error::TooLarge);
+            }
+            out.push(sym as u8);
+            continue;
+        }
+        if sym == 256 {
+            return Ok(());
+        }
+        let s = usize::from(sym - 257);
+        if s >= 29 {
+            return Err(Error::Bad("has an invalid length code"));
+        }
+        let len = usize::from(LEN_BASE[s]) + b.bits(u32::from(LEN_EXTRA[s]))? as usize;
+        let d = usize::from(dist.decode(b)?);
+        if d >= 30 {
+            return Err(Error::Bad("has an invalid distance code"));
+        }
+        let distance = usize::from(DIST_BASE[d]) + b.bits(u32::from(DIST_EXTRA[d]))? as usize;
+        if distance > out.len() - start {
+            return Err(Error::Bad("refers back before its start"));
+        }
+        if out.len() + len > limit {
+            return Err(Error::TooLarge);
+        }
+        let from = out.len() - distance;
+        if distance >= len {
+            out.extend_from_within(from..from + len);
+        } else {
+            // Overlapping: the copied stretch doubles each step and stays a whole number of
+            // periods, so it repeats the pattern.
+            let mut left = len;
+            while left > 0 {
+                let n = left.min(out.len() - from);
+                out.extend_from_within(from..from + n);
+                left -= n;
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Brotli (RFC 7932)
+
+fn unbrotli(data: &[u8], out: &mut Vec<u8>, limit: usize) -> Result<(), Error> {
+    use brotli_decompressor::{BrotliDecompressStream, BrotliResult, BrotliState, StandardAlloc};
+    let mut state = BrotliState::new(StandardAlloc::default(), StandardAlloc::default(), StandardAlloc::default());
+    // RFC 7932's windows only (16 MiB at most): no large-window streams, as browsers.
+    state.large_window = false;
+    let (mut avail_in, mut in_at, mut total) = (data.len(), 0usize, 0usize);
+    loop {
+        let have = out.len();
+        let room = (data.len().saturating_mul(4)).max(have).max(1 << 16).min(limit + 1 - have.min(limit + 1));
+        if room == 0 {
+            return Err(Error::TooLarge);
+        }
+        out.resize(have + room, 0);
+        let (mut avail_out, mut out_at) = (room, have);
+        let r = BrotliDecompressStream(&mut avail_in, &mut in_at, data, &mut avail_out, &mut out_at, out, &mut total, &mut state);
+        out.truncate(out_at);
+        match r {
+            BrotliResult::ResultSuccess => {
+                return if out.len() > limit { Err(Error::TooLarge) } else { Ok(()) };
+            }
+            BrotliResult::NeedsMoreOutput => {}
+            BrotliResult::NeedsMoreInput => return Err(Error::Cut),
+            BrotliResult::ResultFailure => return Err(Error::Bad("is damaged")),
+        }
+    }
+}
+
+/// The mock's own encoder, for the tests: the bytes row D9 serves.
+#[cfg(test)]
+#[path = "../../dredgr-mock/src/encode.rs"]
+#[allow(dead_code)]
+pub(crate) mod mock_encode;
+
+#[cfg(test)]
+mod tests {
+    use std::io::Write;
+
+    use super::*;
+
+    use super::mock_encode as encode;
+    use encode::Encoding;
+
+    const LIMIT: usize = crate::transport::MAX_BODY;
+
+    fn headers(coding: &str) -> Vec<(String, String)> {
+        vec![("content-type".into(), "text/html".into()), ("content-encoding".into(), coding.into()), ("content-length".into(), "1".into())]
+    }
+
+    type Headers = Vec<(String, String)>;
+
+    fn decoded(coding: &str, body: &[u8], limit: usize) -> (Result<Vec<u8>, Broken>, Headers) {
+        let mut h = headers(coding);
+        let r = decode(&mut h, body.to_vec(), limit);
+        (r, h)
+    }
+
+    /// A page like the bench's: text with markup, repeated rows and numbers.
+    fn page(rows: usize) -> Vec<u8> {
+        let mut s = String::from("<html><head><title>t</title></head><body><table>");
+        for i in 0..rows {
+            s.push_str(&format!("<tr><td class=\"name\"><a href=\"/t/{i}\">Some.Show.S{:02}E{:02}.1080p.WEB.h264-GRP{}</a></td><td>{} MB</td><td>{}</td></tr>\n", i % 13, i % 24, i * 7919 % 97, i * 31 % 4000, i * 104_729 % 1000));
+        }
+        s.push_str("</table></body></html>");
+        s.into_bytes()
+    }
+
+    /// splitmix64: reproducible bytes without a dependency.
+    struct Rng(u64);
+    impl Rng {
+        fn next(&mut self) -> u64 {
+            self.0 = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);
+            let mut z = self.0;
+            z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+            z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+            z ^ (z >> 31)
+        }
+        fn below(&mut self, n: usize) -> usize {
+            (self.next() % n as u64) as usize
+        }
+    }
+
+    /// Inputs that reach every kind of block: empty, tiny, text, random (stored blocks at most
+    /// levels), long runs (overlapping copies), and bytes with a skewed distribution (codes
+    /// longer than the fast table's bits).
+    fn inputs() -> Vec<Vec<u8>> {
+        let mut r = Rng(7);
+        let random: Vec<u8> = (0..70_000).map(|_| r.next() as u8).collect();
+        let skewed: Vec<u8> = (0..120_000).map(|_| (r.next().trailing_zeros() as u8).wrapping_mul(7).wrapping_add(if r.below(50) == 0 { r.next() as u8 } else { 0 })).collect();
+        let runs: Vec<u8> = (0..50_000).map(|i| if (i / 300) % 2 == 0 { b'a' } else { (i % 3) as u8 }).collect();
+        vec![Vec::new(), b"a".to_vec(), b"hello, hello, hello".to_vec(), page(100), page(2000), random, skewed, runs, vec![0; 300_000]]
+    }
+
+    #[test]
+    fn the_mock_cases_decode_as_d153_says() {
+        let page = page(100);
+        let cases = [
+            (Encoding::Gzip, true),
+            (Encoding::GzipChunked, true),
+            (Encoding::GzipNamed, true),
+            (Encoding::XGzip, true),
+            (Encoding::GzipUpper, true),
+            (Encoding::Br, true),
+            (Encoding::Deflate, true),
+            (Encoding::DeflateRaw, true),
+            (Encoding::GzipBr, true),
+            (Encoding::Identity, true),
+            (Encoding::UnknownLabel, true),
+            (Encoding::GzipPlain, false),
+            (Encoding::GzipCorrupt, false),
+            (Encoding::GzipTruncated, false),
+            (Encoding::GzipBadCrc, false),
+            (Encoding::GzipTrailing, true),
+            (Encoding::GzipMulti, true),
+            (Encoding::BrTruncated, false),
+        ];
+        for (case, good) in cases {
+            let (r, h) = decoded(case.header(), &case.encode(&page), LIMIT);
+            match r {
+                Ok(body) => {
+                    assert!(good, "{case:?} decoded, but is broken");
+                    assert_eq!(body, page, "{case:?}");
+                    let left: Vec<&str> = h.iter().filter(|(k, _)| k == "content-encoding").map(|(_, v)| v.as_str()).collect();
+                    match case {
+                        Encoding::UnknownLabel => assert_eq!(left, ["zstd"]),
+                        Encoding::Identity => assert_eq!(left, ["identity"], "nothing undone, headers as they were"),
+                        _ => {
+                            assert!(left.is_empty(), "{case:?}: {left:?}");
+                            assert!(!h.iter().any(|(k, _)| k == "content-length"), "{case:?}");
+                        }
+                    }
+                }
+                Err(e) => {
+                    assert!(!good, "{case:?}: {e}");
+                    assert!(matches!(e, Broken::Data(..)), "{case:?}: {e:?}");
+                }
+            }
+        }
+        let cut = |c: Encoding| decoded(c.header(), &c.encode(&page), LIMIT).0.expect_err("cut");
+        assert_eq!(cut(Encoding::GzipTruncated).to_string(), "gzip data ends before its end (cut short)");
+        assert_eq!(cut(Encoding::BrTruncated).to_string(), "br data ends before its end (cut short)");
+        assert_eq!(cut(Encoding::GzipBadCrc).to_string(), "gzip data has a wrong CRC-32");
+        assert_eq!(cut(Encoding::GzipPlain).to_string(), "gzip data is not gzip data");
+    }
+
+    #[test]
+    fn every_level_and_wrapper_round_trips() {
+        for input in inputs() {
+            for level in 0..=9 {
+                let c = flate2::Compression::new(level);
+                let mut g = flate2::write::GzEncoder::new(Vec::new(), c);
+                g.write_all(&input).expect("mem");
+                let gz = g.finish().expect("mem");
+                let mut z = flate2::write::ZlibEncoder::new(Vec::new(), c);
+                z.write_all(&input).expect("mem");
+                let zl = z.finish().expect("mem");
+                let mut d = flate2::write::DeflateEncoder::new(Vec::new(), c);
+                d.write_all(&input).expect("mem");
+                let raw = d.finish().expect("mem");
+                if input.is_empty() {
+                    // An empty body is passed on as it is: nothing to decode.
+                    assert_eq!(decoded("gzip", &[], LIMIT).0.expect("empty"), b"");
+                }
+                for (coding, body) in [("gzip", &gz), ("deflate", &zl), ("deflate", &raw)] {
+                    let got = decoded(coding, body, LIMIT).0.unwrap_or_else(|e| panic!("{coding} level {level}, {} bytes: {e}", input.len()));
+                    assert!(got == input, "{coding} level {level}, {} bytes: differs", input.len());
+                }
+                // Raw inflate alone agrees with miniz_oxide's.
+                let mut ours = Vec::new();
+                let used = inflate(&raw, &mut ours, LIMIT).expect("inflate");
+                assert_eq!(used, raw.len());
+                assert_eq!(ours, miniz_oxide::inflate::decompress_to_vec(&raw).expect("miniz"));
+            }
+            let br = encode::br(&input);
+            assert_eq!(decoded("br", &br, LIMIT).0.expect("br"), input);
+        }
+    }
+
+    #[test]
+    fn names_lists_and_unknown_codings() {
+        let page = page(50);
+        let gz = encode::gzip(&page);
+        let gz_br = encode::br(&gz);
+        assert_eq!(decoded("GZip", &gz, LIMIT).0.expect("case"), page);
+        assert_eq!(decoded("gzip, br", &gz_br, LIMIT).0.expect("stacked"), page);
+        assert_eq!(decoded(" gzip ,identity,  BR ", &gz_br, LIMIT).0.expect("identity in the list"), page);
+        // Two header lines are one list.
+        let mut h = vec![("content-encoding".to_string(), "gzip".to_string()), ("content-encoding".to_string(), "br".to_string())];
+        assert_eq!(decode(&mut h, gz_br.clone(), LIMIT).expect("two lines"), page);
+        assert!(h.is_empty());
+        // An unknown coding outside stops there: the body as it came.
+        let (r, h) = decoded("gzip, zstd", &gz, LIMIT);
+        assert_eq!(r.expect("unknown outside"), gz);
+        assert!(h.iter().any(|(k, v)| k == "content-encoding" && v == "gzip, zstd"));
+        assert!(h.iter().any(|(k, _)| k == "content-length"), "nothing undone, nothing changed");
+        // An unknown coding inside: the known ones outside it undone, the rest named.
+        let (r, h) = decoded("zstd, gzip", &gz, LIMIT);
+        assert_eq!(r.expect("unknown inside"), page);
+        assert_eq!(h.iter().filter(|(k, _)| k == "content-encoding").map(|(_, v)| v.as_str()).collect::<Vec<_>>(), ["zstd"]);
+        // No coding: untouched.
+        let mut h = vec![("content-length".to_string(), "3".to_string())];
+        assert_eq!(decode(&mut h, b"abc".to_vec(), LIMIT).expect("plain"), b"abc");
+        assert_eq!(h.len(), 1);
+    }
+
+    #[test]
+    fn deflate_wrappers() {
+        // A zlib stream that needs a preset dictionary: refused.
+        let mut z = encode::Encoding::Deflate.encode(b"some text, some text");
+        // FLG 0xbb: FDICT set, and 0x78bb a multiple of 31.
+        z[1] = 0xbb;
+        assert_eq!(decoded("deflate", &z, LIMIT).0.expect_err("dictionary").to_string(), "deflate data needs a preset dictionary");
+        // Raw deflate whose first two bytes pass as a zlib header (0x78 0x01): a stored block
+        // "A", then a final stored block "B". Read as raw after the zlib reading fails.
+        let raw = [0x78, 0x01, 0x00, 0xfe, 0xff, b'A', 0x01, 0x01, 0x00, 0xfe, 0xff, b'B'];
+        assert_eq!(decoded("deflate", &raw, LIMIT).0.expect("raw that looks like zlib"), b"AB");
+        // A zlib stream with a wrong Adler-32, and one without it.
+        let mut z = encode::Encoding::Deflate.encode(b"some text, some text");
+        let n = z.len();
+        z[n - 1] ^= 1;
+        assert_eq!(decoded("deflate", &z, LIMIT).0.expect_err("adler").to_string(), "deflate data has a wrong Adler-32");
+        assert_eq!(decoded("deflate", &z[..n - 4], LIMIT).0.expect_err("no adler").to_string(), "deflate data ends before its end (cut short)");
+        // gzip: a header CRC (FHCRC) checked; reserved flags refused.
+        let plain = b"with a header crc";
+        let mut gz = encode::gzip(plain);
+        gz[3] |= FTEXT_HCRC;
+        let hcrc = (crc32(&gz[..10]) & 0xffff) as u16;
+        gz.splice(10..10, hcrc.to_le_bytes());
+        assert_eq!(decoded("gzip", &gz, LIMIT).0.expect("fhcrc"), plain);
+        gz[10] ^= 1;
+        assert_eq!(decoded("gzip", &gz, LIMIT).0.expect_err("bad fhcrc").to_string(), "gzip data has a wrong header CRC");
+        let mut gz = encode::gzip(plain);
+        gz[3] |= 0x20;
+        assert!(decoded("gzip", &gz, LIMIT).0.is_err());
+    }
+
+    #[test]
+    fn decoded_size_is_bounded_while_decoding() {
+        let zeros = vec![0u8; 1 << 20];
+        let gz = encode::gzip(&zeros);
+        let br = encode::br(&zeros);
+        let zl = Encoding::Deflate.encode(&zeros);
+        for (coding, body) in [("gzip", &gz), ("br", &br), ("deflate", &zl)] {
+            assert_eq!(decoded(coding, body, zeros.len() - 1).0, Err(Broken::TooLarge), "{coding}");
+            assert_eq!(decoded(coding, body, zeros.len()).0.expect("at the limit").len(), zeros.len(), "{coding}");
+        }
+        // Stored blocks too.
+        let mut g = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::new(0));
+        g.write_all(&zeros).expect("mem");
+        assert_eq!(decoded("gzip", &g.finish().expect("mem"), 1000).0, Err(Broken::TooLarge));
+    }
+
+    /// Random bytes, cut streams and streams with bytes changed: never a panic, never more than
+    /// the limit, and a damaged gzip stream (CRC-checked) either fails or gives the page.
+    #[test]
+    fn damaged_and_random_streams() {
+        let mut r = Rng(42);
+        let page = page(300);
+        let gz = encode::gzip(&page);
+        let br = encode::br(&page);
+        let zl = Encoding::Deflate.encode(&page);
+        let raw = Encoding::DeflateRaw.encode(&page);
+        let limit = 4 * page.len();
+        for round in 0..3000 {
+            let (coding, base) = [("gzip", &gz), ("br", &br), ("deflate", &zl), ("deflate", &raw)][round % 4];
+            let mut body = base.clone();
+            match r.below(3) {
+                0 => body.truncate(r.below(body.len())),
+                1 => {
+                    for _ in 0..1 + r.below(4) {
+                        let at = r.below(body.len());
+                        body[at] ^= 1 << r.below(8);
+                    }
+                }
+                _ => body = (0..1 + r.below(2000)).map(|_| r.next() as u8).collect(),
+            }
+            let got = decoded(coding, &body, limit).0;
+            if let Ok(out) = &got {
+                assert!(out.len() <= limit);
+                if coding == "gzip" && !body.is_empty() {
+                    assert_eq!(out, &page, "a damaged gzip stream passed its CRC with other bytes");
+                }
+            }
+            // Raw deflate: where both decoders take the stream, they agree on its bytes.
+            if std::ptr::eq(base, &raw) {
+                let mut ours = Vec::new();
+                if let (Ok(_), Ok(theirs)) = (inflate(&body, &mut ours, limit), miniz_oxide::inflate::decompress_to_vec_with_limit(&body, limit)) {
+                    assert_eq!(ours, theirs, "round {round}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn crc32_by_multiplication_equals_the_tables() {
+        let mut r = Rng(3);
+        let data: Vec<u8> = (0..5100).map(|_| r.next() as u8).collect();
+        for len in (0..300).chain([1000, 1023, 1024, 4095, 4999]) {
+            for at in [0, 1, 7, 13] {
+                let d = &data[at..at + len];
+                assert_eq!(crc32(d), !crc32_tables(!0, d), "{len} bytes at {at}");
+            }
+        }
+    }
+
+    #[test]
+    fn checksums() {
+        assert_eq!(crc32(b""), 0);
+        assert_eq!(crc32(b"123456789"), 0xcbf4_3926);
+        assert_eq!(adler32(b"Wikipedia"), 0x11e6_0398);
+        let long: Vec<u8> = (0..100_000u32).map(|i| (i * 31 % 251) as u8).collect();
+        let mut h = flate2::Crc::new();
+        h.update(&long);
+        assert_eq!(crc32(&long), h.sum());
+        let zl = Encoding::Deflate.encode(&long);
+        assert_eq!(adler32(&long).to_be_bytes(), zl[zl.len() - 4..]);
+    }
+}
