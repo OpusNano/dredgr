@@ -585,8 +585,8 @@ mod replay {
         out
     }
 
-    #[test]
-    fn torznab_goldens_replay() {
+    /// The recorded documents, by name (`add-<site>`, `<site>-<case>`), and their directory.
+    fn goldens() -> (std::path::PathBuf, Vec<(String, Value)>) {
         let version = rig::pin("PROWLARR_VERSION");
         let dir = rig::root().join(format!("verify/golden/prowlarr-{version}/newznab"));
         let mut docs: Vec<(String, Value)> = Vec::new();
@@ -598,15 +598,293 @@ mod replay {
             }
         }
         docs.sort_by(|a, b| a.0.cmp(&b.0));
-        let torznab = |d: &Value| d["implementation"] == "Torznab";
+        (dir, docs)
+    }
+
+    fn torznab(d: &Value) -> bool {
+        d["implementation"] == "Torznab"
+    }
+
+    /// An add document's settings as Prowlarr was given them.
+    fn settings_of(d: &Value) -> Settings {
+        let s = &d["settings"];
+        let text = |v: &Value| v.as_str().map(str::to_string);
+        Settings { base_url: text(&s["baseUrl"]).expect("baseUrl"), api_path: text(&s["apiPath"]).expect("apiPath"), api_key: text(&s["apiKey"]), additional: text(&s["additionalParameters"]) }
+    }
+
+    /// Recorded before the documents carried their clock: 2026-11-15 around 23:25 UTC (the
+    /// failures' "disabled till 00:26" local, 60 s after the run's first case).
+    fn recorded() -> i64 {
+        date::days_from_civil(2026, 11, 15) * 86_400 + 23 * 3600 + 25 * 60
+    }
+
+    /// The caps document dredgr answers for each Generic Torznab indexer equals Prowlarr's for
+    /// it, made from the same site caps (apart from the server title, and custom categories in
+    /// dredgr's order, both in `verify/EXPLAINED.toml`).
+    #[test]
+    fn torznab_caps_equal_prowlarrs() {
+        let (dir, docs) = goldens();
+        let mut n = 0;
+        for (name, d) in docs.iter().filter(|(n, d)| n.starts_with("add-") && torznab(d)) {
+            let req = settings_of(d).caps_request();
+            let caps = Caps::parse(&response(&dir, &d["upstream"][0]), &req.url).unwrap_or_else(|e| panic!("{name}: caps: {e}"));
+            let mut ours = String::new();
+            dredgr_server::torznab::write_torznab_caps(&mut ours, &caps);
+            let ours = ours.replace(&format!("<server title=\"{}\" />", dredgr_server::torznab::SERVER_TITLE), "<server title=\"Prowlarr\" />");
+            if let Err(first) = crate::corpus::caps_compare(d["caps"]["body"].as_str().expect("caps body"), &ours) {
+                panic!("{name}: {first}");
+            }
+            n += 1;
+        }
+        assert!(n >= 29, "{n} Torznab caps documents");
+    }
+
+    /// A recorded upstream answer as the bytes of an HTTP/1.1 answer.
+    fn http_answer(dir: &std::path::Path, u: &Value) -> Vec<u8> {
+        let body = body(dir, u);
+        let mut head = format!("HTTP/1.1 {} X\r\n", u["status"].as_u64().expect("status"));
+        if let Some(ct) = u["content_type"].as_str() {
+            head.push_str(&format!("content-type: {ct}\r\n"));
+        }
+        for h in u["response_headers"].as_array().into_iter().flatten() {
+            head.push_str(&format!("{}: {}\r\n", h[0].as_str().unwrap_or(""), h[1].as_str().unwrap_or("")));
+        }
+        head.push_str(&format!("content-length: {}\r\n\r\n", body.len()));
+        let mut out = head.into_bytes();
+        out.extend_from_slice(&body);
+        out
+    }
+
+    /// A local stand-in for one mock site: the caps answer at `t=caps`, and for every other
+    /// request the current case's recorded answers in turn (the last one repeated).
+    #[derive(Default)]
+    struct Site {
+        caps: Vec<u8>,
+        caps_asked: std::sync::atomic::AtomicUsize,
+        answers: std::sync::Mutex<std::collections::VecDeque<Vec<u8>>>,
+        /// Request targets, in order.
+        asked: std::sync::Mutex<Vec<String>>,
+    }
+
+    async fn serve(site: std::sync::Arc<Site>) -> std::net::SocketAddr {
+        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
+        let addr = listener.local_addr().expect("addr");
+        tokio::spawn(async move {
+            loop {
+                let (mut s, _) = listener.accept().await.expect("accept");
+                let site = std::sync::Arc::clone(&site);
+                tokio::spawn(async move {
+                    let mut buf = Vec::new();
+                    let mut chunk = [0u8; 4096];
+                    loop {
+                        while let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
+                            let head = String::from_utf8_lossy(&buf[..end]).into_owned();
+                            buf.drain(..end + 4);
+                            let target = head.split(' ').nth(1).unwrap_or("").to_string();
+                            let answer = if target.contains("t=caps") {
+                                site.caps_asked.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                                site.caps.clone()
+                            } else {
+                                let mut q = site.answers.lock().unwrap();
+                                if q.len() > 1 { q.pop_front().unwrap() } else { q.front().cloned().unwrap_or_default() }
+                            };
+                            site.asked.lock().unwrap().push(target);
+                            if s.write_all(&answer).await.is_err() {
+                                return;
+                            }
+                        }
+                        match s.read(&mut chunk).await {
+                            Ok(0) | Err(_) => return,
+                            Ok(n) => buf.extend_from_slice(&chunk[..n]),
+                        }
+                    }
+                });
+            }
+        });
+        addr
+    }
+
+    /// Differences of the server replay beyond [`DIFFERENT`]'s requests and items: how a whole
+    /// answer differs when dredgr reads a feed Prowlarr fails, or fails one Prowlarr reads (each
+    /// in `verify/EXPLAINED.toml`), and what follows from that for the next case.
+    const SERVER_DIFFERENT: &[(&str, &[&str], &str)] = &[
+        // A byte order mark is read past (D-138): dredgr answers the feed, so the next search is
+        // asked too, where Prowlarr is in back-off.
+        ("tzbom", &["rss", "keyword"], "status: prowlarr 429 | dredgr 200"),
+        ("tzbom", &["keyword"], "request: prowlarr none | dredgr /site/tzbom/api?t=search&extended=1&q=hello+world"),
+        // A page that is not RSS (a login page) is a failure (D-138): dredgr answers it with the
+        // back-off answer, and the next search from back-off without asking.
+        ("tzhtml200", &["rss", "keyword"], "status: prowlarr 200 | dredgr 429"),
+        ("tzhtml200", &["keyword"], "request: prowlarr /site/tzhtml200/api?t=search&extended=1&q=hello+world | dredgr none"),
+    ];
+
+    /// The recorded cases again, end to end through the server (D-139): one Generic Torznab
+    /// indexer per site, configured as Prowlarr's was, asked through `api::handle` with the app's
+    /// recorded request, against a local site that gives the recorded answers. Checks the caps
+    /// fetch (once per site, before the first search), the requests the site got (all attempts),
+    /// the answer's status, `Content-Type` and `Retry-After`, the items of the feed dredgr wrote,
+    /// and Prowlarr's back-off answers (no request; `Retry-After` counting down from the
+    /// failure's). `maxage` cases are left to [`torznab_goldens_replay`], which has the recorded
+    /// clock; the server has the real one.
+    #[tokio::test]
+    async fn torznab_goldens_through_the_server() {
+        use std::sync::Arc;
+
+        use dredgr_server::api::{self, State};
+        use dredgr_server::config::{IndexerConfig, TorznabConfig};
+        use dredgr_server::indexer::Indexer as ServerIndexer;
+        use http_body_util::BodyExt as _;
+
+        let (dir, docs) = goldens();
+        let clock_now = recorded();
+        let clock = Clock { now: Timestamp(clock_now), zone: &CentralEurope };
+        let mut found: BTreeSet<String> = BTreeSet::new();
+        let mut cases = 0;
+        let mut backoffs = 0;
+        // The recording's zone (its "disabled till" times are Central European).
+        let berlin = dredgr_server::tz::LocalZone::from_tzif("Europe/Berlin", &std::fs::read("/usr/share/zoneinfo/Europe/Berlin").expect("Europe/Berlin zone file")).expect("zone");
+        for (_, add) in docs.iter().filter(|(n, d)| n.starts_with("add-") && torznab(d)) {
+            let name = add["site"].as_str().expect("site");
+            let indexer_id = add["indexer_id"].as_u64().expect("indexer_id") as u32;
+            let settings = settings_of(add);
+            let site = Arc::new(Site { caps: http_answer(&dir, &add["upstream"][0]), ..Site::default() });
+            let addr = serve(Arc::clone(&site)).await;
+            let path = settings.base_url.splitn(4, '/').nth(3).unwrap_or("");
+            // Prowlarr's site host, for links resolved against the request URL.
+            let recorded_host = settings.base_url.splitn(4, '/').take(3).collect::<Vec<_>>().join("/");
+            let cfg = IndexerConfig {
+                id: indexer_id,
+                name: name.to_string(),
+                definition: None,
+                torznab: Some(TorznabConfig { api_path: settings.api_path.clone(), api_key: settings.api_key.clone(), additional_parameters: settings.additional.clone() }),
+                base_url: format!("http://{addr}/{path}"),
+                settings: Vec::new(),
+                request_timeout_s: None,
+            };
+            let limits = dredgr_server::transport::Limits { spacing: std::time::Duration::from_millis(20), ..Default::default() };
+            let state = Arc::new(State {
+                api_key: "k".into(),
+                url_base: String::new(),
+                deadline: std::time::Duration::from_secs(20),
+                indexers: std::collections::HashMap::from([(indexer_id, Arc::new(ServerIndexer::with_limits(cfg, limits)))]),
+                hosts: Default::default(),
+                zone: berlin.clone(),
+                links: dredgr_server::links::LinkKey::from_bytes([7; dredgr_server::links::KEY_LEN]),
+            });
+
+            // The site's cases as Prowlarr met them: those that reached the site (RSS first),
+            // then its back-off answers.
+            let prefix = format!("{name}-");
+            let mut site_cases: Vec<&(String, Value)> = docs.iter().filter(|(n, d)| n.starts_with(&prefix) && d["site"] == name).collect();
+            let backoff = |d: &Value| d["upstream"].as_array().is_some_and(Vec::is_empty) && d["status"] != 200;
+            site_cases.sort_by_key(|(n, d)| (backoff(d), !n.ends_with("-rss"), n.clone()));
+            let mut last_retry: Option<u64> = None;
+            for (label, g) in site_cases {
+                if g["params"].as_array().expect("params").iter().any(|kv| kv[0] == "maxage") {
+                    continue;
+                }
+                cases += 1;
+                let upstream = g["upstream"].as_array().expect("upstream");
+                if !upstream.is_empty() {
+                    *site.answers.lock().unwrap() = upstream.iter().map(|u| http_answer(&dir, u)).collect();
+                }
+                site.asked.lock().unwrap().clear();
+                let uri = g["query"].as_str().expect("query").replace("{APIKEY}", "k");
+                assert!(uri.starts_with(&format!("/{indexer_id}/api?")), "{label}: {uri}");
+                let req = hyper::Request::builder().uri(&uri).header("host", "localhost:9696").body(()).expect("request");
+                let answer = api::handle(Arc::clone(&state), req).await;
+                let status = answer.status().as_u16();
+                let header = |n: &str| answer.headers().get(n).and_then(|v| v.to_str().ok()).map(str::to_string);
+                let (content_type, retry) = (header("content-type"), header("retry-after").and_then(|v| v.parse::<u64>().ok()));
+                let body = String::from_utf8(answer.into_body().collect().await.expect("body").to_bytes().to_vec()).expect("UTF-8");
+                let asked: Vec<String> = site.asked.lock().unwrap().iter().filter(|t| !t.contains("t=caps")).cloned().collect();
+
+                // The requests the site got.
+                let theirs: Vec<&str> = upstream.iter().filter_map(|u| u["uri"].as_str()).collect();
+                if theirs.first().copied() != asked.first().map(String::as_str) {
+                    found.insert(format!("{label}: request: prowlarr {} | dredgr {}", theirs.first().unwrap_or(&"none"), asked.first().map_or("none", String::as_str)));
+                } else if theirs.len() != asked.len() {
+                    found.insert(format!("{label}: attempts: prowlarr {} | dredgr {}", theirs.len(), asked.len()));
+                }
+
+                // The answer.
+                let p_status = g["status"].as_u64().expect("status") as u16;
+                if p_status != status {
+                    found.insert(format!("{label}: status: prowlarr {p_status} | dredgr {status}"));
+                    continue;
+                }
+                let p_type = g["headers"].as_array().and_then(|h| h.iter().find(|kv| kv[0] == "content-type")).and_then(|kv| kv[1].as_str());
+                if p_type != content_type.as_deref() {
+                    found.insert(format!("{label}: content-type: prowlarr {p_type:?} | dredgr {content_type:?}"));
+                }
+                if status == 429 {
+                    let p_retry = g["headers"].as_array().and_then(|h| h.iter().find(|kv| kv[0] == "retry-after")).and_then(|kv| kv[1].as_str()).and_then(|v| v.parse::<u64>().ok());
+                    let ok = match (backoff(g), retry, last_retry) {
+                        // Prowlarr's back-off answer came seconds after the failure; dredgr's at once.
+                        (true, Some(r), Some(last)) => {
+                            backoffs += 1;
+                            r <= last && r + 2 >= last && body.contains("code=\"429\"") && body.contains("due to recent failures")
+                        }
+                        (false, Some(r), _) => p_retry.is_some_and(|p| r <= p && r + 2 >= p),
+                        _ => false,
+                    };
+                    if !ok {
+                        found.insert(format!("{label}: retry-after: prowlarr {p_retry:?} | dredgr {retry:?} (after {last_retry:?})"));
+                    }
+                    last_retry = retry;
+                    continue;
+                }
+                if status != 200 {
+                    continue;
+                }
+                let theirs: Vec<Item> = g["items"].as_array().expect("items").iter().map(|i| i.as_object().expect("item").iter().map(|(k, v)| (k.clone(), v.as_str().unwrap_or("").to_string())).collect()).collect();
+                // The local site stands in for Prowlarr's: its address in links is Prowlarr's.
+                let ours = crate::compare::feed_items(&body.replace(&format!("http://{addr}"), &recorded_host));
+                if asked.is_empty() && !upstream.is_empty() && !theirs.is_empty() {
+                    found.insert(format!("{label}: dredgr answers empty without asking, Prowlarr answered {} items", theirs.len()));
+                    continue;
+                }
+                let (theirs, ours) = (by_title(theirs), by_title(ours));
+                for (title, p) in &theirs {
+                    match ours.get(title) {
+                        None => _ = found.insert(format!("{label}: only prowlarr: {title}")),
+                        Some(d) => {
+                            for (k, what) in diff_items(p, d, &clock, 0) {
+                                found.insert(format!("{label}: {title}: {k}: {what}"));
+                            }
+                        }
+                    }
+                }
+                for title in ours.keys().filter(|t| !theirs.contains_key(*t)) {
+                    found.insert(format!("{label}: only dredgr: {title}"));
+                }
+            }
+            assert_eq!(site.caps_asked.load(std::sync::atomic::Ordering::SeqCst), 1, "{name}: caps fetches");
+        }
+        assert!(cases >= 229, "{cases} cases");
+        assert!(backoffs >= 17, "{backoffs} back-off answers checked"); // 18 recorded; tzbom's is a declared difference
+        let whole = |what: &str| what.starts_with("Prowlarr failed") || what.starts_with("Prowlarr answered");
+        let expected: BTreeSet<String> = DIFFERENT
+            .iter()
+            .filter(|(_, _, what)| !whole(what))
+            .chain(SERVER_DIFFERENT)
+            .flat_map(|(site, cases, what)| cases.iter().map(move |c| format!("{site}-{c}: {what}")))
+            .collect();
+        let unexpected: Vec<&String> = found.difference(&expected).collect();
+        let missing: Vec<&String> = expected.difference(&found).collect();
+        assert!(unexpected.is_empty() && missing.is_empty(), "{cases} cases.\nDifferences not declared:\n{}\nDeclared but not found:\n{}", unexpected.iter().map(|s| format!("  {s}")).collect::<Vec<_>>().join("\n"), missing.iter().map(|s| format!("  {s}")).collect::<Vec<_>>().join("\n"));
+    }
+
+    #[test]
+    fn torznab_goldens_replay() {
+        let (dir, docs) = goldens();
 
         // The indexers, from the add documents: settings, and caps as the site sent them.
         let mut indexers: BTreeMap<String, (Indexer, u64)> = BTreeMap::new();
         for (name, d) in docs.iter().filter(|(n, d)| n.starts_with("add-") && torznab(d)) {
             assert!(d["add_error"].is_null(), "{name}: Prowlarr refused it");
-            let s = &d["settings"];
-            let text = |v: &Value| v.as_str().map(str::to_string);
-            let settings = Settings { base_url: text(&s["baseUrl"]).expect("baseUrl"), api_path: text(&s["apiPath"]).expect("apiPath"), api_key: text(&s["apiKey"]), additional: text(&s["additionalParameters"]) };
+            let settings = settings_of(d);
             let caps_req = settings.caps_request();
             let up = &d["upstream"][0];
             assert_eq!(up["uri"].as_str(), Some(path_of(&caps_req.url).as_str()), "{name}: caps request");
@@ -615,9 +893,7 @@ mod replay {
         }
         assert!(indexers.len() >= 29, "{} Torznab sites", indexers.len());
 
-        // Recorded before the documents carried their clock: 2026-11-15 around 23:25 UTC (the
-        // failures' "disabled till 00:26" local, 60 s after the run's first case).
-        let recorded = date::days_from_civil(2026, 11, 15) * 86_400 + 23 * 3600 + 25 * 60;
+        let recorded = recorded();
         let mut found: BTreeSet<String> = BTreeSet::new();
         let mut cases = 0;
         for (label, g) in docs.iter().filter(|(n, d)| !n.starts_with("add-") && torznab(d)) {

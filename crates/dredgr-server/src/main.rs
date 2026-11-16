@@ -82,10 +82,11 @@ async fn serve(config: ServiceConfig, workers: usize) -> Result<(), String> {
         });
     }
 
-    // Compile the configured definitions after the socket is up (D-030).
+    // Compile the configured definitions after the socket is up (D-030). A Torznab indexer's
+    // caps are fetched when it is first needed, not at start: a start sends nothing to a site.
     let bg = Arc::clone(&state);
     tokio::spawn(async move {
-        for ix in bg.indexers.values() {
+        for ix in bg.indexers.values().filter(|ix| !ix.is_torznab()) {
             if let Err(e) = ix.ready().await {
                 eprintln!("dredgr: indexer {} ({}): {e}", ix.id, ix.name);
             } else if let Ok(r) = ix.ready().await

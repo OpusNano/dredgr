@@ -299,7 +299,8 @@ fn main() {
             let cfg = IndexerConfig {
                 id,
                 name: format!("{}{i}", kind_of(i)),
-                definition: root.join(format!("rig/defs/dredgrbench{}.yml", kind_of(i))),
+                definition: Some(root.join(format!("rig/defs/dredgrbench{}.yml", kind_of(i)))),
+                torznab: None,
                 base_url: format!("http://127.0.3.{}:{MOCK_PORT}/site/{}{i}/", i + 1, kind_of(i)),
                 settings: Vec::new(),
                 request_timeout_s: None,

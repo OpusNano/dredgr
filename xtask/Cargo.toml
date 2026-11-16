@@ -14,3 +14,9 @@ regex-syntax = { version = "0.8.11", default-features = false, features = ["std"
 serde.workspace = true
 serde_json.workspace = true
 ureq = { version = "2", default-features = false }
+
+[dev-dependencies]
+# The server's routes called in-process by the Generic Torznab replay (D-139).
+http-body-util.workspace = true
+hyper.workspace = true
+tokio = { workspace = true, features = ["rt", "macros", "net", "io-util", "sync", "time"] }

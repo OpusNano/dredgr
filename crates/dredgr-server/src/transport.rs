@@ -395,7 +395,7 @@ impl Transport {
     /// (whatever its status) or a transport failure. With a `stop`, a request (or a retry) that
     /// waits for its turn is dropped unsent once the stop says so.
     pub async fn send(&self, queue: &HostQueue, gap: Duration, req: &Request, deadline: Instant, stop: Option<&Stop<'_>>, times: &mut SendTimes) -> Result<Response, TransportError> {
-        let host = host_of(&req.url).ok_or_else(|| TransportError::Unsupported(format!("not an absolute URL: {}", req.url)))?;
+        let host = host_of(&req.url).ok_or_else(|| TransportError::Unsupported(format!("not an absolute URL: {}", without_query(&req.url))))?;
         if req.url.starts_with("https:") {
             return Err(TransportError::Unsupported("HTTPS sites are not supported yet".into()));
         }
@@ -458,7 +458,7 @@ impl Transport {
     /// One attempt, no retries, no spacing. Adds its head and body times to `times`.
     pub async fn send_once(&self, req: &Request, times: &mut SendTimes) -> Result<Response, TransportError> {
         let started = Instant::now();
-        let host = host_of(&req.url).ok_or_else(|| TransportError::Unsupported(format!("not an absolute URL: {}", req.url)))?;
+        let host = host_of(&req.url).ok_or_else(|| TransportError::Unsupported(format!("not an absolute URL: {}", without_query(&req.url))))?;
         let request = self.build(req, host)?;
         let stream = match self.checkout(host) {
             Some(s) => s,
@@ -497,7 +497,7 @@ impl Transport {
     /// the body (no definition sets them). A definition's own `User-Agent` replaces dredgr's
     /// (Prowlarr sends only the definition's: 21 corpus definitions, D-104).
     fn build(&self, req: &Request, host: &str) -> Result<Vec<u8>, TransportError> {
-        let refuse = |e: &dyn std::fmt::Display| TransportError::Unsupported(format!("cannot send {}: {e}", req.url));
+        let refuse = |e: &dyn std::fmt::Display| TransportError::Unsupported(format!("cannot send {}: {e}", without_query(&req.url)));
         let rest = req.url.split_once("://").map_or("", |(_, r)| r);
         let target = match rest.find(['/', '?']) {
             Some(i) if rest.as_bytes()[i] == b'/' => rest[i..].split('#').next().unwrap_or("/").to_string(),
@@ -566,6 +566,12 @@ impl Transport {
 }
 
 /// The host (and port) of an absolute URL.
+/// A URL without its query and fragment, for messages: API keys and passkeys travel in the
+/// query, and messages reach the apps and the log.
+fn without_query(url: &str) -> &str {
+    url.split(['?', '#']).next().unwrap_or("")
+}
+
 pub fn host_of(url: &str) -> Option<&str> {
     let rest = url.split_once("://")?.1;
     let end = rest.find(['/', '?', '#']).unwrap_or(rest.len());

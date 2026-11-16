@@ -210,16 +210,16 @@ compared = "replay::torznab_goldens_replay (DIFFERENT)"
 [[difference]]
 what = "Generic Torznab: a feed that starts with a byte order mark"
 prowlarr = "fails the search (`tzbom`)"
-dredgr = "reads it"
+dredgr = "reads it; so the next search is asked too, where Prowlarr answers it from back-off"
 reason = "Well-formed XML; as for definitions' XML pages (D-120). D-138."
-compared = "replay::torznab_goldens_replay (DIFFERENT)"
+compared = "replay::torznab_goldens_replay (DIFFERENT), replay::torznab_goldens_through_the_server (SERVER_DIFFERENT)"
 
 [[difference]]
 what = "Generic Torznab: a well-formed answer whose root is not `<rss>` (a login page in XHTML)"
 prowlarr = "no results (`tzhtml200`), so the indexer looks healthy"
-dredgr = "a failure (`the answer is not a Torznab document`), with the usual back-off"
+dredgr = "a failure (`the answer is not a Torznab document`), answered with Prowlarr's back-off answer (429), and the next search from back-off without asking"
 reason = "Failures are reported honestly so the apps back off and the user sees the indexer is broken (AGENTS.md). D-138."
-compared = "replay::torznab_goldens_replay (DIFFERENT)"
+compared = "replay::torznab_goldens_replay (DIFFERENT), replay::torznab_goldens_through_the_server (SERVER_DIFFERENT)"
 
 [[difference]]
 what = "Generic Torznab: an item without a `guid`"
@@ -234,3 +234,10 @@ prowlarr = "reads only `audio-search` (Newznab's name): music search not availab
 dredgr = "reads `audio-search`, else `music-search`"
 reason = "Both names are in use for the same mode. D-138. Not in the recordings (`tzcaps-all` has both)."
 compared = "dredgr-engine newznab tests (caps_map_site_categories_as_prowlarr_does)"
+
+[[difference]]
+what = "Generic Torznab: when the site's caps are fetched"
+prowlarr = "once when the indexer is added (with one RSS search to test it), then from its database"
+dredgr = "when the indexer is first needed after each start (a caps or search request), not at start; no test search; a failed fetch is a failure with the usual back-off and is tried again after it"
+reason = "dredgr has no database or add step yet (persistence and the native API come later); fetching on first need keeps a start free of requests to sites (rows A1 to A3). D-139."
+compared = "replay::torznab_goldens_through_the_server (one caps fetch per site), api::tests::a_failed_caps_fetch_backs_off"

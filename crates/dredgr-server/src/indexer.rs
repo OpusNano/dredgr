@@ -15,13 +15,19 @@
 //! - One login at a time: searches run on copies of the session, and when several find it
 //!   ended at once, one logs in and the others take the session it got (D-134, row C2-expired;
 //!   Prowlarr logs in once per search).
+//! - A Generic Torznab indexer (D-139) has no definition: its caps are fetched from the site when
+//!   the indexer is first needed and kept (until persistence exists, a restart fetches them again);
+//!   a failed fetch is a failure like a search's and is tried again after the back-off. Searches
+//!   go to the site as `dredgr_engine::newznab` plans them, with paging (`offset`) passed on.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use dredgr_engine::date::{Clock, Timestamp};
+use dredgr_engine::definition::Privacy;
 use dredgr_engine::login::Session;
+use dredgr_engine::newznab::{self, FeedError};
 use dredgr_engine::release::Releases;
 use dredgr_engine::search::{CompiledDefinition, Config, Query, SearchError, Step};
 use tokio::sync::OnceCell;
@@ -59,6 +65,18 @@ impl Failure {
         let local = matches!(e, TransportError::NoTurn | TransportError::Stopped);
         Failure { local, ..Failure::new(e.to_string()) }
     }
+
+    /// A Torznab site's answer that could not be used. `retry_after` is the site's
+    /// `Retry-After` when it answered 429. `Request limit reached` backs off an hour, as
+    /// Prowlarr does (observed: `Retry-After: 3600`).
+    fn feed(e: FeedError, retry_after: Option<Option<u64>>) -> Failure {
+        let upstream_429 = match e {
+            FeedError::RequestLimit => Some(Some(3600)),
+            FeedError::Status(429) => Some(retry_after.flatten()),
+            _ => None,
+        };
+        Failure { upstream_429, ..Failure::new(e.to_string()) }
+    }
 }
 
 pub type SearchResult = Result<Releases, Failure>;
@@ -82,11 +100,24 @@ pub struct Searched {
     pub done: std::time::Instant,
 }
 
-/// What is compiled once per indexer.
+/// What runs an indexer's searches. Not boxed: there is one per indexer, inside its `Ready`'s
+/// `Arc`, and a box would put one more pointer on every definition search's way.
+#[allow(clippy::large_enum_variant)]
+pub enum Engine {
+    /// A definition, compiled, with the indexer's settings.
+    Definition { def: CompiledDefinition, config: Config },
+    /// A Generic Torznab site, with the caps it sent.
+    Torznab(newznab::Indexer),
+}
+
+/// What is compiled (or, for Torznab, fetched) once per indexer.
 pub struct Ready {
-    pub def: CompiledDefinition,
-    pub config: Config,
+    pub engine: Engine,
+    /// The caps document dredgr answers for this indexer.
     pub caps: String,
+    /// The site's base URL with a trailing slash: links under it are sealed without it (D-083).
+    pub sitelink: String,
+    pub privacy: Option<Privacy>,
     /// Why the engine cannot run this definition yet, if it cannot.
     pub unsupported: Option<String>,
     /// Spacing between requests to the site: Prowlarr's 2 s, or the definition's larger delay.
@@ -117,6 +148,8 @@ pub struct Indexer {
     pub id: u32,
     pub name: String,
     pub cfg: IndexerConfig,
+    /// A definition's compilation (its error kept: it will not change), or a Torznab site's
+    /// caps (only once fetched: a failed fetch is tried again).
     ready: OnceCell<Result<Arc<Ready>, String>>,
     session: Mutex<Shared>,
     /// Held by the search that is logging in; searches that find the session ended wait here
@@ -156,10 +189,13 @@ impl Indexer {
     }
 
     /// The compiled definition, compiling it on a blocking thread the first time.
+    /// A Torznab indexer is ready only once its caps were fetched ([`Indexer::ready_for`]).
     pub async fn ready(&self) -> Result<Arc<Ready>, String> {
+        let Some(path) = self.cfg.definition.clone() else {
+            return self.ready.get().cloned().unwrap_or_else(|| Err("the site's caps have not been fetched yet".to_string()));
+        };
         self.ready
             .get_or_init(|| async {
-                let path = self.cfg.definition.clone();
                 let base = self.cfg.base_url.clone();
                 let settings = self.cfg.settings.clone();
                 let spacing = self.transport.spacing();
@@ -169,13 +205,66 @@ impl Indexer {
             .clone()
     }
 
+    /// The least time between two requests to the site (before a definition's own delay).
+    pub fn spacing(&self) -> Duration {
+        self.transport.spacing()
+    }
+
+    /// A Torznab indexer's base URL with a trailing slash, as its links are sealed (D-083).
+    pub fn torznab_sitelink(&self) -> String {
+        let mut base = self.cfg.base_url.clone();
+        if !base.ends_with('/') {
+            base.push('/');
+        }
+        base
+    }
+
+    /// Whether this is a Generic Torznab indexer.
+    pub fn is_torznab(&self) -> bool {
+        self.cfg.torznab.is_some()
+    }
+
+    /// What runs the indexer's searches: the compiled definition, or for Torznab the caps,
+    /// fetched from the site the first time (one fetch at a time; nothing is sent while the
+    /// indexer is in back-off). A failure is not recorded here: the caller records it.
+    pub async fn ready_for(&self, ctx: &crate::api::State, deadline: Instant) -> Result<Arc<Ready>, Failure> {
+        let Some(tz) = &self.cfg.torznab else {
+            return self.ready().await.map_err(|e| Failure { unsupported: true, ..Failure::new(e) });
+        };
+        let ready = self
+            .ready
+            .get_or_try_init(|| async {
+                if self.disabled(unix_now()).is_some() {
+                    return Err(Failure { local: true, ..Failure::new("not sent: the indexer is in back-off") });
+                }
+                let settings = newznab::Settings { base_url: self.cfg.base_url.clone(), api_path: tz.api_path.clone(), api_key: tz.api_key.clone(), additional: tz.additional_parameters.clone() };
+                let req = settings.caps_request();
+                host_of(&req.url).ok_or_else(|| Failure { unsupported: true, ..Failure::new(format!("base URL {} is not an absolute URL", self.cfg.base_url)) })?;
+                let stopped = || self.disabled(unix_now()).is_some();
+                let stop = Stop { wake: &self.failed, stopped: &stopped };
+                let gap = self.transport.spacing();
+                let resp = self.transport.send(&ctx.hosts, gap, &req, deadline, Some(&stop), &mut SendTimes::default()).await.map_err(Failure::transport)?;
+                let retry = retry_of(&resp);
+                let caps = newznab::Caps::parse(&resp, &req.url).map_err(|e| Failure::feed(e, retry))?;
+                let mut doc = String::new();
+                crate::torznab::write_torznab_caps(&mut doc, &caps);
+                let sitelink = self.torznab_sitelink();
+                // Prowlarr calls every Generic Torznab indexer private (observed in its feeds).
+                let engine = Engine::Torznab(newznab::Indexer { settings, caps });
+                Ok(Ok(Arc::new(Ready { engine, caps: doc, sitelink, privacy: Some(Privacy::Private), unsupported: None, gap })))
+            })
+            .await?;
+        ready.clone().map_err(|e| Failure { unsupported: true, ..Failure::new(e) })
+    }
+
     /// Seconds left in back-off and the time it ends, if the indexer is in back-off now.
     pub fn disabled(&self, now: i64) -> Option<(u64, i64)> {
         let b = self.backoff.lock().expect("backoff lock");
         b.until.filter(|&u| u > now).map(|u| ((u - now) as u64, u))
     }
 
-    fn record(&self, result: &SearchResult, now: i64) {
+    /// Record a search's (or a caps fetch's) outcome in the back-off.
+    pub fn record(&self, result: &SearchResult, now: i64) {
         let mut b = self.backoff.lock().expect("backoff lock");
         match result {
             Ok(_) => {
@@ -252,10 +341,14 @@ impl Indexer {
     }
 
     async fn run(&self, ctx: &crate::api::State, query: &Query, deadline: Instant, times: &mut SearchTimes) -> SearchResult {
-        let ready = self.ready().await.map_err(|e| Failure { unsupported: true, ..Failure::new(e) })?;
+        let ready = self.ready_for(ctx, deadline).await?;
         if let Some(why) = &ready.unsupported {
             return Err(Failure { unsupported: true, ..Failure::new(format!("dredgr cannot run this definition yet: {why}")) });
         }
+        let (def, config) = match &ready.engine {
+            Engine::Definition { def, config } => (def, config),
+            Engine::Torznab(tz) => return self.run_torznab(ctx, tz, ready.gap, query, deadline, times).await,
+        };
         // Searches run on a copy of the session, so concurrent searches do not wait for each
         // other; a login during the search stores the new session at once (D-134).
         let (mut session, mut seen) = {
@@ -271,7 +364,7 @@ impl Indexer {
         let stop = Stop { wake: &self.failed, stopped: &stopped };
         let outcome = {
             let t = std::time::Instant::now();
-            let mut run = ready.def.search(&ready.config, &mut session, query, clock);
+            let mut run = def.search(config, &mut session, query, clock);
             times.engine += t.elapsed();
             loop {
                 if run.login_due() {
@@ -297,7 +390,7 @@ impl Indexer {
                 match step {
                     Step::Request(req) => match self.transport.send(&ctx.hosts, ready.gap, &req, deadline, Some(&stop), &mut times.send).await {
                         Ok(resp) => {
-                            last_429 = (resp.status == 429).then(|| resp.header("retry-after").and_then(|v| retry_after_s(v, unix_now())));
+                            last_429 = retry_of(&resp);
                             let t = std::time::Instant::now();
                             run.feed(resp);
                             times.engine += t.elapsed();
@@ -338,6 +431,29 @@ impl Indexer {
         }
         outcome
     }
+
+    /// A Torznab search: one request as the engine plans it (none for a search the site cannot
+    /// answer, which is answered empty), its answer read as releases.
+    async fn run_torznab(&self, ctx: &crate::api::State, tz: &newznab::Indexer, gap: Duration, query: &Query, deadline: Instant, times: &mut SearchTimes) -> SearchResult {
+        let t = std::time::Instant::now();
+        let req = tz.request(query);
+        times.engine += t.elapsed();
+        let Some(req) = req else { return Ok(Releases::default()) };
+        let stopped = || self.disabled(unix_now()).is_some();
+        let stop = Stop { wake: &self.failed, stopped: &stopped };
+        let resp = self.transport.send(&ctx.hosts, gap, &req, deadline, Some(&stop), &mut times.send).await.map_err(Failure::transport)?;
+        let retry = retry_of(&resp);
+        let t = std::time::Instant::now();
+        let clock = Clock { now: Timestamp(unix_now()), zone: &ctx.zone };
+        let read = tz.read(query, &resp, &req.url, &clock);
+        times.engine += t.elapsed();
+        read.map_err(|e| Failure::feed(e, retry))
+    }
+}
+
+/// For a 429 answer, its `Retry-After` in seconds if it has a readable one.
+fn retry_of(resp: &dredgr_engine::search::Response) -> Option<Option<u64>> {
+    (resp.status == 429).then(|| resp.header("retry-after").and_then(|v| retry_after_s(v, unix_now())))
 }
 
 impl Indexer {
@@ -420,7 +536,8 @@ fn compile(path: &std::path::Path, base: &str, settings: &[(String, String)], sp
     let delay = def.definition.request_delay.filter(|d| d.is_finite() && *d > 0.0).map(Duration::from_secs_f64);
     let gap = delay.map_or(spacing, |d| d.max(spacing));
     let unsupported = def.unsupported().map(str::to_string);
-    Ok(Arc::new(Ready { def, config, caps, unsupported, gap }))
+    let (sitelink, privacy) = (config.sitelink.clone(), def.definition.privacy);
+    Ok(Arc::new(Ready { engine: Engine::Definition { def, config }, caps, sitelink, privacy, unsupported, gap }))
 }
 
 #[cfg(test)]

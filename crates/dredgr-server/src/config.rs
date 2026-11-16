@@ -36,9 +36,16 @@ pub struct ServiceConfig {
 pub struct IndexerConfig {
     pub id: u32,
     pub name: String,
-    /// The definition's YAML file.
-    pub definition: PathBuf,
-    /// The site address to use (one of the definition's `links`, or another mirror).
+    /// The definition's YAML file; or, for a site that speaks Torznab itself, `torznab`
+    /// (exactly one of the two).
+    #[serde(default)]
+    pub definition: Option<PathBuf>,
+    /// A Generic Torznab indexer: the site answers the Torznab API, so searches are passed
+    /// through instead of run by a definition (D-138, D-139).
+    #[serde(default)]
+    pub torznab: Option<TorznabConfig>,
+    /// The site address to use (one of the definition's `links`, or another mirror; for
+    /// Torznab, the address the API path follows).
     pub base_url: String,
     /// Settings by name, as text (`true`/`false` for checkboxes, commas for multi-selects).
     #[serde(default)]
@@ -47,6 +54,25 @@ pub struct IndexerConfig {
     /// its answers (P16); the service deadline still applies.
     #[serde(default)]
     pub request_timeout_s: Option<u64>,
+}
+
+/// A Generic Torznab indexer's own settings (Prowlarr's names in brackets).
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TorznabConfig {
+    /// The API's path after the base URL (`API Path`, `/api` by default).
+    #[serde(default = "default_api_path")]
+    pub api_path: String,
+    /// The site's API key (`API Key`), if it wants one.
+    #[serde(default)]
+    pub api_key: Option<String>,
+    /// Raw text appended to every search URL, as written (`Additional Parameters`, `&a=b`).
+    #[serde(default)]
+    pub additional_parameters: Option<String>,
+}
+
+fn default_api_path() -> String {
+    "/api".to_string()
 }
 
 fn default_listen() -> SocketAddr {
@@ -71,11 +97,16 @@ impl ServiceConfig {
         }
         let base = c.url_base.trim_end_matches('/');
         c.url_base = if base.is_empty() || base.starts_with('/') { base.to_string() } else { format!("/{base}") };
+        for i in &c.indexers {
+            if i.definition.is_some() == i.torznab.is_some() {
+                return Err(format!("{}: indexer {} needs either a definition or torznab settings", path.display(), i.id));
+            }
+        }
         // Relative definition paths are relative to the configuration file.
         if let Some(dir) = path.parent() {
-            for i in &mut c.indexers {
-                if i.definition.is_relative() {
-                    i.definition = dir.join(&i.definition);
+            for d in c.indexers.iter_mut().filter_map(|i| i.definition.as_mut()) {
+                if d.is_relative() {
+                    *d = dir.join(&*d);
                 }
             }
         }
@@ -84,5 +115,32 @@ impl ServiceConfig {
 
     pub fn deadline(&self) -> Duration {
         Duration::from_secs(self.deadline_s)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn load(indexers: &str) -> Result<ServiceConfig, String> {
+        let dir = std::env::temp_dir().join(format!("dredgr-config-{}-{}", std::process::id(), indexers.len()));
+        std::fs::create_dir_all(&dir).expect("dir");
+        let path = dir.join("dredgr.json");
+        std::fs::write(&path, format!("{{\"api_key\": \"k\", \"data_dir\": \"/tmp\", \"indexers\": [{indexers}]}}")).expect("write");
+        let c = ServiceConfig::load(&path);
+        let _ = std::fs::remove_dir_all(&dir);
+        c
+    }
+
+    /// An indexer is a definition or a Torznab site, never both or neither; a Torznab one's API
+    /// path is `/api` unless given.
+    #[test]
+    fn an_indexer_is_a_definition_or_a_torznab_site() {
+        let c = load(r#"{"id": 1, "name": "a", "base_url": "http://x/", "torznab": {"api_key": "s"}}, {"id": 2, "name": "b", "base_url": "http://y/", "definition": "b.yml"}"#).expect("loads");
+        let tz = c.indexers[0].torznab.as_ref().expect("torznab");
+        assert_eq!((tz.api_path.as_str(), tz.api_key.as_deref()), ("/api", Some("s")));
+        assert!(c.indexers[1].definition.as_ref().is_some_and(|d| d.is_absolute() && d.ends_with("b.yml")));
+        assert!(load(r#"{"id": 1, "name": "a", "base_url": "http://x/"}"#).is_err(), "neither");
+        assert!(load(r#"{"id": 1, "name": "a", "base_url": "http://x/", "definition": "a.yml", "torznab": {}}"#).is_err(), "both");
     }
 }

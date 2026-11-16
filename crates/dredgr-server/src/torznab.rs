@@ -531,12 +531,29 @@ fn culture_key(name: &str) -> (String, Vec<bool>) {
 
 /// The caps document of a definition.
 pub fn write_caps(out: &mut String, def: &Definition, map: &CategoryMap) {
+    write_caps_of(out, (100, 100), &def.caps.modes, def.caps.allow_raw_search, map);
+}
+
+/// The caps document of a Generic Torznab indexer, as Prowlarr writes it from the site's caps
+/// (observed, `add-tz*.json` of `cargo xtask compare newznab`): the site's limits (100 and 100
+/// without), each available mode with `q` first even where the site does not list it, and the
+/// categories as for a definition, every site category also as the custom `100000 + id`.
+pub fn write_torznab_caps(out: &mut String, caps: &dredgr_engine::newznab::Caps) {
+    let mode = |m: &dredgr_engine::newznab::Mode| {
+        m.available().then(|| std::iter::once("q").chain(m.params.iter().copied().filter(|&p| p != "q")).map(str::to_string).collect::<Vec<String>>())
+    };
+    let modes = Modes { search: mode(&caps.search), tv_search: mode(&caps.tv), movie_search: mode(&caps.movie), music_search: mode(&caps.music), book_search: mode(&caps.book) };
+    write_caps_of(out, caps.limits.unwrap_or((100, 100)), &modes, caps.raw_search, &caps.map);
+}
+
+/// A caps document: `limits` as (default, max).
+fn write_caps_of(out: &mut String, limits: (u32, u32), modes: &Modes, raw: bool, map: &CategoryMap) {
     out.push_str(DECLARATION);
     out.push_str("<caps>\n");
     let _ = writeln!(out, "  <server title=\"{SERVER_TITLE}\" />");
-    out.push_str("  <limits default=\"100\" max=\"100\" />\n  <searching>\n");
-    let Modes { search, tv_search, movie_search, music_search, book_search } = &def.caps.modes;
-    let raw = def.caps.allow_raw_search;
+    let _ = writeln!(out, "  <limits default=\"{}\" max=\"{}\" />", limits.0, limits.1);
+    out.push_str("  <searching>\n");
+    let Modes { search, tv_search, movie_search, music_search, book_search } = modes;
     search_element(out, "search", search.as_ref(), &["q"], raw);
     search_element(out, "tv-search", tv_search.as_ref(), TV_ORDER, raw);
     search_element(out, "movie-search", movie_search.as_ref(), MOVIE_ORDER, raw);
@@ -544,7 +561,13 @@ pub fn write_caps(out: &mut String, def: &Definition, map: &CategoryMap) {
     // `audio-search` repeats `music-search` (observed).
     search_element(out, "audio-search", music_search.as_ref(), MUSIC_ORDER, raw);
     search_element(out, "book-search", book_search.as_ref(), BOOK_ORDER, raw);
-    out.push_str("  </searching>\n  <categories>\n");
+    out.push_str("  </searching>\n");
+    // Without categories the element is empty (observed: a Torznab site whose caps list none).
+    if map.mappings.is_empty() {
+        out.push_str("  <categories />\n  <tags />\n</caps>");
+        return;
+    }
+    out.push_str("  <categories>\n");
 
     // Standard categories by id, each parent with the children the definition maps; a parent
     // appears when only a child is mapped (observed: 3040 brings 3000).
