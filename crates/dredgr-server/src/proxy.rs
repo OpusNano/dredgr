@@ -1,0 +1,595 @@
+//! Reaching a site through a proxy (PX-a2a, D-208): how each protocol is spoken, as Prowlarr
+//! 2.7.0 speaks it to the mock's proxies (`cargo xt compare proxy`, D-207 (3); the wire in
+//! `compare_proxy::tests::each_protocol_is_spoken_as_recorded`), with one difference.
+//!
+//! - **HTTP**: a plain site's requests go to the proxy in absolute form (`GET http://host/path`)
+//!   on a connection to the proxy, kept alive like a site's; an HTTPS site is reached through a
+//!   tunnel the proxy opens on `CONNECT host:port`, TLS inside it. Credentials go as
+//!   `Proxy-Authorization: Basic` on every request and `CONNECT`, **unasked**: Prowlarr sends
+//!   them only after the proxy's 407, so every request of its costs the proxy two exchanges
+//!   (recorded: 407, then the same request again); dredgr's one (EXPLAINED `proxy-credentials-
+//!   unasked`). A proxy's 407 to dredgr is then a refusal of the credentials.
+//! - **SOCKS4**: the site's name is resolved by dredgr (the protocol carries IPv4 addresses
+//!   only; recorded: Prowlarr resolves), the user name as the user id, no password (SOCKS4 has
+//!   none).
+//! - **SOCKS5**: names are sent as names (the proxy resolves them; recorded), addresses as
+//!   addresses; "no authentication" offered, and user name and password (RFC 1929) too when the
+//!   proxy has them (recorded: methods `[0]`, or `[0, 2]`).
+//!
+//! A proxy that refuses (a SOCKS rejection, an HTTP answer other than 200 to `CONNECT`, a 407,
+//! credentials refused) is [`TransportError::Proxy`]: not retried, as Prowlarr asks a refusing
+//! proxy once (recorded `tprefuse`, `tpbadauth`). A proxy that cannot be reached or breaks the
+//! connection is a broken connection, retried as a site's.
+
+use std::net::IpAddr;
+
+use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+use tokio::net::TcpStream;
+
+use crate::transport::TransportError;
+
+/// The protocols a proxy speaks (Prowlarr's `Http`, `Socks4`, `Socks5`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    Http,
+    Socks4,
+    Socks5,
+}
+
+impl Kind {
+    /// The word the config file, the store and the API use.
+    pub fn word(self) -> &'static str {
+        match self {
+            Kind::Http => "http",
+            Kind::Socks4 => "socks4",
+            Kind::Socks5 => "socks5",
+        }
+    }
+
+    pub fn from_word(word: &str) -> Option<Kind> {
+        [Kind::Http, Kind::Socks4, Kind::Socks5].into_iter().find(|k| k.word() == word)
+    }
+}
+
+/// A proxy as a connection needs it. Its password never shows in `Debug`.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Proxy {
+    pub kind: Kind,
+    /// A name, an IPv4 address or an IPv6 address (without brackets).
+    pub host: String,
+    pub port: u16,
+    /// Empty: none.
+    pub username: String,
+    pub password: String,
+}
+
+impl std::fmt::Debug for Proxy {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Proxy")
+            .field("kind", &self.kind)
+            .field("host", &self.host)
+            .field("port", &self.port)
+            .field("username", &self.username)
+            .field("password", &if self.password.is_empty() { "" } else { "<set>" })
+            .finish()
+    }
+}
+
+impl Proxy {
+    /// `host:port` to connect to (IPv6 in brackets).
+    pub fn address(&self) -> String {
+        if self.host.contains(':') { format!("[{}]:{}", self.host, self.port) } else { format!("{}:{}", self.host, self.port) }
+    }
+
+    /// What is wrong with it for its protocol, or None: SOCKS5 carries a user name and a
+    /// password of at most 255 bytes each (RFC 1929), and needs both or neither; SOCKS4 takes
+    /// no password; HTTP's Basic credentials cannot hold a `:` in the user name (RFC 7617).
+    pub fn problem(&self) -> Option<&'static str> {
+        if self.host.is_empty() || self.port == 0 {
+            return Some("give the proxy's host and port");
+        }
+        if self.username.contains('\0') || self.password.contains('\0') {
+            return Some("the credentials cannot hold a NUL character");
+        }
+        match self.kind {
+            Kind::Socks5 if self.username.len() > 255 || self.password.len() > 255 => Some("SOCKS5 takes a user name and a password of at most 255 bytes each"),
+            Kind::Socks5 if self.username.is_empty() != self.password.is_empty() => Some("SOCKS5 takes a user name and a password together, or neither"),
+            Kind::Socks4 if !self.password.is_empty() => Some("SOCKS4 takes no password (only a user name, sent as the user id)"),
+            Kind::Http if self.username.contains(':') => Some("an HTTP proxy's user name cannot hold `:` (Basic credentials, RFC 7617)"),
+            Kind::Http if self.username.is_empty() && !self.password.is_empty() => Some("give the user name with the password"),
+            _ => None,
+        }
+    }
+
+    /// The `Proxy-Authorization` value for an HTTP proxy with credentials.
+    pub fn basic(&self) -> Option<String> {
+        if self.kind != Kind::Http || self.username.is_empty() {
+            return None;
+        }
+        Some(format!("Basic {}", base64(format!("{}:{}", self.username, self.password).as_bytes())))
+    }
+
+    fn refused(&self, why: impl std::fmt::Display) -> TransportError {
+        TransportError::Proxy(format!("the {} proxy {} {why}", self.kind.word(), self.address()))
+    }
+}
+
+/// Standard base64 with padding (Basic credentials).
+fn base64(data: &[u8]) -> String {
+    let mut out = crate::links::base64url(data).replace('-', "+").replace('_', "/");
+    while !out.len().is_multiple_of(4) {
+        out.push('=');
+    }
+    out
+}
+
+/// A host as URLs give it, split into the bare host (no brackets) and the port (the scheme's
+/// when the URL has none).
+pub fn split_host(host: &str, tls: bool) -> (&str, u16) {
+    let default = if tls { 443 } else { 80 };
+    if let Some(rest) = host.strip_prefix('[') {
+        let (h, after) = rest.split_once(']').unwrap_or((rest, ""));
+        return (h, after.strip_prefix(':').and_then(|p| p.parse().ok()).unwrap_or(default));
+    }
+    match host.rsplit_once(':') {
+        Some((h, p)) => (h, p.parse().unwrap_or(default)),
+        None => (host, default),
+    }
+}
+
+/// Open a tunnel through `proxy` (connected on `tcp`) to `host:port`. The site's address when
+/// dredgr knows it (an address in the URL, or SOCKS4's own lookup), for the certificate
+/// validation setting; a name the proxy resolves is not known.
+pub async fn tunnel(tcp: &mut TcpStream, proxy: &Proxy, host: &str, port: u16) -> Result<Option<IpAddr>, TransportError> {
+    let literal = host.parse::<IpAddr>().ok();
+    match proxy.kind {
+        Kind::Http => connect(tcp, proxy, host, port).await.map(|()| literal),
+        Kind::Socks4 => socks4(tcp, proxy, host, port).await.map(Some),
+        Kind::Socks5 => socks5(tcp, proxy, host, port, literal).await.map(|()| literal),
+    }
+}
+
+fn broken(proxy: &Proxy, e: std::io::Error) -> TransportError {
+    if e.kind() == std::io::ErrorKind::UnexpectedEof {
+        return TransportError::Connection(format!("the proxy {} closed the connection", proxy.address()));
+    }
+    TransportError::Connection(format!("the proxy {}: {e}", proxy.address()))
+}
+
+/// The longest answer head to a `CONNECT` read.
+const MAX_CONNECT_HEAD: usize = 16 * 1024;
+
+async fn connect(tcp: &mut TcpStream, proxy: &Proxy, host: &str, port: u16) -> Result<(), TransportError> {
+    let target = if host.contains(':') { format!("[{host}]:{port}") } else { format!("{host}:{port}") };
+    let mut head = format!("CONNECT {target} HTTP/1.1\r\nHost: {target}\r\n");
+    if let Some(auth) = proxy.basic() {
+        head.push_str("Proxy-Authorization: ");
+        head.push_str(&auth);
+        head.push_str("\r\n");
+    }
+    head.push_str("\r\n");
+    tcp.write_all(head.as_bytes()).await.map_err(|e| broken(proxy, e))?;
+    // The tunnel is for TLS, whose client speaks first: the proxy sends nothing after its head,
+    // so a read cannot take the site's bytes.
+    let mut buf = Vec::with_capacity(256);
+    let mut chunk = [0u8; 1024];
+    let end = loop {
+        let n = tcp.read(&mut chunk).await.map_err(|e| broken(proxy, e))?;
+        if n == 0 {
+            return Err(TransportError::Connection(format!("the proxy {} closed the connection before answering CONNECT", proxy.address())));
+        }
+        buf.extend_from_slice(&chunk[..n]);
+        if let Some(i) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
+            break i + 4;
+        }
+        if buf.len() > MAX_CONNECT_HEAD {
+            return Err(proxy.refused("answered CONNECT with a head too large"));
+        }
+    };
+    let mut headers = [httparse::EMPTY_HEADER; 64];
+    let mut parsed = httparse::Response::new(&mut headers);
+    let status = match parsed.parse(&buf[..end]) {
+        Ok(httparse::Status::Complete(_)) => parsed.code.unwrap_or(0),
+        _ => return Err(proxy.refused("answered CONNECT with something that is not HTTP")),
+    };
+    match status {
+        200..=299 if end == buf.len() => Ok(()),
+        200..=299 => Err(proxy.refused("sent data before the tunnel was used")),
+        407 if proxy.basic().is_some() => Err(proxy.refused("refused the credentials (407)")),
+        407 => Err(proxy.refused("wants credentials (407); give the proxy a user name and password")),
+        s => Err(proxy.refused(format_args!("refused the tunnel to {target} ({s} {})", parsed.reason.unwrap_or("")))),
+    }
+}
+
+async fn socks4(tcp: &mut TcpStream, proxy: &Proxy, host: &str, port: u16) -> Result<IpAddr, TransportError> {
+    // The site's IPv4 address, resolved here (SOCKS4 has no names).
+    let addrs = tokio::net::lookup_host((host, port)).await.map_err(|e| TransportError::Connection(format!("cannot resolve {host} for the SOCKS4 proxy {}: {e}", proxy.address())))?;
+    let Some(std::net::SocketAddr::V4(v4)) = addrs.into_iter().find(std::net::SocketAddr::is_ipv4) else {
+        return Err(proxy.refused(format_args!("cannot reach {host}: SOCKS4 carries IPv4 addresses only, and {host} has none")));
+    };
+    let mut out = Vec::with_capacity(9 + proxy.username.len());
+    out.extend_from_slice(&[4, 1]);
+    out.extend_from_slice(&port.to_be_bytes());
+    out.extend_from_slice(&v4.ip().octets());
+    out.extend_from_slice(proxy.username.as_bytes());
+    out.push(0);
+    tcp.write_all(&out).await.map_err(|e| broken(proxy, e))?;
+    let mut reply = [0u8; 8];
+    tcp.read_exact(&mut reply).await.map_err(|e| broken(proxy, e))?;
+    match reply[1] {
+        0x5A => Ok(IpAddr::V4(*v4.ip())),
+        0x5C | 0x5D => Err(proxy.refused(format_args!("refused the user id (SOCKS4 code {})", reply[1]))),
+        code => Err(proxy.refused(format_args!("refused the connection to {host}:{port} (SOCKS4 code {code})"))),
+    }
+}
+
+async fn socks5(tcp: &mut TcpStream, proxy: &Proxy, host: &str, port: u16, literal: Option<IpAddr>) -> Result<(), TransportError> {
+    let with_credentials = !proxy.username.is_empty();
+    let greeting: &[u8] = if with_credentials { &[5, 2, 0, 2] } else { &[5, 1, 0] };
+    tcp.write_all(greeting).await.map_err(|e| broken(proxy, e))?;
+    let mut chosen = [0u8; 2];
+    tcp.read_exact(&mut chosen).await.map_err(|e| broken(proxy, e))?;
+    if chosen[0] != 5 {
+        return Err(proxy.refused("does not speak SOCKS5"));
+    }
+    match chosen[1] {
+        0 => {}
+        2 if with_credentials => {
+            let (u, p) = (proxy.username.as_bytes(), proxy.password.as_bytes());
+            let mut out = Vec::with_capacity(3 + u.len() + p.len());
+            out.push(1);
+            out.push(u8::try_from(u.len()).map_err(|_| proxy.refused("cannot take a user name over 255 bytes"))?);
+            out.extend_from_slice(u);
+            out.push(u8::try_from(p.len()).map_err(|_| proxy.refused("cannot take a password over 255 bytes"))?);
+            out.extend_from_slice(p);
+            tcp.write_all(&out).await.map_err(|e| broken(proxy, e))?;
+            let mut status = [0u8; 2];
+            tcp.read_exact(&mut status).await.map_err(|e| broken(proxy, e))?;
+            if status[1] != 0 {
+                return Err(proxy.refused("refused the credentials"));
+            }
+        }
+        0xFF if !with_credentials => return Err(proxy.refused("wants credentials; give the proxy a user name and password")),
+        0xFF => return Err(proxy.refused("accepts none of the offered methods (none, user name and password)")),
+        m => return Err(proxy.refused(format_args!("chose method {m}, which was not offered"))),
+    }
+    let mut out = Vec::with_capacity(7 + host.len());
+    out.extend_from_slice(&[5, 1, 0]);
+    match literal {
+        Some(IpAddr::V4(a)) => {
+            out.push(1);
+            out.extend_from_slice(&a.octets());
+        }
+        Some(IpAddr::V6(a)) => {
+            out.push(4);
+            out.extend_from_slice(&a.octets());
+        }
+        None => {
+            out.push(3);
+            out.push(u8::try_from(host.len()).map_err(|_| proxy.refused("cannot take a host name over 255 bytes"))?);
+            out.extend_from_slice(host.as_bytes());
+        }
+    }
+    out.extend_from_slice(&port.to_be_bytes());
+    tcp.write_all(&out).await.map_err(|e| broken(proxy, e))?;
+    let mut reply = [0u8; 4];
+    tcp.read_exact(&mut reply).await.map_err(|e| broken(proxy, e))?;
+    if reply[1] != 0 {
+        let why = match reply[1] {
+            1 => "a general failure",
+            2 => "not allowed by its rules",
+            3 => "network unreachable",
+            4 => "host unreachable",
+            5 => "connection refused",
+            6 => "TTL expired",
+            7 => "command not supported",
+            8 => "address type not supported",
+            _ => "an unknown reason",
+        };
+        return Err(proxy.refused(format_args!("refused the connection to {host}:{port}: {why} (SOCKS5 code {})", reply[1])));
+    }
+    // The address the proxy bound: read and dropped.
+    let rest = match reply[3] {
+        1 => 4 + 2,
+        4 => 16 + 2,
+        3 => {
+            let mut len = [0u8; 1];
+            tcp.read_exact(&mut len).await.map_err(|e| broken(proxy, e))?;
+            usize::from(len[0]) + 2
+        }
+        t => return Err(proxy.refused(format_args!("answered with address type {t}"))),
+    };
+    let mut bound = [0u8; 255 + 2];
+    tcp.read_exact(&mut bound[..rest]).await.map_err(|e| broken(proxy, e))?;
+    Ok(())
+}
+
+#[cfg(test)]
+pub(crate) mod testing {
+    //! A proxy for the tests, of every protocol by the first byte as the mock's
+    //! (`dredgr-mock/src/proxy.rs`), that forwards to the real target (loopback sites) and logs
+    //! what it was asked.
+
+    use std::sync::{Arc, Mutex};
+
+    use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+    use tokio::net::{TcpListener, TcpStream};
+
+    /// What reached the test proxy: `connect host:port`, `socks4 a.b.c.d:port user`,
+    /// `socks5 [0, 2] name:port user:pass`, `http GET http://... auth`.
+    pub type Log = Arc<Mutex<Vec<String>>>;
+
+    #[derive(Clone, Default)]
+    pub struct Rules {
+        /// Credentials it requires (SOCKS4: the user id).
+        pub username: Option<String>,
+        pub password: Option<String>,
+        /// Refuse every tunnel or request.
+        pub refuse: bool,
+    }
+
+    /// A test proxy at 127.0.0.3 (no site of the tests uses it); its port and log.
+    pub async fn start(rules: Rules) -> (u16, Log, Arc<std::sync::atomic::AtomicUsize>) {
+        let listener = TcpListener::bind("127.0.0.3:0").await.expect("bind");
+        let port = listener.local_addr().expect("addr").port();
+        let log: Log = Arc::default();
+        let accepted = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let (seen, count) = (Arc::clone(&log), Arc::clone(&accepted));
+        tokio::spawn(async move {
+            while let Ok((s, _)) = listener.accept().await {
+                count.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                tokio::spawn(serve(s, rules.clone(), Arc::clone(&seen)));
+            }
+        });
+        (port, log, accepted)
+    }
+
+    async fn serve(s: TcpStream, rules: Rules, log: Log) {
+        let mut first = [0u8; 1];
+        if s.peek(&mut first).await.unwrap_or(0) == 0 {
+            return;
+        }
+        match first[0] {
+            4 => socks4(s, rules, log).await,
+            5 => socks5(s, rules, log).await,
+            _ => http(s, rules, log).await,
+        }
+    }
+
+    fn basic_ok(rules: &Rules, auth: Option<&str>) -> bool {
+        match &rules.username {
+            None => true,
+            Some(u) => auth == Some(&format!("Basic {}", super::base64(format!("{u}:{}", rules.password.clone().unwrap_or_default()).as_bytes()))),
+        }
+    }
+
+    async fn read_head(s: &mut TcpStream, buf: &mut Vec<u8>) -> Option<String> {
+        let mut chunk = [0u8; 4096];
+        loop {
+            if let Some(i) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
+                let head = String::from_utf8_lossy(&buf[..i + 4]).into_owned();
+                buf.drain(..i + 4);
+                return Some(head);
+            }
+            match s.read(&mut chunk).await {
+                Ok(0) | Err(_) => return None,
+                Ok(n) => buf.extend_from_slice(&chunk[..n]),
+            }
+        }
+    }
+
+    fn header<'a>(head: &'a str, name: &str) -> Option<&'a str> {
+        head.lines().find_map(|l| l.split_once(':').filter(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.trim()))
+    }
+
+    async fn http(mut s: TcpStream, rules: Rules, log: Log) {
+        let mut buf = Vec::new();
+        // One upstream connection per target, kept while the client's connection lives.
+        let mut upstream: Option<(String, TcpStream)> = None;
+        while let Some(head) = read_head(&mut s, &mut buf).await {
+            let line = head.lines().next().unwrap_or("").to_string();
+            let auth = header(&head, "proxy-authorization").map(str::to_string);
+            log.lock().expect("log").push(format!("http {line} {}", auth.as_deref().unwrap_or("-")));
+            if !basic_ok(&rules, auth.as_deref()) {
+                let _ = s.write_all(b"HTTP/1.1 407 Proxy Authentication Required\r\nproxy-authenticate: Basic realm=\"t\"\r\ncontent-length: 0\r\n\r\n").await;
+                continue;
+            }
+            if rules.refuse {
+                let _ = s.write_all(b"HTTP/1.1 502 Bad Gateway\r\ncontent-length: 0\r\n\r\n").await;
+                continue;
+            }
+            let mut parts = line.split(' ');
+            let (method, uri) = (parts.next().unwrap_or(""), parts.next().unwrap_or(""));
+            if method == "CONNECT" {
+                let Ok(mut up) = TcpStream::connect(uri).await else {
+                    let _ = s.write_all(b"HTTP/1.1 502 Bad Gateway\r\ncontent-length: 0\r\n\r\n").await;
+                    return;
+                };
+                let _ = s.write_all(b"HTTP/1.1 200 Connection established\r\n\r\n").await;
+                let _ = tokio::io::copy_bidirectional(&mut s, &mut up).await;
+                return;
+            }
+            // Absolute form: forwarded in origin form, the body by its length, the answer back
+            // (the test sites answer with a length).
+            let rest = uri.strip_prefix("http://").unwrap_or(uri);
+            let (authority, path) = rest.split_at(rest.find('/').unwrap_or(rest.len()));
+            let len: usize = header(&head, "content-length").and_then(|v| v.parse().ok()).unwrap_or(0);
+            let mut chunk = [0u8; 4096];
+            while buf.len() < len {
+                match s.read(&mut chunk).await {
+                    Ok(0) | Err(_) => return,
+                    Ok(n) => buf.extend_from_slice(&chunk[..n]),
+                }
+            }
+            let body: Vec<u8> = buf.drain(..len).collect();
+            let forwarded = head.replacen(&line, &format!("{method} {} HTTP/1.1", if path.is_empty() { "/" } else { path }), 1);
+            let forwarded: String = forwarded.lines().filter(|l| !l.to_ascii_lowercase().starts_with("proxy-authorization:")).map(|l| format!("{l}\r\n")).collect::<String>();
+            if upstream.as_ref().is_none_or(|(a, _)| a != authority) {
+                let Ok(up) = TcpStream::connect(authority).await else { return };
+                upstream = Some((authority.to_string(), up));
+            }
+            let up = &mut upstream.as_mut().expect("upstream").1;
+            if up.write_all(forwarded.trim_end_matches("\r\n").as_bytes()).await.is_err() || up.write_all(b"\r\n\r\n").await.is_err() || up.write_all(&body).await.is_err() {
+                return;
+            }
+            let mut ubuf = Vec::new();
+            let Some(answer) = read_head(up, &mut ubuf).await else { return };
+            let len: usize = header(&answer, "content-length").and_then(|v| v.parse().ok()).unwrap_or(0);
+            while ubuf.len() < len {
+                match up.read(&mut chunk).await {
+                    Ok(0) | Err(_) => return,
+                    Ok(n) => ubuf.extend_from_slice(&chunk[..n]),
+                }
+            }
+            if s.write_all(answer.as_bytes()).await.is_err() || s.write_all(&ubuf[..len]).await.is_err() {
+                return;
+            }
+        }
+    }
+
+    async fn socks4(mut s: TcpStream, rules: Rules, log: Log) {
+        let mut head = [0u8; 8];
+        if s.read_exact(&mut head).await.is_err() {
+            return;
+        }
+        let mut user = Vec::new();
+        loop {
+            let mut b = [0u8; 1];
+            if s.read_exact(&mut b).await.is_err() {
+                return;
+            }
+            if b[0] == 0 {
+                break;
+            }
+            user.push(b[0]);
+        }
+        let user = String::from_utf8_lossy(&user).into_owned();
+        let port = u16::from_be_bytes([head[2], head[3]]);
+        let ip = std::net::Ipv4Addr::new(head[4], head[5], head[6], head[7]);
+        log.lock().expect("log").push(format!("socks4 {ip}:{port} {user}"));
+        let ok = !rules.refuse && rules.username.as_ref().is_none_or(|u| *u == user);
+        let up = if ok { TcpStream::connect((ip, port)).await.ok() } else { None };
+        let code = if up.is_some() { 0x5A } else { 0x5B };
+        let _ = s.write_all(&[0, code, 0, 0, 0, 0, 0, 0]).await;
+        if let Some(mut up) = up {
+            let _ = tokio::io::copy_bidirectional(&mut s, &mut up).await;
+        }
+    }
+
+    async fn socks5(mut s: TcpStream, rules: Rules, log: Log) {
+        let mut g = [0u8; 2];
+        if s.read_exact(&mut g).await.is_err() {
+            return;
+        }
+        let mut methods = vec![0u8; usize::from(g[1])];
+        if s.read_exact(&mut methods).await.is_err() {
+            return;
+        }
+        let wants = rules.username.is_some();
+        let method = if wants { if methods.contains(&2) { 2 } else { 0xFF } } else { 0 };
+        let _ = s.write_all(&[5, method]).await;
+        if method == 0xFF {
+            log.lock().expect("log").push(format!("socks5 {methods:?} no method"));
+            return;
+        }
+        let mut creds = String::from("-");
+        if method == 2 {
+            let mut v = [0u8; 2];
+            if s.read_exact(&mut v).await.is_err() {
+                return;
+            }
+            let mut u = vec![0u8; usize::from(v[1])];
+            let _ = s.read_exact(&mut u).await;
+            let mut pl = [0u8; 1];
+            let _ = s.read_exact(&mut pl).await;
+            let mut p = vec![0u8; usize::from(pl[0])];
+            let _ = s.read_exact(&mut p).await;
+            let (u, p) = (String::from_utf8_lossy(&u).into_owned(), String::from_utf8_lossy(&p).into_owned());
+            let good = rules.username.as_deref() == Some(&u) && rules.password.clone().unwrap_or_default() == p;
+            creds = format!("{u}:{p}");
+            let _ = s.write_all(&[1, if good { 0 } else { 1 }]).await;
+            if !good {
+                log.lock().expect("log").push(format!("socks5 {methods:?} refused {creds}"));
+                return;
+            }
+        }
+        let mut req = [0u8; 4];
+        if s.read_exact(&mut req).await.is_err() {
+            return;
+        }
+        let target = match req[3] {
+            1 => {
+                let mut a = [0u8; 4];
+                let _ = s.read_exact(&mut a).await;
+                std::net::Ipv4Addr::from(a).to_string()
+            }
+            4 => {
+                let mut a = [0u8; 16];
+                let _ = s.read_exact(&mut a).await;
+                format!("[{}]", std::net::Ipv6Addr::from(a))
+            }
+            _ => {
+                let mut l = [0u8; 1];
+                let _ = s.read_exact(&mut l).await;
+                let mut n = vec![0u8; usize::from(l[0])];
+                let _ = s.read_exact(&mut n).await;
+                format!("name {}", String::from_utf8_lossy(&n))
+            }
+        };
+        let mut p = [0u8; 2];
+        let _ = s.read_exact(&mut p).await;
+        let port = u16::from_be_bytes(p);
+        log.lock().expect("log").push(format!("socks5 {methods:?} {target}:{port} {creds}"));
+        let host = target.trim_start_matches("name ").trim_matches(['[', ']']).to_string();
+        let up = if rules.refuse { None } else { TcpStream::connect((host.as_str(), port)).await.ok() };
+        // A bound address of the name kind, so the client reads a reply of variable length.
+        let mut reply = vec![5, if up.is_some() { 0 } else { 5 }, 0, 3, 4];
+        reply.extend_from_slice(b"none");
+        reply.extend_from_slice(&[0, 0]);
+        let _ = s.write_all(&reply).await;
+        if let Some(mut up) = up {
+            let _ = tokio::io::copy_bidirectional(&mut s, &mut up).await;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn basic_credentials_are_standard_base64() {
+        let p = Proxy { kind: Kind::Http, host: "h".into(), port: 1, username: "Aladdin".into(), password: "open sesame".into() };
+        // RFC 7617's example.
+        assert_eq!(p.basic().as_deref(), Some("Basic QWxhZGRpbjpvcGVuIHNlc2FtZQ=="));
+        assert_eq!(base64(b"pu:pp"), "cHU6cHA=");
+        assert_eq!(base64(b"\xfb\xff"), "+/8=");
+        assert_eq!(Proxy { username: String::new(), ..p.clone() }.basic(), None);
+        assert_eq!(Proxy { kind: Kind::Socks5, ..p }.basic(), None);
+    }
+
+    #[test]
+    fn hosts_split_with_the_schemes_port() {
+        assert_eq!(split_host("a.example", true), ("a.example", 443));
+        assert_eq!(split_host("a.example:8080", false), ("a.example", 8080));
+        assert_eq!(split_host("[::1]:9", true), ("::1", 9));
+        assert_eq!(split_host("[::1]", false), ("::1", 80));
+    }
+
+    #[test]
+    fn each_protocols_limits_are_checked() {
+        let p = |kind, user: &str, pass: &str| Proxy { kind, host: "h".into(), port: 1, username: user.into(), password: pass.into() };
+        assert_eq!(p(Kind::Http, "u", "p").problem(), None);
+        assert_eq!(p(Kind::Http, "", "").problem(), None);
+        assert!(p(Kind::Http, "u:x", "p").problem().is_some());
+        assert!(p(Kind::Http, "", "p").problem().is_some());
+        assert_eq!(p(Kind::Socks4, "u", "").problem(), None);
+        assert!(p(Kind::Socks4, "u", "p").problem().is_some());
+        assert_eq!(p(Kind::Socks5, "u", "p").problem(), None);
+        assert!(p(Kind::Socks5, "u", "").problem().is_some());
+        assert!(p(Kind::Socks5, &"u".repeat(256), "p").problem().is_some());
+        assert!(Proxy { port: 0, ..p(Kind::Http, "", "") }.problem().is_some());
+        assert!(!format!("{:?}", p(Kind::Socks5, "u", "secret")).contains("secret"));
+        assert_eq!([Kind::Http, Kind::Socks4, Kind::Socks5].map(|k| Kind::from_word(k.word())), [Some(Kind::Http), Some(Kind::Socks4), Some(Kind::Socks5)]);
+    }
+}

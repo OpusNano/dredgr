@@ -458,3 +458,10 @@ prowlarr = "\"Download failed\" for most failures, \"Invalid torrent file conten
 dredgr = "\"grab failed: \" and the reason: the site's status (\"the site answered HTTP 503\"), what came instead of a torrent (\"the site's answer is not a torrent file (5 bytes of text/plain, HTTP 200)\"), too many redirects, or the connection's failure; the status and the error code are Prowlarr's"
 reason = "The apps act on the status only (their source: `HttpException` by status) and show the text in their log, where the real reason tells the user what the site did. D-206."
 compared = "xtask compare_grabfail::replay (the code in the document is the status); `cargo xt arr grabfail dredgr`"
+
+[[difference]]
+what = "proxy-credentials-unasked: an HTTP proxy with a user name and password, for every request it carries (absolute form) and every CONNECT"
+prowlarr = "sends the request without credentials, gets the proxy's 407, sends it again with `Proxy-Authorization: Basic` (verify/golden/.../proxy/proxy.json: 36 exchanges with phttpauth for 18 requests carried), on every request anew"
+dredgr = "sends `Proxy-Authorization: Basic` with the first try of every request and CONNECT: one exchange a request (18 for the same 18); a 407 then means the credentials are refused (TransportError::Proxy, not retried)"
+reason = "Half the exchanges with the proxy, so a round trip to it less on every search and grab through it; the credentials reach only the proxy the user gave them for, which Prowlarr sends them to as well, after its 407. D-208."
+compared = "dredgr-server transport::tests::what_an_http_proxy_receives, each_protocol_reaches_plain_and_https_sites, a_refusing_proxy_fails_the_request_once"

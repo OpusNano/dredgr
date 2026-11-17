@@ -381,6 +381,13 @@ impl Indexer {
         self
     }
 
+    /// The same, its requests (searches, logins, grabs, caps) going through `proxy` (PX-a2,
+    /// D-208); none: straight to the site.
+    pub fn through(mut self, proxy: Option<crate::proxy::Proxy>) -> Indexer {
+        self.transport = self.transport.through(proxy);
+        self
+    }
+
     /// The compiled definition, compiling it on a blocking thread the first time.
     /// A Torznab indexer is ready only once its caps were fetched ([`Indexer::ready_for`]).
     pub async fn ready(&self) -> Result<Arc<Ready>, String> {

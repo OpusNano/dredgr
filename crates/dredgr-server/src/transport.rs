@@ -29,17 +29,23 @@
 //! HTTPS runs on the same sockets and pool (`crate::tls`, D-147); a connection includes its TLS
 //! handshake, within the connect limit. Every request asks `Accept-Encoding: gzip, br`, as
 //! Prowlarr's do, and a compressed answer is decoded here, before anyone reads it (`crate::decode`,
-//! D-153 (4), D-154); a broken one is [`TransportError::Compressed`], not retried. Not yet:
-//! proxies, cookies persisted across restarts.
+//! D-153 (4), D-154); a broken one is [`TransportError::Compressed`], not retried.
+//!
+//! An indexer may go through a proxy (`crate::proxy`, D-208): its connections are then made
+//! through it and kept apart from those made without it or through another (each idle
+//! connection says which proxy it went through), so a changed proxy never carries a request on
+//! the old one's connection. Not yet: cookies persisted across restarts.
 
 use std::collections::{HashMap, VecDeque};
-use std::sync::Mutex;
+use std::net::IpAddr;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use dredgr_engine::search::{Method, Request, Response};
 use tokio::time::Instant;
 
 use crate::h1::{self, Conn};
+use crate::proxy::{Kind, Proxy};
 
 /// Largest answer accepted from a site.
 pub const MAX_BODY: usize = 32 << 20;
@@ -121,6 +127,9 @@ pub enum TransportError {
     NoTurn,
     /// Not sent: the indexer went into back-off while the request waited for its turn.
     Stopped,
+    /// The indexer's proxy refused: the tunnel, the request or the credentials (`crate::proxy`,
+    /// D-208). Not retried: Prowlarr asks a refusing proxy once (D-207 (3)).
+    Proxy(String),
 }
 
 impl std::fmt::Display for TransportError {
@@ -143,6 +152,7 @@ impl std::fmt::Display for TransportError {
             TransportError::Unsupported(e) => write!(f, "{e}"),
             TransportError::NoTurn => f.write_str("not sent: too many requests are queued for this site; its next turn comes after this request's deadline"),
             TransportError::Stopped => f.write_str("not sent: the indexer went into back-off while this request waited for its turn"),
+            TransportError::Proxy(e) => write!(f, "{e}"),
         }
     }
 }
@@ -291,6 +301,8 @@ pub struct Transport {
     /// live through the API, D-173): which new connections skip the certificate checks
     /// ([`crate::tls::unchecked`]).
     validation: crate::tls::Shared,
+    /// The proxy the indexer's requests go through (PX-a2, D-208); none: straight to the site.
+    proxy: Option<Arc<Proxy>>,
 }
 
 /// How long an idle connection is kept.
@@ -305,8 +317,20 @@ struct Idle {
     /// What the connection is to: the host as URLs give it, and whether it is TLS.
     host: String,
     tls: bool,
+    /// The proxy it was made through (none: straight to the site).
+    via: Option<Arc<Proxy>>,
+    /// The site's address when known (through a proxy that resolves names itself it is not), for
+    /// the certificate validation setting.
+    site_ip: Option<IpAddr>,
     conn: Conn,
     since: Instant,
+}
+
+/// A connection with what it was made through, as the pool keeps it.
+struct Link {
+    conn: Conn,
+    via: Option<Arc<Proxy>>,
+    site_ip: Option<IpAddr>,
 }
 
 /// Whether an idle socket can carry another request: nothing to read and not closed by the
@@ -386,14 +410,26 @@ impl Transport {
             accepted: std::sync::OnceLock::new(),
             tls: std::sync::OnceLock::new(),
             validation: crate::tls::Shared::default(),
+            proxy: None,
         }
     }
 
-    /// A transport of the same settings (limits, roots, validation) without this one's
+    /// A transport of the same settings (limits, roots, validation, proxy) without this one's
     /// connections, history or a definition's accepted certificates (set again when the
     /// definition is compiled).
     pub fn fresh(&self) -> Transport {
-        Transport { roots: self.roots.clone(), validation: self.validation.clone(), ..Transport::new(self.limits) }
+        Transport { roots: self.roots.clone(), validation: self.validation.clone(), proxy: self.proxy.clone(), ..Transport::new(self.limits) }
+    }
+
+    /// The same, its requests going through `proxy` (none: straight to the sites).
+    pub fn through(mut self, proxy: Option<Proxy>) -> Transport {
+        self.proxy = proxy.map(Arc::new);
+        self
+    }
+
+    /// The proxy a request to `site` goes through.
+    fn route(&self, _site: &Site<'_>) -> Option<&Arc<Proxy>> {
+        self.proxy.as_ref()
     }
 
     /// The same, under this certificate validation setting (a shared one follows its changes).
@@ -433,15 +469,16 @@ impl Transport {
         Ok(self.tls.get_or_init(|| made).clone())
     }
 
-    /// An idle connection to `site` that is still open, the most recently used first.
-    fn checkout(&self, site: &Site<'_>) -> Option<Conn> {
+    /// An idle connection to `site` through `via` that is still open, the most recently used
+    /// first.
+    fn checkout(&self, site: &Site<'_>, via: Option<&Arc<Proxy>>) -> Option<Link> {
         let mut idle = self.idle.lock().expect("idle lock");
         let now = Instant::now();
         idle.retain(|c| now.duration_since(c.since) < IDLE_TIMEOUT);
-        while let Some(at) = idle.iter().rposition(|c| c.host == site.host && c.tls == site.tls) {
+        while let Some(at) = idle.iter().rposition(|c| c.host == site.host && c.tls == site.tls && same_proxy(c.via.as_ref(), via)) {
             let c = idle.remove(at);
             if still_open(c.conn.tcp()) && self.allowed(&c) {
-                return Some(c.conn);
+                return Some(Link { conn: c.conn, via: c.via, site_ip: c.site_ip });
             }
         }
         None
@@ -463,26 +500,33 @@ impl Transport {
     /// tightened through the API (D-173) so never sends over a connection made under the looser
     /// one; checked connections (nearly all) cost one flag.
     fn allowed(&self, c: &Idle) -> bool {
-        !c.conn.unchecked() || c.conn.tcp().peer_addr().is_ok_and(|peer| !self.validation.get().checks(&c.host, peer.ip()))
+        !c.conn.unchecked() || !self.validation.get().checks_site(&c.host, c.site_ip)
     }
 
-    fn checkin(&self, site: &Site<'_>, conn: Conn) {
+    fn checkin(&self, site: &Site<'_>, link: Link) {
         let mut idle = self.idle.lock().expect("idle lock");
-        let same = |c: &Idle| c.host == site.host && c.tls == site.tls;
+        let same = |c: &Idle| c.host == site.host && c.tls == site.tls && same_proxy(c.via.as_ref(), link.via.as_ref());
         if idle.iter().filter(|c| same(c)).count() >= MAX_IDLE_PER_HOST {
             let oldest = idle.iter().position(same).expect("a connection to this site");
             idle.remove(oldest);
         }
-        idle.push(Idle { host: site.host.to_string(), tls: site.tls, conn, since: Instant::now() });
+        idle.push(Idle { host: site.host.to_string(), tls: site.tls, via: link.via, site_ip: link.site_ip, conn: link.conn, since: Instant::now() });
     }
 
-    /// A new connection to `site`, TLS handshake included, within the connect limit.
-    async fn connect(&self, site: &Site<'_>) -> Result<Conn, TransportError> {
+    /// A new connection to `site` through `via` (or straight), the proxy's handshake and the
+    /// TLS handshake included, within the connect limit. Through an HTTP proxy a plain site's
+    /// connection is to the proxy itself (requests in absolute form, [`Transport::build_parts`]);
+    /// every other way through a proxy is a tunnel to the site (`crate::proxy`).
+    async fn connect(&self, site: &Site<'_>, via: Option<&Arc<Proxy>>) -> Result<Link, TransportError> {
         let limit = self.limits.connect;
         let host = site.host;
+        let dial = match via {
+            Some(p) => p.address().into(),
+            None => site.address(),
+        };
         let tcp = async {
             let mut last = None;
-            for addr in tokio::net::lookup_host(site.address().as_ref()).await? {
+            for addr in tokio::net::lookup_host(dial.as_ref()).await? {
                 match tokio::net::TcpStream::connect(addr).await {
                     Ok(s) => return Ok(s),
                     Err(e) => last = Some(e),
@@ -491,24 +535,40 @@ impl Transport {
             Err(last.unwrap_or_else(|| std::io::Error::new(std::io::ErrorKind::NotFound, "the name has no addresses")))
         };
         let attempt = async {
-            let stream = tcp.await.map_err(|e| TransportError::Connection(format!("cannot connect to {host}: {e}")))?;
+            let mut stream = tcp.await.map_err(|e| match via {
+                Some(p) => TransportError::Connection(format!("cannot connect to the {} proxy {}: {e}", p.kind.word(), p.address())),
+                None => TransportError::Connection(format!("cannot connect to {host}: {e}")),
+            })?;
             let _ = stream.set_nodelay(true);
+            // The site's address decides the certificate checks: the one the connection reached,
+            // not another lookup of the name (D-151 (5a)); through a proxy, the one dredgr knows
+            // (an address in the URL, SOCKS4's lookup), else none.
+            let site_ip = match via {
+                None => stream.peer_addr().ok().map(|a| a.ip()),
+                Some(p) if p.kind == Kind::Http && !site.tls => None,
+                Some(p) => {
+                    let (bare, port) = crate::proxy::split_host(host, site.tls);
+                    // Boxed, behind `dyn`: once per new connection through a proxy, and its code
+                    // stays in one place instead of in each copy of this future (G3, D-208).
+                    let tunnel: std::pin::Pin<Box<dyn Future<Output = _> + Send + '_>> = Box::pin(crate::proxy::tunnel(&mut stream, p, bare, port));
+                    tunnel.await?
+                }
+            };
             if !site.tls {
-                return Ok(Conn::Plain(stream));
+                return Ok(Link { conn: Conn::Plain(stream), via: via.cloned(), site_ip });
             }
-            // The address the connection reached decides, not another lookup of the name
-            // (D-151 (5a)); a socket that cannot say is checked.
-            let checked = stream.peer_addr().map_or(true, |peer| self.validation.get().checks(host, peer.ip()));
+            let checked = self.validation.get().checks_site(host, site_ip);
             let config = if checked { self.tls_config().await? } else { crate::tls::unchecked() };
             let name = crate::tls::server_name(host).map_err(TransportError::Tls)?;
-            h1::handshake(stream, config, name, !checked).await
+            let conn = h1::handshake(stream, config, name, !checked).await?;
+            Ok(Link { conn, via: via.cloned(), site_ip })
         };
-        let conn = match tokio::time::timeout(limit, attempt).await {
+        let link = match tokio::time::timeout(limit, attempt).await {
             Err(_) => return Err(TransportError::Timeout(Cut::Connect(limit))),
             Ok(r) => r?,
         };
         self.connected.lock().expect("connected lock").insert(host.to_string(), Instant::now());
-        Ok(conn)
+        Ok(link)
     }
 
     /// The limit on one attempt that is not the request's deadline: the fixed one, or the
@@ -601,8 +661,9 @@ impl Transport {
     /// One attempt, no retries, no spacing. Adds its head and body times to `times`.
     pub async fn send_once(&self, req: &Request, times: &mut SendTimes) -> Result<Response, TransportError> {
         let site = Site::of(&req.url)?;
-        let request = self.build(req, &site)?;
-        self.exchange(&site, &request, times, self.limits.stall).await
+        let via = self.route(&site);
+        let request = self.build(req, &site, via.map(|p| &**p))?;
+        self.exchange(&site, via, &request, times, self.limits.stall).await
     }
 
     /// One request outside the engine's (an app's API, SY-b2b): any method, a JSON body, the
@@ -610,18 +671,19 @@ impl Transport {
     /// decides what a failure means. Shares the pool, TLS and decoding of the engine's requests.
     pub async fn call(&self, method: &str, url: &str, headers: &[(&str, &str)], json: Option<&[u8]>, limit: Duration) -> Result<Response, TransportError> {
         let site = Site::of(url)?;
-        let request = self.build_parts(method, url, headers.iter().copied(), json.map(|b| ("application/json", b)), &site)?;
+        let via = self.route(&site);
+        let request = self.build_parts(method, url, headers.iter().copied(), json.map(|b| ("application/json", b)), &site, via.map(|p| &**p))?;
         let mut times = SendTimes::default();
-        tokio::time::timeout(limit, self.exchange(&site, &request, &mut times, limit)).await.map_err(|_| TransportError::Timeout(Cut::Fixed(limit)))?
+        tokio::time::timeout(limit, self.exchange(&site, via, &request, &mut times, limit)).await.map_err(|_| TransportError::Timeout(Cut::Fixed(limit)))?
     }
 
     /// Write `request` on a connection to `site` (a kept one, or a new one) and read the answer;
     /// the connection is kept when the answer ended cleanly. A body may pause up to `stall`.
-    async fn exchange(&self, site: &Site<'_>, request: &[u8], times: &mut SendTimes, stall: Duration) -> Result<Response, TransportError> {
+    async fn exchange(&self, site: &Site<'_>, via: Option<&Arc<Proxy>>, request: &[u8], times: &mut SendTimes, stall: Duration) -> Result<Response, TransportError> {
         let started = Instant::now();
-        let mut conn = match self.checkout(site) {
+        let mut link = match self.checkout(site, via) {
             Some(s) => s,
-            None => match self.connect(site).await {
+            None => match self.connect(site, via).await {
                 Ok(s) => s,
                 Err(e) => {
                     times.head += started.elapsed();
@@ -631,18 +693,26 @@ impl Transport {
         };
         let mut buf = Vec::new();
         let exchanged = async {
-            h1::write_all(&mut conn, request).await?;
-            h1::read_head(&mut conn, &mut buf).await
+            h1::write_all(&mut link.conn, request).await?;
+            h1::read_head(&mut link.conn, &mut buf).await
         }
         .await;
         let head = Instant::now();
         times.head += head - started;
         let answer = exchanged?;
-        let body = h1::read_body(&mut conn, &answer, &mut buf, stall).await;
+        // An HTTP proxy that carries the request itself answers 407 for credentials it refuses
+        // (sent with every request, `crate::proxy`), or that it wants and has not been given.
+        if answer.status == 407
+            && let Some(p) = via.filter(|p| p.kind == Kind::Http && !site.tls)
+        {
+            let why = if p.basic().is_some() { "refused the credentials (407)" } else { "wants credentials (407); give the proxy a user name and password" };
+            return Err(TransportError::Proxy(format!("the http proxy {} {why}", p.address())));
+        }
+        let body = h1::read_body(&mut link.conn, &answer, &mut buf, stall).await;
         times.body += head.elapsed();
         let (body, clean_end) = body?;
-        if answer.keep_alive && clean_end && conn.nothing_buffered() {
-            self.checkin(site, conn);
+        if answer.keep_alive && clean_end && link.conn.nothing_buffered() {
+            self.checkin(site, link);
         }
         let mut headers = answer.headers;
         let decoding = Instant::now();
@@ -664,19 +734,24 @@ impl Transport {
     /// rules, as before. Framing headers from a definition are dropped: the transport frames
     /// the body (no definition sets them). A definition's own `User-Agent` replaces dredgr's
     /// (Prowlarr sends only the definition's: 21 corpus definitions, D-104).
-    fn build(&self, req: &Request, site: &Site<'_>) -> Result<Vec<u8>, TransportError> {
+    ///
+    /// Through an HTTP proxy, a plain site's request goes to the proxy: the target in absolute
+    /// form (scheme, host as the URL gives it, path and query; no user info, no fragment) and the
+    /// proxy's credentials last (`proxy-authorization`), the rest as above (D-208).
+    fn build(&self, req: &Request, site: &Site<'_>, via: Option<&Proxy>) -> Result<Vec<u8>, TransportError> {
         let method = match req.method {
             Method::Get => "GET",
             Method::Post => "POST",
         };
         let headers = req.headers.iter().map(|(k, v)| (k.as_str(), v.as_str()));
-        self.build_parts(method, &req.url, headers, req.body.as_deref().map(|b| ("application/x-www-form-urlencoded", b.as_bytes())), site)
+        self.build_parts(method, &req.url, headers, req.body.as_deref().map(|b| ("application/x-www-form-urlencoded", b.as_bytes())), site, via)
     }
 
     /// [`Transport::build`] of any method and a body of any type (`body`: its type and bytes;
     /// the type is sent even for an empty body, the length for a body that is not and for any
     /// POST).
-    fn build_parts<'h>(&self, method: &str, url: &str, headers: impl Iterator<Item = (&'h str, &'h str)> + Clone, body: Option<(&'static str, &[u8])>, site: &Site<'_>) -> Result<Vec<u8>, TransportError> {
+    #[allow(clippy::too_many_arguments)]
+    fn build_parts<'h>(&self, method: &str, url: &str, headers: impl Iterator<Item = (&'h str, &'h str)> + Clone, body: Option<(&'static str, &[u8])>, site: &Site<'_>, via: Option<&Proxy>) -> Result<Vec<u8>, TransportError> {
         let refuse = |e: &dyn std::fmt::Display| TransportError::Unsupported(format!("cannot send {}: {e}", without_query(url)));
         let rest = url.split_once("://").map_or("", |(_, r)| r);
         let target = match rest.find(['/', '?']) {
@@ -713,6 +788,11 @@ impl Transport {
             lines.push((hyper::header::CONTENT_LENGTH, &length));
         }
         let body = body.map(|(_, b)| b).filter(|b| !b.is_empty());
+        let absolute = via.is_some_and(|p| p.kind == Kind::Http) && !site.tls;
+        let credentials = via.and_then(Proxy::basic).filter(|_| absolute);
+        if let Some(c) = &credentials {
+            lines.push((hyper::header::PROXY_AUTHORIZATION, c));
+        }
         for (_, v) in &lines {
             // `HeaderValue::from_str`'s rule: visible ASCII, space and tab.
             if !v.bytes().all(|b| (32..127).contains(&b) || b == b'\t') {
@@ -730,6 +810,10 @@ impl Transport {
         let mut out = Vec::with_capacity(64 + pq.len() + lines.iter().map(|(k, v)| k.as_str().len() + v.len() + 4).sum::<usize>() + body.map_or(0, <[u8]>::len));
         out.extend_from_slice(method.as_bytes());
         out.push(b' ');
+        if absolute {
+            out.extend_from_slice(b"http://");
+            out.extend_from_slice(site.host.as_bytes());
+        }
         out.extend_from_slice(pq.as_bytes());
         out.extend_from_slice(b" HTTP/1.1\r\n");
         for &first in &order {
@@ -748,13 +832,22 @@ impl Transport {
     }
 }
 
-/// The host (and port) of an absolute URL.
+/// Whether two connections went the same way: straight, or through equal proxies.
+fn same_proxy(a: Option<&Arc<Proxy>>, b: Option<&Arc<Proxy>>) -> bool {
+    match (a, b) {
+        (None, None) => true,
+        (Some(a), Some(b)) => Arc::ptr_eq(a, b) || a == b,
+        _ => false,
+    }
+}
+
 /// A URL without its query and fragment, for messages: API keys and passkeys travel in the
 /// query, and messages reach the apps and the log.
 fn without_query(url: &str) -> &str {
     url.split(['?', '#']).next().unwrap_or("")
 }
 
+/// The host (and port) of an absolute URL.
 pub fn host_of(url: &str) -> Option<&str> {
     let rest = url.split_once("://")?.1;
     let end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
@@ -1258,7 +1351,7 @@ mod tests {
         let t = Transport::default();
         let host = |url: &str| {
             let req = Request { method: Method::Get, url: url.to_string(), headers: Vec::new(), body: None };
-            let bytes = t.build(&req, &Site::of(url).expect("site")).expect("request");
+            let bytes = t.build(&req, &Site::of(url).expect("site"), None).expect("request");
             String::from_utf8(bytes).expect("text").lines().nth(1).expect("host line").to_string()
         };
         assert_eq!(host("https://h.example:443/x"), "host: h.example");
@@ -1469,5 +1562,211 @@ mod tests {
         assert_eq!(q.reserve("a", HOST_SPACING, far), Turn::At(left + HOST_SPACING), "the queued request keeps its spacing");
         q.give_back("b", Instant::now());
         assert_eq!(q.reserve("b", HOST_SPACING, far), Turn::Now, "an unknown host is unchanged");
+    }
+
+    fn proxy(kind: Kind, port: u16, user: &str, pass: &str) -> Proxy {
+        Proxy { kind, host: "127.0.0.3".into(), port, username: user.into(), password: pass.into() }
+    }
+
+    fn proxy_log(log: &crate::proxy::testing::Log) -> Vec<String> {
+        log.lock().expect("log").clone()
+    }
+
+    /// Each protocol (D-208) to a plain and an HTTPS site, without and with credentials: the
+    /// proxy is asked as D-207 recorded Prowlarr asking it (HTTP: absolute form for plain sites,
+    /// `CONNECT` for HTTPS; SOCKS4: the address, the user name as user id; SOCKS5: methods
+    /// `[0]` or `[0, 2]`, names as names), credentials unasked; the site answers through it;
+    /// the connection is kept and carries the next request (one connection to the proxy).
+    #[tokio::test]
+    async fn each_protocol_reaches_plain_and_https_sites() {
+        use std::sync::atomic::Ordering::SeqCst;
+        let pki = crate::tls::testing::pki();
+        let ok: &'static [u8] = b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok";
+        let basic = "Basic cHU6cHA=";
+        for (kind, user, pass) in [(Kind::Http, "", ""), (Kind::Http, "pu", "pp"), (Kind::Socks4, "", ""), (Kind::Socks4, "pu", ""), (Kind::Socks5, "", ""), (Kind::Socks5, "pu", "pp")] {
+            let rules = crate::proxy::testing::Rules { username: (!user.is_empty()).then(|| user.to_string()), password: (!pass.is_empty()).then(|| pass.to_string()), refuse: false };
+            // A plain site by address and by name, then an HTTPS one.
+            let (plain, plain_accepted) = counting_site(ok, false).await;
+            let port = plain.split(':').nth(2).and_then(|p| p.split('/').next()).expect("port").to_string();
+            let named = site(|_| Some((b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok".to_vec(), false))).await.replace("127.0.0.1", "localhost");
+            let named_port = named.split(':').nth(2).and_then(|p| p.split('/').next()).expect("port").to_string();
+            let (https, heads, tls_accepted) = tls_site(pki.site.clone(), ok);
+            let tls_port = https.split(':').nth(2).and_then(|p| p.split('/').next()).expect("port").to_string();
+            for (url, sent) in [(&plain, 3), (&named, 1), (&https, 2)] {
+                let (proxy_port, log, accepted) = crate::proxy::testing::start(rules.clone()).await;
+                let t = Transport::default().with_roots(pki.roots.clone()).through(Some(proxy(kind, proxy_port, user, pass)));
+                for _ in 0..sent {
+                    assert_eq!(get(&t, url, Duration::from_secs(5)).await.map(|r| r.body), Ok(b"ok".to_vec()), "{kind:?} {user:?} {url}");
+                }
+                assert_eq!(accepted.load(SeqCst), 1, "{kind:?} {url}: one connection to the proxy, kept");
+                let auth = if user.is_empty() { "-" } else { basic };
+                let creds = if user.is_empty() { "-".to_string() } else { format!("{user}:{pass}") };
+                let methods = if user.is_empty() { "[0]" } else { "[0, 2]" };
+                let want: Vec<String> = match (kind, url == &https, url == &named) {
+                    (Kind::Http, false, false) => (0..sent).map(|_| format!("http GET http://127.0.0.1:{port}/x?a=1 HTTP/1.1 {auth}")).collect(),
+                    (Kind::Http, false, true) => vec![format!("http GET http://localhost:{named_port}/x HTTP/1.1 {auth}")],
+                    (Kind::Http, true, _) => vec![format!("http CONNECT 127.0.0.2:{tls_port} HTTP/1.1 {auth}")],
+                    (Kind::Socks4, false, false) => vec![format!("socks4 127.0.0.1:{port} {user}")],
+                    (Kind::Socks4, false, true) => vec![format!("socks4 127.0.0.1:{named_port} {user}")],
+                    (Kind::Socks4, true, _) => vec![format!("socks4 127.0.0.2:{tls_port} {user}")],
+                    (Kind::Socks5, false, false) => vec![format!("socks5 {methods} 127.0.0.1:{port} {creds}")],
+                    (Kind::Socks5, false, true) => vec![format!("socks5 {methods} name localhost:{named_port} {creds}")],
+                    (Kind::Socks5, true, _) => vec![format!("socks5 {methods} 127.0.0.2:{tls_port} {creds}")],
+                };
+                assert_eq!(proxy_log(&log), want, "{kind:?} {user:?} {url}");
+            }
+            assert_eq!(plain_accepted.load(SeqCst), 1, "{kind:?}: the site saw one connection");
+            assert_eq!(tls_accepted.load(SeqCst), 1, "{kind:?}");
+            let ua = format!("dredgr/{}", env!("CARGO_PKG_VERSION"));
+            assert_eq!(heads.lock().expect("heads").clone(), vec![format!("GET /x?a=1 HTTP/1.1\r\nhost: 127.0.0.2:{tls_port}\r\nuser-agent: {ua}\r\naccept-encoding: gzip, br\r\n\r\n"); 2], "{kind:?}: inside the tunnel, the site's own request");
+        }
+    }
+
+    /// What an HTTP proxy receives for a plain site (D-208): the target in absolute form with
+    /// the URL's host and port, no user info or fragment; the site's headers as sent straight;
+    /// the proxy's credentials last. The site's name is not resolved by dredgr.
+    #[tokio::test]
+    async fn what_an_http_proxy_receives() {
+        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+        let listener = tokio::net::TcpListener::bind("127.0.0.3:0").await.expect("bind");
+        let port = listener.local_addr().expect("addr").port();
+        let seen = tokio::spawn(async move {
+            let (mut s, _) = listener.accept().await.expect("accept");
+            let mut heads = Vec::new();
+            for _ in 0..2 {
+                let mut buf = Vec::new();
+                let mut chunk = [0u8; 4096];
+                while !buf.windows(4).any(|w| w == b"\r\n\r\n") || (buf.starts_with(b"POST") && !buf.ends_with(b"a=1")) {
+                    let n = s.read(&mut chunk).await.expect("read");
+                    if n == 0 {
+                        return heads;
+                    }
+                    buf.extend_from_slice(&chunk[..n]);
+                }
+                heads.push(String::from_utf8_lossy(&buf).to_string());
+                s.write_all(&ok_answer()).await.expect("write");
+            }
+            heads
+        });
+        let t = Transport::default().through(Some(proxy(Kind::Http, port, "pu", "pp")));
+        let get = Request { method: Method::Get, url: "http://user:pw@tracker.invalid:8080/a/b?q=x%20y#frag".into(), headers: vec![("Cookie".into(), "k=v".into())], body: None };
+        t.send_once(&get, &mut SendTimes::default()).await.expect("get");
+        let post = Request { method: Method::Post, url: "http://tracker.invalid:8080/login".into(), headers: Vec::new(), body: Some("a=1".into()) };
+        t.send_once(&post, &mut SendTimes::default()).await.expect("post");
+        let ua = format!("dredgr/{}", env!("CARGO_PKG_VERSION"));
+        assert_eq!(
+            seen.await.expect("proxy"),
+            vec![
+                format!("GET http://tracker.invalid:8080/a/b?q=x%20y HTTP/1.1\r\nhost: tracker.invalid:8080\r\nuser-agent: {ua}\r\ncookie: k=v\r\naccept-encoding: gzip, br\r\nproxy-authorization: Basic cHU6cHA=\r\n\r\n"),
+                format!("POST http://tracker.invalid:8080/login HTTP/1.1\r\nhost: tracker.invalid:8080\r\nuser-agent: {ua}\r\naccept-encoding: gzip, br\r\ncontent-type: application/x-www-form-urlencoded\r\ncontent-length: 3\r\nproxy-authorization: Basic cHU6cHA=\r\n\r\na=1"),
+            ]
+        );
+    }
+
+    /// A proxy that refuses (the tunnel, the credentials, or wants some it was not given) fails
+    /// the request with [`TransportError::Proxy`] after one attempt, as Prowlarr asks a refusing
+    /// proxy once (D-207 (3)); a proxy that cannot be reached is a broken connection, retried
+    /// as a site's.
+    #[tokio::test]
+    async fn a_refusing_proxy_fails_the_request_once() {
+        use crate::proxy::testing::Rules;
+        let (plain, site_accepted) = counting_site(&b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok"[..], false).await;
+        let (https, _, _) = tls_site(crate::tls::testing::pki().site.clone(), b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok");
+        let refuse = Rules { refuse: true, ..Rules::default() };
+        let creds = Rules { username: Some("pu".into()), password: Some("pp".into()), refuse: false };
+        // (protocol, its rules, the credentials dredgr has, the URL, the message's end)
+        let cases = [
+            (Kind::Socks5, refuse.clone(), ("", ""), &plain, "connection refused (SOCKS5 code 5)"),
+            (Kind::Socks4, refuse.clone(), ("", ""), &plain, "(SOCKS4 code 91)"),
+            (Kind::Http, refuse.clone(), ("", ""), &https, "(502 Bad Gateway)"),
+            (Kind::Http, creds.clone(), ("pu", "wrong"), &plain, "refused the credentials (407)"),
+            (Kind::Http, creds.clone(), ("pu", "wrong"), &https, "refused the credentials (407)"),
+            (Kind::Http, creds.clone(), ("", ""), &plain, "wants credentials (407); give the proxy a user name and password"),
+            (Kind::Socks5, creds.clone(), ("pu", "wrong"), &plain, "refused the credentials"),
+            (Kind::Socks5, creds.clone(), ("", ""), &plain, "wants credentials; give the proxy a user name and password"),
+            (Kind::Socks4, Rules { username: Some("pu".into()), ..Rules::default() }, ("other", ""), &plain, "(SOCKS4 code 91)"),
+        ];
+        for (kind, rules, (user, pass), url, why) in cases {
+            let (port, log, _) = crate::proxy::testing::start(rules).await;
+            let t = Transport::default().with_roots(crate::tls::testing::pki().roots.clone()).through(Some(proxy(kind, port, user, pass)));
+            let mut times = SendTimes::default();
+            let req = Request { method: Method::Get, url: url.clone(), headers: Vec::new(), body: None };
+            match t.send(&HostQueue::default(), Duration::ZERO, &req, Instant::now() + Duration::from_secs(5), None, &mut times).await {
+                Err(TransportError::Proxy(e)) => assert!(e.starts_with(&format!("the {} proxy 127.0.0.3:{port} ", kind.word())) && e.ends_with(why), "{kind:?}: {e}"),
+                other => panic!("{kind:?} {user:?} {url}: {other:?}"),
+            }
+            assert_eq!((times.attempts, proxy_log(&log).len()), (1, 1), "{kind:?} {user:?} {url}: asked once");
+        }
+        assert_eq!(site_accepted.load(std::sync::atomic::Ordering::SeqCst), 0, "no request reached the site");
+        // Nothing listens: a broken connection, four attempts, the proxy named.
+        let closed = tokio::net::TcpListener::bind("127.0.0.3:0").await.expect("bind");
+        let port = closed.local_addr().expect("addr").port();
+        drop(closed);
+        let t = Transport::default().through(Some(proxy(Kind::Socks5, port, "", "")));
+        let mut times = SendTimes::default();
+        let req = Request { method: Method::Get, url: plain.clone(), headers: Vec::new(), body: None };
+        match t.send(&HostQueue::default(), Duration::ZERO, &req, Instant::now() + Duration::from_secs(5), None, &mut times).await {
+            Err(TransportError::Connection(e)) => assert!(e.starts_with(&format!("cannot connect to the socks5 proxy 127.0.0.3:{port}: ")), "{e}"),
+            other => panic!("{other:?}"),
+        }
+        assert_eq!(times.attempts, 4);
+    }
+
+    /// Connections are kept apart by the way they went (D-208, DESIGN 3.3: pools keyed by
+    /// proxy): one made straight never carries a request meant for a proxy, nor the other way
+    /// round, nor one made through another proxy, also to the same site.
+    #[tokio::test]
+    async fn connections_are_kept_apart_by_proxy() {
+        use std::sync::atomic::Ordering::SeqCst;
+        let (url, site_accepted) = counting_site(b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok", false).await;
+        let (a, _, a_accepted) = crate::proxy::testing::start(Default::default()).await;
+        let (b, _, b_accepted) = crate::proxy::testing::start(Default::default()).await;
+        let mut t = Transport::default();
+        let ask = async |t: &Transport| assert_eq!(get(t, &url, Duration::from_secs(5)).await.map(|r| r.body), Ok(b"ok".to_vec()));
+        ask(&t).await;
+        t.proxy = Some(Arc::new(proxy(Kind::Socks5, a, "", "")));
+        ask(&t).await;
+        t.proxy = Some(Arc::new(proxy(Kind::Socks5, b, "", "")));
+        ask(&t).await;
+        t.proxy = Some(Arc::new(proxy(Kind::Socks5, a, "", "")));
+        ask(&t).await;
+        t.proxy = None;
+        ask(&t).await;
+        assert_eq!((site_accepted.load(SeqCst), a_accepted.load(SeqCst), b_accepted.load(SeqCst)), (3, 1, 1), "straight, through a, through b: one connection each, each used again");
+        assert_eq!(t.idle.lock().expect("idle").len(), 3);
+    }
+
+    /// Through a proxy that resolves the site's name, the site's address is not known: its
+    /// certificate is checked unless validation is disabled, where straight a site addressed as
+    /// this machine is not (the proxy's `localhost` is not this machine). An address in the URL,
+    /// or SOCKS4's own lookup, is the site's, as straight.
+    #[tokio::test]
+    async fn certificates_through_a_proxy_are_checked_by_what_dredgr_knows() {
+        use crate::tls::Validation::*;
+        let pki = crate::tls::testing::pki();
+        let ok: &'static [u8] = b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok";
+        // (protocol, host in the URL, accepted under enabled, local addresses, disabled)
+        let cases = [
+            (None, "localhost", [true, true, true]),
+            (Some(Kind::Socks5), "localhost", [false, false, true]),
+            (Some(Kind::Http), "localhost", [false, false, true]),
+            (Some(Kind::Socks4), "localhost", [true, true, true]),
+            (Some(Kind::Socks5), "127.0.0.1", [true, true, true]),
+        ];
+        for (kind, host, want) in cases {
+            for (validation, want) in [Enabled, DisabledForLocalAddresses, Disabled].into_iter().zip(want) {
+                let (url, _, _) = tls_site_at("127.0.0.1", host, pki.self_signed.clone(), ok);
+                let mut t = Transport::default().with_roots(pki.roots.clone()).validating(validation);
+                if let Some(kind) = kind {
+                    let (port, _, _) = crate::proxy::testing::start(Default::default()).await;
+                    t = t.through(Some(proxy(kind, port, "", "")));
+                }
+                match get(&t, &url, Duration::from_secs(5)).await {
+                    Ok(r) if want => assert_eq!(r.body, b"ok"),
+                    Err(TransportError::Tls(e)) if !want => assert!(e.starts_with("invalid peer certificate"), "{e}"),
+                    other => panic!("{kind:?} {host} under {validation:?}: {other:?}"),
+                }
+            }
+        }
     }
 }

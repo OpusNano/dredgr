@@ -838,6 +838,7 @@ mod tests {
             TransportError::Unsupported(e) => panic!("{e}"),
             TransportError::NoTurn | TransportError::Stopped => panic!("{e}: h1 never queues"),
             TransportError::Compressed(e) => panic!("{e}: h1 never decodes"),
+            TransportError::Proxy(e) => panic!("{e}: h1 never meets a proxy"),
         }
     }
 

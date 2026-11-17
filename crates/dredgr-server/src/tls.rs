@@ -172,6 +172,19 @@ impl Validation {
     }
 }
 
+impl Validation {
+    /// [`Validation::checks`] for a site whose address may not be known: reached through a
+    /// proxy that resolves its name (D-208). An address in the URL is the site's; otherwise
+    /// only "disabled" skips the checks (whether the site is local, or this machine, cannot be
+    /// told from here).
+    pub fn checks_site(self, host: &str, site: Option<IpAddr>) -> bool {
+        match site.or_else(|| bare_host(host).parse().ok()) {
+            Some(ip) => self.checks(host, ip),
+            None => self != Validation::Disabled,
+        }
+    }
+}
+
 /// A local address as Prowlarr's "disabled for local addresses" counts them (row D8v):
 /// loopback, 10/8, 172.16/12, 192.168/16, 169.254/16, fc00::/7, fe80::/10; IPv4-mapped IPv6
 /// addresses as their IPv4 address. Not 100.64/10 (shared address space: the carrier's network

@@ -1487,11 +1487,16 @@ mod tests {
         let (torznab, newznab) = if usenet { (None, Some(tz)) } else { (Some(tz), None) };
         let cfg = crate::config::IndexerConfig { id: 1, name: "tz".into(), definition: None, torznab, newznab, base_url: base, settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options, source: Default::default() };
         let limits = crate::transport::Limits { spacing, ..crate::transport::Limits::default() };
+        state_of(Indexer::with_limits(cfg, limits))
+    }
+
+    /// A state serving the one indexer `ix` (id 1).
+    fn state_of(ix: Indexer) -> Arc<State> {
         Arc::new(State {
             api_key: "k".into(),
             url_base: String::new(),
             deadline: Duration::from_secs(20).into(),
-            config: Current::new(Snapshot { indexers: HashMap::from([(1, Arc::new(Indexer::with_limits(cfg, limits)))]) }),
+            config: Current::new(Snapshot { indexers: HashMap::from([(1, Arc::new(ix))]) }),
             hosts: HostQueue::default(),
             zone: LocalZone::utc(),
             links: LinkKey::from_bytes([7; crate::links::KEY_LEN]),
@@ -1505,6 +1510,45 @@ mod tests {
         let r = handle(Arc::clone(state), req).await;
         let status = r.status();
         (status, String::from_utf8(r.into_body().collect().await.expect("body").to_bytes().to_vec()).expect("UTF-8"))
+    }
+
+    /// An indexer behind a proxy (PX-a2a, D-208): its caps, searches and grabs all go through
+    /// it; a proxy that refuses fails the search without reaching the site, and backs the
+    /// indexer off (D-207 (3): Prowlarr's too), so the next search asks neither.
+    #[tokio::test]
+    async fn an_indexer_behind_a_proxy_uses_it_for_everything() {
+        use crate::proxy::{Kind, Proxy, testing};
+        use std::sync::atomic::Ordering::SeqCst;
+        let (base, counts) = torznab_site(200, false).await;
+        let (port, log, _) = testing::start(testing::Rules { username: Some("pu".into()), password: Some("pp".into()), refuse: false }).await;
+        let proxy = Proxy { kind: Kind::Http, host: "127.0.0.3".into(), port, username: "pu".into(), password: "pp".into() };
+        let cfg = torznab_indexer(base.clone(), false).indexer(1).expect("indexer").cfg.clone();
+        let limits = crate::transport::Limits { spacing: Duration::from_millis(20), ..crate::transport::Limits::default() };
+        let state = state_of(Indexer::with_limits(cfg.clone(), limits).through(Some(proxy)));
+        let (status, feed) = get(&state, "/1/api?t=search&q=x&apikey=k").await;
+        assert_eq!(status, StatusCode::OK, "{feed}");
+        let token = feed.split("?link=").nth(1).and_then(|r| r.split("&amp;").next()).expect("download link");
+        assert_eq!(download(&state, 1, &HashMap::from([("link".to_string(), token.to_string())])).await.status(), StatusCode::OK);
+        let seen = log.lock().expect("log").clone();
+        let site = base.trim_start_matches("http://");
+        assert_eq!(seen.len(), 3, "{seen:?}");
+        assert!(seen[0].starts_with(&format!("http GET http://{site}/api?t=caps")) && seen[1].starts_with(&format!("http GET http://{site}/api?t=search")), "{seen:?}");
+        assert!(seen.iter().all(|l| l.ends_with(" Basic cHU6cHA=")), "{seen:?}");
+        assert_eq!((counts[0].load(SeqCst), counts[1].load(SeqCst)), (1, 1));
+
+        let (port, log, _) = testing::start(testing::Rules { refuse: true, ..Default::default() }).await;
+        let proxy = Proxy { kind: Kind::Socks5, host: "127.0.0.3".into(), port, username: String::new(), password: String::new() };
+        let state = state_of(Indexer::with_limits(cfg, limits).through(Some(proxy)));
+        let (status, body) = get(&state, "/1/api?t=search&q=x&apikey=k").await;
+        // Prowlarr's answer to the first failing search too (D-207 (3)).
+        assert!(status == StatusCode::TOO_MANY_REQUESTS && body.contains("Indexer is disabled till"), "{status}: {body}");
+        let failed = state.indexer(1).expect("indexer").status(unix_now());
+        assert!(failed.disabled_until.is_some(), "backed off");
+        assert!(failed.last_failure.as_ref().is_some_and(|(_, why)| why.contains("the socks5 proxy 127.0.0.3:") && why.contains("refused the connection")), "{failed:?}");
+        let (again, body) = get(&state, "/1/api?t=search&q=y&apikey=k").await;
+        assert_eq!(again, StatusCode::TOO_MANY_REQUESTS, "{body}");
+        assert_eq!(log.lock().expect("log").len(), 1, "the proxy asked once: {:?}", log.lock().expect("log"));
+        assert_eq!((counts[0].load(SeqCst), counts[1].load(SeqCst)), (1, 1), "the site never reached through the refusing proxy");
     }
 
     /// A Generic Torznab indexer (D-139): its caps are fetched once, when first needed; the same
