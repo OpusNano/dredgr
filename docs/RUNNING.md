@@ -168,6 +168,10 @@ cargo xt compare options  # Prowlarr's feed for a Generic Torznab indexer as its
                              # magnet off and on (guids, where each link leads), switched off (caps,
                              # searches, grabs: 410), failing, health (~1.5 min; D-184); to
                              # verify/golden/.../options/feed.json, replayed by `cargo test -p xtask compare_options`
+cargo xt compare limits   # Prowlarr at an indexer's query limit and grab limit on the stepped clock:
+                             # what counts, the window (an hour, a day), the 429 and its Retry-After,
+                             # a restart (~3.2 min; D-185); to verify/golden/.../limits/limits.json,
+                             # its rule replayed by `cargo test -p xtask compare_limits`
 cargo xt compare test     # Prowlarr's test action on a Generic Torznab site and its indexer id 0,
                              # to verify/golden/.../test/ (~1 min; D-166); replayed by `cargo test -p xtask compare_test`
 cargo xt login [names]    # login scenarios through Prowlarr, then through dredgr (all 103: about 40 min, estimated;

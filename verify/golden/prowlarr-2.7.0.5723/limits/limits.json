@@ -1,0 +1,2474 @@
+{
+  "caps_page": "tzcaps-all.xml",
+  "clock": "stepped",
+  "grab_limit": 2,
+  "page": "tz-magnets.xml",
+  "prowlarr": "2.7.0.5723",
+  "query_limit": 3,
+  "site": "tzlim",
+  "steps": [
+    {
+      "at": -37825,
+      "step": "site up"
+    },
+    {
+      "at": 3,
+      "step": "add",
+      "upstream": [
+        {
+          "method": "GET",
+          "status": 200,
+          "uri": "/site/tzlim/api?t=caps"
+        },
+        {
+          "method": "GET",
+          "status": 200,
+          "uri": "/site/tzlim/api?t=search&extended=1"
+        }
+      ]
+    },
+    {
+      "answer": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"25\" max=\"50\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,rid,tvmazeid,traktid,tmdbid,doubanid,genre,year\" searchEngine=\"raw\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid,traktid,genre,doubanid,year\" searchEngine=\"raw\" />\n    <music-search available=\"yes\" supportedParams=\"q,album,artist,label,track,year,genre\" searchEngine=\"raw\" />\n    <audio-search available=\"yes\" supportedParams=\"q,album,artist,label,track,year,genre\" searchEngine=\"raw\" />\n    <book-search available=\"yes\" supportedParams=\"q,title,author,publisher,genre,year\" searchEngine=\"raw\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2040\" name=\"Movies/HD\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3010\" name=\"Audio/MP3\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5040\" name=\"TV/HD\" />\n    </category>\n    <category id=\"7000\" name=\"Books\">\n      <subcat id=\"7020\" name=\"Books/EBook\" />\n    </category>\n    <category id=\"103000\" name=\"Audio\" />\n    <category id=\"103010\" name=\"Audio/MP3\" />\n    <category id=\"107000\" name=\"Books\" />\n    <category id=\"107020\" name=\"Books/EBook\" />\n    <category id=\"102000\" name=\"Movies\" />\n    <category id=\"102040\" name=\"Movies/HD\" />\n    <category id=\"105000",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Tue, 27 Oct 2026 04:37:21 GMT"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 0,
+        "status": 200,
+        "upstream": [
+          {
+            "method": "GET",
+            "status": 200,
+            "uri": "/site/tzlim/api?t=caps"
+          }
+        ]
+      },
+      "at": 3,
+      "done": 3,
+      "path": "/1/api?t=caps",
+      "step": "caps"
+    },
+    {
+      "answer": {
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Tue, 27 Oct 2026 04:37:21 GMT"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 6,
+        "status": 200,
+        "upstream": [
+          {
+            "method": "GET",
+            "status": 200,
+            "uri": "/site/tzlim/api?t=search&extended=1&q=one"
+          }
+        ]
+      },
+      "at": 5,
+      "done": 5,
+      "path": "/1/api?t=search&q=one",
+      "step": "search one"
+    },
+    {
+      "at": 1200,
+      "step": "+20 min",
+      "to": 1200
+    },
+    {
+      "answer": {
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Tue, 27 Oct 2026 04:57:10 GMT"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 6,
+        "status": 200,
+        "upstream": [
+          {
+            "method": "GET",
+            "status": 200,
+            "uri": "/site/tzlim/api?t=search&extended=1&q=one"
+          }
+        ]
+      },
+      "at": 1200,
+      "done": 1200,
+      "path": "/1/api?t=search&q=one",
+      "step": "search one again"
+    },
+    {
+      "answer": {
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Tue, 27 Oct 2026 04:57:10 GMT"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 6,
+        "status": 200,
+        "upstream": [
+          {
+            "method": "GET",
+            "status": 200,
+            "uri": "/site/tzlim/api?t=search&extended=1&q=two"
+          }
+        ]
+      },
+      "at": 1202,
+      "done": 1202,
+      "path": "/1/api?t=search&q=two",
+      "step": "search two"
+    },
+    {
+      "answer": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"User configurable Indexer Query Limit of 3 in last 1 hour(s) reached.\" />",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Tue, 27 Oct 2026 04:57:10 GMT"
+          ],
+          [
+            "retry-after",
+            "2401"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 0,
+        "status": 429,
+        "upstream": []
+      },
+      "at": 1204,
+      "done": 1204,
+      "path": "/1/api?t=search&q=three",
+      "step": "search three"
+    },
+    {
+      "answer": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"User configurable Indexer Query Limit of 3 in last 1 hour(s) reached.\" />",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Tue, 27 Oct 2026 04:57:10 GMT"
+          ],
+          [
+            "retry-after",
+            "2398"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 0,
+        "status": 429,
+        "upstream": []
+      },
+      "at": 1207,
+      "done": 1207,
+      "path": "/1/api?t=search&q=four",
+      "step": "search four"
+    },
+    {
+      "answer": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"User configurable Indexer Query Limit of 3 in last 1 hour(s) reached.\" />",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Tue, 27 Oct 2026 04:57:10 GMT"
+          ],
+          [
+            "retry-after",
+            "2396"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 0,
+        "status": 429,
+        "upstream": []
+      },
+      "at": 1209,
+      "done": 1209,
+      "path": "/1/api?t=caps",
+      "step": "caps at the query limit"
+    },
+    {
+      "answer": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"User configurable Indexer Query Limit of 3 in last 1 hour(s) reached.\" />",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Tue, 27 Oct 2026 04:57:10 GMT"
+          ],
+          [
+            "retry-after",
+            "2394"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 0,
+        "status": 429,
+        "upstream": []
+      },
+      "at": 1211,
+      "done": 1211,
+      "path": "/1/api?t=search",
+      "step": "rss at the query limit"
+    },
+    {
+      "answer": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"User configurable Indexer Query Limit of 3 in last 1 hour(s) reached.\" />",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Tue, 27 Oct 2026 04:57:10 GMT"
+          ],
+          [
+            "retry-after",
+            "2392"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 0,
+        "status": 429,
+        "upstream": []
+      },
+      "at": 1214,
+      "done": 1214,
+      "path": "/1/api?t=tvsearch&q=five",
+      "step": "tvsearch at the query limit"
+    },
+    {
+      "answer": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"User configurable Indexer Query Limit of 3 in last 1 hour(s) reached.\" />",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Tue, 27 Oct 2026 04:57:10 GMT"
+          ],
+          [
+            "retry-after",
+            "2389"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 0,
+        "status": 429,
+        "upstream": []
+      },
+      "at": 1216,
+      "done": 1216,
+      "path": "/1/api?t=search&q=one&offset=100",
+      "step": "paging at the query limit"
+    },
+    {
+      "answer": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"User configurable Indexer Query Limit of 3 in last 1 hour(s) reached.\" />",
+        "headers": [
+          [
+            "cache-control",
+            "no-cache, no-store"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "expires",
+            "-1"
+          ],
+          [
+            "pragma",
+            "no-cache"
+          ],
+          [
+            "retry-after",
+            "2387"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ],
+          [
+            "x-application-version",
+            "2.7.0.5723"
+          ]
+        ],
+        "items": 0,
+        "status": 429,
+        "upstream": []
+      },
+      "at": 1218,
+      "done": 1218,
+      "path": "/api/v1/indexer/1/newznab?t=search&q=six",
+      "step": "newznab path at the query limit"
+    },
+    {
+      "answer": {
+        "body": "{}",
+        "status": 200,
+        "upstream": [
+          {
+            "method": "GET",
+            "status": 200,
+            "uri": "/site/tzlim/api?t=search&extended=1"
+          }
+        ]
+      },
+      "at": 1221,
+      "path": "/api/v1/indexer/test?forceTest=true",
+      "step": "indexer test at the query limit"
+    },
+    {
+      "answer": {
+        "body": "[]",
+        "status": 200,
+        "upstream": []
+      },
+      "at": 1225,
+      "path": "/api/v1/search?query=seven&indexerIds=1&type=search&limit=100&offset=0",
+      "step": "aggregate search at the query limit"
+    },
+    {
+      "at": 1229,
+      "health": [],
+      "indexer_status": [],
+      "step": "health at the query limit"
+    },
+    {
+      "at": 1229,
+      "history": [
+        {
+          "at": 5,
+          "elapsedTime": true,
+          "event": "indexerQuery",
+          "grabTitle": null,
+          "query": "one",
+          "queryType": "search",
+          "source": "Other",
+          "successful": true,
+          "url": "{SITE}/api?t=search&extended=1&q=one"
+        },
+        {
+          "at": 1200,
+          "elapsedTime": true,
+          "event": "indexerQuery",
+          "grabTitle": null,
+          "query": "one",
+          "queryType": "search",
+          "source": "Other",
+          "successful": true,
+          "url": "{SITE}/api?t=search&extended=1&q=one"
+        },
+        {
+          "at": 1202,
+          "elapsedTime": true,
+          "event": "indexerQuery",
+          "grabTitle": null,
+          "query": "two",
+          "queryType": "search",
+          "source": "Other",
+          "successful": true,
+          "url": "{SITE}/api?t=search&extended=1&q=two"
+        }
+      ],
+      "step": "history at the query limit"
+    },
+    {
+      "at": 1229,
+      "done": 1229,
+      "grab": {
+        "body": "the torrent file",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-disposition",
+            "attachment; filename=\"01 Both, magnet as attribute.torrent\"; filename*=UTF-8''01%20Both%2C%20magnet%20as%20attribute.torrent"
+          ],
+          [
+            "content-type",
+            "application/x-bittorrent"
+          ],
+          [
+            "last-modified",
+            "Tue, 27 Oct 2026 04:57:10 GMT"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "location": null,
+        "status": 200,
+        "upstream": [
+          {
+            "method": "GET",
+            "status": 200,
+            "uri": "/site/tzlim/dl/1.torrent"
+          }
+        ]
+      },
+      "link": "/1/download?apikey={APIKEY}&link=eE16ZE90N0FWYlN0YjhraTdKWkpaMjk5YUMyNTFscmdEY2FZMTRwYzgwcHVZWWJjT1pYN0xkdG1Yekl5RWRaSldQQ3NxeHZKMmJFQTVzQURqbklQZUE9PQ&file=01+Both%2C+magnet+as+attribute",
+      "step": "grab release 1 (file)"
+    },
+    {
+      "at": 1232,
+      "done": 1232,
+      "grab": {
+        "body": "",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Tue, 27 Oct 2026 04:57:10 GMT"
+          ],
+          [
+            "location",
+            "magnet:?xt=urn:btih:2222222222222222222222222222222222222222&dn=two"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "location": "magnet:?xt=urn:btih:2222222222222222222222222222222222222222&dn=two",
+        "status": 301,
+        "upstream": []
+      },
+      "link": "/1/download?apikey={APIKEY}&link=WDJyNXJ4MUp0R0pNcVJmaFdsTk1TZGtEYnh0NEFzSTQ4N3Y1enE4dXdBbGh5NlZXVUUzNVpCdE5zcCt0NlpEOTFXdTZZMzlJcEs4eGVNd1N3ZkkybkMxakw5R3pCQlk0dnZnRnFCNkxxUklLMG1pS0V3TytEdW9CSEhKUGRPQmM&file=02+Magnet+only%2C+in+the+enclosure",
+      "step": "grab release 2 (magnet)"
+    },
+    {
+      "at": 1234,
+      "done": 1234,
+      "grab": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"User configurable Indexer Grab Limit of 2 in last 1 hour(s) reached.\" />",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Tue, 27 Oct 2026 04:57:10 GMT"
+          ],
+          [
+            "retry-after",
+            "3595"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "location": null,
+        "status": 429,
+        "upstream": []
+      },
+      "link": "/1/download?apikey={APIKEY}&link=Qlo3VHpScExUbnVsYVZlNGZNcFB3bENFbUQ4QytJeFNsM2ErQUpzMHpTZ3BoMDAwRGlQZDZGSWpHOEZHYjFZRDZzcUNBSUJiTkZ1N081WTJuaHNXbFE9PQ&file=03+Download+only",
+      "step": "grab release 3 (file)"
+    },
+    {
+      "at": 1236,
+      "done": 1236,
+      "grab": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"User configurable Indexer Grab Limit of 2 in last 1 hour(s) reached.\" />",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Tue, 27 Oct 2026 04:57:10 GMT"
+          ],
+          [
+            "retry-after",
+            "3593"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "location": null,
+        "status": 429,
+        "upstream": []
+      },
+      "link": "/1/download?apikey={APIKEY}&link=bXR2T3lDcU01NS9yeWhpckxNZVd3eTNzTFZjWGVQTHFnQ0Z3RGU5dGtKNHpUeE5kV0hjZHFGbnBjenRPOFVFQ3llYmp5ajFUVTFhQ1NaNGxFekpwN3c9PQ&file=05+Download+in+the+enclosure%2C+magnet+in+the+link",
+      "step": "grab release 5 (file)"
+    },
+    {
+      "at": 1239,
+      "done": 1239,
+      "grab": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"User configurable Indexer Grab Limit of 2 in last 1 hour(s) reached.\" />",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Tue, 27 Oct 2026 04:57:10 GMT"
+          ],
+          [
+            "retry-after",
+            "3591"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "location": null,
+        "status": 429,
+        "upstream": []
+      },
+      "link": "/1/download?apikey={APIKEY}&link=eE16ZE90N0FWYlN0YjhraTdKWkpaMjk5YUMyNTFscmdEY2FZMTRwYzgwcHVZWWJjT1pYN0xkdG1Yekl5RWRaSldQQ3NxeHZKMmJFQTVzQURqbklQZUE9PQ&file=01+Both%2C+magnet+as+attribute",
+      "step": "grab release 1 again"
+    },
+    {
+      "answer": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"User configurable Indexer Query Limit of 3 in last 1 hour(s) reached.\" />",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Tue, 27 Oct 2026 04:57:10 GMT"
+          ],
+          [
+            "retry-after",
+            "2364"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 0,
+        "status": 429,
+        "upstream": []
+      },
+      "at": 1241,
+      "done": 1241,
+      "path": "/1/api?t=search&q=eight",
+      "step": "search at both limits"
+    },
+    {
+      "at": 1246,
+      "health": [],
+      "indexer_status": [],
+      "step": "health at both limits"
+    },
+    {
+      "at": 1246,
+      "history": [
+        {
+          "at": 5,
+          "elapsedTime": true,
+          "event": "indexerQuery",
+          "grabTitle": null,
+          "query": "one",
+          "queryType": "search",
+          "source": "Other",
+          "successful": true,
+          "url": "{SITE}/api?t=search&extended=1&q=one"
+        },
+        {
+          "at": 1200,
+          "elapsedTime": true,
+          "event": "indexerQuery",
+          "grabTitle": null,
+          "query": "one",
+          "queryType": "search",
+          "source": "Other",
+          "successful": true,
+          "url": "{SITE}/api?t=search&extended=1&q=one"
+        },
+        {
+          "at": 1202,
+          "elapsedTime": true,
+          "event": "indexerQuery",
+          "grabTitle": null,
+          "query": "two",
+          "queryType": "search",
+          "source": "Other",
+          "successful": true,
+          "url": "{SITE}/api?t=search&extended=1&q=two"
+        },
+        {
+          "at": 1229,
+          "elapsedTime": true,
+          "event": "releaseGrabbed",
+          "grabTitle": "01 Both, magnet as attribute",
+          "query": null,
+          "queryType": null,
+          "source": "Other",
+          "successful": true,
+          "url": "{SITE}/dl/1.torrent"
+        },
+        {
+          "at": 1232,
+          "elapsedTime": false,
+          "event": "releaseGrabbed",
+          "grabTitle": "02 Magnet only, in the enclosure",
+          "query": null,
+          "queryType": null,
+          "source": "Other",
+          "successful": true,
+          "url": "magnet:?xt=urn:btih:2222222222222222222222222222222222222222&dn=two"
+        }
+      ],
+      "step": "history at both limits"
+    },
+    {
+      "at": 1249,
+      "step": "restarted"
+    },
+    {
+      "answer": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"User configurable Indexer Query Limit of 3 in last 1 hour(s) reached.\" />",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Tue, 27 Oct 2026 04:57:10 GMT"
+          ],
+          [
+            "retry-after",
+            "2356"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 0,
+        "status": 429,
+        "upstream": []
+      },
+      "at": 1249,
+      "done": 1249,
+      "path": "/1/api?t=search&q=nine",
+      "step": "search after the restart"
+    },
+    {
+      "at": 1251,
+      "done": 1251,
+      "grab": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"User configurable Indexer Grab Limit of 2 in last 1 hour(s) reached.\" />",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Tue, 27 Oct 2026 04:57:10 GMT"
+          ],
+          [
+            "retry-after",
+            "3578"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "location": null,
+        "status": 429,
+        "upstream": []
+      },
+      "link": "/1/download?apikey={APIKEY}&link=R0UxR1NEdzFvRGF1YjZRU3plOW4zYkdwVndQamZMc0ZjU0Z1RXRpSHg3YThqT211OHRkeWd4SWNSUkRlbzlpZzBHTW50akhMVnoxYldIakN6ZnVyYmc9PQ&file=06+Both%2C+no+guid",
+      "step": "grab after the restart"
+    },
+    {
+      "at": 2100,
+      "step": "+35 min (past the hour boundary)",
+      "to": 2100
+    },
+    {
+      "answer": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"User configurable Indexer Query Limit of 3 in last 1 hour(s) reached.\" />",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Tue, 27 Oct 2026 05:11:14 GMT"
+          ],
+          [
+            "retry-after",
+            "1505"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 0,
+        "status": 429,
+        "upstream": []
+      },
+      "at": 2100,
+      "done": 2100,
+      "path": "/1/api?t=search&q=ten",
+      "step": "search past the hour boundary"
+    },
+    {
+      "at": 2102,
+      "done": 2102,
+      "grab": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"User configurable Indexer Grab Limit of 2 in last 1 hour(s) reached.\" />",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Tue, 27 Oct 2026 05:11:14 GMT"
+          ],
+          [
+            "retry-after",
+            "2727"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "location": null,
+        "status": 429,
+        "upstream": []
+      },
+      "link": "/1/download?apikey={APIKEY}&link=R0UxR1NEdzFvRGF1YjZRU3plOW4zYkdwVndQamZMc0ZjU0Z1RXRpSHg3YThqT211OHRkeWd4SWNSUkRlbzlpZzBHTW50akhMVnoxYldIakN6ZnVyYmc9PQ&file=06+Both%2C+no+guid",
+      "step": "grab past the hour boundary"
+    },
+    {
+      "at": 3660,
+      "step": "+61 min (the first query an hour old)",
+      "to": 3660
+    },
+    {
+      "answer": {
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Tue, 27 Oct 2026 05:37:07 GMT"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 6,
+        "status": 200,
+        "upstream": [
+          {
+            "method": "GET",
+            "status": 200,
+            "uri": "/site/tzlim/api?t=caps"
+          },
+          {
+            "method": "GET",
+            "status": 200,
+            "uri": "/site/tzlim/api?t=search&extended=1&q=eleven"
+          }
+        ]
+      },
+      "at": 3660,
+      "done": 3661,
+      "path": "/1/api?t=search&q=eleven",
+      "step": "search with the first query an hour old"
+    },
+    {
+      "answer": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"User configurable Indexer Query Limit of 3 in last 1 hour(s) reached.\" />",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Tue, 27 Oct 2026 05:37:07 GMT"
+          ],
+          [
+            "retry-after",
+            "1137"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 0,
+        "status": 429,
+        "upstream": []
+      },
+      "at": 3663,
+      "done": 3663,
+      "path": "/1/api?t=search&q=twelve",
+      "step": "search after it"
+    },
+    {
+      "at": 3665,
+      "done": 3665,
+      "grab": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"User configurable Indexer Grab Limit of 2 in last 1 hour(s) reached.\" />",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Tue, 27 Oct 2026 05:37:07 GMT"
+          ],
+          [
+            "retry-after",
+            "1164"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "location": null,
+        "status": 429,
+        "upstream": []
+      },
+      "link": "/1/download?apikey={APIKEY}&link=R0UxR1NEdzFvRGF1YjZRU3plOW4zYkdwVndQamZMc0ZjU0Z1RXRpSHg3YThqT211OHRkeWd4SWNSUkRlbzlpZzBHTW50akhMVnoxYldIakN6ZnVyYmc9PQ&file=06+Both%2C+no+guid",
+      "step": "grab with the first query an hour old"
+    },
+    {
+      "at": 5100,
+      "step": "+85 min (every request an hour old)",
+      "to": 5100
+    },
+    {
+      "answer": {
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Tue, 27 Oct 2026 06:00:56 GMT"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 6,
+        "status": 200,
+        "upstream": [
+          {
+            "method": "GET",
+            "status": 200,
+            "uri": "/site/tzlim/api?t=search&extended=1&q=thirteen"
+          }
+        ]
+      },
+      "at": 5100,
+      "done": 5100,
+      "path": "/1/api?t=search&q=thirteen",
+      "step": "search with every request an hour old"
+    },
+    {
+      "at": 5102,
+      "done": 5102,
+      "grab": {
+        "body": "the torrent file",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-disposition",
+            "attachment; filename=\"06 Both, no guid.torrent\"; filename*=UTF-8''06%20Both%2C%20no%20guid.torrent"
+          ],
+          [
+            "content-type",
+            "application/x-bittorrent"
+          ],
+          [
+            "last-modified",
+            "Tue, 27 Oct 2026 06:00:56 GMT"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "location": null,
+        "status": 200,
+        "upstream": [
+          {
+            "method": "GET",
+            "status": 200,
+            "uri": "/site/tzlim/dl/6.torrent"
+          }
+        ]
+      },
+      "link": "/1/download?apikey={APIKEY}&link=R0UxR1NEdzFvRGF1YjZRU3plOW4zYkdwVndQamZMc0ZjU0Z1RXRpSHg3YThqT211OHRkeWd4SWNSUkRlbzlpZzBHTW50akhMVnoxYldIakN6ZnVyYmc9PQ&file=06+Both%2C+no+guid",
+      "step": "grab with every request an hour old"
+    },
+    {
+      "at": 5105,
+      "history": [
+        {
+          "at": 5,
+          "elapsedTime": true,
+          "event": "indexerQuery",
+          "grabTitle": null,
+          "query": "one",
+          "queryType": "search",
+          "source": "Other",
+          "successful": true,
+          "url": "{SITE}/api?t=search&extended=1&q=one"
+        },
+        {
+          "at": 1200,
+          "elapsedTime": true,
+          "event": "indexerQuery",
+          "grabTitle": null,
+          "query": "one",
+          "queryType": "search",
+          "source": "Other",
+          "successful": true,
+          "url": "{SITE}/api?t=search&extended=1&q=one"
+        },
+        {
+          "at": 1202,
+          "elapsedTime": true,
+          "event": "indexerQuery",
+          "grabTitle": null,
+          "query": "two",
+          "queryType": "search",
+          "source": "Other",
+          "successful": true,
+          "url": "{SITE}/api?t=search&extended=1&q=two"
+        },
+        {
+          "at": 1229,
+          "elapsedTime": true,
+          "event": "releaseGrabbed",
+          "grabTitle": "01 Both, magnet as attribute",
+          "query": null,
+          "queryType": null,
+          "source": "Other",
+          "successful": true,
+          "url": "{SITE}/dl/1.torrent"
+        },
+        {
+          "at": 1232,
+          "elapsedTime": false,
+          "event": "releaseGrabbed",
+          "grabTitle": "02 Magnet only, in the enclosure",
+          "query": null,
+          "queryType": null,
+          "source": "Other",
+          "successful": true,
+          "url": "magnet:?xt=urn:btih:2222222222222222222222222222222222222222&dn=two"
+        },
+        {
+          "at": 3661,
+          "elapsedTime": true,
+          "event": "indexerQuery",
+          "grabTitle": null,
+          "query": "eleven",
+          "queryType": "search",
+          "source": "Other",
+          "successful": true,
+          "url": "{SITE}/api?t=search&extended=1&q=eleven"
+        },
+        {
+          "at": 5100,
+          "elapsedTime": true,
+          "event": "indexerQuery",
+          "grabTitle": null,
+          "query": "thirteen",
+          "queryType": "search",
+          "source": "Other",
+          "successful": true,
+          "url": "{SITE}/api?t=search&extended=1&q=thirteen"
+        },
+        {
+          "at": 5102,
+          "elapsedTime": true,
+          "event": "releaseGrabbed",
+          "grabTitle": "06 Both, no guid",
+          "query": null,
+          "queryType": null,
+          "source": "Other",
+          "successful": true,
+          "url": "{SITE}/dl/6.torrent"
+        }
+      ],
+      "step": "history after the hour"
+    },
+    {
+      "at": 5107,
+      "limits": {
+        "grabLimit": 2,
+        "limitsUnit": 0,
+        "queryLimit": 3
+      },
+      "step": "unit a day",
+      "upstream": [
+        {
+          "method": "GET",
+          "status": 200,
+          "uri": "/site/tzlim/api?t=caps"
+        }
+      ]
+    },
+    {
+      "answer": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"User configurable Indexer Query Limit of 3 in last 24 hour(s) reached.\" />",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Tue, 27 Oct 2026 06:00:56 GMT"
+          ],
+          [
+            "retry-after",
+            "82495"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 0,
+        "status": 429,
+        "upstream": []
+      },
+      "at": 5107,
+      "done": 5107,
+      "path": "/1/api?t=search&q=fourteen",
+      "step": "search, unit a day"
+    },
+    {
+      "at": 5109,
+      "done": 5109,
+      "grab": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"User configurable Indexer Grab Limit of 2 in last 24 hour(s) reached.\" />",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Tue, 27 Oct 2026 06:00:56 GMT"
+          ],
+          [
+            "retry-after",
+            "82522"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "location": null,
+        "status": 429,
+        "upstream": []
+      },
+      "link": "/1/download?apikey={APIKEY}&link=NHZIVEZ6UXVaSGczUWdHVDBYSzZmcUd6UW1nU3V2c0R2Zzh4N3hoSGJRei9lSkxieWtGU3hDdUtRTy9XM1NxcGVmL3VYTDJFOEtXVTJWL1JqM0Rob2c9PQ&file=07+Download+and+infohash%2C+no+magnet",
+      "step": "grab, unit a day"
+    },
+    {
+      "at": 43200,
+      "step": "+12 h (past local midnight)",
+      "to": 43200
+    },
+    {
+      "answer": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"User configurable Indexer Query Limit of 3 in last 24 hour(s) reached.\" />",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Tue, 27 Oct 2026 16:35:41 GMT"
+          ],
+          [
+            "retry-after",
+            "44402"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 0,
+        "status": 429,
+        "upstream": []
+      },
+      "at": 43200,
+      "done": 43200,
+      "path": "/1/api?t=search&q=fifteen",
+      "step": "search past local midnight"
+    },
+    {
+      "at": 43202,
+      "done": 43202,
+      "grab": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"User configurable Indexer Grab Limit of 2 in last 24 hour(s) reached.\" />",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Tue, 27 Oct 2026 16:35:41 GMT"
+          ],
+          [
+            "retry-after",
+            "44430"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "location": null,
+        "status": 429,
+        "upstream": []
+      },
+      "link": "/1/download?apikey={APIKEY}&link=NHZIVEZ6UXVaSGczUWdHVDBYSzZmcUd6UW1nU3V2c0R2Zzh4N3hoSGJRei9lSkxieWtGU3hDdUtRTy9XM1NxcGVmL3VYTDJFOEtXVTJWL1JqM0Rob2c9PQ&file=07+Download+and+infohash%2C+no+magnet",
+      "step": "grab past local midnight"
+    },
+    {
+      "at": 88200,
+      "step": "+24 h 30 min (the first hour's queries a day old)",
+      "to": 88200
+    },
+    {
+      "answer": {
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Wed, 28 Oct 2026 05:05:34 GMT"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 6,
+        "status": 200,
+        "upstream": [
+          {
+            "method": "GET",
+            "status": 200,
+            "uri": "/site/tzlim/api?t=caps"
+          },
+          {
+            "method": "GET",
+            "status": 200,
+            "uri": "/site/tzlim/api?t=search&extended=1&q=sixteen"
+          }
+        ]
+      },
+      "at": 88200,
+      "done": 88200,
+      "path": "/1/api?t=search&q=sixteen",
+      "step": "search with the first hour a day old"
+    },
+    {
+      "at": 93600,
+      "step": "+26 h (every request before midnight a day old)",
+      "to": 93600
+    },
+    {
+      "answer": {
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Wed, 28 Oct 2026 06:35:29 GMT"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 6,
+        "status": 200,
+        "upstream": [
+          {
+            "method": "GET",
+            "status": 200,
+            "uri": "/site/tzlim/api?t=search&extended=1&q=seventeen"
+          }
+        ]
+      },
+      "at": 93600,
+      "done": 93600,
+      "path": "/1/api?t=search&q=seventeen",
+      "step": "search with every request before midnight a day old"
+    },
+    {
+      "at": 93603,
+      "done": 93603,
+      "grab": {
+        "body": "the torrent file",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-disposition",
+            "attachment; filename=\"07 Download and infohash, no magnet.torrent\"; filename*=UTF-8''07%20Download%20and%20infohash%2C%20no%20magnet.torrent"
+          ],
+          [
+            "content-type",
+            "application/x-bittorrent"
+          ],
+          [
+            "last-modified",
+            "Wed, 28 Oct 2026 06:35:29 GMT"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "location": null,
+        "status": 200,
+        "upstream": [
+          {
+            "method": "GET",
+            "status": 200,
+            "uri": "/site/tzlim/dl/7.torrent"
+          }
+        ]
+      },
+      "link": "/1/download?apikey={APIKEY}&link=NHZIVEZ6UXVaSGczUWdHVDBYSzZmcUd6UW1nU3V2c0R2Zzh4N3hoSGJRei9lSkxieWtGU3hDdUtRTy9XM1NxcGVmL3VYTDJFOEtXVTJWL1JqM0Rob2c9PQ&file=07+Download+and+infohash%2C+no+magnet",
+      "step": "grab with every request before midnight a day old"
+    },
+    {
+      "at": 93605,
+      "history": [
+        {
+          "at": 5,
+          "elapsedTime": true,
+          "event": "indexerQuery",
+          "grabTitle": null,
+          "query": "one",
+          "queryType": "search",
+          "source": "Other",
+          "successful": true,
+          "url": "{SITE}/api?t=search&extended=1&q=one"
+        },
+        {
+          "at": 1200,
+          "elapsedTime": true,
+          "event": "indexerQuery",
+          "grabTitle": null,
+          "query": "one",
+          "queryType": "search",
+          "source": "Other",
+          "successful": true,
+          "url": "{SITE}/api?t=search&extended=1&q=one"
+        },
+        {
+          "at": 1202,
+          "elapsedTime": true,
+          "event": "indexerQuery",
+          "grabTitle": null,
+          "query": "two",
+          "queryType": "search",
+          "source": "Other",
+          "successful": true,
+          "url": "{SITE}/api?t=search&extended=1&q=two"
+        },
+        {
+          "at": 1229,
+          "elapsedTime": true,
+          "event": "releaseGrabbed",
+          "grabTitle": "01 Both, magnet as attribute",
+          "query": null,
+          "queryType": null,
+          "source": "Other",
+          "successful": true,
+          "url": "{SITE}/dl/1.torrent"
+        },
+        {
+          "at": 1232,
+          "elapsedTime": false,
+          "event": "releaseGrabbed",
+          "grabTitle": "02 Magnet only, in the enclosure",
+          "query": null,
+          "queryType": null,
+          "source": "Other",
+          "successful": true,
+          "url": "magnet:?xt=urn:btih:2222222222222222222222222222222222222222&dn=two"
+        },
+        {
+          "at": 3661,
+          "elapsedTime": true,
+          "event": "indexerQuery",
+          "grabTitle": null,
+          "query": "eleven",
+          "queryType": "search",
+          "source": "Other",
+          "successful": true,
+          "url": "{SITE}/api?t=search&extended=1&q=eleven"
+        },
+        {
+          "at": 5100,
+          "elapsedTime": true,
+          "event": "indexerQuery",
+          "grabTitle": null,
+          "query": "thirteen",
+          "queryType": "search",
+          "source": "Other",
+          "successful": true,
+          "url": "{SITE}/api?t=search&extended=1&q=thirteen"
+        },
+        {
+          "at": 5102,
+          "elapsedTime": true,
+          "event": "releaseGrabbed",
+          "grabTitle": "06 Both, no guid",
+          "query": null,
+          "queryType": null,
+          "source": "Other",
+          "successful": true,
+          "url": "{SITE}/dl/6.torrent"
+        },
+        {
+          "at": 88200,
+          "elapsedTime": true,
+          "event": "indexerQuery",
+          "grabTitle": null,
+          "query": "sixteen",
+          "queryType": "search",
+          "source": "Other",
+          "successful": true,
+          "url": "{SITE}/api?t=search&extended=1&q=sixteen"
+        },
+        {
+          "at": 93600,
+          "elapsedTime": true,
+          "event": "indexerQuery",
+          "grabTitle": null,
+          "query": "seventeen",
+          "queryType": "search",
+          "source": "Other",
+          "successful": true,
+          "url": "{SITE}/api?t=search&extended=1&q=seventeen"
+        },
+        {
+          "at": 93603,
+          "elapsedTime": false,
+          "event": "releaseGrabbed",
+          "grabTitle": "07 Download and infohash, no magnet",
+          "query": null,
+          "queryType": null,
+          "source": "Other",
+          "successful": true,
+          "url": "{SITE}/dl/7.torrent"
+        }
+      ],
+      "step": "history after the day"
+    },
+    {
+      "at": 93607,
+      "limits": {
+        "grabLimit": 20,
+        "limitsUnit": 0,
+        "queryLimit": 20
+      },
+      "step": "query limit 20, grab limit 20",
+      "upstream": [
+        {
+          "method": "GET",
+          "status": 200,
+          "uri": "/site/tzlim/api?t=caps"
+        }
+      ]
+    },
+    {
+      "at": 93610,
+      "limits": {
+        "grabLimit": 1,
+        "limitsUnit": 0,
+        "queryLimit": 1
+      },
+      "step": "query limit 1, grab limit 1",
+      "upstream": [
+        {
+          "method": "GET",
+          "status": 200,
+          "uri": "/site/tzlim/api?t=caps"
+        }
+      ]
+    },
+    {
+      "answer": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"User configurable Indexer Query Limit of 1 in last 24 hour(s) reached.\" />",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Wed, 28 Oct 2026 06:35:29 GMT"
+          ],
+          [
+            "retry-after",
+            "86391"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 0,
+        "status": 429,
+        "upstream": []
+      },
+      "at": 93610,
+      "done": 93610,
+      "path": "/1/api?t=search&q=eighteen",
+      "step": "search at limit 1"
+    },
+    {
+      "at": 93612,
+      "done": 93612,
+      "grab": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"User configurable Indexer Grab Limit of 1 in last 24 hour(s) reached.\" />",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Wed, 28 Oct 2026 06:35:29 GMT"
+          ],
+          [
+            "retry-after",
+            "86391"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "location": null,
+        "status": 429,
+        "upstream": []
+      },
+      "link": "/1/download?apikey={APIKEY}&link=eE16ZE90N0FWYlN0YjhraTdKWkpaMjk5YUMyNTFscmdEY2FZMTRwYzgwcHVZWWJjT1pYN0xkdG1Yekl5RWRaSldQQ3NxeHZKMmJFQTVzQURqbklQZUE9PQ&file=01+Both%2C+magnet+as+attribute",
+      "step": "grab at limit 1"
+    },
+    {
+      "at": 93616,
+      "limits": {
+        "grabLimit": null,
+        "limitsUnit": 0,
+        "queryLimit": null
+      },
+      "step": "limits empty",
+      "upstream": [
+        {
+          "method": "GET",
+          "status": 200,
+          "uri": "/site/tzlim/api?t=caps"
+        }
+      ]
+    },
+    {
+      "answer": {
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Wed, 28 Oct 2026 06:35:29 GMT"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 6,
+        "status": 200,
+        "upstream": [
+          {
+            "method": "GET",
+            "status": 200,
+            "uri": "/site/tzlim/api?t=caps"
+          },
+          {
+            "method": "GET",
+            "status": 200,
+            "uri": "/site/tzlim/api?t=search&extended=1&q=nineteen"
+          }
+        ]
+      },
+      "at": 93616,
+      "done": 93616,
+      "path": "/1/api?t=search&q=nineteen",
+      "step": "search, limits empty"
+    },
+    {
+      "at": 93619,
+      "done": 93619,
+      "grab": {
+        "body": "the torrent file",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-disposition",
+            "attachment; filename=\"01 Both, magnet as attribute.torrent\"; filename*=UTF-8''01%20Both%2C%20magnet%20as%20attribute.torrent"
+          ],
+          [
+            "content-type",
+            "application/x-bittorrent"
+          ],
+          [
+            "last-modified",
+            "Wed, 28 Oct 2026 06:35:29 GMT"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "location": null,
+        "status": 200,
+        "upstream": [
+          {
+            "method": "GET",
+            "status": 200,
+            "uri": "/site/tzlim/dl/1.torrent"
+          }
+        ]
+      },
+      "link": "/1/download?apikey={APIKEY}&link=eE16ZE90N0FWYlN0YjhraTdKWkpaMjk5YUMyNTFscmdEY2FZMTRwYzgwcHVZWWJjT1pYN0xkdG1Yekl5RWRaSldQQ3NxeHZKMmJFQTVzQURqbklQZUE9PQ&file=01+Both%2C+magnet+as+attribute",
+      "step": "grab, limits empty"
+    },
+    {
+      "at": 93621,
+      "errors": [
+        {
+          "errorMessage": "Should be greater than zero",
+          "propertyName": "BaseSettings.QueryLimit"
+        },
+        {
+          "errorMessage": "Should be greater than zero",
+          "propertyName": "BaseSettings.GrabLimit"
+        }
+      ],
+      "status": 400,
+      "step": "limits 0 (refused)"
+    },
+    {
+      "at": 93621,
+      "errors": [
+        {
+          "errorMessage": "Should be greater than zero",
+          "propertyName": "BaseSettings.QueryLimit"
+        },
+        {
+          "errorMessage": "Should be greater than zero",
+          "propertyName": "BaseSettings.GrabLimit"
+        }
+      ],
+      "status": 400,
+      "step": "limits -1 (refused)"
+    },
+    {
+      "at": 187200,
+      "step": "+52 h",
+      "to": 187200
+    },
+    {
+      "at": 187203,
+      "limits": {
+        "grabLimit": null,
+        "limitsUnit": 1,
+        "queryLimit": 1
+      },
+      "step": "query limit 1 an hour",
+      "upstream": [
+        {
+          "method": "GET",
+          "status": 200,
+          "uri": "/site/tzlim/api?t=caps"
+        }
+      ]
+    },
+    {
+      "at": 187203,
+      "step": "site failing"
+    },
+    {
+      "answer": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/19/2026 16:31:07 due to recent failures.\" />",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Thu, 29 Oct 2026 08:35:05 GMT"
+          ],
+          [
+            "retry-after",
+            "60"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 0,
+        "status": 429,
+        "upstream": [
+          {
+            "method": "GET",
+            "status": 200,
+            "uri": "/site/tzlim/api?t=caps"
+          },
+          {
+            "method": "GET",
+            "status": 500,
+            "uri": "/site/tzlim/api?t=search&extended=1&q=fails"
+          },
+          {
+            "method": "GET",
+            "status": 500,
+            "uri": "/site/tzlim/api?t=search&extended=1&q=fails"
+          },
+          {
+            "method": "GET",
+            "status": 500,
+            "uri": "/site/tzlim/api?t=search&extended=1&q=fails"
+          }
+        ]
+      },
+      "at": 187203,
+      "done": 187207,
+      "path": "/1/api?t=search&q=fails",
+      "step": "search, site failing"
+    },
+    {
+      "at": 187210,
+      "step": "site up again"
+    },
+    {
+      "at": 188400,
+      "step": "+52 h 20 min",
+      "to": 188400
+    },
+    {
+      "answer": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"User configurable Indexer Query Limit of 1 in last 1 hour(s) reached.\" />",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Thu, 29 Oct 2026 08:54:52 GMT"
+          ],
+          [
+            "retry-after",
+            "2407"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 0,
+        "status": 429,
+        "upstream": []
+      },
+      "at": 188400,
+      "done": 188400,
+      "path": "/1/api?t=search&q=after",
+      "step": "search after the failed one"
+    },
+    {
+      "at": 194400,
+      "step": "+54 h",
+      "to": 194400
+    },
+    {
+      "answer": {
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Thu, 29 Oct 2026 10:34:47 GMT"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 6,
+        "status": 200,
+        "upstream": [
+          {
+            "method": "GET",
+            "status": 200,
+            "uri": "/site/tzlim/api?t=search&extended=1"
+          }
+        ]
+      },
+      "at": 194400,
+      "done": 194400,
+      "path": "/1/api?t=search",
+      "step": "rss"
+    },
+    {
+      "answer": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"User configurable Indexer Query Limit of 1 in last 1 hour(s) reached.\" />",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Thu, 29 Oct 2026 10:34:47 GMT"
+          ],
+          [
+            "retry-after",
+            "3598"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 0,
+        "status": 429,
+        "upstream": []
+      },
+      "at": 194403,
+      "done": 194403,
+      "path": "/1/api?t=search&q=after0",
+      "step": "search after rss"
+    },
+    {
+      "at": 201600,
+      "step": "+56 h",
+      "to": 201600
+    },
+    {
+      "answer": {
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Thu, 29 Oct 2026 12:34:39 GMT"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 6,
+        "status": 200,
+        "upstream": [
+          {
+            "method": "GET",
+            "status": 200,
+            "uri": "/site/tzlim/api?t=search&extended=1&q=tv"
+          }
+        ]
+      },
+      "at": 201600,
+      "done": 201600,
+      "path": "/1/api?t=tvsearch&q=tv",
+      "step": "tvsearch"
+    },
+    {
+      "answer": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"User configurable Indexer Query Limit of 1 in last 1 hour(s) reached.\" />",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Thu, 29 Oct 2026 12:34:39 GMT"
+          ],
+          [
+            "retry-after",
+            "3598"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 0,
+        "status": 429,
+        "upstream": []
+      },
+      "at": 201603,
+      "done": 201603,
+      "path": "/1/api?t=search&q=after1",
+      "step": "search after tvsearch"
+    },
+    {
+      "at": 208800,
+      "step": "+58 h",
+      "to": 208800
+    },
+    {
+      "answer": {
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Thu, 29 Oct 2026 14:34:31 GMT"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 6,
+        "status": 200,
+        "upstream": [
+          {
+            "method": "GET",
+            "status": 200,
+            "uri": "/site/tzlim/api?t=search&extended=1&q=page&offset=100"
+          }
+        ]
+      },
+      "at": 208800,
+      "done": 208800,
+      "path": "/1/api?t=search&q=page&offset=100",
+      "step": "paging"
+    },
+    {
+      "answer": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"User configurable Indexer Query Limit of 1 in last 1 hour(s) reached.\" />",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Thu, 29 Oct 2026 14:34:31 GMT"
+          ],
+          [
+            "retry-after",
+            "3598"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 0,
+        "status": 429,
+        "upstream": []
+      },
+      "at": 208802,
+      "done": 208802,
+      "path": "/1/api?t=search&q=after2",
+      "step": "search after paging"
+    },
+    {
+      "at": 216000,
+      "step": "+60 h",
+      "to": 216000
+    },
+    {
+      "answer": {
+        "headers": [
+          [
+            "cache-control",
+            "no-cache, no-store"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "expires",
+            "-1"
+          ],
+          [
+            "pragma",
+            "no-cache"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ],
+          [
+            "x-application-version",
+            "2.7.0.5723"
+          ]
+        ],
+        "items": 6,
+        "status": 200,
+        "upstream": [
+          {
+            "method": "GET",
+            "status": 200,
+            "uri": "/site/tzlim/api?t=search&extended=1&q=nz"
+          }
+        ]
+      },
+      "at": 216000,
+      "done": 216000,
+      "path": "/api/v1/indexer/1/newznab?t=search&q=nz",
+      "step": "newznab path"
+    },
+    {
+      "answer": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"User configurable Indexer Query Limit of 1 in last 1 hour(s) reached.\" />",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Thu, 29 Oct 2026 16:34:23 GMT"
+          ],
+          [
+            "retry-after",
+            "3598"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 0,
+        "status": 429,
+        "upstream": []
+      },
+      "at": 216002,
+      "done": 216002,
+      "path": "/1/api?t=search&q=after3",
+      "step": "search after newznab path"
+    },
+    {
+      "at": 216007,
+      "health": [],
+      "indexer_status": [],
+      "step": "health at the end"
+    },
+    {
+      "at": 216007,
+      "history": [
+        {
+          "at": 5,
+          "elapsedTime": true,
+          "event": "indexerQuery",
+          "grabTitle": null,
+          "query": "one",
+          "queryType": "search",
+          "source": "Other",
+          "successful": true,
+          "url": "{SITE}/api?t=search&extended=1&q=one"
+        },
+        {
+          "at": 1200,
+          "elapsedTime": true,
+          "event": "indexerQuery",
+          "grabTitle": null,
+          "query": "one",
+          "queryType": "search",
+          "source": "Other",
+          "successful": true,
+          "url": "{SITE}/api?t=search&extended=1&q=one"
+        },
+        {
+          "at": 1202,
+          "elapsedTime": true,
+          "event": "indexerQuery",
+          "grabTitle": null,
+          "query": "two",
+          "queryType": "search",
+          "source": "Other",
+          "successful": true,
+          "url": "{SITE}/api?t=search&extended=1&q=two"
+        },
+        {
+          "at": 1229,
+          "elapsedTime": true,
+          "event": "releaseGrabbed",
+          "grabTitle": "01 Both, magnet as attribute",
+          "query": null,
+          "queryType": null,
+          "source": "Other",
+          "successful": true,
+          "url": "{SITE}/dl/1.torrent"
+        },
+        {
+          "at": 1232,
+          "elapsedTime": false,
+          "event": "releaseGrabbed",
+          "grabTitle": "02 Magnet only, in the enclosure",
+          "query": null,
+          "queryType": null,
+          "source": "Other",
+          "successful": true,
+          "url": "magnet:?xt=urn:btih:2222222222222222222222222222222222222222&dn=two"
+        },
+        {
+          "at": 3661,
+          "elapsedTime": true,
+          "event": "indexerQuery",
+          "grabTitle": null,
+          "query": "eleven",
+          "queryType": "search",
+          "source": "Other",
+          "successful": true,
+          "url": "{SITE}/api?t=search&extended=1&q=eleven"
+        },
+        {
+          "at": 5100,
+          "elapsedTime": true,
+          "event": "indexerQuery",
+          "grabTitle": null,
+          "query": "thirteen",
+          "queryType": "search",
+          "source": "Other",
+          "successful": true,
+          "url": "{SITE}/api?t=search&extended=1&q=thirteen"
+        },
+        {
+          "at": 5102,
+          "elapsedTime": true,
+          "event": "releaseGrabbed",
+          "grabTitle": "06 Both, no guid",
+          "query": null,
+          "queryType": null,
+          "source": "Other",
+          "successful": true,
+          "url": "{SITE}/dl/6.torrent"
+        },
+        {
+          "at": 88200,
+          "elapsedTime": true,
+          "event": "indexerQuery",
+          "grabTitle": null,
+          "query": "sixteen",
+          "queryType": "search",
+          "source": "Other",
+          "successful": true,
+          "url": "{SITE}/api?t=search&extended=1&q=sixteen"
+        },
+        {
+          "at": 93600,
+          "elapsedTime": true,
+          "event": "indexerQuery",
+          "grabTitle": null,
+          "query": "seventeen",
+          "queryType": "search",
+          "source": "Other",
+          "successful": true,
+          "url": "{SITE}/api?t=search&extended=1&q=seventeen"
+        },
+        {
+          "at": 93603,
+          "elapsedTime": false,
+          "event": "releaseGrabbed",
+          "grabTitle": "07 Download and infohash, no magnet",
+          "query": null,
+          "queryType": null,
+          "source": "Other",
+          "successful": true,
+          "url": "{SITE}/dl/7.torrent"
+        },
+        {
+          "at": 93616,
+          "elapsedTime": true,
+          "event": "indexerQuery",
+          "grabTitle": null,
+          "query": "nineteen",
+          "queryType": "search",
+          "source": "Other",
+          "successful": true,
+          "url": "{SITE}/api?t=search&extended=1&q=nineteen"
+        },
+        {
+          "at": 93619,
+          "elapsedTime": false,
+          "event": "releaseGrabbed",
+          "grabTitle": "01 Both, magnet as attribute",
+          "query": null,
+          "queryType": null,
+          "source": "Other",
+          "successful": true,
+          "url": "{SITE}/dl/1.torrent"
+        },
+        {
+          "at": 187207,
+          "elapsedTime": true,
+          "event": "indexerQuery",
+          "grabTitle": null,
+          "query": "fails",
+          "queryType": "search",
+          "source": "Other",
+          "successful": false,
+          "url": "{SITE}/api?t=search&extended=1&q=fails"
+        },
+        {
+          "at": 194400,
+          "elapsedTime": true,
+          "event": "indexerRss",
+          "grabTitle": null,
+          "query": "",
+          "queryType": "search",
+          "source": "Other",
+          "successful": true,
+          "url": "{SITE}/api?t=search&extended=1"
+        },
+        {
+          "at": 201600,
+          "elapsedTime": true,
+          "event": "indexerQuery",
+          "grabTitle": null,
+          "query": "tv",
+          "queryType": "search",
+          "source": "Other",
+          "successful": true,
+          "url": "{SITE}/api?t=search&extended=1&q=tv"
+        },
+        {
+          "at": 208800,
+          "elapsedTime": true,
+          "event": "indexerQuery",
+          "grabTitle": null,
+          "query": "page",
+          "queryType": "search",
+          "source": "Other",
+          "successful": true,
+          "url": "{SITE}/api?t=search&extended=1&q=page&offset=100"
+        },
+        {
+          "at": 216000,
+          "elapsedTime": true,
+          "event": "indexerQuery",
+          "grabTitle": null,
+          "query": "nz",
+          "queryType": "search",
+          "source": "Other",
+          "successful": true,
+          "url": "{SITE}/api?t=search&extended=1&q=nz"
+        }
+      ],
+      "step": "history at the end"
+    }
+  ],
+  "t0_local": "12:30",
+  "url": "http://127.0.7.1:18100/site/tzlim",
+  "utc_offset_s": 3600
+}
