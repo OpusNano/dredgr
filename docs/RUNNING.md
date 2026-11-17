@@ -231,7 +231,8 @@ cargo xt compare test     # Prowlarr's test action on a Generic Torznab site and
                              # to verify/golden/.../test/ (~1 min; D-166); replayed by `cargo test -p xtask compare_test`
 cargo xt login [names]    # login scenarios through Prowlarr, then through dredgr (all 103: about 40 min, estimated;
                              # `grab-` alone (8, a `Grab` step each, D-145) ~4 min;
-                             # `cap-` alone ~5 min; LOGIN_DEBUG=1 also prints requests before the first step);
+                             # `cap-` alone ~5 min; `dl-` alone (30 download-block grabs, D-201)
+                             # ~3 min; LOGIN_DEBUG=1 also prints requests before the first step);
                              # rewrites verify/golden/.../login (only the named ones if given)
 cargo run --release -p dredgr-engine --example compile_cost -- vendor/indexers/definitions/v11 vendor/indexers/definitions/v12
                              # where definition compile time goes (templates vs regexes), then

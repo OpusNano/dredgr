@@ -1,0 +1,84 @@
+---
+# Download-block probe for the dredgr rig (DL-a): a `before` GET (inputs as a query, or a path built from
+# `.DownloadUri.AbsoluteUri`) and no selectors (the siambit and hdturk shapes): is the link itself
+# fetched after it? a query key the link lacks, in a branch taken or not?
+# Served by dredgr-mock; never points at a real site. `cargo xtask login dl-` loads it into Prowlarr
+# and into dredgr and compares the two.
+id: dredgrdlbeforeget
+name: dredgr download before get
+description: "Download-block probe for the dredgr rig (before get), served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/dredgrdlbeforeget/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: abs
+    type: checkbox
+    label: Before path from the link
+    default: false
+  - name: missing
+    type: checkbox
+    label: Name a query key the link lacks
+    default: false
+
+download:
+  before:
+    path: "{{ if .Config.abs }}{{ .DownloadUri.AbsoluteUri }}/thanks{{ else }}ajax.php{{ end }}"
+    method: get
+    inputs:
+      action: say_thanks
+      id: "{{ .DownloadUri.Query.id }}"
+      x: "{{ if .Config.missing }}{{ .DownloadUri.Query.none }}{{ else }}y{{ end }}"
+
+search:
+  paths:
+    - path: browse.php
+  inputs:
+    search: "{{ .Keywords }}"
+  headers:
+    x-probe-search: ["s {{ .Config.sitelink }}"]
+
+  rows:
+    selector: table#torrents > tbody > tr.torrent
+
+  fields:
+    category:
+      selector: a[href^="browse.php?cat="]
+      attribute: href
+      filters:
+        - name: querystring
+          args: cat
+    title:
+      selector: a[href^="details.php?id="]
+      attribute: title
+    details:
+      selector: a[href^="details.php?id="]
+      attribute: href
+    download:
+      selector: a[href^="download.php?id="]
+      attribute: href
+    size:
+      selector: td.size
+    seeders:
+      selector: td.seeders
+    leechers:
+      selector: td.leechers
+    date:
+      text: "2024-05-06 07:08:09 +00:00"
+      filters:
+        - name: dateparse
+          args: "yyyy-MM-dd HH:mm:ss zzz"
+    downloadvolumefactor:
+      text: 1
+    uploadvolumefactor:
+      text: 1

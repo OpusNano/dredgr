@@ -1,0 +1,90 @@
+---
+# Download-block probe for the dredgr rig (DL-a): a `before` request (POST with inputs from `.DownloadUri`) then
+# `selectors` on the link's page (the arabafenice shape): order, body, which page the selectors read
+# (the first selector reads the `before` answer).
+# Served by dredgr-mock; never points at a real site. `cargo xtask login dl-` loads it into Prowlarr
+# and into dredgr and compares the two.
+id: dredgrdlbefore
+name: dredgr download before
+description: "Download-block probe for the dredgr rig (before), served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/dredgrdlbefore/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+
+download:
+  before:
+    path: thanks.php
+    method: post
+    inputs:
+      infohash: "{{ .DownloadUri.Query.id }}"
+      thanks: 1
+      au: "{{ .DownloadUri.AbsoluteUri }}"
+      ap: "{{ .DownloadUri.AbsolutePath }}"
+      pq: "{{ .DownloadUri.PathAndQuery }}"
+      sch: "{{ .DownloadUri.Scheme }}"
+      host: "{{ .DownloadUri.Host }}"
+      port: "{{ .DownloadUri.Port }}"
+      hit: "{{ .DownloadUri.Query.hit }}"
+  selectors:
+    - selector: a.fromthanks
+      attribute: href
+      usebeforeresponse: true
+    - selector: a[href^="download.php?id="]
+      attribute: href
+      filters:
+        - name: regexp
+          args: "^(.+?)&key="
+
+search:
+  paths:
+    - path: browse.php
+  inputs:
+    search: "{{ .Keywords }}"
+
+  rows:
+    selector: table#torrents > tbody > tr.torrent
+
+  fields:
+    category:
+      selector: a[href^="browse.php?cat="]
+      attribute: href
+      filters:
+        - name: querystring
+          args: cat
+    title:
+      selector: a[href^="details.php?id="]
+      attribute: title
+    details:
+      selector: a[href^="details.php?id="]
+      attribute: href
+    download:
+      selector: a[href^="details.php?id="]
+      attribute: href
+      filters:
+        - name: prepend
+          args: "sub/"
+    size:
+      selector: td.size
+    seeders:
+      selector: td.seeders
+    leechers:
+      selector: td.leechers
+    date:
+      text: "2024-05-06 07:08:09 +00:00"
+      filters:
+        - name: dateparse
+          args: "yyyy-MM-dd HH:mm:ss zzz"
+    downloadvolumefactor:
+      text: 1
+    uploadvolumefactor:
+      text: 1

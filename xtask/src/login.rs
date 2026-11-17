@@ -727,6 +727,146 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
         ),
         post("test-empty", cookie_site("sid=good1", takelogin_ok()), vec![Add, Search("x"), Site(with_total(cookie_site("sid=good1", takelogin_ok()), 0)), Test, Search("after empty test")]),
     ]
+    .into_iter()
+    .chain(dl_scenarios())
+    .collect()
+}
+
+/// A details page of the download-block probes (DL-a): `body` inside.
+fn dl_page(body: &str) -> String {
+    format!("<html><head><title>Details</title></head><body>{body}</body></html>")
+}
+
+const DL_PRIMARY: &str = "<a class=\"primary\" href=\"/fake/get.php?id=1&amp;k=a b\">Get</a>";
+const DL_SECOND: &str = "<a class=\"second\" href=\"download.php?id=1\">Mirror</a>";
+const DL_SCRIPT: &str = "<script>var m = 'magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=Script+Name&tr=udp%3A%2F%2Ft.invalid%3A1';</script>";
+const DL_HASH: &str = "<a href=\"magnet:?xt=urn:btih:ABCDEF0123456789ABCDEF0123456789ABCDEF01&amp;dn=x\">Magnet</a>";
+const DL_TITLE: &str = "<h1 class=\"t\">  Mock: Release / One? &amp; \"Two\"  </h1>";
+
+/// A public HTML site (the mock's listing at `browse.php`) with these routes.
+fn dl_site(routes: Vec<Value>) -> Value {
+    json!({"kind": "html", "total": 3, "routes": routes})
+}
+
+/// A route answering a page.
+fn dl_route(method: Option<&str>, path: &str, status: u16, content_type: &str, body: &str) -> Value {
+    let mut r = json!({"path": path, "status": status, "content_type": content_type, "body": body});
+    if let Some(m) = method {
+        r["method"] = json!(m);
+    }
+    r
+}
+
+fn dl_torrent(path: &str) -> Value {
+    dl_route(Some("GET"), path, 200, "application/x-bittorrent", SMALL_TORRENT)
+}
+
+/// `dredgrdlsel` (links `sub/details.php?id=N&hit=1`) with the details page holding `body`.
+fn dl_sel(name: &'static str, first: &'static str, body: &str) -> Scenario {
+    let mut details = dl_route(Some("GET"), "sub/details.php", 200, "text/html; charset=utf-8", &dl_page(body));
+    details["headers"] = json!([["Set-Cookie", "dlc=1; path=/"]]);
+    let routes = vec![details, dl_torrent("get.php"), dl_torrent("sub/get.php"), dl_torrent("sub/download.php")];
+    Scenario { name, def: "dredgrdlsel", settings: vec![("first", first)], site: dl_site(routes), steps: vec![Step::Add, Step::Search(""), Step::Grab] }
+}
+
+/// `dredgrdlsel` whose first link (`sub/get.php`) answers `route` and whose second is the file:
+/// what Prowlarr's check of a selected link accepts.
+fn dl_sel_test(name: &'static str, route: Value) -> Scenario {
+    let html = "text/html; charset=utf-8";
+    let routes = vec![dl_route(Some("GET"), "sub/details.php", 200, html, &dl_page(&format!("{DL_PRIMARY}{DL_SECOND}"))), route, dl_torrent("sub/files/a.torrent"), dl_torrent("sub/download.php")];
+    Scenario { name, def: "dredgrdlsel", settings: vec![("first", "primary")], site: dl_site(routes), steps: vec![Step::Add, Step::Search(""), Step::Grab] }
+}
+
+/// The download-block probes (DL-a): what Prowlarr sends a site and answers the app when a
+/// definition's `download` block runs on a grab.
+fn dl_scenarios() -> Vec<Scenario> {
+    use Step::*;
+    let html = "text/html; charset=utf-8";
+    let steps = || vec![Add, Search(""), Grab];
+    let before_page = dl_page("<a href=\"download.php?id=1&amp;key=abc\">Download</a>");
+    let before = |name: &'static str, thanks: Value| Scenario {
+        name,
+        def: "dredgrdlbefore",
+        settings: vec![],
+        site: dl_site(vec![dl_route(Some("GET"), "sub/details.php", 200, html, &before_page), thanks.clone(), { let mut t = thanks; t["path"] = json!("sub/thanks.php"); t }, dl_torrent("sub/download.php")]),
+        steps: steps(),
+    };
+    let hash = |name: &'static str, body: String| Scenario {
+        name,
+        def: "dredgrdlhash",
+        settings: vec![],
+        site: dl_site(vec![dl_route(Some("GET"), "details.php", 200, html, &body)]),
+        steps: steps(),
+    };
+    vec![
+        dl_sel("dl-sel-first", "primary", &format!("{DL_PRIMARY}{DL_SECOND}{DL_SCRIPT}")),
+        dl_sel("dl-sel-second", "missing", &format!("{DL_PRIMARY}{DL_SECOND}{DL_SCRIPT}")),
+        dl_sel("dl-sel-script", "missing", &format!("{DL_PRIMARY}{DL_SCRIPT}")),
+        dl_sel("dl-sel-none", "missing", DL_PRIMARY),
+        dl_sel("dl-sel-emptyhref", "primary", &format!("<a class=\"primary\" href=\"\">Get</a>{DL_SECOND}")),
+        dl_sel("dl-sel-noattr", "primary", &format!("<a class=\"primary\">Get</a>{DL_SECOND}")),
+        Scenario {
+            name: "dl-sel-404",
+            def: "dredgrdlsel",
+            settings: vec![("first", "primary")],
+            site: dl_site(vec![dl_route(Some("GET"), "sub/details.php", 404, html, "<html><body>gone</body></html>")]),
+            steps: steps(),
+        },
+        Scenario {
+            name: "dl-sel-filehtml",
+            def: "dredgrdlsel",
+            settings: vec![("first", "primary")],
+            site: dl_site(vec![
+                dl_route(Some("GET"), "sub/details.php", 200, html, &dl_page(DL_PRIMARY)),
+                dl_route(Some("GET"), "get.php", 200, html, "<html><body>Not a torrent</body></html>"),
+                dl_route(Some("GET"), "sub/get.php", 200, html, "<html><body>Not a torrent</body></html>"),
+            ]),
+            steps: steps(),
+        },
+        dl_sel_test("dl-sel-test404", dl_route(Some("GET"), "sub/get.php", 404, "text/plain", "no such torrent")),
+        dl_sel_test("dl-sel-testtext", dl_route(Some("GET"), "sub/get.php", 200, "text/plain", "hello")),
+        dl_sel_test("dl-sel-testoctet", dl_route(Some("GET"), "sub/get.php", 200, "application/octet-stream", "hello")),
+        dl_sel_test("dl-sel-testoctettorrent", dl_route(Some("GET"), "sub/get.php", 200, "application/octet-stream", SMALL_TORRENT)),
+        dl_sel_test("dl-sel-testhtmltorrent", dl_route(Some("GET"), "sub/get.php", 200, "text/html; charset=utf-8", SMALL_TORRENT)),
+        dl_sel_test("dl-sel-testtorrentbad", dl_route(Some("GET"), "sub/get.php", 200, "application/x-bittorrent", "hello")),
+        dl_sel_test("dl-sel-testbencode", dl_route(Some("GET"), "sub/get.php", 200, "application/x-bittorrent", "d3:fooi1ee")),
+        dl_sel_test("dl-sel-testredirect", json!({"method": "GET", "path": "sub/get.php", "status": 302, "headers": [["Location", "files/a.torrent"]]})),
+        Scenario { name: "dl-post", def: "dredgrdlpost", settings: vec![], site: dl_site(vec![]), steps: steps() },
+        before("dl-before", dl_route(Some("POST"), "thanks.php", 200, html, "<html><body>Thanks!</body></html>")),
+        before("dl-before-usebefore", dl_route(Some("POST"), "thanks.php", 200, html, "<html><body><a class=\"fromthanks\" href=\"download.php?id=2\">Yours</a></body></html>")),
+        before("dl-before-302", json!({"method": "POST", "path": "thanks.php", "status": 302, "headers": [["Location", "sub/details.php?id=1&hit=1&thanked=1"]]})),
+        before("dl-before-500", dl_route(Some("POST"), "thanks.php", 500, "text/plain", "oops")),
+        Scenario {
+            name: "dl-beforeget",
+            def: "dredgrdlbeforeget",
+            settings: vec![("abs", "false"), ("missing", "false")],
+            site: dl_site(vec![dl_route(Some("GET"), "ajax.php", 200, "application/json", "{\"ok\":true}")]),
+            steps: steps(),
+        },
+        Scenario {
+            name: "dl-beforeget-missing",
+            def: "dredgrdlbeforeget",
+            settings: vec![("abs", "false"), ("missing", "true")],
+            site: dl_site(vec![dl_route(Some("GET"), "ajax.php", 200, "application/json", "{\"ok\":true}")]),
+            steps: steps(),
+        },
+        Scenario { name: "dl-beforeget-abs", def: "dredgrdlbeforeget", settings: vec![("abs", "true"), ("missing", "false")], site: dl_site(vec![]), steps: steps() },
+        hash("dl-hash", dl_page(&format!("{DL_TITLE}{DL_HASH}"))),
+        hash("dl-hash-chars", dl_page(&format!("<h1 class=\"t\">A+B (x) !*'~.-_ é日 #%25 ü,;=$@[]</h1>{DL_HASH}"))),
+        hash("dl-hash-lower", dl_page(&format!("{DL_TITLE}<a href=\"magnet:?xt=urn:btih:abcdef0123456789abcdef0123456789abcdef01\">m</a>"))),
+        hash("dl-hash-notitle", dl_page(DL_HASH)),
+        hash("dl-hash-nohash", dl_page(DL_TITLE)),
+        Scenario {
+            name: "dl-hashbefore",
+            def: "dredgrdlhashbefore",
+            settings: vec![],
+            site: dl_site(vec![
+                dl_route(Some("GET"), "api/json_info", 200, "application/json", "[{\"name\": \"Json Name: Two\", \"hash\": \"fedcba9876543210fedcba9876543210fedcba98\"}]"),
+                dl_route(Some("GET"), "info/1", 200, html, &dl_page("<p>info</p>")),
+            ]),
+            steps: steps(),
+        },
+    ]
 }
 
 /// A 1x1 GIF, the captcha image the mock serves.
@@ -820,7 +960,7 @@ fn html_cookie_site(cookie: &str, takelogin: Value) -> Value {
     s
 }
 
-pub(crate) const DEFS: &[&str] = &["dredgrloginpost", "dredgrloginget", "dredgrloginform", "dredgrlogincookie", "dredgrloginhtml", "dredgrlogingetq", "dredgrloginxml", "dredgrloginenc", "dredgrloginencpost", "dredgrlogincookies", "dredgrlogincookiespost", "dredgrlogincookiestpl", "dredgrlogincookiesget", "dredgrlogincookiesck", "dredgrlogincookiesodd", "dredgrlogincookiesodd2", "dredgrloginsel", "dredgrloginselmiss", "dredgrloginselnoname", "dredgrloginselpost", "dredgrloginpre", "dredgrlogincaptcha", "dredgrlogincaptchasel"];
+pub(crate) const DEFS: &[&str] = &["dredgrloginpost", "dredgrloginget", "dredgrloginform", "dredgrlogincookie", "dredgrloginhtml", "dredgrlogingetq", "dredgrloginxml", "dredgrloginenc", "dredgrloginencpost", "dredgrlogincookies", "dredgrlogincookiespost", "dredgrlogincookiestpl", "dredgrlogincookiesget", "dredgrlogincookiesck", "dredgrlogincookiesodd", "dredgrlogincookiesodd2", "dredgrloginsel", "dredgrloginselmiss", "dredgrloginselnoname", "dredgrloginselpost", "dredgrloginpre", "dredgrlogincaptcha", "dredgrlogincaptchasel", "dredgrdlsel", "dredgrdlpost", "dredgrdlbefore", "dredgrdlbeforeget", "dredgrdlhash", "dredgrdlhashbefore"];
 
 fn site_name(s: &Scenario) -> String {
     s.name.replace('-', "")
@@ -890,7 +1030,7 @@ fn resource(schema: &[Value], s: &Scenario, url: &str) -> Value {
         }
         for (name, value) in &s.settings {
             if field["name"] == *name {
-                field["value"] = json!(value);
+                field["value"] = if field["type"] == "checkbox" { json!(*value == "true") } else { json!(value) };
             }
         }
     }
@@ -1219,6 +1359,10 @@ fn replay_grab(label: &str, compiled: &CompiledDefinition, config: &Config, cloc
         return;
     };
     let theirs = answer["torrent"] == true;
+    // A download block (D-201, `verify/EXPLAINED.toml` `download-block-requests`): dredgr asks
+    // for the link's page once and keeps a checked link's answer as the file, where Prowlarr asks
+    // again; its requests must be Prowlarr's, in Prowlarr's order, with some left out.
+    let subsequence = compiled.definition.download.is_some();
     let mut sent = 0usize;
     let mut run = compiled.grab(config, session, link, clock);
     let outcome = loop {
@@ -1227,20 +1371,47 @@ fn replay_grab(label: &str, compiled: &CompiledDefinition, config: &Config, cloc
         }
         match run.step() {
             RunStep::Request(req) => {
+                if subsequence {
+                    let uri = req.url.splitn(4, '/').nth(3).map(|rest| format!("/{rest}")).unwrap_or_default();
+                    // Prowlarr appends `before`'s query to a path holding a `?` with no `&`
+                    // (`dl-beforeget-abs`; EXPLAINED `download-before-query`).
+                    let theirs_uri = uri.replacen("/thanks&", "/thanks", 1);
+                    let method = if req.method == Method::Post { "POST" } else { "GET" };
+                    if let Some(j) = upstream[sent.min(upstream.len())..].iter().position(|p| (p["uri"] == uri.as_str() || p["uri"] == theirs_uri.as_str()) && p["method"] == method) {
+                        sent += j;
+                    }
+                    let mut req = req;
+                    if theirs_uri != uri && upstream.get(sent).is_some_and(|p| p["uri"] == theirs_uri.as_str()) {
+                        req.url = req.url.replacen("/thanks&", "/thanks", 1);
+                    }
+                    let resp = send_as_recorded(label, upstream, &mut sent, diffs, &req);
+                    run.feed(resp);
+                    continue;
+                }
                 let resp = send_as_recorded(label, upstream, &mut sent, diffs, &req);
                 run.feed(resp);
             }
             RunStep::Done(o) => break Some(o),
         }
     };
-    if sent < upstream.len() {
+    if sent < upstream.len() && !subsequence {
         diffs.push(format!("{label}: Prowlarr sent {} request(s), dredgr {sent}", upstream.len()));
     }
-    let ours = match &outcome {
-        None => return,
-        Some(Ok(o)) => matches!(&o.grabbed, Some(Grabbed::File(r)) if r.body.starts_with(b"d8:announce")),
-        Some(Err(_)) => false,
+    let Some(outcome) = outcome else { return };
+    // A magnet link: Prowlarr redirects the app to it (D-201: a download block's selector or
+    // infohash).
+    let their_magnet = answer["location"].as_str().filter(|l| l.starts_with("magnet:"));
+    let our_magnet = match &outcome {
+        Ok(o) => match &o.grabbed {
+            Some(Grabbed::Magnet(m)) => Some(m.as_str()),
+            _ => None,
+        },
+        Err(_) => None,
     };
+    if their_magnet != our_magnet {
+        diffs.push(format!("{label}: magnet: prowlarr {their_magnet:?} | dredgr {our_magnet:?}"));
+    }
+    let ours = matches!(&outcome, Ok(o) if matches!(&o.grabbed, Some(Grabbed::File(r)) if r.body.starts_with(b"d8:announce")));
     if ours != theirs {
         diffs.push(format!("{label}: Prowlarr {} the file, dredgr {}", if theirs { "got" } else { "did not get" }, if ours { "did".to_string() } else { format!("did not ({outcome:?})") }));
     }

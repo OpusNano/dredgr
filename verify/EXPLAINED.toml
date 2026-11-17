@@ -416,3 +416,17 @@ prowlarr = "serves it: the site's file (200), or 301 to the site for Newznab (`c
 dredgr = "404 with an empty body, no request to any site: the link's token is sealed with Prowlarr's data-protection key ring, which lives in Prowlarr's data folder and is not in its backup"
 reason = "On a 404 Sonarr 4 and Radarr 6 drop the release (\"no longer available\") and count no failure against the indexer; any other status makes them back off the whole indexer. The release is found again at the next RSS sync while the site lists it, with dredgr's own link (checked for nzbs in both apps). The Torrent Blackhole, which swallows every failed torrent fetch of a release without a magnet, records it as grabbed without a file, with Prowlarr too whenever a fetch fails. Decoding Prowlarr's links is parked in AFTER-V1. D-196."
 compared = "`cargo xt arr switch` (every held link of both apps 404 at dredgr, the waiting releases dropped and the nzbs grabbed again through dredgr); dredgr_server api::tests::a_grab_follows_a_changed_base_url (a recorded Prowlarr link: 404)"
+
+[[difference]]
+what = "download-block-requests: the requests of a grab through a definition's `download` block with `selectors`"
+prowlarr = "asks for the download link's page again for every selector it tries, and asks for a link a selector found twice, once to check it is bencode and once for the file (verify/golden/.../login/dl-sel-*.json: three page requests for three selectors, `get.php` twice)"
+dredgr = "asks for the page once and reads every selector from it; the answer that passed the check is the file. The requests it sends are Prowlarr's, in Prowlarr's order, with the repeats left out; the outcome (file, magnet link or failure) is the same"
+reason = "A repeated download can count as a second snatch on a tracker, and every request counts against the site's rate limits and the 2 s spacing; the page does not change within one grab. D-201."
+compared = "xtask login::tests::recorded_logins_replay_without_differences (the `dl-` scenarios: dredgr's requests a subsequence of Prowlarr's, headers and bodies equal, the same outcome and magnet link)"
+
+[[difference]]
+what = "download-before-query: a download block's `before` with a GET path that already holds a `?` and inputs"
+prowlarr = "appends the inputs with no separator: `download.php?id=1/thanksaction=say_thanks&id=1` (verify/golden/.../login/dl-beforeget-abs.json)"
+dredgr = "appends them after `&`: `download.php?id=1/thanks&action=say_thanks&id=1`"
+reason = "Prowlarr's form glues the first input's name onto the last value, so the site never sees that input; no upstream definition has such a `before` (hdturk's has no inputs). D-201."
+compared = "xtask login::tests::recorded_logins_replay_without_differences (`dl-beforeget-abs`, the one rewrite of the URI allowed)"

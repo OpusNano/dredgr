@@ -38,6 +38,9 @@ use crate::login::{LoginEnv, LoginError, LoginFlow, Session};
 use crate::release::{self, ReleaseValues, Releases};
 use crate::template::{Context, RenderError, Value, Var};
 
+mod download;
+pub use download::{is_bencode_dict, magnet_link};
+
 /// The slot of a literal release field name, at compile time.
 macro_rules! slot {
     ($name:literal) => {
@@ -395,10 +398,14 @@ impl CompiledDefinition {
     /// ends nowhere) and the definition has a login,
     /// the run logs in once ([`SearchRun::login_due`], [`SearchRun::adopt_session`] as for a
     /// search) and asks again; Prowlarr does not, and the grab fails. The file is in
-    /// [`Outcome::grabbed`]. Definitions with a `download` block are not run here yet.
+    /// [`Outcome::grabbed`]. A definition with a `download` block runs it (`before`, the
+    /// link's page, its `selectors` or `infohash`: `search/download.rs`, D-201).
     pub fn grab<'a>(&'a self, config: &'a Config, session: &'a mut Session, link: &str, clock: Clock<'a>) -> SearchRun<'a> {
         let mut run = SearchRun::new(self, config, session, &NO_QUERY, clock);
         run.grab = Some(link.to_string());
+        if self.definition.download.is_some() {
+            run.vars.download_uri = Some(download::DownloadUri::new(link));
+        }
         run
     }
 
@@ -740,6 +747,8 @@ struct QueryVars<'q> {
     limit: Option<String>,
     offset: Option<String>,
     today_year: String,
+    /// `.DownloadUri`: the link of a grab through a `download` block.
+    download_uri: Option<download::DownloadUri>,
 }
 
 /// Variables for templates during a search; `result` is the current row's fields so far.
@@ -763,6 +772,15 @@ impl Context for Ctx<'_> {
                 Some((_, None)) => Ok(Value::Null),
                 None => Err(RenderError(format!("the given key '.Result.{name}' was not present"))),
             };
+        }
+        // A key the download link's query lacks fails the grab (observed, `dl-beforeget-missing`:
+        // "The given key '.DownloadUri.Query.none' was not present in the dictionary."; in an
+        // `if` branch not taken it is not read, `dl-beforeget`). Outside a download block's grab
+        // it is null.
+        if let Var::DownloadUriQuery(key) = var
+            && let Some(u) = &self.vars.download_uri
+        {
+            return u.query(key).map(|v| Value::Str(Cow::Borrowed(v))).ok_or_else(|| RenderError(format!("The given key '.DownloadUri.Query.{key}' was not present in the dictionary.")));
         }
         Ok(self.plain(var))
     }
@@ -791,7 +809,8 @@ impl Ctx<'_> {
             Var::True => Value::Str(Cow::Borrowed("True")),
             Var::False => Value::Null,
             Var::TodayYear => Value::Str(Cow::Borrowed(&self.vars.today_year)),
-            Var::DownloadUri(_) | Var::DownloadUriQuery(_) => Value::Null,
+            Var::DownloadUri(part) => self.vars.download_uri.as_ref().map_or(Value::Null, |u| Value::Str(Cow::Borrowed(u.part(part)))),
+            Var::DownloadUriQuery(_) => Value::Null,
             Var::Query(name) => match *name {
                 "Type" => Value::Str(Cow::Borrowed(q.kind.query_type())),
                 "Q" => s(&q.q),
@@ -904,6 +923,8 @@ pub struct SearchRun<'a> {
     follow_foreign: bool,
     /// The URL a grab's last redirect went to, against which the next `Location` resolves.
     follow_at: String,
+    /// A grab through the definition's `download` block.
+    dl: Option<Box<download::DownloadRun>>,
 }
 
 impl<'a> SearchRun<'a> {
@@ -923,6 +944,7 @@ impl<'a> SearchRun<'a> {
             limit: query.limit.map(|v| v.to_string()),
             offset: query.offset.map(|v| v.to_string()),
             today_year: year.to_string(),
+            download_uri: None,
             query,
         };
         SearchRun {
@@ -946,6 +968,7 @@ impl<'a> SearchRun<'a> {
             grab: None,
             follow_foreign: false,
             follow_at: String::new(),
+            dl: None,
         }
     }
 
@@ -974,6 +997,13 @@ impl<'a> SearchRun<'a> {
                             }
                             Err(e) => return self.finish(Err(SearchError::Login(e))),
                         }
+                    }
+                    if self.grab.is_some() && self.compiled.definition.download.is_some() {
+                        match self.download_start() {
+                            Ok(next) => self.state = next,
+                            Err(e) => return self.finish(Err(e)),
+                        }
+                        continue;
                     }
                     let prepared = match &self.grab {
                         Some(link) => self.grab_request(link),
@@ -1098,11 +1128,15 @@ impl<'a> SearchRun<'a> {
     /// # Panics
     /// When no request is waiting for an answer.
     pub fn feed(&mut self, response: Response) {
-        // **Probe**: cookies set by search answers are kept, as a browser would.
-        if !std::mem::take(&mut self.follow_foreign) {
+        // **Probe**: cookies set by search answers are kept, as a browser would. Not those of a
+        // public definition's download block (observed, `dl-sel-first`: the page's cookie did
+        // not go with the file's request). **Probe**: a login definition's download block.
+        let keep = !(self.dl.is_some() && self.compiled.definition.login.is_none());
+        if !std::mem::take(&mut self.follow_foreign) && keep {
             self.session.absorb(&response.headers);
         }
         let result = match self.state {
+            State::Waiting(i) if self.dl.is_some() => self.download_answer(i, response),
             State::Waiting(i) if self.grab.is_some() => self.grab_answer(i, response),
             State::Waiting(i) if self.follows(i, &response) => self.follow_redirect(i, &response),
             State::Waiting(i) => {
@@ -1167,23 +1201,8 @@ impl<'a> SearchRun<'a> {
     #[cold]
     #[inline(never)]
     fn grab_answer(&mut self, i: usize, resp: Response) -> Result<State, SearchError> {
-        if (300..400).contains(&resp.status)
-            && let Some(location) = resp.header("location").map(str::trim)
-        {
-            if location.len() > 7 && location[..7].eq_ignore_ascii_case("magnet:") {
-                self.outcome.grabbed = Some(Grabbed::Magnet(location.to_string()));
-                return Ok(State::Next(self.requests.len()));
-            }
-            if self.hops < MAX_SEARCH_REDIRECTS {
-                self.hops += 1;
-                let from = if self.hops > 1 { &self.follow_at } else { &self.requests[i].url };
-                let url = uri_normalize(&release::resolve_url(from, location));
-                self.follow_foreign = authority(&url) != authority(&self.requests[i].url);
-                let headers = if self.follow_foreign { Vec::new() } else { self.requests[i].headers.clone() };
-                self.follow_at.clone_from(&url);
-                self.follow = Some(Request { method: Method::Get, url, headers, body: None });
-                return Ok(State::Follow(i));
-            }
+        if let Some(next) = self.grab_redirect(i, &resp) {
+            return next;
         }
         let page = is_web_page(&resp);
         if (200..300).contains(&resp.status) && !page && !resp.body.is_empty() {
@@ -1206,6 +1225,30 @@ impl<'a> SearchRun<'a> {
             300..=399 => SearchError::Redirects(format!("HTTP {} after {} redirects", resp.status, self.hops)),
             s => SearchError::Status(s),
         })
+    }
+
+    /// A grab's redirect: to a magnet link, the grab's answer; else followed while hops are
+    /// left (`None` when it is not one to follow).
+    fn grab_redirect(&mut self, i: usize, resp: &Response) -> Option<Result<State, SearchError>> {
+        if !(300..400).contains(&resp.status) {
+            return None;
+        }
+        let location = resp.header("location").map(str::trim)?;
+        if location.len() > 7 && location[..7].eq_ignore_ascii_case("magnet:") {
+            self.outcome.grabbed = Some(Grabbed::Magnet(location.to_string()));
+            return Some(Ok(State::Next(self.requests.len())));
+        }
+        if self.hops >= MAX_SEARCH_REDIRECTS {
+            return None;
+        }
+        self.hops += 1;
+        let from = if self.hops > 1 { &self.follow_at } else { &self.requests[i].url };
+        let url = uri_normalize(&release::resolve_url(from, location));
+        self.follow_foreign = authority(&url) != authority(&self.requests[i].url);
+        let headers = if self.follow_foreign { Vec::new() } else { self.requests[i].headers.clone() };
+        self.follow_at.clone_from(&url);
+        self.follow = Some(Request { method: Method::Get, url, headers, body: None });
+        Some(Ok(State::Follow(i)))
     }
 
     /// Whether a web page shows a session: the login's `test` selector finds something on it

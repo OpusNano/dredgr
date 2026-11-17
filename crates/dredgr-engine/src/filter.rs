@@ -441,7 +441,7 @@ impl Filter {
                 env.encoding.push_url_encoded(&input, &mut out);
                 out
             }
-            Filter::ValidFilename => input.chars().filter(|c| !INVALID_FILENAME.contains(c) && !c.is_ascii_control()).collect(),
+            Filter::ValidFilename => input.chars().map(|c| if INVALID_FILENAME.contains(&c) { '_' } else { c }).collect(),
             Filter::Diacritics => remove_diacritics(&input),
             Filter::Base64Decode => match base64_decode(&input) {
                 Some(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
@@ -735,10 +735,12 @@ static URL_KEEP: [bool; 256] = {
     t
 };
 
-/// Characters removed by `validfilename`: those Windows forbids in file names, plus control
-/// characters. **Probe**: .NET's list depends on the operating system (on Linux only `/` and NUL);
-/// this is the portable reading, and the reference's example removes `?`, `<`, `>` and `*`.
-const INVALID_FILENAME: &[char] = &['"', '<', '>', '|', ':', '*', '?', '\\', '/'];
+/// Characters `validfilename` replaces with `_`: those .NET forbids in a file name on Linux,
+/// where Prowlarr runs here (observed 2026-11-17, `cargo xtask login dl-hash`, D-201: `Mock:
+/// Release / One? & "Two"` gave `Mock: Release _ One? & "Two"`, and `*` was kept). Prowlarr on
+/// Windows would replace `"<>|:*?\\` and control characters too; the reference's example (which
+/// removes `?<>*`) matches neither.
+const INVALID_FILENAME: &[char] = &['/', '\0'];
 
 fn remove_diacritics(text: &str) -> String {
     use unicode_normalization::UnicodeNormalization;
@@ -977,7 +979,7 @@ mod tests {
         assert_eq!(run("urlencode", &[], "preacher s01e10/é"), "preacher+s01e10%2F%C3%A9");
         // The reference shows `aFileNameWithInvalidSymbols`, which also drops a space and changes
         // case; no file-name rule does that, so the example is taken as a typo (Probe).
-        assert_eq!(run("validfilename", &[], "a file?Name>With<Invalid*Symbols"), "a fileNameWithInvalidSymbols");
+        assert_eq!(run("validfilename", &[], "a file?Name>With<Invalid*Symbols/x\0y"), "a file?Name>With<Invalid*Symbols_x_y");
         assert_eq!(run("diacritics", &["replace"], "ŠĐČŽšđčćž"), "SĐCZsđccz");
         assert_eq!(run("base64decode", &[], "aMOpbGxv"), "héllo");
         assert_eq!(run("base64encode", &[], "héllo"), "aMOpbGxv");

@@ -229,3 +229,18 @@ fn login_selectors_are_compiled_as_css() {
         assert!(errs[0].path.starts_with(path), "{bad}: {errs:#?}");
     }
 }
+
+#[test]
+fn download_block_probes_load_clean() {
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/");
+    let mut n = 0;
+    for e in std::fs::read_dir(dir).expect("rig/defs") {
+        let path = e.expect("entry").path();
+        if path.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("dredgrdl")) {
+            let def = clean(&std::fs::read_to_string(&path).expect("probe"));
+            assert!(def.download.is_some(), "{}", path.display());
+            n += 1;
+        }
+    }
+    assert_eq!(n, 6);
+}

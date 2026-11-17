@@ -9,7 +9,7 @@
 //! [`crate::filter::Filter`], and the selectors of JSON definitions their compiled
 //! [`crate::json::Selector`] or CSS [`crate::css::Selector`]. A definition that loads clean
 //! therefore has no template, filter or selector that fails to compile, and nothing is compiled a
-//! second time when it runs. Not yet compiled: the selectors of the `download` block.
+//! second time when it runs.
 
 use std::fmt;
 use std::ops::Deref;
@@ -460,7 +460,9 @@ pub struct Before {
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct DownloadSelector {
-    pub selector: Option<String>,
+    /// Compiled as CSS unless templated (the page a download block reads is HTML, or JSON read
+    /// as HTML text: magnetdownload's `:root`).
+    pub selector: Option<Sel>,
     pub attribute: Option<String>,
     pub use_before_response: bool,
     pub filters: Vec<Filter>,
@@ -1279,7 +1281,7 @@ impl Loader {
     fn download_selector(&mut self, node: &Node, path: &str) -> Option<DownloadSelector> {
         let mut r = self.reader(node, path)?;
         let selector = DownloadSelector {
-            selector: self.opt_text(&mut r, "selector"),
+            selector: self.opt_css(&mut r, "selector"),
             attribute: self.opt_text(&mut r, "attribute"),
             use_before_response: self.boolean(&mut r, "usebeforeresponse", false),
             filters: self.filters(&mut r, "filters"),
