@@ -24,12 +24,15 @@
 //!
 //! * Proxies (`--proxy-listen`, `proxy.rs`): HTTP, SOCKS4 and SOCKS5 proxies, one per loopback
 //!   address, that serve the mock's own sites and log which proxy carried what (PX-a1, D-207).
+//! * FlareSolverr (`solver.rs`): its API at each configured address on the plain port, its
+//!   browser getting past the challenge a site's `clearance` puts in front of it (PX-b1).
 //!
 //! It must only ever be run inside the rig's isolated namespace or on loopback.
 
 mod encode;
 mod proxy;
 mod sites;
+mod solver;
 mod tls;
 
 use std::collections::{BTreeMap, VecDeque};
@@ -156,6 +159,35 @@ struct SiteConfig {
     /// The site's generated pages and torrent files go compressed this way (row D9, D-153),
     /// whatever the request's `Accept-Encoding`.
     encoding: Option<encode::Encoding>,
+    /// A bot check in front of the whole site, as Cloudflare's (PX-b1): every request without
+    /// its cookie (and agent) gets the challenge, whatever its path; the mock's FlareSolverr
+    /// (`solver.rs`) gets past it.
+    clearance: Option<Clearance>,
+}
+
+/// A challenge in front of a site and the cookie a browser that solved it holds.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Clearance {
+    /// `name=value` of the cookie a solved challenge leaves in the browser (`cf_clearance=...`).
+    cookie: String,
+    /// The user agent the cookie is bound to: with any other the challenge comes again. Any
+    /// agent when absent.
+    #[serde(default)]
+    user_agent: Option<String>,
+    /// The answer to every request without the cookie (`path` and `method` unused).
+    challenge: Route,
+    /// No browser gets past it: the solver gives up after its wait (`solver.rs`).
+    #[serde(default)]
+    unsolvable: bool,
+}
+
+impl Clearance {
+    fn holds(&self, headers: &hyper::HeaderMap) -> bool {
+        let cookie_ok = headers.get_all(hyper::header::COOKIE).iter().filter_map(|v| v.to_str().ok()).any(|v| v.split(';').any(|c| c.trim() == self.cookie));
+        let agent_ok = self.user_agent.as_ref().is_none_or(|want| headers.get(hyper::header::USER_AGENT).and_then(|v| v.to_str().ok()) == Some(want.as_str()));
+        cookie_ok && agent_ok
+    }
 }
 
 /// A fixed answer for one path of a site.
@@ -277,6 +309,7 @@ impl Default for SiteConfig {
             encoding: None,
             tls_as: None,
             close: false,
+            clearance: None,
         }
     }
 }
@@ -381,6 +414,12 @@ struct State {
     proxies: Mutex<BTreeMap<String, proxy::ProxyConfig>>,
     proxy_log: Mutex<VecDeque<proxy::ProxyEntry>>,
     proxy_seq: AtomicU64,
+    /// The FlareSolverrs' settings by address, their log, its counter, and their sessions'
+    /// cookies (`solver.rs`).
+    solvers: Mutex<solver::Solvers>,
+    solver_log: Mutex<VecDeque<solver::SolverEntry>>,
+    solver_seq: AtomicU64,
+    solver_sessions: Mutex<BTreeMap<String, Vec<solver::Cookie>>>,
 }
 
 /// Pages kept at most; the cache starts over when full.
@@ -556,6 +595,7 @@ async fn control(state: &State, method: &Method, path: &str, query: &str, body: 
                 "requests": state.seq.load(Ordering::Relaxed),
                 "handshakes": state.handshake_seq.load(Ordering::Relaxed),
                 "proxy_entries": state.proxy_seq.load(Ordering::Relaxed),
+                "solver_entries": state.solver_seq.load(Ordering::Relaxed),
                 "log_format": LOG_FORMAT,
             }),
         ),
@@ -606,6 +646,33 @@ async fn control(state: &State, method: &Method, path: &str, query: &str, body: 
             let cleared = log.len();
             log.clear();
             json_response(StatusCode::OK, &serde_json::json!({ "cleared": cleared }))
+        }
+        (&Method::GET, "solverlog") => {
+            let since = query_param(query, "since").and_then(|v| v.parse::<u64>().ok()).unwrap_or(0);
+            let log = state.solver_log.lock().unwrap();
+            let entries: Vec<&solver::SolverEntry> = log.iter().filter(|e| e.seq >= since).collect();
+            json_response(StatusCode::OK, &entries)
+        }
+        (&Method::GET, "solvers") => json_response(StatusCode::OK, &*state.solvers.lock().unwrap()),
+        (m, r) if r.starts_with("solvers/") => {
+            let addr = &r["solvers/".len()..];
+            if addr.parse::<std::net::IpAddr>().is_err() {
+                return respond(StatusCode::BAD_REQUEST, "text/plain", "solvers/<the address the solver is reached at>");
+            }
+            match *m {
+                Method::PUT => match serde_json::from_slice::<solver::SolverConfig>(if body.is_empty() { b"{}" } else { body }) {
+                    Ok(cfg) => {
+                        state.solvers.lock().unwrap().insert(addr.to_string(), cfg.clone());
+                        json_response(StatusCode::OK, &cfg)
+                    }
+                    Err(e) => respond(StatusCode::BAD_REQUEST, "text/plain", format!("bad solver config: {e}")),
+                },
+                Method::DELETE => {
+                    let existed = state.solvers.lock().unwrap().remove(addr).is_some();
+                    json_response(StatusCode::OK, &serde_json::json!({ "removed": existed }))
+                }
+                _ => respond(StatusCode::METHOD_NOT_ALLOWED, "text/plain", "use PUT or DELETE"),
+            }
         }
         (&Method::GET, "proxies") => json_response(StatusCode::OK, &*state.proxies.lock().unwrap()),
         (m, r) if r.starts_with("proxies/") => {
@@ -742,19 +809,40 @@ async fn handle(state: Arc<State>, conn: u64, conn_req: u64, tls: bool, via: Opt
     if path.starts_with("/__mock/") {
         return Ok(control(&state, &parts.method, path, query, &body).await);
     }
+    if let Some(solver) = solver::addressed(&state, &parts.headers) {
+        return solver::handle(state, solver, recv_us, parts, body).await;
+    }
+    serve_site(state, conn, conn_req, tls, via, recv_us, parts, body).await
+}
 
+/// The site a request is for, by `/site/<name>/` or by its host, and the path under it.
+fn site_name<'p>(state: &State, path: &'p str, headers: &hyper::HeaderMap) -> Option<(String, &'p str)> {
     let by_path = path.strip_prefix("/site/").map(|p| p.split_once('/').unwrap_or((p, ""))).filter(|(name, _)| !name.is_empty());
-    let (name, rest) = match by_path {
-        Some((name, rest)) => (name.to_string(), rest),
+    match by_path {
+        Some((name, rest)) => Some((name.to_string(), rest)),
         None => {
-            let host = parts.headers.get(HOST).and_then(|h| h.to_str().ok()).unwrap_or("");
+            let host = headers.get(HOST).and_then(|h| h.to_str().ok()).unwrap_or("");
             let host = host.rsplit_once(':').map_or(host, |(h, _)| h);
             let found = state.sites.lock().unwrap().iter().find(|(_, c)| c.host.as_deref() == Some(host)).map(|(n, _)| n.clone());
-            match found {
-                Some(name) => (name, path.trim_start_matches('/')),
-                None => return Ok(respond(StatusCode::NOT_FOUND, "text/plain", "sites live under /site/<name>/ or at their own host")),
-            }
+            found.map(|name| (name, path.trim_start_matches('/')))
         }
+    }
+}
+
+/// The configured site a request is for and its settings.
+fn site_of(state: &State, path: &str, headers: &hyper::HeaderMap) -> Option<(String, SiteConfig)> {
+    let (name, _) = site_name(state, path, headers)?;
+    let cfg = state.sites.lock().unwrap().get(&name).cloned()?;
+    Some((name, cfg))
+}
+
+/// The answer of the site a request is for (by `/site/<name>/` or by host), logged.
+#[allow(clippy::too_many_arguments)]
+async fn serve_site(state: Arc<State>, conn: u64, conn_req: u64, tls: bool, via: Option<Arc<str>>, recv_us: u64, parts: hyper::http::request::Parts, body: Bytes) -> Result<MockResponse, std::io::Error> {
+    let path = parts.uri.path();
+    let query = parts.uri.query().unwrap_or("");
+    let Some((name, rest)) = site_name(&state, path, &parts.headers) else {
+        return Ok(respond(StatusCode::NOT_FOUND, "text/plain", "sites live under /site/<name>/ or at their own host"));
     };
     let cfg = state.sites.lock().unwrap().get(&name).cloned();
     let seq = state.seq.fetch_add(1, Ordering::Relaxed);
@@ -811,8 +899,12 @@ async fn handle(state: Arc<State>, conn: u64, conn_req: u64, tls: bool, via: Opt
     let origin = format!("{}://{host}", if tls { "https" } else { "http" });
     let route = cfg.routes.iter().find(|r| r.path == rest && r.query.as_deref().is_none_or(|q| q == query) && r.method.as_deref().is_none_or(|m| m.eq_ignore_ascii_case(parts.method.as_str())));
     let logged_out = cfg.session.as_ref().filter(|s| route.is_none_or(|r| r.needs_session) && !s.holds(&parts.headers));
+    let challenged = cfg.clearance.as_ref().filter(|c| !c.holds(&parts.headers));
     let mut recorded_body: Option<Bytes> = None;
-    let mut resp = if let Some(session) = logged_out {
+    let mut resp = if let Some(c) = challenged {
+        recorded_body = Some(c.challenge.bytes());
+        route_response(&c.challenge, None)
+    } else if let Some(session) = logged_out {
         recorded_body = Some(session.logged_out.bytes());
         route_response(&session.logged_out, None)
     } else if let Some(route) = route {

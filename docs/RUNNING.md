@@ -246,6 +246,13 @@ cargo xt compare proxy    # Prowlarr's indexer proxies (HTTP, SOCKS4, SOCKS5, cr
                              # side, D-215; `SERIAL=1` ~5.5 min; D-207); to
                              # verify/golden/.../proxy/proxy.json, the rule checked by `cargo test
                              # -p xtask compare_proxy`
+cargo xt compare flare    # Prowlarr's FlareSolverr proxies, played by the mock (`solver.rs`: its
+                             # API at 127.0.22.n on port 18100, `/__mock/solvers/<ip>`,
+                             # `/__mock/solverlog`; a site's `clearance` puts a bot check in front
+                             # of it): which pages make Prowlarr call the solver, what it sends
+                             # the solver and the site after, failures, adds, tests, health
+                             # (cases side by side; D-220); to verify/golden/.../flare/flare.json,
+                             # the rule checked by `cargo test -p xtask compare_flare`
 cargo xt arr grabfail        # real Sonarr 4 and Radarr 6 straight on mock Torznab sites: which grab
                              # answers (404, 410, 5xx, 429, not a torrent) count as the indexer's
                              # failure (~2 min; D-205); to verify/golden/.../grab/apps.json, checked
