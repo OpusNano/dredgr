@@ -205,38 +205,60 @@ pub fn push_utc(t: Timestamp, out: &mut String) {
 
 fn push_wall(wall: i64, offset: i32, out: &mut String) {
     let c = Civil::from_secs(wall);
-    let wd = weekday(wall.div_euclid(86_400)) as usize;
-    let two = |out: &mut String, v: u32| {
-        out.push((b'0' + (v / 10 % 10) as u8) as char);
-        out.push((b'0' + (v % 10) as u8) as char);
+    if !(0..10_000).contains(&c.year) {
+        return push_wall_wide(c, wall, offset, out);
+    }
+    // Written into a fixed buffer and appended once: a push per character cost a capacity check
+    // each, and 2.9 KB of code on every dated row's path (D-199).
+    let mut b = *b"Thu, 01 Jan 1970 00:00:00 +00";
+    let two = |b: &mut [u8; 29], at: usize, v: u32| {
+        b[at] = b'0' + (v / 10 % 10) as u8;
+        b[at + 1] = b'0' + (v % 10) as u8;
     };
-    out.push_str(&DAYS[wd][..3]);
-    out.push_str(", ");
-    two(out, c.day);
-    out.push(' ');
-    out.push_str(&MONTHS[c.month as usize - 1][..3]);
-    out.push(' ');
-    if (0..10_000).contains(&c.year) {
-        let y = c.year as u32;
-        two(out, y / 100);
-        two(out, y % 100);
-    } else {
-        // Outside four digits, as `{:04}` writes it.
-        use std::fmt::Write as _;
-        let _ = write!(out, "{:04}", c.year);
+    b[..3].copy_from_slice(&DAYS[weekday(wall.div_euclid(86_400)) as usize].as_bytes()[..3]);
+    two(&mut b, 5, c.day);
+    b[8..11].copy_from_slice(&MONTHS[c.month as usize - 1].as_bytes()[..3]);
+    let y = c.year as u32;
+    two(&mut b, 12, y / 100);
+    two(&mut b, 14, y % 100);
+    two(&mut b, 17, c.hour);
+    two(&mut b, 20, c.minute);
+    two(&mut b, 23, c.second);
+    if offset < 0 {
+        b[26] = b'-';
     }
-    out.push(' ');
-    two(out, c.hour);
-    out.push(':');
-    two(out, c.minute);
-    out.push(':');
-    two(out, c.second);
-    out.push_str(if offset < 0 { " -" } else { " +" });
     let h = offset.unsigned_abs() / 3600;
-    if h >= 10 {
-        out.push((b'0' + (h / 10) as u8) as char);
-    }
-    out.push((b'0' + (h % 10) as u8) as char);
+    let len = if h >= 10 {
+        b[27] = b'0' + (h / 10) as u8;
+        b[28] = b'0' + (h % 10) as u8;
+        29
+    } else {
+        b[27] = b'0' + h as u8;
+        28
+    };
+    // Only ASCII was written.
+    out.push_str(std::str::from_utf8(&b[..len]).unwrap_or_default());
+}
+
+/// [`push_wall`] for a year outside four digits, as `{:04}` writes it.
+#[cold]
+#[inline(never)]
+fn push_wall_wide(c: Civil, wall: i64, offset: i32, out: &mut String) {
+    use std::fmt::Write as _;
+    let wd = weekday(wall.div_euclid(86_400)) as usize;
+    let sign = if offset < 0 { '-' } else { '+' };
+    let _ = write!(
+        out,
+        "{}, {:02} {} {:04} {:02}:{:02}:{:02} {sign}{}",
+        &DAYS[wd][..3],
+        c.day,
+        &MONTHS[c.month as usize - 1][..3],
+        c.year,
+        c.hour,
+        c.minute,
+        c.second,
+        offset.unsigned_abs() / 3600
+    );
 }
 
 /// The instant of a text exactly as [`format_local`] writes it (names as it capitalises them, a
@@ -250,16 +272,32 @@ pub fn parse_local_form(text: &str, clock: &Clock<'_>) -> Option<Timestamp> {
     if !(27..=28).contains(&b.len()) || &b[3..5] != b", " || b[7] != b' ' || b[11] != b' ' || b[16] != b' ' || b[19] != b':' || b[22] != b':' || b[25] != b' ' || !matches!(b[26], b'+' | b'-') {
         return None;
     }
-    let num = |r: std::ops::Range<usize>| -> Option<u32> {
-        let t = &b[r];
+    // Inlined: every row of a search with a date filter reads one of these (out of line, the
+    // closure cost about 60 instructions a date, D-199).
+    #[inline(always)]
+    fn num(t: &[u8]) -> Option<u32> {
         t.iter().all(u8::is_ascii_digit).then(|| t.iter().fold(0, |n, d| n * 10 + u32::from(d - b'0')))
-    };
-    if num(27..b.len())? > 14 {
+    }
+    if num(&b[27..])? > 14 {
         return None;
     }
-    let (day, year) = (num(5..7)?, num(12..16)?);
-    let (hour, minute, second) = (num(17..19)?, num(20..22)?, num(23..25)?);
-    let month = MONTHS.iter().position(|m| m.as_bytes()[..3] == b[8..11])? as u32 + 1;
+    let (day, year) = (num(&b[5..7])?, num(&b[12..16])?);
+    let (hour, minute, second) = (num(&b[17..19])?, num(&b[20..22])?, num(&b[23..25])?);
+    let month = match &b[8..11] {
+        b"Jan" => 1,
+        b"Feb" => 2,
+        b"Mar" => 3,
+        b"Apr" => 4,
+        b"May" => 5,
+        b"Jun" => 6,
+        b"Jul" => 7,
+        b"Aug" => 8,
+        b"Sep" => 9,
+        b"Oct" => 10,
+        b"Nov" => 11,
+        b"Dec" => 12,
+        _ => return None,
+    };
     if year == 0 || day == 0 || day > days_in_month(i64::from(year), month) || hour > 23 || minute > 59 || second > 59 {
         return None;
     }
@@ -1196,24 +1234,29 @@ mod tests {
         let mut utc = String::new();
         push_utc(Timestamp(NOW), &mut utc);
         assert_eq!(utc, "Mon, 18 Sep 2017 19:17:24 +0");
-        // Written digit by digit as the formatter wrote it, across the years and edges.
-        let mut t = -70_000_000_000i64;
-        while t < 300_000_000_000 {
-            let local = t + 3600;
-            let c = Civil::from_secs(local);
-            let wd = weekday(local.div_euclid(86_400)) as usize;
-            let want = format!(
-                "{}, {:02} {} {:04} {:02}:{:02}:{:02} +1",
-                &DAYS[wd][..3],
-                c.day,
-                &MONTHS[c.month as usize - 1][..3],
-                c.year,
-                c.hour,
-                c.minute,
-                c.second
-            );
-            assert_eq!(format_local(Timestamp(t), &FixedZone(3600)), want, "{t}");
-            t += 7_777_777;
+        // Written as the formatter writes it, across the years (four digits and not), the
+        // zones' signs and one- and two-digit hours (D-199: no longer digit by digit).
+        for offset in [3600i32, 0, -1800, -36_000, 50_400] {
+            let mut t = -70_000_000_000i64;
+            while t < 300_000_000_000 {
+                let local = t + i64::from(offset);
+                let c = Civil::from_secs(local);
+                let wd = weekday(local.div_euclid(86_400)) as usize;
+                let want = format!(
+                    "{}, {:02} {} {:04} {:02}:{:02}:{:02} {}{}",
+                    &DAYS[wd][..3],
+                    c.day,
+                    &MONTHS[c.month as usize - 1][..3],
+                    c.year,
+                    c.hour,
+                    c.minute,
+                    c.second,
+                    if offset < 0 { '-' } else { '+' },
+                    offset.unsigned_abs() / 3600
+                );
+                assert_eq!(format_local(Timestamp(t), &FixedZone(offset)), want, "{t} {offset}");
+                t += 7_777_777;
+            }
         }
     }
 

@@ -1,0 +1,87 @@
+# The fan-out of D1 with counters, for finding where a search's CPU goes in the server (D-198,
+# D-199). Run inside the rig, nothing else CPU-heavy meanwhile:
+#   flock .rig/quiet.lock rig/in.sh python3 -I tools/fan.py <dredgr binary> <bursts> [tag]
+# 25 JSON + 25 HTML indexers (the bench definitions), sites at 200 ms; bursts of 50 concurrent
+# searches every 2.1 s; prints one JSON line: dredgr's user+sys CPU (/proc), `perf stat` counters
+# (EVENTS, default instructions:u,cycles:u) per search over the timed bursts, threads' schedstat.
+# REC=instructions|cycles: also `perf record` that event (period 100003 / 50021) into
+# $FAN_DIR/run-<tag>/perf.data (`perf report -i ... --no-children --sort sym`); FAN_CALLGRAPH=1
+# with call chains (`--call-graph fp --user-callchains`, allowed at perf_event_paranoid 2; needs a
+# frame-pointer build: RUSTFLAGS="-C force-frame-pointers=yes -C llvm-args=-align-loops=64"
+# CARGO_TARGET_DIR=target/fp cargo build --release -p dredgr-server --bin dredgr).
+# STRACE=1: `strace -f -c` instead. Runs in $FAN_DIR (default /tmp/fan).
+import json, os, sys, subprocess, time, threading, urllib.request, signal, shutil, random, string
+root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+bin_, bursts = sys.argv[1], int(sys.argv[2])
+tag = sys.argv[3] if len(sys.argv) > 3 else "x"
+mock = "http://127.0.0.1:18100"
+run = f"{os.environ.get('FAN_DIR', '/tmp/fan')}/run-{tag}"
+shutil.rmtree(run, ignore_errors=True); os.makedirs(run)
+ixs = [("json", i) for i in range(1, 26)] + [("html", i) for i in range(1, 26)]
+net = {"json": 1, "html": 2}
+cfg = {"api_key": "benchkey0123456789abcdef", "data_dir": f"{run}/data", "deadline_s": 35, "listen": "127.0.0.1:9697",
+       "indexers": [{"id": n + 1, "name": f"{k}{i}", "definition": f"{root}/rig/defs/dredgrbench{k}.yml",
+                     "base_url": f"http://127.0.{net[k]}.{i}:18100/site/{k}{i}/"} for n, (k, i) in enumerate(ixs)]}
+json.dump(cfg, open(f"{run}/dredgr.json", "w"))
+def req(method, url, body=None, timeout=100):
+    r = urllib.request.Request(url, data=body.encode() if body else None, method=method)
+    with urllib.request.urlopen(r, timeout=timeout) as f: return f.status, f.read()
+mp = subprocess.Popen([f"{root}/target/release/dredgr-mock", "--listen", "0.0.0.0:18100", "--tls-listen", "0.0.0.0:18443", "--tls-dir", f"{root}/.rig/tls"], stdout=open(f"{run}/mock.log", "w"), stderr=subprocess.STDOUT)
+for _ in range(100):
+    try: req("GET", mock + "/__mock/health", timeout=1); break
+    except Exception: time.sleep(0.1)
+for k, i in ixs:
+    req("PUT", f"{mock}/__mock/sites/{k}{i}", json.dumps({"kind": k, "total": 100, "latency_ms": 200, "jitter_ms": 0, "fault": "none"}))
+rec_ev = {"instructions": ("instructions:u", "100003"), "cycles": ("cycles:u", "50021")}.get(os.environ.get("REC", ""), ("instructions:u", "100003"))
+cg = ["--call-graph", "fp", "--user-callchains"] if os.environ.get("FAN_CALLGRAPH") else []
+pre = ["perf", "record", "-q", *cg, "-e", rec_ev[0], "-c", rec_ev[1], "-o", f"{run}/perf.data", "--"] if os.environ.get("REC") else ["strace", "-f", "-c", "-o", f"{run}/strace.txt", "--"] if os.environ.get("STRACE") else []
+dp = subprocess.Popen(pre + [bin_, "--config", f"{run}/dredgr.json"], stdout=open(f"{run}/dredgr.log", "w"), stderr=subprocess.STDOUT)
+for _ in range(300):
+    try: req("GET", "http://127.0.0.1:9697/ping", timeout=1); break
+    except Exception: time.sleep(0.1)
+class P: pass
+if pre:
+    time.sleep(0.5); d = P(); d.pid = int(open(f"/proc/{dp.pid}/task/{dp.pid}/children").read().split()[0]); rec = dp
+else: d = dp; rec = None
+def sched(pid):
+    out = {}
+    for t in os.listdir(f"/proc/{pid}/task"):
+        try:
+            r, w, n = map(int, open(f"/proc/{pid}/task/{t}/schedstat").read().split())
+            name = open(f"/proc/{pid}/task/{t}/comm").read().strip()
+        except Exception: continue
+        out[t] = (name, r, w, n)
+    return out
+def cpu(pid):
+    f = open(f"/proc/{pid}/stat").read().rsplit(")", 1)[1].split()
+    return int(f[11]) + int(f[12])  # ticks
+def burst():
+    lat = [0.0] * 50
+    def one(n):
+        q = "".join(random.choice(string.ascii_lowercase) for _ in range(8))
+        t = time.perf_counter(); s, b = req("GET", f"http://127.0.0.1:9697/{n+1}/api?t=search&q=d{q}&apikey=benchkey0123456789abcdef")
+        lat[n] = (time.perf_counter() - t) * 1000 - 200; assert s == 200 and b.count(b"<item>") > 0, (s, b[:200])
+    ts = [threading.Thread(target=one, args=(n,)) for n in range(50)]
+    [t.start() for t in ts]; [t.join() for t in ts]
+    return lat
+for w in range(3): burst(); time.sleep(2.1)
+perf = subprocess.Popen(["perf", "stat", "-x,", "-e", os.environ.get("EVENTS", "instructions:u,cycles:u"), "-p", str(d.pid), "-o", f"{run}/perf.txt"])
+time.sleep(0.5)
+c0 = cpu(d.pid); s0 = sched(d.pid); lats = []
+for b in range(bursts):
+    t = time.monotonic(); lats += burst(); time.sleep(max(0, 2.1 - (time.monotonic() - t)))
+c1 = cpu(d.pid); s1 = sched(d.pid)
+perf.send_signal(signal.SIGINT); perf.wait()
+os.kill(d.pid, signal.SIGTERM); dp.wait(); mp.terminate(); mp.wait()
+p = {l.split(",")[2]: float(l.split(",")[0]) for l in open(f"{run}/perf.txt") if l.count(",") > 3 and l[0].isdigit()}
+lats.sort(); n = len(lats)
+byname = {}
+for t, (name, r, w, k) in s1.items():
+    r0, w0, k0 = s0.get(t, (name, 0, 0, 0))[1:]
+    b = byname.setdefault(name, [0, 0, 0, 0]); b[0] += r - r0; b[1] += w - w0; b[2] += k - k0; b[3] += 1
+sched_per = {k: {"run_us": round(v[0] / 1000 / (bursts * 50), 1), "wait_us": round(v[1] / 1000 / (bursts * 50), 1), "slices": round(v[2] / (bursts * 50), 2), "threads": v[3]} for k, v in byname.items()}
+s = bursts * 50
+print(json.dumps({"ev": {k: round(v / (bursts * 50)) for k, v in p.items()}, "bin": bin_, "searches": s, "cpu_us_per_search": (c1 - c0) * 10000 / s,
+   "instr_u_per_search": p.get("instructions:u", 0) / s, "cycles_u_per_search": p.get("cycles:u", 0) / s,
+   "instr_k_per_search": p.get("instructions:k", 0) / s, "task_clock_us_per_search": p.get("task-clock", 0) * 1000 / s,
+   "sched": sched_per, "p50": lats[n // 2], "p99": lats[int(n * .99)]}))

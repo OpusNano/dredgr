@@ -99,8 +99,8 @@ pub fn run(args: &[String]) -> bool {
     let rip_at = std::mem::offset_of!(libc::user_regs_struct, rip);
     // Line -> (times run, first step).
     let mut lines: HashMap<u64, (u64, u64)> = HashMap::new();
-    // Every distinct instruction address, for `LINES_SOURCE`.
-    let mut ips: std::collections::HashSet<u64> = std::collections::HashSet::new();
+    // Every distinct instruction address and how often it ran, for `LINES_SOURCE`.
+    let mut ips: HashMap<u64, u64> = HashMap::new();
     let mut steps = 0u64;
     loop {
         unsafe { libc::ptrace(libc::PTRACE_SINGLESTEP, pid, 0, 0) };
@@ -110,7 +110,7 @@ pub fn run(args: &[String]) -> bool {
         }
         let rip = unsafe { libc::ptrace(libc::PTRACE_PEEKUSER, pid, rip_at, 0) } as u64;
         lines.entry(rip >> 6).or_insert((0, steps)).0 += 1;
-        ips.insert(rip);
+        *ips.entry(rip).or_insert(0) += 1;
         steps += 1;
     }
     // SAFETY: ending our own child.
@@ -165,9 +165,11 @@ pub fn run(args: &[String]) -> bool {
     }
     // `LINES_SOURCE=<text>`: for the functions whose name contains it, which source lines (with
     // everything inlined into them) fill their code lines: each code line counts once for every
-    // source location of the instructions run on it, innermost inlined frame first.
+    // source location of the instructions run on it, innermost inlined frame first; with the
+    // instructions each ran (`LINES_SOURCE=` empty: the whole search, which also gives the
+    // instructions by innermost workspace function, whatever was inlined where, D-199).
     if let Ok(want) = std::env::var("LINES_SOURCE") {
-        let mut chosen: Vec<u64> = ips.iter().copied().filter(|&ip| owner(ip >> 6).contains(&want)).collect();
+        let mut chosen: Vec<u64> = ips.keys().copied().filter(|&ip| owner(ip >> 6).contains(&want)).collect();
         chosen.sort_unstable();
         let mut a2l = std::process::Command::new("addr2line");
         a2l.args(["-i", "-f", "-C", "-a", "-e"]).arg(&exe);
@@ -196,21 +198,29 @@ pub fn run(args: &[String]) -> bool {
         }
         // Innermost frame from this workspace (or the innermost of all), and the outermost
         // inlined callee below the chosen function: two views of the same code lines.
-        let mut by_src: HashMap<String, std::collections::HashSet<u64>> = HashMap::new();
-        let mut by_callee: HashMap<String, std::collections::HashSet<u64>> = HashMap::new();
+        type View = HashMap<String, (std::collections::HashSet<u64>, u64)>;
+        let (mut by_src, mut by_callee, mut by_fn): (View, View, View) = Default::default();
         for ip in &chosen {
             let Some(f) = frames.get(ip) else { continue };
+            let ran = ips[ip];
             let inner = f.iter().find(|(_, at)| at.starts_with("crates/")).unwrap_or(&f[0]);
-            by_src.entry(format!("{}  {}", inner.1, inner.0)).or_default().insert(ip >> 6);
+            let e = by_src.entry(format!("{}  {}", inner.1, inner.0)).or_default();
+            e.0.insert(ip >> 6);
+            e.1 += ran;
+            let e = by_fn.entry(format!("{}  {}", inner.0, inner.1.rsplit_once(':').map_or(inner.1.as_str(), |(f, _)| f))).or_default();
+            e.0.insert(ip >> 6);
+            e.1 += ran;
             let callee = if f.len() >= 2 { &f[f.len() - 2] } else { &f[0] };
-            by_callee.entry(format!("{}  {}", callee.0, callee.1)).or_default().insert(ip >> 6);
+            let e = by_callee.entry(format!("{}  {}", callee.0, callee.1)).or_default();
+            e.0.insert(ip >> 6);
+            e.1 += ran;
         }
-        for (title, map) in [("by the outermost inlined call", by_callee), ("by innermost source line (workspace first)", by_src)] {
-            let mut v: Vec<_> = map.into_iter().map(|(k, s)| (s.len(), k)).collect();
-            v.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
-            println!("\n{want}: code lines {title}");
-            for (n, k) in v.iter().take(top) {
-                println!("{n:>6}  {k}");
+        for (title, map) in [("by the outermost inlined call", by_callee), ("by innermost source line (workspace first)", by_src), ("by innermost function (workspace first)", by_fn)] {
+            let mut v: Vec<_> = map.into_iter().map(|(k, (s, ran))| (s.len(), ran, k)).collect();
+            v.sort_by(|a, b| b.0.cmp(&a.0).then(a.2.cmp(&b.2)));
+            println!("\n{want}: code lines {title} (lines, instructions run)");
+            for (n, ran, k) in v.iter().take(top) {
+                println!("{n:>6} {ran:>10}  {k}");
             }
         }
     }

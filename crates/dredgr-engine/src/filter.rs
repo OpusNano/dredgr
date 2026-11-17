@@ -326,7 +326,7 @@ impl Filter {
         let name = self.name();
         let render = |t: &Template| t.render(env.ctx).or_else(|e| err(name, e.0));
         Ok(match self {
-            Filter::QueryString(key) => query_value(input, key),
+            Filter::QueryString(key) => query_lookup(input, key).unwrap_or_default(),
             Filter::Prepend(t) => {
                 let mut out = spare();
                 t.render_into(env.ctx, &mut out).or_else(|e| err(name, e.0))?;
@@ -503,18 +503,15 @@ fn simple_case(input: &str, upper: bool) -> String {
 }
 
 impl Filter {
-    /// Whether this is a `querystring` filter whose key `input` lacks. Its value is then no
-    /// value at all rather than empty text: an optional field's `default` does not stand in for
-    /// it (observed 2026-11-14, `cargo xtask compare`, `dredgrprobeselres`; D-108).
-    pub fn misses(&self, input: &str) -> bool {
-        let Filter::QueryString(key) = self else { return false };
-        let Some((_, query)) = input.split_once('?') else { return true };
-        let query = query.split('#').next().unwrap_or("");
-        // The key as written, the usual case, before any decoding.
-        if query.split('&').any(|pair| query_key(pair).eq_ignore_ascii_case(key)) {
-            return false;
+    /// [`Filter::apply`], or `None` for a `querystring` filter whose key `input` lacks. Its value
+    /// is then no value at all rather than empty text: an optional field's `default` does not
+    /// stand in for it (observed 2026-11-14, `cargo xtask compare`, `dredgrprobeselres`; D-108).
+    /// The query is read once for both (D-199).
+    pub fn apply_present(&self, input: String, env: &Env<'_>) -> Result<Option<String>, FilterError> {
+        match self {
+            Filter::QueryString(key) => Ok(query_lookup(input, key)),
+            _ => self.apply(input, env).map(Some),
         }
-        !query.split('&').any(|pair| query_decode(query_key(pair)).eq_ignore_ascii_case(key))
     }
 }
 
@@ -526,11 +523,13 @@ fn query_key(pair: &str) -> &str {
 /// The value of `key` in the query part of a URL or relative link. Keys compare without regard to
 /// case; a key given more than once yields its values joined by commas; a missing key yields the
 /// empty string. **Probe**: all three, which follow .NET's `ParseQueryString` collection. Keys
-/// and values are decoded by [`query_decode`].
-fn query_value(mut url: String, key: &str) -> String {
+/// and values are decoded by [`query_decode`]. `None` when the key is missing: no query, and no
+/// key equal to it either decoded or as written (a key with `+` or `%` in it, as written, is
+/// there with an empty value).
+fn query_lookup(mut url: String, key: &str) -> Option<String> {
     let Some((_, query)) = url.split_once('?') else {
-        url.clear();
-        return url;
+        give_back(url);
+        return None;
     };
     let query = query.split('#').next().unwrap_or("");
     let base = query.as_ptr() as usize - url.as_ptr() as usize;
@@ -557,14 +556,24 @@ fn query_value(mut url: String, key: &str) -> String {
             }
         }
     }
+    if matches == 0 {
+        // The key as written, decoded it is another (rare: the usual key has no `+` or `%`).
+        let there = query.split('&').any(|pair| query_key(pair).eq_ignore_ascii_case(key));
+        url.clear();
+        if there {
+            return Some(url);
+        }
+        give_back(url);
+        return None;
+    }
     match plain {
         // Reuse the input's buffer for the value.
         Some(r) => {
             url.truncate(r.end);
             url.drain(..r.start);
-            url
+            Some(url)
         }
-        None => out,
+        None => Some(out),
     }
 }
 

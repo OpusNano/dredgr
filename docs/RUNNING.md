@@ -258,7 +258,15 @@ cargo xt lines html|json [top]      # one search single-stepped (LINES_BIN=<save
                              # build, to compare commits, D-198): the distinct code lines it runs, by
                              # function (JSON about 1.5 min, HTML about 5); LINES_PAGES=train: the
                              # UNIT3D page instead of the bench one; LINES_SOURCE=<function>
-                             # also lists the inlined calls and source lines inside that function
+                             # also lists the inlined calls and source lines inside that function,
+                             # with the instructions each ran; LINES_SOURCE= (empty): the whole
+                             # search, also by innermost workspace function, whatever was inlined
+                             # where (D-199)
+flock .rig/quiet.lock rig/in.sh python3 -I tools/fan.py <dredgr> <bursts> [tag]   # D1's fan-out
+                             # with counters per search in the server (instructions, cycles, CPU,
+                             # schedstat); REC=cycles|instructions: `perf record` by function;
+                             # FAN_CALLGRAPH=1 with callers (`--user-callchains`, works at paranoid
+                             # 2; a frame-pointer build, see the script) (D-199)
 cargo xt lines html|json rodata [top]      # every read of read-only data in one search, by the
                              # function that made it (seconds; D-096)
 FLOOR_PAGES=bench FLOOR_PROFILE=html-touch target/release/examples/floor 10   # which heap,

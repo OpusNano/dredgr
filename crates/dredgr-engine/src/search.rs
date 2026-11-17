@@ -329,11 +329,8 @@ pub struct CompiledDefinition {
     pub warnings: Vec<Diagnostic>,
     /// What the search flow cannot do yet, found once here rather than on every search.
     unsupported: Option<String>,
-    /// Per field, its release slot ([`release_slot`]).
-    slot_of: Vec<Option<usize>>,
-    /// Per field, what `.Result.<name>` holds once it is read, when that is not the field's text
-    /// and a template of the definition reads it ([`Shown`]).
-    shown: Vec<Option<Shown>>,
+    /// Per field, what reading a row needs to know of it, found once here ([`FieldInfo`]).
+    field_info: Vec<FieldInfo>,
     /// How an HTML page's rows are read: one walk per row answers the field selectors.
     row_plan: RowPlan,
     /// The definition's `encoding` (UTF-8 when it names one dredgr does not know; such a
@@ -358,11 +355,22 @@ impl CompiledDefinition {
     pub fn new(definition: Definition, warnings: Vec<Diagnostic>) -> CompiledDefinition {
         let unsupported = find_unsupported(&definition);
         let fields = &definition.search.fields;
-        let slot_of = fields.iter().map(|f| release_slot(&f.name)).collect();
-        let shown = fields.iter().map(|f| Shown::of(&f.name).filter(|_| reads_result(fields, &f.name))).collect();
+        let field_info = fields
+            .iter()
+            .map(|f| FieldInfo {
+                slot: release_slot(&f.name),
+                shown: Shown::of(&f.name).filter(|_| reads_result(fields, &f.name)),
+                append: f.modifiers.iter().any(|m| m == "append"),
+                list: match f.name.as_str() {
+                    "category" => Some(CategoryList::Ids),
+                    "categorydesc" => Some(CategoryList::Descs),
+                    _ => None,
+                },
+            })
+            .collect();
         let row_plan = RowPlan::for_fields(fields);
         let encoding = encoding::lookup(&definition.encoding).unwrap_or(&encoding::UTF8);
-        CompiledDefinition { categories: CategoryMap::new(&definition.caps), definition, warnings, unsupported, slot_of, shown, row_plan, encoding }
+        CompiledDefinition { categories: CategoryMap::new(&definition.caps), definition, warnings, unsupported, field_info, row_plan, encoding }
     }
 
     /// What this definition needs that the search flow cannot do yet, if anything. A search of
@@ -489,6 +497,35 @@ impl Shown {
 /// Whether any text of the fields (templates, `case` values, defaults, filter arguments,
 /// selectors) reads `.Result.<name>`. Only then is the value Prowlarr would show computed: a
 /// search of a definition that never reads it back does no work for it.
+/// `field <name>: <message>`, the error of a field that could not be read; out of line and cold
+/// so that its formatting code is not interleaved with the row's path (D-199).
+#[cold]
+#[inline(never)]
+fn field_error(name: &str, message: impl std::fmt::Display) -> String {
+    format!("field {name}: {message}")
+}
+
+/// What reading a row needs to know of a field beyond its selector, found once per definition
+/// rather than by comparing names on every row (D-199).
+#[derive(Clone, Copy, Debug)]
+struct FieldInfo {
+    /// Its release slot ([`release_slot`]).
+    slot: Option<usize>,
+    /// What `.Result.<name>` holds once it is read, when that is not the field's text and a
+    /// template of the definition reads it ([`Shown`]).
+    shown: Option<Shown>,
+    /// The `append` modifier.
+    append: bool,
+    /// `category` or `categorydesc`: its values also go to that list.
+    list: Option<CategoryList>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum CategoryList {
+    Ids,
+    Descs,
+}
+
 fn reads_result(fields: &[Field], name: &str) -> bool {
     let needle = format!(".Result.{name}");
     let hit = |t: &str| t.match_indices(needle.as_str()).any(|(i, _)| !t[i + needle.len()..].starts_with(|c: char| c.is_alphanumeric() || c == '_'));
@@ -1761,13 +1798,13 @@ impl<'a> SearchRun<'a> {
         {
             plan.walk.run(doc, *row, &mut s.hits);
         }
-        for (i, field) in compiled.definition.search.fields.iter().enumerate() {
+        for (i, (field, info)) in compiled.definition.search.fields.iter().zip(&compiled.field_info).enumerate() {
             let pre = plan.and_then(|p| p.slot.get(i).copied().flatten()).map(|k| s.hits[k]);
             let case = plan.and_then(|p| p.case.get(i)).filter(|keys| !keys.is_empty()).map(|keys| CaseHits { keys, hits: &s.hits });
-            let value = self.field(field, src, &s.fields, &mut s.spare, &mut s.removed, pre, case)?;
-            let append = field.modifiers.iter().any(|m| m == "append");
-            if matches!(field.name.as_str(), "category" | "categorydesc") {
-                let list = if field.name == "category" { &mut s.categories } else { &mut s.descs };
+            let mut value = self.field(field, src, &s.fields, &mut s.spare, &mut s.removed, pre, case)?;
+            let append = info.append;
+            if let Some(kind) = info.list {
+                let list = if kind == CategoryList::Ids { &mut s.categories } else { &mut s.descs };
                 if !append {
                     list.clear();
                 }
@@ -1790,10 +1827,9 @@ impl<'a> SearchRun<'a> {
                 }
                 continue;
             }
-            let mut value = value;
             // Written into the row's scratch buffer first: most values read the same (`3` files),
             // and then nothing moves.
-            if let (Some(kind), Some(v)) = (compiled.shown[i], value.as_mut()) {
+            if let (Some(kind), Some(v)) = (info.shown, value.as_mut()) {
                 if kind == Shown::Genre {
                     s.genre_done = Some(s.fields.len());
                 }
@@ -1811,7 +1847,7 @@ impl<'a> SearchRun<'a> {
                 }
             }
             s.fields.push((field.name.as_str(), value));
-            s.field_slots.push(s.slot_of[i]);
+            s.field_slots.push(info.slot);
         }
         if !self.row_filters_pass(&s.fields) {
             return Ok(());
@@ -1840,23 +1876,22 @@ impl<'a> SearchRun<'a> {
     #[allow(clippy::too_many_arguments)]
     fn field(&self, field: &Field, src: &mut RowSrc<'_, '_>, result: &[(&str, Option<String>)], spare: &mut Vec<String>, removed: &mut Vec<NodeId>, pre: Option<Option<NodeId>>, case: Option<CaseHits<'_>>) -> Result<Option<String>, String> {
         let sel = &field.selector;
-        let fail = |m: String| format!("field {}: {m}", field.name);
         let mut element: Option<NodeId> = None;
         // The value is built in a buffer of an earlier value, so reading it allocates nothing
         // once the first rows are read.
         let mut value = spare.pop().unwrap_or_default();
         value.clear();
         let found = if let Some(text) = &sel.text {
-            self.render_into(text, result, &mut value).map_err(|e| fail(e.to_string()))?;
+            self.render_into(text, result, &mut value).map_err(|e| field_error(&field.name, e))?;
             true
         } else {
             match src {
                 RowSrc::Json(row) => match &sel.selector {
                     Some(s) => {
-                        let compiled = self.json_selector(s, result).map_err(|e| fail(e.to_string()))?;
+                        let compiled = self.json_selector(s, result).map_err(|e| field_error(&field.name, e))?;
                         match compiled.select(*row) {
                             // Prowlarr fails the field (D-092). **Probe**: an optional field.
-                            Some(n) if n.is_big_integer() => return Err(fail("a JSON integer outside the 64-bit range".into())),
+                            Some(n) if n.is_big_integer() => return Err(field_error(&field.name, "a JSON integer outside the 64-bit range")),
                             // Trimmed as it is read (observed, D-106: `  spaced   out  ` gave the
                             // title `spaced   out`, while a template's spaces are kept).
                             Some(n) => {
@@ -1872,8 +1907,8 @@ impl<'a> SearchRun<'a> {
                 RowSrc::Html { doc, row } => {
                     let found = match (&sel.selector, pre) {
                         (Some(_), Some(found)) => found,
-                        (Some(s), None) if on_document(s) => self.css_selector(s, result).map_err(|e| fail(e.to_string()))?.select_first(doc, DOCUMENT),
-                        (Some(s), None) => select_first_inclusive(&*self.css_selector(s, result).map_err(|e| fail(e.to_string()))?, doc, *row),
+                        (Some(s), None) if on_document(s) => self.css_selector(s, result).map_err(|e| field_error(&field.name, e))?.select_first(doc, DOCUMENT),
+                        (Some(s), None) => select_first_inclusive(&*self.css_selector(s, result).map_err(|e| field_error(&field.name, e))?, doc, *row),
                         (None, _) => Some(*row),
                     };
                     match found {
@@ -1881,7 +1916,7 @@ impl<'a> SearchRun<'a> {
                         Some(el) => {
                             element = Some(el);
                             if let Some(rm) = sel.remove() {
-                                let rm = self.css_selector(rm, result).map_err(|e| fail(e.to_string()))?;
+                                let rm = self.css_selector(rm, result).map_err(|e| field_error(&field.name, e))?;
                                 // **Probe**: whether the selected element itself can be removed.
                                 // All are found before any is taken out (later matches are
                                 // judged on the row as it was).
@@ -1909,7 +1944,7 @@ impl<'a> SearchRun<'a> {
         };
         if !found {
             if let Some(default) = sel.default() {
-                self.render_into(default, result, &mut value).map_err(|e| fail(e.to_string()))?;
+                self.render_into(default, result, &mut value).map_err(|e| field_error(&field.name, e))?;
                 // An optional field whose `default` comes out empty has no value (observed
                 // 2026-11-14, `cargo xtask compare`, `dredgrprobedefault`: a size whose default
                 // named a missing field dropped the row, as hdgalaktik's last row in the corpus,
@@ -1926,7 +1961,7 @@ impl<'a> SearchRun<'a> {
             if sel.optional || element.is_some() {
                 return Ok(None);
             }
-            return Err(fail(format!("selector `{}` found nothing", sel.selector.as_deref().unwrap_or(""))));
+            return Err(field_error(&field.name, format_args!("selector `{}` found nothing", sel.selector.as_deref().unwrap_or(""))));
         }
         if !sel.case().is_empty() {
             match (&*src, element) {
@@ -1943,7 +1978,7 @@ impl<'a> SearchRun<'a> {
                     // **Probe**: leading white space; the JSON `case`.
                     Some(i) => {
                         value.clear();
-                        self.render_into(&sel.case()[i].1, result, &mut value).map_err(|e| fail(e.to_string()))?;
+                        self.render_into(&sel.case()[i].1, result, &mut value).map_err(|e| field_error(&field.name, e))?;
                         trim_in_place(&mut value);
                     }
                     None => {
@@ -1955,7 +1990,7 @@ impl<'a> SearchRun<'a> {
                 (RowSrc::Json(_), _) => {
                     if let Some((_, v)) = sel.case().iter().find(|(k, _)| *k == value).or_else(|| sel.case().iter().find(|(k, _)| k == "*")) {
                         value.clear();
-                        self.render_into(v, result, &mut value).map_err(|e| fail(e.to_string()))?;
+                        self.render_into(v, result, &mut value).map_err(|e| field_error(&field.name, e))?;
                     }
                 }
             }
@@ -1974,18 +2009,17 @@ impl<'a> SearchRun<'a> {
         if !sel.filters.is_empty() {
             let env = Env { ctx: &self.ctx(result), clock: self.clock, encoding: self.compiled.encoding };
             for f in &sel.filters {
-                let compiled = f.compiled.as_ref().ok_or_else(|| fail(format!("filter {} did not compile", f.name)))?;
+                let compiled = f.compiled.as_ref().ok_or_else(|| field_error(&field.name, format_args!("filter {} did not compile", f.name)))?;
                 // A `querystring` whose key the link lacks leaves no value: no `default` stands
                 // in, whatever filters follow (observed 2026-11-14, `cargo xtask compare`,
                 // `dredgrprobeselres`: `_d6`, `_d13`, `_d14`; hdspace's title in the corpus, L3,
                 // was "No title provided" in Prowlarr's log). The filters after it do not run, a
                 // miss after another filter is one too, and a size or count through it is absent
                 // (observed 2026-11-14, `dredgrprobeqs`, D-110 (5)).
-                if compiled.misses(&value) {
-                    spare.push(value);
-                    return Ok(None);
+                match compiled.apply_present(value, &env).map_err(|e| field_error(&field.name, e))? {
+                    Some(v) => value = v,
+                    None => return Ok(None),
                 }
-                value = compiled.apply(value, &env).map_err(|e| fail(e.to_string()))?;
             }
         }
         // An optional field whose filters leave nothing but white space takes its `default`,
@@ -1999,7 +2033,7 @@ impl<'a> SearchRun<'a> {
             && value.trim().is_empty()
         {
             value.clear();
-            self.render_into(default, result, &mut value).map_err(|e| fail(e.to_string()))?;
+            self.render_into(default, result, &mut value).map_err(|e| field_error(&field.name, e))?;
             if value.is_empty() {
                 spare.push(value);
                 return Ok(None);
@@ -2011,6 +2045,10 @@ impl<'a> SearchRun<'a> {
     /// What `.Result.<name>` reads once a release field has been read ([`Shown`]); a value that
     /// cannot be read fails the field, as the release would fail later.
     /// The text is written into `out` (a row buffer, so a row allocates nothing for it).
+    ///
+    /// Out of line: most definitions read no release field back, and its parsing and writing
+    /// code then stays off the row's path (D-199).
+    #[inline(never)]
     fn shown(&self, kind: Shown, v: &str, page_url: &release::UrlBase<'_>, out: &mut String) -> Result<(), String> {
         use std::fmt::Write as _;
         let t = trim(v);
@@ -2089,17 +2127,18 @@ impl<'a> SearchRun<'a> {
         // search), instead of a scan of all fields per lookup. A field whose `.Result` shows
         // another text is read from the text it had (`raw`).
         let mut slots: [Option<Option<&str>>; RELEASE_FIELDS] = [None; RELEASE_FIELDS];
-        // The genre the row's write-back already put in Prowlarr's form, when it is the one used.
-        let mut genre_kept: Option<&str> = None;
         for (j, ((_, v), k)) in result.iter().zip(result_slots).enumerate() {
-            if *k == Some(slot!("genre")) {
-                genre_kept = (genre_done == Some(j)).then_some(v.as_deref()).flatten();
-            }
             if let Some(k) = *k {
                 let kept = if raw.is_empty() { None } else { raw.iter().find(|(i, _)| *i == j).map(|(_, r)| r.as_str()) };
                 slots[k] = Some(kept.or(v.as_deref()));
             }
         }
+        // The genre the row's write-back already put in Prowlarr's form, when it is the one used
+        // (the last genre field).
+        let genre_kept: Option<&str> = genre_done.and_then(|done| {
+            let last = result_slots.iter().rposition(|k| *k == Some(slot!("genre")))?;
+            (last == done).then(|| result[last].1.as_deref()).flatten()
+        });
         let present = |k: usize| -> Option<&str> { slots[k].flatten().map(trim) };
         let get = |k: usize| present(k).filter(|v| !v.is_empty());
         // Text Prowlarr keeps as the field gave it: it trims a value a selector read, when it
@@ -2427,8 +2466,6 @@ struct RowScratch<'d> {
     fields: Fields<'d>,
     /// Per entry of `fields`, its release slot ([`release_slot`]).
     field_slots: Vec<Option<usize>>,
-    /// Per field of the definition, its release slot (the definition's).
-    slot_of: &'d [Option<usize>],
     /// The text a field had before `.Result` was given Prowlarr's form of it, by its index in
     /// `fields` (only for fields the definition reads back, [`Shown`]).
     raw: Vec<(usize, String)>,
@@ -2454,7 +2491,7 @@ impl<'d> RowScratch<'d> {
     /// Scratch for the rows of a page; an HTML page's rows are read with the one-walk plan.
     fn new(compiled: &'d CompiledDefinition, html: bool) -> RowScratch<'d> {
         let plan = html.then_some(&compiled.row_plan);
-        RowScratch { plan, slot_of: &compiled.slot_of, ..RowScratch::default() }
+        RowScratch { plan, ..RowScratch::default() }
     }
 
     fn start_row(&mut self) {
