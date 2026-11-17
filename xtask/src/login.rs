@@ -384,6 +384,8 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
             vec![Add],
         ),
         post("post-error", cookie_site("sid=good1", takelogin_error()), vec![Add]),
+        // A login POST the site answers 500 (DL-b): asked again, as a GET is, or not.
+        post("post-500", cookie_site("sid=good1", json!({"method": "POST", "path": "takelogin.php", "status": 500, "body": "oops"})), vec![Add]),
         post(
             "post-testfail",
             with_route(cookie_site("sid=good1", takelogin_ok()), "index.php", json!({"method": "GET", "path": "index.php", "needs_session": true, "body": NO_LOGOUT_LINK})),
@@ -777,6 +779,36 @@ fn dl_sel_test(name: &'static str, route: Value) -> Scenario {
     Scenario { name, def: "dredgrdlsel", settings: vec![("first", "primary")], site: dl_site(routes), steps: vec![Step::Add, Step::Search(""), Step::Grab] }
 }
 
+/// `dredgrdllogin` (DL-b): a login site whose `before` (`thanks.php`), details page and file
+/// need the session, the first two setting cookies of their own. `Site(Null)` in `steps` ends
+/// the session (the site's cookie becomes `sid=good2`); `logged_out` replaces the site's answer
+/// without a session (a 302 to the login page by default).
+fn dl_login(name: &'static str, steps: Vec<Step>, logged_out: Option<Value>) -> Scenario {
+    let html = "text/html; charset=utf-8";
+    let site = |cookie: &str| {
+        let mut s = cookie_site(cookie, takelogin_ok());
+        s["kind"] = json!("html");
+        if let Some(answer) = &logged_out {
+            s = with_logged_out(s, answer.clone());
+        }
+        let mut thanks = dl_route(Some("POST"), "thanks.php", 200, html, "<html><body>Thanks!</body></html>");
+        thanks["needs_session"] = json!(true);
+        thanks["headers"] = json!([["Set-Cookie", "thx=1; path=/"]]);
+        let mut details = dl_route(Some("GET"), "details.php", 200, html, &dl_page("<a class=\"primary\" href=\"get.php?id=1\">Get</a>"));
+        details["needs_session"] = json!(true);
+        details["headers"] = json!([["Set-Cookie", "dlc=1; path=/"]]);
+        let mut file = dl_torrent("get.php");
+        file["needs_session"] = json!(true);
+        for r in [thanks, details, file] {
+            let path = r["path"].as_str().expect("path").to_string();
+            s = with_route(s, &path, r);
+        }
+        s
+    };
+    let steps = steps.into_iter().map(|st| if matches!(&st, Step::Site(v) if v.is_null()) { Step::Site(site("sid=good2")) } else { st }).collect();
+    Scenario { name, def: "dredgrdllogin", settings: vec![("username", "alice"), ("password", "pa ss&word")], site: site("sid=good1"), steps }
+}
+
 /// The download-block probes (DL-a): what Prowlarr sends a site and answers the app when a
 /// definition's `download` block runs on a grab.
 fn dl_scenarios() -> Vec<Scenario> {
@@ -856,6 +888,16 @@ fn dl_scenarios() -> Vec<Scenario> {
         hash("dl-hash-lower", dl_page(&format!("{DL_TITLE}<a href=\"magnet:?xt=urn:btih:abcdef0123456789abcdef0123456789abcdef01\">m</a>"))),
         hash("dl-hash-notitle", dl_page(DL_HASH)),
         hash("dl-hash-nohash", dl_page(DL_TITLE)),
+        Scenario {
+            name: "dl-post-500",
+            def: "dredgrdlpost",
+            settings: vec![],
+            site: dl_site(vec![dl_route(Some("POST"), "download.php", 500, "text/plain", "oops")]),
+            steps: steps(),
+        },
+        dl_login("dl-login", vec![Add, Search("x"), Grab, Search("again"), Grab], None),
+        dl_login("dl-login-away-302", vec![Add, Search("x"), Grab, Site(Value::Null), Grab, Grab], None),
+        dl_login("dl-login-away-200", vec![Add, Search("x"), Grab, Site(Value::Null), Grab, Grab], Some(json!({"status": 200, "body": LOGIN_FORM}))),
         Scenario {
             name: "dl-hashbefore",
             def: "dredgrdlhashbefore",
@@ -960,7 +1002,7 @@ fn html_cookie_site(cookie: &str, takelogin: Value) -> Value {
     s
 }
 
-pub(crate) const DEFS: &[&str] = &["dredgrloginpost", "dredgrloginget", "dredgrloginform", "dredgrlogincookie", "dredgrloginhtml", "dredgrlogingetq", "dredgrloginxml", "dredgrloginenc", "dredgrloginencpost", "dredgrlogincookies", "dredgrlogincookiespost", "dredgrlogincookiestpl", "dredgrlogincookiesget", "dredgrlogincookiesck", "dredgrlogincookiesodd", "dredgrlogincookiesodd2", "dredgrloginsel", "dredgrloginselmiss", "dredgrloginselnoname", "dredgrloginselpost", "dredgrloginpre", "dredgrlogincaptcha", "dredgrlogincaptchasel", "dredgrdlsel", "dredgrdlpost", "dredgrdlbefore", "dredgrdlbeforeget", "dredgrdlhash", "dredgrdlhashbefore"];
+pub(crate) const DEFS: &[&str] = &["dredgrloginpost", "dredgrloginget", "dredgrloginform", "dredgrlogincookie", "dredgrloginhtml", "dredgrlogingetq", "dredgrloginxml", "dredgrloginenc", "dredgrloginencpost", "dredgrlogincookies", "dredgrlogincookiespost", "dredgrlogincookiestpl", "dredgrlogincookiesget", "dredgrlogincookiesck", "dredgrlogincookiesodd", "dredgrlogincookiesodd2", "dredgrloginsel", "dredgrloginselmiss", "dredgrloginselnoname", "dredgrloginselpost", "dredgrloginpre", "dredgrlogincaptcha", "dredgrlogincaptchasel", "dredgrdlsel", "dredgrdlpost", "dredgrdlbefore", "dredgrdlbeforeget", "dredgrdlhash", "dredgrdlhashbefore", "dredgrdllogin"];
 
 fn site_name(s: &Scenario) -> String {
     s.name.replace('-', "")
@@ -1293,7 +1335,10 @@ pub(crate) fn replay(g: &Value) -> Vec<String> {
         if let Some(p) = session.take_pending() {
             kept.keep_pending(p);
         }
-        if sent < upstream.len() {
+        // A login the site answered with an error status ends dredgr's search there; Prowlarr
+        // asks the page again and fails then (`post-500`; EXPLAINED `login-error-status`).
+        let stopped_at_login = matches!(&outcome, Err(SearchError::Login(LoginError::Status(_)))) && status != 200 && status != 201;
+        if sent < upstream.len() && !stopped_at_login {
             diffs.push(format!("{label}: Prowlarr sent {} request(s), dredgr {sent}", upstream.len()));
         }
         if what == "captcha" {
@@ -1364,6 +1409,9 @@ fn replay_grab(label: &str, compiled: &CompiledDefinition, config: &Config, cloc
     // again; its requests must be Prowlarr's, in Prowlarr's order, with some left out.
     let subsequence = compiled.definition.download.is_some();
     let mut sent = 0usize;
+    // Where dredgr logs in and Prowlarr gave up, the later steps go on from the session as
+    // Prowlarr kept it (the login dredgr started cleared it).
+    let as_before = session.clone();
     let mut run = compiled.grab(config, session, link, clock);
     let outcome = loop {
         if run.login_due() && !theirs {
@@ -1397,7 +1445,11 @@ fn replay_grab(label: &str, compiled: &CompiledDefinition, config: &Config, cloc
     if sent < upstream.len() && !subsequence {
         diffs.push(format!("{label}: Prowlarr sent {} request(s), dredgr {sent}", upstream.len()));
     }
-    let Some(outcome) = outcome else { return };
+    drop(run);
+    let Some(outcome) = outcome else {
+        *session = as_before;
+        return;
+    };
     // A magnet link: Prowlarr redirects the app to it (D-201: a download block's selector or
     // infohash).
     let their_magnet = answer["location"].as_str().filter(|l| l.starts_with("magnet:"));

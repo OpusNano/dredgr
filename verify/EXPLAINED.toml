@@ -430,3 +430,17 @@ prowlarr = "appends the inputs with no separator: `download.php?id=1/thanksactio
 dredgr = "appends them after `&`: `download.php?id=1/thanks&action=say_thanks&id=1`"
 reason = "Prowlarr's form glues the first input's name onto the last value, so the site never sees that input; no upstream definition has such a `before` (hdturk's has no inputs). D-201."
 compared = "xtask login::tests::recorded_logins_replay_without_differences (`dl-beforeget-abs`, the one rewrite of the URI allowed)"
+
+[[difference]]
+what = "download-block-relogin: a grab through a definition's `download` block on a login site whose session has ended (the block's page redirects to the login page, or is one)"
+prowlarr = "never logs in for a grab: `before` and the page go with the old cookie, the page's redirect to the login page is followed, no selector matches and the app gets 500 \"Download selectors didn't match\" (verify/golden/.../login/dl-login-away-302.json, dl-login-away-200.json)"
+dredgr = "when no selector matched and the page showed no session (by the plain grab's rule, D-145: a redirect, 401 or 403, or a page that fails the login's `test`), logs in once and runs the block again from `before`; the app gets the file. Turned away again, the grab fails as Prowlarr's does; a page that shows the session fails without a login"
+reason = "As for a plain grab (D-145): the site would hand over the file after one login, and the user should not lose the release over a session one login renews. D-202."
+compared = "xtask login::tests::recorded_logins_replay_without_differences (requests up to dredgr's login, the decision); dredgr-engine test a_download_block_on_a_login_site_logs_in_once_when_turned_away; xtask login_server (both fail on the recorded site, which never takes a new session)"
+
+[[difference]]
+what = "login-error-status: a login request the site answers with an error status (5xx, 404) instead of a page or a redirect"
+prowlarr = "goes on: asks the search page again with no session and fails then (\"redirected to the login page\"; verify/golden/.../login/post-500.json: the POST answered 500, then the search page again)"
+dredgr = "fails the search (or test) at the login, \"the site answered the login with HTTP 500\", without asking the page again"
+reason = "The page is certain to turn the request away again; one request fewer for a site that is failing, and the reason given is the real one. Both fail; the back-off is the same. D-202."
+compared = "xtask login::tests::recorded_logins_replay_without_differences (`post-500`: dredgr's requests a prefix of Prowlarr's, both failing)"

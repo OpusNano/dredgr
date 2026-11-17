@@ -495,3 +495,82 @@ fn grabs_follow_redirects_and_log_in_once_when_turned_away() {
     assert_eq!(outcome, Err(SearchError::LoggedOut(403)));
     assert_eq!(sent.len(), 4, "the link, the login (two requests), the link again");
 }
+
+/// A download block on a login site (DL-b, D-202, `rig/defs/dredgrdllogin.yml`): the block's
+/// requests carry the session, the cookies its own answers set go nowhere (observed, `dl-login`);
+/// when the page shows the session ended, one login and the block again from `before` (dredgr's
+/// rule; Prowlarr fails the grab, `dl-login-away-*`); a page that shows the session and has no
+/// link fails without a login.
+#[test]
+fn a_download_block_on_a_login_site_logs_in_once_when_turned_away() {
+    use dredgr_engine::search::Grabbed;
+    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrdllogin.yml")).expect("probe definition");
+    let def = CompiledDefinition::compile(&text).expect("compiles");
+    let site = "http://127.0.0.1:18100/site/dllogin/";
+    let mut config = Config::new(&def.definition, site);
+    config.set("username", "alice");
+    config.set("password", "pw");
+    const TORRENT: &[u8] = b"d8:announce23:http://tracker.invalid/4:infod6:lengthi1e4:name4:file12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee";
+    let cookie = |r: &Request| r.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("cookie")).map(|(_, v)| v.clone());
+    let link = format!("{site}details.php?id=1&hit=1");
+    let html = ("Content-Type", "text/html");
+    // The site: `good` is the session it takes; the block's answers set cookies of their own.
+    let site_of = |good: &'static str, logout_link: bool| {
+        move |req: &Request| -> Response {
+            let ok = cookie(req).is_some_and(|c| c.split("; ").any(|c| c == good));
+            let path = req.url.rsplit('/').next().unwrap_or("");
+            match path {
+                "takelogin.php" => answer(302, &[("Location", "welcome.php"), ("Set-Cookie", "sid=2; path=/")], b""),
+                "welcome.php" => answer(200, &[html], b"<a href=\"logout.php\">Logout</a>"),
+                p if p.starts_with("login.php") => answer(200, &[html], b"<form id=\"loginform\"></form>"),
+                _ if !ok => answer(302, &[("Location", "login.php?returnto=%2Findex.php")], b""),
+                "thanks.php" => answer(200, &[html, ("Set-Cookie", "thx=1; path=/")], b"<html><body>Thanks!</body></html>"),
+                "details.php?id=1&hit=1" if logout_link => answer(200, &[html], b"<html><body><a href=\"logout.php\">Logout</a></body></html>"),
+                "details.php?id=1&hit=1" => answer(200, &[html, ("Set-Cookie", "dlc=1; path=/")], b"<html><body><a class=\"primary\" href=\"get.php?id=1\">Get</a></body></html>"),
+                "get.php?id=1" => answer(200, &[("Content-Type", "application/x-bittorrent")], TORRENT),
+                _ => answer(404, &[], b""),
+            }
+        }
+    };
+    let grab = |session: &mut Session, site_answer: &dyn Fn(&Request) -> Response| -> (Vec<Request>, Result<Outcome, SearchError>) {
+        let mut sent = Vec::new();
+        let outcome = run_blocking(def.grab(&config, session, &link, clock()), |req| {
+            sent.push(req.clone());
+            site_answer(req)
+        });
+        (sent, outcome)
+    };
+    let file = |o: &Result<Outcome, SearchError>| matches!(o, Ok(Outcome { grabbed: Some(Grabbed::File(r)), .. }) if r.body == TORRENT);
+    let paths = |sent: &[Request]| sent.iter().map(|r| format!("{:?} {}", r.method, r.url.rsplit('/').next().unwrap_or(""))).collect::<Vec<_>>();
+
+    // A live session: `before`, the page, the file, each with the session's cookie only.
+    let mut session = Session::new();
+    session.absorb(&[("Set-Cookie".into(), "sid=1; path=/".into())]);
+    let (sent, outcome) = grab(&mut session, &site_of("sid=1", false));
+    assert!(file(&outcome), "{outcome:?}");
+    assert_eq!(paths(&sent), ["Post thanks.php", "Get details.php?id=1&hit=1", "Get get.php?id=1"]);
+    assert_eq!(sent.iter().map(cookie).collect::<Vec<_>>(), vec![Some("sid=1".to_string()); 3]);
+    assert_eq!(session.header().as_deref(), Some("sid=1"), "the block's cookies are not kept");
+
+    // The session ended: one login, then the block from the start.
+    let (sent, outcome) = grab(&mut session, &site_of("sid=2", false));
+    assert!(file(&outcome), "{outcome:?}");
+    assert_eq!(
+        paths(&sent),
+        ["Post thanks.php", "Get details.php?id=1&hit=1", "Get login.php?returnto=%2Findex.php", "Post takelogin.php", "Get welcome.php", "Post thanks.php", "Get details.php?id=1&hit=1", "Get get.php?id=1"]
+    );
+    assert_eq!(cookie(&sent[5]).as_deref(), Some("sid=2"));
+    assert_eq!(session.header().as_deref(), Some("sid=2"));
+
+    // Still turned away after the login: the grab fails, one login only.
+    let (sent, outcome) = grab(&mut session, &site_of("sid=9", false));
+    assert!(matches!(&outcome, Err(SearchError::Response(m)) if m.contains("selectors didn't match")), "{outcome:?}");
+    assert_eq!(sent.iter().filter(|r| r.url.ends_with("takelogin.php")).count(), 1);
+
+    // A page that shows the session but has no link: no login.
+    let mut session = Session::new();
+    session.absorb(&[("Set-Cookie".into(), "sid=1; path=/".into())]);
+    let (sent, outcome) = grab(&mut session, &site_of("sid=1", true));
+    assert!(matches!(&outcome, Err(SearchError::Response(m)) if m.contains("selectors didn't match")), "{outcome:?}");
+    assert_eq!(paths(&sent), ["Post thanks.php", "Get details.php?id=1&hit=1"]);
+}

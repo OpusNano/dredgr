@@ -32,6 +32,8 @@ mod floor;
 mod http;
 mod lines;
 mod login;
+#[cfg(test)]
+mod login_server;
 mod pgo;
 mod rig;
 mod soak;

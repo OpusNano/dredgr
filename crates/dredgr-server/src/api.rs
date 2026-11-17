@@ -586,13 +586,9 @@ async fn grab(state: &Arc<State>, ix: &Indexer, link: SiteLink) -> (Answer, bool
         Ok(r) => r,
         Err(e) => return (error_doc(StatusCode::INTERNAL_SERVER_ERROR, 900, &ix.redact(&e)), false),
     };
-    if let crate::indexer::Engine::Definition { def, .. } = &ready.engine
-        && def.definition.download.is_some()
-    {
-        return (error_doc(StatusCode::NOT_IMPLEMENTED, 900, "dredgr cannot run this definition's download block yet"), false);
-    }
     // A link minted under the indexer's base URL goes to its base URL now (D-083). The grab
-    // logs in when the site turned it away (D-145).
+    // logs in when the site turned it away (D-145) and runs the definition's `download` block
+    // when it has one (D-201, D-202).
     let link = link.with_base(&ready.sitelink);
     match ix.grab(state, &ready, &link, Instant::now() + state.deadline.get()).await {
         Ok(Grabbed::File(resp)) => (file(resp.body), true),

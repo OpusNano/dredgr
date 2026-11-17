@@ -2,7 +2,8 @@
 //!
 //! What a tracker sees from dredgr is held to what it sees from Prowlarr 2.7.0 (measured,
 //! `docs/research/prowlarr-observed.md`): request starts to one host at least 2 s apart (or the
-//! definition's larger `requestDelay`), three attempts at most on a 5xx answer, four at most on
+//! definition's larger `requestDelay`), three attempts at most on a 5xx answer to a GET (a POST
+//! is not asked again, D-202), four at most on
 //! a broken connection (retried at once, as Prowlarr does), one for anything else. The spacing
 //! holds where the site sees it: when a request had to open a new connection, the host's next
 //! turn counts from when that connection was ready, and otherwise from when the request really
@@ -567,7 +568,9 @@ impl Transport {
             }
             match attempt {
                 Err(_) => return Err(TransportError::Timeout(cut)),
-                Ok(Ok(resp)) if resp.status >= 500 && answers_5xx < 2 => {
+                // A POST is not asked again after a 5xx (observed: `dl-before-500`,
+                // `dl-post-500`, `post-500`): the site may have acted on it.
+                Ok(Ok(resp)) if resp.status >= 500 && answers_5xx < 2 && req.method == Method::Get => {
                     answers_5xx += 1;
                     wait = true;
                 }
@@ -657,7 +660,8 @@ impl Transport {
     }
 
     /// [`Transport::build`] of any method and a body of any type (`body`: its type and bytes;
-    /// the type is sent even for an empty body, the length only for a body that is not).
+    /// the type is sent even for an empty body, the length for a body that is not and for any
+    /// POST).
     fn build_parts<'h>(&self, method: &str, url: &str, headers: impl Iterator<Item = (&'h str, &'h str)> + Clone, body: Option<(&'static str, &[u8])>, site: &Site<'_>) -> Result<Vec<u8>, TransportError> {
         let refuse = |e: &dyn std::fmt::Display| TransportError::Unsupported(format!("cannot send {}: {e}", without_query(url)));
         let rest = url.split_once("://").map_or("", |(_, r)| r);
@@ -687,11 +691,14 @@ impl Transport {
         if let Some((content_type, _)) = body {
             lines.push((hyper::header::CONTENT_TYPE, content_type));
         }
-        let body = body.map(|(_, b)| b).filter(|b| !b.is_empty());
-        if let Some(b) = body {
-            length = b.len().to_string();
+        // A POST always says its length, `0` for none (Prowlarr's, observed `dl-post`: a
+        // download block's POST with no body has `Content-Length: 0` and no type; some servers
+        // answer 411 to a POST without a length).
+        if body.is_some_and(|(_, b)| !b.is_empty()) || method == "POST" {
+            length = body.map_or(0, |(_, b)| b.len()).to_string();
             lines.push((hyper::header::CONTENT_LENGTH, &length));
         }
+        let body = body.map(|(_, b)| b).filter(|b| !b.is_empty());
         for (_, v) in &lines {
             // `HeaderValue::from_str`'s rule: visible ASCII, space and tab.
             if !v.bytes().all(|b| (32..127).contains(&b) || b == b'\t') {
@@ -1325,6 +1332,20 @@ mod tests {
         assert_eq!(times.attempts, 1);
     }
 
+    /// A 5xx answer: a GET is asked three times, a POST once (observed, `dl-before-500`,
+    /// `dl-post-500`, `post-500`; D-202).
+    #[tokio::test]
+    async fn a_5xx_is_asked_again_for_a_get_only() {
+        let url = site(|_| Some((b"HTTP/1.1 500 Oops\r\ncontent-length: 0\r\n\r\n".to_vec(), false))).await;
+        let t = Transport::default();
+        for (method, attempts) in [(Method::Get, 3), (Method::Post, 1)] {
+            let req = Request { method, url: url.clone(), headers: Vec::new(), body: (method == Method::Post).then(|| "a=1".into()) };
+            let mut times = SendTimes::default();
+            let r = t.send(&HostQueue::default(), Duration::ZERO, &req, Instant::now() + Duration::from_secs(5), None, &mut times).await;
+            assert_eq!((r.map(|r| r.status), times.attempts), (Ok(500), attempts), "{method:?}");
+        }
+    }
+
     #[tokio::test]
     async fn what_the_site_receives() {
         use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
@@ -1333,7 +1354,7 @@ mod tests {
         let seen = tokio::spawn(async move {
             let (mut s, _) = listener.accept().await.expect("accept");
             let mut heads = Vec::new();
-            for _ in 0..2 {
+            for _ in 0..3 {
                 let mut buf = Vec::new();
                 let mut chunk = [0u8; 4096];
                 loop {
@@ -1359,12 +1380,16 @@ mod tests {
         t.send_once(&get, &mut SendTimes::default()).await.expect("get");
         let post = Request { method: Method::Post, url: format!("http://user:pw@{addr}?z=1"), headers: vec![("User-Agent".into(), "Def/1.0".into()), ("Accept-Encoding".into(), "identity".into())], body: Some("a=1&b=2".into()) };
         t.send_once(&post, &mut SendTimes::default()).await.expect("post");
+        // A POST without a body (a download block's `method: post`, D-202).
+        let empty = Request { method: Method::Post, url: format!("http://{addr}/dl.php?id=1"), headers: Vec::new(), body: None };
+        t.send_once(&empty, &mut SendTimes::default()).await.expect("empty post");
         let ua = format!("dredgr/{}", env!("CARGO_PKG_VERSION"));
         assert_eq!(
             seen.await.expect("site"),
             vec![
                 format!("GET /a/b?q=x%20y HTTP/1.1\r\nhost: {addr}\r\nuser-agent: {ua}\r\ncookie: k=v\r\naccept-encoding: gzip, br\r\n\r\n"),
                 format!("POST /?z=1 HTTP/1.1\r\nhost: {addr}\r\nuser-agent: Def/1.0\r\naccept-encoding: identity\r\ncontent-type: application/x-www-form-urlencoded\r\ncontent-length: 7\r\n\r\na=1&b=2"),
+                format!("POST /dl.php?id=1 HTTP/1.1\r\nhost: {addr}\r\nuser-agent: {ua}\r\naccept-encoding: gzip, br\r\ncontent-length: 0\r\n\r\n"),
             ]
         );
     }

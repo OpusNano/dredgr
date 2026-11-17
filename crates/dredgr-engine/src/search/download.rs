@@ -23,13 +23,20 @@
 //! - `infohash`: the hash (in upper case) and title read from the page (or `before`'s answer)
 //!   make a magnet link with Prowlarr's trackers ([`magnet_link`]); without either, the link
 //!   itself is the file (`dl-hash-notitle`, `dl-hash-nohash`: then a web page, the grab fails).
-//! - Neither: the link itself, with the block's `method` (`post`: an empty body, `dl-post`).
+//! - Neither: the link itself, with the block's `method` (`post`: no body, `Content-Length: 0`,
+//!   `dl-post`).
+//! - Cookies (D-202): every request of the block carries the session's; cookies the block's own
+//!   answers set go with no later request and are not kept, on a public site or a login one
+//!   (`dl-sel-first`, `dl-login`). A POST answered 5xx is not asked again (`dl-before-500`,
+//!   `dl-post-500`; the transport's rule).
 //!
 //! Where dredgr differs (`verify/EXPLAINED.toml`, `download-block-requests`): Prowlarr fetches the
 //! link's page again for every selector it tries and asks for an accepted link twice (once to
 //! check it, once for the file); dredgr fetches the page once and keeps the checked answer as
 //! the file. The same releases, half the requests or fewer. A `before` path that already holds
 //! a `?` gets its query after a `&` (Prowlarr appends it with no separator: `dl-beforeget-abs`).
+//! On a login site whose page shows the session ended, dredgr logs in once and runs the block
+//! again where Prowlarr fails the grab (`download-block-relogin`, `dl-login-away-*`, D-202).
 
 use super::{Grabbed, Method, Request, Response, SearchError, SearchRun, State, is_web_page, uri_normalize};
 use crate::definition::DownloadSelector;
@@ -48,6 +55,8 @@ pub(super) enum Phase {
     Candidate,
     /// Waiting for the file at the link itself: the plain grab's rules ([`SearchRun::grab_answer`]).
     File,
+    /// Logging in after the site turned the block away; the block starts again after it.
+    Restart,
 }
 
 #[derive(Debug)]
@@ -59,6 +68,8 @@ pub(super) struct DownloadRun {
     page: Option<String>,
     /// The next selector to try.
     next: usize,
+    /// Whether the page showed no session (see [`SearchRun::download_answer`]).
+    page_away: bool,
 }
 
 /// The parts of the download link that `.DownloadUri` names, as .NET's `Uri` gives them.
@@ -274,7 +285,7 @@ impl SearchRun<'_> {
         if let Some(what) = unsupported(&self.compiled.definition) {
             return Err(SearchError::Unsupported(what));
         }
-        self.dl = Some(Box::new(DownloadRun { phase: Phase::Before, before: None, page: None, next: 0 }));
+        self.dl = Some(Box::new(DownloadRun { phase: Phase::Before, before: None, page: None, next: 0, page_away: false }));
         let block = self.compiled.definition.download.as_ref().expect("a download block");
         let Some(before) = &block.before else { return self.download_after_before() };
         let mut path = String::new();
@@ -324,15 +335,15 @@ impl SearchRun<'_> {
         Ok(self.download_send(req, Phase::File))
     }
 
-    /// The download link itself, with the block's `method` (`post`: an empty body, observed
-    /// with hdsky's shape, `dl-post`). **Probe**: `method` with `selectors` or `infohash`
+    /// The download link itself, with the block's `method` (`post`: no body, no type, the
+    /// transport's `Content-Length: 0`; observed with hdsky's shape, `dl-post`). **Probe**: `method` with `selectors` or `infohash`
     /// (assumed: the page is fetched with it; no upstream definition has both).
     fn link_request(&self) -> Result<Request, SearchError> {
         let block = self.compiled.definition.download.as_ref().expect("a download block");
         let post = block.method.as_deref().is_some_and(|m| m.trim().eq_ignore_ascii_case("post"));
         let headers = self.download_headers()?;
         Ok(if post {
-            Request { method: Method::Post, url: self.link().to_string(), headers, body: Some(String::new()) }
+            Request { method: Method::Post, url: self.link().to_string(), headers, body: None }
         } else {
             Request { method: Method::Get, url: self.link().to_string(), headers, body: None }
         })
@@ -343,6 +354,7 @@ impl SearchRun<'_> {
         let phase = self.dl.as_ref().expect("a download run").phase;
         match phase {
             Phase::File => self.grab_answer(i, resp),
+            Phase::Restart => unreachable!("no request is sent while logging in"),
             Phase::Before => {
                 if resp.status >= 400 {
                     return Err(SearchError::Status(resp.status));
@@ -355,8 +367,11 @@ impl SearchRun<'_> {
                 if let Some(next) = self.grab_redirect(i, &resp) {
                     return next;
                 }
+                let away = self.compiled.definition.login.is_some() && self.page_turned_away(&resp)?;
                 let text = self.text_of(&resp);
-                self.dl.as_mut().expect("a download run").page = Some(text);
+                let dl = self.dl.as_mut().expect("a download run");
+                dl.page = Some(text);
+                dl.page_away = away;
                 if self.compiled.definition.download.as_ref().is_some_and(|b| b.infohash.is_some()) {
                     return self.download_infohash(Some((i, resp)));
                 }
@@ -380,6 +395,22 @@ impl SearchRun<'_> {
         }
     }
 
+    /// Whether the link's page (after any redirects) shows the site turned the grab away, by
+    /// the plain grab's rule (D-145): a redirect not followed, 401 or 403, a page reached through
+    /// a redirect, or one that fails the login's `test` selector.
+    fn page_turned_away(&self, resp: &Response) -> Result<bool, SearchError> {
+        Ok(match resp.status {
+            300..=399 | 401 | 403 => true,
+            200..=299 => self.hops > 0 || !self.page_passes_login_test(resp)?,
+            _ => false,
+        })
+    }
+
+    /// After the login [`Phase::Restart`] waited for: the block from the start.
+    pub(super) fn download_restart(&mut self) -> Result<State, SearchError> {
+        self.download_start()
+    }
+
     /// An answer's body as text, in the definition's encoding.
     fn text_of(&self, resp: &Response) -> String {
         let body = resp.body.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&resp.body);
@@ -393,6 +424,13 @@ impl SearchRun<'_> {
         loop {
             let dl = self.dl.as_ref().expect("a download run");
             let Some(sel) = block.selectors.get(dl.next) else {
+                // The page showed no session: log in once and run the block again (D-202;
+                // Prowlarr fails the grab, `dl-login-away-*`, as it fails a plain grab, D-145).
+                if dl.page_away && !self.logged_in {
+                    self.logged_in = true;
+                    self.dl.as_mut().expect("a download run").phase = Phase::Restart;
+                    return self.start_login(self.requests.len());
+                }
                 return Err(SearchError::Response(format!("download selectors didn't match for {}", self.link())));
             };
             let text = if sel.use_before_response { dl.before.as_deref() } else { dl.page.as_deref() };

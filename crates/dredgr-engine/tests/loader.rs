@@ -242,5 +242,5 @@ fn download_block_probes_load_clean() {
             n += 1;
         }
     }
-    assert_eq!(n, 6);
+    assert_eq!(n, 7);
 }

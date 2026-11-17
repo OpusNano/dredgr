@@ -16,7 +16,7 @@ numbers are in `bench/LOG.md`. Re-check after every change of the Prowlarr pin.
 | Adding an indexer sends one search request to the site immediately (the test) | Mock log during `POST /api/v1/indexer` |
 | An empty search term is omitted from the upstream query string entirely | `GET /site/.../api/torrents` with no `q` on RSS and on the add-time test |
 | Spaces in keywords go upstream as `+` | `q=hello+world` |
-| A failing upstream (HTTP 500) is retried: three requests, 2 s apart, before giving up | Mock log for one client request: statuses 500, 500, 500 |
+| A failing upstream (HTTP 500) is retried: three requests, 2 s apart, before giving up; a POST (login, download block) is not retried (D-202: `post-500`, `dl-before-500`, `dl-post-500`) | Mock log for one client request: statuses 500, 500, 500 |
 
 ## What the client sees
 

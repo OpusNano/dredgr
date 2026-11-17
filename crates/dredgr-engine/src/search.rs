@@ -642,7 +642,7 @@ pub struct Request {
     /// them. The transport adds its own (`Host`, `User-Agent`, and `Content-Type` when there is a
     /// body) and never follows redirects: those are the engine's decision.
     pub headers: Vec<(String, String)>,
-    /// Form-encoded body of a POST.
+    /// Form-encoded body of a POST (`None` on a POST: no body and no type, `Content-Length: 0`).
     pub body: Option<String>,
 }
 
@@ -998,6 +998,15 @@ impl<'a> SearchRun<'a> {
                             Err(e) => return self.finish(Err(SearchError::Login(e))),
                         }
                     }
+                    // Observed: the `cookie` method's cookie goes with the very first request
+                    // (a download block's `before` too: hdsky's shape, D-202).
+                    if self.compiled.definition.login.as_ref().is_some_and(|l| l.method.as_deref() == Some("cookie")) && self.session.is_empty() {
+                        let ctx = Ctx { config: self.config, vars: &self.vars, result: &[], zone: self.clock.zone };
+                        let env = LoginEnv { def: &self.compiled.definition, encoding: self.compiled.encoding, config: self.config, ctx: &ctx, clock: self.clock };
+                        if let Err(e) = LoginFlow::start(&env, self.session) {
+                            return self.finish(Err(SearchError::Login(e)));
+                        }
+                    }
                     if self.grab.is_some() && self.compiled.definition.download.is_some() {
                         match self.download_start() {
                             Ok(next) => self.state = next,
@@ -1017,15 +1026,11 @@ impl<'a> SearchRun<'a> {
                         }
                         Err(e) => return self.finish(Err(e)),
                     }
-                    // Observed: the `cookie` method's cookie goes with the very first request.
-                    if self.compiled.definition.login.as_ref().is_some_and(|l| l.method.as_deref() == Some("cookie")) && self.session.is_empty() {
-                        let ctx = Ctx { config: self.config, vars: &self.vars, result: &[], zone: self.clock.zone };
-                        let env = LoginEnv { def: &self.compiled.definition, encoding: self.compiled.encoding, config: self.config, ctx: &ctx, clock: self.clock };
-                        if let Err(e) = LoginFlow::start(&env, self.session) {
-                            return self.finish(Err(SearchError::Login(e)));
-                        }
-                    }
                 }
+                State::Next(_) if self.dl.as_ref().is_some_and(|d| d.phase == download::Phase::Restart) => match self.download_restart() {
+                    Ok(next) => self.state = next,
+                    Err(e) => return self.finish(Err(e)),
+                },
                 State::Next(i) if i < self.requests.len() => {
                     self.state = State::Waiting(i);
                     self.hops = 0;
@@ -1129,9 +1134,10 @@ impl<'a> SearchRun<'a> {
     /// When no request is waiting for an answer.
     pub fn feed(&mut self, response: Response) {
         // **Probe**: cookies set by search answers are kept, as a browser would. Not those of a
-        // public definition's download block (observed, `dl-sel-first`: the page's cookie did
-        // not go with the file's request). **Probe**: a login definition's download block.
-        let keep = !(self.dl.is_some() && self.compiled.definition.login.is_none());
+        // download block's answers, public or login site (observed, `dl-sel-first`, `dl-login`:
+        // the cookies `before` and the page set went with no later request, nor with the next
+        // search); those of a login the grab runs are.
+        let keep = self.dl.is_none() || matches!(self.state, State::LoginWaiting(_));
         if !std::mem::take(&mut self.follow_foreign) && keep {
             self.session.absorb(&response.headers);
         }
