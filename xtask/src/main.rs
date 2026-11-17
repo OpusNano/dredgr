@@ -12,6 +12,7 @@ mod compare_ladder;
 mod compare_restart;
 mod compare_appdown;
 mod compare_backup;
+mod compare_imported;
 mod compare_arrversion;
 mod compare_sync;
 mod compare_tags;
@@ -94,6 +95,7 @@ fn main() -> std::process::ExitCode {
                 Some("arrversion") => compare_arrversion::run(),
                 Some("appdown") => compare_appdown::run(),
                 Some("backup") => compare_backup::run(),
+                Some("imported") => compare_imported::run(),
                 Some("redirect") => compare_redirect::run(),
                 _ => compare::run(),
             };

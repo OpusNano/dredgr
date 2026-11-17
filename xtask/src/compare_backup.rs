@@ -27,12 +27,12 @@ use crate::rig;
 pub(crate) const KEY: &str = "importrigkey-not-a-secret-000001";
 
 /// The Generic Torznab site's key (made up).
-const TORZNAB_KEY: &str = "torznabkey1";
+pub(crate) const TORZNAB_KEY: &str = "torznabkey1";
 
 /// Upstream definitions installed with their links rewritten to the mock: (definition, kind).
-const DEFINITIONS: [(&str, &str); 4] = [("1337x", "public"), ("torrentleech", "form login"), ("13city", "cookie"), ("0dayfiles-api", "API key")];
+pub(crate) const DEFINITIONS: [(&str, &str); 4] = [("1337x", "public"), ("torrentleech", "form login"), ("13city", "cookie"), ("0dayfiles-api", "API key")];
 
-fn mock_url(n: usize, name: &str) -> String {
+pub(crate) fn mock_url(n: usize, name: &str) -> String {
     // Own loopback addresses: no other xtask uses 127.0.16.x.
     format!("http://127.0.16.{}:{}/site/{name}/", n + 1, rig::MOCK_PORT)
 }
@@ -153,15 +153,14 @@ fn fake_proxy(port: u16) {
     });
 }
 
-pub fn run() -> bool {
-    rig::ensure_contained();
-    let _mock = rig::start_mock();
-    let version = rig::pin("PROWLARR_VERSION");
-    let out = rig::root().join(format!("verify/golden/prowlarr-{version}/import"));
-    std::fs::create_dir_all(&out).expect("golden dir");
+/// The Generic sites among `compare_sync::generic_sites`: (TV, Newznab, failing, movies, grab).
+pub(crate) const GENERIC: (usize, usize, usize, usize, usize) = (0, 3, 1, 4, 5);
+
+/// The Generic Torznab and Newznab sites of the recording, set on the mock: synctv answers with
+/// its key, syncmovies is left unset (its searches fail), syncoff has torrent files to grab.
+pub(crate) fn generic_sites() {
     let generic = recorded::generic_sites();
-    // synctv answers; syncmovies is left unset on the mock, so its search fails.
-    let (tv, nzb, failing, all, grab) = (0, 3, 1, 4, 5);
+    let (tv, nzb, _failing, all, grab) = GENERIC;
     let mut tv_site = recorded::mock_site(&generic[tv]);
     tv_site["routes"][0]["query"] = json!(format!("t=caps&apikey={TORZNAB_KEY}"));
     crate::baseline::set_site(generic[tv].name, tv_site);
@@ -169,18 +168,38 @@ pub fn run() -> bool {
     crate::baseline::set_site(generic[all].name, recorded::mock_site(&generic[all]));
     // A site with torrent files to grab (`compare limits`' site; its releases are TV).
     crate::baseline::set_site(generic[grab].name, crate::compare_limits::site_config(&recorded::site_url(grab, generic[grab].name), false));
+}
+
+/// The recording's definitions, their links rewritten to the mock, into `custom`.
+pub(crate) fn write_definitions(custom: &std::path::Path) {
+    std::fs::create_dir_all(custom).expect("custom definitions dir");
+    let sources = crate::corpus::sources();
+    for (n, (id, _)) in DEFINITIONS.iter().enumerate() {
+        let src = sources.iter().find(|s| s.id == *id).unwrap_or_else(|| panic!("{id} is not among the upstream definitions"));
+        std::fs::write(custom.join(format!("{id}.yml")), definition_text(n, &src.text)).expect("write definition");
+    }
+}
+
+/// A recording definition's text as installed: its links rewritten to its mock site.
+pub(crate) fn definition_text(n: usize, upstream: &str) -> String {
+    let id = DEFINITIONS[n].0;
+    crate::corpus::rewrite_links(upstream, &mock_url(n, id)).unwrap_or_else(|| panic!("{id}: no links"))
+}
+
+pub fn run() -> bool {
+    rig::ensure_contained();
+    let _mock = rig::start_mock();
+    let version = rig::pin("PROWLARR_VERSION");
+    let out = rig::root().join(format!("verify/golden/prowlarr-{version}/import"));
+    std::fs::create_dir_all(&out).expect("golden dir");
+    let generic = recorded::generic_sites();
+    let (tv, nzb, failing, all, grab) = GENERIC;
+    generic_sites();
 
     let dir = rig::run_dir().join("compare-backup");
     let _ = std::fs::remove_dir_all(&dir);
     let data = dir.join("prowlarr");
-    let custom = data.join("Definitions/Custom");
-    std::fs::create_dir_all(&custom).expect("custom definitions dir");
-    let sources = crate::corpus::sources();
-    for (n, (id, _)) in DEFINITIONS.iter().enumerate() {
-        let src = sources.iter().find(|s| s.id == *id).unwrap_or_else(|| panic!("{id} is not among the upstream definitions"));
-        let text = crate::corpus::rewrite_links(&src.text, &mock_url(n, id)).unwrap_or_else(|| panic!("{id}: no links"));
-        std::fs::write(custom.join(format!("{id}.yml")), text).expect("write definition");
-    }
+    write_definitions(&data.join("Definitions/Custom"));
     std::fs::write(data.join("config.xml"), format!("<Config>\n  <ApiKey>{KEY}</ApiKey>\n</Config>\n")).expect("config.xml");
     let prowlarr = rig::start_prowlarr_at(&data);
     assert_eq!(prowlarr.key, KEY, "Prowlarr replaced the API key written before its first start");
@@ -633,7 +652,7 @@ mod replay {
 /// view of the same indexers and apps; and Prowlarr's order of a select's options against every
 /// select of the corpus run's recorded schemas.
 #[cfg(test)]
-mod plan_replay {
+pub(crate) mod plan_replay {
     use std::path::PathBuf;
     use std::sync::Arc;
 
@@ -648,7 +667,7 @@ mod plan_replay {
         rig::root().join("vendor/indexers/definitions/v11")
     }
 
-    pub(super) fn planned() -> (dredgr_server::import::Backup, Value, Plan, Catalogue) {
+    pub(crate) fn planned() -> (dredgr_server::import::Backup, Value, Plan, Catalogue) {
         let (b, api) = recorded();
         let catalogue = Catalogue::new(vec![upstream()]);
         // The backup was taken a minute after the recording's last request.

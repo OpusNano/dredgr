@@ -408,10 +408,17 @@ fn run_job(job: &Job<'_>, key: &str) -> Vec<Answer> {
 /// log entries already taken). Answers other than `page` are kept with the headers a client acts
 /// on.
 pub(crate) fn ask(site: &str, prowlarr_id: u64, key: &str, case: String, params: Vec<(String, String)>, page: &[u8], seen: &mut usize) -> Answer {
+    ask_at(&rig::prowlarr_url(""), site, prowlarr_id, key, case, params, page, seen)
+}
+
+/// [`ask`] through the feed at `base` (`http://host:port` and the URL base): Prowlarr's or
+/// dredgr's.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn ask_at(base: &str, site: &str, prowlarr_id: u64, key: &str, case: String, params: Vec<(String, String)>, page: &[u8], seen: &mut usize) -> Answer {
     let page = crate::compare::golden_body(page);
     let p: Vec<(&str, &str)> = params.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
-    let url = rig::prowlarr_url(&format!("/{prowlarr_id}/api?{}&extended=1&apikey={key}", crate::compare::encode(&p)));
-    let mut reply = http::get(&url, 180).unwrap_or_else(|e| panic!("{site} {case}: Prowlarr feed: {e}"));
+    let url = format!("{base}/{prowlarr_id}/api?{}&extended=1&apikey={key}", crate::compare::encode(&p));
+    let mut reply = http::get(&url, 180).unwrap_or_else(|e| panic!("{site} {case}: feed at {base}: {e}"));
     // Prowlarr's own database races when several searches first write a config key at once
     // (seen once, session 41: HTTP 500 "UNIQUE constraint failed: Config.Key"); that search is
     // asked again, and only the second one's requests are kept.
@@ -419,7 +426,7 @@ pub(crate) fn ask(site: &str, prowlarr_id: u64, key: &str, case: String, params:
         eprintln!("{site} {case}: Prowlarr's config table raced (HTTP 500); asking again");
         std::thread::sleep(SPACING);
         *seen = site_log(site).len();
-        reply = http::get(&url, 180).unwrap_or_else(|e| panic!("{site} {case}: Prowlarr feed: {e}"));
+        reply = http::get(&url, 180).unwrap_or_else(|e| panic!("{site} {case}: feed at {base}: {e}"));
     }
     let log = site_log(site);
     let upstream: Vec<Value> = log[(*seen).min(log.len())..]
