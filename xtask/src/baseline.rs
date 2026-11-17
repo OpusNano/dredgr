@@ -3680,11 +3680,18 @@ fn one_core(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
         assert_eq!(allowed, pin.core.to_string(), "{} is not pinned to core {}", c.sut.name, pin.core);
         let mut check = json!({"core": pin.core, "system_cores_allowed": allowed, "client_cores_allowed": rig::allowed_cores(std::process::id()), "mock_cores_allowed": rig::allowed_cores(rig::mock_pid())});
         if c.sut.name == "dredgr" {
-            // dredgr names its worker count in its first log line.
+            // dredgr names its worker count in its first log line. A build from before that line
+            // (an older commit under `cargo xtask ab`) cannot be checked: recorded as null and
+            // said, not a stop, so the A/B's other rows still reach the log. A count other than
+            // one is always a stop.
             let log = std::fs::read_to_string(rig::run_dir().join(&c.log_name)).unwrap_or_default();
             let workers = log.lines().find_map(|l| l.strip_suffix(" worker(s)")?.rsplit(' ').next()?.parse::<usize>().ok());
-            assert_eq!(workers, Some(1), "dredgr on one core: runtime workers {workers:?} (log line missing or not 1)");
-            check["runtime_workers"] = json!(1);
+            match workers {
+                Some(1) => {}
+                None => eprintln!("D7: {} does not name its runtime workers (a build before that log line): not checked", c.log_name),
+                Some(n) => panic!("dredgr on one core: {n} runtime workers, not 1"),
+            }
+            check["runtime_workers"] = json!(workers);
         }
         check["system_threads"] = json!(rig::threads(pid));
         checks.push(check);

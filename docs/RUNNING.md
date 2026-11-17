@@ -96,6 +96,9 @@ cargo xtask bench h1         # only H1, grabs of a 50 kB torrent, on a start wit
 cargo xtask bench b          # dredgr's G1 and B rows only (about 90 s), with stage medians and B0
 cargo xtask ab A B [b]       # two dredgr binaries at once, every scenario alternating (about 4 min;
                              # `b`: G1 and B rows, 90 s); one log section each, printed side by side
+                             # (about 8.5 min in full; a section's header names the tree's commit, its
+                             # note the binary: copy an old commit's build to a name with its sha;
+                             # a build older than D7's worker line: D7 not checked, D-197)
 BENCH_PROBE=1 cargo xtask bench b   # also dredgr's exact CPU, minor faults and thread wake-ups
                              # per B search, first of round against the rest (D-093; marked in the note)
 cargo xtask bench prowlarr   # Prowlarr again (only after a pin change, or for a new or changed

@@ -835,23 +835,23 @@ fn cycle(sh: &Arc<Shared>, c: u64) -> (BTreeMap<String, &'static str>, Vec<f64>)
         }
     }
     let faults = Arc::new(faults);
-    let t0 = Instant::now();
-    let at = |s: f64| t0 + Duration::from_secs_f64(s);
+    let plan = Plan::new();
+    let at = |s: f64| plan.at(s);
     let wait_until = |t: Instant| {
         let now = Instant::now();
         if t > now {
             std::thread::sleep(t - now);
         }
     };
-    // Before every new action: idle while a measurement holds the lock.
-    let go = |t: Instant| {
-        wait_until(t);
-        sh.idled_s.fetch_add(wait_quiet(), Ordering::Relaxed);
+    // Before every new action: idle while a measurement holds the lock (D-197 (6)).
+    let go = |s: f64| {
+        let idled = plan.go(s, &|| Duration::from_secs(wait_quiet()));
+        sh.idled_s.fetch_add(idled.as_secs(), Ordering::Relaxed);
     };
     let mut quiet_closed = Vec::new();
     std::thread::scope(|s| {
         let quiet = s.spawn(|| {
-            go(at(10.0));
+            go(10.0);
             quiet_connections(sh)
         });
         // RSS syncs: three apps, each every indexer at once, 300 ms apart (their requests share
@@ -861,7 +861,7 @@ fn cycle(sh: &Arc<Shared>, c: u64) -> (BTreeMap<String, &'static str>, Vec<f64>)
             std::thread::scope(|s| {
                 for round in 0..2 {
                     for app in 0..3 {
-                        go(at(round as f64 * 225.0 + app as f64 * 0.3));
+                        go(round as f64 * 225.0 + app as f64 * 0.3);
                         for ix in &sh.ixs {
                             let f = faults_rss[&ix.id];
                             s.spawn(move || ask(sh, ix, Ask::Rss, f));
@@ -878,7 +878,7 @@ fn cycle(sh: &Arc<Shared>, c: u64) -> (BTreeMap<String, &'static str>, Vec<f64>)
         let mut n = 0u64;
         let mut t = 5.0;
         while t < ACTIVE_S as f64 - 100.0 {
-            go(at(t));
+            go(t);
             if let Some(l) = &login
                 && (t - 200.0).abs() < 1.5
             {
@@ -909,6 +909,54 @@ fn cycle(sh: &Arc<Shared>, c: u64) -> (BTreeMap<String, &'static str>, Vec<f64>)
     // scope; the phase lasts at least ACTIVE_S.
     wait_until(at(ACTIVE_S as f64));
     (by_site, quiet_closed)
+}
+
+/// A cycle's plan of actions in seconds from its start, on a clock that stops while a timed
+/// measurement holds the quiet lock: every later action moves by the time idled, so the plan
+/// resumes where it stopped. Without this the actions due meanwhile all fired at once on release:
+/// a burst the plan does not have, and once the login site's session reset at the cycle's start
+/// and its end at 200 s a few ms apart, between dredgr's login and its retried search (D-197 (6)).
+struct Plan {
+    t0: Instant,
+    /// The time idled so far; held while one thread idles, so a lock hold counts once.
+    shift: Mutex<Duration>,
+}
+
+impl Plan {
+    fn new() -> Plan {
+        Plan { t0: Instant::now(), shift: Mutex::new(Duration::ZERO) }
+    }
+
+    fn shift(&self) -> Duration {
+        *self.shift.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// When the action planned at `s` seconds is due.
+    fn at(&self, s: f64) -> Instant {
+        self.t0 + Duration::from_secs_f64(s) + self.shift()
+    }
+
+    /// Waits until the action at `s` is due and no measurement runs (`quiet` idles until the
+    /// lock is free and says how long it idled); the time this call idled.
+    fn go(&self, s: f64, quiet: &dyn Fn() -> Duration) -> Duration {
+        let mut idled = Duration::ZERO;
+        loop {
+            let before = self.shift();
+            let due = self.at(s);
+            let now = Instant::now();
+            if due > now {
+                std::thread::sleep(due - now);
+            }
+            let mut shift = self.shift.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            let this = quiet();
+            *shift += this;
+            idled += this;
+            // Not shifted since this thread's wait (by it or another): the action is due.
+            if *shift == before {
+                return idled;
+            }
+        }
+    }
 }
 
 fn read_lines(name: &str) -> Vec<Value> {
@@ -1086,6 +1134,42 @@ fn report(print: bool) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A measurement during the plan moves every later action by the time idled, counted once
+    /// however many threads waited, and an action waiting meanwhile fires at its moved time, not
+    /// at once on release (D-197 (6)).
+    #[test]
+    fn a_pause_moves_the_rest_of_the_plan() {
+        let ms = Duration::from_millis;
+        let plan = Plan::new();
+        // The lock held once, for 300 ms: the first caller to look idles it.
+        let held = AtomicBool::new(true);
+        let quiet = || {
+            if held.swap(false, Ordering::SeqCst) {
+                std::thread::sleep(ms(300));
+                ms(300)
+            } else {
+                Duration::ZERO
+            }
+        };
+        let fired = Mutex::new(Vec::new());
+        std::thread::scope(|s| {
+            for at in [0.0, 0.1] {
+                let (plan, quiet, fired) = (&plan, &quiet, &fired);
+                s.spawn(move || {
+                    plan.go(at, quiet);
+                    fired.lock().unwrap().push((at, plan.t0.elapsed()));
+                });
+            }
+        });
+        assert_eq!(plan.shift(), ms(300), "one hold, counted once");
+        for (at, when) in fired.into_inner().unwrap() {
+            // Due at `at` + 300 ms; the one at 0.1 s must not fire on release (~300 ms).
+            assert!(when >= Duration::from_secs_f64(at) + ms(300), "the action at {at} s fired at {when:?}");
+            assert!(when < Duration::from_secs_f64(at) + ms(450), "the action at {at} s fired late, at {when:?}");
+        }
+        assert_eq!(plan.at(1.0), plan.t0 + ms(1300));
+    }
 
     /// Every faulted site goes through every fault, and is healthy two cycles in three.
     #[test]
