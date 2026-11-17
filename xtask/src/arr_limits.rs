@@ -16,7 +16,7 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 
-use crate::arr::{add_blackhole, add_to_app, api, app_log, app_log_len, start_dredgr, start_prowlarr};
+use crate::arr::{LogMark, add_blackhole, add_to_app, api, app_log, app_log_len, start_dredgr, start_prowlarr};
 use crate::baseline::{log_mark, mock_log_since, set_site};
 use crate::compare_newznab::{RSS, answer, page};
 use crate::rig::{self, Arr, Sut};
@@ -72,7 +72,7 @@ fn add_indexer(dredgr: &Sut, prowlarr: &Sut, url: &str) {
 
 /// The requests the app sent the manager since byte `from` of its log ("Downloading Feed"), the
 /// manager's address and the key taken out; and its warnings and errors.
-fn sent(app: &Arr, m: &Sut, from: u64) -> (Vec<String>, Vec<String>) {
+fn sent(app: &Arr, m: &Sut, from: LogMark) -> (Vec<String>, Vec<String>) {
     let log = app_log(app, from);
     let feed = log.lines().filter_map(|l| l.split_once("|Downloading Feed ").map(|(_, u)| u.replace(&m.base, "{manager}"))).collect();
     let warned = log.lines().filter(|l| l.contains("|Warn|") || l.contains("|Error|")).map(|l| l.split('|').skip(2).collect::<Vec<_>>().join("|").replace(&m.base, "{manager}")).collect();

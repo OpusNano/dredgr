@@ -740,7 +740,8 @@ mod tests {
 
     /// A grab goes to the indexer's base URL of the moment when its link was minted under the
     /// base (D-083): here the address changed from `old.invalid` to a local site after the feed
-    /// was written. Magnets still redirect, and a token of another indexer is refused.
+    /// was written. Magnets still redirect; a token of another indexer and a link Prowlarr minted
+    /// are refused.
     #[tokio::test]
     async fn a_grab_follows_a_changed_base_url() {
         use http_body_util::BodyExt as _;
@@ -793,6 +794,18 @@ mod tests {
 
         let r = grab(key.seal(4, old, "http://old.invalid/download.php?id=5")).await;
         assert_eq!(r.status(), StatusCode::NOT_FOUND, "a token of another indexer");
+
+        // A link Prowlarr minted, as the apps still hold it after the switch (R9; recorded by
+        // `cargo xt arr switch`, D-196): its data-protection token opens with no key of dredgr's.
+        // 404 without a request to the site, on which the apps drop the release and count no
+        // failure against the indexer.
+        let prowlarrs = HashMap::from([
+            ("apikey".to_string(), "prowlarrs-own-key".to_string()),
+            ("link".to_string(), "ek1QWUNVZTduSkZHalVLRzJCSkZQNUVkS01yYmRVS0VXM3NrN2RnTlBtTk5TMVJlbkowWHg4TFZjMFlGa0ZkSTZYYlZZOXNDQ3RaZXcrK1ZJeGxmZ3AwcEMrOWppcnhYNGNaU2ZuM1pjdFk9".to_string()),
+            ("file".to_string(), "Mock.Release.0003.S01E05.1080p.WEB-DL.x264-FRESH".to_string()),
+        ]);
+        let r = download(&state, 3, &prowlarrs).await;
+        assert_eq!(r.status(), StatusCode::NOT_FOUND, "a link Prowlarr minted");
     }
 
     /// A local site answering every request with `answer` on kept-alive connections; counts

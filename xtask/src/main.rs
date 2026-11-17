@@ -4,6 +4,7 @@ mod arr;
 mod arr_bench;
 mod arr_adopt;
 mod arr_limits;
+mod arr_switch;
 mod arr_sync;
 mod baseline;
 mod compare;
@@ -77,6 +78,7 @@ fn main() -> std::process::ExitCode {
                 Some("bench") => arr_bench::run(),
                 Some("sync") => arr_sync::run(),
                 Some("adopt") => arr_adopt::run(),
+                Some("switch") => arr_switch::run(),
                 Some("limits") => arr_limits::run(),
                 _ => arr::run(),
             };

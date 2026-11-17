@@ -149,10 +149,18 @@ fn sqlite(db: &Path, sql: &str) {
 /// database, stopped, seeded, started again on the same data directory. Also `cargo xtask arr`'s
 /// apps, whose grabs need a series or movie to search.
 pub(crate) fn start_seeded(name: &'static str, dir: &Path) -> Arr {
+    start_seeded_with(name, dir, "")
+}
+
+/// [`start_seeded`], then `extra` (SQL) run on the seeded database before the app starts again.
+pub(crate) fn start_seeded_with(name: &'static str, dir: &Path, extra: &str) -> Arr {
     let first = rig::start_arr(name, dir, true);
     eprintln!("{name} {}: database created in {:.1} s; stopping it to seed", first.version, first.ready_after.as_secs_f64());
     drop(first);
     sqlite(&dir.join(format!("{name}.db")), &seed_sql(name));
+    if !extra.is_empty() {
+        sqlite(&dir.join(format!("{name}.db")), extra);
+    }
     let app = rig::start_arr(name, dir, false);
     eprintln!("{name} started again on the seeded database in {:.1} s", app.ready_after.as_secs_f64());
     app

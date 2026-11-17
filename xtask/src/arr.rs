@@ -183,18 +183,38 @@ pub(crate) fn command(app: &Arr, name: &str) -> (Duration, String) {
     }
 }
 
-/// The app's debug log (its data directory's `logs/`) from byte `from` on.
-pub(crate) fn app_log(app: &Arr, from: u64) -> String {
-    let text = std::fs::read(app_log_path(app)).unwrap_or_default();
-    String::from_utf8_lossy(&text[(from as usize).min(text.len())..]).into_owned()
+/// A place in the app's debug log: the file (its inode) and the byte.
+#[derive(Clone, Copy)]
+pub(crate) struct LogMark {
+    ino: u64,
+    len: u64,
+}
+
+/// The app's debug log (its data directory's `logs/`) from `from` on. The app rolls the file
+/// over at 1 MB (renamed to `.0`, a new one started): then the rest of the rolled file and the
+/// whole new one.
+pub(crate) fn app_log(app: &Arr, from: LogMark) -> String {
+    use std::os::unix::fs::MetadataExt as _;
+    let read = |p: &Path, at: u64| {
+        let text = std::fs::read(p).unwrap_or_default();
+        String::from_utf8_lossy(&text[(at as usize).min(text.len())..]).into_owned()
+    };
+    let path = app_log_path(app);
+    if std::fs::metadata(&path).is_ok_and(|m| m.ino() == from.ino) {
+        return read(&path, from.len);
+    }
+    let rolled = path.with_file_name(format!("{}.debug.0.txt", app.name));
+    let older = if std::fs::metadata(&rolled).is_ok_and(|m| m.ino() == from.ino) { read(&rolled, from.len) } else { String::new() };
+    older + &read(&path, 0)
 }
 
 fn app_log_path(app: &Arr) -> PathBuf {
     app.data.join(format!("logs/{}.debug.txt", app.name))
 }
 
-pub(crate) fn app_log_len(app: &Arr) -> u64 {
-    std::fs::metadata(app_log_path(app)).map_or(0, |m| m.len())
+pub(crate) fn app_log_len(app: &Arr) -> LogMark {
+    use std::os::unix::fs::MetadataExt as _;
+    std::fs::metadata(app_log_path(app)).map_or(LogMark { ino: 0, len: 0 }, |m| LogMark { ino: m.ino(), len: m.len() })
 }
 
 /// The indexers the app holds as failing: its `IndexerStatus` rows with an escalation or a
@@ -265,7 +285,7 @@ pub(crate) fn add_blackhole(app: &Arr, folder: &Path) {
 }
 
 /// The mock's release id in a release's details link (`.../details/7` or `details.php?id=7`).
-fn release_id(info_url: &str) -> Option<u64> {
+pub(crate) fn release_id(info_url: &str) -> Option<u64> {
     let tail = info_url.rsplit_once("details/").map(|(_, t)| t).or_else(|| info_url.rsplit_once("details.php?id=").map(|(_, t)| t))?;
     tail.split(|c: char| !c.is_ascii_digit()).next()?.parse().ok()
 }

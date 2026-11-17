@@ -409,3 +409,10 @@ prowlarr = "listens on every IPv4 and IPv6 address"
 dredgr = "the import sets `listen` to 0.0.0.0:{port}, every IPv4 address, and its report says to give [::]:{port} for IPv6 too"
 reason = "A listener on [::] needs IPv6 on the host, which some containers lack: dredgr would not start. The apps reach Prowlarr over IPv4 in every setup the rig and the apps' defaults use. D-191."
 compared = "xtask compare_backup::plan_replay::imports_what_prowlarr_holds (the settings and the report line)"
+
+[[difference]]
+what = "held-prowlarr-links: a download link Prowlarr minted that an app still holds after the switch (a release waiting in a delay profile, the 30 min interactive-search cache; also grab history and each indexer's last RSS release, which the apps never fetch again)"
+prowlarr = "serves it: the site's file (200), or 301 to the site for Newznab (`cargo xt arr switch`, `.rig/run/arr-switch.json`: 21 held links, every one answered)"
+dredgr = "404 with an empty body, no request to any site: the link's token is sealed with Prowlarr's data-protection key ring, which lives in Prowlarr's data folder and is not in its backup"
+reason = "On a 404 Sonarr 4 and Radarr 6 drop the release (\"no longer available\") and count no failure against the indexer; any other status makes them back off the whole indexer. The release is found again at the next RSS sync while the site lists it, with dredgr's own link (checked for nzbs in both apps). The Torrent Blackhole, which swallows every failed torrent fetch of a release without a magnet, records it as grabbed without a file, with Prowlarr too whenever a fetch fails. Decoding Prowlarr's links is parked in AFTER-V1. D-196."
+compared = "`cargo xt arr switch` (every held link of both apps 404 at dredgr, the waiting releases dropped and the nzbs grabbed again through dredgr); dredgr_server api::tests::a_grab_follows_a_changed_base_url (a recorded Prowlarr link: 404)"

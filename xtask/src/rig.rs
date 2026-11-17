@@ -237,7 +237,8 @@ pub fn start_dredgr_logged(bin: &Path, config: &Path, log: &Path) -> Sut {
     // Read while the process starts, as before the first `/ping`.
     let text = std::fs::read_to_string(config).expect("dredgr config");
     let cfg = serde_json::from_str::<serde_json::Value>(&text).expect("config json");
-    let key = cfg["api_key"].as_str().expect("api_key").to_string();
+    // Without `api_key` the store's (an imported Prowlarr key, D-192): the caller knows it.
+    let key = cfg["api_key"].as_str().unwrap_or_default().to_string();
     let base = format!("http://{}", cfg["listen"].as_str().expect("listen"));
     wait_until("dredgr", Duration::from_secs(30), || http::get(&format!("{base}/ping"), 1).is_ok_and(|r| r.status == 200));
     let ready_after = started.elapsed();
