@@ -94,8 +94,9 @@ cargo xtask bench e-prowlarr # only E1, E1-hang: one search over 50 indexers thr
 cargo xtask bench h1         # only H1, grabs of a 50 kB torrent, on a start with 30 JSON indexers
                              # (about 21 s; `h1-prowlarr`: Prowlarr, 31 s; D-118)
 cargo xtask bench b          # dredgr's G1 and B rows only (about 90 s), with stage medians and B0
-cargo xtask ab A B [b]       # two dredgr binaries at once, every scenario alternating (about 4 min;
-                             # `b`: G1 and B rows, 90 s); one log section each, printed side by side
+cargo xtask ab A B [b|d1]    # two dredgr binaries at once, every scenario alternating (about 4 min;
+                             # `b`: G1 and B rows, 90 s; `d1`: G1 and D1 alone, AB_BURSTS bursts each,
+                             # default 40, ~2.5 min, D-198); one log section each, printed side by side
                              # (about 8.5 min in full; a section's header names the tree's commit, its
                              # note the binary: copy an old commit's build to a name with its sha;
                              # a build older than D7's worker line: D7 not checked, D-197)
@@ -253,7 +254,8 @@ FLOOR_PACE_MS=500 FLOOR_SPIN_US=1500 target/release/examples/floor 200   # the s
                              # FLOOR_HUGETEXT=1 (dropped experiment) needs a 2 MB-aligned build
 FLOOR_FLUSH_ONLY=code|rodata|data|heap|anon|stack|libs target/release/examples/floor 300
                              # the cold rows with one class of mapping flushed only (D-095)
-cargo xt lines html|json [top]      # one search single-stepped: the distinct code lines it runs, by
+cargo xt lines html|json [top]      # one search single-stepped (LINES_BIN=<saved floor build>: that
+                             # build, to compare commits, D-198): the distinct code lines it runs, by
                              # function (JSON about 1.5 min, HTML about 5); LINES_PAGES=train: the
                              # UNIT3D page instead of the bench one; LINES_SOURCE=<function>
                              # also lists the inlined calls and source lines inside that function

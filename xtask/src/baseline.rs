@@ -1672,7 +1672,7 @@ pub fn run() {
     rig::ensure_contained();
     let _mock = rig::start_mock();
     let date = chrono_free_date();
-    let runs = run_systems(vec![Ctx::setup(System::Prowlarr, BASELINE, None, &date)], false);
+    let runs = run_systems(vec![Ctx::setup(System::Prowlarr, BASELINE, None, &date)], Part::All);
     let runs = with_own_starts(runs, &[(System::Prowlarr, None)]);
     for run in &runs {
         run.append(
@@ -1804,7 +1804,7 @@ pub fn bench(which: &str) -> bool {
             }
         } else {
             let ctx = Ctx::setup(system, BENCH, sut[0].1, &chrono_free_date());
-            let runs = run_systems(vec![ctx], b_only);
+            let runs = run_systems(vec![ctx], if b_only { Part::B } else { Part::All });
             if b_only { runs } else { with_own_starts(runs, &sut) }
         };
         let previous = crate::summary::load_log(&rig::root().join("bench/log.jsonl"));
@@ -1833,14 +1833,16 @@ pub fn bench(which: &str) -> bool {
 /// build and prints them side by side. Measuring both in one pass gives them the same machine
 /// load, where two bench runs one after the other each meet their own.
 pub fn ab(args: &[String]) -> bool {
-    let (bins, b_only) = match args {
-        [a, b] => ([a, b], false),
-        [a, b, m] if m == "b" => ([a, b], true),
+    let (bins, part) = match args {
+        [a, b] => ([a, b], Part::All),
+        [a, b, m] if m == "b" => ([a, b], Part::B),
+        [a, b, m] if m == "d1" => ([a, b], Part::D1),
         _ => {
-            eprintln!("usage: cargo xtask ab <dredgr binary A> <dredgr binary B> [b]");
+            eprintln!("usage: cargo xtask ab <dredgr binary A> <dredgr binary B> [b|d1]");
             return false;
         }
     };
+    let b_only = part != Part::All;
     let bins: Vec<PathBuf> = bins.iter().map(|b| std::fs::canonicalize(b).unwrap_or_else(|e| panic!("{b}: {e}"))).collect();
     rig::ensure_contained();
     let _mock = rig::start_mock();
@@ -1848,9 +1850,13 @@ pub fn ab(args: &[String]) -> bool {
     let date = chrono_free_date();
     let builds = [Build { bin: bins[0].clone(), tag: "" }, Build { bin: bins[1].clone(), tag: "b" }];
     let cs: Vec<Ctx> = builds.iter().map(|b| Ctx::setup(System::Dredgr, BENCH, Some(b), &date)).collect();
-    let runs = run_systems(cs, b_only);
+    let runs = run_systems(cs, part);
     let runs = if b_only { runs } else { with_own_starts(runs, &[(System::Dredgr, Some(&builds[0])), (System::Dredgr, Some(&builds[1]))]) };
-    let what = if b_only { "G1 and the B rows" } else { "the bench scenarios" };
+    let what = match part {
+        Part::All => "the bench scenarios".to_string(),
+        Part::B => "G1 and the B rows".to_string(),
+        Part::D1 => format!("G1 and D1 alone, {} bursts each (`ab A B d1`, AB_BURSTS)", d1_bursts()),
+    };
     for (run, (b, other)) in runs.iter().zip([(&bins[0], &bins[1]), (&bins[1], &bins[0])]) {
         let note = format!(
             "`cargo xtask ab`: {what} against two dredgr builds at once, alternating between them; this section is `{}`, \
@@ -3740,9 +3746,25 @@ fn with_own_starts(mut runs: Vec<Run>, systems: &[(System, Option<&Build>)]) -> 
     runs
 }
 
-/// All scenarios on the given systems, or with `b_only` G1 and the B rows only (a quick look at
+/// Which scenarios [`run_systems`] runs.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Part {
+    All,
+    /// G1 and the B rows.
+    B,
+    /// G1 and D1 alone, with two bursts of warm-up and `AB_BURSTS` bursts (default 40), for an
+    /// A/B of the fan-out alone (`cargo xtask ab A B d1`, MB-2f).
+    D1,
+}
+
+fn d1_bursts() -> usize {
+    std::env::var("AB_BURSTS").ok().and_then(|n| n.parse().ok()).unwrap_or(40)
+}
+
+/// All scenarios on the given systems, or with `part` G1 and the B rows only (a quick look at
 /// the local overhead). The systems share every scenario, alternating within it.
-fn run_systems(mut cs: Vec<Ctx>, b_only: bool) -> Vec<Run> {
+fn run_systems(mut cs: Vec<Ctx>, part: Part) -> Vec<Run> {
+    let b_only = part == Part::B;
     let profile = cs[0].profile;
     let configured = profile.json + profile.html + profile.spare;
     let mut lap = Lap(Instant::now());
@@ -3759,6 +3781,14 @@ fn run_systems(mut cs: Vec<Ctx>, b_only: bool) -> Vec<Run> {
         );
     }
     lap.done("G1 (memory settling)");
+    if part == Part::D1 {
+        for c in cs.iter_mut() {
+            caps(c);
+        }
+        fan_out(&mut cs, "D1", "fan-out overhead, 50 healthy indexers at 200 ms", mixed, flat_200, None, 2, d1_bursts());
+        lap.done("D1");
+        return cs.into_iter().map(|c| c.run).collect();
+    }
 
     // The failure matrix's long cases wait in the background from here on (see `start_probes`).
     let x_mark = log_mark();

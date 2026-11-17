@@ -32,15 +32,22 @@ pub fn run(args: &[String]) -> bool {
     let rodata = args.get(1).is_some_and(|a| a == "rodata");
     let top: usize = args.get(if rodata { 2 } else { 1 }).and_then(|t| t.parse().ok()).unwrap_or(40);
     let root = rig::root();
-    let built = std::process::Command::new("cargo")
-        .args(["build", "--release", "-p", "dredgr-server", "--example", "floor"])
-        .current_dir(&root)
-        .status()
-        .is_ok_and(|s| s.success());
-    if !built {
-        return false;
-    }
-    let exe = root.join("target/release/examples/floor");
+    // `LINES_BIN=<saved floor build>`: that build as it is (an older commit's, to compare), else
+    // the tree's, built first.
+    let exe = match std::env::var("LINES_BIN") {
+        Ok(bin) => std::path::PathBuf::from(bin),
+        Err(_) => {
+            let built = std::process::Command::new("cargo")
+                .args(["build", "--release", "-p", "dredgr-server", "--example", "floor"])
+                .current_dir(&root)
+                .status()
+                .is_ok_and(|s| s.success());
+            if !built {
+                return false;
+            }
+            root.join("target/release/examples/floor")
+        }
+    };
     if rodata {
         return read_only(&exe, kind, top);
     }

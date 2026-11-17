@@ -438,7 +438,10 @@ impl Document {
     }
 
     /// A new node appended to `parent`'s children: what `push_node` and then `link_before`
-    /// with no `before` do, with the node written once.
+    /// with no `before` do, with the node written once. Inlined: since the XML reader also calls
+    /// it (D-120) it was a call of its own, the node data copied through it, 92k instructions
+    /// more in the bench's HTML search (MB-2f, D-198).
+    #[inline]
     fn push_child(&mut self, parent: NodeId, data: NodeData) -> NodeId {
         let id = self.nodes.len();
         let p = &mut self.nodes[parent];
