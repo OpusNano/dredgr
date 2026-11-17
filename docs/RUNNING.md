@@ -25,9 +25,12 @@ Moved here from `docs/PROGRESS.md` (D-170); grep it for the command you need.
   `target/release/dredgr-mock`: `cargo build --release -p dredgr-mock` after a mock change.
 - **Waiting on Prowlarr or an app**: never more than 10 min in real time in a session (AGENTS.md,
   "Until v1"): the stepped clock (`rig::Clock`, D-171: `start_prowlarr_clocked`, then
-  `clock.advance_to(t)`; wall clock only, timers stay real) or the command API (`GET /api/v1/system/task`
+  `clock.advance_to(t)`; wall clock only, timers stay real; for long waits only, not the 2 s
+  spacing, D-212) or the command API (`GET /api/v1/system/task`
   for intervals, `POST /api/v1/command` to run a task now; `xtask/src/arr.rs` `command` does it
-  for Sonarr's RssSync). What still needs real time runs detached, like the soak.
+  for Sonarr's RssSync). What still needs real time runs detached, like the soak. A recording is
+  started in the background (the harness notifies when it ends) and the session keeps working:
+  no sleeping in `until` loops (D-212).
 
 ## Scratch files (D-200)
 
