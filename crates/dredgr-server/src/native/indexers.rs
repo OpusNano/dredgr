@@ -643,8 +643,9 @@ pub(super) fn base_url_problem(url: &str) -> Option<&'static str> {
 /// one), `summary` its definition (for `definition`), `taken` whether another indexer has a
 /// name. Secrets the input leaves out are taken from `current`. Settings are kept in the
 /// definition's order, so their order in the request changes nothing (not the session's
-/// digest either, D-161).
-fn configure(input: &IndexerInput, current: Option<&IndexerConfig>, summary: Option<&Summary>, taken: impl Fn(&str) -> bool) -> Result<IndexerConfig, Problem> {
+/// digest either, D-161). The importer (`crate::import::plan`) checks Prowlarr's indexers with it
+/// too.
+pub(crate) fn configure(input: &IndexerInput, current: Option<&IndexerConfig>, summary: Option<&Summary>, taken: impl Fn(&str) -> bool) -> Result<IndexerConfig, Problem> {
     let name = input.name.trim();
     if name.is_empty() || name.chars().any(char::is_control) {
         return Err(bad("name: give the indexer a name, without control characters."));

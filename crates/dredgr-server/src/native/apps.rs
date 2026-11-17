@@ -290,8 +290,10 @@ fn set_of(mut v: Vec<u32>) -> Vec<u32> {
     v
 }
 
-/// The app `input` describes, checked; `current` is the app it changes (None for a new one).
-fn configure(call: &Call, input: AppInput, current: Option<&stored::App>) -> Result<stored::App, Problem> {
+/// The app `input` describes, checked; `current` is the app it changes (None for a new one);
+/// `default_dredgr_url` gives dredgr's address when the input leaves it out. The importer
+/// (`crate::import::plan`) checks Prowlarr's apps with it too.
+pub(crate) fn configure(input: AppInput, current: Option<&stored::App>, default_dredgr_url: impl FnOnce() -> String) -> Result<stored::App, Problem> {
     let name = name_of(&input.name, "app")?;
     let kind = match input.kind {
         AppKind::Sonarr => sync::AppKind::Sonarr,
@@ -316,7 +318,7 @@ fn configure(call: &Call, input: AppInput, current: Option<&stored::App>) -> Res
     }
     let dredgr_url = match &input.dredgr_url {
         Some(u) => address("dredgrUrl", u)?,
-        None => format!("http://localhost:{}{}", call.state.system.listen.port(), call.state.url_base),
+        None => default_dredgr_url(),
     };
     Ok(stored::App {
         id: current.map_or(0, |c| c.id),
@@ -479,7 +481,7 @@ async fn save_app(call: Call, input: AppInput, change: bool) -> Result<App, Prob
     let force = call.flag("forceSave")?;
     let edit = call.state.system.edit.lock().await;
     let current = if change { Some(current_app(&call).await?) } else { None };
-    let app = configure(&call, input, current.as_ref())?;
+    let app = configure(input, current.as_ref(), || format!("http://localhost:{}{}", call.state.system.listen.port(), call.state.url_base))?;
     let edit = if force || app.level == sync::Level::Disabled {
         edit
     } else {

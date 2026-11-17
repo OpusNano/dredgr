@@ -28,9 +28,9 @@ pub const PREFIX: &str = "/dredgr/v1";
 type Answer = Response<Full<Bytes>>;
 type Pending = Pin<Box<dyn Future<Output = Answer> + Send>>;
 
-mod apps;
+pub(crate) mod apps;
 pub(crate) mod health;
-mod indexers;
+pub(crate) mod indexers;
 mod settings;
 mod tags;
 

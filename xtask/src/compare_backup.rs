@@ -456,7 +456,7 @@ mod replay {
 
     use crate::rig;
 
-    fn recorded() -> (Backup, Value) {
+    pub(super) fn recorded() -> (Backup, Value) {
         let version = rig::pin("PROWLARR_VERSION");
         let dir = rig::root().join(format!("verify/golden/prowlarr-{version}/import"));
         let zip = std::fs::read(dir.join("backup.zip")).unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare backup`", dir.display()));
@@ -626,5 +626,230 @@ mod replay {
         let names: Vec<(u64, &str)> = unit["selectOptions"].as_array().unwrap().iter().map(|o| (o["value"].as_u64().unwrap(), o["name"].as_str().unwrap())).collect();
         assert_eq!(names, [(0, "Day"), (1, "Hour")]);
         assert_eq!(b.indexers[1].settings["baseSettings"]["limitsUnit"], 1);
+    }
+}
+
+/// IM-b1 (D-191): what `import::plan` makes of the recorded backup, against Prowlarr's own API
+/// view of the same indexers and apps; and Prowlarr's order of a select's options against every
+/// select of the corpus run's recorded schemas.
+#[cfg(test)]
+mod plan_replay {
+    use std::path::PathBuf;
+    use std::sync::Arc;
+
+    use dredgr_server::catalogue::{Catalogue, Summary};
+    use dredgr_server::import::plan::{self, Outcome, Plan, prowlarr_order};
+    use serde_json::Value;
+
+    use super::replay::recorded;
+    use crate::rig;
+
+    fn upstream() -> PathBuf {
+        rig::root().join("vendor/indexers/definitions/v11")
+    }
+
+    fn planned() -> (dredgr_server::import::Backup, Value, Plan, Catalogue) {
+        let (b, api) = recorded();
+        let catalogue = Catalogue::new(vec![upstream()]);
+        // The backup was taken a minute after the recording's last request.
+        let now = b.history.iter().map(|e| e.at).max().expect("history") + 60;
+        let p = plan::plan(&b, |id| catalogue.find(id), now);
+        (b, api, p, catalogue)
+    }
+
+    fn field<'a>(item: &'a Value, name: &str) -> Option<&'a Value> {
+        item["fields"].as_array()?.iter().find(|f| f["name"] == name)
+    }
+
+    fn value<'a>(item: &'a Value, name: &str) -> &'a Value {
+        field(item, name).map_or(&Value::Null, |f| &f["value"])
+    }
+
+    /// A masked API value (`********`) is the backup's.
+    fn shown(want: &Value, raw: &Value) -> Value {
+        if want == "********" { raw.clone() } else { want.clone() }
+    }
+
+    #[test]
+    fn imports_what_prowlarr_holds() {
+        let (b, doc, p, _catalogue) = planned();
+        let api = &doc["api"];
+        let mut diffs = Vec::new();
+        // Indexers: all but the two native trackers; those Prowlarr reached through a proxy are
+        // switched off (1337x and 0DayFiles: the global proxy, their hosts not in its bypass
+        // list; 13City and Usenet: a proxy's tag).
+        let ids: Vec<u32> = p.indexers.iter().map(|i| i.id).collect();
+        assert_eq!(ids, [1, 2, 3, 4, 5, 6, 9, 10, 11]);
+        let switched_off = [1, 3, 4, 6];
+        for got in &p.indexers {
+            let want = api["indexers"].as_array().unwrap().iter().find(|i| i["id"] == got.id).expect("in the API view");
+            let raw = &b.indexers.iter().find(|i| i.id == got.id).unwrap().settings;
+            let what = format!("indexer {}", got.id);
+            let o = &got.options;
+            let num = |n: &str| value(want, n).as_u64().map(|v| v as u32);
+            let usenet = want["protocol"] == "usenet";
+            let checks: Vec<(&str, bool)> = vec![
+                ("name", want["name"] == got.name.as_str()),
+                ("enable", o.enable == (want["enable"].as_bool().unwrap() && !switched_off.contains(&got.id))),
+                ("priority", want["priority"].as_u64() == Some(u64::from(o.priority))),
+                ("profile", want["appProfileId"].as_u64() == Some(u64::from(got.sync_profile))),
+                ("tags", want["tags"].as_array().unwrap().iter().map(|t| t.as_u64().unwrap() as u32).collect::<Vec<_>>() == got.tags),
+                ("redirect", want["redirect"].as_bool() == Some(o.redirect_on(usenet))),
+                ("baseUrl", value(want, "baseUrl") == got.base_url.as_str()),
+                ("queryLimit", num("baseSettings.queryLimit") == o.query_limit),
+                ("grabLimit", num("baseSettings.grabLimit") == o.grab_limit),
+                ("limitsUnit", value(want, "baseSettings.limitsUnit").as_u64() == Some(if o.limits_unit == dredgr_server::config::LimitsUnit::Hour { 1 } else { 0 })),
+                ("appMinimumSeeders", num("torrentBaseSettings.appMinimumSeeders") == o.minimum_seeders),
+                ("seedRatio", value(want, "torrentBaseSettings.seedRatio").as_f64() == o.seed_ratio),
+                ("seedTime", num("torrentBaseSettings.seedTime") == o.seed_time_minutes),
+                ("packSeedTime", num("torrentBaseSettings.packSeedTime") == o.pack_seed_time_minutes),
+                ("preferMagnetUrl", value(want, "torrentBaseSettings.preferMagnetUrl").as_bool().unwrap_or(false) == o.prefer_magnet_url),
+            ];
+            diffs.extend(checks.into_iter().filter(|(_, ok)| !ok).map(|(n, _)| format!("{what}: {n}: API {want:?}", want = field(want, n).map(|f| &f["value"]).unwrap_or(&want[n]))));
+            match (&got.torznab, &got.newznab, &got.definition) {
+                (t, n, None) => {
+                    let g = t.as_ref().or(n.as_ref()).expect("a generic kind");
+                    assert_eq!((t.is_some(), n.is_some()), (want["implementation"] == "Torznab", want["implementation"] == "Newznab"), "{what}: kind");
+                    let key = shown(value(want, "apiKey"), &raw["apiKey"]);
+                    let key = key.as_str().filter(|k| !k.is_empty());
+                    if value(want, "apiPath") != g.api_path.as_str() || key != g.api_key.as_deref() || value(want, "additionalParameters").as_str().filter(|a| !a.is_empty()) != g.additional_parameters.as_deref() {
+                        diffs.push(format!("{what}: generic settings {:?}", (&g.api_path, &g.api_key, &g.additional_parameters)));
+                    }
+                }
+                (None, None, Some(path)) => {
+                    let def = Catalogue::new(vec![upstream()]).describe(path).expect("definition");
+                    assert_eq!(value(want, "definitionFile"), def.id.as_str());
+                    for d in def.settings.iter().filter(|d| !d.kind.starts_with("info")) {
+                        let f = field(want, &d.name).unwrap_or_else(|| panic!("{what}: Prowlarr shows no field {}", d.name));
+                        let ours = got.settings.iter().find(|(n, _)| n == &d.name).map(|(_, v)| v.as_str());
+                        let ok = match d.kind.as_str() {
+                            // The option Prowlarr shows: the label at the value's place in its list.
+                            "select" => {
+                                let at = f["value"].as_u64().expect("an index") as usize;
+                                let label = f["selectOptions"][at]["name"].as_str();
+                                ours.and_then(|k| d.options.iter().find(|(o, _)| o == k)).map(|(_, l)| l.as_str()) == label
+                            }
+                            "checkbox" => ours == Some(if f["value"] == true { "true" } else { "false" }),
+                            _ => {
+                                let raw = raw["extraFieldData"].get(&d.name).cloned().unwrap_or(Value::Null);
+                                ours == shown(&f["value"], &raw).as_str()
+                            }
+                        };
+                        if !ok {
+                            diffs.push(format!("{what}: setting {}: API {}, imported {ours:?}", d.name, f["value"]));
+                        }
+                    }
+                }
+                _ => panic!("{what}: two kinds"),
+            }
+        }
+        // Apps: Sonarr and Radarr; Lidarr is not synced by dredgr yet.
+        assert_eq!(p.apps.iter().map(|a| a.id).collect::<Vec<_>>(), [1, 2]);
+        for got in &p.apps {
+            let want = api["applications"].as_array().unwrap().iter().find(|a| a["id"] == got.id).expect("in the API view");
+            let raw = &b.apps.iter().find(|a| a.id == got.id).unwrap().settings;
+            let cats = |n: &str| value(want, n).as_array().map(|a| a.iter().map(|c| c.as_u64().unwrap() as u32).collect::<Vec<_>>()).unwrap_or_default();
+            let checks = [
+                ("name", want["name"] == got.name.as_str()),
+                ("kind", want["implementation"].as_str().map(str::to_lowercase).as_deref() == Some(got.kind.word())),
+                ("level", want["syncLevel"] == got.level.word()),
+                ("baseUrl", value(want, "baseUrl") == got.base_url.as_str()),
+                ("apiKey", shown(value(want, "apiKey"), &raw["apiKey"]) == got.api_key.as_str()),
+                ("prowlarrUrl", value(want, "prowlarrUrl") == got.dredgr_url.as_str()),
+                ("syncCategories", cats("syncCategories") == got.sync_categories),
+                ("animeSyncCategories", cats("animeSyncCategories") == got.anime_categories),
+                ("tags", want["tags"].as_array().unwrap().iter().map(|t| t.as_u64().unwrap() as u32).collect::<Vec<_>>() == got.tags),
+            ];
+            diffs.extend(checks.into_iter().filter(|(_, ok)| !ok).map(|(n, _)| format!("app {}: {n}", got.id)));
+        }
+        // The apps' entries: Prowlarr's mappings, the key Prowlarr wrote into them its own.
+        let key = dredgr_server::store::apps::key_digest(super::KEY);
+        let mut pairs = Vec::new();
+        for (app, entries) in &p.entries {
+            for e in entries {
+                assert_eq!(e.key, key);
+                let m = b.mappings.iter().find(|m| m.app_id == *app && m.indexer_id == e.indexer).expect("a mapping");
+                assert_eq!(e.entry, u64::from(m.remote_indexer_id));
+                pairs.push((*app, e.indexer));
+            }
+        }
+        pairs.sort_unstable();
+        assert_eq!(pairs, [(1, 5), (1, 11), (2, 10)]);
+        // Every recorded request of an imported indexer counts against its limits.
+        let counted = |grab: bool| p.uses.iter().filter(|u| (u.1 == dredgr_server::limits::Use::Grab) == grab).map(|u| u.0).collect::<Vec<_>>();
+        let mut queries = counted(false);
+        queries.sort_unstable();
+        assert_eq!((counted(true), queries), (vec![11], vec![5, 5, 9, 10, 11, 11]));
+        assert!(p.uses.windows(2).all(|w| w[0].2 <= w[1].2), "oldest first");
+        // Settings, tags, profiles.
+        assert_eq!(p.api_key.as_deref(), Some(super::KEY));
+        let settings: Vec<(&str, &str)> = p.settings.iter().map(|(n, v)| (n.key(), v.as_str())).collect();
+        assert_eq!(settings, [("listen", "0.0.0.0:9696"), ("urlBase", "/prowlarr"), ("certificateValidation", "disabledForLocalAddresses")]);
+        assert_eq!(p.tags, b.tags);
+        assert_eq!(p.profiles.iter().map(|q| (q.id, q.name.as_str(), q.profile.rss, q.profile.automatic, q.profile.interactive, q.profile.minimum_seeders)).collect::<Vec<_>>(), [(1, "Standard", true, true, true, 1), (2, "Interactive", false, false, true, 7), (3, "RSS only", true, false, false, 1)]);
+        assert!(diffs.is_empty(), "the import differs from Prowlarr's view:\n{}", diffs.join("\n"));
+        // The report: what is not taken, and what changed.
+        let mut report: Vec<(String, Outcome)> = p.notes.iter().map(|n| (n.subject.clone(), n.outcome)).collect();
+        report.sort_by(|a, b| a.0.cmp(&b.0));
+        let not = Outcome::NotImported;
+        let changed = Outcome::Changed;
+        let want: Vec<(&str, Outcome)> = vec![
+            ("app 3 (Lidarr)", not),
+            ("config.xml AuthenticationMethod", not),
+            ("config.xml BindAddress", changed),
+            ("config.xml LogLevel", not),
+            ("indexer 1 (1337x)", changed),
+            ("indexer 3 (13City)", changed),
+            ("indexer 4 (0DayFiles)", changed),
+            ("indexer 4 (0DayFiles)", changed),
+            ("indexer 6 (Usenet)", changed),
+            ("indexer 7 (FileList)", not),
+            ("indexer 8 (PassThePopcorn)", not),
+            ("proxy 1 (Http proxy)", not),
+            ("proxy 2 (Socks5 proxy)", not),
+            ("proxy 3 (Socks4 proxy)", not),
+            ("proxy 4 (FlareSolverr)", not),
+            ("table DownloadClients", not),
+            ("table Notifications", not),
+            ("table Users", not),
+            ("the global proxy", not),
+        ];
+        let got: Vec<(&str, Outcome)> = report.iter().map(|(s, o)| (s.as_str(), *o)).collect();
+        assert_eq!(got, want, "the report:\n{:#?}", p.notes);
+    }
+
+    /// Prowlarr keeps a select as the option's place in its own order: the order every recorded
+    /// schema of the corpus run shows (910 selects of 579 definitions), predicted from the keys.
+    #[test]
+    fn selects_in_prowlarrs_order() {
+        let version = rig::pin("PROWLARR_VERSION");
+        let corpus = rig::root().join(format!("verify/golden/prowlarr-{version}/corpus"));
+        let catalogue = Catalogue::new(vec![upstream()]);
+        let (mut checked, mut misses) = (0, Vec::new());
+        let mut names: Vec<_> = std::fs::read_dir(&corpus).expect("corpus goldens").map(|e| e.expect("entry").path()).collect();
+        names.sort();
+        for dir in names {
+            let Ok(text) = std::fs::read_to_string(dir.join("caps.json")) else { continue };
+            let caps: Value = serde_json::from_str(&text).expect("caps.json");
+            let Some(fields) = caps["schema"]["fields"].as_array() else { continue };
+            let file = upstream().parent().expect("definitions").join(caps["file"].as_str().expect("file"));
+            let def: Arc<Summary> = catalogue.describe(&file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
+            let sha1 = dredgr_engine::sha1::sha1(&std::fs::read(&def.path).expect("read"));
+            assert_eq!(caps["sha1"], sha1.iter().map(|b| format!("{b:02x}")).collect::<String>(), "{}: vendor/ is not the file the corpus run recorded", def.id);
+            for f in fields {
+                let Some(shown) = f["selectOptions"].as_array() else { continue };
+                let Some(d) = def.settings.iter().find(|d| d.name == f["name"].as_str().unwrap_or("") && d.kind == "select") else { continue };
+                checked += 1;
+                let order = prowlarr_order(&d.options).unwrap_or_else(|| panic!("{} {}: keys outside the model", def.id, d.name));
+                let ours: Vec<&str> = order.iter().map(|&i| d.options[i].1.as_str()).collect();
+                let theirs: Vec<&str> = shown.iter().map(|o| o["name"].as_str().unwrap_or("")).collect();
+                let places: Vec<u64> = shown.iter().map(|o| o["value"].as_u64().unwrap_or(u64::MAX)).collect();
+                if ours != theirs || places != (0..shown.len() as u64).collect::<Vec<_>>() {
+                    misses.push(format!("{} {}: keys {:?}, Prowlarr {theirs:?}, ours {ours:?}", def.id, d.name, d.options.iter().map(|o| &o.0).collect::<Vec<_>>()));
+                }
+            }
+        }
+        assert!(misses.is_empty(), "{} of {checked} selects in another order:\n{}", misses.len(), misses.join("\n"));
+        assert_eq!(checked, 910, "the recorded selects");
     }
 }

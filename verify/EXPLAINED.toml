@@ -388,3 +388,17 @@ prowlarr = "after a `CheckHealth`: \"No indexers enabled, Prowlarr will not retu
 dredgr = "`noIndexersEnabled` (error) whenever indexers exist and none is switched on; `indexersFailing` from the first failure of an indexer switched on until one of its requests works (D-168), an error when every indexer switched on fails; indexers switched off are left out of both failing checks; worked out when asked (`GET /dredgr/v1/health/checks`)"
 reason = "The health list is dredgr's own API, not read by the apps; the user should learn that searches find nothing as soon as dredgr knows, and an indexer the user switched off is not asked, so its back-off is no news until it is switched on again (the back-off is kept through the switch, as Prowlarr keeps it). D-184."
 compared = "xtask compare_options::replay::options_in_the_feed_as_prowlarr (declared: health after failing, switched off while failing, switched on again), dredgr_server native::tests::health_checks_name_what_does_not_work"
+
+[[difference]]
+what = "import-proxied: an indexer Prowlarr reached through a proxy (an HTTP or SOCKS proxy sharing its tags, or the global proxy for a host its bypass list does not name)"
+prowlarr = "switched on and searched through the proxy (verify/golden/.../import/: 1337x and 0DayFiles through the global proxy, 13City and Usenet through tagged proxies)"
+dredgr = "imported switched off, with a line in the import's report naming the proxy; FlareSolverr's indexers are imported switched on and asked directly"
+reason = "Until dredgr has proxies (PX-c), searching such a site would send the user's requests from their own address, which the proxy was there to avoid (privacy, a site blocked where they are). Switched off, the apps keep the entry with searches off and the user decides. PX-c imports the proxies and removes this. D-191."
+compared = "xtask compare_backup::plan_replay::imports_what_prowlarr_holds (every other value of those indexers as Prowlarr's API shows it), dredgr_server import::plan::tests::proxied_indexers_are_switched_off"
+
+[[difference]]
+what = "import-bind-all: Prowlarr's BindAddress `*` (every address)"
+prowlarr = "listens on every IPv4 and IPv6 address"
+dredgr = "the import sets `listen` to 0.0.0.0:{port}, every IPv4 address, and its report says to give [::]:{port} for IPv6 too"
+reason = "A listener on [::] needs IPv6 on the host, which some containers lack: dredgr would not start. The apps reach Prowlarr over IPv4 in every setup the rig and the apps' defaults use. D-191."
+compared = "xtask compare_backup::plan_replay::imports_what_prowlarr_holds (the settings and the report line)"
