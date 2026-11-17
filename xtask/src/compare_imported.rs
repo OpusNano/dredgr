@@ -1,27 +1,34 @@
-//! `cargo xt compare imported` (IM-b3, D-194): the recorded Prowlarr backup (`compare backup`,
-//! D-188) imported into dredgr and checked against Prowlarr restored from the same backup: for
-//! every indexer both hold, the same id answers the same caps, and the query matrix makes the same
-//! requests to the site (method, path and query, body, the login's and the definition's headers)
-//! and the same outcome.
+//! `cargo xt compare imported` (IM-b3, D-194; PX-c2, D-227): the recorded Prowlarr backup
+//! (`compare backup`, D-188) imported into dredgr and checked against Prowlarr restored from the
+//! same backup: for every indexer both hold, the same id answers the same caps, and the query
+//! matrix makes the same requests to the site (method, path and query, body, the login's and the
+//! definition's headers) through the same proxy, and the same outcome.
 //!
-//! Both sides are given one backup derived from the recorded one: its indexer proxies deleted, the
-//! global proxy switched off, TorrentLeech (disabled in the recording) switched on and the URL
-//! base emptied. The proxies point at addresses the rig does not serve (PX-c2 runs the indexers
-//! through the mock's proxies; the importer's proxies: `compare_backup::plan_replay`, D-225); a
-//! disabled indexer answers 410 on both sides
-//! (D-184) and its login would go unchecked. Everything else is the recording's.
+//! Both sides are given one backup derived from the recorded one: its proxies and global proxy
+//! kept but pointed at the mock's proxies ([`PROXIES`], [`GLOBAL`]; the recording's ports are
+//! `compare backup`'s fake proxies, there only while it records), "bypass local addresses"
+//! switched off (every mock site is on loopback: with it on the global proxy would carry
+//! nothing) while the bypass list (`127.0.14.*`, the Generic sites) is kept, TorrentLeech
+//! (disabled in the recording) switched on and the URL base emptied. A disabled indexer answers
+//! 410 on both sides (D-184) and its login would go unchecked. Everything else is the
+//! recording's. So the definition sites go through the HTTP proxy (13City, by its tag) or the
+//! global SOCKS5 proxy, the Newznab indexer through the SOCKS5 proxy (its tag; the FlareSolverr
+//! it also holds is asked only on a challenge, none here), the other Generic sites straight
+//! ([`ROUTES`], checked on Prowlarr's side before anything is compared).
 //!
 //! The mock serves the recording's Generic sites (`compare_backup::generic_sites`) and, for each
 //! definition, a page without rows at its recorded address, with a session and login routes where
 //! the definition logs in with `get`, `post` or `form` (the corpus' login site, D-105). Prowlarr
 //! runs first on the derived backup's data; then `dredgr import` writes it into a new data
 //! directory and dredgr serves it. Generic sites' caps fetches are compared as a set over the run
-//! (Prowlarr fetches them on first use, dredgr when it starts).
+//! (Prowlarr fetches them on first use, dredgr when it starts). Each site request's proxy (`via`
+//! in the mock's log) is compared with the request, and per site the proxies' tunnels and
+//! proxied requests (address, protocol, the credentials sent) as a set over each side's run.
 //!
 //! Written to `verify/golden/<prowlarr>/import/imported.json`: Prowlarr's side (caps, every case's
-//! answer and site requests); `cargo test` replays the definitions' cases through dredgr's engine
-//! with the settings the importer makes of the recorded backup ([`replay`]). Loopback only, inside
-//! the rig namespace.
+//! answer and site requests with their proxy, the proxies' uses); `cargo test` replays the
+//! definitions' cases through dredgr's engine with the settings the importer makes of the
+//! recorded backup ([`replay`]). Loopback only, inside the rig namespace.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -43,6 +50,32 @@ const SPACING: Duration = Duration::from_millis(2100);
 /// Headers the transport sets, not the indexer: each system's own (dredgr's user agent,
 /// D-012's connection reuse, its decoders' `Accept-Encoding`), or the mock's bookkeeping.
 const TRANSPORT_HEADERS: &[&str] = &["host", "user-agent", "accept-encoding", "connection", "traceparent", "content-length", "accept"];
+
+/// The backup's proxies as the derived backup points them at the mock's proxies: (Prowlarr's
+/// implementation, the address, the mock's settings for it: the credentials the backup gives).
+const PROXIES: &[(&str, &str, &str)] = &[
+    ("Http", "127.0.21.31", r#"{"username":"proxyuser","password":"proxypass1"}"#),
+    ("Socks5", "127.0.21.32", r#"{"username":"proxyuser","password":"proxypass1"}"#),
+    ("Socks4", "127.0.21.33", "{}"),
+];
+
+/// The global proxy's address (SOCKS5, `globaluser`), and the mock's settings for it.
+const GLOBAL: (&str, &str) = ("127.0.21.34", r#"{"username":"globaluser","password":"globalpass1"}"#);
+
+/// The route each indexer's site requests take in the derived backup (`direct`: none), by the
+/// rule D-207 recorded: the proxy of lowest id sharing a tag, else the global proxy unless its
+/// bypass list (or local bypass, off here) takes the host.
+const ROUTES: &[(&str, &str)] = &[
+    ("1337x", GLOBAL.0),
+    ("TorrentLeech", GLOBAL.0),
+    ("13City", PROXIES[0].1),
+    ("0DayFiles", GLOBAL.0),
+    ("TV feed", "direct"),
+    ("Usenet", PROXIES[1].1),
+    ("Failing feed", "direct"),
+    ("Movies feed", "direct"),
+    ("Grab feed", "direct"),
+];
 
 /// One indexer of the backup and what it is asked.
 struct Job {
@@ -70,22 +103,41 @@ fn pairs(v: &[(&str, &str)]) -> Vec<(String, String)> {
     v.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
 }
 
-/// The recorded backup with what IM-b3 leaves out taken out (the module's comment), as a new zip
-/// in `dir`.
+/// The recorded backup with its proxies pointed at the mock's, TorrentLeech on and no URL base
+/// (the module's comment), as a new zip in `dir`.
 fn derive(recorded: &Path, dir: &Path) -> PathBuf {
     let parts = dir.join("derived");
     std::fs::create_dir_all(&parts).expect("dir");
     let ok = std::process::Command::new("unzip").arg("-q").arg("-o").arg(recorded).arg("-d").arg(&parts).status().expect("unzip");
     assert!(ok.success(), "unzip {}", recorded.display());
     let db = dredgr_server::store::rusqlite::Connection::open(parts.join("prowlarr.db")).expect("the backup's database");
+    let port = rig::MOCK_PROXY_PORT;
+    for (implementation, addr, _) in PROXIES {
+        let text: String = db.query_row("SELECT Settings FROM IndexerProxies WHERE Implementation = ?1", [implementation], |r| r.get(0)).unwrap_or_else(|e| panic!("the recording's {implementation} proxy: {e}"));
+        let mut settings: Value = serde_json::from_str(&text).expect("a proxy's settings");
+        settings["host"] = json!(addr);
+        settings["port"] = json!(port);
+        let n = db
+            .execute("UPDATE IndexerProxies SET Settings = ?1 WHERE Implementation = ?2", (serde_json::to_string_pretty(&settings).expect("json"), implementation))
+            .expect("point a proxy at the mock");
+        assert_eq!(n, 1, "the recording holds one {implementation} proxy");
+    }
     let changed = db
-        .execute_batch(
-            "DELETE FROM IndexerProxies;
-             UPDATE Config SET Value = 'False' WHERE Key = 'proxyenabled';
+        .execute_batch(&format!(
+            "UPDATE Config SET Value = '{}' WHERE Key = 'proxyhostname';
+             UPDATE Config SET Value = '{port}' WHERE Key = 'proxyport';
+             INSERT INTO Config (Key, Value) VALUES ('proxybypasslocaladdresses', 'False');
              UPDATE Indexers SET Enable = 1 WHERE Name = 'TorrentLeech';",
-        )
+            GLOBAL.0
+        ))
         .and_then(|()| db.query_row("SELECT COUNT(*) FROM Indexers WHERE Enable = 0", [], |r| r.get::<_, i64>(0)));
     assert_eq!(changed.expect("derive the backup"), 0, "an indexer is still disabled");
+    let global: Vec<(String, String)> = db
+        .prepare("SELECT Key, Value FROM Config WHERE Key IN ('proxyenabled', 'proxytype', 'proxybypassfilter') ORDER BY Key")
+        .and_then(|mut q| q.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect())
+        .expect("the global proxy");
+    let want = [("proxybypassfilter", "127.0.14.*,localhost"), ("proxyenabled", "True"), ("proxytype", "Socks5")].map(|(k, v)| (k.to_string(), v.to_string()));
+    assert_eq!(global, want, "the recording's global proxy changed");
     drop(db);
     let config = std::fs::read_to_string(parts.join("config.xml")).expect("config.xml");
     assert!(config.contains("<UrlBase>/prowlarr</UrlBase>"), "the recording's URL base changed");
@@ -161,8 +213,14 @@ fn ask_all(base: &str, job: &Job) -> Side {
         {
             std::thread::sleep(SPACING - t.elapsed());
         }
-        let a = corpus_search::ask_at(base, &job.site, u64::from(job.id), KEY, case.clone(), params.clone(), &job.page.body, &mut seen);
+        let mut a = corpus_search::ask_at(base, &job.site, u64::from(job.id), KEY, case.clone(), params.clone(), &job.page.body, &mut seen);
         last = Some(Instant::now());
+        // The answer's requests are the log's last before `seen`, in order.
+        let log = corpus_search::site_log(&job.site);
+        let logged = &log[seen - a.upstream.len()..seen];
+        for (entry, e) in a.upstream.iter_mut().zip(logged) {
+            routed(entry, e);
+        }
         let failed = a.status != 200;
         answers.push(a);
         if failed {
@@ -170,6 +228,18 @@ fn ask_all(base: &str, job: &Job) -> Side {
         }
     }
     Side { caps_status: caps.status, caps: caps.body.replace(KEY, "{APIKEY}"), answers }
+}
+
+/// A site request's route, from its log entry `e`: the proxy that carried it (`via`, `direct`
+/// for none), and a request in absolute form (an HTTP proxy's) written in origin form with
+/// `absolute` set, as the engine's replay writes its requests.
+fn routed(entry: &mut Value, e: &Value) {
+    entry["via"] = json!(e["via"].as_str().unwrap_or("direct"));
+    let uri = entry["uri"].as_str().unwrap_or("").to_string();
+    if let Some(rest) = uri.strip_prefix("http://").or_else(|| uri.strip_prefix("https://")) {
+        entry["uri"] = json!(rest.find('/').map_or("/", |i| &rest[i..]));
+        entry["absolute"] = json!(true);
+    }
 }
 
 fn ask_every(base: &str, jobs: &[Job]) -> Vec<Side> {
@@ -192,7 +262,7 @@ fn diff_upstream(p: &[Value], d: &[Value]) -> Vec<String> {
     };
     let mut out = Vec::new();
     for (n, (a, b)) in p.iter().zip(&d).enumerate() {
-        for k in ["method", "uri", "body", "status"] {
+        for k in ["method", "uri", "body", "status", "via", "absolute"] {
             if a[k] != b[k] {
                 out.push(format!("request {n}: {k}: prowlarr {} | dredgr {}", a[k], b[k]));
             }
@@ -260,10 +330,70 @@ fn diff(job: &Job, p: &Side, d: &Side, caps_failed: bool) -> Vec<String> {
     out
 }
 
-/// The caps fetches a side sent a site over the run, as a set of URIs and the site's answers.
-fn caps_fetches(site: &str, from: usize, to: usize) -> BTreeSet<(String, u64)> {
+/// The next sequence number of the mock's proxy log.
+fn proxy_mark() -> u64 {
+    let log = crate::compare::mock("GET", "/__mock/proxylog", None).json();
+    log.as_array().and_then(|l| l.last()).and_then(|e| e["seq"].as_u64()).map_or(0, |s| s + 1)
+}
+
+/// The host a proxy log entry's target names (`host:port`, `name host:port`, or an HTTP proxy's
+/// `METHOD http://host:port/...`).
+fn target_host(e: &Value) -> String {
+    let t = e["target"].as_str().unwrap_or("");
+    let t = t.strip_prefix("name ").unwrap_or(t);
+    let t = t.split_once("://").map_or(t, |(_, rest)| rest);
+    t.split([':', '/']).next().unwrap_or("").to_string()
+}
+
+/// What the mock's proxies did for `host` between two marks: every tunnel or proxied request that
+/// went through (proxy, protocol, the credentials sent), as a set; and every other outcome but an
+/// HTTP proxy's 407 (Prowlarr sends its credentials only when asked, dredgr with the first try:
+/// EXPLAINED `proxy-credentials-unasked`).
+fn proxy_uses(log: &[Value], from: u64, to: u64, host: &str) -> (BTreeSet<String>, Vec<String>) {
+    let mut ok = BTreeSet::new();
+    let mut other = Vec::new();
+    for e in log.iter().filter(|e| e["seq"].as_u64().is_some_and(|s| (from..to).contains(&s)) && target_host(e) == host) {
+        let line = format!("{} {} {}:{}", e["proxy"].as_str().unwrap_or(""), e["kind"].as_str().unwrap_or(""), e["username"].as_str().unwrap_or(""), e["password"].as_str().unwrap_or(""));
+        match e["outcome"].as_str().unwrap_or("") {
+            "ok" => {
+                ok.insert(line);
+            }
+            "auth required" => {}
+            o => other.push(format!("{line}: {o} ({})", e["target"])),
+        }
+    }
+    (ok, other)
+}
+
+fn host_of(url: &str) -> String {
+    let rest = url.split_once("://").map_or(url, |(_, r)| r);
+    rest.split([':', '/']).next().unwrap_or("").to_string()
+}
+
+/// Where Prowlarr's site requests went over its run (caps fetches too), against [`ROUTES`]: the
+/// derived backup must route as the module says, or the comparison would not test what it claims.
+fn check_routes(jobs: &[Job], from: &[usize], to: &[usize]) -> Vec<String> {
+    let mut out = Vec::new();
+    for (i, j) in jobs.iter().enumerate() {
+        let want = ROUTES.iter().find(|(n, _)| *n == j.name).map(|(_, r)| *r).unwrap_or_else(|| panic!("{}: no route in ROUTES", j.name));
+        let log = corpus_search::site_log(&j.site);
+        let got: BTreeSet<&str> = log[from[i].min(log.len())..to[i].min(log.len())].iter().map(|e| e["via"].as_str().unwrap_or("direct")).collect();
+        if got.iter().copied().ne([want]) {
+            out.push(format!("{}: Prowlarr's requests went {got:?}, the derived backup routes them {want}", j.name));
+        }
+    }
+    out
+}
+
+/// The caps fetches a side sent a site over the run, as a set of URIs, the site's answers and
+/// the proxy that carried them (`direct`: none).
+fn caps_fetches(site: &str, from: usize, to: usize) -> BTreeSet<(String, u64, String)> {
     let log = corpus_search::site_log(site);
-    log[from.min(log.len())..to.min(log.len())].iter().filter(|e| is_caps(e)).filter_map(|e| Some((e["uri"].as_str()?.to_string(), e["status"].as_u64()?))).collect()
+    log[from.min(log.len())..to.min(log.len())]
+        .iter()
+        .filter(|e| is_caps(e))
+        .filter_map(|e| Some((e["uri"].as_str()?.to_string(), e["status"].as_u64()?, e["via"].as_str().unwrap_or("direct").to_string())))
+        .collect()
 }
 
 pub fn run() -> bool {
@@ -297,6 +427,9 @@ pub fn run() -> bool {
             definition_site(n, &compiled, &j.settings, &j.page);
         }
     }
+    for (_, addr, cfg) in PROXIES.iter().chain([&("global", GLOBAL.0, GLOBAL.1)]) {
+        assert_eq!(crate::compare::mock("PUT", &format!("/__mock/proxies/{addr}"), Some(cfg)).status, 200, "the mock's proxy {addr}");
+    }
     let sites: Vec<String> = jobs.iter().map(|j| j.site.clone()).collect();
     let marks = || sites.iter().map(|s| corpus_search::site_log(s).len()).collect::<Vec<_>>();
 
@@ -308,6 +441,7 @@ pub fn run() -> bool {
     }
     recording::write_definitions(&data.join("Definitions/Custom"));
     let before = marks();
+    let p_before = proxy_mark();
     let mut prowlarr = rig::start_prowlarr_at(&data);
     assert_eq!(prowlarr.key, KEY);
     eprintln!("Prowlarr {} on the derived backup", prowlarr.version);
@@ -316,6 +450,12 @@ pub fn run() -> bool {
     eprintln!("Prowlarr answered in {:.0} s", t.elapsed().as_secs_f64());
     prowlarr.proc.stop();
     let between = marks();
+    let p_between = proxy_mark();
+    let wrong = check_routes(&jobs, &before, &between);
+    if !wrong.is_empty() {
+        println!("PX-c2: Prowlarr did not route the derived backup as expected; nothing compared:\n{}", wrong.join("\n"));
+        return false;
+    }
 
     // dredgr: the same backup through `dredgr import`, then served.
     let bin = rig::dredgr_bin();
@@ -331,17 +471,26 @@ pub fn run() -> bool {
     eprintln!("dredgr answered in {:.0} s", t.elapsed().as_secs_f64());
     dredgr.proc.stop();
     let after = marks();
+    let p_after = proxy_mark();
+    let plog = crate::compare::mock("GET", &format!("/__mock/proxylog?since={p_before}"), None).json().as_array().cloned().unwrap_or_default();
 
     // The comparison.
     let mut failed = false;
     let mut docs = Vec::new();
     for (i, j) in jobs.iter().enumerate() {
         let (pc, dc) = (caps_fetches(&j.site, before[i], between[i]), caps_fetches(&j.site, between[i], after[i]));
-        let caps_failed = !dc.is_empty() && dc.iter().all(|(_, status)| *status != 200);
+        let caps_failed = !dc.is_empty() && dc.iter().all(|(_, status, _)| *status != 200);
         let mut diffs = diff(j, &theirs[i], &ours[i], caps_failed);
         if pc != dc {
             diffs.push(format!("caps fetches: prowlarr {pc:?} | dredgr {dc:?}"));
         }
+        let host = host_of(&j.url);
+        let ((pu, pother), (du, dother)) = (proxy_uses(&plog, p_before, p_between, &host), proxy_uses(&plog, p_between, p_after, &host));
+        if pu != du {
+            diffs.push(format!("proxies: prowlarr {pu:?} | dredgr {du:?}"));
+        }
+        diffs.extend(pother.iter().map(|o| format!("proxies: prowlarr's {o}")));
+        diffs.extend(dother.iter().map(|o| format!("proxies: dredgr's {o}")));
         let real: Vec<&String> = diffs.iter().filter(|d| !d.contains("declared difference")).collect();
         println!("{:>2} {:<14} {:>2} cases: {}", j.id, j.name, theirs[i].answers.len(), if real.is_empty() { "equal".to_string() } else { format!("{} difference(s)", real.len()) });
         for d in &diffs {
@@ -352,6 +501,7 @@ pub fn run() -> bool {
             "id": j.id, "name": j.name, "site": j.site,
             "caps": {"status": theirs[i].caps_status, "body": theirs[i].caps},
             "capsFetches": pc,
+            "proxies": pu,
         });
         if let Some(n) = j.definition {
             let src = crate::corpus::sources().into_iter().find(|s| s.id == DEFINITIONS[n].0).expect("source");
@@ -371,18 +521,18 @@ pub fn run() -> bool {
         docs.push(doc);
     }
     if failed {
-        println!("\nIM-b3: dredgr differs from Prowlarr on the imported backup; nothing written");
+        println!("\nIM-b3/PX-c2: dredgr differs from Prowlarr on the imported backup; nothing written");
         return false;
     }
     let doc = json!({
         "prowlarr": version,
-        "backup": "backup.zip with its indexer proxies deleted, the global proxy off, TorrentLeech on, no URL base (xtask/src/compare_imported.rs)",
+        "backup": "backup.zip with its proxies and global proxy pointed at the mock's proxies, local addresses not bypassed, TorrentLeech on, no URL base (xtask/src/compare_imported.rs)",
         "notImported": not_imported,
         "indexers": docs,
     });
     let text = serde_json::to_string_pretty(&doc).expect("json");
     std::fs::write(golden.join("imported.json"), text + "\n").expect("write golden");
-    println!("\nIM-b3: every imported indexer answers as Prowlarr's; written to {}", golden.join("imported.json").display());
+    println!("\nIM-b3/PX-c2: every imported indexer answers as Prowlarr's; written to {}", golden.join("imported.json").display());
     true
 }
 
@@ -428,5 +578,77 @@ mod replay {
         }
         assert_eq!(definitions, DEFINITIONS.len(), "every recorded definition is replayed");
         assert!(failures.is_empty(), "{}", failures.join("\n"));
+    }
+
+    /// PX-c2's routes are in the recording: every request of Prowlarr's went the way [`ROUTES`]
+    /// says, and each proxied site's proxy uses name that proxy with the backup's credentials.
+    #[test]
+    fn imported_requests_went_through_the_backups_proxies() {
+        let version = rig::pin("PROWLARR_VERSION");
+        let path = rig::root().join(format!("verify/golden/prowlarr-{version}/import/imported.json"));
+        let doc: Value = serde_json::from_str(&std::fs::read_to_string(&path).expect("imported.json")).expect("json");
+        let mut proxied = 0;
+        for ix in doc["indexers"].as_array().expect("indexers") {
+            let name = ix["name"].as_str().expect("name");
+            let want = super::ROUTES.iter().find(|(n, _)| *n == name).map(|(_, r)| *r).unwrap_or_else(|| panic!("{name}: no route"));
+            let cases = ix["search"]["cases"].as_array().or_else(|| ix["cases"].as_array()).expect("cases");
+            let caps = ix["capsFetches"].as_array().expect("capsFetches").iter().map(|f| f[2].as_str().expect("via"));
+            let vias: Vec<&str> = cases.iter().flat_map(|c| c["upstream"].as_array().expect("upstream")).map(|e| e["via"].as_str().expect("via")).chain(caps).collect();
+            assert!(!vias.is_empty() && vias.iter().all(|v| *v == want), "{name}: {vias:?}, want {want}");
+            let uses: Vec<&str> = ix["proxies"].as_array().expect("proxies").iter().map(|u| u.as_str().expect("use")).collect();
+            if want == "direct" {
+                assert!(uses.is_empty(), "{name}: {uses:?}");
+                continue;
+            }
+            let creds = if want == super::GLOBAL.0 { "globaluser:globalpass1" } else { "proxyuser:proxypass1" };
+            assert!(!uses.is_empty() && uses.iter().all(|u| u.starts_with(&format!("{want}:")) && u.ends_with(creds)), "{name}: {uses:?}");
+            proxied += 1;
+        }
+        assert_eq!(proxied, 5, "the HTTP proxy, the SOCKS5 proxy and the global proxy carry five indexers");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    #[test]
+    fn proxy_log_targets_and_uses() {
+        for (target, host) in [("127.0.16.3:18100", "127.0.16.3"), ("name sonarr.example:443", "sonarr.example"), ("GET http://127.0.16.3:18100/site/x/?q=1", "127.0.16.3")] {
+            assert_eq!(super::target_host(&json!({"target": target})), host);
+        }
+        let log = [
+            json!({"seq": 4, "proxy": "127.0.21.31:18200", "kind": "http", "target": "GET http://127.0.16.3:18100/a", "outcome": "auth required"}),
+            json!({"seq": 5, "proxy": "127.0.21.31:18200", "kind": "http", "target": "GET http://127.0.16.3:18100/a", "username": "u", "password": "p", "outcome": "ok"}),
+            json!({"seq": 6, "proxy": "127.0.21.34:18200", "kind": "socks5", "target": "127.0.16.3:18100", "username": "u", "password": "x", "outcome": "auth refused"}),
+            json!({"seq": 7, "proxy": "127.0.21.34:18200", "kind": "socks5", "target": "127.0.16.4:18100", "outcome": "ok"}),
+            json!({"seq": 9, "proxy": "127.0.21.31:18200", "kind": "http", "target": "GET http://127.0.16.3:18100/b", "outcome": "ok"}),
+        ];
+        let (ok, other) = super::proxy_uses(&log, 4, 9, "127.0.16.3");
+        assert_eq!(ok.into_iter().collect::<Vec<_>>(), ["127.0.21.31:18200 http u:p"]);
+        assert_eq!(other.len(), 1, "{other:?}");
+        assert!(other[0].contains("auth refused"));
+    }
+
+    #[test]
+    fn another_route_is_a_difference() {
+        let prowlarr = [json!({"method": "GET", "uri": "/a", "body": "", "status": 200, "via": "127.0.21.34"})];
+        assert!(super::diff_upstream(&prowlarr, &prowlarr).is_empty());
+        for (k, v) in [("via", json!("direct")), ("absolute", json!(true))] {
+            let mut dredgr = prowlarr.clone();
+            dredgr[0][k] = v;
+            let d = super::diff_upstream(&prowlarr, &dredgr);
+            assert!(d.len() == 1 && d[0].contains(k), "{k}: {d:?}");
+        }
+    }
+
+    #[test]
+    fn a_proxied_request_is_compared_in_origin_form() {
+        let mut entry = json!({"uri": "http://127.0.16.3:18100/site/13city/browse?q=a"});
+        super::routed(&mut entry, &json!({"via": "127.0.21.31"}));
+        assert_eq!(entry, json!({"uri": "/site/13city/browse?q=a", "via": "127.0.21.31", "absolute": true}));
+        let mut entry = json!({"uri": "/api?t=caps"});
+        super::routed(&mut entry, &json!({}));
+        assert_eq!(entry, json!({"uri": "/api?t=caps", "via": "direct"}));
     }
 }

@@ -272,9 +272,10 @@ cargo xt compare backup   # a Prowlarr backup to import: tags, profiles, proxies
                              # synced, host settings, a grab; its Backup zip and API view to
                              # verify/golden/.../import/ (~60 s, D-188); replayed by `cargo test
                              # -p xtask compare_backup`
-cargo xt compare imported # IM-b3: the recorded backup (proxies out, TorrentLeech on) restored in
-                             # Prowlarr and imported by `dredgr import`; caps and every case's site
-                             # requests per indexer compared (~4 min, D-194;
+cargo xt compare imported # IM-b3, PX-c2: the recorded backup (proxies pointed at the mock's,
+                             # TorrentLeech on) restored in Prowlarr and imported by `dredgr
+                             # import`; caps, every case's site requests and their proxy per indexer
+                             # compared (~4 min, D-194, D-227;
                              # DREDGR_BIN=$PWD/target/debug/dredgr); Prowlarr's side to
                              # verify/golden/.../import/imported.json, replayed by `cargo test -p xtask compare_imported`
 cargo xt compare redirect # Prowlarr's per-indexer redirect: Generic Torznab, Newznab, a public and
