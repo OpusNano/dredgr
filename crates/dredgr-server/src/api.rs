@@ -164,6 +164,9 @@ pub struct System {
     /// transport (`Indexer::globally`) and the apps' and changed live with the setting; and what
     /// those transports have seen of each proxy (PX-a3b, D-219).
     pub global_proxy: crate::proxy::Shared,
+    /// The upstream definitions' refresh (`crate::upstream`, D-229): its state, and the bell a
+    /// change of its setting rings.
+    pub definitions: crate::upstream::Refresh,
 }
 
 impl System {
@@ -194,6 +197,7 @@ impl Default for System {
             api_key_in_file: false,
             proxies: Default::default(),
             global_proxy,
+            definitions: Default::default(),
         }
     }
 }

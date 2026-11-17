@@ -931,7 +931,7 @@ mod apply_replay {
         let config_file = dir.join("dredgr.json");
         let data = dir.join("data");
         let defs = super::plan_replay::upstream();
-        std::fs::write(&config_file, serde_json::json!({"data_dir": data, "definitions": [defs]}).to_string()).expect("config");
+        std::fs::write(&config_file, serde_json::json!({"data_dir": data, "definitions_url": "", "definitions": [defs]}).to_string()).expect("config");
         let config = ServiceConfig::load(&config_file).expect("a config file without api_key loads");
         let version = rig::pin("PROWLARR_VERSION");
         let zip = rig::root().join(format!("verify/golden/prowlarr-{version}/import/backup.zip"));

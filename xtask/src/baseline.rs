@@ -1971,6 +1971,8 @@ fn write_dredgr_config(all: &[(&str, usize)], profile: Profile, tag: &str) -> Pa
         "api_key": "benchkey0123456789abcdef",
         "deadline_s": DREDGR_BENCH_DEADLINE_S,
         "data_dir": data,
+        // No download of the upstream definitions in the rig (D-229).
+        "definitions_url": "",
         "indexers": indexers,
     });
     if profile.default_deadline {

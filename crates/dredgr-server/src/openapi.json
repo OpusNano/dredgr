@@ -527,7 +527,7 @@
         "type": "object"
       },
       "GlobalProxy": {
-        "description": "The global proxy: it carries the requests (searches, logins, grabs, caps) of every indexer that no proxy of `/proxies` carries, except to the hosts it bypasses, which are reached straight. The apps' own traffic does not go through it.",
+        "description": "The global proxy: it carries the requests (searches, logins, grabs, caps) of every indexer that no proxy of `/proxies` carries, except to the hosts it bypasses, which are reached straight; so are the calls to the apps and the download of the upstream definitions (`definitionsUrl`), as Prowlarr's.",
         "properties": {
           "bypass": {
             "description": "Hosts reached straight, not through it: names or addresses, `*` for any run of characters (`*.example.org`, `192.168.1.*`), letter case aside.",
@@ -1648,6 +1648,9 @@
           "deadlineSeconds": {
             "$ref": "#/components/schemas/Source"
           },
+          "definitionsUrl": {
+            "$ref": "#/components/schemas/Source"
+          },
           "globalProxy": {
             "$ref": "#/components/schemas/Source"
           },
@@ -1663,7 +1666,8 @@
           "certificateValidation",
           "listen",
           "urlBase",
-          "globalProxy"
+          "globalProxy",
+          "definitionsUrl"
         ],
         "type": "object"
       },
@@ -1678,6 +1682,10 @@
             "maximum": 18446744073709551615,
             "minimum": 0,
             "type": "integer"
+          },
+          "definitionsUrl": {
+            "description": "Where the upstream definitions are downloaded from, every 24 h: a zip archive of `<id>.yml` files (Prowlarr's `package.zip` by default); empty: none are downloaded.",
+            "type": "string"
           },
           "globalProxy": {
             "anyOf": [
@@ -1719,7 +1727,8 @@
           "sources",
           "listenInUse",
           "urlBaseInUse",
-          "globalProxy"
+          "globalProxy",
+          "definitionsUrl"
         ],
         "type": "object"
       },
@@ -1744,6 +1753,13 @@
             "minimum": 0,
             "type": [
               "integer",
+              "null"
+            ]
+          },
+          "definitionsUrl": {
+            "description": "An `http` or `https` URL, or empty for no download; at once (a new source is asked right away).",
+            "type": [
+              "string",
               "null"
             ]
           },

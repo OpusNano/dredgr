@@ -461,7 +461,7 @@ pub fn run() -> bool {
     let bin = rig::dredgr_bin();
     let config = dir.join("dredgr.json");
     let listen = format!("127.0.0.1:{}", rig::DREDGR_PORT);
-    std::fs::write(&config, json!({"listen": listen, "api_key": KEY, "data_dir": dir.join("dredgr"), "definitions": [custom]}).to_string()).expect("config");
+    std::fs::write(&config, json!({"listen": listen, "api_key": KEY, "data_dir": dir.join("dredgr"), "definitions_url": "", "definitions": [custom]}).to_string()).expect("config");
     let out = std::process::Command::new(&bin).arg("import").arg(&zip_path).arg("--config").arg(&config).output().expect("dredgr import");
     eprintln!("dredgr import:\n{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
     assert!(out.status.success(), "dredgr import failed");

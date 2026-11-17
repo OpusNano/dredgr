@@ -201,6 +201,10 @@ python3 -I tools/gen_encodings.py <dump> > crates/dredgr-engine/src/encoding_tab
                              # the encoding tables from a COMPARE_ONLY=dredgrprobeenc
                              # COMPARE_ENC_FIT=1 COMPARE_DUMP=<dump> run (D-122)
 target/release/dredgr --config dredgr.json   # the server; only inside the rig (rig/in.sh)
+                             # Its config sets "definitions_url": "" (no download of the upstream
+                             # definitions, D-229), as every rig and bench config does; to try the
+                             # download, serve a package.zip from 127.0.0.1 (`python3 -I -m
+                             # http.server`) and point definitions_url at it
 cargo xt corpus           # every upstream definition through Prowlarr and dredgr, links rewritten
                              # to the mock: L0, L1 (caps), L2 (requests, D-104, D-105), L3 (D-106 JSON,
                              # D-107 HTML: a generated page, items compared). Reuses each committed

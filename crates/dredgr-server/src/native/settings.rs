@@ -33,13 +33,17 @@ api_object! {
         pub url_base_in_use: String,
         /// The global proxy, in use as shown; null: none.
         pub global_proxy: Option<GlobalProxy>,
+        /// Where the upstream definitions are downloaded from, every 24 h: a zip archive of
+        /// `<id>.yml` files (Prowlarr's `package.zip` by default); empty: none are downloaded.
+        pub definitions_url: String,
     }
 }
 
 api_object! {
     /// The global proxy: it carries the requests (searches, logins, grabs, caps) of every
     /// indexer that no proxy of `/proxies` carries, except to the hosts it bypasses, which are
-    /// reached straight. The apps' own traffic does not go through it.
+    /// reached straight; so are the calls to the apps and the download of the upstream
+    /// definitions (`definitionsUrl`), as Prowlarr's.
     pub struct GlobalProxy {
         pub kind: super::proxies::ProxyKind,
         /// A name or an IP address (an IPv6 one without brackets).
@@ -90,6 +94,7 @@ api_object! {
         pub listen: Source,
         pub url_base: Source,
         pub global_proxy: Source,
+        pub definitions_url: Source,
     }
 }
 
@@ -109,6 +114,9 @@ api_input! {
         /// The global proxy; at once (connections already made through another way are not
         /// used for a request that now goes this way).
         pub global_proxy: Option<GlobalProxyInput>,
+        /// An `http` or `https` URL, or empty for no download; at once (a new source is asked
+        /// right away).
+        pub definitions_url: Option<String>,
     }
 }
 
@@ -121,13 +129,14 @@ fn view(call: &Call) -> Settings {
         certificate_validation: v.certificate_validation,
         listen: v.listen.to_string(),
         url_base: v.url_base.clone(),
-        sources: SettingSources { deadline_seconds: s.source(Name::DeadlineSeconds), certificate_validation: s.source(Name::CertificateValidation), listen: s.source(Name::Listen), url_base: s.source(Name::UrlBase), global_proxy: s.source(Name::GlobalProxy) },
+        sources: SettingSources { deadline_seconds: s.source(Name::DeadlineSeconds), certificate_validation: s.source(Name::CertificateValidation), listen: s.source(Name::Listen), url_base: s.source(Name::UrlBase), global_proxy: s.source(Name::GlobalProxy), definitions_url: s.source(Name::DefinitionsUrl) },
         listen_in_use: sys.listen.to_string(),
         url_base_in_use: call.state.url_base.clone(),
         global_proxy: v.global_proxy.as_ref().map(|g| {
             let p = &*g.proxy;
             GlobalProxy { kind: super::proxies::ProxyKind::of(p.kind), host: p.host.clone(), port: p.port, username: p.username.clone(), password_set: !p.password.is_empty(), bypass: g.bypass.clone(), bypass_local: g.bypass_local }
         }),
+        definitions_url: v.definitions_url.clone(),
     }
 }
 
@@ -176,6 +185,8 @@ async fn apply(call: &Call, changes: Vec<(Name, Option<String>)>) -> Result<(), 
     sys.global_proxy.set(s.values.global_proxy.clone());
     drop(s);
     super::proxies::forget_unused(sys);
+    // A new source is asked at once (an unchanged one keeps its schedule).
+    sys.definitions.wake();
     Ok(())
 }
 
@@ -197,6 +208,7 @@ pub(super) async fn update_settings(call: Call, input: SettingsInput) -> Result<
         (Name::Listen, input.listen),
         (Name::UrlBase, input.url_base),
         (Name::GlobalProxy, global),
+        (Name::DefinitionsUrl, input.definitions_url),
     ];
     let given: Vec<(Name, String)> = given.into_iter().filter_map(|(n, v)| v.map(|v| (n, v))).collect();
     let mut changes = Vec::with_capacity(given.len());

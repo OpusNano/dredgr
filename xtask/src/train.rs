@@ -128,6 +128,8 @@ pub fn shapes() {
         "listen": format!("127.0.0.1:{}", rig::DREDGR_PORT),
         "api_key": "trainkey0123456789abcdef",
         "data_dir": dir.join("data"),
+        // No download of the upstream definitions in the rig (D-229).
+        "definitions_url": "",
         "indexers": indexers,
     });
     let path = dir.join("dredgr.json");
@@ -293,6 +295,8 @@ pub fn corpus() -> bool {
         "listen": format!("127.0.0.1:{}", rig::DREDGR_PORT),
         "api_key": "trainkey0123456789abcdef",
         "data_dir": dir.join("data"),
+        // No download of the upstream definitions in the rig (D-229).
+        "definitions_url": "",
         "indexers": indexers,
     });
     let path = dir.join("dredgr.json");

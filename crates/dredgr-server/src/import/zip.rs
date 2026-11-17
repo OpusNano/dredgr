@@ -117,33 +117,44 @@ pub(crate) mod tests {
 
     /// A one-file archive with the file stored, as `zip -0` writes it.
     pub(crate) fn stored(name: &str, data: &[u8]) -> Vec<u8> {
-        let crc = decode::crc32(data);
+        archive(&[(name, data)])
+    }
+
+    /// An archive of these files, each stored, in this order.
+    pub(crate) fn archive<D: AsRef<[u8]>>(files: &[(&str, D)]) -> Vec<u8> {
         let mut z = Vec::new();
-        let n = name.len() as u16;
-        let len = data.len() as u32;
-        z.extend_from_slice(&0x0403_4b50u32.to_le_bytes());
-        z.extend_from_slice(&[20, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-        z.extend_from_slice(&crc.to_le_bytes());
-        z.extend_from_slice(&len.to_le_bytes());
-        z.extend_from_slice(&len.to_le_bytes());
-        z.extend_from_slice(&n.to_le_bytes());
-        z.extend_from_slice(&0u16.to_le_bytes());
-        z.extend_from_slice(name.as_bytes());
-        z.extend_from_slice(data);
+        let mut central = Vec::new();
+        for (name, data) in files {
+            let data = data.as_ref();
+            let crc = decode::crc32(data);
+            let n = name.len() as u16;
+            let len = data.len() as u32;
+            let local = z.len() as u32;
+            z.extend_from_slice(&0x0403_4b50u32.to_le_bytes());
+            z.extend_from_slice(&[20, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+            z.extend_from_slice(&crc.to_le_bytes());
+            z.extend_from_slice(&len.to_le_bytes());
+            z.extend_from_slice(&len.to_le_bytes());
+            z.extend_from_slice(&n.to_le_bytes());
+            z.extend_from_slice(&0u16.to_le_bytes());
+            z.extend_from_slice(name.as_bytes());
+            z.extend_from_slice(data);
+            central.extend_from_slice(&0x0201_4b50u32.to_le_bytes());
+            central.extend_from_slice(&[20, 0, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+            central.extend_from_slice(&crc.to_le_bytes());
+            central.extend_from_slice(&len.to_le_bytes());
+            central.extend_from_slice(&len.to_le_bytes());
+            central.extend_from_slice(&n.to_le_bytes());
+            central.extend_from_slice(&[0; 12]);
+            central.extend_from_slice(&local.to_le_bytes());
+            central.extend_from_slice(name.as_bytes());
+        }
         let dir = z.len() as u32;
-        z.extend_from_slice(&0x0201_4b50u32.to_le_bytes());
-        z.extend_from_slice(&[20, 0, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-        z.extend_from_slice(&crc.to_le_bytes());
-        z.extend_from_slice(&len.to_le_bytes());
-        z.extend_from_slice(&len.to_le_bytes());
-        z.extend_from_slice(&n.to_le_bytes());
-        z.extend_from_slice(&[0; 12]);
-        z.extend_from_slice(&0u32.to_le_bytes());
-        z.extend_from_slice(name.as_bytes());
-        let dir_len = z.len() as u32 - dir;
+        let count = (files.len() as u16).to_le_bytes();
+        z.extend_from_slice(&central);
         z.extend_from_slice(&0x0605_4b50u32.to_le_bytes());
-        z.extend_from_slice(&[0, 0, 0, 0, 1, 0, 1, 0]);
-        z.extend_from_slice(&dir_len.to_le_bytes());
+        z.extend_from_slice(&[0, 0, 0, 0, count[0], count[1], count[0], count[1]]);
+        z.extend_from_slice(&(central.len() as u32).to_le_bytes());
         z.extend_from_slice(&dir.to_le_bytes());
         z.extend_from_slice(&0u16.to_le_bytes());
         z

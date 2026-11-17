@@ -209,7 +209,7 @@ pub fn run() -> bool {
     let before: Vec<Vec<Value>> = apps.iter().map(entries).collect();
 
     // dredgr on Prowlarr's address, its own key; the same indexers, ids and settings.
-    let config = json!({"listen": format!("127.0.0.1:{}", rig::PROWLARR_PORT), "api_key": KEY, "data_dir": dir.join("dredgr"), "definitions": [rig::root().join("rig/defs")]});
+    let config = json!({"listen": format!("127.0.0.1:{}", rig::PROWLARR_PORT), "api_key": KEY, "data_dir": dir.join("dredgr"), "definitions_url": "", "definitions": [rig::root().join("rig/defs")]});
     let config_path = dir.join("dredgr.json");
     std::fs::write(&config_path, config.to_string()).expect("dredgr config");
     let sut = rig::start_dredgr_at(&rig::dredgr_bin(), &config_path, "arr-adopt-dredgr.log");

@@ -52,6 +52,11 @@ pub struct ServiceConfig {
     /// checked by `crate::settings`). Left out: none, or the one set through the API.
     #[serde(default)]
     pub global_proxy: Option<serde_json::Value>,
+    /// Where the upstream definitions are downloaded from (DF-a1, D-229): a zip archive of
+    /// `<id>.yml` files, Prowlarr's `package.zip` by default; `""`: none downloaded. Left out:
+    /// the default, or the one set through the API.
+    #[serde(default)]
+    pub definitions_url: Option<String>,
 }
 
 /// A proxy the config file lists. The API's proxies are bound by tags; the file's indexers
@@ -501,13 +506,15 @@ impl ServiceConfig {
         out.extend(self.listen.map(|a| (Name::Listen, a.to_string())));
         out.extend(self.url_base.clone().map(|b| (Name::UrlBase, b)));
         out.extend(self.global_proxy.as_ref().map(|g| (Name::GlobalProxy, g.to_string())));
+        out.extend(self.definitions_url.clone().map(|u| (Name::DefinitionsUrl, u)));
         out
     }
 
     /// The folders of definition files the API offers, in order: the custom folder in the data
-    /// directory first (FEATURES: "Custom definitions folder"), then the configured ones.
+    /// directory first (FEATURES: "Custom definitions folder"), then the downloaded ones
+    /// (`crate::upstream`, D-229), then the configured ones.
     pub fn definition_dirs(&self) -> Vec<PathBuf> {
-        std::iter::once(self.data_dir.join("definitions").join("custom")).chain(self.definitions.iter().cloned()).collect()
+        [self.data_dir.join("definitions").join("custom"), crate::upstream::dir(&self.data_dir)].into_iter().chain(self.definitions.iter().cloned()).collect()
     }
 }
 

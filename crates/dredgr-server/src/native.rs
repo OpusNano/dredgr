@@ -1313,8 +1313,9 @@ mod tests {
         let got = ask(s, "GET", "/dredgr/v1/settings", Some("k/y+1")).await;
         assert_eq!(got.body, json!({
             "deadlineSeconds": 95, "certificateValidation": "disabled", "listen": "127.0.0.1:9696", "urlBase": "",
-            "sources": { "deadlineSeconds": "default", "certificateValidation": "file", "listen": "default", "urlBase": "default", "globalProxy": "default" },
+            "sources": { "deadlineSeconds": "default", "certificateValidation": "file", "listen": "default", "urlBase": "default", "globalProxy": "default", "definitionsUrl": "default" },
             "listenInUse": "127.0.0.1:9696", "urlBaseInUse": "", "globalProxy": null,
+            "definitionsUrl": "https://indexers.prowlarr.com/master/12/package.zip",
         }));
         assert!(!got.body.to_string().contains("k/y+1"));
 
@@ -1323,7 +1324,7 @@ mod tests {
         assert_eq!(got.status, StatusCode::OK, "{}", got.body);
         assert_eq!((got.body["deadlineSeconds"].clone(), got.body["listen"].clone(), got.body["urlBase"].clone()), (json!(30), json!("0.0.0.0:9697"), json!("/dredgr")));
         assert_eq!((got.body["listenInUse"].clone(), got.body["urlBaseInUse"].clone()), (json!("127.0.0.1:9696"), json!("")));
-        assert_eq!(got.body["sources"], json!({ "deadlineSeconds": "api", "certificateValidation": "file", "listen": "api", "urlBase": "api", "globalProxy": "default" }));
+        assert_eq!(got.body["sources"], json!({ "deadlineSeconds": "api", "certificateValidation": "file", "listen": "api", "urlBase": "api", "globalProxy": "default", "definitionsUrl": "default" }));
         assert_eq!(s.deadline.get(), Duration::from_secs(30), "in use at once");
         assert_eq!(s.url_base, "", "the URL base waits for the next start");
         let saved = vec![("deadlineSeconds".to_string(), "30".to_string()), ("listen".into(), "0.0.0.0:9697".into()), ("urlBase".into(), "/dredgr".into())];
@@ -1336,6 +1337,7 @@ mod tests {
             (json!({ "deadlineSeconds": 0 }), StatusCode::BAD_REQUEST, "deadlineSeconds: 0 s is not between 1 and 600 s"),
             (json!({ "deadlineSeconds": 50, "listen": "nowhere" }), StatusCode::BAD_REQUEST, "listen: "),
             (json!({ "deadlineSeconds": 50, "urlBase": "/a b" }), StatusCode::BAD_REQUEST, "urlBase: "),
+            (json!({ "deadlineSeconds": 50, "definitionsUrl": "ftp://a/p.zip" }), StatusCode::BAD_REQUEST, "definitionsUrl: \"ftp://a/p.zip\" is not an http or https URL"),
             (json!({ "deadlineSeconds": -1 }), StatusCode::BAD_REQUEST, "expected u64"),
             (json!({ "deadline": 50 }), StatusCode::BAD_REQUEST, "unknown field `deadline`"),
             (json!({ "apiKey": "new" }), StatusCode::BAD_REQUEST, "unknown field `apiKey`"),
@@ -1347,6 +1349,14 @@ mod tests {
         assert_eq!(s.deadline.get(), Duration::from_secs(30), "nothing changed");
         assert_eq!(rows().await, saved, "nothing saved");
         assert_eq!(send_json(s, "PATCH", "/dredgr/v1/settings", json!({})).await.status, StatusCode::OK);
+        assert_eq!(rows().await, saved);
+
+        // The definitions' source (D-229): at once, empty for none, back to Prowlarr's by DELETE.
+        let got = send_json(s, "PATCH", "/dredgr/v1/settings", json!({ "definitionsUrl": "" })).await;
+        assert_eq!((got.status, got.body["definitionsUrl"].clone(), got.body["sources"]["definitionsUrl"].clone()), (StatusCode::OK, json!(""), json!("api")));
+        assert_eq!(s.system.settings.lock().expect("lock").values.definitions_url, "");
+        let got = ask(s, "DELETE", "/dredgr/v1/settings/definitionsUrl", Some("k/y+1")).await;
+        assert_eq!((got.status, got.body["definitionsUrl"].clone()), (StatusCode::OK, json!(crate::upstream::DEFAULT_URL)));
         assert_eq!(rows().await, saved);
 
         // Back to the default: at once for the deadline; the file's cannot be, a name no setting has is 404.

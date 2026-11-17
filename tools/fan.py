@@ -19,7 +19,7 @@ run = f"{os.environ.get('FAN_DIR', os.path.join(root, '.scratch', 'fan'))}/run-{
 shutil.rmtree(run, ignore_errors=True); os.makedirs(run)
 ixs = [("json", i) for i in range(1, 26)] + [("html", i) for i in range(1, 26)]
 net = {"json": 1, "html": 2}
-cfg = {"api_key": "benchkey0123456789abcdef", "data_dir": f"{run}/data", "deadline_s": 35, "listen": "127.0.0.1:9697",
+cfg = {"api_key": "benchkey0123456789abcdef", "data_dir": f"{run}/data", "deadline_s": 35, "listen": "127.0.0.1:9697", "definitions_url": "",
        "indexers": [{"id": n + 1, "name": f"{k}{i}", "definition": f"{root}/rig/defs/dredgrbench{k}.yml",
                      "base_url": f"http://127.0.{net[k]}.{i}:18100/site/{k}{i}/"} for n, (k, i) in enumerate(ixs)]}
 json.dump(cfg, open(f"{run}/dredgr.json", "w"))

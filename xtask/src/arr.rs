@@ -73,6 +73,8 @@ pub(crate) fn start_dredgr(sites: &[Site]) -> Sut {
         "listen": format!("127.0.0.1:{}", rig::DREDGR_PORT),
         "api_key": "arrkey0123456789abcdef01",
         "data_dir": dir.join("data"),
+        // No download of the upstream definitions in the rig (D-229).
+        "definitions_url": "",
         "indexers": indexers,
     });
     let path = dir.join("dredgr.json");

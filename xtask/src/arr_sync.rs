@@ -305,7 +305,7 @@ pub fn run() -> bool {
     let dir = rig::run_dir().join("arrsync");
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("run dir");
-    let config = json!({"listen": format!("127.0.0.1:{}", rig::PROWLARR_PORT), "api_key": KEY, "data_dir": dir.join("dredgr"), "definitions": [rig::root().join("rig/defs")]});
+    let config = json!({"listen": format!("127.0.0.1:{}", rig::PROWLARR_PORT), "api_key": KEY, "data_dir": dir.join("dredgr"), "definitions_url": "", "definitions": [rig::root().join("rig/defs")]});
     let config_path = dir.join("dredgr.json");
     std::fs::write(&config_path, config.to_string()).expect("dredgr config");
     let sut = rig::start_dredgr_at(&rig::dredgr_bin(), &config_path, "arr-sync-dredgr.log");
