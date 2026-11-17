@@ -29,6 +29,26 @@ Moved here from `docs/PROGRESS.md` (D-170); grep it for the command you need.
   for intervals, `POST /api/v1/command` to run a task now; `xtask/src/arr.rs` `command` does it
   for Sonarr's RssSync). What still needs real time runs detached, like the soak.
 
+## Scratch files (D-200)
+
+- `/tmp` is a 3.9 GB tmpfs in RAM on an 8 GB machine: never put scratch there. Use `.scratch/` in
+  the repo (gitignored, on disk): `mkdir -p .scratch/<name>`; saved builds `cp target/release/dredgr
+  .scratch/dredgr-<sha>`; an old commit `git worktree add .scratch/wt-<sha> <sha>` (its build:
+  `CARGO_TARGET_DIR=$PWD/.scratch/wt-<sha>/target`); perf data `perf record -o .scratch/...`;
+  `tools/fan.py` defaults to `.scratch/fan`; a temporary folder for a tool:
+  `TMPDIR=$PWD/.scratch/tmp`. What a later step needs (soak, G3 records, saved baselines) goes in
+  `.rig/`.
+- `tools/loop.sh` runs its checks with `TMPDIR=.scratch/tmp` and after each step (and when it
+  stops) empties `.scratch/`, runs `git worktree prune`, and removes from the top level of `/tmp`
+  what the step left: entries owned by the user, absent when the step started (inode not in
+  `.loop/tmp-before`) and changed since (ctime newer than `.loop/step-start`), except `tmux-*`,
+  `.X*`, `.ICE*`. Nothing older,
+  nobody else's, nothing below the top level is touched (symlinks removed, not followed).
+  `CLEAN_DRY=1 tools/loop.sh` prints what it would remove instead.
+- Tests clean up their temporary folders; a leftover after a passing run is a bug: `mkdir -p
+  .scratch/tt && TMPDIR=$PWD/.scratch/tt cargo nextest run --workspace && ls -A .scratch/tt`
+  (empty).
+
 ## Commands
 
 ```

@@ -3,8 +3,8 @@
 
 Input: a dump directory of the encoding probe with its `fit` mode:
 
-    COMPARE_ONLY=dredgrprobeenc COMPARE_ENC_FIT=1 COMPARE_DUMP=/tmp/encdump cargo xtask compare
-    python3 -I tools/gen_encodings.py /tmp/encdump > crates/dredgr-engine/src/encoding_tables.rs
+    COMPARE_ONLY=dredgrprobeenc COMPARE_ENC_FIT=1 COMPARE_DUMP=$PWD/.scratch/encdump cargo xtask compare
+    python3 -I tools/gen_encodings.py .scratch/encdump > crates/dredgr-engine/src/encoding_tables.rs
 
 Per encoding: the character each byte 0x80 to 0xFF decodes to (mode `bytes`, the title with
 C1 controls made visible: those are taken as U+0080 + n, the byte's own code point), and the

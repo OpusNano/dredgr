@@ -291,7 +291,10 @@ mod tests {
         std::fs::write(more.join("notes.txt"), "not a definition").expect("write");
         std::fs::write(custom.join("hidden.yml"), "id: hidden\nname: [").expect("write");
         std::fs::write(more.join("hidden.yml"), def("hidden", "")).expect("write");
-        let c = Catalogue::new(vec![custom.clone(), dir("absent-is-fine").join("x"), more.clone()]);
+        // Neither it nor its parent exists: nothing left behind in the temporary folder.
+        let absent = std::env::temp_dir().join(format!("dredgr-catalogue-{}-absent", std::process::id())).join("x");
+        assert!(!absent.parent().expect("parent").exists());
+        let c = Catalogue::new(vec![custom.clone(), absent, more.clone()]);
         let all = c.list();
         assert_eq!(all.iter().map(|s| s.id.as_str()).collect::<Vec<_>>(), ["plain", "same"]);
         assert_eq!(all[1].path, custom.join("same.yml"));

@@ -9,13 +9,13 @@
 # with call chains (`--call-graph fp --user-callchains`, allowed at perf_event_paranoid 2; needs a
 # frame-pointer build: RUSTFLAGS="-C force-frame-pointers=yes -C llvm-args=-align-loops=64"
 # CARGO_TARGET_DIR=target/fp cargo build --release -p dredgr-server --bin dredgr).
-# STRACE=1: `strace -f -c` instead. Runs in $FAN_DIR (default /tmp/fan).
+# STRACE=1: `strace -f -c` instead. Runs in $FAN_DIR (default .scratch/fan in the repo, D-200).
 import json, os, sys, subprocess, time, threading, urllib.request, signal, shutil, random, string
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 bin_, bursts = sys.argv[1], int(sys.argv[2])
 tag = sys.argv[3] if len(sys.argv) > 3 else "x"
 mock = "http://127.0.0.1:18100"
-run = f"{os.environ.get('FAN_DIR', '/tmp/fan')}/run-{tag}"
+run = f"{os.environ.get('FAN_DIR', os.path.join(root, '.scratch', 'fan'))}/run-{tag}"
 shutil.rmtree(run, ignore_errors=True); os.makedirs(run)
 ixs = [("json", i) for i in range(1, 26)] + [("html", i) for i in range(1, 26)]
 net = {"json": 1, "html": 2}
