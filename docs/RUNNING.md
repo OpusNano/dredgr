@@ -220,6 +220,14 @@ cargo xt compare grabfail # Prowlarr's answer to 28 failed grabs (statuses, redi
                              # verify/golden/.../grab/grabfail.json, the rule checked by `cargo test
                              # -p xtask compare_grabfail` (and replayed through dredgr's server in
                              # process, `compare_grabfail::replay`, D-206)
+cargo xt compare proxy    # Prowlarr's indexer proxies (HTTP, SOCKS4, SOCKS5, credentials, down,
+                             # refusing, bad credentials) and global proxy (types, bypass list,
+                             # local addresses, down), played by the mock (`--proxy-listen`, port
+                             # 18200, one proxy per 127.0.21.n; `/__mock/proxylog`, `via` in the
+                             # log): which proxy carried each request, the protocol on the wire,
+                             # adds, tests, back-off, health (~5 min; D-207); to
+                             # verify/golden/.../proxy/proxy.json, the rule checked by `cargo test
+                             # -p xtask compare_proxy`
 cargo xt arr grabfail        # real Sonarr 4 and Radarr 6 straight on mock Torznab sites: which grab
                              # answers (404, 410, 5xx, 429, not a torrent) count as the indexer's
                              # failure (~2 min; D-205); to verify/golden/.../grab/apps.json, checked

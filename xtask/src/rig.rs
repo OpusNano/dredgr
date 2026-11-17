@@ -9,6 +9,8 @@ use crate::http;
 pub const MOCK_PORT: u16 = 18100;
 /// The mock's HTTPS listener: the same sites over TLS (D-148).
 pub const MOCK_TLS_PORT: u16 = 18443;
+/// The mock's proxy listener (PX-a1, D-207): every loopback address is a proxy of its own.
+pub const MOCK_PROXY_PORT: u16 = 18200;
 
 /// The rig's throwaway CA (made by the first mock that starts, kept under `.rig/`, never
 /// committed): `ca.pem` is what dredgr and Prowlarr trust in the rig (`SSL_CERT_FILE`), in place
@@ -188,7 +190,7 @@ pub fn start_mock_with(bin: &Path, log: &Path) -> Proc {
     let tls_dir = tls_dir();
     let proc = spawn(
         "dredgr-mock",
-        Command::new(bin).args(["--listen", &format!("0.0.0.0:{MOCK_PORT}"), "--tls-listen", &format!("0.0.0.0:{MOCK_TLS_PORT}"), "--tls-dir"]).arg(&tls_dir),
+        Command::new(bin).args(["--listen", &format!("0.0.0.0:{MOCK_PORT}"), "--tls-listen", &format!("0.0.0.0:{MOCK_TLS_PORT}"), "--proxy-listen", &format!("0.0.0.0:{MOCK_PROXY_PORT}"), "--tls-dir"]).arg(&tls_dir),
         log,
     );
     wait_until("dredgr-mock", Duration::from_secs(10), || http::get(&mock_url("/__mock/health"), 1).is_ok_and(|r| r.status == 200));

@@ -22,9 +22,13 @@
 //!   configured with the mock as its proxy reaches "sites" at addresses the namespace does not
 //!   have (private and public ones, H-c2, D-151).
 //!
+//! * Proxies (`--proxy-listen`, `proxy.rs`): HTTP, SOCKS4 and SOCKS5 proxies, one per loopback
+//!   address, that serve the mock's own sites and log which proxy carried what (PX-a1, D-207).
+//!
 //! It must only ever be run inside the rig's isolated namespace or on loopback.
 
 mod encode;
+mod proxy;
 mod sites;
 mod tls;
 
@@ -303,6 +307,9 @@ struct LogEntry {
     /// The request came over HTTPS.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     tls: bool,
+    /// The mock proxy that carried it (the address the client reached it at, `proxy.rs`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    via: Option<String>,
 }
 
 /// One TLS handshake on the HTTPS listener, finished or failed.
@@ -332,6 +339,9 @@ struct Handshake {
     /// (unless the client sent a server name).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     proxied: bool,
+    /// The mock proxy that carried it (`proxy.rs`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    via: Option<String>,
 }
 
 /// A body as the log keeps it: its text when it is UTF-8, else one character per byte (and
@@ -360,6 +370,10 @@ struct State {
     tls_generation: tokio::sync::watch::Sender<u64>,
     /// The certificates of the HTTPS listener, when there is one (`/__mock/cert`).
     pki: std::sync::OnceLock<Arc<tls::Pki>>,
+    /// The proxies' settings by address, their log and its counter (`proxy.rs`).
+    proxies: Mutex<BTreeMap<String, proxy::ProxyConfig>>,
+    proxy_log: Mutex<VecDeque<proxy::ProxyEntry>>,
+    proxy_seq: AtomicU64,
 }
 
 /// Pages kept at most; the cache starts over when full.
@@ -572,6 +586,39 @@ async fn control(state: &State, method: &Method, path: &str, query: &str, body: 
             json_response(StatusCode::OK, &serde_json::json!({ "cleared": cleared }))
         }
         (&Method::GET, "sites") => json_response(StatusCode::OK, &*state.sites.lock().unwrap()),
+        (&Method::GET, "proxylog") => {
+            let since = query_param(query, "since").and_then(|v| v.parse::<u64>().ok()).unwrap_or(0);
+            let log = state.proxy_log.lock().unwrap();
+            let entries: Vec<&proxy::ProxyEntry> = log.iter().filter(|e| e.seq >= since).collect();
+            json_response(StatusCode::OK, &entries)
+        }
+        (&Method::DELETE, "proxylog") => {
+            let mut log = state.proxy_log.lock().unwrap();
+            let cleared = log.len();
+            log.clear();
+            json_response(StatusCode::OK, &serde_json::json!({ "cleared": cleared }))
+        }
+        (&Method::GET, "proxies") => json_response(StatusCode::OK, &*state.proxies.lock().unwrap()),
+        (m, r) if r.starts_with("proxies/") => {
+            let addr = &r["proxies/".len()..];
+            if addr.parse::<std::net::IpAddr>().is_err() {
+                return respond(StatusCode::BAD_REQUEST, "text/plain", "proxies/<the address the proxy is reached at>");
+            }
+            match *m {
+                Method::PUT => match serde_json::from_slice::<proxy::ProxyConfig>(if body.is_empty() { b"{}" } else { body }) {
+                    Ok(cfg) => {
+                        state.proxies.lock().unwrap().insert(addr.to_string(), cfg.clone());
+                        json_response(StatusCode::OK, &cfg)
+                    }
+                    Err(e) => respond(StatusCode::BAD_REQUEST, "text/plain", format!("bad proxy config: {e}")),
+                },
+                Method::DELETE => {
+                    let existed = state.proxies.lock().unwrap().remove(addr).is_some();
+                    json_response(StatusCode::OK, &serde_json::json!({ "removed": existed }))
+                }
+                _ => respond(StatusCode::METHOD_NOT_ALLOWED, "text/plain", "use PUT or DELETE"),
+            }
+        }
         (m, r) if r.starts_with("sites/") => {
             let name = &r["sites/".len()..];
             if name.is_empty() || name.contains('/') {
@@ -673,7 +720,7 @@ const CHALLENGE_PAGE: &str = "<!DOCTYPE html><html lang=\"en-US\"><head><title>J
 </div></div><script>(function(){window._cf_chl_opt={cvId:'3',cZone:'mock.invalid',cType:'managed'};})();</script>\
 <script src=\"/cdn-cgi/challenge-platform/h/b/orchestrate/chl_page/v1\"></script></body></html>";
 
-async fn handle(state: Arc<State>, conn: u64, conn_req: u64, tls: bool, req: Request<Incoming>) -> Result<MockResponse, std::io::Error> {
+async fn handle(state: Arc<State>, conn: u64, conn_req: u64, tls: bool, via: Option<Arc<str>>, req: Request<Incoming>) -> Result<MockResponse, std::io::Error> {
     let recv_us = now_us();
     let (parts, incoming) = req.into_parts();
     let body = match http_body_util::Limited::new(incoming, MAX_REQUEST_BODY).collect().await {
@@ -723,6 +770,7 @@ async fn handle(state: Arc<State>, conn: u64, conn_req: u64, tls: bool, req: Req
         resp_body: None,
         resp_body_latin1: false,
         tls,
+        via: via.map(|v| v.to_string()),
     };
     (entry.body, entry.body_latin1) = log_text(&body);
     let Some(cfg) = cfg else {
@@ -895,7 +943,7 @@ fn listener(listen: SocketAddr) -> std::io::Result<tokio::net::TcpListener> {
 
 /// Serve HTTP/1.1 on one accepted connection (plain or TLS) until it ends; with `close`, close
 /// it once idle when that future resolves.
-async fn serve_conn<IO>(state: Arc<State>, conn: u64, tls: bool, io: IO, close: Option<Pin<Box<dyn std::future::Future<Output = ()> + Send>>>)
+async fn serve_conn<IO>(state: Arc<State>, conn: u64, tls: bool, via: Option<Arc<str>>, io: IO, close: Option<Pin<Box<dyn std::future::Future<Output = ()> + Send>>>)
 where
     IO: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + Send + 'static,
 {
@@ -903,11 +951,12 @@ where
     let service = hyper::service::service_fn(move |req| {
         let conn_req = requests.fetch_add(1, Ordering::Relaxed);
         let state = state.clone();
+        let via = via.clone();
         async move {
-            if req.method() == Method::CONNECT && !tls {
+            if req.method() == Method::CONNECT && !tls && via.is_none() {
                 return Ok(tunnel(state, req));
             }
-            handle(state, conn, conn_req, tls, req).await
+            handle(state, conn, conn_req, tls, via, req).await
         }
     });
     let connection = hyper::server::conn::http1::Builder::new().serve_connection(hyper_util::rt::TokioIo::new(io), service).with_upgrades();
@@ -935,7 +984,7 @@ async fn serve(listen: SocketAddr, state: Arc<State>) -> std::io::Result<()> {
         let (stream, _) = listener.accept().await?;
         let _ = stream.set_nodelay(true);
         let conn = state.connections.fetch_add(1, Ordering::Relaxed);
-        tokio::spawn(serve_conn(state.clone(), conn, false, stream, None));
+        tokio::spawn(serve_conn(state.clone(), conn, false, None, stream, None));
     }
 }
 
@@ -948,7 +997,7 @@ async fn serve_tls(listen: SocketAddr, state: Arc<State>, pki: Arc<tls::Pki>) ->
         let _ = stream.set_nodelay(true);
         let conn = state.connections.fetch_add(1, Ordering::Relaxed);
         let local = stream.local_addr().map(|a| a.ip().to_string()).unwrap_or_default();
-        tokio::spawn(serve_tls_conn(state.clone(), pki.clone(), conn, stream, local, false));
+        tokio::spawn(serve_tls_conn(state.clone(), pki.clone(), conn, stream, local, false, None));
     }
 }
 
@@ -965,7 +1014,7 @@ fn tunnel(state: Arc<State>, req: Request<Incoming>) -> MockResponse {
     tokio::spawn(async move {
         let Ok(upgraded) = hyper::upgrade::on(req).await else { return };
         let conn = state.connections.fetch_add(1, Ordering::Relaxed);
-        serve_tls_conn(state, pki, conn, hyper_util::rt::TokioIo::new(upgraded), host, true).await;
+        serve_tls_conn(state, pki, conn, hyper_util::rt::TokioIo::new(upgraded), host, true, None).await;
     });
     let mut resp = Response::new(MockBody::full(Bytes::new()));
     *resp.status_mut() = StatusCode::OK;
@@ -975,12 +1024,12 @@ fn tunnel(state: Arc<State>, req: Request<Incoming>) -> MockResponse {
 /// One HTTPS connection: the handshake with the certificate `name`'s site asks for (`name`: the
 /// address connected to, or the proxied host; the client's server name wins), logged, then the
 /// sites over it.
-async fn serve_tls_conn<IO>(state: Arc<State>, pki: Arc<tls::Pki>, conn: u64, stream: IO, name: String, proxied: bool)
+async fn serve_tls_conn<IO>(state: Arc<State>, pki: Arc<tls::Pki>, conn: u64, stream: IO, name: String, proxied: bool, via: Option<Arc<str>>)
 where
     IO: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + Send + 'static,
 {
     let start_us = now_us();
-    let mut record = Handshake { seq: 0, conn, name, sni: false, cert: tls::Cert::Good, start_us, end_us: 0, error: None, version: None, resumed: None, proxied };
+    let mut record = Handshake { seq: 0, conn, name, sni: false, cert: tls::Cert::Good, start_us, end_us: 0, error: None, version: None, resumed: None, proxied, via: via.as_ref().map(|v| v.to_string()) };
     let done = |state: &State, mut record: Handshake| {
         record.end_us = now_us();
         record.seq = state.handshake_seq.fetch_add(1, Ordering::Relaxed);
@@ -1028,7 +1077,7 @@ where
         }
         std::future::pending::<()>().await;
     });
-    serve_conn(state, conn, true, stream, Some(close)).await;
+    serve_conn(state, conn, true, via, stream, Some(close)).await;
 }
 
 fn main() -> std::process::ExitCode {
@@ -1036,6 +1085,7 @@ fn main() -> std::process::ExitCode {
     let mut sites_file: Option<String> = None;
     let mut tls_listen: Option<SocketAddr> = None;
     let mut tls_dir: Option<std::path::PathBuf> = None;
+    let mut proxy_listen: Option<SocketAddr> = None;
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         match arg.as_str() {
@@ -1055,6 +1105,10 @@ fn main() -> std::process::ExitCode {
                 Some(path) => tls_dir = Some(path.into()),
                 None => return usage("--tls-dir needs a directory"),
             },
+            "--proxy-listen" => match args.next().and_then(|v| v.parse().ok()) {
+                Some(addr) => proxy_listen = Some(addr),
+                None => return usage("--proxy-listen needs an address like 127.0.0.1:18200"),
+            },
             "-h" | "--help" => return usage(""),
             other => return usage(&format!("unknown argument: {other}")),
         }
@@ -1063,7 +1117,7 @@ fn main() -> std::process::ExitCode {
     // "every 127.x.y.z address", which lets each mock site have its own host. Anywhere else the
     // mock must stay on loopback.
     let contained = std::env::var("DREDGR_CONTAINED").as_deref() == Ok("1");
-    for addr in std::iter::once(listen).chain(tls_listen) {
+    for addr in std::iter::once(listen).chain(tls_listen).chain(proxy_listen) {
         if !(addr.ip().is_loopback() || (addr.ip().is_unspecified() && contained)) {
             return usage("refusing to listen on a non-loopback address outside the rig namespace");
         }
@@ -1110,6 +1164,15 @@ fn main() -> std::process::ExitCode {
             });
         }
     }
+    if let Some(addr) = proxy_listen {
+        let state = state.clone();
+        runtime.spawn(async move {
+            if let Err(e) = proxy::serve(addr, state).await {
+                eprintln!("dredgr-mock: proxy listener: {e}");
+                std::process::exit(1);
+            }
+        });
+    }
     match runtime.block_on(serve(listen, state)) {
         Ok(()) => std::process::ExitCode::SUCCESS,
         Err(e) => {
@@ -1123,7 +1186,7 @@ fn usage(problem: &str) -> std::process::ExitCode {
     if !problem.is_empty() {
         eprintln!("dredgr-mock: {problem}");
     }
-    eprintln!("usage: dredgr-mock [--listen 127.0.0.1:18100] [--sites sites.json] [--tls-listen 127.0.0.1:18443 --tls-dir DIR]");
+    eprintln!("usage: dredgr-mock [--listen 127.0.0.1:18100] [--sites sites.json] [--tls-listen 127.0.0.1:18443 --tls-dir DIR] [--proxy-listen 127.0.0.1:18200]");
     if problem.is_empty() { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::from(2) }
 }
 
@@ -1150,7 +1213,7 @@ mod tests {
         let server = state.clone();
         tokio::spawn(async move {
             let (stream, _) = listener.accept().await.expect("accept");
-            serve_conn(server, 0, false, stream, None).await;
+            serve_conn(server, 0, false, None, stream, None).await;
         });
 
         let mut tcp = tokio::net::TcpStream::connect(addr).await.expect("connect");

@@ -87,7 +87,7 @@ const ERROR_PAGE: &str = "<html><body><div class=\"error\"><b>Login failed:</b> 
 /// A site that logs in with a cookie, in the shape of the classic tracker family: the login
 /// answers with a redirect to `welcome.php`, the login test page is `index.php`, and pages need
 /// the session cookie, without which they redirect to the login page.
-fn cookie_site(cookie: &str, takelogin: Value) -> Value {
+pub(crate) fn cookie_site(cookie: &str, takelogin: Value) -> Value {
     json!({
         "kind": "json",
         "total": 5,
@@ -104,7 +104,7 @@ fn cookie_site(cookie: &str, takelogin: Value) -> Value {
     })
 }
 
-fn takelogin_ok() -> Value {
+pub(crate) fn takelogin_ok() -> Value {
     json!({"method": "POST", "path": "takelogin.php", "login": true, "status": 302, "headers": [["Location", "welcome.php"]]})
 }
 

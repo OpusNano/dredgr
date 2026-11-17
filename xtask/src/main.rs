@@ -22,6 +22,7 @@ mod compare_options;
 mod compare_limits;
 mod compare_redirect;
 mod compare_grabfail;
+mod compare_proxy;
 mod compare_test;
 mod corpus;
 mod corpus_grab;
@@ -107,6 +108,7 @@ fn main() -> std::process::ExitCode {
                 Some("imported") => compare_imported::run(),
                 Some("redirect") => compare_redirect::run(),
                 Some("grabfail") => compare_grabfail::run(),
+                Some("proxy") => compare_proxy::run(),
                 _ => compare::run(),
             };
             if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
