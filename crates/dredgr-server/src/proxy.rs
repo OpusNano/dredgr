@@ -29,7 +29,8 @@ use tokio::net::TcpStream;
 use crate::transport::TransportError;
 
 /// The protocols a proxy speaks (Prowlarr's `Http`, `Socks4`, `Socks5`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Kind {
     Http,
     Socks4,
@@ -88,6 +89,12 @@ impl Proxy {
         if self.host.is_empty() || self.port == 0 {
             return Some("give the proxy's host and port");
         }
+        if self.host.parse::<IpAddr>().is_err() && !self.host.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'.' || b == b'_') {
+            return Some("the host is a name (letters, digits, `-`, `.`) or an IP address, without a scheme, port or path");
+        }
+        if self.host.len() > 253 {
+            return Some("a host name has at most 253 characters");
+        }
         if self.username.contains('\0') || self.password.contains('\0') {
             return Some("the credentials cannot hold a NUL character");
         }
@@ -111,6 +118,50 @@ impl Proxy {
 
     fn refused(&self, why: impl std::fmt::Display) -> TransportError {
         TransportError::Proxy(format!("the {} proxy {} {why}", self.kind.word(), self.address()))
+    }
+}
+
+/// A proxy as configured (PX-a2b, D-209): what carries an indexer's requests is the proxy of
+/// the lowest id that shares a tag with the indexer (Prowlarr's rule, recorded: D-207 (3),
+/// `compare_proxy::tests`; a proxy without tags carries nothing) or, for the config file's
+/// proxies, names the indexer (the file's indexers hold no tags, D-172).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Configured {
+    pub id: u32,
+    pub name: String,
+    pub proxy: Proxy,
+    /// The tags it holds, by id, ascending (the API's proxies only).
+    pub tags: Vec<u32>,
+    /// The indexers it carries by name, by id, ascending (the config file's proxies only).
+    pub indexers: Vec<u32>,
+    pub source: crate::config::Source,
+}
+
+impl Configured {
+    /// Whether it carries the indexer `id` holding `tags`, unless a proxy of lower id does.
+    pub fn binds(&self, id: u32, tags: &[u32]) -> bool {
+        self.indexers.contains(&id) || self.tags.iter().any(|t| tags.contains(t))
+    }
+}
+
+/// Every configured proxy, in the store's order, by id (`System::proxies`; changed under
+/// `System::edit`).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Proxies(Vec<Configured>);
+
+impl Proxies {
+    pub fn new(all: Vec<Configured>) -> Proxies {
+        Proxies(all)
+    }
+
+    pub fn all(&self) -> &[Configured] {
+        &self.0
+    }
+
+    /// The proxy that carries the indexer `id` holding `tags`: of those binding it, the one of
+    /// lowest id; none, straight to the site.
+    pub fn carrying(&self, id: u32, tags: &[u32]) -> Option<&Configured> {
+        self.0.iter().filter(|p| p.binds(id, tags)).min_by_key(|p| p.id)
     }
 }
 

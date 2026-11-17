@@ -151,6 +151,16 @@ pub struct System {
     pub clock: crate::indexer::ServiceClock,
     /// Whether `State::api_key` is the config file's (else the one an import stored, D-192).
     pub api_key_in_file: bool,
+    /// The proxies as the store holds them (PX-a2b, D-209), which decide each indexer's
+    /// (`Indexer::through`); changed under `edit`, with the indexers they carry rebuilt.
+    pub proxies: std::sync::Mutex<crate::proxy::Proxies>,
+}
+
+impl System {
+    /// The proxy the indexer `cfg` reaches its site through now; none: straight.
+    pub fn proxy_for(&self, cfg: &crate::config::IndexerConfig) -> Option<crate::proxy::Proxy> {
+        self.proxies.lock().expect("proxies lock").carrying(cfg.id, &cfg.tags).map(|p| p.proxy.clone())
+    }
 }
 
 impl Default for System {
@@ -171,6 +181,7 @@ impl Default for System {
             apps: crate::transport::Transport::default(),
             clock: Default::default(),
             api_key_in_file: false,
+            proxies: Default::default(),
         }
     }
 }

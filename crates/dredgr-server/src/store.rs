@@ -29,6 +29,7 @@ pub const APPLICATION_ID: i32 = 0x6472_6467;
 
 pub mod apps;
 pub mod indexers;
+pub mod proxies;
 mod saver;
 pub mod sessions;
 pub mod settings;
@@ -187,6 +188,29 @@ pub const MIGRATIONS: &[&str] = &[
     // 9 (D-190): an indexer's redirect option (`IndexerOptions::redirect`); NULL: the kind's
     // default. A Newznab indexer cannot have it off (Prowlarr's rule, D-189).
     "ALTER TABLE indexer ADD COLUMN redirect INTEGER CHECK (redirect IS NULL OR (redirect IN (0, 1) AND (redirect = 1 OR kind <> 'newznab')));",
+    // 10 (D-209): proxies (`crate::proxy::Configured`). AUTOINCREMENT: a deleted proxy's id is
+    // never given again (the binding rule orders by id). `username` and `password` empty: none.
+    // `indexers`: a JSON array of the indexer ids a config file's proxy names (the file's
+    // indexers hold no tags), NULL for the API's, which are bound by `proxy_tag` (as
+    // `indexer_tag`: a tag a proxy holds cannot be deleted).
+    "CREATE TABLE proxy (
+        id INTEGER PRIMARY KEY AUTOINCREMENT CHECK (id BETWEEN 1 AND 4294967295),
+        name TEXT NOT NULL UNIQUE COLLATE NOCASE CHECK (name <> ''),
+        kind TEXT NOT NULL CHECK (kind IN ('http', 'socks4', 'socks5')),
+        host TEXT NOT NULL CHECK (host <> ''),
+        port INTEGER NOT NULL CHECK (port BETWEEN 1 AND 65535),
+        username TEXT NOT NULL,
+        password TEXT NOT NULL,
+        indexers TEXT,
+        source TEXT NOT NULL CHECK (source IN ('file', 'api')),
+        CHECK ((source = 'file') = (indexers IS NOT NULL))
+    ) STRICT;
+    CREATE TABLE proxy_tag (
+        proxy INTEGER NOT NULL REFERENCES proxy (id) ON DELETE CASCADE,
+        tag INTEGER NOT NULL REFERENCES tag (id),
+        PRIMARY KEY (proxy, tag)
+    ) STRICT, WITHOUT ROWID;
+    CREATE INDEX proxy_tag_by_tag ON proxy_tag (tag);",
 ];
 
 /// Work queued for the writer thread before senders wait (each job is small; the API awaits its

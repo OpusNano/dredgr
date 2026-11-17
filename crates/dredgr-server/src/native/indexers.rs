@@ -811,10 +811,12 @@ fn name_taken(call: &Call, id: Option<u32>, name: &str) -> bool {
 }
 
 /// The indexer `cfg` as the request path will run it: its connections validated as the service
-/// says, its session saved, and taking over from `old` when it replaces one.
-fn build(call: &Call, cfg: IndexerConfig, old: Option<&crate::indexer::Indexer>) -> Arc<crate::indexer::Indexer> {
+/// says and through the proxy that carries it (D-209), its session saved, and taking over from
+/// `old` when it replaces one.
+pub(super) fn build(call: &Call, cfg: IndexerConfig, old: Option<&crate::indexer::Indexer>) -> Arc<crate::indexer::Indexer> {
     let sys = &call.state.system;
-    let mut ix = crate::indexer::Indexer::new(cfg).validating(sys.validation.clone());
+    let proxy = sys.proxy_for(&cfg);
+    let mut ix = crate::indexer::Indexer::new(cfg).validating(sys.validation.clone()).through(proxy);
     if let Some(saver) = &sys.saver {
         ix = ix.saving(saver, None, None, None);
     }
@@ -825,7 +827,7 @@ fn build(call: &Call, cfg: IndexerConfig, old: Option<&crate::indexer::Indexer>)
 }
 
 /// Swap in a snapshot with indexer `id` put in (or taken out, with None). Under the edit lock.
-fn swap(call: &Call, id: u32, ix: Option<Arc<crate::indexer::Indexer>>) {
+pub(super) fn swap(call: &Call, id: u32, ix: Option<Arc<crate::indexer::Indexer>>) {
     let mut indexers = call.state.config.with(|c| c.indexers.clone());
     match ix {
         Some(ix) => indexers.insert(id, ix),

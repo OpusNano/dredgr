@@ -32,6 +32,7 @@ pub(crate) mod apps;
 pub(crate) mod health;
 mod import;
 pub(crate) mod indexers;
+mod proxies;
 mod settings;
 mod tags;
 
@@ -39,6 +40,7 @@ use apps::{create_app, create_sync_profile, delete_app, delete_sync_profile, get
 use health::health_checks;
 use import::import_backup;
 use indexers::{create_indexer, delete_indexer, get_definition, get_indexer, list_definition_files, list_definitions, list_indexers, test_indexer, update_indexer};
+use proxies::{create_proxy, delete_proxy, get_proxy, list_proxies, update_proxy};
 use settings::{get_settings, reset_setting, update_settings};
 use tags::{create_tag, delete_tag, get_tag, list_tags, update_tag};
 
@@ -314,14 +316,14 @@ pub static ROUTES: &[Route] = &[
         "GET" "/tags" => list_tags -> Vec<tags::Tag>,
         id: "listTags", tag: "tags", public: false,
         summary: "Every tag, with what holds it.",
-        description: "The tags, by id, each with the indexers and the apps that hold it. A tag binds what holds it: an app with tags gets the indexers that share one of them (later, a proxy serves them).",
+        description: "The tags, by id, each with the indexers, the apps and the proxies that hold it. A tag binds what holds it: an app with tags gets the indexers that share one of them; an indexer reaches its site through the proxy of lowest id that shares one with it.",
         errors: [(503, "dredgr's store has stopped.")],
     },
     route! {
         "GET" "/tags/{id}" => get_tag -> tags::Tag,
         id: "getTag", tag: "tags", public: false,
         summary: "One tag, with what holds it.",
-        description: "The tag `id` and the indexers and apps that hold it.",
+        description: "The tag `id` and the indexers, apps and proxies that hold it.",
         params: [("id", u32, "The tag's id.")],
         errors: [(404, "No tag has this id."), (503, "dredgr's store has stopped.")],
     },
@@ -356,11 +358,66 @@ pub static ROUTES: &[Route] = &[
         "DELETE" "/tags/{id}" => delete_tag -> NoContent, 204,
         id: "deleteTag", tag: "tags", public: false,
         summary: "Delete a tag nothing holds.",
-        description: "Deletes the tag; its id is never given again. A tag an indexer or an app holds is not deleted: take it off them first (the detail names them), as in Prowlarr.",
+        description: "Deletes the tag; its id is never given again. A tag an indexer, an app or a proxy holds is not deleted: take it off them first (the detail names them), as in Prowlarr.",
         params: [("id", u32, "The tag's id.")],
         errors: [
             (404, "No tag has this id."),
-            (409, "An indexer or an app holds the tag."),
+            (409, "An indexer, an app or a proxy holds the tag."),
+            (503, "dredgr's store has stopped: nothing can be changed."),
+        ],
+    },
+    route! {
+        "GET" "/proxies" => list_proxies -> Vec<proxies::Proxy>,
+        id: "listProxies", tag: "proxies", public: false,
+        summary: "Every proxy, with the indexers it carries.",
+        description: "The proxies, by id. An indexer reaches its site (searches, logins, grabs, caps) through the proxy of lowest id that shares a tag with it, or, for the config file's indexers, that the file names it under; a proxy without tags carries nothing, as in Prowlarr. Passwords are never shown.",
+        errors: [],
+    },
+    route! {
+        "GET" "/proxies/{id}" => get_proxy -> proxies::Proxy,
+        id: "getProxy", tag: "proxies", public: false,
+        summary: "One proxy.",
+        description: "The proxy `id` and the indexers it carries. Its password is never shown.",
+        params: [("id", u32, "The proxy's id.")],
+        errors: [(404, "No proxy has this id.")],
+    },
+    route! {
+        "POST" "/proxies" => create_proxy(proxies::ProxyInput) -> proxies::Proxy, 201,
+        id: "createProxy", tag: "proxies", public: false,
+        summary: "Add a proxy.",
+        description: "Saves a new proxy; its id is given by dredgr and never given again. The indexers sharing one of its tags, unless a proxy of lower id shares one too, reach their sites through it from their next request on (they keep their back-off, session and limits; their definitions are compiled again).",
+        errors: [
+            (400, "The body is not a proxy, a value is not one the proxy takes, or a tag does not exist; the detail names it."),
+            (409, "Another proxy has this name."),
+            (413, "The body is too large."),
+            (415, "The body is not sent as JSON."),
+            (503, "dredgr's store has stopped: nothing can be changed."),
+        ],
+    },
+    route! {
+        "PUT" "/proxies/{id}" => update_proxy(proxies::ProxyInput) -> proxies::Proxy,
+        id: "updateProxy", tag: "proxies", public: false,
+        summary: "Change a proxy.",
+        description: "Saves the proxy as the body gives it: values left out take their default, except the password, which is kept unless given. The indexers whose proxy this changes go the new way from their next request on, as for `POST /proxies`.",
+        params: [("id", u32, "The proxy's id.")],
+        errors: [
+            (400, "The body is not a proxy, a value is not one the proxy takes, or a tag does not exist; the detail names it."),
+            (404, "No proxy has this id."),
+            (409, "Another proxy has this name, or the config file lists the proxy."),
+            (413, "The body is too large."),
+            (415, "The body is not sent as JSON."),
+            (503, "dredgr's store has stopped: nothing can be changed."),
+        ],
+    },
+    route! {
+        "DELETE" "/proxies/{id}" => delete_proxy -> NoContent, 204,
+        id: "deleteProxy", tag: "proxies", public: false,
+        summary: "Delete a proxy.",
+        description: "Forgets the proxy; its id is never given again. The indexers it carried reach their sites through the next proxy they share a tag with, or straight, from their next request on.",
+        params: [("id", u32, "The proxy's id.")],
+        errors: [
+            (404, "No proxy has this id."),
+            (409, "The config file lists the proxy."),
             (503, "dredgr's store has stopped: nothing can be changed."),
         ],
     },
@@ -874,7 +931,9 @@ mod tests {
             .replace("/apps/{id}/test", "/apps/2/test")
             .replace("/apps/{id}/sync", "/apps/2/sync")
             .replace("/apps/{id}", "/apps/1")
-            .replace("/syncprofiles/{id}", &format!("/syncprofiles/{profile}"));
+            .replace("/syncprofiles/{id}", &format!("/syncprofiles/{profile}"))
+            // The fixture's proxy is read; the one the route test adds is changed and deleted.
+            .replace("/proxies/{id}", if method == "GET" { "/proxies/1" } else { "/proxies/2" });
         // Saved without its test (the app at a closed port; the sync after it fails there).
         let path = if method == "PUT" && path == "/apps/1" { format!("{path}?forceSave=true") } else { path };
         let body = match (method, path.as_str()) {
@@ -885,6 +944,8 @@ mod tests {
             ("PATCH", "/settings") => Some(json!({ "deadlineSeconds": 30, "urlBase": "x", "listen": null })),
             ("POST", "/apps") => Some(json!({ "name": "Radarr", "kind": "radarr", "apiKey": "radarr-SECRET", "tags": [2], "syncLevel": "disabled", "baseUrl": "http://127.0.0.1:9" })),
             ("PUT", "/apps/1?forceSave=true") => Some(json!({ "name": "Sonarr 4", "kind": "sonarr", "syncLevel": "addOnly", "baseUrl": "http://127.0.0.1:9", "animeSyncCategories": [] })),
+            ("POST", "/proxies") => Some(json!({ "name": "Office", "kind": "http", "host": "[::1]", "port": 3128, "username": "u", "password": "p-SECRET", "tags": [2] })),
+            ("PUT", "/proxies/2") => Some(json!({ "name": "Office 2", "kind": "socks4", "host": "proxy.example", "port": 1080, "password": "" })),
             ("POST", "/syncprofiles") => Some(json!({ "name": "RSS only", "enableAutomaticSearch": false, "enableInteractiveSearch": false })),
             ("PUT", "/syncprofiles/2") => Some(json!({ "name": "Interactive only", "enableRss": false, "enableAutomaticSearch": false, "minimumSeeders": 3 })),
             _ => None,
@@ -961,12 +1022,15 @@ mod tests {
                     c.execute_batch(
                         "INSERT INTO sync_profile (id, name, rss, automatic, interactive, minimum_seeders) VALUES (2, 'Interactive', 0, 0, 1, 7);
                         INSERT INTO app (id, name, kind, level, base_url, api_key, dredgr_url, sync_categories, anime_categories, anime_standard_format_search, reject_blocklisted)
-                            VALUES (1, 'Sonarr', 'sonarr', 'fullSync', 'http://127.0.0.1:9', 'sonarr-SECRET', 'http://127.0.0.1:9696', '[5000,5040]', '[5070]', 1, 0);",
+                            VALUES (1, 'Sonarr', 'sonarr', 'fullSync', 'http://127.0.0.1:9', 'sonarr-SECRET', 'http://127.0.0.1:9696', '[5000,5040]', '[5070]', 1, 0);
+                        INSERT INTO proxy (id, name, kind, host, port, username, password, source) VALUES (1, 'vpn', 'socks5', '127.0.0.1', 9, 'pu', 'pp-SECRET', 'api');
+                        INSERT INTO proxy_tag (proxy, tag) VALUES (1, 2);",
                     )?;
                     Ok(())
                 })
                 .await
                 .expect("fixture rows");
+            let proxies = store.call(|c| crate::store::proxies::load(c)).await.expect("proxies");
             let loaded = store.call(|c| crate::store::indexers::load(c)).await.expect("load");
             assert_eq!(loaded, all, "the store holds the fixture as the snapshot has it");
             let system = System {
@@ -974,6 +1038,7 @@ mod tests {
                 store: Some(store.clone()),
                 saver: Some(crate::store::Saver::new(store.clone())),
                 data_dir: dir.clone(),
+                proxies: std::sync::Mutex::new(crate::proxy::Proxies::new(proxies)),
                 ..System::default()
             };
             Stored { state: state_with(url_base, system, all), store, dir }
@@ -1770,6 +1835,78 @@ mod tests {
         fx.done().await;
     }
 
+    /// Proxies (PX-a2b, D-209): an indexer goes through the proxy of lowest id sharing a tag
+    /// with it, from the request after the change on (its requests reach that proxy), keeping
+    /// its back-off; a proxy without a shared tag carries nothing; deleting proxies hands the
+    /// indexer to the next, then straight; a password is kept unless given and never shown; a
+    /// tag a proxy holds is not deleted; what a proxy cannot take is refused.
+    #[tokio::test]
+    async fn proxies_carry_the_indexers_sharing_their_tags() {
+        use crate::proxy::testing;
+        let fx = Stored::empty("proxies").await;
+        let s = &fx.state;
+        let doc = document("");
+        for label in ["a", "b"] {
+            assert_eq!(send_json(s, "POST", "/dredgr/v1/tags", json!({ "label": label })).await.status, StatusCode::CREATED);
+        }
+        let made = send_json(s, "POST", "/dredgr/v1/indexers", json!({ "name": "tz", "kind": "torznab", "baseUrl": "http://127.0.0.1:9/", "tags": [1] })).await;
+        assert_eq!(made.status, StatusCode::CREATED, "{}", made.body);
+        let ix = u32::try_from(made.body["id"].as_u64().expect("id")).expect("u32");
+        let (http_port, http_log, _) = testing::start(testing::Rules::default()).await;
+        let (socks_port, socks_log, _) = testing::start(testing::Rules::default()).await;
+        let p1 = send_json(s, "POST", "/dredgr/v1/proxies", json!({ "name": "One", "kind": "http", "host": "127.0.0.3", "port": http_port, "username": "pu", "password": "pp-SECRET", "tags": [2] })).await;
+        assert_eq!((p1.status, &p1.body["id"], &p1.body["indexerIds"], &p1.body["passwordSet"]), (StatusCode::CREATED, &json!(1), &json!([]), &json!(true)), "{}", p1.body);
+        let p2 = send_json(s, "POST", "/dredgr/v1/proxies", json!({ "name": "Two", "kind": "socks5", "host": "127.0.0.3", "port": socks_port, "tags": [1] })).await;
+        assert_eq!((p2.status, &p2.body["id"], &p2.body["indexerIds"]), (StatusCode::CREATED, &json!(2), &json!([ix])), "{}", p2.body);
+        let via = |s: &Arc<State>| s.indexer(ix).expect("indexer").proxy().map(|p| p.port);
+        assert_eq!(via(s), Some(socks_port));
+        // The test action's caps request reaches the site through proxy 2.
+        assert_eq!(ask(s, "POST", &format!("/dredgr/v1/indexers/{ix}/test"), Some("k/y+1")).await.status, StatusCode::OK);
+        assert!(socks_log.lock().expect("log").iter().any(|l| l.starts_with("socks5 [0] 127.0.0.1:9")), "{:?}", socks_log.lock().expect("log"));
+        let backed_off = s.indexer(ix).expect("indexer").status(crate::indexer::unix_now()).disabled_until;
+        assert!(backed_off.is_some(), "the site is closed: the test backs it off");
+
+        // Proxy 1 now shares tag 1 too: the lower id carries the indexer, its back-off kept.
+        let changed = send_json(s, "PUT", "/dredgr/v1/proxies/1", json!({ "name": "One", "kind": "http", "host": "127.0.0.3", "port": http_port, "username": "pu", "tags": [1, 2] })).await;
+        assert_eq!((changed.status, &changed.body["indexerIds"], &changed.body["passwordSet"]), (StatusCode::OK, &json!([ix]), &json!(true)), "{}", changed.body);
+        assert_eq!(ask(s, "GET", "/dredgr/v1/proxies/2", Some("k/y+1")).await.body["indexerIds"], json!([]));
+        assert_eq!(via(s), Some(http_port));
+        assert_eq!(s.indexer(ix).expect("indexer").status(crate::indexer::unix_now()).disabled_until, backed_off);
+        assert_eq!(ask(s, "POST", &format!("/dredgr/v1/indexers/{ix}/test"), Some("k/y+1")).await.status, StatusCode::OK);
+        let seen = http_log.lock().expect("log").clone();
+        assert!(seen.iter().any(|l| l.starts_with("http GET http://127.0.0.1:9/api?t=caps") && l.ends_with(" Basic cHU6cHAtU0VDUkVU")), "the kept password sent: {seen:?}");
+        let listed = ask(s, "GET", "/dredgr/v1/proxies", Some("k/y+1")).await;
+        assert_valid(&doc, &json!({ "type": "array", "items": { "$ref": "#/components/schemas/Proxy" } }), &listed.body, "list");
+        assert!(!listed.body.to_string().contains("SECRET"), "{}", listed.body);
+        let tag = ask(s, "DELETE", "/dredgr/v1/tags/1", Some("k/y+1")).await;
+        assert!(tag.status == StatusCode::CONFLICT && tag.body["detail"].as_str().is_some_and(|d| d.contains("proxy(ies) 1, 2")), "{}", tag.body);
+        assert_eq!(ask(s, "GET", "/dredgr/v1/tags/1", Some("k/y+1")).await.body["proxyIds"], json!([1, 2]));
+
+        // Refused: values a proxy cannot take, a missing tag, a taken name; nothing changes.
+        for (body, status) in [
+            (json!({ "name": "x", "kind": "socks4", "host": "127.0.0.3", "port": 1, "password": "p" }), StatusCode::BAD_REQUEST),
+            (json!({ "name": "x", "kind": "socks5", "host": "127.0.0.3", "port": 1, "username": "u" }), StatusCode::BAD_REQUEST),
+            (json!({ "name": "x", "kind": "http", "host": "http://proxy", "port": 1 }), StatusCode::BAD_REQUEST),
+            (json!({ "name": "x", "kind": "http", "host": "proxy", "port": 0 }), StatusCode::BAD_REQUEST),
+            (json!({ "name": "x", "kind": "http", "host": "proxy", "port": 1, "tags": [9] }), StatusCode::BAD_REQUEST),
+            (json!({ "name": " ", "kind": "http", "host": "proxy", "port": 1 }), StatusCode::BAD_REQUEST),
+            (json!({ "name": "TWO", "kind": "http", "host": "proxy", "port": 1 }), StatusCode::CONFLICT),
+        ] {
+            let got = send_json(s, "POST", "/dredgr/v1/proxies", body.clone()).await;
+            assert_problem(&doc, &got, status, &body.to_string());
+        }
+        assert_eq!(ask(s, "GET", "/dredgr/v1/proxies", Some("k/y+1")).await.body.as_array().map(Vec::len), Some(2));
+
+        // Deleted: the next proxy sharing a tag carries it, then none.
+        assert_eq!(ask(s, "DELETE", "/dredgr/v1/proxies/1", Some("k/y+1")).await.status, StatusCode::NO_CONTENT);
+        assert_eq!(via(s), Some(socks_port));
+        assert_eq!(ask(s, "DELETE", "/dredgr/v1/proxies/2", Some("k/y+1")).await.status, StatusCode::NO_CONTENT);
+        assert_eq!(via(s), None);
+        assert_problem(&doc, &ask(s, "GET", "/dredgr/v1/proxies/2", Some("k/y+1")).await, StatusCode::NOT_FOUND, "deleted");
+        assert_eq!(send_json(s, "POST", "/dredgr/v1/proxies", json!({ "name": "Three", "kind": "http", "host": "proxy.example", "port": 8080 })).await.body["id"], json!(3), "ids are not given again");
+        fx.done().await;
+    }
+
     /// Tags as Prowlarr keeps them (D-172): labels of letters, digits and `-` in lower case, a
     /// label that exists gives its tag (in any letter case), a rename onto another's label and
     /// the delete of a held tag refused, ids never given again; an indexer holds tags that exist,
@@ -1785,7 +1922,7 @@ mod tests {
         assert_eq!(list(&ask(s, "GET", &tags(""), Some("k/y+1")).await.body), [(1, "unheld".into(), json!([])), (2, "held".into(), json!([7]))]);
 
         let movies = send_json(s, "POST", &tags(""), json!({ "label": "Movies" })).await;
-        assert_eq!((movies.status, &movies.body), (StatusCode::CREATED, &json!({ "id": 3, "label": "movies", "indexerIds": [], "appIds": [] })));
+        assert_eq!((movies.status, &movies.body), (StatusCode::CREATED, &json!({ "id": 3, "label": "movies", "indexerIds": [], "appIds": [], "proxyIds": [] })));
         for again in ["movies", "MOVIES"] {
             assert_eq!(send_json(s, "POST", &tags(""), json!({ "label": again })).await.body, movies.body, "{again}");
         }
@@ -1796,7 +1933,7 @@ mod tests {
         assert_problem(&doc, &send_json(s, "PUT", &tags("/3"), json!({ "label": "Held" })).await, StatusCode::CONFLICT, "onto another");
         assert_problem(&doc, &send_json(s, "PUT", &tags("/3"), json!({ "label": "bad label" })).await, StatusCode::BAD_REQUEST, "bad rename");
         assert_problem(&doc, &send_json(s, "PUT", &tags("/99"), json!({ "label": "x" })).await, StatusCode::NOT_FOUND, "rename missing");
-        assert_eq!(send_json(s, "PUT", &tags("/3"), json!({ "label": "Films" })).await.body, json!({ "id": 3, "label": "films", "indexerIds": [], "appIds": [] }));
+        assert_eq!(send_json(s, "PUT", &tags("/3"), json!({ "label": "Films" })).await.body, json!({ "id": 3, "label": "films", "indexerIds": [], "appIds": [], "proxyIds": [] }));
         for missing in ["/99", "/x", "/+3", "/-1"] {
             assert_problem(&doc, &ask(s, "GET", &tags(missing), Some("k/y+1")).await, StatusCode::NOT_FOUND, missing);
         }

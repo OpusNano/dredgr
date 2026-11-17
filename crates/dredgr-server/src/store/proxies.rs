@@ -1,0 +1,258 @@
+//! Proxies in the store (PX-a2b, D-209): the config file's, written from it at each start (it
+//! stays their authority, as for indexers, D-160), and the API's. Which indexers a proxy
+//! carries is `crate::proxy::Proxies::carrying`: by the tags it holds (`proxy_tag`), or for a
+//! file's proxy by the indexers it names (`proxy.indexers`).
+
+use rusqlite::{Connection, OptionalExtension as _, Row, params};
+
+use crate::config::Source;
+use crate::proxy::{Configured, Kind, Proxy};
+
+/// Why proxies could not be written; nothing was changed.
+#[derive(Debug)]
+pub enum Error {
+    Sqlite(rusqlite::Error),
+    /// The config file lists a proxy under the id of one added through the API.
+    TakenByApi { id: u32, name: String },
+    /// Another proxy has the name (its id).
+    NameTaken(u32),
+    UnknownTag(u32),
+    /// The proxy is the config file's: changed only there.
+    File(u32),
+}
+
+impl From<rusqlite::Error> for Error {
+    fn from(e: rusqlite::Error) -> Error {
+        Error::Sqlite(e)
+    }
+}
+
+impl std::fmt::Display for Error {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Error::Sqlite(e) => write!(f, "{e}"),
+            Error::TakenByApi { id, name } => write!(f, "the config file lists proxy {id}, but that id is the proxy {name:?} added through the API: give the file's proxy another id"),
+            Error::NameTaken(id) => write!(f, "proxy {id} has this name"),
+            Error::UnknownTag(id) => write!(f, "no tag has the id {id}"),
+            Error::File(id) => write!(f, "proxy {id} is the config file's"),
+        }
+    }
+}
+
+const COLUMNS: &str = "id, name, kind, host, port, username, password, indexers, source";
+
+fn read(r: &Row<'_>) -> rusqlite::Result<Configured> {
+    let kind: String = r.get(2)?;
+    let indexers: Option<String> = r.get(7)?;
+    let source: String = r.get(8)?;
+    let bad = |i: usize, what: &str| rusqlite::Error::FromSqlConversionFailure(i, rusqlite::types::Type::Text, what.into());
+    Ok(Configured {
+        id: r.get(0)?,
+        name: r.get(1)?,
+        proxy: Proxy { kind: Kind::from_word(&kind).ok_or_else(|| bad(2, "not a proxy kind"))?, host: r.get(3)?, port: r.get(4)?, username: r.get(5)?, password: r.get(6)? },
+        tags: Vec::new(),
+        indexers: match indexers {
+            Some(text) => serde_json::from_str(&text).map_err(|_| bad(7, "not a list of indexer ids"))?,
+            None => Vec::new(),
+        },
+        source: if source == "file" { Source::File } else { Source::Api },
+    })
+}
+
+/// Every proxy, by id, with its tags.
+pub fn load(conn: &Connection) -> rusqlite::Result<Vec<Configured>> {
+    let mut all: Vec<Configured> = {
+        let mut q = conn.prepare(&format!("SELECT {COLUMNS} FROM proxy ORDER BY id"))?;
+        q.query_map([], read)?.collect::<rusqlite::Result<_>>()?
+    };
+    let mut q = conn.prepare("SELECT proxy, tag FROM proxy_tag ORDER BY proxy, tag")?;
+    for pair in q.query_map([], |r| Ok((r.get::<_, u32>(0)?, r.get::<_, u32>(1)?)))? {
+        let (proxy, tag) = pair?;
+        if let Ok(i) = all.binary_search_by_key(&proxy, |p| p.id) {
+            all[i].tags.push(tag);
+        }
+    }
+    Ok(all)
+}
+
+/// The proxy `id`, if there is one.
+pub fn get(conn: &Connection, id: u32) -> rusqlite::Result<Option<Configured>> {
+    let Some(mut p) = conn.query_row(&format!("SELECT {COLUMNS} FROM proxy WHERE id = ?1"), [id], read).optional()? else { return Ok(None) };
+    let mut q = conn.prepare("SELECT tag FROM proxy_tag WHERE proxy = ?1 ORDER BY tag")?;
+    p.tags = q.query_map([id], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
+    Ok(Some(p))
+}
+
+/// The proxy of `name` (letter case aside) other than `id`, if any.
+fn named(conn: &Connection, name: &str, id: u32) -> rusqlite::Result<Option<u32>> {
+    conn.query_row("SELECT id FROM proxy WHERE name = ?1 COLLATE NOCASE AND id <> ?2", params![name, id], |r| r.get(0)).optional()
+}
+
+fn write_tags(conn: &Connection, id: u32, tags: &[u32]) -> Result<(), Error> {
+    if let Some(t) = crate::store::tags::unknown(conn, tags)? {
+        return Err(Error::UnknownTag(t));
+    }
+    conn.execute("DELETE FROM proxy_tag WHERE proxy = ?1", [id])?;
+    let mut q = conn.prepare("INSERT INTO proxy_tag (proxy, tag) VALUES (?1, ?2)")?;
+    for t in tags {
+        q.execute(params![id, t])?;
+    }
+    Ok(())
+}
+
+/// The row's values for `?2` to `?8` after the id.
+fn write(conn: &Connection, sql: &str, p: &Configured) -> rusqlite::Result<usize> {
+    let indexers = (p.source == Source::File).then(|| serde_json::to_string(&p.indexers).expect("ids"));
+    let x = &p.proxy;
+    conn.execute(sql, params![p.id, p.name, x.kind.word(), x.host, x.port, x.username, x.password, indexers])
+}
+
+/// What writing the config file's proxies changed.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct FileSync {
+    pub added: usize,
+    pub changed: usize,
+    pub removed: usize,
+}
+
+/// Write the config file's proxies (checked by `ServiceConfig::load`) to the store: added,
+/// changed or removed to match the file; the API's left alone. Then every proxy, by id.
+pub fn sync_file(conn: &mut Connection, file: &[Configured]) -> Result<(Vec<Configured>, FileSync), Error> {
+    let tx = conn.transaction()?;
+    let mut done = FileSync::default();
+    for p in file {
+        let held = tx.query_row(&format!("SELECT {COLUMNS} FROM proxy WHERE id = ?1"), [p.id], read).optional()?;
+        match held {
+            Some(other) if other.source != Source::File => return Err(Error::TakenByApi { id: p.id, name: other.name }),
+            Some(other) if other == *p => {}
+            held => {
+                if let Some(other) = named(&tx, &p.name, p.id)? {
+                    return Err(Error::NameTaken(other));
+                }
+                if held.is_some() {
+                    write(&tx, "UPDATE proxy SET name = ?2, kind = ?3, host = ?4, port = ?5, username = ?6, password = ?7, indexers = ?8 WHERE id = ?1", p)?;
+                    done.changed += 1;
+                } else {
+                    write(&tx, "INSERT INTO proxy (id, name, kind, host, port, username, password, indexers, source) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 'file')", p)?;
+                    done.added += 1;
+                }
+            }
+        }
+    }
+    let gone: Vec<u32> = {
+        let mut q = tx.prepare("SELECT id FROM proxy WHERE source = 'file'")?;
+        q.query_map([], |r| r.get(0))?.filter(|id| !id.as_ref().is_ok_and(|id| file.iter().any(|p| p.id == *id))).collect::<rusqlite::Result<_>>()?
+    };
+    for id in &gone {
+        tx.execute("DELETE FROM proxy WHERE id = ?1", [id])?;
+    }
+    done.removed = gone.len();
+    let all = load(&tx)?;
+    tx.commit()?;
+    Ok((all, done))
+}
+
+/// Add a proxy made through the API; `p.id` is not read: the store gives one above every id it
+/// ever held. The proxy as stored.
+pub fn add(conn: &mut Connection, p: &Configured) -> Result<Configured, Error> {
+    let tx = conn.transaction()?;
+    if let Some(other) = named(&tx, &p.name, 0)? {
+        return Err(Error::NameTaken(other));
+    }
+    let row = Configured { source: Source::Api, ..p.clone() };
+    write(&tx, "INSERT INTO proxy (id, name, kind, host, port, username, password, indexers, source) VALUES (NULL, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 'api')", &Configured { id: 0, ..row })?;
+    // The table's CHECK keeps ids within u32; past the last one the insert fails instead.
+    let id = u32::try_from(tx.last_insert_rowid()).map_err(|_| rusqlite::Error::IntegralValueOutOfRange(0, tx.last_insert_rowid()))?;
+    write_tags(&tx, id, &p.tags)?;
+    let stored = get(&tx, id)?.ok_or(rusqlite::Error::QueryReturnedNoRows)?;
+    tx.commit()?;
+    Ok(stored)
+}
+
+/// Change the API's proxy `p.id`; None when there is none.
+pub fn update(conn: &mut Connection, p: &Configured) -> Result<Option<Configured>, Error> {
+    let tx = conn.transaction()?;
+    match get(&tx, p.id)? {
+        None => return Ok(None),
+        Some(held) if held.source == Source::File => return Err(Error::File(p.id)),
+        Some(_) => {}
+    }
+    if let Some(other) = named(&tx, &p.name, p.id)? {
+        return Err(Error::NameTaken(other));
+    }
+    write(&tx, "UPDATE proxy SET name = ?2, kind = ?3, host = ?4, port = ?5, username = ?6, password = ?7, indexers = ?8 WHERE id = ?1", &Configured { source: Source::Api, ..p.clone() })?;
+    write_tags(&tx, p.id, &p.tags)?;
+    let stored = get(&tx, p.id)?;
+    tx.commit()?;
+    Ok(stored)
+}
+
+/// Delete the API's proxy `id`. False when there is none.
+pub fn delete(conn: &mut Connection, id: u32) -> Result<bool, Error> {
+    let tx = conn.transaction()?;
+    match get(&tx, id)? {
+        None => return Ok(false),
+        Some(held) if held.source == Source::File => return Err(Error::File(id)),
+        Some(_) => {}
+    }
+    tx.execute("DELETE FROM proxy WHERE id = ?1", [id])?;
+    tx.commit()?;
+    Ok(true)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::store::Store;
+
+    fn proxy(id: u32, name: &str, source: Source, indexers: &[u32]) -> Configured {
+        Configured { id, name: name.into(), proxy: Proxy { kind: Kind::Socks5, host: "127.0.21.1".into(), port: 1080, username: "u".into(), password: "p".into() }, tags: Vec::new(), indexers: indexers.to_vec(), source }
+    }
+
+    /// The file's proxies are written, changed and removed to match it, the API's left alone;
+    /// API proxies get ids never given again, cannot take a file's id or name, and the file's
+    /// are not changed or deleted through the API; tags must exist and keep a held tag.
+    #[test]
+    fn proxies_are_kept_from_the_file_and_the_api() {
+        let d = std::env::temp_dir().join(format!("dredgr-proxies-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let store = Store::open(&d).expect("store");
+        let rt = tokio::runtime::Builder::new_current_thread().build().expect("rt");
+        rt.block_on(store.call(|c| {
+            let file = [proxy(3, "Three", Source::File, &[1, 2]), proxy(7, "Seven", Source::File, &[])];
+            let (all, done) = sync_file(c, &file).expect("sync");
+            assert_eq!((all, done), (file.to_vec(), FileSync { added: 2, changed: 0, removed: 0 }));
+            let (_, again) = sync_file(c, &file).expect("again");
+            assert_eq!(again, FileSync::default(), "unchanged");
+            let tag = crate::store::tags::add(c, "vpn").expect("tag");
+            let mut api = proxy(0, "Api", Source::Api, &[]);
+            api.tags = vec![tag.id];
+            let added = add(c, &api).expect("add");
+            assert_eq!((added.id, added.tags.clone(), added.source), (8, vec![tag.id], Source::Api), "above every id held");
+            assert!(matches!(add(c, &proxy(0, "three", Source::Api, &[])), Err(Error::NameTaken(3))), "names are unique, letter case aside");
+            assert!(matches!(add(c, &Configured { tags: vec![99], ..proxy(0, "x", Source::Api, &[]) }), Err(Error::UnknownTag(99))));
+            assert!(matches!(update(c, &proxy(3, "Three", Source::Api, &[])), Err(Error::File(3))));
+            assert!(matches!(delete(c, 7), Err(Error::File(7))));
+            assert!(matches!(crate::store::tags::delete(c, tag.id), Err(crate::store::tags::TagError::InUse { ref proxies, .. }) if proxies == &[8]));
+            let changed = update(c, &Configured { name: "Renamed".into(), tags: vec![], ..added.clone() }).expect("update").expect("there");
+            assert_eq!((changed.name.as_str(), changed.tags.len()), ("Renamed", 0));
+            assert!(update(c, &proxy(42, "x", Source::Api, &[])).expect("none").is_none());
+            assert!(matches!(sync_file(c, &[proxy(8, "Eight", Source::File, &[])]), Err(Error::TakenByApi { id: 8, .. })));
+            // The file drops 7 and changes 3.
+            let (all, done) = sync_file(c, &[proxy(3, "Three", Source::File, &[2])]).expect("sync");
+            assert_eq!(done, FileSync { added: 0, changed: 1, removed: 1 });
+            assert_eq!(all.iter().map(|p| (p.id, p.indexers.clone())).collect::<Vec<_>>(), [(3, vec![2]), (8, vec![])]);
+            assert!(delete(c, 8).expect("delete"));
+            assert!(!delete(c, 8).expect("gone"));
+            assert_eq!(add(c, &proxy(0, "Later", Source::Api, &[])).expect("later").id, 9, "a deleted id is not given again");
+            // The table itself refuses what is not a proxy.
+            assert!(c.execute("INSERT INTO proxy (name, kind, host, port, username, password, source) VALUES ('y', 'socks6', 'h', 1, '', '', 'api')", []).is_err());
+            assert!(c.execute("INSERT INTO proxy (name, kind, host, port, username, password, source) VALUES ('y', 'http', 'h', 0, '', '', 'api')", []).is_err());
+            assert!(c.execute("INSERT INTO proxy (name, kind, host, port, username, password, source) VALUES ('y', 'http', 'h', 1, '', '', 'file')", []).is_err(), "a file's proxy names its indexers");
+            Ok(())
+        }))
+        .expect("store work");
+        rt.block_on(store.close());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+}

@@ -83,25 +83,34 @@ async fn serve(mut config: ServiceConfig, workers: usize, started: std::time::Sy
     let store = Store::open(&config.data_dir).map_err(|e| e.to_string())?;
     // The file's indexers into the store; the snapshot from everything the store holds.
     let file = std::mem::take(&mut config.indexers);
-    let (stored, done, sessions, mut statuses, mut uses, settings, stored_key) = store
+    let file_proxies: Vec<_> = config.proxies.iter().map(|p| p.configured()).collect();
+    let (stored, done, proxies, sessions, mut statuses, mut uses, settings, stored_key) = store
         .call(move |c| {
             let (stored, done) = match dredgr_server::store::indexers::sync_file(c, &file) {
                 Ok(synced) => synced,
-                Err(e) => return Ok(Err(e)),
+                Err(e) => return Ok(Err(e.to_string())),
+            };
+            let proxies = match dredgr_server::store::proxies::sync_file(c, &file_proxies) {
+                Ok(synced) => synced,
+                Err(e) => return Ok(Err(format!("proxies from the config file: {e}"))),
             };
             let loaded = sessions::load(c, &stored)?;
             let statuses = status::load(c)?;
             let uses = dredgr_server::store::uses::load(c, dredgr_server::indexer::unix_now())?;
             let settings = dredgr_server::store::settings::load(c)?;
             let key = dredgr_server::store::settings::api_key(c)?;
-            Ok(Ok((stored, done, loaded, statuses, uses, settings, key)))
+            Ok(Ok((stored, done, proxies, loaded, statuses, uses, settings, key)))
         })
         .await
-        .map_err(|e| e.to_string())?
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| e.to_string())??;
     if !done.is_empty() {
         eprintln!("dredgr: indexers from the config file: {} added, {} changed, {} removed", done.added, done.changed, done.removed);
     }
+    let (proxies, proxies_done) = proxies;
+    if proxies_done != Default::default() {
+        eprintln!("dredgr: proxies from the config file: {} added, {} changed, {} removed", proxies_done.added, proxies_done.changed, proxies_done.removed);
+    }
+    let proxies = dredgr_server::proxy::Proxies::new(proxies);
     if sessions.dropped > 0 {
         eprintln!("dredgr: {} saved session(s) dropped: their indexer's site or settings changed", sessions.dropped);
     }
@@ -125,10 +134,11 @@ async fn serve(mut config: ServiceConfig, workers: usize, started: std::time::Sy
         .into_iter()
         .map(|c| {
             let id = c.id;
-            (id, Arc::new(Indexer::new(c).validating(validation.clone()).saving(&saver, kept.remove(&id), statuses.remove(&id), uses.remove(&id))))
+            let proxy = proxies.carrying(id, &c.tags).map(|p| p.proxy.clone());
+            (id, Arc::new(Indexer::new(c).validating(validation.clone()).through(proxy).saving(&saver, kept.remove(&id), statuses.remove(&id), uses.remove(&id))))
         })
         .collect();
-    let system = System { started, data_dir: config.data_dir.clone(), store: Some(store.clone()), catalogue: Arc::new(Catalogue::new(definition_dirs)), saver: Some(Arc::clone(&saver)), apps: dredgr_server::transport::Transport::default().validating(validation.clone()), validation, settings: std::sync::Mutex::new(settings), listen: values.listen, edit: Default::default(), sync: Default::default(), syncs: Default::default(), app_status: std::sync::Mutex::new(dredgr_server::sync::status::Apps::new(started.duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64))), clock: Default::default(), api_key_in_file: config.api_key.is_some() };
+    let system = System { started, data_dir: config.data_dir.clone(), store: Some(store.clone()), catalogue: Arc::new(Catalogue::new(definition_dirs)), saver: Some(Arc::clone(&saver)), apps: dredgr_server::transport::Transport::default().validating(validation.clone()), validation, settings: std::sync::Mutex::new(settings), listen: values.listen, edit: Default::default(), sync: Default::default(), syncs: Default::default(), app_status: std::sync::Mutex::new(dredgr_server::sync::status::Apps::new(started.duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64))), clock: Default::default(), api_key_in_file: config.api_key.is_some(), proxies: std::sync::Mutex::new(proxies) };
     let state = Arc::new(State { api_key, deadline: values.deadline().into(), url_base: values.url_base, config: Current::new(Snapshot { indexers }), hosts: HostQueue::default(), zone, links, system });
     // The worker count follows the cores the process may use (its affinity mask), which the
     // one-core bench row checks here (D-115).

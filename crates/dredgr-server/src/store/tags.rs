@@ -1,4 +1,4 @@
-//! Tags in the store (API-d1, D-172): labels an indexer (and, later, an app or a proxy) holds, so
+//! Tags in the store (API-d1, D-172): labels an indexer, an app or a proxy holds, so
 //! that what goes together can be bound by one word (Prowlarr's tags: a proxy serves the indexers
 //! that share one of its tags, an app gets the indexers that share one of its tags).
 //!
@@ -20,6 +20,8 @@ pub struct Tag {
     pub indexers: Vec<u32>,
     /// The apps that hold it, by id (`store::apps`).
     pub apps: Vec<u32>,
+    /// The proxies that hold it, by id (`store::proxies`).
+    pub proxies: Vec<u32>,
 }
 
 /// Why a tag could not be written; nothing was changed.
@@ -28,8 +30,8 @@ pub enum TagError {
     Sqlite(rusqlite::Error),
     /// Another tag has the label (its id).
     Taken(u32),
-    /// Indexers or apps hold the tag (their ids).
-    InUse { indexers: Vec<u32>, apps: Vec<u32> },
+    /// Indexers, apps or proxies hold the tag (their ids).
+    InUse { indexers: Vec<u32>, apps: Vec<u32>, proxies: Vec<u32> },
 }
 
 impl From<rusqlite::Error> for TagError {
@@ -61,7 +63,7 @@ pub(crate) fn import(conn: &Connection, id: u32, label: &str) -> rusqlite::Resul
 pub fn list(conn: &Connection) -> rusqlite::Result<Vec<Tag>> {
     let mut tags: Vec<Tag> = {
         let mut q = conn.prepare("SELECT id, label FROM tag ORDER BY id")?;
-        q.query_map([], |r| Ok(Tag { id: r.get(0)?, label: r.get(1)?, indexers: Vec::new(), apps: Vec::new() }))?.collect::<rusqlite::Result<_>>()?
+        q.query_map([], |r| Ok(Tag { id: r.get(0)?, label: r.get(1)?, indexers: Vec::new(), apps: Vec::new(), proxies: Vec::new() }))?.collect::<rusqlite::Result<_>>()?
     };
     let mut q = conn.prepare("SELECT tag, indexer FROM indexer_tag ORDER BY tag, indexer")?;
     let held = q.query_map([], |r| Ok((r.get::<_, u32>(0)?, r.get::<_, u32>(1)?)))?;
@@ -78,23 +80,32 @@ pub fn list(conn: &Connection) -> rusqlite::Result<Vec<Tag>> {
             tags[i].apps.push(app);
         }
     }
+    let mut q = conn.prepare("SELECT tag, proxy FROM proxy_tag ORDER BY tag, proxy")?;
+    for pair in q.query_map([], |r| Ok((r.get::<_, u32>(0)?, r.get::<_, u32>(1)?)))? {
+        let (tag, proxy) = pair?;
+        if let Ok(i) = tags.binary_search_by_key(&tag, |t| t.id) {
+            tags[i].proxies.push(proxy);
+        }
+    }
     Ok(tags)
 }
 
 /// The tag `id`, if there is one.
 pub fn get(conn: &Connection, id: u32) -> rusqlite::Result<Option<Tag>> {
     let Some(label) = conn.query_row("SELECT label FROM tag WHERE id = ?1", [id], |r| r.get::<_, String>(0)).optional()? else { return Ok(None) };
-    let (indexers, apps) = holders(conn, id)?;
-    Ok(Some(Tag { id, label, indexers, apps }))
+    let (indexers, apps, proxies) = holders(conn, id)?;
+    Ok(Some(Tag { id, label, indexers, apps, proxies }))
 }
 
-/// The indexers and the apps that hold the tag `id`.
-fn holders(conn: &Connection, id: u32) -> rusqlite::Result<(Vec<u32>, Vec<u32>)> {
+/// The indexers, the apps and the proxies that hold the tag `id`.
+fn holders(conn: &Connection, id: u32) -> rusqlite::Result<(Vec<u32>, Vec<u32>, Vec<u32>)> {
     let mut q = conn.prepare("SELECT indexer FROM indexer_tag WHERE tag = ?1 ORDER BY indexer")?;
     let indexers = q.query_map([id], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
     let mut q = conn.prepare("SELECT app FROM app_tag WHERE tag = ?1 ORDER BY app")?;
     let apps = q.query_map([id], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
-    Ok((indexers, apps))
+    let mut q = conn.prepare("SELECT proxy FROM proxy_tag WHERE tag = ?1 ORDER BY proxy")?;
+    let proxies = q.query_map([id], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
+    Ok((indexers, apps, proxies))
 }
 
 /// The tag of `label` (as [`label`] stores it), added if there is none.
@@ -131,9 +142,9 @@ pub fn rename(conn: &mut Connection, id: u32, label: &str) -> Result<Option<Tag>
 /// Delete the tag `id` if nothing holds it. False when there is no tag `id`.
 pub fn delete(conn: &mut Connection, id: u32) -> Result<bool, TagError> {
     let tx = conn.transaction()?;
-    let (indexers, apps) = holders(&tx, id)?;
-    if !indexers.is_empty() || !apps.is_empty() {
-        return Err(TagError::InUse { indexers, apps });
+    let (indexers, apps, proxies) = holders(&tx, id)?;
+    if !indexers.is_empty() || !apps.is_empty() || !proxies.is_empty() {
+        return Err(TagError::InUse { indexers, apps, proxies });
     }
     let n = tx.execute("DELETE FROM tag WHERE id = ?1", [id])?;
     tx.commit()?;
@@ -181,7 +192,7 @@ mod tests {
         let rt = tokio::runtime::Builder::new_current_thread().build().expect("rt");
         rt.block_on(store.call(|c| {
             let movies = add(c, "movies").expect("add");
-            assert_eq!(movies, Tag { id: 1, label: "movies".into(), indexers: vec![], apps: vec![] });
+            assert_eq!(movies, Tag { id: 1, label: "movies".into(), indexers: vec![], apps: vec![], proxies: vec![] });
             assert_eq!(add(c, "movies").expect("again"), movies);
             let tv = add(c, "tv").expect("tv");
             assert_eq!(tv.id, 2);

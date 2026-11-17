@@ -427,6 +427,11 @@ impl Transport {
         self
     }
 
+    /// The proxy its requests go through; none: straight to the sites.
+    pub fn proxy(&self) -> Option<&Proxy> {
+        self.proxy.as_deref()
+    }
+
     /// The proxy a request to `site` goes through.
     fn route(&self, _site: &Site<'_>) -> Option<&Arc<Proxy>> {
         self.proxy.as_ref()

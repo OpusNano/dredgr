@@ -42,6 +42,53 @@ pub struct ServiceConfig {
     pub definitions: Vec<PathBuf>,
     #[serde(default)]
     pub indexers: Vec<IndexerConfig>,
+    /// Proxies to reach sites through (PX-a2b, D-209), each naming the file's indexers it
+    /// carries; written to the store at each start like the indexers, and changed only here.
+    #[serde(default)]
+    pub proxies: Vec<ProxyConfig>,
+}
+
+/// A proxy the config file lists. The API's proxies are bound by tags; the file's indexers
+/// hold none (D-172), so a file's proxy names the indexers it carries.
+#[derive(Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ProxyConfig {
+    pub id: u32,
+    pub name: String,
+    /// `http`, `socks4` or `socks5`.
+    pub kind: crate::proxy::Kind,
+    /// A name or an IP address (an IPv6 one without brackets).
+    pub host: String,
+    pub port: u16,
+    #[serde(default)]
+    pub username: String,
+    #[serde(default)]
+    pub password: String,
+    /// The ids of the file's indexers it carries (unless a proxy of lower id names them too).
+    #[serde(default)]
+    pub indexers: Vec<u32>,
+}
+
+impl ProxyConfig {
+    pub fn configured(&self) -> crate::proxy::Configured {
+        let mut indexers = self.indexers.clone();
+        indexers.sort_unstable();
+        indexers.dedup();
+        crate::proxy::Configured {
+            id: self.id,
+            name: self.name.trim().to_string(),
+            proxy: crate::proxy::Proxy { kind: self.kind, host: self.host.clone(), port: self.port, username: self.username.clone(), password: self.password.clone() },
+            tags: Vec::new(),
+            indexers,
+            source: Source::File,
+        }
+    }
+}
+
+impl std::fmt::Debug for ProxyConfig {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ProxyConfig").field("id", &self.id).field("name", &self.name).field("kind", &self.kind).field("host", &self.host).field("port", &self.port).field("username", &self.username).field("password", &(!self.password.is_empty()).then_some(SET)).field("indexers", &self.indexers).finish()
+    }
 }
 
 #[derive(Clone, PartialEq, Deserialize)]
@@ -295,6 +342,7 @@ impl std::fmt::Debug for ServiceConfig {
             .field("certificate_validation", &self.certificate_validation)
             .field("definitions", &self.definitions)
             .field("indexers", &self.indexers)
+            .field("proxies", &self.proxies)
             .finish()
     }
 }
@@ -355,6 +403,29 @@ impl ServiceConfig {
             }
             if let Some(p) = i.options.problem(i.newznab.is_some()) {
                 return Err(format!("{}: indexer {} options ({}): {}", path.display(), i.id, p.file, p.why));
+            }
+        }
+        let mut ids: Vec<u32> = c.proxies.iter().map(|p| p.id).collect();
+        ids.sort_unstable();
+        if let Some(w) = ids.windows(2).find(|w| w[0] == w[1]) {
+            return Err(format!("{}: proxy id {} is used twice", path.display(), w[0]));
+        }
+        for (i, p) in c.proxies.iter().enumerate() {
+            let at = |why: &dyn std::fmt::Display| format!("{}: proxy {}: {why}", path.display(), p.id);
+            if p.id == 0 {
+                return Err(at(&"ids start at 1"));
+            }
+            if p.name.trim().is_empty() || p.name.chars().any(char::is_control) {
+                return Err(at(&"give it a name, without control characters"));
+            }
+            if c.proxies[..i].iter().any(|q| q.name.trim().to_lowercase() == p.name.trim().to_lowercase()) {
+                return Err(at(&format_args!("another proxy is called {:?}", p.name.trim())));
+            }
+            if let Some(why) = p.configured().proxy.problem() {
+                return Err(at(&why));
+            }
+            if let Some(id) = p.indexers.iter().find(|id| !c.indexers.iter().any(|ix| ix.id == **id)) {
+                return Err(at(&format_args!("names indexer {id}, which the file does not list (a proxy carries the API's indexers by their tags)")));
             }
         }
         // Relative definition paths are relative to the configuration file.
@@ -434,6 +505,40 @@ mod tests {
         assert!(load(r#"{"id": 1, "name": "a", "base_url": "http://x/"}"#).is_err(), "neither");
         assert!(load(r#"{"id": 1, "name": "a", "base_url": "http://x/", "definition": "a.yml", "torznab": {}}"#).is_err(), "both");
         assert!(load(r#"{"id": 1, "name": "a", "base_url": "http://x/", "torznab": {}, "newznab": {}}"#).is_err(), "torznab and newznab");
+    }
+
+    /// The file's proxies (D-209): each names the file's indexers it carries; ids and names
+    /// once; what a proxy's protocol cannot take refuses the file; the password never in `Debug`.
+    #[test]
+    fn the_files_proxies_name_the_files_indexers() {
+        let dir = std::env::temp_dir().join(format!("dredgr-config-{}-proxies", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("dir");
+        let path = dir.join("dredgr.json");
+        let with = |proxies: &str| {
+            std::fs::write(&path, format!(r#"{{"api_key": "k", "data_dir": "/tmp", "indexers": [{{"id": 4, "name": "a", "base_url": "http://x/", "torznab": {{}}}}], "proxies": [{proxies}]}}"#)).expect("write");
+            ServiceConfig::load(&path)
+        };
+        let c = with(r#"{"id": 2, "name": "Vpn", "kind": "socks5", "host": "10.0.0.1", "port": 1080, "username": "u", "password": "p-SECRET", "indexers": [4, 4]}, {"id": 1, "name": "web", "kind": "http", "host": "proxy.lan", "port": 3128}"#).expect("loads");
+        let p = c.proxies[0].configured();
+        assert_eq!((p.id, p.name.as_str(), p.proxy.kind, p.indexers.as_slice(), p.source), (2, "Vpn", crate::proxy::Kind::Socks5, &[4][..], Source::File));
+        assert_eq!((c.proxies[1].configured().proxy.username.as_str(), c.proxies[1].indexers.len()), ("", 0));
+        assert!(!format!("{c:?}").contains("SECRET"), "{c:?}");
+        for bad in [
+            r#"{"id": 1, "name": "a", "kind": "http", "host": "h", "port": 1, "indexers": [5]}"#,
+            r#"{"id": 1, "name": "a", "kind": "http", "host": "h", "port": 1}, {"id": 1, "name": "b", "kind": "http", "host": "h", "port": 1}"#,
+            r#"{"id": 1, "name": "a", "kind": "http", "host": "h", "port": 1}, {"id": 2, "name": "A", "kind": "http", "host": "h", "port": 1}"#,
+            r#"{"id": 0, "name": "a", "kind": "http", "host": "h", "port": 1}"#,
+            r#"{"id": 1, "name": "", "kind": "http", "host": "h", "port": 1}"#,
+            r#"{"id": 1, "name": "a", "kind": "socks4", "host": "h", "port": 1, "password": "p"}"#,
+            r#"{"id": 1, "name": "a", "kind": "socks5", "host": "h", "port": 1, "password": "p"}"#,
+            r#"{"id": 1, "name": "a", "kind": "https", "host": "h", "port": 1}"#,
+            r#"{"id": 1, "name": "a", "kind": "http", "host": "h:80", "port": 1}"#,
+            r#"{"id": 1, "name": "a", "kind": "http", "host": "h", "port": 0}"#,
+            r#"{"id": 1, "name": "a", "kind": "http", "host": "h", "port": 1, "tags": [1]}"#,
+        ] {
+            assert!(with(bad).is_err(), "{bad}");
+        }
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// An indexer's options (D-183): Prowlarr's defaults when left out; set ones as written;

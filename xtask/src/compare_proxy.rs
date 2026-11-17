@@ -497,6 +497,9 @@ mod tests {
         /// without tags carries nothing), else the global proxy unless the host is bypassed
         /// (its list, `*` any run, or a local address when that is on), else direct.
         Prowlarr,
+        /// Prowlarr's, the indexer's proxy chosen by dredgr's own rule
+        /// (`dredgr_server::proxy::Proxies::carrying`; the global proxy: PX-a3).
+        Dredgr,
         GlobalFirst,
         UntaggedForAll,
         HighestId,
@@ -544,7 +547,19 @@ mod tests {
             Rule::IndexerTagOrder => candidates.sort_by_key(|p| tags.iter().position(|t| p.tags.contains(t))),
             _ => candidates.sort_by_key(|p| p.id),
         }
-        let own = candidates.first().map(|p| p.addr.clone());
+        let own = if rule == Rule::Dredgr {
+            use dredgr_server::proxy::{Configured, Kind, Proxies, Proxy as Wire};
+            let id = |n: u64| u32::try_from(n).unwrap_or(u32::MAX);
+            let all = Proxies::new(
+                proxies
+                    .iter()
+                    .map(|p| Configured { id: id(p.id), name: p.addr.clone(), proxy: Wire { kind: Kind::Http, host: p.addr.clone(), port: 1, username: String::new(), password: String::new() }, tags: p.tags.iter().map(|&t| id(t)).collect(), indexers: Vec::new(), source: dredgr_server::config::Source::Api })
+                    .collect(),
+            );
+            all.carrying(0, &tags.iter().map(|&t| id(t)).collect::<Vec<_>>()).map(|p| p.name.clone())
+        } else {
+            candidates.first().map(|p| p.addr.clone())
+        };
         let global = global.filter(|g| {
             let listed = rule != Rule::NoBypassList && g.bypass.iter().any(|b| wildcard(b, host));
             let near = rule != Rule::NoLocalBypass && g.bypass_local && local(host);
@@ -607,9 +622,11 @@ mod tests {
 
     #[test]
     fn every_indexer_request_takes_the_rules_route() {
-        let (bad, compared) = mismatches(Rule::Prowlarr, &golden());
-        assert!(compared >= 140, "only {compared} requests compared");
-        assert!(bad.is_empty(), "{} of {compared} differ:\n{}", bad.len(), bad.join("\n"));
+        for rule in [Rule::Prowlarr, Rule::Dredgr] {
+            let (bad, compared) = mismatches(rule, &golden());
+            assert!(compared >= 140, "only {compared} requests compared");
+            assert!(bad.is_empty(), "{rule:?}: {} of {compared} differ:\n{}", bad.len(), bad.join("\n"));
+        }
     }
 
     /// Each alternative rule meets a request the recording routes otherwise: the recording

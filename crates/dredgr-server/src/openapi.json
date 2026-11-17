@@ -1213,6 +1213,156 @@
         ],
         "type": "object"
       },
+      "Proxy": {
+        "description": "A proxy that carries indexers' requests to their sites (searches, logins, grabs, caps).",
+        "properties": {
+          "host": {
+            "description": "A name or an IP address (an IPv6 one without brackets).",
+            "type": "string"
+          },
+          "id": {
+            "description": "The proxy's id, given by dredgr (or the config file) and never given again: when several proxies share tags with an indexer, the one of lowest id carries it.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "indexerIds": {
+            "description": "The indexers it carries now, by id: those it binds that no proxy of lower id binds.",
+            "items": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ProxyKind"
+          },
+          "name": {
+            "type": "string"
+          },
+          "namedIndexerIds": {
+            "description": "The indexers the config file names for it (the file's indexers hold no tags); empty for the API's proxies.",
+            "items": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "passwordSet": {
+            "description": "Whether a password is set (it is never shown).",
+            "type": "boolean"
+          },
+          "port": {
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ProxySource"
+          },
+          "tags": {
+            "description": "The tags it holds, by id (`/tags`): it carries the indexers sharing one of them.",
+            "items": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "username": {
+            "description": "The user name sent to the proxy; empty: none.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "host",
+          "port",
+          "username",
+          "passwordSet",
+          "tags",
+          "namedIndexerIds",
+          "indexerIds",
+          "source"
+        ],
+        "type": "object"
+      },
+      "ProxyInput": {
+        "additionalProperties": false,
+        "description": "A proxy as it should be: a new one, or every value of one to change, except the password, which is kept unless given.",
+        "properties": {
+          "host": {
+            "description": "A name or an IP address, without a scheme, port or path.",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ProxyKind"
+          },
+          "name": {
+            "description": "What to call it; no other proxy may have the same name (letter case aside).",
+            "type": "string"
+          },
+          "password": {
+            "description": "Left out or null keeps the one the proxy has (none for a new proxy); empty: none. SOCKS4 takes none; SOCKS5 takes a user name and a password together.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "port": {
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "tags": {
+            "description": "Tag ids (`/tags`); each must exist. Left out for none: a proxy without tags carries nothing.",
+            "items": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "username": {
+            "description": "Left out or empty: none. An HTTP proxy's cannot hold `:`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "host",
+          "port"
+        ],
+        "type": "object"
+      },
+      "ProxyKind": {
+        "description": "The protocol the proxy speaks.\n\n- `http`: An HTTP proxy: plain sites' requests in absolute form, HTTPS sites through `CONNECT`.\n- `socks4`: SOCKS4: dredgr resolves the site's name (IPv4 only).\n- `socks5`: SOCKS5: the proxy resolves the site's name.",
+        "enum": [
+          "http",
+          "socks4",
+          "socks5"
+        ],
+        "type": "string"
+      },
+      "ProxySource": {
+        "description": "Where the proxy was made, which decides where it is changed.\n\n- `file`: Listed in the config file: changed there (written to dredgr's store at each start).\n- `api`: Added through this API.",
+        "enum": [
+          "file",
+          "api"
+        ],
+        "type": "string"
+      },
       "SettingInput": {
         "additionalProperties": false,
         "description": "One setting of an indexer to make or change.",
@@ -1593,7 +1743,7 @@
         "type": "object"
       },
       "Tag": {
-        "description": "A tag: a label that binds what holds it (an indexer, later an app or a proxy). Its id is given by dredgr and never given again.",
+        "description": "A tag: a label that binds what holds it (an indexer, an app, a proxy). Its id is given by dredgr and never given again.",
         "properties": {
           "appIds": {
             "description": "The apps that hold it, by id (`/apps`): an app with tags gets only the indexers that share one of them.",
@@ -1621,13 +1771,23 @@
           "label": {
             "description": "Letters a to z, digits and `-`, in lower case; no two tags have the same.",
             "type": "string"
+          },
+          "proxyIds": {
+            "description": "The proxies that hold it, by id (`/proxies`): an indexer sharing a tag with proxies reaches its site through the one of lowest id.",
+            "items": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
           }
         },
         "required": [
           "id",
           "label",
           "indexerIds",
-          "appIds"
+          "appIds",
+          "proxyIds"
         ],
         "type": "object"
       },
@@ -3318,6 +3478,415 @@
         ]
       }
     },
+    "/proxies": {
+      "get": {
+        "description": "The proxies, by id. An indexer reaches its site (searches, logins, grabs, caps) through the proxy of lowest id that shares a tag with it, or, for the config file's indexers, that the file names it under; a proxy without tags carries nothing, as in Prowlarr. Passwords are never shown.",
+        "operationId": "listProxies",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Proxy"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Every proxy, with the indexers it carries.",
+        "tags": [
+          "proxies"
+        ]
+      },
+      "post": {
+        "description": "Saves a new proxy; its id is given by dredgr and never given again. The indexers sharing one of its tags, unless a proxy of lower id shares one too, reach their sites through it from their next request on (they keep their back-off, session and limits; their definitions are compiled again).",
+        "operationId": "createProxy",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProxyInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Proxy"
+                }
+              }
+            },
+            "description": "Created."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is not a proxy, a value is not one the proxy takes, or a tag does not exist; the detail names it."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Another proxy has this name."
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is too large."
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is not sent as JSON."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr's store has stopped: nothing can be changed."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Add a proxy.",
+        "tags": [
+          "proxies"
+        ]
+      }
+    },
+    "/proxies/{id}": {
+      "delete": {
+        "description": "Forgets the proxy; its id is never given again. The indexers it carried reach their sites through the next proxy they share a tag with, or straight, from their next request on.",
+        "operationId": "deleteProxy",
+        "parameters": [
+          {
+            "description": "The proxy's id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done; nothing to send."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No proxy has this id."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The config file lists the proxy."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr's store has stopped: nothing can be changed."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Delete a proxy.",
+        "tags": [
+          "proxies"
+        ]
+      },
+      "get": {
+        "description": "The proxy `id` and the indexers it carries. Its password is never shown.",
+        "operationId": "getProxy",
+        "parameters": [
+          {
+            "description": "The proxy's id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Proxy"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No proxy has this id."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "One proxy.",
+        "tags": [
+          "proxies"
+        ]
+      },
+      "put": {
+        "description": "Saves the proxy as the body gives it: values left out take their default, except the password, which is kept unless given. The indexers whose proxy this changes go the new way from their next request on, as for `POST /proxies`.",
+        "operationId": "updateProxy",
+        "parameters": [
+          {
+            "description": "The proxy's id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProxyInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Proxy"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is not a proxy, a value is not one the proxy takes, or a tag does not exist; the detail names it."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No proxy has this id."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Another proxy has this name, or the config file lists the proxy."
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is too large."
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is not sent as JSON."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr's store has stopped: nothing can be changed."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Change a proxy.",
+        "tags": [
+          "proxies"
+        ]
+      }
+    },
     "/settings": {
       "get": {
         "description": "Each setting's value and its source: dredgr's default, the config file, or this API. The deadline and the certificate validation are in use as shown; the address and URL base take effect at the next start, and the ones in use until then are shown beside them. The API key is never shown.",
@@ -4016,7 +4585,7 @@
     },
     "/tags": {
       "get": {
-        "description": "The tags, by id, each with the indexers and the apps that hold it. A tag binds what holds it: an app with tags gets the indexers that share one of them (later, a proxy serves them).",
+        "description": "The tags, by id, each with the indexers, the apps and the proxies that hold it. A tag binds what holds it: an app with tags gets the indexers that share one of them; an indexer reaches its site through the proxy of lowest id that shares one with it.",
         "operationId": "listTags",
         "responses": {
           "200": {
@@ -4161,7 +4730,7 @@
     },
     "/tags/{id}": {
       "delete": {
-        "description": "Deletes the tag; its id is never given again. A tag an indexer or an app holds is not deleted: take it off them first (the detail names them), as in Prowlarr.",
+        "description": "Deletes the tag; its id is never given again. A tag an indexer, an app or a proxy holds is not deleted: take it off them first (the detail names them), as in Prowlarr.",
         "operationId": "deleteTag",
         "parameters": [
           {
@@ -4208,7 +4777,7 @@
                 }
               }
             },
-            "description": "An indexer or an app holds the tag."
+            "description": "An indexer, an app or a proxy holds the tag."
           },
           "503": {
             "content": {
@@ -4237,7 +4806,7 @@
         ]
       },
       "get": {
-        "description": "The tag `id` and the indexers and apps that hold it.",
+        "description": "The tag `id` and the indexers, apps and proxies that hold it.",
         "operationId": "getTag",
         "parameters": [
           {
