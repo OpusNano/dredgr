@@ -797,7 +797,7 @@ async fn an_app_down_is_left_alone_then_caught_up() {
         let st = status_of().await;
         assert!(st["disabledUntil"].is_string() && st["failingSince"].is_string() && st["lastFailureReason"].is_string() && st["lastSync"].is_string(), "{mode}: {st}");
         let issues = health().await;
-        assert_eq!(issues, json!([{ "check": "appsFailing", "level": "error", "message": "Apps failing: Sonarr; dredgr reaches no app.", "indexers": [], "definitions": [], "apps": [1] }]), "{mode}");
+        assert_eq!(issues, json!([{ "check": "appsFailing", "level": "error", "message": "Apps failing: Sonarr; dredgr reaches no app.", "indexers": [], "definitions": [], "apps": [1], "proxies": [] }]), "{mode}");
 
         // Meanwhile an entry is lost; a change's sync skips the app in back-off.
         let lost = *fx.entries().keys().next().expect("an entry");

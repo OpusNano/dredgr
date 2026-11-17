@@ -1063,7 +1063,7 @@
             "absolute": true,
             "host": "127.0.20.10:18100",
             "method": "GET",
-            "new_conn": false,
+            "new_conn": true,
             "path": "/site/tphttp/api?t=caps",
             "proxy_authorization": null,
             "proxy_connection": null,
@@ -1076,7 +1076,7 @@
             "absolute": true,
             "host": "127.0.20.10:18100",
             "method": "GET",
-            "new_conn": true,
+            "new_conn": false,
             "path": "/site/tphttp/api?t=search&extended=1&q=x",
             "proxy_authorization": null,
             "proxy_connection": null,
@@ -2220,7 +2220,7 @@
             "absolute": true,
             "host": "127.0.20.3:18100",
             "method": "GET",
-            "new_conn": true,
+            "new_conn": false,
             "path": "/site/ttwo/api?t=search&extended=1&q=x",
             "proxy_authorization": null,
             "proxy_connection": null,
@@ -3134,7 +3134,7 @@
             "absolute": true,
             "host": "localhost:18100",
             "method": "GET",
-            "new_conn": false,
+            "new_conn": true,
             "path": "/site/tnamephttp/api?t=search&extended=1&q=x",
             "proxy_authorization": null,
             "proxy_connection": null,
@@ -3851,7 +3851,7 @@
       }
     },
     {
-      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 17:53:51 due to recent failures.\" />",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 19:48:37 due to recent failures.\" />",
       "id": 9,
       "items": 0,
       "retry_after": "60",
@@ -3863,7 +3863,7 @@
       }
     },
     {
-      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 17:53:51 due to recent failures.\" />",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 19:48:37 due to recent failures.\" />",
       "id": 9,
       "items": 0,
       "retry_after": "58",
@@ -3875,7 +3875,7 @@
       }
     },
     {
-      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 17:53:51 due to recent failures.\" />",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 19:48:37 due to recent failures.\" />",
       "id": 10,
       "items": 0,
       "retry_after": "60",
@@ -3897,7 +3897,7 @@
       }
     },
     {
-      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 17:53:51 due to recent failures.\" />",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 19:48:37 due to recent failures.\" />",
       "id": 10,
       "items": 0,
       "retry_after": "58",
@@ -3909,7 +3909,7 @@
       }
     },
     {
-      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 17:53:51 due to recent failures.\" />",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 19:48:37 due to recent failures.\" />",
       "id": 11,
       "items": 0,
       "retry_after": "60",
@@ -3936,7 +3936,7 @@
       }
     },
     {
-      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 17:53:51 due to recent failures.\" />",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 19:48:37 due to recent failures.\" />",
       "id": 11,
       "items": 0,
       "retry_after": "58",
@@ -4112,17 +4112,17 @@
       "indexerstatus": [
         {
           "disabled": true,
-          "indexerId": 9,
-          "mostRecentFailure": true
-        },
-        {
-          "disabled": true,
           "indexerId": 10,
           "mostRecentFailure": true
         },
         {
           "disabled": true,
           "indexerId": 11,
+          "mostRecentFailure": true
+        },
+        {
+          "disabled": true,
+          "indexerId": 9,
           "mostRecentFailure": true
         }
       ],
@@ -4891,7 +4891,7 @@
             "absolute": true,
             "host": "localhost:18100",
             "method": "GET",
-            "new_conn": true,
+            "new_conn": false,
             "path": "/site/tnamedirect/api?t=search&extended=1&q=x",
             "proxy_authorization": null,
             "proxy_connection": null,
@@ -5143,17 +5143,17 @@
       "indexerstatus": [
         {
           "disabled": true,
-          "indexerId": 9,
-          "mostRecentFailure": true
-        },
-        {
-          "disabled": true,
           "indexerId": 10,
           "mostRecentFailure": true
         },
         {
           "disabled": true,
           "indexerId": 11,
+          "mostRecentFailure": true
+        },
+        {
+          "disabled": true,
+          "indexerId": 9,
           "mostRecentFailure": true
         }
       ],
@@ -6032,7 +6032,7 @@
       }
     },
     {
-      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 17:55:10 due to recent failures.\" />",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 19:49:56 due to recent failures.\" />",
       "id": 1,
       "items": 0,
       "retry_after": "60",
@@ -6296,7 +6296,7 @@
       }
     },
     {
-      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 17:55:10 due to recent failures.\" />",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 19:49:56 due to recent failures.\" />",
       "id": 1,
       "items": 0,
       "retry_after": "35",
@@ -6324,6 +6324,307 @@
             "proxy_authorization": null,
             "proxy_connection": null,
             "site": "tdirect2",
+            "status": 200,
+            "tls": false,
+            "via": null
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "kept": {
+        "proxyBypassFilter": "",
+        "proxyBypassLocalAddresses": false,
+        "proxyEnabled": true,
+        "proxyHostname": "127.0.21.11",
+        "proxyPort": 18200,
+        "proxyType": "http"
+      },
+      "status": 202,
+      "step": "global: http, local not bypassed, apps",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.11:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.11:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/update/master?version=2.7.0.5723&os=linux&arch=X64&runtime=netcore&runtimeVer=8.0.27&dbType=SQLite&includeMajorVersion=True&active=true",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.11"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.11"
+          }
+        ]
+      }
+    },
+    {
+      "base": "http://127.0.20.40:18100/site/appip",
+      "body": "[\n  {\n    \"isWarning\": false,\n    \"propertyName\": \"BaseUrl\",\n    \"errorMessage\": \"Unable to complete application test, cannot connect to Sonarr. Cannot deserialize the current JSON object (e.g. {\\u0022name\\u0022:\\u0022value\\u0022}) into type \\u0027System.Collections.Generic.List\\u00601[NzbDrone.Core.Applications.Sonarr.SonarrIndexer]\\u0027 because the type requires a JSON array (e.g. [1,2,3]) to deserialize correctly.\\nTo fix this error either change the JSON to a JSON array (e.g. [1,2,3]) or change the deserialized type so that it is a normal .NET type (e.g. not a primitive type like integer,",
+      "status": 400,
+      "step": "app test: loopback, local not bypassed",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.11:18200",
+            "target": "GET http://127.0.20.40:18100/site/appip/api/v3/indexer/schema"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": true,
+            "host": "127.0.20.40:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/appip/api/v3/indexer/schema",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "appip",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.11"
+          }
+        ]
+      }
+    },
+    {
+      "base": "http://sonarr.example:18100",
+      "body": "[\n  {\n    \"isWarning\": false,\n    \"propertyName\": \"BaseUrl\",\n    \"errorMessage\": \"Unable to complete application test, cannot connect to Sonarr. Cannot deserialize the current JSON object (e.g. {\\u0022name\\u0022:\\u0022value\\u0022}) into type \\u0027System.Collections.Generic.List\\u00601[NzbDrone.Core.Applications.Sonarr.SonarrIndexer]\\u0027 because the type requires a JSON array (e.g. [1,2,3]) to deserialize correctly.\\nTo fix this error either change the JSON to a JSON array (e.g. [1,2,3]) or change the deserialized type so that it is a normal .NET type (e.g. not a primitive type like integer,",
+      "status": 400,
+      "step": "app test: name, local not bypassed",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.11:18200",
+            "target": "GET http://sonarr.example:18100/api/v3/indexer/schema"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": true,
+            "host": "sonarr.example:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/api/v3/indexer/schema",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "appname",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.11"
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "kept": {
+        "proxyBypassFilter": "",
+        "proxyBypassLocalAddresses": true,
+        "proxyEnabled": true,
+        "proxyHostname": "127.0.21.11",
+        "proxyPort": 18200,
+        "proxyType": "http"
+      },
+      "status": 202,
+      "step": "global: http, local bypassed, apps",
+      "traffic": {
+        "proxies": [],
+        "sites": []
+      }
+    },
+    {
+      "base": "http://127.0.20.40:18100/site/appip",
+      "body": "[\n  {\n    \"isWarning\": false,\n    \"propertyName\": \"BaseUrl\",\n    \"errorMessage\": \"Unable to complete application test, cannot connect to Sonarr. Cannot deserialize the current JSON object (e.g. {\\u0022name\\u0022:\\u0022value\\u0022}) into type \\u0027System.Collections.Generic.List\\u00601[NzbDrone.Core.Applications.Sonarr.SonarrIndexer]\\u0027 because the type requires a JSON array (e.g. [1,2,3]) to deserialize correctly.\\nTo fix this error either change the JSON to a JSON array (e.g. [1,2,3]) or change the deserialized type so that it is a normal .NET type (e.g. not a primitive type like integer,",
+      "status": 400,
+      "step": "app test: loopback, local bypassed",
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.40:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/appip/api/v3/indexer/schema",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "appip",
+            "status": 200,
+            "tls": false,
+            "via": null
+          }
+        ]
+      }
+    },
+    {
+      "base": "http://sonarr.example:18100",
+      "body": "[\n  {\n    \"isWarning\": false,\n    \"propertyName\": \"BaseUrl\",\n    \"errorMessage\": \"Unable to complete application test, cannot connect to Sonarr. Cannot deserialize the current JSON object (e.g. {\\u0022name\\u0022:\\u0022value\\u0022}) into type \\u0027System.Collections.Generic.List\\u00601[NzbDrone.Core.Applications.Sonarr.SonarrIndexer]\\u0027 because the type requires a JSON array (e.g. [1,2,3]) to deserialize correctly.\\nTo fix this error either change the JSON to a JSON array (e.g. [1,2,3]) or change the deserialized type so that it is a normal .NET type (e.g. not a primitive type like integer,",
+      "status": 400,
+      "step": "app test: name, local bypassed",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.11:18200",
+            "target": "GET http://sonarr.example:18100/api/v3/indexer/schema"
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.11:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.11:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          }
+        ],
+        "sites": [
+          {
+            "absolute": true,
+            "host": "sonarr.example:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/api/v3/indexer/schema",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "appname",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.11"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/update/master?version=2.7.0.5723&os=linux&arch=X64&runtime=netcore&runtimeVer=8.0.27&dbType=SQLite&includeMajorVersion=True&active=true",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.11"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.11"
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "kept": {
+        "proxyBypassFilter": "sonarr.example",
+        "proxyBypassLocalAddresses": false,
+        "proxyEnabled": true,
+        "proxyHostname": "127.0.21.11",
+        "proxyPort": 18200,
+        "proxyType": "http"
+      },
+      "status": 202,
+      "step": "global: http, bypass the app's name",
+      "traffic": {
+        "proxies": [],
+        "sites": []
+      }
+    },
+    {
+      "base": "http://sonarr.example:18100",
+      "body": "[\n  {\n    \"isWarning\": false,\n    \"propertyName\": \"BaseUrl\",\n    \"errorMessage\": \"Unable to complete application test, cannot connect to Sonarr. Resource temporarily unavailable (sonarr.example:18100)\",\n    \"severity\": \"error\"\n  }\n]",
+      "status": 400,
+      "step": "app test: name, bypassed by the list",
+      "traffic": {
+        "proxies": [],
+        "sites": []
+      }
+    },
+    {
+      "body": "",
+      "kept": {
+        "proxyBypassFilter": "",
+        "proxyBypassLocalAddresses": true,
+        "proxyEnabled": false,
+        "proxyHostname": "127.0.21.11",
+        "proxyPort": 18200,
+        "proxyType": "http"
+      },
+      "status": 202,
+      "step": "global: off, apps",
+      "traffic": {
+        "proxies": [],
+        "sites": []
+      }
+    },
+    {
+      "base": "http://127.0.20.40:18100/site/appip",
+      "body": "[\n  {\n    \"isWarning\": false,\n    \"propertyName\": \"BaseUrl\",\n    \"errorMessage\": \"Unable to complete application test, cannot connect to Sonarr. Cannot deserialize the current JSON object (e.g. {\\u0022name\\u0022:\\u0022value\\u0022}) into type \\u0027System.Collections.Generic.List\\u00601[NzbDrone.Core.Applications.Sonarr.SonarrIndexer]\\u0027 because the type requires a JSON array (e.g. [1,2,3]) to deserialize correctly.\\nTo fix this error either change the JSON to a JSON array (e.g. [1,2,3]) or change the deserialized type so that it is a normal .NET type (e.g. not a primitive type like integer,",
+      "status": 400,
+      "step": "app test: loopback, global off",
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.40:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/appip/api/v3/indexer/schema",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "appip",
             "status": 200,
             "tls": false,
             "via": null

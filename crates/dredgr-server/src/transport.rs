@@ -127,9 +127,14 @@ pub enum TransportError {
     NoTurn,
     /// Not sent: the indexer went into back-off while the request waited for its turn.
     Stopped,
-    /// The indexer's proxy refused: the tunnel, the request or the credentials (`crate::proxy`,
-    /// D-208). Not retried: Prowlarr asks a refusing proxy once (D-207 (3)).
+    /// The indexer's proxy refused: the request or the credentials, or did not speak its
+    /// protocol (`crate::proxy`, D-208). Not retried: Prowlarr asks a refusing proxy once
+    /// (D-207 (3)).
     Proxy(String),
+    /// The proxy works but gave no way to the site: it refused the tunnel or the connection to
+    /// it (or a SOCKS4 proxy cannot be given the site's address). The site's failure, not the
+    /// proxy's (D-219). Not retried, as [`TransportError::Proxy`].
+    Unreached(String),
 }
 
 impl std::fmt::Display for TransportError {
@@ -152,7 +157,7 @@ impl std::fmt::Display for TransportError {
             TransportError::Unsupported(e) => write!(f, "{e}"),
             TransportError::NoTurn => f.write_str("not sent: too many requests are queued for this site; its next turn comes after this request's deadline"),
             TransportError::Stopped => f.write_str("not sent: the indexer went into back-off while this request waited for its turn"),
-            TransportError::Proxy(e) => write!(f, "{e}"),
+            TransportError::Proxy(e) | TransportError::Unreached(e) => write!(f, "{e}"),
         }
     }
 }
@@ -480,8 +485,7 @@ impl Transport {
         };
         let head = tokio::time::timeout(limit, asked).await.map_err(|_| TransportError::Connection(format!("the http proxy {} did not answer HEAD within {} s", p.address(), limit.as_secs_f64())))??;
         if head.status == 407 {
-            let why = if p.basic().is_some() { "refused the credentials (407)" } else { "wants credentials (407); give the proxy a user name and password" };
-            return Err(TransportError::Proxy(format!("the http proxy {} {why}", p.address())));
+            return Err(self.refused_407(p));
         }
         Ok(Some(head.status))
     }
@@ -597,6 +601,9 @@ impl Transport {
             }
             Err(last.unwrap_or_else(|| std::io::Error::new(std::io::ErrorKind::NotFound, "the name has no addresses")))
         };
+        // Whether the proxy's part is done (the tunnel open; for an HTTP proxy's plain site, the
+        // connection to it): what failed after it is the site's, not the proxy's (D-219).
+        let through = std::sync::atomic::AtomicBool::new(false);
         let attempt = async {
             let mut stream = tcp.await.map_err(|e| match via {
                 Some(p) => TransportError::Connection(format!("cannot connect to the {} proxy {}: {e}", p.kind.word(), p.address())),
@@ -617,6 +624,7 @@ impl Transport {
                     tunnel.await?
                 }
             };
+            through.store(true, std::sync::atomic::Ordering::Relaxed);
             if !site.tls {
                 return Ok(Link { conn: Conn::Plain(stream), via: via.cloned(), site_ip });
             }
@@ -626,12 +634,37 @@ impl Transport {
             let conn = h1::handshake(stream, config, name, !checked).await?;
             Ok(Link { conn, via: via.cloned(), site_ip })
         };
-        let link = match tokio::time::timeout(limit, attempt).await {
+        let tried = tokio::time::timeout(limit, attempt).await;
+        if let Some(p) = via {
+            self.saw(p, through.into_inner(), &tried);
+        }
+        let link = match tried {
             Err(_) => return Err(TransportError::Timeout(Cut::Connect(limit))),
             Ok(r) => r?,
         };
         self.connected.lock().expect("connected lock").insert(host.to_string(), Instant::now());
         Ok(link)
+    }
+
+    /// Note what a new connection through `proxy` showed of it ([`crate::proxy::Shared::seen`],
+    /// D-219): it worked once its part was `through`; before, it failed unless it refused the
+    /// site ([`TransportError::Unreached`]).
+    fn saw<T>(&self, proxy: &Proxy, through: bool, tried: &Result<Result<T, TransportError>, tokio::time::error::Elapsed>) {
+        match tried {
+            _ if through => self.global.worked(proxy),
+            Ok(Err(TransportError::Unreached(_))) | Ok(Ok(_)) => {}
+            Ok(Err(e)) => self.global.failed(proxy, crate::indexer::unix_now(), e.to_string()),
+            Err(_) => self.global.failed(proxy, crate::indexer::unix_now(), format!("the {} proxy {} gave no way to the site within {} s", proxy.kind.word(), proxy.address(), self.limits.connect.as_secs_f64())),
+        }
+    }
+
+    /// An HTTP proxy's 407 to a request dredgr sent with its credentials or without (it wants
+    /// some): the proxy's refusal, noted as its failure.
+    fn refused_407(&self, p: &Proxy) -> TransportError {
+        let why = if p.basic().is_some() { "refused the credentials (407)" } else { "wants credentials (407); give the proxy a user name and password" };
+        let e = TransportError::Proxy(format!("the http proxy {} {why}", p.address()));
+        self.global.failed(p, crate::indexer::unix_now(), e.to_string());
+        e
     }
 
     /// The limit on one attempt that is not the request's deadline: the fixed one, or the
@@ -768,8 +801,7 @@ impl Transport {
         if answer.status == 407
             && let Some(p) = via.filter(|p| p.kind == Kind::Http && !site.tls)
         {
-            let why = if p.basic().is_some() { "refused the credentials (407)" } else { "wants credentials (407); give the proxy a user name and password" };
-            return Err(TransportError::Proxy(format!("the http proxy {} {why}", p.address())));
+            return Err(self.refused_407(p));
         }
         let body = h1::read_body(&mut link.conn, &answer, &mut buf, stall).await;
         times.body += head.elapsed();
@@ -1801,35 +1833,45 @@ mod tests {
         let (https, _, _) = tls_site(crate::tls::testing::pki().site.clone(), b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok");
         let refuse = Rules { refuse: true, ..Rules::default() };
         let creds = Rules { username: Some("pu".into()), password: Some("pp".into()), refuse: false };
-        // (protocol, its rules, the credentials dredgr has, the URL, the message's end)
+        // (protocol, its rules, the credentials dredgr has, the URL, the message's end, whether
+        // the proxy failed itself: else it refused the site, `Unreached`, D-219). SOCKS4's code
+        // 91 says "rejected or failed" for the site and the user id alike: the site's.
         let cases = [
-            (Kind::Socks5, refuse.clone(), ("", ""), &plain, "connection refused (SOCKS5 code 5)"),
-            (Kind::Socks4, refuse.clone(), ("", ""), &plain, "(SOCKS4 code 91)"),
-            (Kind::Http, refuse.clone(), ("", ""), &https, "(502 Bad Gateway)"),
-            (Kind::Http, creds.clone(), ("pu", "wrong"), &plain, "refused the credentials (407)"),
-            (Kind::Http, creds.clone(), ("pu", "wrong"), &https, "refused the credentials (407)"),
-            (Kind::Http, creds.clone(), ("", ""), &plain, "wants credentials (407); give the proxy a user name and password"),
-            (Kind::Socks5, creds.clone(), ("pu", "wrong"), &plain, "refused the credentials"),
-            (Kind::Socks5, creds.clone(), ("", ""), &plain, "wants credentials; give the proxy a user name and password"),
-            (Kind::Socks4, Rules { username: Some("pu".into()), ..Rules::default() }, ("other", ""), &plain, "(SOCKS4 code 91)"),
+            (Kind::Socks5, refuse.clone(), ("", ""), &plain, "connection refused (SOCKS5 code 5)", false),
+            (Kind::Socks4, refuse.clone(), ("", ""), &plain, "(SOCKS4 code 91)", false),
+            (Kind::Http, refuse.clone(), ("", ""), &https, "(502 Bad Gateway)", false),
+            (Kind::Http, creds.clone(), ("pu", "wrong"), &plain, "refused the credentials (407)", true),
+            (Kind::Http, creds.clone(), ("pu", "wrong"), &https, "refused the credentials (407)", true),
+            (Kind::Http, creds.clone(), ("", ""), &plain, "wants credentials (407); give the proxy a user name and password", true),
+            (Kind::Socks5, creds.clone(), ("pu", "wrong"), &plain, "refused the credentials", true),
+            (Kind::Socks5, creds.clone(), ("", ""), &plain, "wants credentials; give the proxy a user name and password", true),
+            (Kind::Socks4, Rules { username: Some("pu".into()), ..Rules::default() }, ("other", ""), &plain, "(SOCKS4 code 91)", false),
         ];
-        for (kind, rules, (user, pass), url, why) in cases {
+        for (kind, rules, (user, pass), url, why, own) in cases {
             let (port, log, _) = crate::proxy::testing::start(rules).await;
-            let t = Transport::default().with_roots(crate::tls::testing::pki().roots.clone()).through(Some(proxy(kind, port, user, pass)));
+            let shared = crate::proxy::Shared::default();
+            let p = proxy(kind, port, user, pass);
+            let t = Transport::default().with_roots(crate::tls::testing::pki().roots.clone()).globally(shared.clone()).through(Some(p.clone()));
             let mut times = SendTimes::default();
             let req = Request { method: Method::Get, url: url.clone(), headers: Vec::new(), body: None };
+            let named = |e: &str| e.starts_with(&format!("the {} proxy 127.0.0.3:{port} ", kind.word())) && e.ends_with(why);
             match t.send(&HostQueue::default(), Duration::ZERO, &req, Instant::now() + Duration::from_secs(5), None, &mut times).await {
-                Err(TransportError::Proxy(e)) => assert!(e.starts_with(&format!("the {} proxy 127.0.0.3:{port} ", kind.word())) && e.ends_with(why), "{kind:?}: {e}"),
+                Err(TransportError::Proxy(e)) if own => assert!(named(&e), "{kind:?}: {e}"),
+                Err(TransportError::Unreached(e)) if !own => assert!(named(&e), "{kind:?}: {e}"),
                 other => panic!("{kind:?} {user:?} {url}: {other:?}"),
             }
             assert_eq!((times.attempts, proxy_log(&log).len()), (1, 1), "{kind:?} {user:?} {url}: asked once");
+            let seen = shared.seen(&p);
+            assert_eq!(seen.failing_since.is_some(), own, "{kind:?} {user:?} {url}: {seen:?}");
+            assert!(seen.last_failure.as_ref().is_none_or(|(_, w)| named(w)), "{kind:?} {user:?} {url}: {seen:?}");
         }
         assert_eq!(site_accepted.load(std::sync::atomic::Ordering::SeqCst), 0, "no request reached the site");
         // Nothing listens: a broken connection, four attempts, the proxy named.
         let closed = tokio::net::TcpListener::bind("127.0.0.3:0").await.expect("bind");
         let port = closed.local_addr().expect("addr").port();
         drop(closed);
-        let t = Transport::default().through(Some(proxy(Kind::Socks5, port, "", "")));
+        let shared = crate::proxy::Shared::default();
+        let t = Transport::default().globally(shared.clone()).through(Some(proxy(Kind::Socks5, port, "", "")));
         let mut times = SendTimes::default();
         let req = Request { method: Method::Get, url: plain.clone(), headers: Vec::new(), body: None };
         match t.send(&HostQueue::default(), Duration::ZERO, &req, Instant::now() + Duration::from_secs(5), None, &mut times).await {
@@ -1837,6 +1879,63 @@ mod tests {
             other => panic!("{other:?}"),
         }
         assert_eq!(times.attempts, 4);
+        let seen = shared.seen(&proxy(Kind::Socks5, port, "", ""));
+        assert!(seen.failing_since.is_some() && seen.last_failure.as_ref().is_some_and(|(_, w)| w.contains("cannot connect to the socks5 proxy")), "{seen:?}");
+    }
+
+    /// What connections through a proxy show of it (D-219): failing from its own failure on
+    /// (the first time kept), working again from the next tunnel it opens, whatever the site
+    /// then does (a certificate refused is the site's); the last failure kept. A proxy that
+    /// does not answer within the connect limit failed; a site it refuses does not make it so.
+    #[tokio::test]
+    async fn connections_through_a_proxy_tell_whether_it_works() {
+        use crate::proxy::testing::{Rules, start};
+        let pki = crate::tls::testing::pki();
+        let (plain, _) = counting_site(&b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok"[..], false).await;
+        let (https, _, _) = tls_site(pki.site.clone(), b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok");
+        let get = |t: &Transport, url: &str| {
+            let req = Request { method: Method::Get, url: url.to_string(), headers: Vec::new(), body: None };
+            let t = t.fresh();
+            async move { t.send_once(&req, &mut SendTimes::default()).await.map(|r| r.status) }
+        };
+        let (port, _, _) = start(Rules { username: Some("pu".into()), password: Some("pp".into()), refuse: false }).await;
+        let shared = crate::proxy::Shared::default();
+        let (wrong, right) = (proxy(Kind::Socks5, port, "pu", "wrong"), proxy(Kind::Socks5, port, "pu", "pp"));
+        let t = |p: &Proxy| Transport::default().with_roots(pki.roots.clone()).globally(shared.clone()).through(Some(p.clone()));
+        assert!(get(&t(&wrong), &plain).await.is_err());
+        let first = shared.seen(&wrong);
+        let since = first.failing_since.expect("failing");
+        assert!(get(&t(&wrong), &plain).await.is_err());
+        assert_eq!(shared.seen(&wrong).failing_since, Some(since), "failing since the first failure");
+        assert_eq!(shared.seen(&right), crate::proxy::Seen::default(), "another proxy (its credentials) is unseen");
+        shared.worked(&right);
+        assert_eq!(shared.seen(&right), crate::proxy::Seen::default(), "nothing kept for a proxy never failing");
+        // A proxy failing before, through to a site whose certificate is refused (no roots
+        // given): it worked; the last failure is kept.
+        let (ok_port, _, _) = start(Rules::default()).await;
+        let open = proxy(Kind::Socks5, ok_port, "", "");
+        shared.failed(&open, 1, "before".into());
+        let through = Transport::default().globally(shared.clone()).through(Some(open.clone()));
+        assert!(matches!(get(&through, &https).await, Err(TransportError::Tls(_))), "no roots: the certificate is refused");
+        assert_eq!(shared.seen(&open), crate::proxy::Seen { failing_since: None, last_failure: Some((1, "before".into())) });
+        // A site refused by a working proxy: the site's failure.
+        let (refusing, _, _) = start(Rules { refuse: true, ..Rules::default() }).await;
+        let refuser = proxy(Kind::Http, refusing, "", "");
+        assert!(matches!(get(&t(&refuser), &https).await, Err(TransportError::Unreached(_))));
+        assert_eq!(shared.seen(&refuser), crate::proxy::Seen::default());
+        // A proxy that takes the connection and never answers: failed within the connect limit.
+        let silent = tokio::net::TcpListener::bind("127.0.0.3:0").await.expect("bind");
+        let mute = proxy(Kind::Socks5, silent.local_addr().expect("addr").port(), "", "");
+        let limits = Limits { connect: Duration::from_millis(200), ..Limits::default() };
+        let slow = Transport::new(limits).globally(shared.clone()).through(Some(mute.clone()));
+        assert!(matches!(get(&slow, &plain).await, Err(TransportError::Timeout(Cut::Connect(_)))));
+        let seen = shared.seen(&mute);
+        assert!(seen.failing_since.is_some() && seen.last_failure.as_ref().is_some_and(|(_, w)| w.ends_with("gave no way to the site within 0.2 s")), "{seen:?}");
+        // Forgotten when no longer in use.
+        shared.keep_seen(&[&mute]);
+        assert_eq!(shared.seen(&wrong), crate::proxy::Seen::default());
+        assert!(shared.seen(&mute).failing_since.is_some());
+        drop(silent);
     }
 
     /// Connections are kept apart by the way they went (D-208, DESIGN 3.3: pools keyed by

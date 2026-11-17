@@ -9,9 +9,10 @@
 //! credentials; what a proxy that is down or refuses does to the answer, the indexer's status and
 //! the health checks; a proxy without tags; then the global proxy (`/api/v1/config/host`): which
 //! requests it carries next to the indexer proxies, its bypass list and "bypass local addresses",
-//! its types, and when it is down. Written to `verify/golden/<prowlarr>/proxy/proxy.json`; the
-//! rule it shows is replayed by `cargo test -p xtask compare_proxy`. Loopback only, inside the
-//! rig namespace (~3 min; `SERIAL=1` ~5.5 min).
+//! its types, and when it is down; last, a Sonarr entry's test under it (PX-a3b, D-219).
+//! Written to `verify/golden/<prowlarr>/proxy/proxy.json`; the rule it shows is replayed by
+//! `cargo test -p xtask compare_proxy`. Loopback only, inside the rig namespace (~3.2 min;
+//! `SERIAL=1` ~5.5 min).
 //!
 //! Steps whose order decides ids (the proxies' and indexers' adds) or that change what every
 //! request takes (the global proxy, health checks) run alone; the rest run side by side, one
@@ -108,6 +109,29 @@ pub const LOGIN_COOKIE: &str = "sid=proxy1";
 
 fn login_url() -> String {
     format!("http://127.0.20.6:{}/site/{LOGIN_SITE}/", rig::MOCK_PORT)
+}
+
+/// The app the global proxy's app steps test (PX-a3b): served by the mock as `appip` under a
+/// loopback address and as `appname` at the dotted host [`APP_HOST`]; its API key.
+pub const APP_HOST: &str = "sonarr.example";
+pub const APP_KEY: &str = "rig-app-key";
+
+fn app_ip_url() -> String {
+    format!("http://127.0.20.40:{}/site/appip", rig::MOCK_PORT)
+}
+
+fn app_name_url() -> String {
+    format!("http://{APP_HOST}:{}", rig::MOCK_PORT)
+}
+
+/// What the mock answers as Sonarr: its status (the first request of Prowlarr's test).
+fn app_site(host: Option<&str>) -> Value {
+    let status = r#"{"appName":"Sonarr","version":"4.0.0.0","isProduction":true}"#;
+    let mut site = json!({"kind": "json", "record": true, "routes": [{"path": "api/v3/system/status", "content_type": "application/json", "body": status}]});
+    if let Some(h) = host {
+        site["host"] = json!(h);
+    }
+    site
 }
 
 fn short(s: &str) -> String {
@@ -472,6 +496,9 @@ pub fn run() -> bool {
     assert_eq!(mock("PUT", &format!("/__mock/sites/{LOGIN_SITE}"), Some(&login.to_string())).status, 200);
     let ping = json!({"kind": "json", "host": PING.0, "record": true, "routes": [{"path": PING.1, "content_type": "application/json", "body": PING.2}]});
     assert_eq!(mock("PUT", "/__mock/sites/ping", Some(&ping.to_string())).status, 200);
+    for (name, host) in [("appip", None), ("appname", Some(APP_HOST))] {
+        assert_eq!(mock("PUT", &format!("/__mock/sites/{name}"), Some(&app_site(host).to_string())).status, 200);
+    }
     for p in PROXIES.iter().map(|p| (p.2, p.4)).chain([(UNTAGGED.1, "{}"), (LATE.1, "{}"), (GLOBAL, "{}"), (GLOBAL_AUTH, r#"{"username":"gu","password":"gp"}"#)]) {
         assert_eq!(mock("PUT", &format!("/__mock/proxies/{}", p.0), Some(p.1)).status, 200);
     }
@@ -682,6 +709,34 @@ pub fn run() -> bool {
     set(&mut run, "off", None, "", true);
     both(&mut run, "global off", &["tdirect", "tdirect2"], &[]);
 
+    // The apps under the global proxy (PX-a3b): does Prowlarr's traffic to an app (its test,
+    // the same client as its syncs) go through it, and does the bypass apply? A Sonarr entry
+    // tested, not saved, at a loopback address and at a dotted name (the mock serves it by its
+    // host; it can be reached only through a proxy, the namespace has no DNS).
+    let aschema = api(&key, "GET", "/api/v1/applications/schema", None).json().as_array().cloned().expect("application schema");
+    let app_test = |run: &mut Run, label: &str, base: &str| {
+        let mut item = aschema.iter().find(|i| i["implementation"] == "Sonarr").expect("Sonarr in Prowlarr's schema").clone();
+        item["name"] = json!("Sonarr");
+        item["syncLevel"] = json!("disabled");
+        set_field(&mut item, "prowlarrUrl", json!("http://localhost:9696"));
+        set_field(&mut item, "baseUrl", json!(base));
+        set_field(&mut item, "apiKey", json!(APP_KEY));
+        let from = mark();
+        let r = api(&key, "POST", "/api/v1/applications/test", Some(&item.to_string()));
+        run.alone(&format!("app test: {label}"), json!({"status": r.status, "body": short(&r.body), "base": base}), from);
+    };
+    let (by_ip, by_name) = (app_ip_url(), app_name_url());
+    set(&mut run, "http, local not bypassed, apps", Some(("http", GLOBAL, rig::MOCK_PROXY_PORT, ("", ""))), "", false);
+    app_test(&mut run, "loopback, local not bypassed", &by_ip);
+    app_test(&mut run, "name, local not bypassed", &by_name);
+    set(&mut run, "http, local bypassed, apps", Some(("http", GLOBAL, rig::MOCK_PROXY_PORT, ("", ""))), "", true);
+    app_test(&mut run, "loopback, local bypassed", &by_ip);
+    app_test(&mut run, "name, local bypassed", &by_name);
+    set(&mut run, "http, bypass the app's name", Some(("http", GLOBAL, rig::MOCK_PROXY_PORT, ("", ""))), APP_HOST, false);
+    app_test(&mut run, "name, bypassed by the list", &by_name);
+    set(&mut run, "off, apps", None, "", true);
+    app_test(&mut run, "loopback, global off", &by_ip);
+
     let Run { first, steps, phases, .. } = run;
     let steps = resolve(&key, first, steps, &phases);
     println!("\n{} steps in {:.0} s", steps.len(), started.elapsed().as_secs_f64());
@@ -772,6 +827,28 @@ mod tests {
         host.parse::<std::net::IpAddr>().map_or(!host.contains('.'), |ip| ip.is_loopback())
     }
 
+    /// The recorded host settings read as dredgr's `globalProxy` setting (`settings::Values::set`).
+    fn dredgr_global(global: Option<&Global>) -> Option<dredgr_server::proxy::Global> {
+        let mut values = dredgr_server::settings::Values::default();
+        if let Some(g) = global {
+            let creds = if g.addr == GLOBAL_AUTH { ("gu", "gp") } else { ("", "") };
+            let text = serde_json::json!({"kind": g.kind, "host": g.addr, "port": 18200, "username": creds.0, "password": creds.1, "bypass": g.bypass, "bypass_local": g.bypass_local});
+            values.set(dredgr_server::settings::Name::GlobalProxy, &text.to_string()).expect("the recorded global proxy is a setting dredgr takes");
+        }
+        values.global_proxy
+    }
+
+    /// The global proxy a `global: ...` step left set.
+    fn global_of(step: &Value) -> Option<Global> {
+        let k = &step["kept"];
+        (k["proxyEnabled"] == true).then(|| Global {
+            kind: k["proxyType"].as_str().expect("type").to_string(),
+            addr: k["proxyHostname"].as_str().expect("host").to_string(),
+            bypass: k["proxyBypassFilter"].as_str().unwrap_or("").split([',', ';']).map(|b| b.trim().to_string()).filter(|b| !b.is_empty()).collect(),
+            bypass_local: k["proxyBypassLocalAddresses"] == true,
+        })
+    }
+
     /// dredgr's route for a request to `host` (as logged: a port) of an indexer holding `tags`:
     /// the proxy's address, without port; `None` is direct.
     fn dredgr_route(tags: &[u64], proxies: &[Proxy], global: Option<&Global>, host: &str, tls: bool) -> Option<String> {
@@ -784,13 +861,7 @@ mod tests {
                 .collect(),
         );
         let own = all.carrying(0, &tags.iter().map(|&t| id(t)).collect::<Vec<_>>()).map(|p| p.proxy.clone());
-        let mut values = dredgr_server::settings::Values::default();
-        if let Some(g) = global {
-            let creds = if g.addr == GLOBAL_AUTH { ("gu", "gp") } else { ("", "") };
-            let text = serde_json::json!({"kind": g.kind, "host": g.addr, "port": 18200, "username": creds.0, "password": creds.1, "bypass": g.bypass, "bypass_local": g.bypass_local});
-            values.set(dredgr_server::settings::Name::GlobalProxy, &text.to_string()).expect("the recorded global proxy is a setting dredgr takes");
-        }
-        let transport = dredgr_server::transport::Transport::default().globally(values.global_proxy.into()).through(own);
+        let transport = dredgr_server::transport::Transport::default().globally(dredgr_global(global).into()).through(own);
         let url = format!("{}://{host}/", if tls { "https" } else { "http" });
         transport.route_of(&url).expect("a URL").map(|p| p.host.clone())
     }
@@ -838,13 +909,7 @@ mod tests {
                 proxies.push(Proxy { id: u64::MAX - 1, addr: UNTAGGED.1.into(), tags: vec![] });
             }
             if label.starts_with("global: ") {
-                let k = &s["kept"];
-                global = (k["proxyEnabled"] == true).then(|| Global {
-                    kind: k["proxyType"].as_str().expect("type").to_string(),
-                    addr: k["proxyHostname"].as_str().expect("host").to_string(),
-                    bypass: k["proxyBypassFilter"].as_str().unwrap_or("").split([',', ';']).map(|b| b.trim().to_string()).filter(|b| !b.is_empty()).collect(),
-                    bypass_local: k["proxyBypassLocalAddresses"] == true,
-                });
+                global = global_of(s);
                 // The proxy without tags was deleted before the global steps.
                 proxies.retain(|p| p.addr != UNTAGGED.1);
             }
@@ -875,6 +940,66 @@ mod tests {
             assert!(compared >= 140, "only {compared} requests compared");
             assert!(bad.is_empty(), "{rule:?}: {} of {compared} differ:\n{}", bad.len(), bad.join("\n"));
         }
+    }
+
+    /// PX-a3b (D-219): the proxies Prowlarr's health check named failing are those dredgr
+    /// names (its own failures: no connection, credentials refused) and the declared
+    /// differences: a proxy refusing the site (EXPLAINED `proxies-failing-from-use`) and the
+    /// SOCKS4 proxies, failing Prowlarr's ping only in the rig (D-207).
+    #[test]
+    fn the_proxies_failing_differ_only_as_explained() {
+        let doc = golden();
+        let status = doc["steps"].as_array().expect("steps").iter().find(|s| s["step"] == "failing proxies: status").expect("the status after the failures");
+        let message = status["health"].as_array().expect("health").iter().find(|h| h["source"] == "IndexerProxyStatusCheck").and_then(|h| h["message"].as_str()).expect("the proxies' check");
+        let mut recorded: Vec<&str> = message.strip_prefix("Indexer proxies unavailable due to failures: ").expect("the message").split(", ").collect();
+        recorded.sort_unstable();
+        // The mock's faults: credentials it wants and is not given, a port nothing listens on
+        // (pdown, moved), or the site refused.
+        let own = |p: &&super::ProxyCase| p.5.is_some_and(|f| !f.contains("refuse"));
+        let explained = |p: &&super::ProxyCase| p.5.is_some_and(|f| f.contains("refuse")) || p.1 == "Socks4";
+        let mut want: Vec<&str> = PROXIES.iter().filter(|p| own(p) || explained(p)).map(|p| p.0).collect();
+        want.sort_unstable();
+        assert_eq!(recorded, want);
+        let dredgr: Vec<&str> = PROXIES.iter().filter(own).map(|p| p.0).collect();
+        assert_eq!(dredgr, ["pdown", "pbadauth"]);
+    }
+
+    /// PX-a3b (D-219): Prowlarr's requests to an app go through the global proxy, under the
+    /// same bypass list and local rule as an indexer's (recorded: an app's test at a loopback
+    /// address and at a dotted name, the local rule off and on, the name on the list, the proxy
+    /// off; a bypassed name the rig cannot resolve sent nothing). dredgr's apps transport
+    /// (`System::apps`) routes each the same; going straight, as before (D-218 (4)), would not.
+    #[test]
+    fn the_apps_go_through_the_global_proxy_as_recorded() {
+        let doc = golden();
+        let mut global = None;
+        let (mut compared, mut proxied) = (0, 0);
+        for s in doc["steps"].as_array().expect("steps") {
+            let label = s["step"].as_str().unwrap_or("");
+            if label.starts_with("global: ") {
+                global = global_of(s);
+            }
+            if !label.starts_with("app test: ") {
+                continue;
+            }
+            let base = s["base"].as_str().expect("the app's base URL");
+            let asked: Vec<&Value> = s["traffic"]["sites"].as_array().expect("sites").iter().filter(|r| r["site"] == "appip" || r["site"] == "appname").collect();
+            let recorded = match asked.as_slice() {
+                [] => {
+                    assert!(s["body"].as_str().is_some_and(|b| b.contains("cannot connect to Sonarr")), "{label}: nothing asked, not a failed connection: {s}");
+                    None
+                }
+                [one] => one["via"].as_str().map(str::to_string),
+                more => panic!("{label}: {} requests to the app", more.len()),
+            };
+            let system = dredgr_server::api::System::default();
+            system.global_proxy.set(dredgr_global(global.as_ref()));
+            let route = system.apps.route_of(base).expect("a URL").map(|p| p.host.clone());
+            assert_eq!(route, recorded, "{label}");
+            compared += 1;
+            proxied += usize::from(recorded.is_some());
+        }
+        assert_eq!((compared, proxied), (6, 3), "the recorded app tests");
     }
 
     /// Each alternative rule meets a request the recording routes otherwise: the recording

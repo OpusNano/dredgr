@@ -273,10 +273,19 @@ async fn rebind(call: &Call, all: Proxies) {
         super::indexers::swap(call, new.id, Some(Arc::clone(&new)));
         rebuilt.push(new);
     }
+    forget_unused(sys);
     for ix in rebuilt {
         eprintln!("dredgr: indexer {} ({}) now reaches its site {}", ix.id, ix.name, call.state.system.proxy_for(&ix.cfg).map_or_else(|| "straight".to_string(), |p| format!("through the {} proxy {}", p.kind.word(), p.address())));
         super::indexers::compile(&ix).await;
     }
+}
+
+/// Forget what was seen of proxies no longer in use, changed or removed (D-219).
+pub(super) fn forget_unused(sys: &crate::api::System) {
+    let all = sys.proxies.lock().expect("proxies lock").clone();
+    let global = sys.global_proxy.get();
+    let keep: Vec<&crate::proxy::Proxy> = all.all().iter().map(|c| &c.proxy).chain(global.as_ref().map(|g| &*g.proxy)).collect();
+    sys.global_proxy.keep_seen(&keep);
 }
 
 fn shown(call: &Call, pick: impl Fn(&Configured) -> bool) -> Vec<Proxy> {
@@ -389,6 +398,12 @@ pub(super) async fn test(call: &Call, p: &Configured, all: &Proxies) -> ProxyTes
     if sites.is_empty() {
         let limit = crate::transport::Limits::default().connect;
         let reached = crate::proxy::greet(&p.proxy, limit).await;
+        // What the transport notes of a connection through a proxy, noted here (D-219).
+        let seen = &call.state.system.global_proxy;
+        match &reached {
+            Ok(()) => seen.worked(&p.proxy),
+            Err(e) => seen.failed(&p.proxy, crate::indexer::unix_now(), e.to_string()),
+        }
         return ProxyTest {
             ok: reached.is_ok(),
             reason: reached.err().map(|e| format!("{e} (it carries no enabled indexer, so only the proxy itself was tried)")),

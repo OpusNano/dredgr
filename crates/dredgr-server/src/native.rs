@@ -1578,11 +1578,11 @@ mod tests {
         assert_eq!(
             got,
             json!([
-                { "check": "storeStopped", "level": "error", "message": "The store has stopped: changes are not saved. dredgr's log says why; restart dredgr.", "indexers": [], "definitions": [], "apps": [] },
-                { "check": "indexerDefinitionUnusable", "level": "error", "message": "Indexers that cannot search, their definition file missing or refused: gone.", "indexers": [9], "definitions": [], "apps": [] },
-                { "check": "indexersFailingLong", "level": "error", "message": "Indexers failing for 6 hours or more: probe.", "indexers": [2], "definitions": [], "apps": [] },
-                { "check": "indexersFailing", "level": "warning", "message": "Indexers failing: tz.", "indexers": [7], "definitions": [], "apps": [] },
-                { "check": "definitionsRefused", "level": "notice", "message": "Definition files dredgr's loader refuses, so they are not offered: broken.", "indexers": [], "definitions": ["broken"], "apps": [] },
+                { "check": "storeStopped", "level": "error", "message": "The store has stopped: changes are not saved. dredgr's log says why; restart dredgr.", "indexers": [], "definitions": [], "apps": [], "proxies": [] },
+                { "check": "indexerDefinitionUnusable", "level": "error", "message": "Indexers that cannot search, their definition file missing or refused: gone.", "indexers": [9], "definitions": [], "apps": [], "proxies": [] },
+                { "check": "indexersFailingLong", "level": "error", "message": "Indexers failing for 6 hours or more: probe.", "indexers": [2], "definitions": [], "apps": [], "proxies": [] },
+                { "check": "indexersFailing", "level": "warning", "message": "Indexers failing: tz.", "indexers": [7], "definitions": [], "apps": [], "proxies": [] },
+                { "check": "definitionsRefused", "level": "notice", "message": "Definition files dredgr's loader refuses, so they are not offered: broken.", "indexers": [], "definitions": ["broken"], "apps": [], "proxies": [] },
             ])
         );
         // A site that answers again is no longer failing.
@@ -1595,7 +1595,7 @@ mod tests {
         for id in [1, 2, 7] {
             s.indexer(id).expect("indexer").record(&Err(crate::indexer::Failure { message: "refused".into(), upstream_429: None, unsupported: false, local: false, status: None, release_only: false }), now);
         }
-        assert_eq!(checks(s).await, json!([{ "check": "indexersFailing", "level": "error", "message": "Indexers failing: login, probe, tz; no indexer works.", "indexers": [1, 2, 7], "definitions": [], "apps": [] }]));
+        assert_eq!(checks(s).await, json!([{ "check": "indexersFailing", "level": "error", "message": "Indexers failing: login, probe, tz; no indexer works.", "indexers": [1, 2, 7], "definitions": [], "apps": [], "proxies": [] }]));
 
         // A failing indexer switched off is left out (D-184): the others' failures are what
         // the searches meet, and every one of those failing is still an error.
@@ -1613,14 +1613,48 @@ mod tests {
         };
         let s = state_with("", catalogue(), off(&[1]));
         failing(&s, &[1, 2]);
-        assert_eq!(checks(Arc::clone(&s)).await, json!([{ "check": "indexersFailing", "level": "warning", "message": "Indexers failing: probe.", "indexers": [2], "definitions": [], "apps": [] }]));
+        assert_eq!(checks(Arc::clone(&s)).await, json!([{ "check": "indexersFailing", "level": "warning", "message": "Indexers failing: probe.", "indexers": [2], "definitions": [], "apps": [], "proxies": [] }]));
         failing(&s, &[7]);
-        assert_eq!(checks(s).await, json!([{ "check": "indexersFailing", "level": "error", "message": "Indexers failing: probe, tz; no indexer works.", "indexers": [2, 7], "definitions": [], "apps": [] }]));
+        assert_eq!(checks(s).await, json!([{ "check": "indexersFailing", "level": "error", "message": "Indexers failing: probe, tz; no indexer works.", "indexers": [2, 7], "definitions": [], "apps": [], "proxies": [] }]));
         // Every indexer switched off: Prowlarr's "No indexers enabled" error, failures or not.
         let s = state_with("", catalogue(), off(&[1, 2, 7]));
         failing(&s, &[2]);
-        assert_eq!(checks(s).await, json!([{ "check": "noIndexersEnabled", "level": "error", "message": "No indexer is enabled: searches find nothing.", "indexers": [], "definitions": [], "apps": [] }]));
+        assert_eq!(checks(s).await, json!([{ "check": "noIndexersEnabled", "level": "error", "message": "No indexer is enabled: searches find nothing.", "indexers": [], "definitions": [], "apps": [], "proxies": [] }]));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The proxies failing (D-219), from what dredgr's connections saw of each: named with why,
+    /// by id, the global proxy last and without one; a proxy changed since (other credentials)
+    /// or working again is not failing.
+    #[tokio::test]
+    async fn health_checks_name_the_proxies_failing() {
+        use crate::proxy::{Configured, Global, Kind, Proxies, Proxy};
+        let p = |port: u16, user: &str| Proxy { kind: Kind::Http, host: "127.0.0.3".into(), port, username: user.into(), password: String::new() };
+        let configured = |id: u32, name: &str, proxy: Proxy| Configured { id, name: name.into(), proxy, tags: vec![1], indexers: Vec::new(), source: crate::config::Source::Api };
+        let all = Proxies::new(vec![configured(3, "pdown", p(1, "")), configured(5, "pbadauth", p(2, "pu")), configured(8, "pfine", p(3, ""))]);
+        let system = System { catalogue: Arc::new(crate::catalogue::Catalogue::new(vec![RIG_DEFS.into()])), proxies: std::sync::Mutex::new(all), ..System::default() };
+        let healthy: Vec<IndexerConfig> = fixture_indexers().into_iter().filter(|c| c.id != 9).collect();
+        let s = state_with("", system, healthy);
+        let seen = &s.system.global_proxy;
+        let checks = || async { ask(&s, "GET", "/dredgr/v1/health/checks", Some("k/y+1")).await.body };
+        assert_eq!(checks().await, json!([]));
+        seen.failed(&p(1, ""), 10, "cannot connect to the http proxy 127.0.0.3:1: refused".into());
+        seen.failed(&p(2, "pu"), 11, "the http proxy 127.0.0.3:2 refused the credentials (407)".into());
+        seen.failed(&p(2, "other"), 11, "an older one".into());
+        seen.failed(&p(3, ""), 12, "once".into());
+        seen.worked(&p(3, ""));
+        let global = Global { proxy: Arc::new(p(4, "")), bypass: Vec::new(), bypass_local: true };
+        seen.set(Some(global));
+        seen.failed(&p(4, ""), 13, "cannot connect to the http proxy 127.0.0.3:4: refused".into());
+        assert_eq!(
+            checks().await,
+            json!([{ "check": "proxiesFailing", "level": "warning", "message": "Proxies failing: pdown (cannot connect to the http proxy 127.0.0.3:1: refused), pbadauth (the http proxy 127.0.0.3:2 refused the credentials (407)), the global proxy (cannot connect to the http proxy 127.0.0.3:4: refused).", "indexers": [], "definitions": [], "apps": [], "proxies": [3, 5] }])
+        );
+        // The global proxy changed: what was seen of the old one is not the new one's.
+        seen.set(Some(Global { proxy: Arc::new(p(6, "")), bypass: Vec::new(), bypass_local: true }));
+        seen.worked(&p(1, ""));
+        assert_eq!(checks().await[0]["proxies"], json!([5]));
+        assert!(checks().await[0]["message"].as_str().is_some_and(|m| m.starts_with("Proxies failing: pbadauth (") && !m.contains("global")));
     }
 
     /// Indexers as dredgr serves them; no secret is in any answer, only whether it is set.

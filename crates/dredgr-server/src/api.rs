@@ -149,7 +149,8 @@ pub struct System {
     /// The apps' health, back-off and schedule since the start (`sync::status`, `sync::run`).
     pub app_status: std::sync::Mutex<crate::sync::status::Apps>,
     /// How dredgr reaches the apps (`sync::run`): its own pool, under the service's certificate
-    /// validation setting.
+    /// validation setting, through the global proxy unless it bypasses the app (as Prowlarr's,
+    /// recorded: PX-a3b, D-219).
     pub apps: crate::transport::Transport,
     /// The clock the request path reads ([`State::now`]): the system's, unless a test set it.
     pub clock: crate::indexer::ServiceClock,
@@ -159,7 +160,8 @@ pub struct System {
     /// (`Indexer::through`); changed under `edit`, with the indexers they carry rebuilt.
     pub proxies: std::sync::Mutex<crate::proxy::Proxies>,
     /// The global proxy as the settings hold it (PX-a3a, D-218), shared with every indexer's
-    /// transport (`Indexer::globally`) and changed live with the setting.
+    /// transport (`Indexer::globally`) and the apps' and changed live with the setting; and what
+    /// those transports have seen of each proxy (PX-a3b, D-219).
     pub global_proxy: crate::proxy::Shared,
 }
 
@@ -172,6 +174,7 @@ impl System {
 
 impl Default for System {
     fn default() -> System {
+        let global_proxy = crate::proxy::Shared::default();
         System {
             started: std::time::SystemTime::now(),
             data_dir: std::path::PathBuf::new(),
@@ -185,11 +188,11 @@ impl Default for System {
             sync: tokio::sync::Mutex::new(()),
             syncs: Default::default(),
             app_status: std::sync::Mutex::new(crate::sync::status::Apps::new(crate::indexer::unix_now())),
-            apps: crate::transport::Transport::default(),
+            apps: crate::transport::Transport::default().globally(global_proxy.clone()),
             clock: Default::default(),
             api_key_in_file: false,
             proxies: Default::default(),
-            global_proxy: Default::default(),
+            global_proxy,
         }
     }
 }

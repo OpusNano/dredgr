@@ -174,6 +174,8 @@ async fn apply(call: &Call, changes: Vec<(Name, Option<String>)>) -> Result<(), 
     call.state.deadline.set(s.values.deadline());
     sys.validation.set(s.values.certificate_validation);
     sys.global_proxy.set(s.values.global_proxy.clone());
+    drop(s);
+    super::proxies::forget_unused(sys);
     Ok(())
 }
 

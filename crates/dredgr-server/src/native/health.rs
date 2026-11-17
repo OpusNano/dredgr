@@ -34,6 +34,13 @@ api_enum! {
         /// While one is in back-off, its searches are answered at once with the back-off notice
         /// the apps understand; its `status` says why it failed.
         IndexersFailing = "indexersFailing",
+        /// Proxies failing (PX-a3b, D-219): the last connection dredgr made through each failed
+        /// at the proxy (no connection to it, no answer in time, credentials refused, an answer
+        /// that is not its protocol), and none has worked through it since. The global proxy is
+        /// named too. A site a working proxy cannot reach is that indexer's failure, not the
+        /// proxy's. Seen on the connections the indexers and apps make anyway, never tested
+        /// for the check; nothing is known of a proxy after a start until dredgr uses it.
+        ProxiesFailing = "proxiesFailing",
         /// Apps failing for 6 hours or more: their last sync or test failed, and none has
         /// worked since.
         AppsFailingLong = "appsFailingLong",
@@ -71,11 +78,14 @@ api_object! {
         pub definitions: Vec<String>,
         /// The apps it concerns, by id; empty when it concerns none.
         pub apps: Vec<u32>,
+        /// The proxies it concerns, by id (`/proxies`; the global proxy has none); empty when
+        /// it concerns none.
+        pub proxies: Vec<u32>,
     }
 }
 
 fn issue(check: HealthCheck, level: HealthLevel, message: String, indexers: Vec<u32>, definitions: Vec<String>) -> HealthIssue {
-    HealthIssue { check, level, message, indexers, definitions, apps: Vec::new() }
+    HealthIssue { check, level, message, indexers, definitions, apps: Vec::new(), proxies: Vec::new() }
 }
 
 fn app_issue(check: HealthCheck, level: HealthLevel, message: String, apps: &[(u32, String)]) -> HealthIssue {
@@ -130,6 +140,7 @@ pub(super) async fn health_checks(call: Call) -> Result<Vec<HealthIssue>, Proble
         let (level, message) = if every { (HealthLevel::Error, format!("Indexers failing: {}; no indexer works.", names(&failing))) } else { (HealthLevel::Warning, format!("Indexers failing: {}.", names(&failing))) };
         issues.push(issue(HealthCheck::IndexersFailing, level, message, failing.iter().map(|b| b.0).collect(), Vec::new()));
     }
+    proxies(&call, &mut issues);
     apps(&call, &mut issues).await;
     if !refused.is_empty() {
         let message = format!("Definition files dredgr's loader refuses, so they are not offered: {}.", refused.join(", "));
@@ -144,6 +155,28 @@ pub(super) async fn health_checks(call: Call) -> Result<Vec<HealthIssue>, Proble
         issues = later;
     }
     Ok(sorted)
+}
+
+/// The proxies failing, the global one last, each with why ([`crate::proxy::Shared::seen`]).
+fn proxies(call: &Call, issues: &mut Vec<HealthIssue>) {
+    let sys = &call.state.system;
+    let all = sys.proxies.lock().expect("proxies lock").clone();
+    let shared = &sys.global_proxy;
+    let named = all.all().iter().map(|c| (Some(c.id), c.name.clone(), Some(&c.proxy)));
+    let global = shared.get();
+    let failing: Vec<(Option<u32>, String, String)> = named
+        .chain(std::iter::once((None, "the global proxy".to_string(), global.as_ref().map(|g| &*g.proxy))))
+        .filter_map(|(id, name, p)| {
+            let seen = shared.seen(p?);
+            seen.failing_since?;
+            Some((id, name, seen.last_failure.map(|f| f.1).unwrap_or_default()))
+        })
+        .collect();
+    if !failing.is_empty() {
+        let list = failing.iter().map(|(_, name, why)| format!("{name} ({why})")).collect::<Vec<_>>().join(", ");
+        let ids = failing.iter().filter_map(|f| f.0).collect();
+        issues.push(HealthIssue { proxies: ids, ..issue(HealthCheck::ProxiesFailing, HealthLevel::Warning, format!("Proxies failing: {list}."), Vec::new(), Vec::new()) });
+    }
 }
 
 /// The apps not disabled that are failing (none when the store has stopped: that is an issue of

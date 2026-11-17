@@ -16,10 +16,18 @@
 //!   addresses; "no authentication" offered, and user name and password (RFC 1929) too when the
 //!   proxy has them (recorded: methods `[0]`, or `[0, 2]`).
 //!
-//! A proxy that refuses (a SOCKS rejection, an HTTP answer other than 200 to `CONNECT`, a 407,
-//! credentials refused) is [`TransportError::Proxy`]: not retried, as Prowlarr asks a refusing
-//! proxy once (recorded `tprefuse`, `tpbadauth`). A proxy that cannot be reached or breaks the
-//! connection is a broken connection, retried as a site's.
+//! A proxy that refuses (a 407, credentials refused, an answer that is not its protocol) is
+//! [`TransportError::Proxy`]; one that refuses the site (a SOCKS rejection of the connection, an
+//! HTTP answer to `CONNECT` other than 2xx and 407) is [`TransportError::Unreached`]: neither is
+//! retried, as Prowlarr asks a refusing proxy once (recorded `tprefuse`, `tpbadauth`). A proxy
+//! that cannot be reached or breaks the connection is a broken connection, retried as a site's.
+//!
+//! **What dredgr has seen of each proxy** (PX-a3b, D-219; [`Shared::seen`], the health check
+//! `proxiesFailing`): every new connection through a proxy tells, without a request of its own.
+//! The proxy failed when dredgr could not get its way to the site from it: no connection to it,
+//! no answer in time, its credentials refused, an answer that is not its protocol. It worked
+//! when the tunnel opened (an HTTP proxy's plain-site connection: when it took the connection
+//! and did not answer 407). A site the proxy refuses is the site's failure, not the proxy's.
 
 use std::net::IpAddr;
 use std::sync::Arc;
@@ -119,6 +127,12 @@ impl Proxy {
 
     fn refused(&self, why: impl std::fmt::Display) -> TransportError {
         TransportError::Proxy(format!("the {} proxy {} {why}", self.kind.word(), self.address()))
+    }
+
+    /// The proxy answered, but not with a way to the site (it refused the site, or a SOCKS4
+    /// proxy cannot be given its address): the site's failure seen through a proxy that works.
+    fn unreached(&self, why: impl std::fmt::Display) -> TransportError {
+        TransportError::Unreached(format!("the {} proxy {} {why}", self.kind.word(), self.address()))
     }
 }
 
@@ -256,26 +270,78 @@ pub fn local(host: &str) -> bool {
     host.parse::<IpAddr>().map_or(!host.contains('.'), |ip| ip.to_canonical().is_loopback())
 }
 
-/// The global proxy as it stands now, shared by every indexer's transport and changed live
-/// through the API (`settings`), as `tls::Shared` is for certificate validation.
+/// What dredgr has seen of a proxy since it started (PX-a3b, D-219): from the connections made
+/// through it (searches, logins, grabs, caps, tests). Times are unix seconds.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Seen {
+    /// The first failure since the proxy last worked; none while it works (or nothing was seen).
+    pub failing_since: Option<i64>,
+    /// The last failure and why (kept after the proxy works again).
+    pub last_failure: Option<(i64, String)>,
+}
+
+/// What every indexer's transport shares about proxies: the global proxy as it stands now
+/// (changed live through the API, `settings`, as `tls::Shared` is for certificate validation),
+/// and what has been seen of each proxy ([`Seen`]), by the proxy as it is spoken to (kind,
+/// address, credentials: a changed proxy starts unseen).
 #[derive(Clone, Debug, Default)]
-pub struct Shared(Arc<std::sync::RwLock<Option<Arc<Global>>>>);
+pub struct Shared(Arc<SharedState>);
+
+#[derive(Debug, Default)]
+struct SharedState {
+    global: std::sync::RwLock<Option<Arc<Global>>>,
+    /// Few: one per proxy dredgr has connected through (kept to those in use by
+    /// [`Shared::keep_seen`]).
+    seen: std::sync::Mutex<Vec<(Proxy, Seen)>>,
+}
 
 impl Shared {
     pub fn get(&self) -> Option<Arc<Global>> {
-        self.0.read().expect("global proxy lock").clone()
+        self.0.global.read().expect("global proxy lock").clone()
     }
 
     pub fn set(&self, global: Option<Global>) {
-        *self.0.write().expect("global proxy lock") = global.map(Arc::new);
+        *self.0.global.write().expect("global proxy lock") = global.map(Arc::new);
     }
 
     /// The proxy that carries a request to `host` (as URLs give it: a port, brackets) when the
     /// indexer has none of its own; none: straight.
     pub fn route(&self, host: &str, tls: bool) -> Option<Arc<Proxy>> {
-        let g = self.0.read().expect("global proxy lock");
+        let g = self.0.global.read().expect("global proxy lock");
         let g = g.as_ref()?;
         g.carries(split_host(host, tls).0).then(|| Arc::clone(&g.proxy))
+    }
+
+    /// What has been seen of `proxy` (nothing: the default).
+    pub fn seen(&self, proxy: &Proxy) -> Seen {
+        self.0.seen.lock().expect("seen lock").iter().find(|(p, _)| p == proxy).map(|(_, s)| s.clone()).unwrap_or_default()
+    }
+
+    /// `proxy` failed at `now`, for the reason `why`.
+    pub fn failed(&self, proxy: &Proxy, now: i64, why: String) {
+        let mut seen = self.0.seen.lock().expect("seen lock");
+        let at = match seen.iter().position(|(p, _)| p == proxy) {
+            Some(i) => i,
+            None => {
+                seen.push((proxy.clone(), Seen::default()));
+                seen.len() - 1
+            }
+        };
+        let s = &mut seen[at].1;
+        s.failing_since.get_or_insert(now);
+        s.last_failure = Some((now, why));
+    }
+
+    /// `proxy` worked: it is failing no more. Nothing is kept for a proxy never seen failing.
+    pub fn worked(&self, proxy: &Proxy) {
+        if let Some((_, s)) = self.0.seen.lock().expect("seen lock").iter_mut().find(|(p, _)| p == proxy) {
+            s.failing_since = None;
+        }
+    }
+
+    /// Forget what was seen of the proxies `keep` does not name (changed or removed).
+    pub fn keep_seen(&self, keep: &[&Proxy]) {
+        self.0.seen.lock().expect("seen lock").retain(|(p, _)| keep.contains(&p));
     }
 }
 
@@ -385,15 +451,15 @@ async fn connect(tcp: &mut TcpStream, proxy: &Proxy, host: &str, port: u16) -> R
         200..=299 => Err(proxy.refused("sent data before the tunnel was used")),
         407 if proxy.basic().is_some() => Err(proxy.refused("refused the credentials (407)")),
         407 => Err(proxy.refused("wants credentials (407); give the proxy a user name and password")),
-        s => Err(proxy.refused(format_args!("refused the tunnel to {target} ({s} {})", parsed.reason.unwrap_or("")))),
+        s => Err(proxy.unreached(format_args!("refused the tunnel to {target} ({s} {})", parsed.reason.unwrap_or("")))),
     }
 }
 
 async fn socks4(tcp: &mut TcpStream, proxy: &Proxy, host: &str, port: u16) -> Result<IpAddr, TransportError> {
     // The site's IPv4 address, resolved here (SOCKS4 has no names).
-    let addrs = tokio::net::lookup_host((host, port)).await.map_err(|e| TransportError::Connection(format!("cannot resolve {host} for the SOCKS4 proxy {}: {e}", proxy.address())))?;
+    let addrs = tokio::net::lookup_host((host, port)).await.map_err(|e| TransportError::Unreached(format!("cannot resolve {host} for the SOCKS4 proxy {}: {e}", proxy.address())))?;
     let Some(std::net::SocketAddr::V4(v4)) = addrs.into_iter().find(std::net::SocketAddr::is_ipv4) else {
-        return Err(proxy.refused(format_args!("cannot reach {host}: SOCKS4 carries IPv4 addresses only, and {host} has none")));
+        return Err(proxy.unreached(format_args!("cannot reach {host}: SOCKS4 carries IPv4 addresses only, and {host} has none")));
     };
     let mut out = Vec::with_capacity(9 + proxy.username.len());
     out.extend_from_slice(&[4, 1]);
@@ -407,7 +473,7 @@ async fn socks4(tcp: &mut TcpStream, proxy: &Proxy, host: &str, port: u16) -> Re
     match reply[1] {
         0x5A => Ok(IpAddr::V4(*v4.ip())),
         0x5C | 0x5D => Err(proxy.refused(format_args!("refused the user id (SOCKS4 code {})", reply[1]))),
-        code => Err(proxy.refused(format_args!("refused the connection to {host}:{port} (SOCKS4 code {code})"))),
+        code => Err(proxy.unreached(format_args!("refused the connection to {host}:{port} (SOCKS4 code {code})"))),
     }
 }
 
@@ -481,7 +547,7 @@ async fn socks5(tcp: &mut TcpStream, proxy: &Proxy, host: &str, port: u16, liter
             8 => "address type not supported",
             _ => "an unknown reason",
         };
-        return Err(proxy.refused(format_args!("refused the connection to {host}:{port}: {why} (SOCKS5 code {})", reply[1])));
+        return Err(proxy.unreached(format_args!("refused the connection to {host}:{port}: {why} (SOCKS5 code {})", reply[1])));
     }
     // The address the proxy bound: read and dropped.
     let rest = match reply[3] {
