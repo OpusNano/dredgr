@@ -611,6 +611,128 @@
         ],
         "type": "string"
       },
+      "ImportNote": {
+        "description": "One line of the import's report.",
+        "properties": {
+          "outcome": {
+            "$ref": "#/components/schemas/ImportOutcome"
+          },
+          "subject": {
+            "description": "What it is about (`indexer 7 (FileList)`, `app 3 (Lidarr)`, `setting listen`).",
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject",
+          "outcome",
+          "why"
+        ],
+        "type": "object"
+      },
+      "ImportOutcome": {
+        "description": "What became of something in the backup.\n\n- `notImported`: Not taken into dredgr.\n- `changed`: Taken, with a difference the user should know of.",
+        "enum": [
+          "notImported",
+          "changed"
+        ],
+        "type": "string"
+      },
+      "ImportReport": {
+        "description": "What an import brought into dredgr, and what it did not.",
+        "properties": {
+          "apiKey": {
+            "description": "Whether Prowlarr's API key was stored. dredgr takes it at its next start, unless the config file sets `api_key`: until then the key in use stays.",
+            "type": "boolean"
+          },
+          "appEntries": {
+            "description": "How many indexer entries Prowlarr made in the apps dredgr now holds as its own (each app's next sync adopts them rather than adding the indexers again).",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "apps": {
+            "description": "How many apps were imported.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "indexers": {
+            "description": "How many indexers were imported (`/indexers` lists them, with Prowlarr's ids).",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "notes": {
+            "description": "What was not imported, or imported with a difference, and why.",
+            "items": {
+              "$ref": "#/components/schemas/ImportNote"
+            },
+            "type": "array"
+          },
+          "settings": {
+            "description": "The settings the backup set, as stored.",
+            "items": {
+              "$ref": "#/components/schemas/ImportedSetting"
+            },
+            "type": "array"
+          },
+          "syncProfiles": {
+            "description": "How many sync profiles were imported (Prowlarr's profile 1 replaced dredgr's default).",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "tags": {
+            "description": "How many tags were imported.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "uses": {
+            "description": "How many queries and grabs of the last day count against the indexers' limits.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "indexers",
+          "apps",
+          "appEntries",
+          "tags",
+          "syncProfiles",
+          "uses",
+          "settings",
+          "apiKey",
+          "notes"
+        ],
+        "type": "object"
+      },
+      "ImportedSetting": {
+        "description": "A setting the import stored.",
+        "properties": {
+          "inUse": {
+            "description": "Whether dredgr uses the value now: false for the address and the URL base (from the next start) and for a setting the config file sets (the file's wins).",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "The setting's name, as `GET /settings` gives it.",
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "value",
+          "inUse"
+        ],
+        "type": "object"
+      },
       "Indexer": {
         "description": "An indexer: a site dredgr searches, with its settings. Its feed is `/{id}/api`.",
         "properties": {
@@ -2596,6 +2718,95 @@
         "summary": "What keeps dredgr, an indexer or a definition from working.",
         "tags": [
           "system"
+        ]
+      }
+    },
+    "/import": {
+      "post": {
+        "description": "The body is a backup Prowlarr made (System, Backup: the zip itself, as the file's bytes). Into a dredgr without indexers, apps, tags or sync profiles of its own, it writes Prowlarr's indexers, apps (with the indexer entries Prowlarr made in them, adopted at their first sync), tags, sync profiles, the last day's queries and grabs (counted against the indexers' limits) and settings, every one with Prowlarr's id, in one go or not at all; then serves them at once. The deadline and certificate validation are in use at once; the address, the URL base and Prowlarr's API key from dredgr's next start (until then the key in use stays). What is not imported, or imported with a difference, is in the answer's notes. No app is synced by the import: each is at its next scheduled sync, or `POST /apps/{id}/sync`. From the command line, with dredgr stopped: `dredgr import <backup.zip> --config <file>`.",
+        "operationId": "importProwlarrBackup",
+        "requestBody": {
+          "content": {
+            "application/zip": {}
+          },
+          "description": "The file's bytes, at most 268435456 bytes.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportReport"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The backup could not be read (not a Prowlarr backup, or from a Prowlarr on Postgres); the detail says why."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr already holds indexers, apps, tags or sync profiles (the detail names them): nothing was imported."
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is larger than the import takes."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr's store has stopped: nothing can be changed."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Make dredgr what a Prowlarr backup holds.",
+        "tags": [
+          "import"
         ]
       }
     },

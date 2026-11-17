@@ -948,3 +948,99 @@ mod apply_replay {
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
+
+/// IM-b2b (D-193): the recorded backup posted to `POST /dredgr/v1/import` of a dredgr in process
+/// with the upstream definitions: the answer is the plan's, the store holds the plan, and the
+/// running service serves every planned indexer (the definitions among them compiled and ready)
+/// with the uses the plan counts; a second post is refused.
+#[cfg(test)]
+mod api_replay {
+    use std::sync::Arc;
+
+    use dredgr_server::api::{self, Snapshot, State, System};
+    use http_body_util::{BodyExt as _, Full};
+    use hyper::body::Bytes;
+    use serde_json::Value;
+
+    use super::plan_replay::{planned, upstream};
+    use crate::rig;
+
+    async fn post(state: &Arc<State>, body: Bytes) -> (u16, Value) {
+        let req = hyper::Request::builder().method("POST").uri("/dredgr/v1/import").header("host", "localhost:9696").header("X-Api-Key", "k").header("Content-Type", "application/zip").body(Full::new(body)).expect("request");
+        let answer = api::handle(Arc::clone(state), req).await;
+        let status = answer.status().as_u16();
+        let bytes = answer.into_body().collect().await.expect("body").to_bytes();
+        (status, serde_json::from_slice(&bytes).expect("JSON"))
+    }
+
+    #[tokio::test]
+    async fn the_backup_imported_through_the_api() {
+        let (b, _api, plan, _catalogue) = planned();
+        let now = b.history.iter().map(|e| e.at).max().expect("history") + 60;
+        let dir = std::env::temp_dir().join(format!("dredgr-import-api-replay-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let store = dredgr_server::store::Store::open(&dir).expect("store");
+        let system = System {
+            store: Some(store.clone()),
+            saver: Some(dredgr_server::store::Saver::new(store.clone())),
+            catalogue: Arc::new(dredgr_server::catalogue::Catalogue::new(vec![upstream()])),
+            data_dir: dir.clone(),
+            ..System::default()
+        };
+        system.clock.set(now);
+        let state = Arc::new(State {
+            api_key: "k".into(),
+            url_base: String::new(),
+            deadline: std::time::Duration::from_secs(5).into(),
+            config: dredgr_server::store::Current::new(Snapshot { indexers: Default::default() }),
+            hosts: Default::default(),
+            zone: dredgr_server::tz::LocalZone::utc(),
+            links: dredgr_server::links::LinkKey::from_bytes([7; dredgr_server::links::KEY_LEN]),
+            system,
+        });
+        let version = rig::pin("PROWLARR_VERSION");
+        let zip = Bytes::from(std::fs::read(rig::root().join(format!("verify/golden/prowlarr-{version}/import/backup.zip"))).expect("backup"));
+        let (status, report) = post(&state, zip.clone()).await;
+        assert_eq!(status, 200, "{report}");
+
+        // The answer is the plan's: its counts, every note in order, then the key's wait.
+        let entries: usize = plan.entries.iter().map(|(_, e)| e.len()).sum();
+        assert_eq!((report["indexers"].as_u64(), report["apps"].as_u64(), report["appEntries"].as_u64(), report["uses"].as_u64()), (Some(plan.indexers.len() as u64), Some(plan.apps.len() as u64), Some(entries as u64), Some(plan.uses.len() as u64)));
+        let notes: Vec<(String, String)> = report["notes"].as_array().expect("notes").iter().map(|n| (n["subject"].as_str().unwrap_or("").to_string(), n["why"].as_str().unwrap_or("").to_string())).collect();
+        let want: Vec<(String, String)> = plan.notes.iter().map(|n| (n.subject.clone(), n.why.clone())).collect();
+        assert_eq!(notes[..want.len()], want[..]);
+        assert_eq!(notes[want.len()..].iter().map(|n| n.0.as_str()).collect::<Vec<_>>(), ["API key"]);
+
+        // The store holds the plan; the service serves it, definitions compiled.
+        let stored = store.call(|c| dredgr_server::store::indexers::load(c)).await.expect("load");
+        assert_eq!(stored, plan.indexers);
+        let served: Vec<Arc<dredgr_server::indexer::Indexer>> = state.config.with(|c| {
+            let mut v: Vec<_> = c.indexers.values().cloned().collect();
+            v.sort_by_key(|ix| ix.id);
+            v
+        });
+        assert_eq!(served.iter().map(|ix| ix.cfg.clone()).collect::<Vec<_>>(), plan.indexers);
+        assert!(served.iter().any(|ix| !ix.is_generic()), "the recorded backup holds definition indexers dredgr has");
+        for ix in served.iter().filter(|ix| !ix.is_generic()) {
+            assert!(ix.ready().await.is_ok(), "indexer {} ({}) compiles", ix.id, ix.name);
+        }
+        let mut counted: Vec<(u32, dredgr_server::limits::Use, i64)> = Vec::new();
+        for ix in &served {
+            let u = ix.uses();
+            counted.extend(u.queries.iter().map(|&at| (ix.id, dredgr_server::limits::Use::Query, at)));
+            counted.extend(u.grabs.iter().map(|&at| (ix.id, dredgr_server::limits::Use::Grab, at)));
+        }
+        let key = |u: &(u32, dredgr_server::limits::Use, i64)| (u.2, u.0, u.1 == dredgr_server::limits::Use::Grab);
+        counted.sort_by_key(key);
+        let mut want_uses = plan.uses.clone();
+        want_uses.sort_by_key(key);
+        assert_eq!(counted, want_uses);
+
+        // Again: refused, nothing changes.
+        let (status, again) = post(&state, zip).await;
+        assert_eq!(status, 409, "{again}");
+        assert_eq!(state.config.with(|c| c.indexers.len()), plan.indexers.len());
+        store.close().await;
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

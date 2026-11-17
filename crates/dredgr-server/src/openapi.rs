@@ -370,6 +370,9 @@ pub struct Operation {
     /// The request body's schema, for a route that takes one (JSON).
     #[cfg(test)]
     pub body: Option<fn(&mut Components) -> Value>,
+    /// For a route that takes its body as bytes: its content type and the largest it takes.
+    #[cfg(test)]
+    pub raw: Option<(&'static str, usize)>,
     /// The path's parameters (`{id}`), in the path's order: name, schema, description.
     #[cfg(test)]
     pub params: &'static [Param],
@@ -413,6 +416,9 @@ pub fn document(operations: &[&Operation], server: &str, problem: fn(&mut Compon
         });
         if let Some(body) = op.body {
             o["requestBody"] = json!({ "required": true, "content": { "application/json": { "schema": body(&mut c) } } });
+        }
+        if let Some((content_type, limit)) = op.raw {
+            o["requestBody"] = json!({ "required": true, "description": format!("The file's bytes, at most {limit} bytes."), "content": { content_type: {} } });
         }
         if !op.params.is_empty() || !op.query.is_empty() {
             let mut params: Vec<Value> = op.params.iter().map(|(name, schema, description)| json!({ "name": name, "in": "path", "required": true, "description": description, "schema": schema(&mut c) })).collect();

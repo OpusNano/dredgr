@@ -114,6 +114,12 @@ const PROXIES: [&str; 3] = ["Http", "Socks4", "Socks5"];
 /// Turn `backup` into dredgr's rows. `definition` finds a definition by its id (the catalogue);
 /// `now` (unix seconds) bounds the history kept for the limits.
 pub fn plan(backup: &Backup, definition: impl Fn(&str) -> Option<Arc<Summary>>, now: i64) -> Plan {
+    planned(backup, &definition, now)
+}
+
+/// [`plan`]'s work, compiled once: each caller's lookup is its own closure type, and a generic
+/// body would be one copy of the planner (~55 KB) per caller (D-193).
+fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, now: i64) -> Plan {
     let mut out = Plan::default();
     let mut note = |subject: String, outcome: Outcome, why: String| out.notes.push(Note { subject, outcome, why });
     // Read back while planning (names taken, ids known); moved into `out` at the end.

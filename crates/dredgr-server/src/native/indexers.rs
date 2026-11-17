@@ -782,7 +782,7 @@ fn kind_of(c: &IndexerConfig) -> IndexerKind {
 }
 
 /// The store, or why an indexer cannot be changed without one.
-fn store_of(call: &Call) -> Result<crate::store::Store, Problem> {
+pub(super) fn store_of(call: &Call) -> Result<crate::store::Store, Problem> {
     match &call.state.system.store {
         Some(s) if s.running() => Ok(s.clone()),
         _ => Err(Problem::new(StatusCode::SERVICE_UNAVAILABLE, "The store has stopped: nothing can be changed. dredgr's log says why; restart dredgr.")),
@@ -836,7 +836,7 @@ fn swap(call: &Call, id: u32, ix: Option<Arc<crate::indexer::Indexer>>) {
 
 /// Compile a definition indexer now, as a start does in the background (D-030), so its first
 /// search does not wait for it; a definition that fails is logged as at start.
-async fn compile(ix: &crate::indexer::Indexer) {
+pub(super) async fn compile(ix: &crate::indexer::Indexer) {
     if ix.is_generic() {
         return;
     }

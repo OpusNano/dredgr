@@ -149,6 +149,8 @@ pub struct System {
     pub apps: crate::transport::Transport,
     /// The clock the request path reads ([`State::now`]): the system's, unless a test set it.
     pub clock: crate::indexer::ServiceClock,
+    /// Whether `State::api_key` is the config file's (else the one an import stored, D-192).
+    pub api_key_in_file: bool,
 }
 
 impl Default for System {
@@ -168,6 +170,7 @@ impl Default for System {
             app_status: std::sync::Mutex::new(crate::sync::status::Apps::new(crate::indexer::unix_now())),
             apps: crate::transport::Transport::default(),
             clock: Default::default(),
+            api_key_in_file: false,
         }
     }
 }

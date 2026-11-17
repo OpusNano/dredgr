@@ -30,12 +30,14 @@ type Pending = Pin<Box<dyn Future<Output = Answer> + Send>>;
 
 pub(crate) mod apps;
 pub(crate) mod health;
+mod import;
 pub(crate) mod indexers;
 mod settings;
 mod tags;
 
 use apps::{create_app, create_sync_profile, delete_app, delete_sync_profile, get_app, get_sync_profile, list_apps, list_sync_profiles, sync_app, test_app, test_apps, update_app, update_sync_profile};
 use health::health_checks;
+use import::import_backup;
 use indexers::{create_indexer, delete_indexer, get_definition, get_indexer, list_definition_files, list_definitions, list_indexers, test_indexer, update_indexer};
 use settings::{get_settings, reset_setting, update_settings};
 use tags::{create_tag, delete_tag, get_tag, list_tags, update_tag};
@@ -87,12 +89,15 @@ impl Call {
 pub struct Route {
     pub op: Operation,
     run: fn(Call) -> Pending,
+    /// The largest body the route takes ([`BODY_LIMIT`] unless its entry says `raw`).
+    limit: usize,
 }
 
 /// One entry of [`ROUTES`]: the handler's answer type, and the request body's type for a route
 /// that takes one, are written here once, and the compiler checks them against the handler's
 /// (`async fn(Call) -> Result<Answer, Problem>`, or `async fn(Call, Body) -> ...`). `status` is
-/// a success's (200 unless given).
+/// a success's (200 unless given). `raw: (content type, limit)` names a route that reads its
+/// body as bytes itself (`Call::body`), up to its own limit.
 macro_rules! route {
     (@run $handler:ident, $answer:ty, $status:expr) => {
         |call| Box::pin(async move { reply::<$answer>($status, $handler(call).await) })
@@ -112,9 +117,14 @@ macro_rules! route {
     (@status $status:literal) => { $status };
     (@body) => { None };
     (@body $body:ty) => { Some(<$body as Schema>::schema) };
+    (@limit) => { BODY_LIMIT };
+    (@limit $limit:expr) => { $limit };
+    (@raw) => { None };
+    (@raw $ctype:literal, $limit:expr) => { Some(($ctype, $limit)) };
     (
         $method:literal $path:literal => $handler:ident $(($body:ty))? -> $answer:ty $(, $status:literal)?,
         id: $id:literal, tag: $tag:literal, public: $public:literal,
+        $(raw: ($ctype:literal, $limit:expr),)?
         summary: $summary:literal, description: $description:literal,
         $(params: [$(($pname:literal, $pty:ty, $pdoc:literal)),* $(,)?],)?
         $(query: [$(($qname:literal, $qty:ty, $qdoc:literal)),* $(,)?],)?
@@ -139,6 +149,8 @@ macro_rules! route {
                 #[cfg(test)]
                 body: route!(@body $($body)?),
                 #[cfg(test)]
+                raw: route!(@raw $($ctype, $limit)?),
+                #[cfg(test)]
                 params: &[$($(($pname, <$pty as Schema>::schema, $pdoc)),*)?],
                 #[cfg(test)]
                 query: &[$($(($qname, <$qty as Schema>::schema, $qdoc)),*)?],
@@ -146,6 +158,7 @@ macro_rules! route {
                 errors: &[$(($estatus, $why)),*],
             },
             run: route!(@run $handler, $answer, route!(@status $($status)?) $(, $body)?),
+            limit: route!(@limit $($limit)?),
         }
     };
 }
@@ -486,6 +499,19 @@ pub static ROUTES: &[Route] = &[
             (503, "dredgr's store has stopped: nothing can be changed."),
         ],
     },
+    route! {
+        "POST" "/import" => import_backup -> import::ImportReport,
+        id: "importProwlarrBackup", tag: "import", public: false,
+        raw: ("application/zip", import::BODY_LIMIT),
+        summary: "Make dredgr what a Prowlarr backup holds.",
+        description: "The body is a backup Prowlarr made (System, Backup: the zip itself, as the file's bytes). Into a dredgr without indexers, apps, tags or sync profiles of its own, it writes Prowlarr's indexers, apps (with the indexer entries Prowlarr made in them, adopted at their first sync), tags, sync profiles, the last day's queries and grabs (counted against the indexers' limits) and settings, every one with Prowlarr's id, in one go or not at all; then serves them at once. The deadline and certificate validation are in use at once; the address, the URL base and Prowlarr's API key from dredgr's next start (until then the key in use stays). What is not imported, or imported with a difference, is in the answer's notes. No app is synced by the import: each is at its next scheduled sync, or `POST /apps/{id}/sync`. From the command line, with dredgr stopped: `dredgr import <backup.zip> --config <file>`.",
+        errors: [
+            (400, "The backup could not be read (not a Prowlarr backup, or from a Prowlarr on Postgres); the detail says why."),
+            (409, "dredgr already holds indexers, apps, tags or sync profiles (the detail names them): nothing was imported."),
+            (413, "The body is larger than the import takes."),
+            (503, "dredgr's store has stopped: nothing can be changed."),
+        ],
+    },
 ];
 
 api_object! {
@@ -637,10 +663,10 @@ where
     }
     // The body is read only once the key is good, and only up to its limit.
     let json = req.headers().get(CONTENT_TYPE).and_then(|v| v.to_str().ok()).is_some_and(is_json);
-    let body = match http_body_util::BodyExt::collect(http_body_util::Limited::new(req.into_body(), BODY_LIMIT)).await {
+    let body = match http_body_util::BodyExt::collect(http_body_util::Limited::new(req.into_body(), route.limit)).await {
         Ok(b) => b.to_bytes(),
         Err(e) if e.downcast_ref::<http_body_util::LengthLimitError>().is_some() => {
-            return Problem::new(StatusCode::PAYLOAD_TOO_LARGE, format!("The body is larger than {BODY_LIMIT} bytes.")).answer();
+            return Problem::new(StatusCode::PAYLOAD_TOO_LARGE, format!("The body is larger than {} bytes.", route.limit)).answer();
         }
         Err(_) => return Problem::new(StatusCode::BAD_REQUEST, "The body could not be read to its end.").answer(),
     };
@@ -883,14 +909,18 @@ mod tests {
     }
 
     async fn send(state: &Arc<State>, method: &str, uri: &str, key: Option<&str>, body: Option<(&str, String)>) -> Got {
+        send_bytes(state, method, uri, key, body.map(|(t, b)| (t, Bytes::from(b)))).await
+    }
+
+    async fn send_bytes(state: &Arc<State>, method: &str, uri: &str, key: Option<&str>, body: Option<(&str, Bytes)>) -> Got {
         let mut req = Request::builder().method(method).uri(uri).header("host", "localhost:9696");
         if let Some(k) = key {
             req = req.header("X-Api-Key", k);
         }
         let body = match body {
-            Some((content_type, text)) => {
+            Some((content_type, bytes)) => {
                 req = req.header(CONTENT_TYPE, content_type);
-                Full::new(Bytes::from(text))
+                Full::new(bytes)
             }
             None => Full::new(Bytes::new()),
         };
@@ -947,6 +977,28 @@ mod tests {
                 ..System::default()
             };
             Stored { state: state_with(url_base, system, all), store, dir }
+        }
+
+        /// A store holding nothing, as a new data directory's, the catalogue the rig's definitions.
+        async fn empty(tag: &str) -> Stored {
+            Stored::empty_with(tag, |_| {}).await
+        }
+
+        /// [`Stored::empty`] with its `System` changed by `change`.
+        async fn empty_with(tag: &str, change: impl FnOnce(&mut System)) -> Stored {
+            let dir = std::env::temp_dir().join(format!("dredgr-native-{}-{tag}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&dir);
+            let store = Store::open(&dir).expect("store");
+            let system = System {
+                catalogue: Arc::new(crate::catalogue::Catalogue::new(vec![RIG_DEFS.into()])),
+                store: Some(store.clone()),
+                saver: Some(crate::store::Saver::new(store.clone())),
+                data_dir: dir.clone(),
+                ..System::default()
+            };
+            let mut system = system;
+            change(&mut system);
+            Stored { state: state_with("", system, Vec::new()), store, dir }
         }
 
         async fn stored(&self) -> Vec<IndexerConfig> {
@@ -1039,6 +1091,17 @@ mod tests {
             let uri = format!("/base{PREFIX}{path}");
             assert!(!uri.contains('{'), "{uri}: no example for its parameters");
             let operation = &doc["paths"][r.op.path][r.op.method.to_ascii_lowercase()];
+            if let Some((content_type, _)) = r.op.raw {
+                // A route taking a file: the recorded backup, into a dredgr holding nothing.
+                assert!(operation["requestBody"]["content"][content_type].is_object(), "{uri}: its body documented");
+                let empty = Stored::empty("every-raw").await;
+                let got = send_bytes(&empty.state, r.op.method, &format!("{PREFIX}{path}"), Some("k/y+1"), Some((content_type, backup()))).await;
+                assert_eq!((got.status.as_u16(), got.content_type.as_str()), (r.op.status, "application/json"), "{uri}: {}", got.body);
+                assert_valid(&doc, &operation["responses"][r.op.status.to_string()]["content"]["application/json"]["schema"], &got.body, &uri);
+                assert_problem(&doc, &ask(&empty.state, r.op.method, &format!("{PREFIX}{path}"), None).await, StatusCode::UNAUTHORIZED, &uri);
+                empty.done().await;
+                continue;
+            }
             assert_eq!(body.is_some(), operation["requestBody"].is_object(), "{uri}: a body exactly where one is documented");
             if let Some(b) = &body {
                 assert_valid(&doc, &operation["requestBody"]["content"]["application/json"]["schema"], b, &format!("{uri} request"));
@@ -2076,6 +2139,130 @@ mod tests {
         let served: BTreeSet<u32> = s.config.with(|c| c.indexers.keys().copied().filter(|id| *id >= 10).collect());
         assert_eq!(served, (10..10 + made).collect::<BTreeSet<u32>>(), "every one served, each its own id");
         assert_eq!(fx.stored().await.len() as u32, 4 + made);
+        fx.done().await;
+    }
+
+    /// The Prowlarr backup `cargo xt compare backup` recorded (D-188).
+    fn backup() -> Bytes {
+        let pins = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/pins.env")).expect("pins");
+        let version = pins.lines().find_map(|l| l.strip_prefix("PROWLARR_VERSION=")).expect("pinned").trim().trim_matches('"').to_string();
+        let path = format!("{}/../../verify/golden/prowlarr-{version}/import/backup.zip", env!("CARGO_MANIFEST_DIR"));
+        Bytes::from(std::fs::read(&path).unwrap_or_else(|_| panic!("{path} is missing: run `cargo xt compare backup`")))
+    }
+
+    /// The recorded backup as `import::plan` makes it with the rig's definitions, at a time
+    /// its history's last day holds (`now`), with that time.
+    fn backup_plan() -> (crate::import::plan::Plan, i64) {
+        let dir = std::env::temp_dir().join(format!("dredgr-native-{}-plan", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("dir");
+        let read = crate::import::read(&backup(), &dir.join("scratch.db")).expect("the backup reads");
+        let now = read.history.iter().map(|e| e.at).max().expect("history") + 60;
+        let catalogue = crate::catalogue::Catalogue::new(vec![RIG_DEFS.into()]);
+        let plan = crate::import::plan::plan(&read, |id| catalogue.find(id), now);
+        let _ = std::fs::remove_dir_all(&dir);
+        (plan, now)
+    }
+
+    /// A backup posted to a dredgr holding nothing is in the store and served at once: the
+    /// indexers in the snapshot as a start reads them (their uses counted), the apps, tags and
+    /// profiles listed, the live settings in use where the file does not set them; the API key
+    /// at the next start, said so. A body that is no backup, a dredgr that holds something and a
+    /// second import at the same time are refused, nothing written.
+    #[tokio::test]
+    async fn a_prowlarr_backup_is_imported_and_served() {
+        let (plan, now) = backup_plan();
+        let fx = Stored::empty("import").await;
+        let s = &fx.state;
+        s.system.clock.set(now);
+        let post = |body: Bytes| send_bytes(s, "POST", "/dredgr/v1/import", Some("k/y+1"), Some(("application/zip", body)));
+        // Not a backup, and larger than the other routes' limit: the route's own limit, then 400.
+        let junk = post(Bytes::from(vec![b'x'; BODY_LIMIT + 1])).await;
+        assert_eq!(junk.status, StatusCode::BAD_REQUEST, "{}", junk.body);
+        assert!(junk.body["detail"].as_str().expect("detail").starts_with("The backup could not be read: "), "{}", junk.body);
+        assert!(fx.stored().await.is_empty());
+
+        // Two at once: one imports, the other is refused with what the first brought.
+        let (a, b) = tokio::join!(post(backup()), post(backup()));
+        let (got, other) = if a.status == StatusCode::OK { (a, b) } else { (b, a) };
+        assert_eq!(got.status, StatusCode::OK, "{}", got.body);
+        assert_eq!(other.status, StatusCode::CONFLICT, "{}", other.body);
+        assert!(other.body["detail"].as_str().expect("detail").starts_with("dredgr already holds indexers "), "{}", other.body);
+
+        // The report: the plan's counts and notes, the key's wait for the next start.
+        let r = &got.body;
+        let entries: usize = plan.entries.iter().map(|(_, e)| e.len()).sum();
+        assert_eq!(
+            [&r["indexers"], &r["apps"], &r["appEntries"], &r["tags"], &r["syncProfiles"], &r["uses"], &r["apiKey"]],
+            [&json!(plan.indexers.len()), &json!(plan.apps.len()), &json!(entries), &json!(plan.tags.len()), &json!(plan.profiles.len()), &json!(plan.uses.len()), &json!(true)]
+        );
+        assert!(!plan.indexers.is_empty() && !plan.apps.is_empty() && !plan.uses.is_empty() && entries > 0, "the recorded backup brings each kind");
+        let mut want: Vec<Value> = plan.notes.iter().map(|n| json!({ "subject": n.subject, "outcome": if n.outcome == crate::import::plan::Outcome::Changed { "changed" } else { "notImported" }, "why": n.why })).collect();
+        let key_note = r["notes"].as_array().expect("notes").last().cloned().expect("a note");
+        assert_eq!((key_note["subject"].as_str(), key_note["why"].as_str().is_some_and(|w| w.ends_with("restart dredgr"))), (Some("API key"), true), "{key_note}");
+        want.push(key_note);
+        assert_eq!(r["notes"], Value::Array(want));
+        let settings: Vec<(String, String, bool)> = plan.settings.iter().map(|(n, v)| (n.key().to_string(), v.clone(), n.live())).collect();
+        assert_eq!(r["settings"], json!(settings.iter().map(|(n, v, l)| json!({ "name": n, "value": v, "inUse": l })).collect::<Vec<_>>()));
+        assert!(settings.iter().any(|s| s.2) && settings.iter().any(|s| !s.2), "{settings:?}");
+        assert!(!r.to_string().contains(plan.api_key.as_deref().expect("key")), "the key is never shown");
+
+        // Served as a start reads the store: every indexer, its uses counted.
+        assert_eq!(fx.stored().await, plan.indexers);
+        let served: Vec<(IndexerConfig, crate::limits::Uses)> = s.config.with(|c| {
+            let mut v: Vec<_> = c.indexers.values().map(|ix| (ix.cfg.clone(), ix.uses())).collect();
+            v.sort_by_key(|(c, _)| c.id);
+            v
+        });
+        assert_eq!(served.iter().map(|(c, _)| c.clone()).collect::<Vec<_>>(), plan.indexers);
+        for (cfg, uses) in &served {
+            let mut counted: Vec<(crate::limits::Use, i64)> = uses.queries.iter().map(|&t| (crate::limits::Use::Query, t)).chain(uses.grabs.iter().map(|&t| (crate::limits::Use::Grab, t))).collect();
+            counted.sort_by_key(|u| u.1);
+            let mut want: Vec<(crate::limits::Use, i64)> = plan.uses.iter().filter(|u| u.0 == cfg.id).map(|u| (u.1, u.2)).collect();
+            want.sort_by_key(|u| u.1);
+            assert_eq!(counted, want, "indexer {}", cfg.id);
+        }
+        let ids = |v: &Value| v.as_array().expect("list").iter().map(|x| x["id"].as_u64().expect("id")).collect::<Vec<_>>();
+        let listed = ask(s, "GET", "/dredgr/v1/indexers", Some("k/y+1")).await;
+        assert_eq!(ids(&listed.body), plan.indexers.iter().map(|i| u64::from(i.id)).collect::<Vec<_>>());
+        assert_eq!(ids(&ask(s, "GET", "/dredgr/v1/apps", Some("k/y+1")).await.body), plan.apps.iter().map(|a| u64::from(a.id)).collect::<Vec<_>>());
+        assert_eq!(ids(&ask(s, "GET", "/dredgr/v1/tags", Some("k/y+1")).await.body), plan.tags.iter().map(|t| u64::from(t.0)).collect::<Vec<_>>());
+        let mut profiles: Vec<u64> = plan.profiles.iter().map(|p| u64::from(p.id)).collect();
+        if !profiles.contains(&1) {
+            profiles.insert(0, 1);
+        }
+        assert_eq!(ids(&ask(s, "GET", "/dredgr/v1/syncprofiles", Some("k/y+1")).await.body), profiles);
+        // The live settings in use, the others at the next start, all from the API's source.
+        let set = ask(s, "GET", "/dredgr/v1/settings", Some("k/y+1")).await.body;
+        for (name, value, live) in &settings {
+            assert_eq!((set[name.as_str()].as_str(), set["sources"][name.as_str()].as_str()), (Some(value.as_str()), Some("api")), "{name}: {set}");
+            if !live {
+                assert_ne!(set[format!("{name}InUse")].as_str(), Some(value.as_str()), "{name}: {set}");
+            }
+        }
+        assert_eq!(s.system.validation.get().word(), set["certificateValidation"].as_str().expect("validation"));
+        // Afterwards the API changes what was imported as its own.
+        let id = plan.indexers[0].id;
+        assert_eq!(send(s, "DELETE", &format!("/dredgr/v1/indexers/{id}"), Some("k/y+1"), None).await.status, StatusCode::NO_CONTENT);
+        fx.done().await;
+
+        // The config file's settings and key win: kept in use, the report says so.
+        let file_value = if settings.iter().any(|(n, v, _)| n == "certificateValidation" && v == "enabled") { "disabled" } else { "enabled" };
+        let fx = Stored::empty_with("import-file", |sys| {
+            sys.settings = std::sync::Mutex::new(crate::settings::Settings::resolve(&[(crate::settings::Name::CertificateValidation, file_value.into())], &[]).expect("settings"));
+            sys.api_key_in_file = true;
+        })
+        .await;
+        fx.state.system.validation.set(fx.state.system.settings.lock().expect("lock").values.certificate_validation);
+        fx.state.system.clock.set(now);
+        let got = send_bytes(&fx.state, "POST", "/dredgr/v1/import", Some("k/y+1"), Some(("application/zip", backup()))).await;
+        assert_eq!(got.status, StatusCode::OK, "{}", got.body);
+        let notes: Vec<&str> = got.body["notes"].as_array().expect("notes").iter().filter_map(|n| n["subject"].as_str()).collect();
+        assert!(notes.ends_with(&["setting certificateValidation", "API key"]), "{notes:?}");
+        let validation = got.body["settings"].as_array().expect("settings").iter().find(|v| v["name"] == "certificateValidation").cloned().expect("imported");
+        assert_eq!(validation["inUse"], false);
+        let set = ask(&fx.state, "GET", "/dredgr/v1/settings", Some("k/y+1")).await.body;
+        assert_eq!((set["certificateValidation"].as_str(), set["sources"]["certificateValidation"].as_str()), (Some(file_value), Some("file")));
+        assert_eq!(fx.state.system.validation.get().word(), file_value);
         fx.done().await;
     }
 }
