@@ -152,6 +152,18 @@ pub fn sync_file(conn: &mut Connection, file: &[Configured]) -> Result<(Vec<Conf
     Ok((all, done))
 }
 
+/// What [`add`] (`p.id` 0) or [`update`] would refuse `p` for, its name taken or a tag
+/// unknown, checked without writing (before the proxy's test, D-210).
+pub fn check(conn: &Connection, p: &Configured) -> Result<(), Error> {
+    if let Some(other) = named(conn, &p.name, p.id)? {
+        return Err(Error::NameTaken(other));
+    }
+    match crate::store::tags::unknown(conn, &p.tags)? {
+        Some(t) => Err(Error::UnknownTag(t)),
+        None => Ok(()),
+    }
+}
+
 /// Add a proxy made through the API; `p.id` is not read: the store gives one above every id it
 /// ever held. The proxy as stored.
 pub fn add(conn: &mut Connection, p: &Configured) -> Result<Configured, Error> {
@@ -231,6 +243,9 @@ mod tests {
             assert_eq!((added.id, added.tags.clone(), added.source), (8, vec![tag.id], Source::Api), "above every id held");
             assert!(matches!(add(c, &proxy(0, "three", Source::Api, &[])), Err(Error::NameTaken(3))), "names are unique, letter case aside");
             assert!(matches!(add(c, &Configured { tags: vec![99], ..proxy(0, "x", Source::Api, &[]) }), Err(Error::UnknownTag(99))));
+            assert!(matches!(check(c, &proxy(0, "THREE", Source::Api, &[])), Err(Error::NameTaken(3))), "checked as add does");
+            assert!(matches!(check(c, &Configured { tags: vec![99], ..proxy(0, "x", Source::Api, &[]) }), Err(Error::UnknownTag(99))));
+            assert!(check(c, &proxy(3, "Three", Source::Api, &[])).is_ok(), "its own name is not taken");
             assert!(matches!(update(c, &proxy(3, "Three", Source::Api, &[])), Err(Error::File(3))));
             assert!(matches!(delete(c, 7), Err(Error::File(7))));
             assert!(matches!(crate::store::tags::delete(c, tag.id), Err(crate::store::tags::TagError::InUse { ref proxies, .. }) if proxies == &[8]));

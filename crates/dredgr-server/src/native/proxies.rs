@@ -4,7 +4,9 @@
 //! indexers it names. Kept in the store (`store::proxies`) and in `System::proxies`; a change
 //! rebuilds, under the edit lock, the indexers whose proxy it changes (`Indexer::through`,
 //! taking over their back-off, session and uses), so the next request goes the new way.
-//! A password is written and never shown.
+//! A password is written and never shown. A proxy is tested before it is saved, unless the
+//! request says `forceSave` (PX-a2b2, D-210): not by Servarr's ping, as Prowlarr's test, but on
+//! the sites it is to carry ([`test`]).
 
 use std::sync::Arc;
 
@@ -85,6 +87,39 @@ api_input! {
     }
 }
 
+api_object! {
+    /// What a test of a proxy found.
+    pub struct ProxyTest {
+        /// Whether the proxy works: each site it carries was reached through it, or, when it
+        /// carries none, the proxy itself.
+        pub ok: bool,
+        /// Why it does not work, when it does not (the first site that failed, or the proxy);
+        /// null when it works.
+        pub reason: Option<String>,
+        /// The sites tried through it, each once: those of the enabled indexers it carries.
+        /// Empty when it carries none: then only the proxy itself was tried (a connection to
+        /// it, and SOCKS5's greeting with the credentials).
+        pub sites: Vec<ProxySiteTest>,
+    }
+}
+
+api_object! {
+    /// One site tried through a proxy.
+    pub struct ProxySiteTest {
+        /// The site: scheme, host and port, as `https://tracker.example:443`.
+        pub site: String,
+        /// The enabled indexers on this site that the proxy carries, by id.
+        pub indexer_ids: Vec<u32>,
+        /// Whether the site was reached through the proxy.
+        pub ok: bool,
+        /// What was done, or why it failed: a tunnel to the site opened through the proxy (and
+        /// TLS spoken with the site through it, for HTTPS), without a request; or, for a plain
+        /// site through an HTTP proxy, which has no tunnel, the status of the proxy's answer
+        /// to `HEAD` of the indexer's address.
+        pub detail: String,
+    }
+}
+
 fn proxy_of(p: &Configured, all: &Proxies, call: &Call) -> Proxy {
     let mut carried: Vec<u32> = call.state.config.with(|c| c.indexers.values().filter(|ix| all.carrying(ix.id, &ix.cfg.tags).is_some_and(|q| q.id == p.id)).map(|ix| ix.id).collect());
     carried.sort_unstable();
@@ -145,6 +180,8 @@ fn configure(input: ProxyInput, current: Option<&Configured>) -> Result<Configur
 
 /// What a route asks of the store.
 enum Op {
+    /// What a save would be refused for (name, tags), before the proxy's test.
+    Check(Configured),
     Save(Configured, bool),
     Delete(u32),
 }
@@ -173,6 +210,7 @@ async fn run(call: &Call, op: Op) -> Result<Option<(u32, Vec<Configured>)>, Prob
         .call(move |c| {
             use crate::store::proxies as stored;
             let found = match op {
+                Op::Check(p) => return Ok(stored::check(c, &p).map(|()| None)),
                 Op::Save(p, false) => stored::add(c, &p).map(|p| Some(p.id)),
                 Op::Save(p, true) => stored::update(c, &p).map(|p| p.map(|p| p.id)),
                 Op::Delete(id) => stored::delete(c, id).map(|d| d.then_some(id)),
@@ -243,12 +281,16 @@ pub(super) async fn update_proxy(call: Call, input: ProxyInput) -> Result<Proxy,
 }
 
 /// Add a proxy, or change the one the path names; then the indexers it carries go through it.
+/// Unless the request says `forceSave`, the proxy is tested first ([`test`], on the indexers it
+/// would carry), outside the edit lock as an app's test (a test may take the connect limit);
+/// a change is saved only if the proxy is still as it was read (else 409).
 async fn save(call: Call, input: ProxyInput, change: bool) -> Result<Proxy, Problem> {
-    let _edit = call.state.system.edit.lock().await;
+    let force = call.flag("forceSave")?;
+    let edit = call.state.system.edit.lock().await;
+    let held = |call: &Call, id: u32| call.state.system.proxies.lock().expect("proxies lock").all().iter().find(|p| p.id == id).cloned();
     let current = if change {
         let id = id_of(&call)?;
-        let held = call.state.system.proxies.lock().expect("proxies lock").all().iter().find(|p| p.id == id).cloned();
-        match held {
+        match held(&call, id) {
             None => return Err(missing(id)),
             Some(p) if p.source == Source::File => return Err(from_file(id)),
             Some(p) => Some(p),
@@ -260,11 +302,119 @@ async fn save(call: Call, input: ProxyInput, change: bool) -> Result<Proxy, Prob
     if current.as_ref() == Some(&p) {
         return shown(&call, |q| q.id == p.id).pop().ok_or_else(|| missing(p.id));
     }
+    let edit = if force {
+        edit
+    } else {
+        // As it would be saved: a new proxy's id is above every other's (AUTOINCREMENT).
+        let candidate = Configured { id: if change { p.id } else { u32::MAX }, ..p.clone() };
+        let all = {
+            let held = call.state.system.proxies.lock().expect("proxies lock");
+            let mut all: Vec<Configured> = held.all().iter().filter(|q| q.id != candidate.id).cloned().collect();
+            all.push(candidate.clone());
+            Proxies::new(all)
+        };
+        run(&call, Op::Check(p.clone())).await?;
+        drop(edit);
+        let tested = test(&call, &candidate, &all).await;
+        if let Some(why) = tested.reason {
+            eprintln!("dredgr: proxy {} not {} through the API: its test failed: {why}", p.name, if change { "changed" } else { "added" });
+            return Err(bad(format!("The proxy's test failed, so it was not saved: {why}. Correct it, or send the request again with ?forceSave=true to save it as it is.")));
+        }
+        let edit = call.state.system.edit.lock().await;
+        if let Some(c) = &current
+            && held(&call, c.id).as_ref() != Some(c)
+        {
+            return Err(Problem::new(StatusCode::CONFLICT, "The proxy was changed by another request while this one tested it: nothing was saved. Send the change again."));
+        }
+        edit
+    };
     let (id, all) = run(&call, Op::Save(p.clone(), change)).await?.ok_or_else(|| missing(p.id))?;
     rebind(&call, Proxies::new(all)).await;
+    drop(edit);
     let saved = shown(&call, |q| q.id == id).pop().ok_or_else(|| missing(id))?;
-    eprintln!("dredgr: proxy {} ({}) {} through the API", saved.id, saved.name, if change { "changed" } else { "added" });
+    eprintln!("dredgr: proxy {} ({}) {} through the API{}", saved.id, saved.name, if change { "changed" } else { "added" }, if force { ", untested (forceSave)" } else { "" });
     Ok(saved)
+}
+
+/// The site of `url` as the test names it: scheme, host and port.
+fn site_of(url: &str) -> String {
+    let tls = url.get(..8).is_some_and(|s| s.eq_ignore_ascii_case("https://"));
+    let host = crate::transport::host_of(url).unwrap_or("");
+    let (bare, port) = crate::proxy::split_host(host, tls);
+    let bare = if bare.contains(':') { format!("[{bare}]") } else { bare.to_ascii_lowercase() };
+    format!("{}://{bare}:{port}", if tls { "https" } else { "http" })
+}
+
+/// Test `p`, as one of `all` (which decides the indexers it carries): its tunnel to each site
+/// of the enabled indexers it carries, all at once, each within the connect limit (the plain
+/// sites of an HTTP proxy: its answer to `HEAD`); or, when it carries none, the proxy alone
+/// ([`crate::proxy::greet`]). Nothing is sent to a site but what opening the tunnel takes (TCP,
+/// and TLS for HTTPS), and that `HEAD`; nothing is recorded for the indexers (D-210).
+pub(super) async fn test(call: &Call, p: &Configured, all: &Proxies) -> ProxyTest {
+    // By id (ids sorted, not indexers: one sort less in the binary).
+    let carried: Vec<Arc<crate::indexer::Indexer>> = call.state.config.with(|c| {
+        let mut ids: Vec<u32> = c.indexers.values().filter(|ix| ix.cfg.options.enable && all.carrying(ix.id, &ix.cfg.tags).is_some_and(|q| q.id == p.id)).map(|ix| ix.id).collect();
+        ids.sort_unstable();
+        ids.iter().filter_map(|id| c.indexers.get(id).cloned()).collect()
+    });
+    let mut sites: Vec<(String, Vec<u32>, Arc<crate::indexer::Indexer>)> = Vec::new();
+    for ix in carried {
+        let site = site_of(&ix.cfg.base_url);
+        match sites.iter_mut().find(|(s, _, _)| *s == site) {
+            Some((_, ids, _)) => ids.push(ix.id),
+            None => sites.push((site, vec![ix.id], ix)),
+        }
+    }
+    if sites.is_empty() {
+        let limit = crate::transport::Limits::default().connect;
+        let reached = crate::proxy::greet(&p.proxy, limit).await;
+        return ProxyTest {
+            ok: reached.is_ok(),
+            reason: reached.err().map(|e| format!("{e} (it carries no enabled indexer, so only the proxy itself was tried)")),
+            sites: Vec::new(),
+        };
+    }
+    // All at once, polled in this task (no task of their own: less code than a spawn, D-210).
+    type Reached = Result<Option<u16>, crate::transport::TransportError>;
+    type Try<'a> = std::pin::Pin<Box<dyn Future<Output = Reached> + Send + 'a>>;
+    let mut tries: Vec<(Option<Try<'_>>, Option<Reached>)> = sites.iter().map(|(_, _, ix)| (Some(Box::pin(ix.reach_through(&p.proxy)) as Try<'_>), None)).collect();
+    std::future::poll_fn(|cx| {
+        let mut waiting = false;
+        for (fut, out) in &mut tries {
+            if let Some(f) = fut {
+                match f.as_mut().poll(cx) {
+                    std::task::Poll::Ready(r) => (*fut, *out) = (None, Some(r)),
+                    std::task::Poll::Pending => waiting = true,
+                }
+            }
+        }
+        if waiting { std::task::Poll::Pending } else { std::task::Poll::Ready(()) }
+    })
+    .await;
+    let outcomes: Vec<_> = tries.into_iter().map(|(_, out)| out.expect("every try finished")).collect();
+    let mut tested = Vec::with_capacity(sites.len());
+    for ((site, ids, _), tried) in sites.into_iter().zip(outcomes) {
+        let (ok, detail) = match tried {
+            Ok(None) if site.starts_with("https:") => (true, "a tunnel to the site opened through the proxy, and TLS spoken with the site through it".to_string()),
+            Ok(None) => (true, "a tunnel to the site opened through the proxy".to_string()),
+            // The answers an HTTP proxy gives when it cannot reach the site (or the site's own).
+            Ok(Some(status @ (502..=504))) => (false, format!("the proxy answered HEAD with {status}: it could not reach the site, or the site answered so")),
+            Ok(Some(status)) => (true, format!("the proxy carried HEAD to the site, answered {status}")),
+            Err(e) => (false, e.to_string()),
+        };
+        tested.push(ProxySiteTest { site, indexer_ids: ids, ok, detail });
+    }
+    let reason = tested.iter().find(|t| !t.ok).map(|t| format!("{}: {}", t.site, t.detail));
+    ProxyTest { ok: reason.is_none(), reason, sites: tested }
+}
+
+pub(super) async fn test_proxy(call: Call) -> Result<ProxyTest, Problem> {
+    let id = id_of(&call)?;
+    let all = call.state.system.proxies.lock().expect("proxies lock").clone();
+    let p = all.all().iter().find(|p| p.id == id).cloned().ok_or_else(|| missing(id))?;
+    let tested = test(&call, &p, &all).await;
+    eprintln!("dredgr: proxy {id} ({}) tested through the API: {}", p.name, tested.reason.as_deref().unwrap_or("works"));
+    Ok(tested)
 }
 
 pub(super) async fn delete_proxy(call: Call) -> Result<NoContent, Problem> {

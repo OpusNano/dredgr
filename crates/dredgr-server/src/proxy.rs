@@ -200,6 +200,21 @@ pub async fn tunnel(tcp: &mut TcpStream, proxy: &Proxy, host: &str, port: u16) -
     }
 }
 
+/// The proxy test's first step (PX-a2b2, D-210), for a proxy that carries no site: a
+/// connection to the proxy within `limit` and, for SOCKS5, its greeting (the method, and the
+/// credentials when it asks for them). An HTTP or SOCKS4 proxy says nothing before it is asked
+/// for a site: for those the connection is all that can be checked without one.
+pub async fn greet(proxy: &Proxy, limit: std::time::Duration) -> Result<(), TransportError> {
+    let attempt = async {
+        let mut tcp = TcpStream::connect(proxy.address()).await.map_err(|e| TransportError::Connection(format!("cannot connect to the {} proxy {}: {e}", proxy.kind.word(), proxy.address())))?;
+        if proxy.kind == Kind::Socks5 {
+            socks5_greet(&mut tcp, proxy).await?;
+        }
+        Ok(())
+    };
+    tokio::time::timeout(limit, attempt).await.map_err(|_| TransportError::Connection(format!("the {} proxy {} did not answer within {} s", proxy.kind.word(), proxy.address(), limit.as_secs_f64())))?
+}
+
 fn broken(proxy: &Proxy, e: std::io::Error) -> TransportError {
     if e.kind() == std::io::ErrorKind::UnexpectedEof {
         return TransportError::Connection(format!("the proxy {} closed the connection", proxy.address()));
@@ -274,7 +289,9 @@ async fn socks4(tcp: &mut TcpStream, proxy: &Proxy, host: &str, port: u16) -> Re
     }
 }
 
-async fn socks5(tcp: &mut TcpStream, proxy: &Proxy, host: &str, port: u16, literal: Option<IpAddr>) -> Result<(), TransportError> {
+/// SOCKS5's greeting: the methods offered, the one chosen, and the credentials (RFC 1929) when
+/// it chose them.
+async fn socks5_greet(tcp: &mut TcpStream, proxy: &Proxy) -> Result<(), TransportError> {
     let with_credentials = !proxy.username.is_empty();
     let greeting: &[u8] = if with_credentials { &[5, 2, 0, 2] } else { &[5, 1, 0] };
     tcp.write_all(greeting).await.map_err(|e| broken(proxy, e))?;
@@ -304,6 +321,11 @@ async fn socks5(tcp: &mut TcpStream, proxy: &Proxy, host: &str, port: u16, liter
         0xFF => return Err(proxy.refused("accepts none of the offered methods (none, user name and password)")),
         m => return Err(proxy.refused(format_args!("chose method {m}, which was not offered"))),
     }
+    Ok(())
+}
+
+async fn socks5(tcp: &mut TcpStream, proxy: &Proxy, host: &str, port: u16, literal: Option<IpAddr>) -> Result<(), TransportError> {
+    socks5_greet(tcp, proxy).await?;
     let mut out = Vec::with_capacity(7 + host.len());
     out.extend_from_slice(&[5, 1, 0]);
     match literal {

@@ -40,7 +40,7 @@ use apps::{create_app, create_sync_profile, delete_app, delete_sync_profile, get
 use health::health_checks;
 use import::import_backup;
 use indexers::{create_indexer, delete_indexer, get_definition, get_indexer, list_definition_files, list_definitions, list_indexers, test_indexer, update_indexer};
-use proxies::{create_proxy, delete_proxy, get_proxy, list_proxies, update_proxy};
+use proxies::{create_proxy, delete_proxy, get_proxy, list_proxies, test_proxy, update_proxy};
 use settings::{get_settings, reset_setting, update_settings};
 use tags::{create_tag, delete_tag, get_tag, list_tags, update_tag};
 
@@ -385,9 +385,10 @@ pub static ROUTES: &[Route] = &[
         "POST" "/proxies" => create_proxy(proxies::ProxyInput) -> proxies::Proxy, 201,
         id: "createProxy", tag: "proxies", public: false,
         summary: "Add a proxy.",
-        description: "Saves a new proxy; its id is given by dredgr and never given again. The indexers sharing one of its tags, unless a proxy of lower id shares one too, reach their sites through it from their next request on (they keep their back-off, session and limits; their definitions are compiled again).",
+        description: "Saves a new proxy; its id is given by dredgr and never given again. It is tested first, as `POST /proxies/{id}/test` does, on the indexers it would carry, and not saved when the test fails (the detail says why), unless `forceSave` is true. The indexers sharing one of its tags, unless a proxy of lower id shares one too, reach their sites through it from their next request on (they keep their back-off, session and limits; their definitions are compiled again).",
+        query: [("forceSave", bool, "Save the proxy even when its test fails (Prowlarr ignores its `forceSave` for proxies). Left out: false.")],
         errors: [
-            (400, "The body is not a proxy, a value is not one the proxy takes, or a tag does not exist; the detail names it."),
+            (400, "The body is not a proxy, a value is not one the proxy takes, a tag does not exist, or the proxy's test failed; the detail names it."),
             (409, "Another proxy has this name."),
             (413, "The body is too large."),
             (415, "The body is not sent as JSON."),
@@ -398,16 +399,25 @@ pub static ROUTES: &[Route] = &[
         "PUT" "/proxies/{id}" => update_proxy(proxies::ProxyInput) -> proxies::Proxy,
         id: "updateProxy", tag: "proxies", public: false,
         summary: "Change a proxy.",
-        description: "Saves the proxy as the body gives it: values left out take their default, except the password, which is kept unless given. The indexers whose proxy this changes go the new way from their next request on, as for `POST /proxies`.",
+        description: "Saves the proxy as the body gives it: values left out take their default, except the password, which is kept unless given. Unless the body changes nothing, it is tested first and not saved when the test fails, unless `forceSave` is true, as for `POST /proxies`. The indexers whose proxy this changes go the new way from their next request on.",
         params: [("id", u32, "The proxy's id.")],
+        query: [("forceSave", bool, "Save the proxy even when its test fails (Prowlarr ignores its `forceSave` for proxies). Left out: false.")],
         errors: [
-            (400, "The body is not a proxy, a value is not one the proxy takes, or a tag does not exist; the detail names it."),
+            (400, "The body is not a proxy, a value is not one the proxy takes, a tag does not exist, or the proxy's test failed; the detail names it."),
             (404, "No proxy has this id."),
-            (409, "Another proxy has this name, or the config file lists the proxy."),
+            (409, "Another proxy has this name, the config file lists the proxy, or the proxy was changed by another request during the test (send the change again)."),
             (413, "The body is too large."),
             (415, "The body is not sent as JSON."),
             (503, "dredgr's store has stopped: nothing can be changed."),
         ],
+    },
+    route! {
+        "POST" "/proxies/{id}/test" => test_proxy -> proxies::ProxyTest,
+        id: "testProxy", tag: "proxies", public: false,
+        summary: "Test a proxy now.",
+        description: "Reaches, through the proxy, the site of each enabled indexer it carries, all at once, each within the connect limit (10 s): a tunnel to the site opened (TLS spoken with the site through it for HTTPS), without a request; a plain site through an HTTP proxy, which has no tunnel, is asked `HEAD` of the indexer's address through it. A proxy that carries no enabled indexer is tried alone: a connection to it (and SOCKS5's greeting with the credentials). The answer says whether it works, also when it does not (`ok` false, the reason, the outcome per site). Unlike Prowlarr's test, no third party is asked (Prowlarr asks Servarr's ping through the proxy). Nothing is recorded for the indexers.",
+        params: [("id", u32, "The proxy's id.")],
+        errors: [(404, "No proxy has this id.")],
     },
     route! {
         "DELETE" "/proxies/{id}" => delete_proxy -> NoContent, 204,
@@ -933,7 +943,11 @@ mod tests {
             .replace("/apps/{id}", "/apps/1")
             .replace("/syncprofiles/{id}", &format!("/syncprofiles/{profile}"))
             // The fixture's proxy is read; the one the route test adds is changed and deleted.
+            // The fixture's proxy is tested (at a closed port: the test answers that it fails).
+            .replace("/proxies/{id}/test", "/proxies/1/test")
             .replace("/proxies/{id}", if method == "GET" { "/proxies/1" } else { "/proxies/2" });
+        // Saved without their test (nothing listens at the proxies' addresses).
+        let path = if (method == "POST" && path == "/proxies") || (method == "PUT" && path == "/proxies/2") { format!("{path}?forceSave=true") } else { path };
         // Saved without its test (the app at a closed port; the sync after it fails there).
         let path = if method == "PUT" && path == "/apps/1" { format!("{path}?forceSave=true") } else { path };
         let body = match (method, path.as_str()) {
@@ -944,8 +958,8 @@ mod tests {
             ("PATCH", "/settings") => Some(json!({ "deadlineSeconds": 30, "urlBase": "x", "listen": null })),
             ("POST", "/apps") => Some(json!({ "name": "Radarr", "kind": "radarr", "apiKey": "radarr-SECRET", "tags": [2], "syncLevel": "disabled", "baseUrl": "http://127.0.0.1:9" })),
             ("PUT", "/apps/1?forceSave=true") => Some(json!({ "name": "Sonarr 4", "kind": "sonarr", "syncLevel": "addOnly", "baseUrl": "http://127.0.0.1:9", "animeSyncCategories": [] })),
-            ("POST", "/proxies") => Some(json!({ "name": "Office", "kind": "http", "host": "[::1]", "port": 3128, "username": "u", "password": "p-SECRET", "tags": [2] })),
-            ("PUT", "/proxies/2") => Some(json!({ "name": "Office 2", "kind": "socks4", "host": "proxy.example", "port": 1080, "password": "" })),
+            ("POST", "/proxies?forceSave=true") => Some(json!({ "name": "Office", "kind": "http", "host": "[::1]", "port": 3128, "username": "u", "password": "p-SECRET", "tags": [2] })),
+            ("PUT", "/proxies/2?forceSave=true") => Some(json!({ "name": "Office 2", "kind": "socks4", "host": "proxy.example", "port": 1080, "password": "" })),
             ("POST", "/syncprofiles") => Some(json!({ "name": "RSS only", "enableAutomaticSearch": false, "enableInteractiveSearch": false })),
             ("PUT", "/syncprofiles/2") => Some(json!({ "name": "Interactive only", "enableRss": false, "enableAutomaticSearch": false, "minimumSeeders": 3 })),
             _ => None,
@@ -1856,7 +1870,7 @@ mod tests {
         let (socks_port, socks_log, _) = testing::start(testing::Rules::default()).await;
         let p1 = send_json(s, "POST", "/dredgr/v1/proxies", json!({ "name": "One", "kind": "http", "host": "127.0.0.3", "port": http_port, "username": "pu", "password": "pp-SECRET", "tags": [2] })).await;
         assert_eq!((p1.status, &p1.body["id"], &p1.body["indexerIds"], &p1.body["passwordSet"]), (StatusCode::CREATED, &json!(1), &json!([]), &json!(true)), "{}", p1.body);
-        let p2 = send_json(s, "POST", "/dredgr/v1/proxies", json!({ "name": "Two", "kind": "socks5", "host": "127.0.0.3", "port": socks_port, "tags": [1] })).await;
+        let p2 = send_json(s, "POST", "/dredgr/v1/proxies?forceSave=true", json!({ "name": "Two", "kind": "socks5", "host": "127.0.0.3", "port": socks_port, "tags": [1] })).await;
         assert_eq!((p2.status, &p2.body["id"], &p2.body["indexerIds"]), (StatusCode::CREATED, &json!(2), &json!([ix])), "{}", p2.body);
         let via = |s: &Arc<State>| s.indexer(ix).expect("indexer").proxy().map(|p| p.port);
         assert_eq!(via(s), Some(socks_port));
@@ -1867,7 +1881,7 @@ mod tests {
         assert!(backed_off.is_some(), "the site is closed: the test backs it off");
 
         // Proxy 1 now shares tag 1 too: the lower id carries the indexer, its back-off kept.
-        let changed = send_json(s, "PUT", "/dredgr/v1/proxies/1", json!({ "name": "One", "kind": "http", "host": "127.0.0.3", "port": http_port, "username": "pu", "tags": [1, 2] })).await;
+        let changed = send_json(s, "PUT", "/dredgr/v1/proxies/1?forceSave=true", json!({ "name": "One", "kind": "http", "host": "127.0.0.3", "port": http_port, "username": "pu", "tags": [1, 2] })).await;
         assert_eq!((changed.status, &changed.body["indexerIds"], &changed.body["passwordSet"]), (StatusCode::OK, &json!([ix]), &json!(true)), "{}", changed.body);
         assert_eq!(ask(s, "GET", "/dredgr/v1/proxies/2", Some("k/y+1")).await.body["indexerIds"], json!([]));
         assert_eq!(via(s), Some(http_port));
@@ -1882,7 +1896,8 @@ mod tests {
         assert!(tag.status == StatusCode::CONFLICT && tag.body["detail"].as_str().is_some_and(|d| d.contains("proxy(ies) 1, 2")), "{}", tag.body);
         assert_eq!(ask(s, "GET", "/dredgr/v1/tags/1", Some("k/y+1")).await.body["proxyIds"], json!([1, 2]));
 
-        // Refused: values a proxy cannot take, a missing tag, a taken name; nothing changes.
+        // Refused: values a proxy cannot take, a missing tag, a taken name (before any test:
+        // nothing listens at `proxy`); nothing changes.
         for (body, status) in [
             (json!({ "name": "x", "kind": "socks4", "host": "127.0.0.3", "port": 1, "password": "p" }), StatusCode::BAD_REQUEST),
             (json!({ "name": "x", "kind": "socks5", "host": "127.0.0.3", "port": 1, "username": "u" }), StatusCode::BAD_REQUEST),
@@ -1903,7 +1918,113 @@ mod tests {
         assert_eq!(ask(s, "DELETE", "/dredgr/v1/proxies/2", Some("k/y+1")).await.status, StatusCode::NO_CONTENT);
         assert_eq!(via(s), None);
         assert_problem(&doc, &ask(s, "GET", "/dredgr/v1/proxies/2", Some("k/y+1")).await, StatusCode::NOT_FOUND, "deleted");
-        assert_eq!(send_json(s, "POST", "/dredgr/v1/proxies", json!({ "name": "Three", "kind": "http", "host": "proxy.example", "port": 8080 })).await.body["id"], json!(3), "ids are not given again");
+        assert_eq!(send_json(s, "POST", "/dredgr/v1/proxies?forceSave=true", json!({ "name": "Three", "kind": "http", "host": "proxy.example", "port": 8080 })).await.body["id"], json!(3), "ids are not given again");
+        fx.done().await;
+    }
+
+    /// The proxy test (PX-a2b2, D-210): before a save, and on demand, the proxy reaches the site
+    /// of each enabled indexer it would carry (one try a site; a disabled indexer's site is not
+    /// tried); a failing test saves nothing (400, the reason, `forceSave` named), unless
+    /// `forceSave`; a proxy carrying nothing is tried alone; a missing tag or a taken name is
+    /// refused before any test; nothing is recorded for the indexers.
+    #[tokio::test]
+    async fn a_proxy_is_tested_on_the_sites_it_carries() {
+        use std::sync::atomic::Ordering::SeqCst;
+        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+        use crate::proxy::testing;
+        let fx = Stored::empty("proxytest").await;
+        let s = &fx.state;
+        let doc = document("");
+        // A site that answers every request head with 200, counting connections and requests.
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
+        let site_port = listener.local_addr().expect("addr").port();
+        let (connections, requests) = (Arc::new(std::sync::atomic::AtomicUsize::new(0)), Arc::new(std::sync::atomic::AtomicUsize::new(0)));
+        let (c, r) = (Arc::clone(&connections), Arc::clone(&requests));
+        tokio::spawn(async move {
+            while let Ok((mut sock, _)) = listener.accept().await {
+                c.fetch_add(1, SeqCst);
+                let r = Arc::clone(&r);
+                tokio::spawn(async move {
+                    let mut buf = Vec::new();
+                    let mut chunk = [0u8; 1024];
+                    while let Ok(n @ 1..) = sock.read(&mut chunk).await {
+                        buf.extend_from_slice(&chunk[..n]);
+                        while let Some(i) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
+                            buf.drain(..i + 4);
+                            r.fetch_add(1, SeqCst);
+                            let _ = sock.write_all(b"HTTP/1.1 200 OK\r\ncontent-length: 0\r\n\r\n").await;
+                        }
+                    }
+                });
+            }
+        });
+        assert_eq!(send_json(s, "POST", "/dredgr/v1/tags", json!({ "label": "vpn" })).await.status, StatusCode::CREATED);
+        let mut ids = Vec::new();
+        for (name, url, enable) in [("one", format!("http://127.0.0.1:{site_port}/a/"), true), ("two", format!("http://127.0.0.1:{site_port}/b/"), true), ("off", "http://127.0.0.1:9/".to_string(), false)] {
+            let made = send_json(s, "POST", "/dredgr/v1/indexers", json!({ "name": name, "kind": "torznab", "baseUrl": url, "tags": [1], "enable": enable })).await;
+            assert_eq!(made.status, StatusCode::CREATED, "{}", made.body);
+            ids.push(made.body["id"].as_u64().expect("id"));
+        }
+        let site = format!("http://127.0.0.1:{site_port}");
+        let rules = testing::Rules { username: Some("pu".into()), password: Some("pp".into()), refuse: false };
+        let (socks_port, socks_log, _) = testing::start(rules.clone()).await;
+        let (http_port, http_log, _) = testing::start(rules).await;
+
+        // Wrong credentials: tested, refused, not saved; the disabled indexer's site not tried.
+        let body = |kind: &str, port: u16, pass: &str| json!({ "name": "vpn", "kind": kind, "host": "127.0.0.3", "port": port, "username": "pu", "password": pass, "tags": [1] });
+        let refused = send_json(s, "POST", "/dredgr/v1/proxies", body("socks5", socks_port, "wrong")).await;
+        assert_problem(&doc, &refused, StatusCode::BAD_REQUEST, "wrong password");
+        let detail = refused.body["detail"].as_str().expect("detail");
+        assert!(detail.starts_with(&format!("The proxy's test failed, so it was not saved: {site}: the socks5 proxy 127.0.0.3:{socks_port} refused the credentials.")) && detail.contains("?forceSave=true"), "{detail}");
+        assert_eq!(ask(s, "GET", "/dredgr/v1/proxies", Some("k/y+1")).await.body, json!([]));
+        assert_eq!(socks_log.lock().expect("log").clone(), ["socks5 [0, 2] refused pu:wrong"], "one try for the two indexers on one site");
+        assert_eq!(connections.load(SeqCst), 0);
+        for ix in &ids {
+            assert_eq!(s.indexer(u32::try_from(*ix).expect("u32")).expect("indexer").status(crate::indexer::unix_now()).disabled_until, None, "nothing recorded for indexer {ix}");
+        }
+
+        // The right ones: a tunnel to the site, no request through it; saved.
+        let saved = send_json(s, "POST", "/dredgr/v1/proxies", body("socks5", socks_port, "pp")).await;
+        assert_eq!((saved.status, &saved.body["indexerIds"]), (StatusCode::CREATED, &json!(ids)), "it carries the disabled one too: {}", saved.body);
+        assert_eq!(socks_log.lock().expect("log")[1], format!("socks5 [0, 2] 127.0.0.1:{site_port} pu:pp"));
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        assert_eq!((connections.load(SeqCst), requests.load(SeqCst)), (1, 0));
+
+        // On demand: the outcome per site.
+        let tested = ask(s, "POST", "/dredgr/v1/proxies/1/test", Some("k/y+1")).await;
+        assert_eq!(tested.status, StatusCode::OK);
+        assert_valid(&doc, &json!({ "$ref": "#/components/schemas/ProxyTest" }), &tested.body, "test");
+        assert_eq!(tested.body, json!({ "ok": true, "reason": null, "sites": [{ "site": site, "indexerIds": [ids[0], ids[1]], "ok": true, "detail": "a tunnel to the site opened through the proxy" }] }));
+        assert_problem(&doc, &ask(s, "POST", "/dredgr/v1/proxies/7/test", Some("k/y+1")).await, StatusCode::NOT_FOUND, "no proxy 7");
+
+        // A change is tested as it would be: through an HTTP proxy, a plain site is asked HEAD;
+        // a wrong password is refused and the proxy kept as it was; forced, it is saved.
+        let changed = send_json(s, "PUT", "/dredgr/v1/proxies/1", body("http", http_port, "pp")).await;
+        assert_eq!(changed.status, StatusCode::OK, "{}", changed.body);
+        assert_eq!(http_log.lock().expect("log").clone(), [format!("http HEAD http://127.0.0.1:{site_port}/a/ HTTP/1.1 Basic cHU6cHA=")], "the lowest indexer of the site");
+        let wrong = send_json(s, "PUT", "/dredgr/v1/proxies/1", body("http", http_port, "wrong")).await;
+        assert_problem(&doc, &wrong, StatusCode::BAD_REQUEST, "wrong HTTP password");
+        assert!(wrong.body["detail"].as_str().is_some_and(|d| d.contains("the http proxy 127.0.0.3:") && d.contains("refused the credentials (407)")), "{}", wrong.body);
+        let forced = send_json(s, "PUT", "/dredgr/v1/proxies/1?forceSave=true", body("http", http_port, "wrong")).await;
+        assert_eq!(forced.status, StatusCode::OK, "{}", forced.body);
+        let failing = ask(s, "POST", "/dredgr/v1/proxies/1/test", Some("k/y+1")).await;
+        assert_eq!((failing.status, &failing.body["ok"], &failing.body["sites"][0]["ok"]), (StatusCode::OK, &json!(false), &json!(false)), "{}", failing.body);
+        assert!(failing.body["reason"].as_str().is_some_and(|r| r.starts_with(&format!("{site}: the http proxy"))), "{}", failing.body);
+
+        // Carrying nothing: the proxy alone; one that cannot be reached is not saved.
+        let closed = tokio::net::TcpListener::bind("127.0.0.3:0").await.expect("bind");
+        let closed_port = closed.local_addr().expect("addr").port();
+        drop(closed);
+        let alone = send_json(s, "POST", "/dredgr/v1/proxies", json!({ "name": "alone", "kind": "http", "host": "127.0.0.3", "port": closed_port })).await;
+        assert_problem(&doc, &alone, StatusCode::BAD_REQUEST, "unreachable");
+        assert!(alone.body["detail"].as_str().is_some_and(|d| d.contains("cannot connect to the http proxy") && d.contains("it carries no enabled indexer")), "{}", alone.body);
+        // A missing tag and a taken name are refused before a test (nothing listens there).
+        let tag = send_json(s, "POST", "/dredgr/v1/proxies", json!({ "name": "x", "kind": "http", "host": "127.0.0.3", "port": closed_port, "tags": [9] })).await;
+        assert_problem(&doc, &tag, StatusCode::BAD_REQUEST, "tag");
+        assert!(tag.body["detail"].as_str().is_some_and(|d| d.starts_with("tags: no tag has the id 9")), "{}", tag.body);
+        let taken = send_json(s, "POST", "/dredgr/v1/proxies", json!({ "name": "VPN", "kind": "http", "host": "127.0.0.3", "port": closed_port })).await;
+        assert_problem(&doc, &taken, StatusCode::CONFLICT, "name");
+        assert_eq!(send_json(s, "POST", "/dredgr/v1/proxies", json!({ "name": "alone", "kind": "socks5", "host": "127.0.0.3", "port": socks_port, "username": "pu", "password": "pp" })).await.status, StatusCode::CREATED, "reached alone, its credentials taken");
         fx.done().await;
     }
 

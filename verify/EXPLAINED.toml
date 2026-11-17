@@ -465,3 +465,10 @@ prowlarr = "sends the request without credentials, gets the proxy's 407, sends i
 dredgr = "sends `Proxy-Authorization: Basic` with the first try of every request and CONNECT: one exchange a request (18 for the same 18); a 407 then means the credentials are refused (TransportError::Proxy, not retried)"
 reason = "Half the exchanges with the proxy, so a round trip to it less on every search and grab through it; the credentials reach only the proxy the user gave them for, which Prowlarr sends them to as well, after its 407. D-208."
 compared = "dredgr-server transport::tests::what_an_http_proxy_receives, each_protocol_reaches_plain_and_https_sites, a_refusing_proxy_fails_the_request_once"
+
+[[difference]]
+what = "proxy-test-on-the-sites: how a proxy is tested, before a save and on demand, and `forceSave`"
+prowlarr = "fetches `https://prowlarr.servarr.com/v1/ping` through the proxy; saves the proxy only when that answers, `forceSave` or not (verify/golden/.../proxy/proxy.json: the SOCKS4 proxies, whose ping host the rig cannot resolve, refused with and without it; `compare_proxy::tests::failures_are_answered_as_recorded`)"
+dredgr = "reaches, through the proxy, the site of each enabled indexer it would carry: a tunnel opened (and TLS spoken through it for HTTPS), no request; a plain site through an HTTP proxy is asked `HEAD` of the indexer's address; a proxy carrying none is tried alone (a connection, SOCKS5's greeting and credentials); `?forceSave=true` saves it untested, as for the apps"
+reason = "dredgr asks no third party the user did not configure (D-207 (4)): Servarr's ping says nothing about whether the proxy reaches the user's trackers, which is what the user needs to know, and a proxy that may reach only some sites (or none outside a VPN) would be refused for the wrong reason. `forceSave` lets the user keep a proxy that is down for now, as for apps and as Prowlarr's other `forceSave`s do. D-210."
+compared = "dredgr-server native::tests::a_proxy_is_tested_on_the_sites_it_carries, transport::tests::the_proxy_test_reaches_sites_without_a_request"

@@ -421,6 +421,18 @@ impl Transport {
         Transport { roots: self.roots.clone(), validation: self.validation.clone(), proxy: self.proxy.clone(), ..Transport::new(self.limits) }
     }
 
+    /// A transport for trying `proxy` on this one's sites (the proxy test, D-210): [`fresh`]'s
+    /// settings, the accepted certificates kept, its requests through `proxy`.
+    ///
+    /// [`fresh`]: Transport::fresh
+    pub fn trying(&self, proxy: Proxy) -> Transport {
+        let t = self.fresh().through(Some(proxy));
+        if let Some(accepted) = self.accepted.get() {
+            t.accept_certificates(accepted.clone());
+        }
+        t
+    }
+
     /// The same, its requests going through `proxy` (none: straight to the sites).
     pub fn through(mut self, proxy: Option<Proxy>) -> Transport {
         self.proxy = proxy.map(Arc::new);
@@ -430,6 +442,31 @@ impl Transport {
     /// The proxy its requests go through; none: straight to the sites.
     pub fn proxy(&self) -> Option<&Proxy> {
         self.proxy.as_deref()
+    }
+
+    /// Reach the site of `url` as a request would, its proxy's handshake included, without
+    /// sending a request (the proxy test, PX-a2b2, D-210): a new connection within the connect
+    /// limit, the tunnel through the proxy, the TLS handshake for HTTPS; then closed. A plain
+    /// site through an HTTP proxy has no tunnel: the proxy is asked `HEAD url` in absolute form
+    /// and its answer's status given (a 407 is the proxy's refusal, as for a request).
+    pub async fn reach(&self, url: &str) -> Result<Option<u16>, TransportError> {
+        let site = Site::of(url)?;
+        let via = self.route(&site).cloned();
+        let mut link = self.connect(&site, via.as_ref()).await?;
+        let Some(p) = via.as_ref().filter(|p| p.kind == Kind::Http && !site.tls) else { return Ok(None) };
+        let request = self.build_parts("HEAD", url, std::iter::empty(), None, &site, Some(p))?;
+        let limit = self.limits.connect;
+        let mut buf = Vec::new();
+        let asked = async {
+            h1::write_all(&mut link.conn, &request).await?;
+            h1::read_head(&mut link.conn, &mut buf).await
+        };
+        let head = tokio::time::timeout(limit, asked).await.map_err(|_| TransportError::Connection(format!("the http proxy {} did not answer HEAD within {} s", p.address(), limit.as_secs_f64())))??;
+        if head.status == 407 {
+            let why = if p.basic().is_some() { "refused the credentials (407)" } else { "wants credentials (407); give the proxy a user name and password" };
+            return Err(TransportError::Proxy(format!("the http proxy {} {why}", p.address())));
+        }
+        Ok(Some(head.status))
     }
 
     /// The proxy a request to `site` goes through.
@@ -1625,6 +1662,70 @@ mod tests {
             let ua = format!("dredgr/{}", env!("CARGO_PKG_VERSION"));
             assert_eq!(heads.lock().expect("heads").clone(), vec![format!("GET /x?a=1 HTTP/1.1\r\nhost: 127.0.0.2:{tls_port}\r\nuser-agent: {ua}\r\naccept-encoding: gzip, br\r\n\r\n"); 2], "{kind:?}: inside the tunnel, the site's own request");
         }
+    }
+
+    /// The proxy test's reach (PX-a2b2, D-210): through each protocol a site is reached as a
+    /// request would reach it (the tunnel; TLS spoken through it, the certificate checked) and
+    /// no request is sent; a plain site through an HTTP proxy gets only `HEAD` (the proxy's
+    /// answer given); a refusal is the proxy's; [`crate::proxy::greet`] tries a proxy alone.
+    #[tokio::test]
+    async fn the_proxy_test_reaches_sites_without_a_request() {
+        use std::sync::atomic::Ordering::SeqCst;
+        let pki = crate::tls::testing::pki();
+        let requests = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let seen = Arc::clone(&requests);
+        let plain = site(move |_| {
+            seen.fetch_add(1, SeqCst);
+            Some((b"HTTP/1.1 200 OK\r\ncontent-length: 0\r\n\r\n".to_vec(), false))
+        })
+        .await;
+        let port = plain.split(':').nth(2).and_then(|p| p.split('/').next()).expect("port").to_string();
+        let (https, heads, tls_accepted) = tls_site(pki.site.clone(), b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok");
+        let tls_port = https.split(':').nth(2).and_then(|p| p.split('/').next()).expect("port").to_string();
+        let mut tunnels = 0;
+        for (kind, user, pass) in [(Kind::Http, "pu", "pp"), (Kind::Socks4, "pu", ""), (Kind::Socks5, "pu", "pp")] {
+            let rules = crate::proxy::testing::Rules { username: Some(user.into()), password: (!pass.is_empty()).then(|| pass.to_string()), refuse: false };
+            for url in [&plain, &https] {
+                let (proxy_port, log, _) = crate::proxy::testing::start(rules.clone()).await;
+                let t = Transport::default().with_roots(pki.roots.clone()).through(Some(proxy(kind, proxy_port, user, pass)));
+                let reached = t.reach(url).await;
+                let head = kind == Kind::Http && url == &plain;
+                assert_eq!(reached, Ok(head.then_some(200)), "{kind:?} {url}");
+                tunnels += usize::from(!head);
+                let logged = proxy_log(&log);
+                assert_eq!(logged.len(), 1, "{kind:?} {url}: {logged:?}");
+                if head {
+                    assert_eq!(logged[0], format!("http HEAD http://127.0.0.1:{port}/x HTTP/1.1 Basic cHU6cHA="));
+                } else {
+                    assert!(logged[0].contains(&if url == &https { format!("127.0.0.2:{tls_port}") } else { format!("127.0.0.1:{port}") }), "{kind:?} {url}: {logged:?}");
+                }
+            }
+        }
+        // One HEAD reached the plain site (the HTTP proxy's); the tunnels sent nothing; each
+        // TLS tunnel completed its handshake (the client checks the certificate) and no request.
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        assert_eq!((requests.load(SeqCst), tunnels), (1, 5));
+        assert_eq!(tls_accepted.load(SeqCst), 3);
+        assert!(heads.lock().expect("heads").iter().all(|h| h.starts_with("error: ")), "no request inside the tunnels: {:?}", heads.lock().expect("heads"));
+        // Refusals and an unreachable proxy fail the reach, naming the proxy.
+        let (bad_port, _, _) = crate::proxy::testing::start(crate::proxy::testing::Rules { username: Some("pu".into()), password: Some("pp".into()), refuse: false }).await;
+        for (kind, url, why) in [(Kind::Http, &plain, "refused the credentials (407)"), (Kind::Http, &https, "refused the credentials (407)"), (Kind::Socks5, &plain, "refused the credentials")] {
+            let t = Transport::default().through(Some(proxy(kind, bad_port, "pu", "wrong")));
+            match t.reach(url).await {
+                Err(TransportError::Proxy(e)) => assert!(e.ends_with(why), "{kind:?} {url}: {e}"),
+                other => panic!("{kind:?} {url}: {other:?}"),
+            }
+        }
+        let closed = tokio::net::TcpListener::bind("127.0.0.3:0").await.expect("bind");
+        let closed_port = closed.local_addr().expect("addr").port();
+        drop(closed);
+        assert!(matches!(Transport::default().through(Some(proxy(Kind::Socks5, closed_port, "", ""))).reach(&plain).await, Err(TransportError::Connection(_))));
+        // The proxy alone: SOCKS5's credentials are checked, the others only reached.
+        let limit = Duration::from_secs(5);
+        assert_eq!(crate::proxy::greet(&proxy(Kind::Socks5, bad_port, "pu", "pp"), limit).await, Ok(()));
+        assert!(matches!(crate::proxy::greet(&proxy(Kind::Socks5, bad_port, "pu", "wrong"), limit).await, Err(TransportError::Proxy(e)) if e.ends_with("refused the credentials")));
+        assert_eq!(crate::proxy::greet(&proxy(Kind::Http, bad_port, "pu", "wrong"), limit).await, Ok(()), "HTTP says nothing before a request");
+        assert!(matches!(crate::proxy::greet(&proxy(Kind::Http, closed_port, "", ""), limit).await, Err(TransportError::Connection(e)) if e.starts_with("cannot connect to the http proxy")));
     }
 
     /// What an HTTP proxy receives for a plain site (D-208): the target in absolute form with

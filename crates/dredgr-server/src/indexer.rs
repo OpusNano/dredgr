@@ -388,6 +388,13 @@ impl Indexer {
         self
     }
 
+    /// Reach its site (the base URL) through `proxy` as its requests would, without sending
+    /// one (the proxy test, D-210; [`Transport::reach`]): with an HTTP proxy and a plain site,
+    /// the status of the proxy's answer to `HEAD`.
+    pub async fn reach_through(&self, proxy: &crate::proxy::Proxy) -> Result<Option<u16>, crate::transport::TransportError> {
+        self.transport.trying(proxy.clone()).reach(&self.cfg.base_url).await
+    }
+
     /// The proxy its requests go through; none: straight to the site.
     pub fn proxy(&self) -> Option<&crate::proxy::Proxy> {
         self.transport.proxy()

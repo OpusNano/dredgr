@@ -1355,6 +1355,39 @@
         ],
         "type": "string"
       },
+      "ProxySiteTest": {
+        "description": "One site tried through a proxy.",
+        "properties": {
+          "detail": {
+            "description": "What was done, or why it failed: a tunnel to the site opened through the proxy (and TLS spoken with the site through it, for HTTPS), without a request; or, for a plain site through an HTTP proxy, which has no tunnel, the status of the proxy's answer to `HEAD` of the indexer's address.",
+            "type": "string"
+          },
+          "indexerIds": {
+            "description": "The enabled indexers on this site that the proxy carries, by id.",
+            "items": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "ok": {
+            "description": "Whether the site was reached through the proxy.",
+            "type": "boolean"
+          },
+          "site": {
+            "description": "The site: scheme, host and port, as `https://tracker.example:443`.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "site",
+          "indexerIds",
+          "ok",
+          "detail"
+        ],
+        "type": "object"
+      },
       "ProxySource": {
         "description": "Where the proxy was made, which decides where it is changed.\n\n- `file`: Listed in the config file: changed there (written to dredgr's store at each start).\n- `api`: Added through this API.",
         "enum": [
@@ -1362,6 +1395,35 @@
           "api"
         ],
         "type": "string"
+      },
+      "ProxyTest": {
+        "description": "What a test of a proxy found.",
+        "properties": {
+          "ok": {
+            "description": "Whether the proxy works: each site it carries was reached through it, or, when it carries none, the proxy itself.",
+            "type": "boolean"
+          },
+          "reason": {
+            "description": "Why it does not work, when it does not (the first site that failed, or the proxy); null when it works.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sites": {
+            "description": "The sites tried through it, each once: those of the enabled indexers it carries. Empty when it carries none: then only the proxy itself was tried (a connection to it, and SOCKS5's greeting with the credentials).",
+            "items": {
+              "$ref": "#/components/schemas/ProxySiteTest"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "ok",
+          "reason",
+          "sites"
+        ],
+        "type": "object"
       },
       "SettingInput": {
         "additionalProperties": false,
@@ -3523,8 +3585,19 @@
         ]
       },
       "post": {
-        "description": "Saves a new proxy; its id is given by dredgr and never given again. The indexers sharing one of its tags, unless a proxy of lower id shares one too, reach their sites through it from their next request on (they keep their back-off, session and limits; their definitions are compiled again).",
+        "description": "Saves a new proxy; its id is given by dredgr and never given again. It is tested first, as `POST /proxies/{id}/test` does, on the indexers it would carry, and not saved when the test fails (the detail says why), unless `forceSave` is true. The indexers sharing one of its tags, unless a proxy of lower id shares one too, reach their sites through it from their next request on (they keep their back-off, session and limits; their definitions are compiled again).",
         "operationId": "createProxy",
+        "parameters": [
+          {
+            "description": "Save the proxy even when its test fails (Prowlarr ignores its `forceSave` for proxies). Left out: false.",
+            "in": "query",
+            "name": "forceSave",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -3554,7 +3627,7 @@
                 }
               }
             },
-            "description": "The body is not a proxy, a value is not one the proxy takes, or a tag does not exist; the detail names it."
+            "description": "The body is not a proxy, a value is not one the proxy takes, a tag does not exist, or the proxy's test failed; the detail names it."
           },
           "401": {
             "content": {
@@ -3764,7 +3837,7 @@
         ]
       },
       "put": {
-        "description": "Saves the proxy as the body gives it: values left out take their default, except the password, which is kept unless given. The indexers whose proxy this changes go the new way from their next request on, as for `POST /proxies`.",
+        "description": "Saves the proxy as the body gives it: values left out take their default, except the password, which is kept unless given. Unless the body changes nothing, it is tested first and not saved when the test fails, unless `forceSave` is true, as for `POST /proxies`. The indexers whose proxy this changes go the new way from their next request on.",
         "operationId": "updateProxy",
         "parameters": [
           {
@@ -3776,6 +3849,15 @@
               "maximum": 4294967295,
               "minimum": 0,
               "type": "integer"
+            }
+          },
+          {
+            "description": "Save the proxy even when its test fails (Prowlarr ignores its `forceSave` for proxies). Left out: false.",
+            "in": "query",
+            "name": "forceSave",
+            "required": false,
+            "schema": {
+              "type": "boolean"
             }
           }
         ],
@@ -3808,7 +3890,7 @@
                 }
               }
             },
-            "description": "The body is not a proxy, a value is not one the proxy takes, or a tag does not exist; the detail names it."
+            "description": "The body is not a proxy, a value is not one the proxy takes, a tag does not exist, or the proxy's test failed; the detail names it."
           },
           "401": {
             "content": {
@@ -3838,7 +3920,7 @@
                 }
               }
             },
-            "description": "Another proxy has this name, or the config file lists the proxy."
+            "description": "Another proxy has this name, the config file lists the proxy, or the proxy was changed by another request during the test (send the change again)."
           },
           "413": {
             "content": {
@@ -3882,6 +3964,71 @@
           }
         },
         "summary": "Change a proxy.",
+        "tags": [
+          "proxies"
+        ]
+      }
+    },
+    "/proxies/{id}/test": {
+      "post": {
+        "description": "Reaches, through the proxy, the site of each enabled indexer it carries, all at once, each within the connect limit (10 s): a tunnel to the site opened (TLS spoken with the site through it for HTTPS), without a request; a plain site through an HTTP proxy, which has no tunnel, is asked `HEAD` of the indexer's address through it. A proxy that carries no enabled indexer is tried alone: a connection to it (and SOCKS5's greeting with the credentials). The answer says whether it works, also when it does not (`ok` false, the reason, the outcome per site). Unlike Prowlarr's test, no third party is asked (Prowlarr asks Servarr's ping through the proxy). Nothing is recorded for the indexers.",
+        "operationId": "testProxy",
+        "parameters": [
+          {
+            "description": "The proxy's id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProxyTest"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No proxy has this id."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Test a proxy now.",
         "tags": [
           "proxies"
         ]
