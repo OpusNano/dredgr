@@ -136,15 +136,61 @@ impl Proxy {
     }
 }
 
+/// What a configured proxy is: a proxy the requests go through, or a FlareSolverr that gets
+/// them past a site's bot check (PX-b2b, D-222; Prowlarr's indexer proxies of either kind).
+#[derive(Clone, Debug, PartialEq)]
+pub enum Via {
+    Proxy(Proxy),
+    Solver(crate::solver::Solver),
+}
+
+impl Via {
+    pub fn proxy(&self) -> Option<&Proxy> {
+        match self {
+            Via::Proxy(p) => Some(p),
+            Via::Solver(_) => None,
+        }
+    }
+
+    pub fn solver(&self) -> Option<&crate::solver::Solver> {
+        match self {
+            Via::Solver(s) => Some(s),
+            Via::Proxy(_) => None,
+        }
+    }
+
+    /// The word the config file, the store and the API use for its kind.
+    pub fn word(&self) -> &'static str {
+        match self {
+            Via::Proxy(p) => p.kind.word(),
+            Via::Solver(_) => SOLVER_WORD,
+        }
+    }
+
+    /// What is wrong with it, or None ([`Proxy::problem`], [`crate::solver::Solver::problem`]).
+    pub fn problem(&self) -> Option<&'static str> {
+        match self {
+            Via::Proxy(p) => p.problem(),
+            Via::Solver(s) => s.problem(),
+        }
+    }
+}
+
+/// The kind word of a FlareSolverr (config file, store, API).
+pub const SOLVER_WORD: &str = "flaresolverr";
+
 /// A proxy as configured (PX-a2b, D-209): what carries an indexer's requests is the proxy of
 /// the lowest id that shares a tag with the indexer (Prowlarr's rule, recorded: D-207 (3),
 /// `compare_proxy::tests`; a proxy without tags carries nothing) or, for the config file's
-/// proxies, names the indexer (the file's indexers hold no tags, D-172).
+/// proxies, names the indexer (the file's indexers hold no tags, D-172). A FlareSolverr is one
+/// of them (D-222): bound the same way, one per indexer, so an indexer whose proxy of lowest id
+/// is a solver reaches its site without a proxy of its own (the global one's way), its bot
+/// check passed by the solver; one whose proxy of lowest id is a proxy has no solver.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Configured {
     pub id: u32,
     pub name: String,
-    pub proxy: Proxy,
+    pub via: Via,
     /// The tags it holds, by id, ascending (the API's proxies only).
     pub tags: Vec<u32>,
     /// The indexers it carries by name, by id, ascending (the config file's proxies only).

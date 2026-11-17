@@ -1014,7 +1014,7 @@ fn same_proxy(a: Option<&Arc<Proxy>>, b: Option<&Arc<Proxy>>) -> bool {
 
 /// A URL without its query and fragment, for messages: API keys and passkeys travel in the
 /// query, and messages reach the apps and the log.
-fn without_query(url: &str) -> &str {
+pub(crate) fn without_query(url: &str) -> &str {
     url.split(['?', '#']).next().unwrap_or("")
 }
 
@@ -1063,7 +1063,7 @@ impl<'a> Site<'a> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use std::sync::Arc;
 
@@ -2074,7 +2074,7 @@ mod tests {
 
     /// A local HTTP server: each request's head and body to `handle`, which gives the answer's
     /// status, headers and body, after a delay. Bodies by their length only.
-    async fn server(handle: impl Fn(&str, &[u8]) -> (u16, Vec<(String, String)>, Vec<u8>, Duration) + Send + Sync + 'static) -> String {
+    pub(crate) async fn server(handle: impl Fn(&str, &[u8]) -> (u16, Vec<(String, String)>, Vec<u8>, Duration) + Send + Sync + 'static) -> String {
         use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
         let addr = listener.local_addr().expect("addr");
@@ -2131,7 +2131,7 @@ mod tests {
     /// solver's agent let through), and a solver that hands them out (or fails, with `fails`),
     /// as the mock plays them (D-220 (2)); the site's log (request line, agent, cookie) and the
     /// solver's (commands).
-    async fn checked_site(fails: bool, delay: Duration) -> (String, String, Arc<Mutex<String>>, Arc<Mutex<Vec<String>>>, Arc<Mutex<Vec<String>>>) {
+    pub(crate) async fn checked_site(fails: bool, delay: Duration) -> (String, String, Arc<Mutex<String>>, Arc<Mutex<Vec<String>>>, Arc<Mutex<Vec<String>>>) {
         let clearance = Arc::new(Mutex::new("one".to_string()));
         let (site_log, solver_log) = (Arc::new(Mutex::new(Vec::new())), Arc::new(Mutex::new(Vec::new())));
         let (c, log) = (Arc::clone(&clearance), Arc::clone(&site_log));

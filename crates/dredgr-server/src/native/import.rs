@@ -159,8 +159,8 @@ fn serve(call: &Call, loaded: Loaded, settings: &[(crate::settings::Name, String
         if indexers.contains_key(&id) {
             continue;
         }
-        let proxy = sys.proxy_for(&cfg);
-        let mut ix = crate::indexer::Indexer::new(cfg).validating(sys.validation.clone()).globally(sys.global_proxy.clone()).through(proxy);
+        let via = sys.via_for(&cfg);
+        let mut ix = crate::indexer::Indexer::new(cfg).validating(sys.validation.clone()).globally(sys.global_proxy.clone()).by(via);
         if let Some(saver) = &sys.saver {
             ix = ix.saving(saver, None, statuses.remove(&id), uses.remove(&id));
         }

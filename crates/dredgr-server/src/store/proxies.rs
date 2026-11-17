@@ -1,12 +1,13 @@
-//! Proxies in the store (PX-a2b, D-209): the config file's, written from it at each start (it
-//! stays their authority, as for indexers, D-160), and the API's. Which indexers a proxy
+//! Proxies in the store (PX-a2b, D-209; FlareSolverr among them, D-222): the config file's,
+//! written from it at each start (it stays their authority, as for indexers, D-160), and the
+//! API's. Which indexers a proxy
 //! carries is `crate::proxy::Proxies::carrying`: by the tags it holds (`proxy_tag`), or for a
 //! file's proxy by the indexers it names (`proxy.indexers`).
 
 use rusqlite::{Connection, OptionalExtension as _, Row, params};
 
 use crate::config::Source;
-use crate::proxy::{Configured, Kind, Proxy};
+use crate::proxy::{Configured, Kind, Proxy, Via};
 
 /// Why proxies could not be written; nothing was changed.
 #[derive(Debug)]
@@ -39,17 +40,22 @@ impl std::fmt::Display for Error {
     }
 }
 
-const COLUMNS: &str = "id, name, kind, host, port, username, password, indexers, source";
+const COLUMNS: &str = "id, name, kind, host, port, username, password, indexers, source, url, timeout";
 
 fn read(r: &Row<'_>) -> rusqlite::Result<Configured> {
     let kind: String = r.get(2)?;
     let indexers: Option<String> = r.get(7)?;
     let source: String = r.get(8)?;
     let bad = |i: usize, what: &str| rusqlite::Error::FromSqlConversionFailure(i, rusqlite::types::Type::Text, what.into());
+    let via = if kind == crate::proxy::SOLVER_WORD {
+        Via::Solver(crate::solver::Solver { url: r.get(9)?, timeout: std::time::Duration::from_secs(r.get::<_, u32>(10)?.into()) })
+    } else {
+        Via::Proxy(Proxy { kind: Kind::from_word(&kind).ok_or_else(|| bad(2, "not a proxy kind"))?, host: r.get(3)?, port: r.get(4)?, username: r.get(5)?, password: r.get(6)? })
+    };
     Ok(Configured {
         id: r.get(0)?,
         name: r.get(1)?,
-        proxy: Proxy { kind: Kind::from_word(&kind).ok_or_else(|| bad(2, "not a proxy kind"))?, host: r.get(3)?, port: r.get(4)?, username: r.get(5)?, password: r.get(6)? },
+        via,
         tags: Vec::new(),
         indexers: match indexers {
             Some(text) => serde_json::from_str(&text).map_err(|_| bad(7, "not a list of indexer ids"))?,
@@ -100,12 +106,16 @@ fn write_tags(conn: &Connection, id: u32, tags: &[u32]) -> Result<(), Error> {
     Ok(())
 }
 
-/// The row's values for `?2` to `?8` after the id.
+/// The row's values: `?1` the id, then the columns of [`COLUMNS`] but the source, in order.
 fn write(conn: &Connection, sql: &str, p: &Configured) -> rusqlite::Result<usize> {
     let indexers = (p.source == Source::File).then(|| serde_json::to_string(&p.indexers).expect("ids"));
-    let x = &p.proxy;
-    conn.execute(sql, params![p.id, p.name, x.kind.word(), x.host, x.port, x.username, x.password, indexers])
+    match &p.via {
+        Via::Proxy(x) => conn.execute(sql, params![p.id, p.name, x.kind.word(), x.host, x.port, x.username, x.password, indexers, None::<String>, None::<u32>]),
+        Via::Solver(s) => conn.execute(sql, params![p.id, p.name, crate::proxy::SOLVER_WORD, None::<String>, None::<u16>, "", "", indexers, s.url, u32::try_from(s.timeout.as_secs()).unwrap_or(u32::MAX)]),
+    }
 }
+
+const UPDATE: &str = "UPDATE proxy SET name = ?2, kind = ?3, host = ?4, port = ?5, username = ?6, password = ?7, indexers = ?8, url = ?9, timeout = ?10 WHERE id = ?1";
 
 /// What writing the config file's proxies changed.
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -130,10 +140,10 @@ pub fn sync_file(conn: &mut Connection, file: &[Configured]) -> Result<(Vec<Conf
                     return Err(Error::NameTaken(other));
                 }
                 if held.is_some() {
-                    write(&tx, "UPDATE proxy SET name = ?2, kind = ?3, host = ?4, port = ?5, username = ?6, password = ?7, indexers = ?8 WHERE id = ?1", p)?;
+                    write(&tx, UPDATE, p)?;
                     done.changed += 1;
                 } else {
-                    write(&tx, "INSERT INTO proxy (id, name, kind, host, port, username, password, indexers, source) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 'file')", p)?;
+                    write(&tx, "INSERT INTO proxy (id, name, kind, host, port, username, password, indexers, url, timeout, source) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 'file')", p)?;
                     done.added += 1;
                 }
             }
@@ -172,7 +182,7 @@ pub fn add(conn: &mut Connection, p: &Configured) -> Result<Configured, Error> {
         return Err(Error::NameTaken(other));
     }
     let row = Configured { source: Source::Api, ..p.clone() };
-    write(&tx, "INSERT INTO proxy (id, name, kind, host, port, username, password, indexers, source) VALUES (NULL, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 'api')", &Configured { id: 0, ..row })?;
+    write(&tx, "INSERT INTO proxy (id, name, kind, host, port, username, password, indexers, url, timeout, source) VALUES (NULLIF(?1, 0), ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 'api')", &Configured { id: 0, ..row })?;
     // The table's CHECK keeps ids within u32; past the last one the insert fails instead.
     let id = u32::try_from(tx.last_insert_rowid()).map_err(|_| rusqlite::Error::IntegralValueOutOfRange(0, tx.last_insert_rowid()))?;
     write_tags(&tx, id, &p.tags)?;
@@ -192,7 +202,7 @@ pub fn update(conn: &mut Connection, p: &Configured) -> Result<Option<Configured
     if let Some(other) = named(&tx, &p.name, p.id)? {
         return Err(Error::NameTaken(other));
     }
-    write(&tx, "UPDATE proxy SET name = ?2, kind = ?3, host = ?4, port = ?5, username = ?6, password = ?7, indexers = ?8 WHERE id = ?1", &Configured { source: Source::Api, ..p.clone() })?;
+    write(&tx, UPDATE, &Configured { source: Source::Api, ..p.clone() })?;
     write_tags(&tx, p.id, &p.tags)?;
     let stored = get(&tx, p.id)?;
     tx.commit()?;
@@ -218,7 +228,78 @@ mod tests {
     use crate::store::Store;
 
     fn proxy(id: u32, name: &str, source: Source, indexers: &[u32]) -> Configured {
-        Configured { id, name: name.into(), proxy: Proxy { kind: Kind::Socks5, host: "127.0.21.1".into(), port: 1080, username: "u".into(), password: "p".into() }, tags: Vec::new(), indexers: indexers.to_vec(), source }
+        Configured { id, name: name.into(), via: Via::Proxy(Proxy { kind: Kind::Socks5, host: "127.0.21.1".into(), port: 1080, username: "u".into(), password: "p".into() }), tags: Vec::new(), indexers: indexers.to_vec(), source }
+    }
+
+    fn solver(id: u32, name: &str, source: Source, indexers: &[u32]) -> Configured {
+        let s = crate::solver::Solver { url: "http://127.0.22.1:8191/".into(), timeout: std::time::Duration::from_secs(5) };
+        Configured { via: Via::Solver(s), ..proxy(id, name, source, indexers) }
+    }
+
+    /// A FlareSolverr is kept as a proxy (D-222): from the file and the API, its URL and
+    /// timeout as written, changed to a proxy and back; the table refuses a solver with a
+    /// host or without its URL, and a proxy with a URL.
+    #[test]
+    fn solvers_are_kept_among_the_proxies() {
+        let d = std::env::temp_dir().join(format!("dredgr-proxies-solvers-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let store = Store::open(&d).expect("store");
+        let rt = tokio::runtime::Builder::new_current_thread().build().expect("rt");
+        rt.block_on(store.call(|c| {
+            let file = [solver(2, "Fs", Source::File, &[1]), proxy(3, "Three", Source::File, &[])];
+            let (all, _) = sync_file(c, &file).expect("sync");
+            assert_eq!(all, file.to_vec());
+            let added = add(c, &solver(0, "Api", Source::Api, &[])).expect("add");
+            assert_eq!((added.id, &added.via), (4, &solver(0, "", Source::Api, &[]).via));
+            let changed = update(c, &Configured { name: "Api".into(), ..proxy(4, "", Source::Api, &[]) }).expect("update").expect("there");
+            assert_eq!(changed.via, proxy(0, "", Source::Api, &[]).via);
+            let back = update(c, &Configured { name: "Api".into(), ..solver(4, "", Source::Api, &[]) }).expect("update").expect("there");
+            assert_eq!(back.via, solver(0, "", Source::Api, &[]).via);
+            assert_eq!(load(c).expect("load").len(), 3);
+            let insert = |values: &str| c.execute(&format!("INSERT INTO proxy (name, kind, host, port, username, password, url, timeout, source) VALUES ({values}, 'api')"), []);
+            assert!(insert("'a', 'flaresolverr', NULL, NULL, '', '', 'http://s/', 60").is_ok());
+            assert!(insert("'b', 'flaresolverr', 'h', 1, '', '', 'http://s/', 60").is_err(), "a host");
+            assert!(insert("'c', 'flaresolverr', NULL, NULL, '', '', NULL, 60").is_err(), "no URL");
+            assert!(insert("'d', 'flaresolverr', NULL, NULL, '', '', 'http://s/', 0").is_err(), "no timeout");
+            assert!(insert("'e', 'http', 'h', 1, '', '', 'http://s/', NULL").is_err(), "a proxy with a URL");
+            assert!(insert("'f', 'http', NULL, 1, '', '', NULL, NULL").is_err(), "a proxy without a host");
+            Ok(())
+        }))
+        .expect("store work");
+        rt.block_on(store.close());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// A store from before migration 11 keeps its proxies, the tags they hold and the ids it
+    /// gave (a deleted proxy's id is not given again).
+    #[test]
+    fn proxies_from_before_solvers_are_kept() {
+        let d = std::env::temp_dir().join(format!("dredgr-proxies-migrate-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let rt = tokio::runtime::Builder::new_current_thread().build().expect("rt");
+        let old = Store::open_with(&d.join(crate::store::FILE_NAME), &crate::store::MIGRATIONS[..10]).expect("v10");
+        rt.block_on(old.call(|c| {
+            let tag = crate::store::tags::add(c, "vpn").expect("tag");
+            c.execute("INSERT INTO proxy (name, kind, host, port, username, password, source) VALUES ('a', 'http', 'h', 1, '', '', 'api')", [])?;
+            c.execute("INSERT INTO proxy (name, kind, host, port, username, password, source) VALUES ('b', 'socks5', 'h', 2, 'u', 'p', 'api')", [])?;
+            c.execute("INSERT INTO proxy_tag (proxy, tag) VALUES (1, ?1)", [tag.id])?;
+            c.execute("DELETE FROM proxy WHERE id = 2", [])
+        }))
+        .expect("v10 rows");
+        rt.block_on(old.close());
+        let store = Store::open(&d).expect("v11");
+        rt.block_on(store.call(|c| {
+            let all = load(c).expect("load");
+            assert_eq!(all.iter().map(|p| (p.id, p.name.as_str(), p.tags.len())).collect::<Vec<_>>(), [(1, "a", 1)]);
+            assert!(matches!(crate::store::tags::delete(c, all[0].tags[0]), Err(crate::store::tags::TagError::InUse { .. })), "the tag still held");
+            assert_eq!(add(c, &solver(0, "s", Source::Api, &[])).expect("add").id, 3, "id 2 not given again");
+            c.execute("DELETE FROM proxy WHERE id = 1", [])?;
+            assert_eq!(c.query_row("SELECT count(*) FROM proxy_tag", [], |r| r.get::<_, i64>(0))?, 0, "tags go with their proxy");
+            Ok(())
+        }))
+        .expect("v11 work");
+        rt.block_on(store.close());
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     /// The file's proxies are written, changed and removed to match it, the API's left alone;
@@ -262,6 +343,7 @@ mod tests {
             assert_eq!(add(c, &proxy(0, "Later", Source::Api, &[])).expect("later").id, 9, "a deleted id is not given again");
             // The table itself refuses what is not a proxy.
             assert!(c.execute("INSERT INTO proxy (name, kind, host, port, username, password, source) VALUES ('y', 'socks6', 'h', 1, '', '', 'api')", []).is_err());
+            assert!(c.execute("INSERT INTO proxy (name, kind, host, port, username, password, source) VALUES ('y', 'http', 'h', NULL, '', '', 'api')", []).is_err());
             assert!(c.execute("INSERT INTO proxy (name, kind, host, port, username, password, source) VALUES ('y', 'http', 'h', 0, '', '', 'api')", []).is_err());
             assert!(c.execute("INSERT INTO proxy (name, kind, host, port, username, password, source) VALUES ('y', 'http', 'h', 1, '', '', 'file')", []).is_err(), "a file's proxy names its indexers");
             Ok(())

@@ -395,6 +395,16 @@ impl Indexer {
         self
     }
 
+    /// The same, carried by `via` (D-222): through its proxy, or past a bot check by its
+    /// FlareSolverr; none: straight (or the global proxy's way), no solver.
+    pub fn by(self, via: Option<crate::proxy::Via>) -> Indexer {
+        match via {
+            Some(crate::proxy::Via::Proxy(p)) => self.through(Some(p)).solving(None),
+            Some(crate::proxy::Via::Solver(s)) => self.through(None).solving(Some(s)),
+            None => self.through(None).solving(None),
+        }
+    }
+
     /// The same, a site's bot check passed with `solver` (PX-b2a, D-221); none: not.
     pub fn solving(mut self, solver: Option<crate::solver::Solver>) -> Indexer {
         self.transport = self.transport.solving(solver);

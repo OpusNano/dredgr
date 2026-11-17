@@ -55,24 +55,45 @@ pub struct ServiceConfig {
 }
 
 /// A proxy the config file lists. The API's proxies are bound by tags; the file's indexers
-/// hold none (D-172), so a file's proxy names the indexers it carries.
+/// hold none (D-172), so a file's proxy names the indexers it carries. A FlareSolverr is one
+/// (D-222): `{"id": 1, "name": "fs", "kind": "flaresolverr", "url": "http://localhost:8191/",
+/// "timeout": 60, "indexers": [4]}`.
 #[derive(Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ProxyConfig {
     pub id: u32,
     pub name: String,
-    /// `http`, `socks4` or `socks5`.
-    pub kind: crate::proxy::Kind,
-    /// A name or an IP address (an IPv6 one without brackets).
+    /// `http`, `socks4`, `socks5` or `flaresolverr`.
+    pub kind: ProxyKind,
+    /// A proxy's: a name or an IP address (an IPv6 one without brackets).
+    #[serde(default)]
     pub host: String,
+    #[serde(default)]
     pub port: u16,
     #[serde(default)]
     pub username: String,
     #[serde(default)]
     pub password: String,
+    /// A FlareSolverr's base URL (`v1` is called under it).
+    #[serde(default)]
+    pub url: String,
+    /// How long a FlareSolverr may take to solve a challenge, in seconds (Prowlarr's
+    /// `requestTimeout`; 60 when left out).
+    #[serde(default)]
+    pub timeout: Option<u64>,
     /// The ids of the file's indexers it carries (unless a proxy of lower id names them too).
     #[serde(default)]
     pub indexers: Vec<u32>,
+}
+
+/// What a file's proxy is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ProxyKind {
+    Http,
+    Socks4,
+    Socks5,
+    Flaresolverr,
 }
 
 impl ProxyConfig {
@@ -80,20 +101,44 @@ impl ProxyConfig {
         let mut indexers = self.indexers.clone();
         indexers.sort_unstable();
         indexers.dedup();
-        crate::proxy::Configured {
-            id: self.id,
-            name: self.name.trim().to_string(),
-            proxy: crate::proxy::Proxy { kind: self.kind, host: self.host.clone(), port: self.port, username: self.username.clone(), password: self.password.clone() },
-            tags: Vec::new(),
-            indexers,
-            source: Source::File,
+        let proxy = |kind| crate::proxy::Via::Proxy(crate::proxy::Proxy { kind, host: self.host.clone(), port: self.port, username: self.username.clone(), password: self.password.clone() });
+        let via = match self.kind {
+            ProxyKind::Http => proxy(crate::proxy::Kind::Http),
+            ProxyKind::Socks4 => proxy(crate::proxy::Kind::Socks4),
+            ProxyKind::Socks5 => proxy(crate::proxy::Kind::Socks5),
+            ProxyKind::Flaresolverr => crate::proxy::Via::Solver(crate::solver::Solver { url: self.url.clone(), timeout: self.timeout.map_or(crate::solver::DEFAULT_TIMEOUT, std::time::Duration::from_secs) }),
+        };
+        crate::proxy::Configured { id: self.id, name: self.name.trim().to_string(), via, tags: Vec::new(), indexers, source: Source::File }
+    }
+
+    /// What its kind cannot take: a FlareSolverr has no host, port or credentials; a proxy no
+    /// URL or timeout.
+    fn stray(&self) -> Option<&'static str> {
+        let solver = self.kind == ProxyKind::Flaresolverr;
+        if solver && (!self.host.is_empty() || self.port != 0 || !self.username.is_empty() || !self.password.is_empty()) {
+            return Some("a FlareSolverr takes a url and a timeout, not a host, port, username or password");
         }
+        if !solver && (!self.url.is_empty() || self.timeout.is_some()) {
+            return Some("a proxy takes a host and a port, not a url or a timeout (those are a FlareSolverr's)");
+        }
+        None
     }
 }
 
 impl std::fmt::Debug for ProxyConfig {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("ProxyConfig").field("id", &self.id).field("name", &self.name).field("kind", &self.kind).field("host", &self.host).field("port", &self.port).field("username", &self.username).field("password", &(!self.password.is_empty()).then_some(SET)).field("indexers", &self.indexers).finish()
+        f.debug_struct("ProxyConfig")
+            .field("id", &self.id)
+            .field("name", &self.name)
+            .field("kind", &self.kind)
+            .field("host", &self.host)
+            .field("port", &self.port)
+            .field("username", &self.username)
+            .field("password", &(!self.password.is_empty()).then_some(SET))
+            .field("url", &self.url)
+            .field("timeout", &self.timeout)
+            .field("indexers", &self.indexers)
+            .finish()
     }
 }
 
@@ -428,7 +473,7 @@ impl ServiceConfig {
             if c.proxies[..i].iter().any(|q| q.name.trim().to_lowercase() == p.name.trim().to_lowercase()) {
                 return Err(at(&format_args!("another proxy is called {:?}", p.name.trim())));
             }
-            if let Some(why) = p.configured().proxy.problem() {
+            if let Some(why) = p.stray().or_else(|| p.configured().via.problem()) {
                 return Err(at(&why));
             }
             if let Some(id) = p.indexers.iter().find(|id| !c.indexers.iter().any(|ix| ix.id == **id)) {
@@ -535,8 +580,12 @@ mod tests {
         };
         let c = with(r#"{"id": 2, "name": "Vpn", "kind": "socks5", "host": "10.0.0.1", "port": 1080, "username": "u", "password": "p-SECRET", "indexers": [4, 4]}, {"id": 1, "name": "web", "kind": "http", "host": "proxy.lan", "port": 3128}"#).expect("loads");
         let p = c.proxies[0].configured();
-        assert_eq!((p.id, p.name.as_str(), p.proxy.kind, p.indexers.as_slice(), p.source), (2, "Vpn", crate::proxy::Kind::Socks5, &[4][..], Source::File));
-        assert_eq!((c.proxies[1].configured().proxy.username.as_str(), c.proxies[1].indexers.len()), ("", 0));
+        assert_eq!((p.id, p.name.as_str(), p.via.proxy().map(|x| x.kind), p.indexers.as_slice(), p.source), (2, "Vpn", Some(crate::proxy::Kind::Socks5), &[4][..], Source::File));
+        assert_eq!((c.proxies[1].configured().via.proxy().map(|x| x.username.as_str()), c.proxies[1].indexers.len()), (Some(""), 0));
+        let c = with(r#"{"id": 3, "name": "fs", "kind": "flaresolverr", "url": "http://localhost:8191/", "indexers": [4]}, {"id": 5, "name": "fs5", "kind": "flaresolverr", "url": "https://fs.lan/x", "timeout": 5}"#).expect("solvers load");
+        let solver = |i: usize| c.proxies[i].configured().via.solver().cloned().expect("a solver");
+        assert_eq!((solver(0).url.as_str(), solver(0).timeout.as_secs(), c.proxies[0].configured().indexers), ("http://localhost:8191/", 60, vec![4]));
+        assert_eq!(solver(1).timeout.as_secs(), 5);
         assert!(!format!("{c:?}").contains("SECRET"), "{c:?}");
         for bad in [
             r#"{"id": 1, "name": "a", "kind": "http", "host": "h", "port": 1, "indexers": [5]}"#,
@@ -550,6 +599,12 @@ mod tests {
             r#"{"id": 1, "name": "a", "kind": "http", "host": "h:80", "port": 1}"#,
             r#"{"id": 1, "name": "a", "kind": "http", "host": "h", "port": 0}"#,
             r#"{"id": 1, "name": "a", "kind": "http", "host": "h", "port": 1, "tags": [1]}"#,
+            r#"{"id": 1, "name": "a", "kind": "flaresolverr"}"#,
+            r#"{"id": 1, "name": "a", "kind": "flaresolverr", "url": "localhost:8191"}"#,
+            r#"{"id": 1, "name": "a", "kind": "flaresolverr", "url": "http://h/", "timeout": 0}"#,
+            r#"{"id": 1, "name": "a", "kind": "flaresolverr", "url": "http://h/", "host": "h", "port": 1}"#,
+            r#"{"id": 1, "name": "a", "kind": "http", "host": "h", "port": 1, "url": "http://h/"}"#,
+            r#"{"id": 1, "name": "a", "kind": "http", "host": "h", "port": 1, "timeout": 60}"#,
         ] {
             assert!(with(bad).is_err(), "{bad}");
         }

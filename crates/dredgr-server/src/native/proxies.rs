@@ -7,6 +7,9 @@
 //! A password is written and never shown. A proxy is tested before it is saved, unless the
 //! request says `forceSave` (PX-a2b2, D-210): not by Servarr's ping, as Prowlarr's test, but on
 //! the sites it is to carry ([`test`]).
+//! A FlareSolverr is one of them (kind `flaresolverr`, PX-b2b, D-222): bound by tags as a
+//! proxy, one per indexer (the lowest id, whatever its kind), it gets the indexer's requests
+//! past a site's bot check (`crate::solver`); its test comes with PX-b3, so it is saved untested.
 
 use std::sync::Arc;
 
@@ -15,7 +18,7 @@ use hyper::StatusCode;
 use super::{Call, NoContent, Problem};
 use crate::config::Source;
 use crate::openapi::{api_enum, api_input, api_object};
-use crate::proxy::{Configured, Kind, Proxies};
+use crate::proxy::{Configured, Kind, Proxies, Via};
 use crate::store::proxies::Error;
 
 api_enum! {
@@ -49,6 +52,45 @@ impl ProxyKind {
 }
 
 api_enum! {
+    /// What the proxy is: a proxy of one of three protocols, or a FlareSolverr.
+    pub enum ProxyOrSolverKind {
+        /// An HTTP proxy: plain sites' requests in absolute form, HTTPS sites through `CONNECT`.
+        Http = "http",
+        /// SOCKS4: dredgr resolves the site's name (IPv4 only).
+        Socks4 = "socks4",
+        /// SOCKS5: the proxy resolves the site's name.
+        Socks5 = "socks5",
+        /// A FlareSolverr: the indexers it carries reach their sites without a proxy of their
+        /// own (the global proxy's way); a request a site's bot check (Cloudflare's,
+        /// DDoS-Guard's) stops is solved by it and sent again with its user agent and cookies.
+        Flaresolverr = "flaresolverr",
+    }
+}
+
+impl ProxyOrSolverKind {
+    fn of(via: &Via) -> ProxyOrSolverKind {
+        match via {
+            Via::Proxy(p) => match p.kind {
+                Kind::Http => ProxyOrSolverKind::Http,
+                Kind::Socks4 => ProxyOrSolverKind::Socks4,
+                Kind::Socks5 => ProxyOrSolverKind::Socks5,
+            },
+            Via::Solver(_) => ProxyOrSolverKind::Flaresolverr,
+        }
+    }
+
+    /// The protocol of a proxy; None: a FlareSolverr.
+    fn kind(self) -> Option<Kind> {
+        match self {
+            ProxyOrSolverKind::Http => Some(Kind::Http),
+            ProxyOrSolverKind::Socks4 => Some(Kind::Socks4),
+            ProxyOrSolverKind::Socks5 => Some(Kind::Socks5),
+            ProxyOrSolverKind::Flaresolverr => None,
+        }
+    }
+}
+
+api_enum! {
     /// Where the proxy was made, which decides where it is changed.
     pub enum ProxySource {
         /// Listed in the config file: changed there (written to dredgr's store at each start).
@@ -59,20 +101,28 @@ api_enum! {
 }
 
 api_object! {
-    /// A proxy that carries indexers' requests to their sites (searches, logins, grabs, caps).
+    /// A proxy that carries indexers' requests to their sites (searches, logins, grabs, caps),
+    /// or a FlareSolverr that gets them past the sites' bot checks.
     pub struct Proxy {
         /// The proxy's id, given by dredgr (or the config file) and never given again: when
-        /// several proxies share tags with an indexer, the one of lowest id carries it.
+        /// several proxies (FlareSolverrs too) share tags with an indexer, the one of lowest id
+        /// carries it.
         pub id: u32,
         pub name: String,
-        pub kind: ProxyKind,
-        /// A name or an IP address (an IPv6 one without brackets).
-        pub host: String,
-        pub port: u16,
-        /// The user name sent to the proxy; empty: none.
+        pub kind: ProxyOrSolverKind,
+        /// A proxy's host: a name or an IP address (an IPv6 one without brackets); null for a
+        /// FlareSolverr.
+        pub host: Option<String>,
+        /// A proxy's port; null for a FlareSolverr.
+        pub port: Option<u16>,
+        /// The user name sent to the proxy; empty: none (always, for a FlareSolverr).
         pub username: String,
         /// Whether a password is set (it is never shown).
         pub password_set: bool,
+        /// A FlareSolverr's base URL (its API's `v1` is under it); null for a proxy.
+        pub url: Option<String>,
+        /// How long a FlareSolverr may take to solve a challenge, in seconds; null for a proxy.
+        pub timeout_seconds: Option<u32>,
         /// The tags it holds, by id (`/tags`): it carries the indexers sharing one of them.
         pub tags: Vec<u32>,
         /// The indexers the config file names for it (the file's indexers hold no tags); empty
@@ -85,15 +135,23 @@ api_object! {
 }
 
 api_input! {
-    /// A proxy as it should be: a new one, or every value of one to change, except the
-    /// password, which is kept unless given.
+    /// A proxy or FlareSolverr as it should be: a new one, or every value of one to change,
+    /// except the password, which is kept unless given.
     pub struct ProxyInput {
         /// What to call it; no other proxy may have the same name (letter case aside).
         pub name: String,
-        pub kind: ProxyKind,
-        /// A name or an IP address, without a scheme, port or path.
-        pub host: String,
-        pub port: u16,
+        pub kind: ProxyOrSolverKind,
+        /// A proxy's: a name or an IP address, without a scheme, port or path. A FlareSolverr
+        /// takes none.
+        pub host: Option<String>,
+        /// A proxy's: its port. A FlareSolverr takes none.
+        pub port: Option<u16>,
+        /// A FlareSolverr's: its base URL, `http://` or `https://` (`http://localhost:8191/`).
+        /// A proxy takes none.
+        pub url: Option<String>,
+        /// A FlareSolverr's: how long it may take to solve a challenge, 1 to 600 seconds; left
+        /// out: 60. A proxy takes none.
+        pub timeout_seconds: Option<u32>,
         /// Left out or empty: none. An HTTP proxy's cannot hold `:`.
         pub username: Option<String>,
         /// Left out or null keeps the one the proxy has while its user name stays the same
@@ -140,16 +198,19 @@ api_object! {
 }
 
 fn proxy_of(p: &Configured, all: &Proxies, call: &Call) -> Proxy {
+    let (proxy, solver) = (p.via.proxy(), p.via.solver());
     let mut carried: Vec<u32> = call.state.config.with(|c| c.indexers.values().filter(|ix| all.carrying(ix.id, &ix.cfg.tags).is_some_and(|q| q.id == p.id)).map(|ix| ix.id).collect());
     carried.sort_unstable();
     Proxy {
         id: p.id,
         name: p.name.clone(),
-        kind: ProxyKind::of(p.proxy.kind),
-        host: p.proxy.host.clone(),
-        port: p.proxy.port,
-        username: p.proxy.username.clone(),
-        password_set: !p.proxy.password.is_empty(),
+        kind: ProxyOrSolverKind::of(&p.via),
+        host: proxy.map(|x| x.host.clone()),
+        port: proxy.map(|x| x.port),
+        username: proxy.map(|x| x.username.clone()).unwrap_or_default(),
+        password_set: proxy.is_some_and(|x| !x.password.is_empty()),
+        url: solver.map(|s| s.url.clone()),
+        timeout_seconds: solver.map(|s| u32::try_from(s.timeout.as_secs()).unwrap_or(u32::MAX)),
         tags: p.tags.clone(),
         named_indexer_ids: p.indexers.clone(),
         indexer_ids: carried,
@@ -180,23 +241,33 @@ fn configure(input: ProxyInput, current: Option<&Configured>) -> Result<Configur
     if name.is_empty() || name.chars().any(char::is_control) {
         return Err(bad("name: give the proxy a name, without control characters."));
     }
-    let host = bare_host(&input.host);
-    let proxy = crate::proxy::Proxy {
-        kind: input.kind.kind(),
-        host: host.to_string(),
-        port: input.port,
-        username: input.username.unwrap_or_default(),
-        password: String::new(),
+    let via = match input.kind.kind() {
+        Some(kind) => {
+            if input.url.is_some() || input.timeout_seconds.is_some() {
+                return Err(bad("url, timeoutSeconds: a FlareSolverr's; a proxy takes a host and a port."));
+            }
+            let (Some(host), Some(port)) = (input.host, input.port) else { return Err(bad("host, port: give the proxy's host and port.")) };
+            let username = input.username.unwrap_or_default();
+            let password = kept_password(input.password, &username, current.and_then(|c| c.via.proxy()));
+            Via::Proxy(crate::proxy::Proxy { kind, host: bare_host(&host).to_string(), port, username, password })
+        }
+        None => {
+            let given = |o: &Option<String>| o.as_deref().is_some_and(|v| !v.is_empty());
+            if input.host.is_some() || input.port.is_some() || given(&input.username) || given(&input.password) {
+                return Err(bad("host, port, username, password: a proxy's; a FlareSolverr takes a url (and a timeoutSeconds)."));
+            }
+            let Some(url) = input.url else { return Err(bad("url: give the FlareSolverr's URL, as http://localhost:8191/.")) };
+            let timeout = input.timeout_seconds.map_or(crate::solver::DEFAULT_TIMEOUT, |s| std::time::Duration::from_secs(s.into()));
+            Via::Solver(crate::solver::Solver { url: url.trim().to_string(), timeout })
+        }
     };
-    let password = kept_password(input.password, &proxy.username, current.map(|c| &c.proxy));
-    let proxy = crate::proxy::Proxy { password, ..proxy };
-    if let Some(why) = proxy.problem() {
+    if let Some(why) = via.problem() {
         return Err(bad(format!("{why}.")));
     }
     let mut tags = input.tags.unwrap_or_default();
     tags.sort_unstable();
     tags.dedup();
-    Ok(Configured { id: current.map_or(0, |c| c.id), name: name.to_string(), proxy, tags, indexers: Vec::new(), source: Source::Api })
+    Ok(Configured { id: current.map_or(0, |c| c.id), name: name.to_string(), via, tags, indexers: Vec::new(), source: Source::Api })
 }
 
 /// What a route asks of the store.
@@ -264,7 +335,7 @@ async fn rebind(call: &Call, all: Proxies) {
     let old = std::mem::replace(&mut *sys.proxies.lock().expect("proxies lock"), all);
     let changed: Vec<Arc<crate::indexer::Indexer>> = {
         let new = sys.proxies.lock().expect("proxies lock");
-        let route = |p: &Proxies, ix: &crate::indexer::Indexer| p.carrying(ix.id, &ix.cfg.tags).map(|c| c.proxy.clone());
+        let route = |p: &Proxies, ix: &crate::indexer::Indexer| p.carrying(ix.id, &ix.cfg.tags).map(|c| c.via.clone());
         call.state.config.with(|c| c.indexers.values().filter(|ix| route(&old, ix) != route(&new, ix)).cloned().collect())
     };
     let mut rebuilt = Vec::with_capacity(changed.len());
@@ -275,7 +346,12 @@ async fn rebind(call: &Call, all: Proxies) {
     }
     forget_unused(sys);
     for ix in rebuilt {
-        eprintln!("dredgr: indexer {} ({}) now reaches its site {}", ix.id, ix.name, call.state.system.proxy_for(&ix.cfg).map_or_else(|| "straight".to_string(), |p| format!("through the {} proxy {}", p.kind.word(), p.address())));
+        let how = match call.state.system.via_for(&ix.cfg) {
+            None => "straight".to_string(),
+            Some(Via::Proxy(p)) => format!("through the {} proxy {}", p.kind.word(), p.address()),
+            Some(Via::Solver(s)) => format!("past bot checks with the FlareSolverr at {}", crate::transport::without_query(&s.url)),
+        };
+        eprintln!("dredgr: indexer {} ({}) now reaches its site {how}", ix.id, ix.name);
         super::indexers::compile(&ix).await;
     }
 }
@@ -284,7 +360,7 @@ async fn rebind(call: &Call, all: Proxies) {
 pub(super) fn forget_unused(sys: &crate::api::System) {
     let all = sys.proxies.lock().expect("proxies lock").clone();
     let global = sys.global_proxy.get();
-    let keep: Vec<&crate::proxy::Proxy> = all.all().iter().map(|c| &c.proxy).chain(global.as_ref().map(|g| &*g.proxy)).collect();
+    let keep: Vec<&crate::proxy::Proxy> = all.all().iter().filter_map(|c| c.via.proxy()).chain(global.as_ref().map(|g| &*g.proxy)).collect();
     sys.global_proxy.keep_seen(&keep);
 }
 
@@ -332,7 +408,9 @@ async fn save(call: Call, input: ProxyInput, change: bool) -> Result<Proxy, Prob
     if current.as_ref() == Some(&p) {
         return shown(&call, |q| q.id == p.id).pop().ok_or_else(|| missing(p.id));
     }
-    let edit = if force {
+    // A FlareSolverr's test comes with PX-b3: saved untested until then.
+    let untested = force || p.via.solver().is_some();
+    let edit = if untested {
         edit
     } else {
         // As it would be saved: a new proxy's id is above every other's (AUTOINCREMENT).
@@ -362,7 +440,13 @@ async fn save(call: Call, input: ProxyInput, change: bool) -> Result<Proxy, Prob
     rebind(&call, Proxies::new(all)).await;
     drop(edit);
     let saved = shown(&call, |q| q.id == id).pop().ok_or_else(|| missing(id))?;
-    eprintln!("dredgr: proxy {} ({}) {} through the API{}", saved.id, saved.name, if change { "changed" } else { "added" }, if force { ", untested (forceSave)" } else { "" });
+    eprintln!("dredgr: proxy {} ({}) {} through the API{}", saved.id, saved.name, if change { "changed" } else { "added" }, if force {
+        ", untested (forceSave)"
+    } else if untested {
+        ", untested (a FlareSolverr)"
+    } else {
+        ""
+    });
     Ok(saved)
 }
 
@@ -381,6 +465,9 @@ fn site_of(url: &str) -> String {
 /// ([`crate::proxy::greet`]). Nothing is sent to a site but what opening the tunnel takes (TCP,
 /// and TLS for HTTPS), and that `HEAD`; nothing is recorded for the indexers (D-210).
 pub(super) async fn test(call: &Call, p: &Configured, all: &Proxies) -> ProxyTest {
+    let Some(proxy) = p.via.proxy() else {
+        return ProxyTest { ok: false, reason: Some("a FlareSolverr is not tested yet (PX-b3)".into()), sites: Vec::new() };
+    };
     // By id (ids sorted, not indexers: one sort less in the binary).
     let carried: Vec<Arc<crate::indexer::Indexer>> = call.state.config.with(|c| {
         let mut ids: Vec<u32> = c.indexers.values().filter(|ix| ix.cfg.options.enable && all.carrying(ix.id, &ix.cfg.tags).is_some_and(|q| q.id == p.id)).map(|ix| ix.id).collect();
@@ -397,12 +484,12 @@ pub(super) async fn test(call: &Call, p: &Configured, all: &Proxies) -> ProxyTes
     }
     if sites.is_empty() {
         let limit = crate::transport::Limits::default().connect;
-        let reached = crate::proxy::greet(&p.proxy, limit).await;
+        let reached = crate::proxy::greet(proxy, limit).await;
         // What the transport notes of a connection through a proxy, noted here (D-219).
         let seen = &call.state.system.global_proxy;
         match &reached {
-            Ok(()) => seen.worked(&p.proxy),
-            Err(e) => seen.failed(&p.proxy, crate::indexer::unix_now(), e.to_string()),
+            Ok(()) => seen.worked(proxy),
+            Err(e) => seen.failed(proxy, crate::indexer::unix_now(), e.to_string()),
         }
         return ProxyTest {
             ok: reached.is_ok(),
@@ -413,7 +500,7 @@ pub(super) async fn test(call: &Call, p: &Configured, all: &Proxies) -> ProxyTes
     // All at once, polled in this task (no task of their own: less code than a spawn, D-210).
     type Reached = Result<Option<u16>, crate::transport::TransportError>;
     type Try<'a> = std::pin::Pin<Box<dyn Future<Output = Reached> + Send + 'a>>;
-    let mut tries: Vec<(Option<Try<'_>>, Option<Reached>)> = sites.iter().map(|(_, _, ix)| (Some(Box::pin(ix.reach_through(&p.proxy)) as Try<'_>), None)).collect();
+    let mut tries: Vec<(Option<Try<'_>>, Option<Reached>)> = sites.iter().map(|(_, _, ix)| (Some(Box::pin(ix.reach_through(proxy)) as Try<'_>), None)).collect();
     std::future::poll_fn(|cx| {
         let mut waiting = false;
         for (fut, out) in &mut tries {
@@ -448,6 +535,9 @@ pub(super) async fn test_proxy(call: Call) -> Result<ProxyTest, Problem> {
     let id = id_of(&call)?;
     let all = call.state.system.proxies.lock().expect("proxies lock").clone();
     let p = all.all().iter().find(|p| p.id == id).cloned().ok_or_else(|| missing(id))?;
+    if p.via.solver().is_some() {
+        return Err(Problem::new(StatusCode::NOT_IMPLEMENTED, format!("Proxy {id} is a FlareSolverr: its test is not there yet.")));
+    }
     let tested = test(&call, &p, &all).await;
     eprintln!("dredgr: proxy {id} ({}) tested through the API: {}", p.name, tested.reason.as_deref().unwrap_or("works"));
     Ok(tested)

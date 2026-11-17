@@ -370,7 +370,7 @@ pub static ROUTES: &[Route] = &[
         "GET" "/proxies" => list_proxies -> Vec<proxies::Proxy>,
         id: "listProxies", tag: "proxies", public: false,
         summary: "Every proxy, with the indexers it carries.",
-        description: "The proxies, by id. An indexer reaches its site (searches, logins, grabs, caps) through the proxy of lowest id that shares a tag with it, or, for the config file's indexers, that the file names it under; a proxy without tags carries nothing, as in Prowlarr. Passwords are never shown.",
+        description: "The proxies, by id. An indexer reaches its site (searches, logins, grabs, caps) through the proxy of lowest id that shares a tag with it, or, for the config file's indexers, that the file names it under; a proxy without tags carries nothing, as in Prowlarr. A FlareSolverr is one of them, bound the same way: an indexer it carries has no proxy of its own, and its requests a site's bot check stops are solved by it. Passwords are never shown.",
         errors: [],
     },
     route! {
@@ -385,7 +385,7 @@ pub static ROUTES: &[Route] = &[
         "POST" "/proxies" => create_proxy(proxies::ProxyInput) -> proxies::Proxy, 201,
         id: "createProxy", tag: "proxies", public: false,
         summary: "Add a proxy.",
-        description: "Saves a new proxy; its id is given by dredgr and never given again. It is tested first, as `POST /proxies/{id}/test` does, on the indexers it would carry, and not saved when the test fails (the detail says why), unless `forceSave` is true. The indexers sharing one of its tags, unless a proxy of lower id shares one too, reach their sites through it from their next request on (they keep their back-off, session and limits; their definitions are compiled again).",
+        description: "Saves a new proxy; its id is given by dredgr and never given again. It is tested first, as `POST /proxies/{id}/test` does, on the indexers it would carry, and not saved when the test fails (the detail says why), unless `forceSave` is true; a FlareSolverr (kind `flaresolverr`) is saved untested for now. The indexers sharing one of its tags, unless a proxy of lower id shares one too, reach their sites through it from their next request on (they keep their back-off, session and limits; their definitions are compiled again).",
         query: [("forceSave", bool, "Save the proxy even when its test fails (Prowlarr ignores its `forceSave` for proxies). Left out: false.")],
         errors: [
             (400, "The body is not a proxy, a value is not one the proxy takes, a tag does not exist, or the proxy's test failed; the detail names it."),
@@ -417,7 +417,7 @@ pub static ROUTES: &[Route] = &[
         summary: "Test a proxy now.",
         description: "Reaches, through the proxy, the site of each enabled indexer it carries, all at once, each within the connect limit (10 s): a tunnel to the site opened (TLS spoken with the site through it for HTTPS), without a request; a plain site through an HTTP proxy, which has no tunnel, is asked `HEAD` of the indexer's address through it. A proxy that carries no enabled indexer is tried alone: a connection to it (and SOCKS5's greeting with the credentials). The answer says whether it works, also when it does not (`ok` false, the reason, the outcome per site). Unlike Prowlarr's test, no third party is asked (Prowlarr asks Servarr's ping through the proxy). Nothing is recorded for the indexers.",
         params: [("id", u32, "The proxy's id.")],
-        errors: [(404, "No proxy has this id.")],
+        errors: [(404, "No proxy has this id."), (501, "The proxy is a FlareSolverr, whose test is not there yet.")],
     },
     route! {
         "DELETE" "/proxies/{id}" => delete_proxy -> NoContent, 204,
@@ -1630,7 +1630,7 @@ mod tests {
     async fn health_checks_name_the_proxies_failing() {
         use crate::proxy::{Configured, Global, Kind, Proxies, Proxy};
         let p = |port: u16, user: &str| Proxy { kind: Kind::Http, host: "127.0.0.3".into(), port, username: user.into(), password: String::new() };
-        let configured = |id: u32, name: &str, proxy: Proxy| Configured { id, name: name.into(), proxy, tags: vec![1], indexers: Vec::new(), source: crate::config::Source::Api };
+        let configured = |id: u32, name: &str, proxy: Proxy| Configured { id, name: name.into(), via: crate::proxy::Via::Proxy(proxy), tags: vec![1], indexers: Vec::new(), source: crate::config::Source::Api };
         let all = Proxies::new(vec![configured(3, "pdown", p(1, "")), configured(5, "pbadauth", p(2, "pu")), configured(8, "pfine", p(3, ""))]);
         let system = System { catalogue: Arc::new(crate::catalogue::Catalogue::new(vec![RIG_DEFS.into()])), proxies: std::sync::Mutex::new(all), ..System::default() };
         let healthy: Vec<IndexerConfig> = fixture_indexers().into_iter().filter(|c| c.id != 9).collect();
@@ -1991,6 +1991,118 @@ mod tests {
         assert_eq!(via(s), None);
         assert_problem(&doc, &ask(s, "GET", "/dredgr/v1/proxies/2", Some("k/y+1")).await, StatusCode::NOT_FOUND, "deleted");
         assert_eq!(send_json(s, "POST", "/dredgr/v1/proxies?forceSave=true", json!({ "name": "Three", "kind": "http", "host": "proxy.example", "port": 8080 })).await.body["id"], json!(3), "ids are not given again");
+        fx.done().await;
+    }
+
+    /// A site's Torznab answers behind a Cloudflare-style check (`Solver/1` with the cookie
+    /// `cf_clearance=ok` let through) and a FlareSolverr that hands them out; the site's log
+    /// (target, agent) and the solver's (commands).
+    async fn site_behind_a_check() -> (String, String, Arc<std::sync::Mutex<Vec<String>>>, Arc<std::sync::Mutex<Vec<Value>>>) {
+        use std::time::Duration;
+        let (site_log, solver_log) = (Arc::new(std::sync::Mutex::new(Vec::new())), Arc::new(std::sync::Mutex::new(Vec::new())));
+        let log = Arc::clone(&site_log);
+        let site = crate::transport::tests::server(move |head, _| {
+            let target = head.split(' ').nth(1).unwrap_or("").to_string();
+            let value = |name: &str| head.lines().find_map(|l| l.split_once(':').filter(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.trim().to_string())).unwrap_or_default();
+            let passed = value("user-agent") == "Solver/1" && value("cookie").split("; ").any(|c| c == "cf_clearance=ok");
+            log.lock().expect("log").push(format!("{target} {}", value("user-agent")));
+            if !passed {
+                return (403, vec![("Server".into(), "cloudflare".into())], b"<html><head><title>Just a moment...</title></head></html>".to_vec(), Duration::ZERO);
+            }
+            let body = if target.contains("t=caps") {
+                "<caps><searching><search available=\"yes\"/></searching><categories><category id=\"5000\" name=\"TV\"/></categories></caps>".to_string()
+            } else {
+                "<rss version=\"2.0\"><channel><item><title>Show S01E01</title><guid>g1</guid><pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate><enclosure url=\"http://127.0.0.1:9/1.torrent\" length=\"5\" type=\"application/x-bittorrent\"/><category>5000</category></item></channel></rss>".to_string()
+            };
+            (200, Vec::new(), body.into_bytes(), Duration::ZERO)
+        })
+        .await;
+        let log = Arc::clone(&solver_log);
+        let solver = crate::transport::tests::server(move |_, body| {
+            log.lock().expect("log").push(serde_json::from_slice(body).unwrap_or(Value::Null));
+            let answer = json!({"status": "ok", "message": "Challenge solved!", "solution": {"userAgent": "Solver/1", "cookies": [{"name": "cf_clearance", "value": "ok"}]}});
+            (200, Vec::new(), answer.to_string().into_bytes(), Duration::ZERO)
+        })
+        .await;
+        (site, solver, site_log, solver_log)
+    }
+
+    /// FlareSolverr among the proxies (PX-b2b, D-222): kind `flaresolverr` with its URL and
+    /// timeout (60 s when left out), no host or credentials; bound by tags as a proxy, one per
+    /// indexer, the lowest id whatever its kind: an indexer it carries passes the site's check
+    /// (its test action too, as its searches will run), without a proxy of its own; one a proxy
+    /// of lower id carries has no solver; values of the other kind refused; its test not there
+    /// yet (501).
+    #[tokio::test]
+    async fn a_flaresolverr_carries_the_indexers_sharing_its_tags() {
+        let fx = Stored::empty("solvers").await;
+        let s = &fx.state;
+        let doc = document("");
+        for label in ["a", "b"] {
+            assert_eq!(send_json(s, "POST", "/dredgr/v1/tags", json!({ "label": label })).await.status, StatusCode::CREATED);
+        }
+        let (site, solver, site_log, solver_log) = site_behind_a_check().await;
+        let made = send_json(s, "POST", "/dredgr/v1/indexers", json!({ "name": "tz", "kind": "torznab", "baseUrl": site, "tags": [1] })).await;
+        assert_eq!(made.status, StatusCode::CREATED, "{}", made.body);
+        let ix = u32::try_from(made.body["id"].as_u64().expect("id")).expect("u32");
+        let tested = || async { ask(s, "POST", &format!("/dredgr/v1/indexers/{ix}/test"), Some("k/y+1")).await.body };
+        let without = tested().await;
+        assert_eq!(without["ok"], false, "no solver: the check stops it: {without}");
+        assert!(solver_log.lock().expect("log").is_empty());
+
+        let fs = send_json(s, "POST", "/dredgr/v1/proxies", json!({ "name": "fs", "kind": "flaresolverr", "url": solver, "tags": [1] })).await;
+        assert_eq!(fs.status, StatusCode::CREATED, "{}", fs.body);
+        assert_valid(&doc, &json!({ "$ref": "#/components/schemas/Proxy" }), &fs.body, "solver");
+        assert_eq!(fs.body, json!({ "id": 1, "name": "fs", "kind": "flaresolverr", "host": null, "port": null, "username": "", "passwordSet": false, "url": solver, "timeoutSeconds": 60, "tags": [1], "namedIndexerIds": [], "indexerIds": [ix], "source": "api" }));
+        let carried = s.indexer(ix).expect("indexer");
+        assert_eq!((carried.solver().map(|x| x.url.as_str()), carried.proxy()), (Some(solver.as_str()), None));
+        // The test action as the searches will run: past the check, the solver asked once.
+        let with = tested().await;
+        assert_eq!(with["ok"], true, "{with}");
+        let calls = std::mem::take(&mut *solver_log.lock().expect("log"));
+        assert_eq!(calls.len(), 1, "{calls:?}");
+        assert_eq!((calls[0]["cmd"].as_str(), calls[0]["maxTimeout"].as_u64()), (Some("request.get"), Some(60_000)));
+        assert!(site_log.lock().expect("log").iter().any(|l| l.ends_with(" Solver/1")));
+
+        // A proxy of higher id sharing the tag carries nothing; the solver's tag changed away,
+        // the proxy carries the indexer, without a solver.
+        let p2 = send_json(s, "POST", "/dredgr/v1/proxies?forceSave=true", json!({ "name": "web", "kind": "http", "host": "127.0.0.3", "port": 3128, "tags": [1] })).await;
+        assert_eq!((p2.status, &p2.body["id"], &p2.body["indexerIds"], &p2.body["url"]), (StatusCode::CREATED, &json!(2), &json!([]), &Value::Null), "{}", p2.body);
+        assert!(s.indexer(ix).expect("indexer").solver().is_some());
+        let moved = send_json(s, "PUT", "/dredgr/v1/proxies/1", json!({ "name": "fs", "kind": "flaresolverr", "url": solver, "timeoutSeconds": 5, "tags": [2] })).await;
+        assert_eq!((moved.status, &moved.body["timeoutSeconds"], &moved.body["indexerIds"]), (StatusCode::OK, &json!(5), &json!([])), "{}", moved.body);
+        let carried = s.indexer(ix).expect("indexer");
+        assert_eq!((carried.solver(), carried.proxy().map(|p| p.port)), (None, Some(3128)));
+        // Proxy 2 made a FlareSolverr: it carries the indexer as one (kept in the store as one).
+        let changed = send_json(s, "PUT", "/dredgr/v1/proxies/2", json!({ "name": "web", "kind": "flaresolverr", "url": solver, "tags": [1] })).await;
+        assert_eq!((changed.status, &changed.body["host"], &changed.body["indexerIds"]), (StatusCode::OK, &Value::Null, &json!([ix])), "{}", changed.body);
+        assert!(s.indexer(ix).expect("indexer").solver().is_some() && s.indexer(ix).expect("indexer").proxy().is_none());
+        let stored = fx.store.call(|c| crate::store::proxies::load(c)).await.expect("load");
+        assert_eq!(stored.iter().map(|p| p.via.word()).collect::<Vec<_>>(), ["flaresolverr", "flaresolverr"]);
+
+        // Refused: what the other kind takes, a URL that is not one, a timeout out of range.
+        for body in [
+            json!({ "name": "x", "kind": "flaresolverr", "url": solver, "host": "h", "port": 1 }),
+            json!({ "name": "x", "kind": "flaresolverr", "url": solver, "username": "u" }),
+            json!({ "name": "x", "kind": "flaresolverr" }),
+            json!({ "name": "x", "kind": "flaresolverr", "url": "localhost:8191" }),
+            json!({ "name": "x", "kind": "flaresolverr", "url": solver, "timeoutSeconds": 0 }),
+            json!({ "name": "x", "kind": "flaresolverr", "url": solver, "timeoutSeconds": 601 }),
+            json!({ "name": "x", "kind": "http", "host": "h", "port": 1, "url": solver }),
+            json!({ "name": "x", "kind": "http", "host": "h", "port": 1, "timeoutSeconds": 60 }),
+            json!({ "name": "x", "kind": "http", "host": "h" }),
+        ] {
+            let got = send_json(s, "POST", "/dredgr/v1/proxies?forceSave=true", body.clone()).await;
+            assert_problem(&doc, &got, StatusCode::BAD_REQUEST, &body.to_string());
+        }
+        assert_problem(&doc, &ask(s, "POST", "/dredgr/v1/proxies/1/test", Some("k/y+1")).await, StatusCode::NOT_IMPLEMENTED, "a solver's test");
+        let listed = ask(s, "GET", "/dredgr/v1/proxies", Some("k/y+1")).await;
+        assert_valid(&doc, &json!({ "type": "array", "items": { "$ref": "#/components/schemas/Proxy" } }), &listed.body, "list");
+        assert_eq!(listed.body.as_array().map(Vec::len), Some(2));
+        for id in [2, 1] {
+            assert_eq!(ask(s, "DELETE", &format!("/dredgr/v1/proxies/{id}"), Some("k/y+1")).await.status, StatusCode::NO_CONTENT);
+        }
+        assert!(s.indexer(ix).expect("indexer").solver().is_none());
         fx.done().await;
     }
 

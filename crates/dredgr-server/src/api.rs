@@ -156,8 +156,9 @@ pub struct System {
     pub clock: crate::indexer::ServiceClock,
     /// Whether `State::api_key` is the config file's (else the one an import stored, D-192).
     pub api_key_in_file: bool,
-    /// The proxies as the store holds them (PX-a2b, D-209), which decide each indexer's
-    /// (`Indexer::through`); changed under `edit`, with the indexers they carry rebuilt.
+    /// The proxies as the store holds them (PX-a2b, D-209; FlareSolverr among them, D-222),
+    /// which decide each indexer's (`Indexer::by`); changed under `edit`, with the indexers
+    /// they carry rebuilt.
     pub proxies: std::sync::Mutex<crate::proxy::Proxies>,
     /// The global proxy as the settings hold it (PX-a3a, D-218), shared with every indexer's
     /// transport (`Indexer::globally`) and the apps' and changed live with the setting; and what
@@ -166,9 +167,10 @@ pub struct System {
 }
 
 impl System {
-    /// The proxy the indexer `cfg` reaches its site through now; none: straight.
-    pub fn proxy_for(&self, cfg: &crate::config::IndexerConfig) -> Option<crate::proxy::Proxy> {
-        self.proxies.lock().expect("proxies lock").carrying(cfg.id, &cfg.tags).map(|p| p.proxy.clone())
+    /// The proxy or FlareSolverr that carries the indexer `cfg` now (D-209, D-222); none: its
+    /// requests go straight (or the global proxy's way).
+    pub fn via_for(&self, cfg: &crate::config::IndexerConfig) -> Option<crate::proxy::Via> {
+        self.proxies.lock().expect("proxies lock").carrying(cfg.id, &cfg.tags).map(|p| p.via.clone())
     }
 }
 

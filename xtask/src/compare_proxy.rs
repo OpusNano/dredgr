@@ -857,10 +857,10 @@ mod tests {
         let all = Proxies::new(
             proxies
                 .iter()
-                .map(|p| Configured { id: id(p.id), name: p.addr.clone(), proxy: Wire { kind: Kind::Http, host: p.addr.clone(), port: 1, username: String::new(), password: String::new() }, tags: p.tags.iter().map(|&t| id(t)).collect(), indexers: Vec::new(), source: dredgr_server::config::Source::Api })
+                .map(|p| Configured { id: id(p.id), name: p.addr.clone(), via: dredgr_server::proxy::Via::Proxy(Wire { kind: Kind::Http, host: p.addr.clone(), port: 1, username: String::new(), password: String::new() }), tags: p.tags.iter().map(|&t| id(t)).collect(), indexers: Vec::new(), source: dredgr_server::config::Source::Api })
                 .collect(),
         );
-        let own = all.carrying(0, &tags.iter().map(|&t| id(t)).collect::<Vec<_>>()).map(|p| p.proxy.clone());
+        let own = all.carrying(0, &tags.iter().map(|&t| id(t)).collect::<Vec<_>>()).and_then(|p| p.via.proxy().cloned());
         let transport = dredgr_server::transport::Transport::default().globally(dredgr_global(global).into()).through(own);
         let url = format!("{}://{host}/", if tls { "https" } else { "http" });
         transport.route_of(&url).expect("a URL").map(|p| p.host.clone())

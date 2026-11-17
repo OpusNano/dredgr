@@ -211,6 +211,40 @@ pub const MIGRATIONS: &[&str] = &[
         PRIMARY KEY (proxy, tag)
     ) STRICT, WITHOUT ROWID;
     CREATE INDEX proxy_tag_by_tag ON proxy_tag (tag);",
+    // 11 (D-222): FlareSolverr among the proxies (`crate::proxy::Via::Solver`): `kind`
+    // 'flaresolverr' with its `url` and `timeout` (seconds), no host, port or credentials. The
+    // table is made anew (SQLite cannot change a CHECK): its rows, the tags they hold (the
+    // drop's cascade takes them) and its AUTOINCREMENT counter (ids never given again) kept.
+    "CREATE TABLE proxy_new (
+        id INTEGER PRIMARY KEY AUTOINCREMENT CHECK (id BETWEEN 1 AND 4294967295),
+        name TEXT NOT NULL UNIQUE COLLATE NOCASE CHECK (name <> ''),
+        kind TEXT NOT NULL CHECK (kind IN ('http', 'socks4', 'socks5', 'flaresolverr')),
+        host TEXT,
+        port INTEGER,
+        username TEXT NOT NULL,
+        password TEXT NOT NULL,
+        url TEXT,
+        timeout INTEGER,
+        indexers TEXT,
+        source TEXT NOT NULL CHECK (source IN ('file', 'api')),
+        CHECK ((source = 'file') = (indexers IS NOT NULL)),
+        CHECK (CASE WHEN kind = 'flaresolverr'
+            THEN url IS NOT NULL AND url <> '' AND timeout IS NOT NULL AND timeout BETWEEN 1 AND 600
+                AND host IS NULL AND port IS NULL AND username = '' AND password = ''
+            ELSE url IS NULL AND timeout IS NULL AND host IS NOT NULL AND host <> ''
+                AND port IS NOT NULL AND port BETWEEN 1 AND 65535 END)
+    ) STRICT;
+    INSERT INTO proxy_new (id, name, kind, host, port, username, password, indexers, source)
+        SELECT id, name, kind, host, port, username, password, indexers, source FROM proxy;
+    CREATE TEMP TABLE proxy_tag_kept AS SELECT proxy, tag FROM proxy_tag;
+    CREATE TEMP TABLE proxy_seq_kept AS SELECT seq FROM sqlite_sequence WHERE name = 'proxy';
+    DROP TABLE proxy;
+    ALTER TABLE proxy_new RENAME TO proxy;
+    DELETE FROM sqlite_sequence WHERE name = 'proxy';
+    INSERT INTO sqlite_sequence (name, seq) SELECT 'proxy', seq FROM temp.proxy_seq_kept;
+    INSERT INTO proxy_tag (proxy, tag) SELECT proxy, tag FROM temp.proxy_tag_kept;
+    DROP TABLE temp.proxy_tag_kept;
+    DROP TABLE temp.proxy_seq_kept;",
 ];
 
 /// Work queued for the writer thread before senders wait (each job is small; the API awaits its

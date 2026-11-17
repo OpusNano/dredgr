@@ -1326,14 +1326,17 @@
         "type": "object"
       },
       "Proxy": {
-        "description": "A proxy that carries indexers' requests to their sites (searches, logins, grabs, caps).",
+        "description": "A proxy that carries indexers' requests to their sites (searches, logins, grabs, caps), or a FlareSolverr that gets them past the sites' bot checks.",
         "properties": {
           "host": {
-            "description": "A name or an IP address (an IPv6 one without brackets).",
-            "type": "string"
+            "description": "A proxy's host: a name or an IP address (an IPv6 one without brackets); null for a FlareSolverr.",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "id": {
-            "description": "The proxy's id, given by dredgr (or the config file) and never given again: when several proxies share tags with an indexer, the one of lowest id carries it.",
+            "description": "The proxy's id, given by dredgr (or the config file) and never given again: when several proxies (FlareSolverrs too) share tags with an indexer, the one of lowest id carries it.",
             "maximum": 4294967295,
             "minimum": 0,
             "type": "integer"
@@ -1348,7 +1351,7 @@
             "type": "array"
           },
           "kind": {
-            "$ref": "#/components/schemas/ProxyKind"
+            "$ref": "#/components/schemas/ProxyOrSolverKind"
           },
           "name": {
             "type": "string"
@@ -1367,9 +1370,13 @@
             "type": "boolean"
           },
           "port": {
+            "description": "A proxy's port; null for a FlareSolverr.",
             "maximum": 65535,
             "minimum": 0,
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "source": {
             "$ref": "#/components/schemas/ProxySource"
@@ -1383,8 +1390,24 @@
             },
             "type": "array"
           },
+          "timeoutSeconds": {
+            "description": "How long a FlareSolverr may take to solve a challenge, in seconds; null for a proxy.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "url": {
+            "description": "A FlareSolverr's base URL (its API's `v1` is under it); null for a proxy.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "username": {
-            "description": "The user name sent to the proxy; empty: none.",
+            "description": "The user name sent to the proxy; empty: none (always, for a FlareSolverr).",
             "type": "string"
           }
         },
@@ -1396,6 +1419,8 @@
           "port",
           "username",
           "passwordSet",
+          "url",
+          "timeoutSeconds",
           "tags",
           "namedIndexerIds",
           "indexerIds",
@@ -1405,14 +1430,17 @@
       },
       "ProxyInput": {
         "additionalProperties": false,
-        "description": "A proxy as it should be: a new one, or every value of one to change, except the password, which is kept unless given.",
+        "description": "A proxy or FlareSolverr as it should be: a new one, or every value of one to change, except the password, which is kept unless given.",
         "properties": {
           "host": {
-            "description": "A name or an IP address, without a scheme, port or path.",
-            "type": "string"
+            "description": "A proxy's: a name or an IP address, without a scheme, port or path. A FlareSolverr takes none.",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "kind": {
-            "$ref": "#/components/schemas/ProxyKind"
+            "$ref": "#/components/schemas/ProxyOrSolverKind"
           },
           "name": {
             "description": "What to call it; no other proxy may have the same name (letter case aside).",
@@ -1426,9 +1454,13 @@
             ]
           },
           "port": {
+            "description": "A proxy's: its port. A FlareSolverr takes none.",
             "maximum": 65535,
             "minimum": 0,
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "tags": {
             "description": "Tag ids (`/tags`); each must exist. Left out for none: a proxy without tags carries nothing.",
@@ -1442,6 +1474,22 @@
               "null"
             ]
           },
+          "timeoutSeconds": {
+            "description": "A FlareSolverr's: how long it may take to solve a challenge, 1 to 600 seconds; left out: 60. A proxy takes none.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "url": {
+            "description": "A FlareSolverr's: its base URL, `http://` or `https://` (`http://localhost:8191/`). A proxy takes none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "username": {
             "description": "Left out or empty: none. An HTTP proxy's cannot hold `:`.",
             "type": [
@@ -1452,9 +1500,7 @@
         },
         "required": [
           "name",
-          "kind",
-          "host",
-          "port"
+          "kind"
         ],
         "type": "object"
       },
@@ -1464,6 +1510,16 @@
           "http",
           "socks4",
           "socks5"
+        ],
+        "type": "string"
+      },
+      "ProxyOrSolverKind": {
+        "description": "What the proxy is: a proxy of one of three protocols, or a FlareSolverr.\n\n- `http`: An HTTP proxy: plain sites' requests in absolute form, HTTPS sites through `CONNECT`.\n- `socks4`: SOCKS4: dredgr resolves the site's name (IPv4 only).\n- `socks5`: SOCKS5: the proxy resolves the site's name.\n- `flaresolverr`: A FlareSolverr: the indexers it carries reach their sites without a proxy of their own (the global proxy's way); a request a site's bot check (Cloudflare's, DDoS-Guard's) stops is solved by it and sent again with its user agent and cookies.",
+        "enum": [
+          "http",
+          "socks4",
+          "socks5",
+          "flaresolverr"
         ],
         "type": "string"
       },
@@ -3681,7 +3737,7 @@
     },
     "/proxies": {
       "get": {
-        "description": "The proxies, by id. An indexer reaches its site (searches, logins, grabs, caps) through the proxy of lowest id that shares a tag with it, or, for the config file's indexers, that the file names it under; a proxy without tags carries nothing, as in Prowlarr. Passwords are never shown.",
+        "description": "The proxies, by id. An indexer reaches its site (searches, logins, grabs, caps) through the proxy of lowest id that shares a tag with it, or, for the config file's indexers, that the file names it under; a proxy without tags carries nothing, as in Prowlarr. A FlareSolverr is one of them, bound the same way: an indexer it carries has no proxy of its own, and its requests a site's bot check stops are solved by it. Passwords are never shown.",
         "operationId": "listProxies",
         "responses": {
           "200": {
@@ -3724,7 +3780,7 @@
         ]
       },
       "post": {
-        "description": "Saves a new proxy; its id is given by dredgr and never given again. It is tested first, as `POST /proxies/{id}/test` does, on the indexers it would carry, and not saved when the test fails (the detail says why), unless `forceSave` is true. The indexers sharing one of its tags, unless a proxy of lower id shares one too, reach their sites through it from their next request on (they keep their back-off, session and limits; their definitions are compiled again).",
+        "description": "Saves a new proxy; its id is given by dredgr and never given again. It is tested first, as `POST /proxies/{id}/test` does, on the indexers it would carry, and not saved when the test fails (the detail says why), unless `forceSave` is true; a FlareSolverr (kind `flaresolverr`) is saved untested for now. The indexers sharing one of its tags, unless a proxy of lower id shares one too, reach their sites through it from their next request on (they keep their back-off, session and limits; their definitions are compiled again).",
         "operationId": "createProxy",
         "parameters": [
           {
@@ -4155,6 +4211,16 @@
               }
             },
             "description": "No proxy has this id."
+          },
+          "501": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The proxy is a FlareSolverr, whose test is not there yet."
           },
           "default": {
             "content": {

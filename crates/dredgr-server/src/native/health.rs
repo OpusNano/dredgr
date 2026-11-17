@@ -162,7 +162,7 @@ fn proxies(call: &Call, issues: &mut Vec<HealthIssue>) {
     let sys = &call.state.system;
     let all = sys.proxies.lock().expect("proxies lock").clone();
     let shared = &sys.global_proxy;
-    let named = all.all().iter().map(|c| (Some(c.id), c.name.clone(), Some(&c.proxy)));
+    let named = all.all().iter().map(|c| (Some(c.id), c.name.clone(), c.via.proxy()));
     let global = shared.get();
     let failing: Vec<(Option<u32>, String, String)> = named
         .chain(std::iter::once((None, "the global proxy".to_string(), global.as_ref().map(|g| &*g.proxy))))
