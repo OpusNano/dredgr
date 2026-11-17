@@ -128,7 +128,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.2:18100/site/postredirectchain/"
+              "http://127.5.73.252:18100/site/postredirectchain/"
             ],
             [
               "accept-encoding",
@@ -179,7 +179,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.2:18100/site/postredirectchain/"
+              "http://127.5.73.252:18100/site/postredirectchain/"
             ],
             [
               "accept-encoding",
@@ -218,7 +218,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.2:18100/site/postredirectchain/"
+              "http://127.5.73.252:18100/site/postredirectchain/"
             ],
             [
               "accept-encoding",
@@ -270,5 +270,5 @@
       ]
     }
   ],
-  "url": "http://127.0.5.2:18100/site/postredirectchain/"
+  "url": "http://127.5.73.252:18100/site/postredirectchain/"
 }

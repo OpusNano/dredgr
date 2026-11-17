@@ -2,7 +2,9 @@
 //! the failure puts the indexer into back-off (DL-c1, D-205).
 //!
 //! One mock site per case, each on its own loopback address (127.0.18.x, no other xtask uses it,
-//! so Prowlarr's per-host spacing never makes one case wait for another). A Generic Torznab site
+//! so Prowlarr's per-host spacing never makes one case wait for another). The indexers are added
+//! in the cases' order, then the cases run side by side (RH-a1; `SERIAL=1` one at a time), each
+//! reading its own site's log; cases reaching the same helper site run one after another. A Generic Torznab site
 //! serves a feed of two releases; a public Cardigann site (`dredgrbenchjson`) a JSON page of two.
 //! The first release's link answers the case (a status, a redirect, a page that is not a torrent,
 //! a connection closed or refused), the second a torrent. For every case: the indexer added, a
@@ -12,7 +14,7 @@
 //! (D-167): the back-off is there or not, its length is not the question.
 //!
 //! Written to `verify/golden/<prowlarr>/grab/grabfail.json`, checked against the rule by `cargo
-//! test -p xtask compare_grabfail`. Loopback only, inside the rig namespace (~5 min).
+//! test -p xtask compare_grabfail`. Loopback only, inside the rig namespace (~5 min serially).
 
 use std::time::Duration;
 
@@ -189,14 +191,24 @@ pub fn site_config(site: &str, kind: &str, first: First) -> Value {
     }
 }
 
-/// Every request the mock logged for `site` (the other host's and the closing site's too, which
-/// only a case's grab reaches): method, URI, status, site.
-fn upstream(site: &str) -> Vec<Value> {
-    let log = mock("GET", "/__mock/log", None).json().as_array().cloned().unwrap_or_default();
-    log.into_iter()
-        .filter(|e| e["site"] == site || e["site"] == OTHER || e["site"] == RESET)
-        .map(|e| json!({"site": e["site"], "method": e["method"], "uri": e["uri"], "status": e["status"]}))
-        .collect()
+/// The helper site a case's grab reaches besides its own (the other host's or the closing site).
+fn helper(first: First) -> Option<&'static str> {
+    match first {
+        First::RedirectOtherHost => Some(OTHER),
+        First::Reset | First::RedirectReset => Some(RESET),
+        _ => None,
+    }
+}
+
+/// Every request the mock logged from `since` on for `site` and the helper site its grab reaches:
+/// method, URI, status, site.
+fn upstream(site: &str, first: First, since: u64) -> Vec<Value> {
+    let mut log = crate::compare::mock_log(site, since);
+    if let Some(h) = helper(first) {
+        log.extend(crate::compare::mock_log(h, since));
+        log.sort_by_key(|e| e["seq"].as_u64());
+    }
+    log.into_iter().map(|e| json!({"site": e["site"], "method": e["method"], "uri": e["uri"], "status": e["status"]})).collect()
 }
 
 fn short(s: &str) -> String {
@@ -209,7 +221,6 @@ struct Run {
 
 impl Run {
     fn feed(&self, id: u64) -> (http::Reply, Value) {
-        mock("DELETE", "/__mock/log", None);
         let r = http::get(&rig::prowlarr_url(&format!("/{id}/api?t=search&q=x&apikey={}", self.key)), 120).expect("feed");
         let items = feed_items(&r.body).len();
         let mut out = json!({"status": r.status, "items": items});
@@ -220,15 +231,15 @@ impl Run {
     }
 
     /// A grab of `link`: Prowlarr's answer and the site's requests meanwhile.
-    fn grab(&self, site: &str, link: &str) -> Value {
-        mock("DELETE", "/__mock/log", None);
+    fn grab(&self, site: &str, first: First, link: &str) -> Value {
+        let since = crate::compare::mock_seq();
         let t = std::time::Instant::now();
         let (r, body) = http::request_bytes("GET", link, &[], None, 150).unwrap_or_else(|e| panic!("{link}: {e}"));
         let ms = t.elapsed().as_millis() as u64;
         std::thread::sleep(SETTLE);
         let file = if body == TORRENT.as_bytes() { "torrent".to_string() } else { short(&scrub_key(&String::from_utf8_lossy(&body), &self.key)) };
         let headers: Vec<Value> = kept_headers(&r).into_iter().filter(|h| h[0] != "content-type" && h[0] != "server").collect();
-        json!({"status": r.status, "content_type": r.header("content-type"), "headers": headers, "body": file, "ms": ms, "upstream": upstream(site)})
+        json!({"status": r.status, "content_type": r.header("content-type"), "headers": headers, "body": file, "ms": ms, "upstream": upstream(site, first, since)})
     }
 
     /// Prowlarr's status for the indexer: its back-off in seconds, when it has one.
@@ -242,6 +253,25 @@ impl Run {
         };
         json!({"listed": true, "backoff_s": backoff, "disabledTill": s["disabledTill"].is_string()})
     }
+}
+
+/// One case on its indexer `id`: a search, the first release grabbed, the indexer's status, the
+/// second release grabbed, a search again.
+fn record_case(run: &Run, i: usize, id: u64) -> Value {
+    let (site, kind, first) = CASES[i];
+    let url = site_url(site);
+    std::thread::sleep(SETTLE);
+    let (feed, search) = run.feed(id);
+    std::thread::sleep(SETTLE);
+    let links: Vec<String> = item_links(&feed.body).into_iter().flatten().collect();
+    assert_eq!(links.len(), 2, "{site}: the feed should hold two releases: {:.800}", feed.body);
+    let grab = run.grab(site, first, &links[0]);
+    let status = run.status(id);
+    let second = run.grab(site, first, &links[1]);
+    let (_, again) = run.feed(id);
+    std::thread::sleep(SETTLE);
+    println!("--- {site}: grab {} {:.120} | status {status} | second {} | search {}", grab["status"], grab["body"], second["status"], again["status"]);
+    json!({"site": site, "kind": kind, "id": id, "url": url, "config": site_config(site, kind, first), "first_link": first_link(site, kind, first), "search": search, "grab": grab, "status": status, "second": second, "search_after": again})
 }
 
 pub fn run() -> bool {
@@ -264,14 +294,17 @@ pub fn run() -> bool {
     let targets: Vec<String> = CASES.iter().filter(|c| c.1 == "cardigann").map(|c| site_url(c.0)).collect();
     let target_refs: Vec<(&str, &str)> = targets.iter().map(|u| (CARDIGANN, u.as_str())).collect();
     install_defs(&data, &[CARDIGANN], &target_refs);
-    let prowlarr = rig::start_prowlarr_at(&data);
+    let prowlarr = rig::start_prowlarr_for_cases(&data);
     eprintln!("Prowlarr {} is up", prowlarr.version);
     let key = prowlarr.key.clone();
     let schema = api(&key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
     let run = Run { key: key.clone() };
 
-    let mut cases = Vec::new();
-    for &(site, kind, first) in CASES {
+    // Every indexer added first, in the cases' order (Prowlarr's ids as when one case ran after
+    // another); then the cases side by side, each on its own site and host (RH-a1). Cases whose
+    // grab reaches the same helper site run one after another, so each reads only its own.
+    let mut ids = Vec::new();
+    for &(site, kind, _) in CASES {
         let url = site_url(site);
         let item = if kind == "torznab" {
             crate::compare_newznab::generic_item(&schema, "Torznab", site, url.trim_end_matches('/'), None, None)
@@ -286,20 +319,21 @@ pub fn run() -> bool {
         };
         let r = api(&key, "POST", "/api/v1/indexer?forceSave=true", Some(&item.to_string()));
         assert_eq!(r.status, 201, "adding {site} failed: {} {:.600}", r.status, r.body);
-        let id = r.json()["id"].as_u64().expect("id");
-        std::thread::sleep(SETTLE);
-        let (feed, search) = run.feed(id);
-        std::thread::sleep(SETTLE);
-        let links: Vec<String> = item_links(&feed.body).into_iter().flatten().collect();
-        assert_eq!(links.len(), 2, "{site}: the feed should hold two releases: {:.800}", feed.body);
-        let grab = run.grab(site, &links[0]);
-        let status = run.status(id);
-        let second = run.grab(site, &links[1]);
-        let (_, again) = run.feed(id);
-        std::thread::sleep(SETTLE);
-        println!("--- {site}: grab {} {:.120} | status {status} | second {} | search {}", grab["status"], grab["body"], second["status"], again["status"]);
-        cases.push(json!({"site": site, "kind": kind, "id": id, "url": url, "config": site_config(site, kind, first), "first_link": first_link(site, kind, first), "search": search, "grab": grab, "status": status, "second": second, "search_after": again}));
+        ids.push(r.json()["id"].as_u64().expect("id"));
     }
+    let mut groups: Vec<Vec<usize>> = Vec::new();
+    for (i, c) in CASES.iter().enumerate() {
+        match helper(c.2).and_then(|h| groups.iter_mut().find(|g| helper(CASES[g[0]].2) == Some(h))) {
+            Some(g) => g.push(i),
+            None => groups.push(vec![i]),
+        }
+    }
+    let started = std::time::Instant::now();
+    let threads = rig::record_threads(groups.len());
+    let mut cases: Vec<(usize, Value)> = crate::corpus_search::par_map(&groups, threads, |g| g.iter().map(|&i| (i, record_case(&run, i, ids[i]))).collect::<Vec<_>>()).into_iter().flatten().collect();
+    cases.sort_by_key(|c| c.0);
+    let cases: Vec<Value> = cases.into_iter().map(|c| c.1).collect();
+    println!("\n{} cases in {:.0} s ({threads} at once)", CASES.len(), started.elapsed().as_secs_f64());
 
     let doc = json!({"prowlarr": version, "cases": cases});
     std::fs::write(dir.join("grabfail.json"), serde_json::to_string_pretty(&doc).expect("json") + "\n").expect("write golden");
@@ -311,8 +345,22 @@ pub fn run() -> bool {
 mod tests {
     use serde_json::Value;
 
-    use super::{CASES, First, MAGNET};
+    use super::{CASES, First, MAGNET, OTHER, RESET, first_link, helper, site_config, site_url};
     use crate::rig;
+
+    /// A case reads the helper sites' log only when its grab can reach them (RH-a1: cases run at
+    /// once, so another case's requests to a helper must not be counted as its own), and every
+    /// helper its first link, a route or the feed names is the one `helper` gives.
+    #[test]
+    fn each_case_reads_only_the_helper_its_grab_reaches() {
+        for &(site, kind, first) in CASES {
+            let text = format!("{} {}", first_link(site, kind, first), site_config(site, kind, first));
+            for h in [OTHER, RESET] {
+                let named = text.contains(site_url(h).as_str());
+                assert_eq!(named, helper(first) == Some(h), "{site}: names {h}: {named}, helper {:?}", helper(first));
+            }
+        }
+    }
 
     pub(super) fn golden() -> Value {
         let version = rig::pin("PROWLARR_VERSION");

@@ -113,7 +113,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.1:18100/site/cookiesodd2/"
+              "http://127.5.58.194:18100/site/cookiesodd2/"
             ],
             [
               "accept-encoding",
@@ -148,7 +148,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.1:18100/site/cookiesodd2/login.php"
+              "http://127.5.58.194:18100/site/cookiesodd2/login.php"
             ],
             [
               "accept-encoding",
@@ -195,7 +195,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.1:18100/site/cookiesodd2/login.php"
+              "http://127.5.58.194:18100/site/cookiesodd2/login.php"
             ],
             [
               "accept-encoding",
@@ -243,5 +243,5 @@
       ]
     }
   ],
-  "url": "http://127.0.5.1:18100/site/cookiesodd2/"
+  "url": "http://127.5.58.194:18100/site/cookiesodd2/"
 }

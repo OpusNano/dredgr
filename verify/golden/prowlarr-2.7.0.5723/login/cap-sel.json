@@ -125,7 +125,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.11:18100/site/capsel/"
+              "http://127.5.110.52:18100/site/capsel/"
             ],
             [
               "accept-encoding",
@@ -160,7 +160,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.11:18100/site/capsel/login.php"
+              "http://127.5.110.52:18100/site/capsel/login.php"
             ],
             [
               "accept-encoding",
@@ -240,7 +240,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.11:18100/site/capsel/login.php"
+              "http://127.5.110.52:18100/site/capsel/login.php"
             ],
             [
               "accept-encoding",
@@ -287,7 +287,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.11:18100/site/capsel/login.php"
+              "http://127.5.110.52:18100/site/capsel/login.php"
             ],
             [
               "accept-encoding",
@@ -335,5 +335,5 @@
       ]
     }
   ],
-  "url": "http://127.0.5.11:18100/site/capsel/"
+  "url": "http://127.5.110.52:18100/site/capsel/"
 }

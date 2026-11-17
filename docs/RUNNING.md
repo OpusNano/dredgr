@@ -23,6 +23,11 @@ Moved here from `docs/PROGRESS.md` (D-170); grep it for the command you need.
 - **End-to-end checks in the rig use the debug server** unless timing matters:
   `DREDGR_BIN=$PWD/target/debug/dredgr` (after `cargo build -p dredgr-server`). The mock is always
   `target/release/dredgr-mock`: `cargo build --release -p dredgr-mock` after a mock change.
+- **Recorders run independent cases at once** in one Prowlarr (D-212, D-213): `rig::record_threads`
+  (all, at most 32, `RECORD_THREADS=n`; `SERIAL=1` one at a time), each case on its own host and
+  site reading its own log (`compare::mock_seq`, `mock_log`; never `DELETE /__mock/log`),
+  Prowlarr started by `rig::start_prowlarr_for_cases`; Cardigann cases need their own
+  definition copy (Prowlarr shares state per definition).
 - **Waiting on Prowlarr or an app**: never more than 10 min in real time in a session (AGENTS.md,
   "Until v1"): the stepped clock (`rig::Clock`, D-171: `start_prowlarr_clocked`, then
   `clock.advance_to(t)`; wall clock only, timers stay real; for long waits only, not the 2 s
@@ -221,7 +226,8 @@ cargo xt compare limits   # Prowlarr at an indexer's query limit and grab limit 
                              # D-186) replayed by `cargo test -p xtask compare_limits`
 cargo xt compare grabfail # Prowlarr's answer to 28 failed grabs (statuses, redirects, not a
                              # torrent, closed or refused connections) on Generic Torznab and a
-                             # public Cardigann site, its back-off after each (~5 min; D-205); to
+                             # public Cardigann site, its back-off after each (~1 min, cases in
+                             # parallel, D-213; `SERIAL=1` ~5 min; D-205); to
                              # verify/golden/.../grab/grabfail.json, the rule checked by `cargo test
                              # -p xtask compare_grabfail` (and replayed through dredgr's server in
                              # process, `compare_grabfail::replay`, D-206)
@@ -259,10 +265,9 @@ cargo xt compare redirect # Prowlarr's per-indexer redirect: Generic Torznab, Ne
                              # -p xtask compare_redirect`
 cargo xt compare test     # Prowlarr's test action on a Generic Torznab site and its indexer id 0,
                              # to verify/golden/.../test/ (~1 min; D-166); replayed by `cargo test -p xtask compare_test`
-cargo xt login [names]    # login scenarios through Prowlarr, then through dredgr (all 103: about 40 min, estimated;
-                             # `grab-` alone (8, a `Grab` step each, D-145) ~4 min;
-                             # `cap-` alone ~5 min; `dl-` alone (34 download-block grabs, D-201,
-                             # D-202) ~4 min; replayed through the server by `cargo test -p xtask
+cargo xt login [names]    # login scenarios through Prowlarr, then through dredgr (all 141 in
+                             # parallel: ~1.5 min, D-213; `SERIAL=1` one at a time, ~16 min; each
+                             # scenario its own host and definition copy); replayed through the server by `cargo test -p xtask
                              # login_server`; LOGIN_DEBUG=1 also prints requests before the first step);
                              # rewrites verify/golden/.../login (only the named ones if given)
 cargo run --release -p dredgr-engine --example compile_cost -- vendor/indexers/definitions/v11 vendor/indexers/definitions/v12

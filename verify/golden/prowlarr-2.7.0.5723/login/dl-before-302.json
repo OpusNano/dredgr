@@ -123,7 +123,7 @@
       "step": "grab",
       "upstream": [
         {
-          "body": "infohash=1&thanks=1&au=http%3A%2F%2F127.0.5.20%3A18100%2Fsite%2Fdlbefore302%2Fsub%2Fdetails.php%3Fid%3D1%26hit%3D1&ap=%2Fsite%2Fdlbefore302%2Fsub%2Fdetails.php&pq=%2Fsite%2Fdlbefore302%2Fsub%2Fdetails.php%3Fid%3D1%26hit%3D1&sch=http&host=127.0.5.20&port=18100&hit=1",
+          "body": "infohash=1&thanks=1&au=http%3A%2F%2F127.5.192.167%3A18100%2Fsite%2Fdlbefore302%2Fsub%2Fdetails.php%3Fid%3D1%26hit%3D1&ap=%2Fsite%2Fdlbefore302%2Fsub%2Fdetails.php&pq=%2Fsite%2Fdlbefore302%2Fsub%2Fdetails.php%3Fid%3D1%26hit%3D1&sch=http&host=127.5.192.167&port=18100&hit=1",
           "headers": [
             [
               "connection",
@@ -131,7 +131,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.20:18100/site/dlbefore302/sub/details.php?id=1&hit=1"
+              "http://127.5.192.167:18100/site/dlbefore302/sub/details.php?id=1&hit=1"
             ],
             [
               "accept-encoding",
@@ -143,7 +143,7 @@
             ],
             [
               "content-length",
-              "265"
+              "271"
             ]
           ],
           "method": "POST",
@@ -233,5 +233,5 @@
       ]
     }
   ],
-  "url": "http://127.0.5.20:18100/site/dlbefore302/"
+  "url": "http://127.5.192.167:18100/site/dlbefore302/"
 }

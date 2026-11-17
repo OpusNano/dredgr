@@ -105,8 +105,8 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"500\" description=\"HTTP request failed: [500:InternalServerError] [POST] at [http://127.0.5.21:18100/site/dlbefore500/thanks.php]\" />",
-        "bytes": 184,
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"500\" description=\"HTTP request failed: [500:InternalServerError] [POST] at [http://127.5.254.161:18100/site/dlbefore500/thanks.php]\" />",
+        "bytes": 187,
         "content_type": "application/rss+xml",
         "location": "",
         "status": 500,
@@ -115,7 +115,7 @@
       "step": "grab",
       "upstream": [
         {
-          "body": "infohash=1&thanks=1&au=http%3A%2F%2F127.0.5.21%3A18100%2Fsite%2Fdlbefore500%2Fsub%2Fdetails.php%3Fid%3D1%26hit%3D1&ap=%2Fsite%2Fdlbefore500%2Fsub%2Fdetails.php&pq=%2Fsite%2Fdlbefore500%2Fsub%2Fdetails.php%3Fid%3D1%26hit%3D1&sch=http&host=127.0.5.21&port=18100&hit=1",
+          "body": "infohash=1&thanks=1&au=http%3A%2F%2F127.5.254.161%3A18100%2Fsite%2Fdlbefore500%2Fsub%2Fdetails.php%3Fid%3D1%26hit%3D1&ap=%2Fsite%2Fdlbefore500%2Fsub%2Fdetails.php&pq=%2Fsite%2Fdlbefore500%2Fsub%2Fdetails.php%3Fid%3D1%26hit%3D1&sch=http&host=127.5.254.161&port=18100&hit=1",
           "headers": [
             [
               "connection",
@@ -123,7 +123,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.21:18100/site/dlbefore500/sub/details.php?id=1&hit=1"
+              "http://127.5.254.161:18100/site/dlbefore500/sub/details.php?id=1&hit=1"
             ],
             [
               "accept-encoding",
@@ -135,7 +135,7 @@
             ],
             [
               "content-length",
-              "265"
+              "271"
             ]
           ],
           "method": "POST",
@@ -152,5 +152,5 @@
       ]
     }
   ],
-  "url": "http://127.0.5.21:18100/site/dlbefore500/"
+  "url": "http://127.5.254.161:18100/site/dlbefore500/"
 }

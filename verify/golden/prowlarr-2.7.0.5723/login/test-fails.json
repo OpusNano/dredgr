@@ -117,7 +117,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.2:18100/site/testfails/"
+              "http://127.5.183.117:18100/site/testfails/"
             ],
             [
               "accept-encoding",
@@ -168,7 +168,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.2:18100/site/testfails/"
+              "http://127.5.183.117:18100/site/testfails/"
             ],
             [
               "accept-encoding",
@@ -271,7 +271,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.2:18100/site/testfails/"
+              "http://127.5.183.117:18100/site/testfails/"
             ],
             [
               "accept-encoding",
@@ -322,7 +322,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.2:18100/site/testfails/"
+              "http://127.5.183.117:18100/site/testfails/"
             ],
             [
               "accept-encoding",
@@ -380,7 +380,7 @@
     },
     {
       "answer": {
-        "body": "[\n  {\n    \"isWarning\": false,\n    \"propertyName\": \"\",\n    \"errorMessage\": \"Unable to connect to indexer, indexer\\u0027s server is unavailable. Try again later. HTTP request failed: [500:InternalServerError] [GET] at [http://127.0.5.2:18100/site/testfails/api/torrents]\",\n    \"severity\": \"error\"\n  }\n]",
+        "body": "[\n  {\n    \"isWarning\": false,\n    \"propertyName\": \"\",\n    \"errorMessage\": \"Unable to connect to indexer, indexer\\u0027s server is unavailable. Try again later. HTTP request failed: [500:InternalServerError] [GET] at [http://127.5.183.117:18100/site/testfails/api/torrents]\",\n    \"severity\": \"error\"\n  }\n]",
         "status": 400
       },
       "step": "test",
@@ -491,7 +491,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.2:18100/site/testfails/"
+              "http://127.5.183.117:18100/site/testfails/"
             ],
             [
               "accept-encoding",
@@ -542,7 +542,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.2:18100/site/testfails/"
+              "http://127.5.183.117:18100/site/testfails/"
             ],
             [
               "accept-encoding",
@@ -600,7 +600,7 @@
     },
     {
       "answer": {
-        "error": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/16/2026 17:24:37 due to recent failures.\" />",
+        "error": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 17:10:25 due to recent failures.\" />",
         "items": 0,
         "status": 429
       },
@@ -608,5 +608,5 @@
       "upstream": []
     }
   ],
-  "url": "http://127.0.5.2:18100/site/testfails/"
+  "url": "http://127.5.183.117:18100/site/testfails/"
 }

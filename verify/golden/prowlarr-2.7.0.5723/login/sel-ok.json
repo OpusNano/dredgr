@@ -113,7 +113,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.1:18100/site/selok/"
+              "http://127.5.123.244:18100/site/selok/"
             ],
             [
               "accept-encoding",
@@ -148,7 +148,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.1:18100/site/selok/login.php"
+              "http://127.5.123.244:18100/site/selok/login.php"
             ],
             [
               "accept-encoding",
@@ -195,7 +195,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.1:18100/site/selok/login.php"
+              "http://127.5.123.244:18100/site/selok/login.php"
             ],
             [
               "accept-encoding",
@@ -290,7 +290,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.1:18100/site/selok/"
+              "http://127.5.123.244:18100/site/selok/"
             ],
             [
               "accept-encoding",
@@ -325,7 +325,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.1:18100/site/selok/login.php"
+              "http://127.5.123.244:18100/site/selok/login.php"
             ],
             [
               "accept-encoding",
@@ -372,7 +372,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.1:18100/site/selok/login.php"
+              "http://127.5.123.244:18100/site/selok/login.php"
             ],
             [
               "accept-encoding",
@@ -476,7 +476,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.1:18100/site/selok/"
+              "http://127.5.123.244:18100/site/selok/"
             ],
             [
               "accept-encoding",
@@ -511,7 +511,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.1:18100/site/selok/login.php"
+              "http://127.5.123.244:18100/site/selok/login.php"
             ],
             [
               "accept-encoding",
@@ -558,7 +558,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.1:18100/site/selok/login.php"
+              "http://127.5.123.244:18100/site/selok/login.php"
             ],
             [
               "accept-encoding",
@@ -606,5 +606,5 @@
       ]
     }
   ],
-  "url": "http://127.0.5.1:18100/site/selok/"
+  "url": "http://127.5.123.244:18100/site/selok/"
 }

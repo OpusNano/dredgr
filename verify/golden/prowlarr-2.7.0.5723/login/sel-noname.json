@@ -113,7 +113,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.16:18100/site/selnoname/"
+              "http://127.5.233.208:18100/site/selnoname/"
             ],
             [
               "accept-encoding",
@@ -138,5 +138,5 @@
       ]
     }
   ],
-  "url": "http://127.0.5.16:18100/site/selnoname/"
+  "url": "http://127.5.233.208:18100/site/selnoname/"
 }

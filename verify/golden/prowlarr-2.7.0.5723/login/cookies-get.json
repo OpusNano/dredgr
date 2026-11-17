@@ -85,7 +85,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.5:18100/site/cookiesget/"
+              "http://127.5.152.118:18100/site/cookiesget/"
             ],
             [
               "accept-encoding",
@@ -192,7 +192,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.5:18100/site/cookiesget/"
+              "http://127.5.152.118:18100/site/cookiesget/"
             ],
             [
               "accept-encoding",
@@ -289,5 +289,5 @@
       ]
     }
   ],
-  "url": "http://127.0.5.5:18100/site/cookiesget/"
+  "url": "http://127.5.152.118:18100/site/cookiesget/"
 }

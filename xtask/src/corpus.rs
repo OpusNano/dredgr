@@ -129,13 +129,18 @@ pub(crate) fn rewrite_hosts(text: &str, url: &str) -> String {
     out
 }
 
-/// Addresses of `127.10.0.0/16` a mock host can take: third octet 0 to 255, last 1 to 254.
+/// Addresses of a `/16` a mock host can take: third octet 0 to 255, last 1 to 254.
 const HOST_SLOTS: u32 = 256 * 254;
 
 /// The mock host of every definition id: a hash of the id itself, so a definition keeps its
 /// address when others come or go (its recorded answers name it, D-129). Two ids on one address:
 /// the later one in id order takes the next free one.
 pub(crate) fn hosts<'a>(ids: impl IntoIterator<Item = &'a str>) -> BTreeMap<String, String> {
+    hosts_in("127.10", ids)
+}
+
+/// `hosts` in the `/16` given by its first two octets (`127.5` for `login`'s scenarios, RH-a1).
+pub(crate) fn hosts_in<'a>(net: &str, ids: impl IntoIterator<Item = &'a str>) -> BTreeMap<String, String> {
     let mut ids: Vec<&str> = ids.into_iter().collect();
     ids.sort_unstable();
     let mut taken = std::collections::HashSet::new();
@@ -146,7 +151,7 @@ pub(crate) fn hosts<'a>(ids: impl IntoIterator<Item = &'a str>) -> BTreeMap<Stri
         while !taken.insert(slot) {
             slot = (slot + 1) % HOST_SLOTS;
         }
-        out.insert(id.to_string(), format!("127.10.{}.{}", slot / 254, 1 + slot % 254));
+        out.insert(id.to_string(), format!("{net}.{}.{}", slot / 254, 1 + slot % 254));
     }
     out
 }

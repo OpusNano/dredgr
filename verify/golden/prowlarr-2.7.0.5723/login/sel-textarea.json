@@ -113,7 +113,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.5:18100/site/seltextarea/"
+              "http://127.5.91.167:18100/site/seltextarea/"
             ],
             [
               "accept-encoding",
@@ -148,7 +148,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.5:18100/site/seltextarea/login.php"
+              "http://127.5.91.167:18100/site/seltextarea/login.php"
             ],
             [
               "accept-encoding",
@@ -195,7 +195,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.5:18100/site/seltextarea/login.php"
+              "http://127.5.91.167:18100/site/seltextarea/login.php"
             ],
             [
               "accept-encoding",
@@ -243,5 +243,5 @@
       ]
     }
   ],
-  "url": "http://127.0.5.5:18100/site/seltextarea/"
+  "url": "http://127.5.91.167:18100/site/seltextarea/"
 }

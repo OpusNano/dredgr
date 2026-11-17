@@ -113,7 +113,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.10:18100/site/seldupfield/"
+              "http://127.5.218.172:18100/site/seldupfield/"
             ],
             [
               "accept-encoding",
@@ -148,7 +148,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.10:18100/site/seldupfield/login.php"
+              "http://127.5.218.172:18100/site/seldupfield/login.php"
             ],
             [
               "accept-encoding",
@@ -195,7 +195,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.10:18100/site/seldupfield/login.php"
+              "http://127.5.218.172:18100/site/seldupfield/login.php"
             ],
             [
               "accept-encoding",
@@ -243,5 +243,5 @@
       ]
     }
   ],
-  "url": "http://127.0.5.10:18100/site/seldupfield/"
+  "url": "http://127.5.218.172:18100/site/seldupfield/"
 }

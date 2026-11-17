@@ -27,7 +27,7 @@
   "steps": [
     {
       "answer": {
-        "body": "[\n  {\n    \"isWarning\": false,\n    \"propertyName\": \"\",\n    \"errorMessage\": \"Unable to connect to indexer, check the log above the ValidationFailure for more details. HTTP request failed: [401:Unauthorized] [GET] at [http://127.0.5.41:18100/site/getbadkey/api/torrents?per_page=1]\",\n    \"severity\": \"error\"\n  }\n]",
+        "body": "[\n  {\n    \"isWarning\": false,\n    \"propertyName\": \"\",\n    \"errorMessage\": \"Unable to connect to indexer, check the log above the ValidationFailure for more details. HTTP request failed: [401:Unauthorized] [GET] at [http://127.5.179.86:18100/site/getbadkey/api/torrents?per_page=1]\",\n    \"severity\": \"error\"\n  }\n]",
         "status": 400
       },
       "step": "add",
@@ -72,7 +72,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.41:18100/site/getbadkey/"
+              "http://127.5.179.86:18100/site/getbadkey/"
             ],
             [
               "accept-encoding",
@@ -93,5 +93,5 @@
       ]
     }
   ],
-  "url": "http://127.0.5.41:18100/site/getbadkey/"
+  "url": "http://127.5.179.86:18100/site/getbadkey/"
 }

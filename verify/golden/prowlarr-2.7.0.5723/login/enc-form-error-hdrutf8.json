@@ -120,7 +120,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.52:18100/site/encformerrorhdrutf8/"
+              "http://127.5.106.74:18100/site/encformerrorhdrutf8/"
             ],
             [
               "accept-encoding",
@@ -159,7 +159,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.52:18100/site/encformerrorhdrutf8/login.php"
+              "http://127.5.106.74:18100/site/encformerrorhdrutf8/login.php"
             ],
             [
               "accept-encoding",
@@ -190,5 +190,5 @@
       ]
     }
   ],
-  "url": "http://127.0.5.52:18100/site/encformerrorhdrutf8/"
+  "url": "http://127.5.106.74:18100/site/encformerrorhdrutf8/"
 }

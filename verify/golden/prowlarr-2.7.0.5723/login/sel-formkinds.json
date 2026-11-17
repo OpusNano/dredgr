@@ -113,7 +113,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.12:18100/site/selformkinds/"
+              "http://127.5.150.92:18100/site/selformkinds/"
             ],
             [
               "accept-encoding",
@@ -148,7 +148,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.12:18100/site/selformkinds/login.php"
+              "http://127.5.150.92:18100/site/selformkinds/login.php"
             ],
             [
               "accept-encoding",
@@ -195,7 +195,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.12:18100/site/selformkinds/login.php"
+              "http://127.5.150.92:18100/site/selformkinds/login.php"
             ],
             [
               "accept-encoding",
@@ -243,5 +243,5 @@
       ]
     }
   ],
-  "url": "http://127.0.5.12:18100/site/selformkinds/"
+  "url": "http://127.5.150.92:18100/site/selformkinds/"
 }

@@ -146,7 +146,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.2:18100/site/capnone/"
+              "http://127.5.189.82:18100/site/capnone/"
             ],
             [
               "accept-encoding",
@@ -181,7 +181,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.2:18100/site/capnone/login.php"
+              "http://127.5.189.82:18100/site/capnone/login.php"
             ],
             [
               "accept-encoding",
@@ -208,5 +208,5 @@
       ]
     }
   ],
-  "url": "http://127.0.5.2:18100/site/capnone/"
+  "url": "http://127.5.189.82:18100/site/capnone/"
 }

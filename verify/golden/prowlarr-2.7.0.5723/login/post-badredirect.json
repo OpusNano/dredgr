@@ -116,7 +116,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.7:18100/site/postbadredirect/"
+              "http://127.5.94.180:18100/site/postbadredirect/"
             ],
             [
               "accept-encoding",
@@ -159,7 +159,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.7:18100/site/postbadredirect/"
+              "http://127.5.94.180:18100/site/postbadredirect/"
             ],
             [
               "accept-encoding",
@@ -219,5 +219,5 @@
       ]
     }
   ],
-  "url": "http://127.0.5.7:18100/site/postbadredirect/"
+  "url": "http://127.5.94.180:18100/site/postbadredirect/"
 }

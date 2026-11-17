@@ -113,7 +113,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.3:18100/site/seloutside/"
+              "http://127.5.248.40:18100/site/seloutside/"
             ],
             [
               "accept-encoding",
@@ -148,7 +148,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.3:18100/site/seloutside/login.php"
+              "http://127.5.248.40:18100/site/seloutside/login.php"
             ],
             [
               "accept-encoding",
@@ -195,7 +195,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.3:18100/site/seloutside/login.php"
+              "http://127.5.248.40:18100/site/seloutside/login.php"
             ],
             [
               "accept-encoding",
@@ -243,5 +243,5 @@
       ]
     }
   ],
-  "url": "http://127.0.5.3:18100/site/seloutside/"
+  "url": "http://127.5.248.40:18100/site/seloutside/"
 }

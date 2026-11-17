@@ -113,7 +113,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.4:18100/site/selselect/"
+              "http://127.5.38.220:18100/site/selselect/"
             ],
             [
               "accept-encoding",
@@ -148,7 +148,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.4:18100/site/selselect/login.php"
+              "http://127.5.38.220:18100/site/selselect/login.php"
             ],
             [
               "accept-encoding",
@@ -195,7 +195,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.4:18100/site/selselect/login.php"
+              "http://127.5.38.220:18100/site/selselect/login.php"
             ],
             [
               "accept-encoding",
@@ -243,5 +243,5 @@
       ]
     }
   ],
-  "url": "http://127.0.5.4:18100/site/selselect/"
+  "url": "http://127.5.38.220:18100/site/selselect/"
 }

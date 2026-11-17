@@ -113,7 +113,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.8:18100/site/selmulti/"
+              "http://127.5.179.108:18100/site/selmulti/"
             ],
             [
               "accept-encoding",
@@ -148,7 +148,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.8:18100/site/selmulti/login.php"
+              "http://127.5.179.108:18100/site/selmulti/login.php"
             ],
             [
               "accept-encoding",
@@ -195,7 +195,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.8:18100/site/selmulti/login.php"
+              "http://127.5.179.108:18100/site/selmulti/login.php"
             ],
             [
               "accept-encoding",
@@ -243,5 +243,5 @@
       ]
     }
   ],
-  "url": "http://127.0.5.8:18100/site/selmulti/"
+  "url": "http://127.5.179.108:18100/site/selmulti/"
 }

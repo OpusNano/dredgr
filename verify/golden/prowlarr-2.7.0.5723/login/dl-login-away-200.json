@@ -136,7 +136,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.5:18100/site/dlloginaway200/"
+              "http://127.5.240.239:18100/site/dlloginaway200/"
             ],
             [
               "accept-encoding",
@@ -183,7 +183,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.5:18100/site/dlloginaway200/"
+              "http://127.5.240.239:18100/site/dlloginaway200/"
             ],
             [
               "accept-encoding",
@@ -270,7 +270,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.5:18100/site/dlloginaway200/"
+              "http://127.5.240.239:18100/site/dlloginaway200/"
             ],
             [
               "accept-encoding",
@@ -317,7 +317,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.5:18100/site/dlloginaway200/"
+              "http://127.5.240.239:18100/site/dlloginaway200/"
             ],
             [
               "accept-encoding",
@@ -388,7 +388,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.5:18100/site/dlloginaway200/details.php?id=1&hit=1"
+              "http://127.5.240.239:18100/site/dlloginaway200/details.php?id=1&hit=1"
             ],
             [
               "accept-encoding",
@@ -512,8 +512,8 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"500\" description=\"Download selectors didn't match for http://127.0.5.5:18100/site/dlloginaway200/details.php?id=1&amp;hit=1\" />",
-        "bytes": 179,
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"500\" description=\"Download selectors didn't match for http://127.5.240.239:18100/site/dlloginaway200/details.php?id=1&amp;hit=1\" />",
+        "bytes": 183,
         "content_type": "application/rss+xml",
         "location": "",
         "status": 500,
@@ -534,7 +534,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.5:18100/site/dlloginaway200/details.php?id=1&hit=1"
+              "http://127.5.240.239:18100/site/dlloginaway200/details.php?id=1&hit=1"
             ],
             [
               "accept-encoding",
@@ -591,8 +591,8 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"500\" description=\"Download selectors didn't match for http://127.0.5.5:18100/site/dlloginaway200/details.php?id=1&amp;hit=1\" />",
-        "bytes": 179,
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"500\" description=\"Download selectors didn't match for http://127.5.240.239:18100/site/dlloginaway200/details.php?id=1&amp;hit=1\" />",
+        "bytes": 183,
         "content_type": "application/rss+xml",
         "location": "",
         "status": 500,
@@ -613,7 +613,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.5:18100/site/dlloginaway200/details.php?id=1&hit=1"
+              "http://127.5.240.239:18100/site/dlloginaway200/details.php?id=1&hit=1"
             ],
             [
               "accept-encoding",
@@ -669,5 +669,5 @@
       ]
     }
   ],
-  "url": "http://127.0.5.5:18100/site/dlloginaway200/"
+  "url": "http://127.5.240.239:18100/site/dlloginaway200/"
 }

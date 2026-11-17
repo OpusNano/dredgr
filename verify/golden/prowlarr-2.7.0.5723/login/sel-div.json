@@ -113,7 +113,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.6:18100/site/seldiv/"
+              "http://127.5.134.209:18100/site/seldiv/"
             ],
             [
               "accept-encoding",
@@ -148,7 +148,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.6:18100/site/seldiv/login.php"
+              "http://127.5.134.209:18100/site/seldiv/login.php"
             ],
             [
               "accept-encoding",
@@ -195,7 +195,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.6:18100/site/seldiv/login.php"
+              "http://127.5.134.209:18100/site/seldiv/login.php"
             ],
             [
               "accept-encoding",
@@ -243,5 +243,5 @@
       ]
     }
   ],
-  "url": "http://127.0.5.6:18100/site/seldiv/"
+  "url": "http://127.5.134.209:18100/site/seldiv/"
 }

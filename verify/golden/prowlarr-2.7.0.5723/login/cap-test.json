@@ -125,7 +125,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.9:18100/site/captest/"
+              "http://127.5.154.170:18100/site/captest/"
             ],
             [
               "accept-encoding",
@@ -160,7 +160,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.9:18100/site/captest/login.php"
+              "http://127.5.154.170:18100/site/captest/login.php"
             ],
             [
               "accept-encoding",
@@ -240,7 +240,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.9:18100/site/captest/login.php"
+              "http://127.5.154.170:18100/site/captest/login.php"
             ],
             [
               "accept-encoding",
@@ -287,7 +287,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.9:18100/site/captest/login.php"
+              "http://127.5.154.170:18100/site/captest/login.php"
             ],
             [
               "accept-encoding",
@@ -377,7 +377,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.9:18100/site/captest/"
+              "http://127.5.154.170:18100/site/captest/"
             ],
             [
               "accept-encoding",
@@ -412,7 +412,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.9:18100/site/captest/login.php"
+              "http://127.5.154.170:18100/site/captest/login.php"
             ],
             [
               "accept-encoding",
@@ -439,5 +439,5 @@
       ]
     }
   ],
-  "url": "http://127.0.5.9:18100/site/captest/"
+  "url": "http://127.5.154.170:18100/site/captest/"
 }

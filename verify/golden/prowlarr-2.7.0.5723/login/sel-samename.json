@@ -113,7 +113,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.7:18100/site/selsamename/"
+              "http://127.5.192.188:18100/site/selsamename/"
             ],
             [
               "accept-encoding",
@@ -148,7 +148,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.7:18100/site/selsamename/login.php"
+              "http://127.5.192.188:18100/site/selsamename/login.php"
             ],
             [
               "accept-encoding",
@@ -195,7 +195,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.7:18100/site/selsamename/login.php"
+              "http://127.5.192.188:18100/site/selsamename/login.php"
             ],
             [
               "accept-encoding",
@@ -243,5 +243,5 @@
       ]
     }
   ],
-  "url": "http://127.0.5.7:18100/site/selsamename/"
+  "url": "http://127.5.192.188:18100/site/selsamename/"
 }

@@ -42,7 +42,7 @@
             ],
             [
               "x-probe-search",
-              "s http://127.0.5.22:18100/site/dlbeforeget/"
+              "s http://127.5.115.89:18100/site/dlbeforeget/"
             ],
             [
               "accept-encoding",
@@ -79,7 +79,7 @@
             ],
             [
               "x-probe-search",
-              "s http://127.0.5.22:18100/site/dlbeforeget/"
+              "s http://127.5.115.89:18100/site/dlbeforeget/"
             ],
             [
               "accept-encoding",
@@ -119,11 +119,11 @@
             ],
             [
               "x-probe-search",
-              "s http://127.0.5.22:18100/site/dlbeforeget/"
+              "s http://127.5.115.89:18100/site/dlbeforeget/"
             ],
             [
               "referer",
-              "http://127.0.5.22:18100/site/dlbeforeget/download.php?id=1"
+              "http://127.5.115.89:18100/site/dlbeforeget/download.php?id=1"
             ],
             [
               "accept-encoding",
@@ -150,7 +150,7 @@
             ],
             [
               "x-probe-search",
-              "s http://127.0.5.22:18100/site/dlbeforeget/"
+              "s http://127.5.115.89:18100/site/dlbeforeget/"
             ],
             [
               "accept-encoding",
@@ -173,5 +173,5 @@
       ]
     }
   ],
-  "url": "http://127.0.5.22:18100/site/dlbeforeget/"
+  "url": "http://127.5.115.89:18100/site/dlbeforeget/"
 }

@@ -38,7 +38,7 @@
             ],
             [
               "x-probe-search",
-              "s http://127.0.5.7:18100/site/dlsel404/"
+              "s http://127.5.19.116:18100/site/dlsel404/"
             ],
             [
               "accept-encoding",
@@ -75,7 +75,7 @@
             ],
             [
               "x-probe-search",
-              "s http://127.0.5.7:18100/site/dlsel404/"
+              "s http://127.5.19.116:18100/site/dlsel404/"
             ],
             [
               "accept-encoding",
@@ -97,8 +97,8 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"500\" description=\"Download selectors didn't match for http://127.0.5.7:18100/site/dlsel404/sub/details.php?id=1&amp;hit=1\" />",
-        "bytes": 177,
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"500\" description=\"Download selectors didn't match for http://127.5.19.116:18100/site/dlsel404/sub/details.php?id=1&amp;hit=1\" />",
+        "bytes": 180,
         "content_type": "application/rss+xml",
         "location": "",
         "status": 500,
@@ -190,5 +190,5 @@
       ]
     }
   ],
-  "url": "http://127.0.5.7:18100/site/dlsel404/"
+  "url": "http://127.5.19.116:18100/site/dlsel404/"
 }

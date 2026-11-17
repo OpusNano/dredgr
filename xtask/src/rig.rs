@@ -169,6 +169,16 @@ fn wait_until(what: &str, timeout: Duration, mut ready: impl FnMut() -> bool) ->
     panic!("{what} did not become ready within {timeout:?}");
 }
 
+/// How many independent cases a recorder runs at once in one Prowlarr (RH-a, D-212): every
+/// case, at most 32 (`RECORD_THREADS` to change it); `SERIAL=1` one at a time, as before.
+pub fn record_threads(cases: usize) -> usize {
+    if std::env::var_os("SERIAL").is_some_and(|v| v == "1") {
+        return 1;
+    }
+    let most = std::env::var("RECORD_THREADS").ok().and_then(|v| v.parse().ok()).unwrap_or(32);
+    cases.clamp(1, most)
+}
+
 pub fn mock_url(path: &str) -> String {
     format!("http://127.0.0.1:{MOCK_PORT}{path}")
 }
@@ -277,6 +287,21 @@ pub fn start_prowlarr() -> Prowlarr {
 /// Start the pinned Prowlarr on the given data directory and wait until it answers.
 pub fn start_prowlarr_at(data: &Path) -> Prowlarr {
     start_prowlarr_clocked(data, None)
+}
+
+/// Start Prowlarr on a fresh data directory for cases run at once (RH-a1): started, stopped, its
+/// download-link key (`downloadprotectionkey`, else made and saved by the first feed with
+/// releases) written, started again. Without it, first feeds at once race to insert the key and
+/// all but one answer 500 "UNIQUE constraint failed: Config.Key" (D-213 (3)).
+pub fn start_prowlarr_for_cases(data: &Path) -> Prowlarr {
+    let mut first = start_prowlarr_at(data);
+    first.proc.stop();
+    let seed = format!("{:?}{}", Instant::now(), std::process::id());
+    let key: String = dredgr_engine::sha1::sha1(seed.as_bytes())[..16].iter().map(|b| format!("{b:02x}")).collect();
+    let sql = format!("INSERT OR IGNORE INTO Config (Key, Value) VALUES ('downloadprotectionkey', '{key}');");
+    let out = Command::new("sqlite3").arg(data.join("prowlarr.db")).arg(&sql).output().expect("sqlite3");
+    assert!(out.status.success(), "writing Prowlarr's download key: {}", String::from_utf8_lossy(&out.stderr));
+    start_prowlarr_at(data)
 }
 
 /// libfaketime as Ubuntu installs it (`apt install faketime`, 0.9.10): it replaces the C

@@ -451,6 +451,17 @@ pub(crate) fn mock(method: &str, path: &str, body: Option<&str>) -> Reply {
     http::request(method, &rig::mock_url(path), &[], body, 10).unwrap_or_else(|e| panic!("mock {method} {path}: {e}"))
 }
 
+/// The mock's next log sequence number: what it logs from now on has this one or a later one
+/// (a recorder reads its own case's requests from here instead of clearing the shared log).
+pub(crate) fn mock_seq() -> u64 {
+    mock("GET", "/__mock/stats", None).json()["requests"].as_u64().expect("the mock's request count")
+}
+
+/// The mock's log entries for `site` from sequence number `since` on.
+pub(crate) fn mock_log(site: &str, since: u64) -> Vec<Value> {
+    mock("GET", &format!("/__mock/log?since={since}&site={site}"), None).json().as_array().cloned().unwrap_or_default()
+}
+
 pub(crate) fn api(key: &str, method: &str, path: &str, body: Option<&str>) -> Reply {
     http::request(method, &rig::prowlarr_url(path), &[("X-Api-Key", key), ("Content-Type", "application/json")], body, 60)
         .unwrap_or_else(|e| panic!("Prowlarr {method} {path}: {e}"))

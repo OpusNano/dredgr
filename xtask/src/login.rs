@@ -5,7 +5,8 @@
 //! answer) and a list of steps: add the indexer, search, test it, change the site. For every step
 //! the mock records what Prowlarr sent upstream; Prowlarr's answer and those requests are written
 //! to `verify/golden/prowlarr-<version>/login/`, one file per scenario. Nothing leaves loopback; the
-//! run happens inside the rig namespace.
+//! run happens inside the rig namespace. Each scenario's site has its own host (a hash of its
+//! name); the definitions' scenarios run side by side (RH-a1, `SERIAL=1` one at a time).
 
 use std::time::Duration;
 
@@ -14,7 +15,7 @@ use dredgr_engine::login::{LoginError, Session};
 use dredgr_engine::search::{CompiledDefinition, Config, Grabbed, Method, Query, Request, Response, SearchError, SearchType, Step as RunStep, run_blocking};
 use serde_json::{Value, json};
 
-use crate::compare::{api, encode, feed_items, golden_body, golden_body_bytes, install_defs, logged_body, mock};
+use crate::compare::{api, encode, feed_items, golden_body, golden_body_bytes, logged_body, mock};
 use crate::http;
 use crate::rig;
 
@@ -1002,26 +1003,27 @@ fn html_cookie_site(cookie: &str, takelogin: Value) -> Value {
     s
 }
 
-pub(crate) const DEFS: &[&str] = &["dredgrloginpost", "dredgrloginget", "dredgrloginform", "dredgrlogincookie", "dredgrloginhtml", "dredgrlogingetq", "dredgrloginxml", "dredgrloginenc", "dredgrloginencpost", "dredgrlogincookies", "dredgrlogincookiespost", "dredgrlogincookiestpl", "dredgrlogincookiesget", "dredgrlogincookiesck", "dredgrlogincookiesodd", "dredgrlogincookiesodd2", "dredgrloginsel", "dredgrloginselmiss", "dredgrloginselnoname", "dredgrloginselpost", "dredgrloginpre", "dredgrlogincaptcha", "dredgrlogincaptchasel", "dredgrdlsel", "dredgrdlpost", "dredgrdlbefore", "dredgrdlbeforeget", "dredgrdlhash", "dredgrdlhashbefore", "dredgrdllogin"];
-
 fn site_name(s: &Scenario) -> String {
     s.name.replace('-', "")
 }
 
-fn site_url(i: usize, s: &Scenario) -> String {
-    format!("http://127.0.5.{}:{}/site/{}/", i + 1, rig::MOCK_PORT, site_name(s))
+/// Every scenario's site address: a hash of its name in `127.5.0.0/16` (`corpus::hosts_in`), the
+/// same whichever scenarios run (by index it moved with `cargo xt login <prefix>` and ran out
+/// past 254 scenarios; RH-a1).
+fn site_urls() -> std::collections::BTreeMap<String, String> {
+    let all = scenarios();
+    crate::corpus::hosts_in("127.5", all.iter().map(|s| s.name)).into_iter().map(|(name, host)| {
+        let url = format!("http://{host}:{}/site/{}/", rig::MOCK_PORT, name.replace('-', ""));
+        (name, url)
+    }).collect()
 }
 
-/// Scenarios that get a copy of their definition to themselves in Prowlarr: Prowlarr keeps a
-/// captcha's login page with the definition, not the indexer (D-128), so scenarios sharing one
-/// would see each other's.
-fn isolated(s: &Scenario) -> bool {
-    s.def.starts_with("dredgrlogincaptcha")
-}
-
-/// The name the scenario's definition has in Prowlarr.
+/// The name of the scenario's own copy of its definition in Prowlarr. Every scenario gets one:
+/// Prowlarr keeps some of a Cardigann indexer's state with the definition, not the indexer (a
+/// captcha's login page, D-128; scenarios of one definition run at once sent each other's
+/// cookies, D-213 (2)).
 fn installed_name(s: &Scenario) -> String {
-    if isolated(s) { format!("{}{}", s.def, site_name(s)) } else { s.def.to_string() }
+    format!("{}{}", s.def, site_name(s))
 }
 
 /// Install the scenario's own copy of its definition, pointing at its site.
@@ -1079,11 +1081,11 @@ fn resource(schema: &[Value], s: &Scenario, url: &str) -> Value {
     item
 }
 
-/// The mock's log for one site, reduced to what a comparison needs.
-fn upstream(site: &str) -> Vec<Value> {
-    let log = mock("GET", "/__mock/log", None).json().as_array().cloned().unwrap_or_default();
-    log.into_iter()
-        .filter(|e| e["site"] == site)
+/// The mock's log for one site from sequence number `since` on, reduced to what a comparison
+/// needs.
+fn upstream(site: &str, since: u64) -> Vec<Value> {
+    crate::compare::mock_log(site, since)
+        .into_iter()
         .map(|e| {
             let headers: Vec<Value> = e["headers"]
                 .as_array()
@@ -1114,20 +1116,18 @@ pub fn run() -> bool {
     let version = rig::pin("PROWLARR_VERSION");
     let only: Vec<String> = std::env::args().skip(2).collect();
     let scenarios: Vec<Scenario> = scenarios().into_iter().filter(|s| only.is_empty() || only.iter().any(|o| s.name.starts_with(o.as_str()))).collect();
-    let urls: Vec<String> = scenarios.iter().enumerate().map(|(i, s)| site_url(i, s)).collect();
-    for (s, url) in scenarios.iter().zip(&urls) {
-        let _ = url;
+    let all_urls = site_urls();
+    let urls: Vec<String> = scenarios.iter().map(|s| all_urls[s.name].clone()).collect();
+    for s in &scenarios {
         let r = mock("PUT", &format!("/__mock/sites/{}", site_name(s)), Some(&recorded(&s.site).to_string()));
         assert_eq!(r.status, 200, "mock rejected site {}: {}", s.name, r.body);
     }
     let data = rig::run_dir().join("prowlarr-login");
     let _ = std::fs::remove_dir_all(&data);
-    let links: Vec<(&str, &str)> = scenarios.iter().zip(&urls).filter(|(s, _)| !isolated(s)).map(|(s, u)| (s.def, u.as_str())).collect();
-    install_defs(&data, DEFS, &links);
-    for (s, url) in scenarios.iter().zip(&urls).filter(|(s, _)| isolated(s)) {
+    for (s, url) in scenarios.iter().zip(&urls) {
         install_copy(&data, s, url);
     }
-    let prowlarr = rig::start_prowlarr_at(&data);
+    let prowlarr = rig::start_prowlarr_for_cases(&data);
     eprintln!("Prowlarr {} is up", prowlarr.version);
     let schema = api(&prowlarr.key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
 
@@ -1137,101 +1137,19 @@ pub fn run() -> bool {
     }
     std::fs::create_dir_all(&golden_dir).expect("golden dir");
 
-    for (s, url) in scenarios.iter().zip(&urls) {
-        let site = site_name(s);
-        let mut item = resource(&schema, s, url);
-        let def_installed = installed_name(s);
-        let mut id: Option<u64> = None;
-        let mut links: Vec<String> = Vec::new();
-        let mut steps_out = Vec::new();
-        println!("\n=== {} ({})", s.name, s.def);
-        // LOGIN_DEBUG=1: what Prowlarr sent this site before the scenario's first step (how
-        // D-128 found that Prowlarr keeps a captcha's login page with the definition).
-        if std::env::var_os("LOGIN_DEBUG").is_some() {
-            for e in upstream(&site) {
-                println!("    (before the first step) {} {} {}", e["method"], e["uri"], e["headers"]);
-            }
-        }
-        for step in &s.steps {
-            mock("DELETE", "/__mock/log", None);
-            let (label, answer) = match step {
-                Step::Add => {
-                    let r = api(&prowlarr.key, "POST", "/api/v1/indexer", Some(&item.to_string()));
-                    if r.status == 201 {
-                        let v = r.json();
-                        id = v["id"].as_u64();
-                        item = v;
-                    }
-                    ("add".to_string(), json!({"status": r.status, "body": if r.status == 201 { json!("") } else { json!(short(&r.body)) }}))
-                }
-                Step::Search(q) => {
-                    let Some(id) = id else { continue };
-                    let mut params = vec![("t", "search")];
-                    if !q.is_empty() {
-                        params.push(("q", q));
-                    }
-                    let feed = rig::prowlarr_url(&format!("/{id}/api?{}&apikey={}", encode(&params), prowlarr.key));
-                    let r = http::get(&feed, 120).expect("feed");
-                    let items = if r.status == 200 { feed_items(&r.body).len() } else { 0 };
-                    let error = if r.status != 200 || r.body.contains("<error") { short(&r.body) } else { String::new() };
-                    links = enclosures(&r.body);
-                    (format!("search {q:?}"), json!({"status": r.status, "items": items, "error": error}))
-                }
-                Step::Grab => {
-                    let Some(link) = links.first() else { continue };
-                    let (r, body) = http::request_bytes("GET", link, &[], None, 120).expect("grab");
-                    ("grab".to_string(), grab_answer(&r, &body))
-                }
-                Step::Test => {
-                    if id.is_none() {
-                        continue;
-                    }
-                    let r = api(&prowlarr.key, "POST", "/api/v1/indexer/test", Some(&item.to_string()));
-                    ("test".to_string(), json!({"status": r.status, "body": short(&r.body)}))
-                }
-                Step::Site(cfg) => {
-                    let r = mock("PUT", &format!("/__mock/sites/{site}"), Some(&recorded(cfg).to_string()));
-                    assert_eq!(r.status, 200, "mock rejected site change: {}", r.body);
-                    ("site change".to_string(), json!({}))
-                }
-                Step::Captcha => {
-                    let r = api(&prowlarr.key, "POST", "/api/v1/indexer/action/checkCaptcha", Some(&item.to_string()));
-                    let body = serde_json::from_str::<Value>(&r.body).unwrap_or_else(|_| json!(short(&r.body)));
-                    ("captcha".to_string(), json!({"status": r.status, "body": body}))
-                }
-                Step::Answer(text) => {
-                    let field = item["fields"].as_array_mut().expect("fields").iter_mut().find(|f| f["type"] == "cardigannCaptcha");
-                    let field = field.unwrap_or_else(|| panic!("{}: no cardigannCaptcha field in Prowlarr's schema", s.def));
-                    field["value"] = json!(text);
-                    (format!("answer {text:?}"), json!({"field": field["name"]}))
-                }
-            };
-            std::thread::sleep(SETTLE);
-            let up = upstream(&site);
-            println!("--- {label}: {answer}");
-            for e in &up {
-                let hs: Vec<String> = e["headers"].as_array().unwrap().iter().map(|kv| format!("{}: {}", kv[0].as_str().unwrap(), kv[1].as_str().unwrap())).collect();
-                println!("    {} {} -> {}  body={}\n      {}", e["method"].as_str().unwrap(), e["uri"].as_str().unwrap(), e["status"], e["body"], hs.join(" | "));
-            }
-            steps_out.push(json!({"step": label, "answer": answer, "upstream": up}));
-        }
-        let mut golden = json!({
-            "prowlarr": version,
-            "scenario": s.name,
-            "definition": s.def,
-            "url": url,
-            "settings": s.settings.iter().map(|(k, v)| json!([k, v])).collect::<Vec<_>>(),
-            "site": s.site,
-            "steps": steps_out,
-        });
-        // The settings form Prowlarr offers for a captcha definition, as its schema has it.
-        let captcha_fields: Vec<Value> = item_fields_of(&schema, &def_installed).into_iter().filter(|f| f["type"] == "cardigannCaptcha").collect();
-        if !captcha_fields.is_empty() {
-            golden["captcha_fields"] = json!(captcha_fields);
-        }
+    // Every scenario has its own site, host, definition copy and indexer, and reads only its own
+    // site's log: they run side by side in one Prowlarr (RH-a1; `SERIAL=1` one at a time).
+    let started = std::time::Instant::now();
+    let pairs: Vec<(&Scenario, &String)> = scenarios.iter().zip(&urls).collect();
+    let threads = rig::record_threads(pairs.len());
+    let out = std::io::stdout();
+    crate::corpus_search::par_map(&pairs, threads, |&(s, url)| {
+        let (golden, text) = record(s, url, &schema, &prowlarr.key, &version);
         std::fs::write(golden_dir.join(format!("{}.json", s.name)), serde_json::to_string_pretty(&golden).expect("json") + "\n").expect("write golden");
-    }
-    println!("\nProwlarr's answers are in {}", golden_dir.display());
+        use std::io::Write;
+        let _ = out.lock().write_all(text.as_bytes());
+    });
+    println!("\n{} scenarios in {:.0} s ({threads} at once); Prowlarr's answers are in {}", scenarios.len(), started.elapsed().as_secs_f64(), golden_dir.display());
 
     // dredgr against the same answers.
     let mut differences = 0;
@@ -1245,6 +1163,104 @@ pub fn run() -> bool {
         differences += diffs.len();
     }
     differences == 0
+}
+
+/// One scenario's steps through Prowlarr: its golden document, and what it printed.
+fn record(s: &Scenario, url: &str, schema: &[Value], key: &str, version: &str) -> (Value, String) {
+    use std::fmt::Write;
+    let site = site_name(s);
+    let mut item = resource(schema, s, url);
+    let def_installed = installed_name(s);
+    let mut id: Option<u64> = None;
+    let mut links: Vec<String> = Vec::new();
+    let mut steps_out = Vec::new();
+    let mut text = String::new();
+    let _ = writeln!(text, "\n=== {} ({})", s.name, s.def);
+    // LOGIN_DEBUG=1: what Prowlarr sent this site before the scenario's first step (how
+    // D-128 found that Prowlarr keeps a captcha's login page with the definition).
+    if std::env::var_os("LOGIN_DEBUG").is_some() {
+        for e in upstream(&site, 0) {
+            let _ = writeln!(text, "    (before the first step) {} {} {}", e["method"], e["uri"], e["headers"]);
+        }
+    }
+    for step in &s.steps {
+        let since = crate::compare::mock_seq();
+        let (label, answer) = match step {
+            Step::Add => {
+                let r = api(key, "POST", "/api/v1/indexer", Some(&item.to_string()));
+                if r.status == 201 {
+                    let v = r.json();
+                    id = v["id"].as_u64();
+                    item = v;
+                }
+                ("add".to_string(), json!({"status": r.status, "body": if r.status == 201 { json!("") } else { json!(short(&r.body)) }}))
+            }
+            Step::Search(q) => {
+                let Some(id) = id else { continue };
+                let mut params = vec![("t", "search")];
+                if !q.is_empty() {
+                    params.push(("q", q));
+                }
+                let feed = rig::prowlarr_url(&format!("/{id}/api?{}&apikey={key}", encode(&params)));
+                let r = http::get(&feed, 120).expect("feed");
+                let items = if r.status == 200 { feed_items(&r.body).len() } else { 0 };
+                let error = if r.status != 200 || r.body.contains("<error") { short(&r.body) } else { String::new() };
+                links = enclosures(&r.body);
+                (format!("search {q:?}"), json!({"status": r.status, "items": items, "error": error}))
+            }
+            Step::Grab => {
+                let Some(link) = links.first() else { continue };
+                let (r, body) = http::request_bytes("GET", link, &[], None, 120).expect("grab");
+                ("grab".to_string(), grab_answer(&r, &body))
+            }
+            Step::Test => {
+                if id.is_none() {
+                    continue;
+                }
+                let r = api(key, "POST", "/api/v1/indexer/test", Some(&item.to_string()));
+                ("test".to_string(), json!({"status": r.status, "body": short(&r.body)}))
+            }
+            Step::Site(cfg) => {
+                let r = mock("PUT", &format!("/__mock/sites/{site}"), Some(&recorded(cfg).to_string()));
+                assert_eq!(r.status, 200, "mock rejected site change: {}", r.body);
+                ("site change".to_string(), json!({}))
+            }
+            Step::Captcha => {
+                let r = api(key, "POST", "/api/v1/indexer/action/checkCaptcha", Some(&item.to_string()));
+                let body = serde_json::from_str::<Value>(&r.body).unwrap_or_else(|_| json!(short(&r.body)));
+                ("captcha".to_string(), json!({"status": r.status, "body": body}))
+            }
+            Step::Answer(answer) => {
+                let field = item["fields"].as_array_mut().expect("fields").iter_mut().find(|f| f["type"] == "cardigannCaptcha");
+                let field = field.unwrap_or_else(|| panic!("{}: no cardigannCaptcha field in Prowlarr's schema", s.def));
+                field["value"] = json!(answer);
+                (format!("answer {answer:?}"), json!({"field": field["name"]}))
+            }
+        };
+        std::thread::sleep(SETTLE);
+        let up = upstream(&site, since);
+        let _ = writeln!(text, "--- {label}: {answer}");
+        for e in &up {
+            let hs: Vec<String> = e["headers"].as_array().unwrap().iter().map(|kv| format!("{}: {}", kv[0].as_str().unwrap(), kv[1].as_str().unwrap())).collect();
+            let _ = writeln!(text, "    {} {} -> {}  body={}\n      {}", e["method"].as_str().unwrap(), e["uri"].as_str().unwrap(), e["status"], e["body"], hs.join(" | "));
+        }
+        steps_out.push(json!({"step": label, "answer": answer, "upstream": up}));
+    }
+    let mut golden = json!({
+        "prowlarr": version,
+        "scenario": s.name,
+        "definition": s.def,
+        "url": url,
+        "settings": s.settings.iter().map(|(k, v)| json!([k, v])).collect::<Vec<_>>(),
+        "site": s.site,
+        "steps": steps_out,
+    });
+    // The settings form Prowlarr offers for a captcha definition, as its schema has it.
+    let captcha_fields: Vec<Value> = item_fields_of(schema, &def_installed).into_iter().filter(|f| f["type"] == "cardigannCaptcha").collect();
+    if !captcha_fields.is_empty() {
+        golden["captcha_fields"] = json!(captcha_fields);
+    }
+    (golden, text)
 }
 
 /// The download links of a feed (`<enclosure url="...">`), unescaped.
@@ -1595,6 +1611,24 @@ mod tests {
     #[test]
     fn names_unescaped_undoes_only_the_declared_escapes() {
         assert_eq!(names_unescaped("a b%26c%2Bd%3De%2541=1%26&%EF%EE=%41&x%41=1&solo"), b"a b&c+d=e%41=1%26&\xEF\xEE=%41&x%41=1&solo");
+    }
+
+    /// Every scenario has a host of its own in `127.5.0.0/16`, recorded in its golden (RH-a1):
+    /// scenarios run at once must not share Prowlarr's per-host spacing, and a scenario keeps its
+    /// address whichever others run.
+    #[test]
+    fn every_scenario_has_its_own_host() {
+        let urls = site_urls();
+        assert_eq!(urls.len(), scenarios().len(), "two scenarios share a name");
+        let hosts: std::collections::HashSet<&str> = urls.values().map(|u| u.split('/').nth(2).expect("host")).collect();
+        assert_eq!(hosts.len(), urls.len(), "two scenarios share a host");
+        assert!(hosts.iter().all(|h| h.starts_with("127.5.")), "{hosts:?}");
+        let version = rig::pin("PROWLARR_VERSION");
+        let dir = rig::root().join(format!("verify/golden/prowlarr-{version}/login"));
+        for (name, url) in &urls {
+            let g: Value = serde_json::from_str(&std::fs::read_to_string(dir.join(format!("{name}.json"))).expect("golden")).expect("json");
+            assert_eq!(g["url"].as_str(), Some(url.as_str()), "{name}: recorded at another address: `cargo xt login {name}`");
+        }
     }
 
     /// Replays Prowlarr's recorded logins (`verify/golden/<version>/login/`) through the engine.

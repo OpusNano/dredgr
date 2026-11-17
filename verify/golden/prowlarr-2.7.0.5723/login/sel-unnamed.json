@@ -113,7 +113,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.13:18100/site/selunnamed/"
+              "http://127.5.4.166:18100/site/selunnamed/"
             ],
             [
               "accept-encoding",
@@ -148,7 +148,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.13:18100/site/selunnamed/login.php"
+              "http://127.5.4.166:18100/site/selunnamed/login.php"
             ],
             [
               "accept-encoding",
@@ -195,7 +195,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.13:18100/site/selunnamed/login.php"
+              "http://127.5.4.166:18100/site/selunnamed/login.php"
             ],
             [
               "accept-encoding",
@@ -243,5 +243,5 @@
       ]
     }
   ],
-  "url": "http://127.0.5.13:18100/site/selunnamed/"
+  "url": "http://127.5.4.166:18100/site/selunnamed/"
 }

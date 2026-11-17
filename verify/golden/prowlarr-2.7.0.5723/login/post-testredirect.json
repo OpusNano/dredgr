@@ -122,7 +122,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.6:18100/site/posttestredirect/"
+              "http://127.5.90.15:18100/site/posttestredirect/"
             ],
             [
               "accept-encoding",
@@ -173,7 +173,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.6:18100/site/posttestredirect/"
+              "http://127.5.90.15:18100/site/posttestredirect/"
             ],
             [
               "accept-encoding",
@@ -225,5 +225,5 @@
       ]
     }
   ],
-  "url": "http://127.0.5.6:18100/site/posttestredirect/"
+  "url": "http://127.5.90.15:18100/site/posttestredirect/"
 }

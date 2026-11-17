@@ -33,7 +33,7 @@
             ],
             [
               "x-probe-search",
-              "s http://127.0.5.2:18100/site/dlpost500/"
+              "s http://127.5.218.180:18100/site/dlpost500/"
             ],
             [
               "accept-encoding",
@@ -70,7 +70,7 @@
             ],
             [
               "x-probe-search",
-              "s http://127.0.5.2:18100/site/dlpost500/"
+              "s http://127.5.218.180:18100/site/dlpost500/"
             ],
             [
               "accept-encoding",
@@ -110,7 +110,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.2:18100/site/dlpost500/torrents.php"
+              "http://127.5.218.180:18100/site/dlpost500/torrents.php"
             ],
             [
               "accept-encoding",
@@ -135,5 +135,5 @@
       ]
     }
   ],
-  "url": "http://127.0.5.2:18100/site/dlpost500/"
+  "url": "http://127.5.218.180:18100/site/dlpost500/"
 }

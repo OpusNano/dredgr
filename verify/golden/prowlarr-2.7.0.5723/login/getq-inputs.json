@@ -85,7 +85,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.40:18100/site/getqinputs/"
+              "http://127.5.146.35:18100/site/getqinputs/"
             ],
             [
               "accept-encoding",
@@ -192,7 +192,7 @@
             ],
             [
               "referer",
-              "http://127.0.5.40:18100/site/getqinputs/"
+              "http://127.5.146.35:18100/site/getqinputs/"
             ],
             [
               "accept-encoding",
@@ -248,5 +248,5 @@
       ]
     }
   ],
-  "url": "http://127.0.5.40:18100/site/getqinputs/"
+  "url": "http://127.5.146.35:18100/site/getqinputs/"
 }
