@@ -14,7 +14,7 @@ use std::time::Duration;
 
 use bytes::Bytes;
 use dredgr_engine::newznab::Protocol;
-use dredgr_engine::search::{Grabbed, Method, Query, Request as EngineRequest, SearchType};
+use dredgr_engine::search::{Grabbed, Query, SearchType};
 use http_body_util::Full;
 use hyper::header::{CONTENT_TYPE, HeaderValue, LOCATION, RETRY_AFTER};
 use hyper::{Request, Response, StatusCode};
@@ -530,8 +530,8 @@ fn failure_answer(state: &State, ix: &Indexer, f: &crate::indexer::Failure) -> A
 }
 
 /// A grab: the site's torrent or nzb file through dredgr, or a redirect to the magnet link or,
-/// with the indexer's redirect on, to the site's link. The token is the authorisation (`crate::links`). Definitions with a `download` block are not run
-/// yet.
+/// with the indexer's redirect on, to the site's link. The token is the authorisation
+/// (`crate::links`). A failed grab is answered by D-205 (4)'s rule ([`grab_failed`]).
 async fn download(state: &Arc<State>, id: u32, p: &HashMap<String, String>) -> Answer {
     let Some(ix) = state.indexer(id) else { return answer(StatusCode::NOT_FOUND, None, "") };
     let Some(link) = p.get("link").and_then(|t| state.links.open(id, t)) else {
@@ -547,7 +547,7 @@ async fn download(state: &Arc<State>, id: u32, p: &HashMap<String, String>) -> A
     }
     let (answer, counted) = grab(state, &ix, link).await;
     // Every grab let through counts, of a file or a magnet, a failed one too (assumed), dated
-    // when it ended; not one dredgr cannot run.
+    // when it ended; not one dredgr cannot run, nor one refused for the back-off.
     if counted {
         ix.count(Use::Grab, state.now());
     }
@@ -561,45 +561,92 @@ async fn grab(state: &Arc<State>, ix: &Indexer, link: SiteLink) -> (Answer, bool
     {
         return (redirect(magnet), true);
     }
-    let usenet = ix.is_usenet();
-    let file = |body: Vec<u8>| answer(StatusCode::OK, Some(if usenet { "application/x-nzb" } else { "application/x-bittorrent" }), body);
     // A Torznab or Newznab site's link is its own, under its base URL; the caps are not needed
-    // for it.
-    if ix.is_generic() {
-        let link = link.with_base(&ix.torznab_sitelink());
-        // Redirect on: the app is sent to the site's link, the site not asked; counted as a
-        // grab (Prowlarr's, D-189).
-        if ix.redirects() {
-            return (redirect(&link), true);
+    // for it. A definition's link minted under the indexer's base URL goes to its base URL now
+    // (D-083).
+    let generic = ix.is_generic();
+    let (link, ready) = if generic {
+        (link.with_base(&ix.torznab_sitelink()), None)
+    } else {
+        match ix.ready().await {
+            Ok(r) => (link.with_base(&r.sitelink), Some(r)),
+            Err(e) => return (error_doc(StatusCode::INTERNAL_SERVER_ERROR, 900, &ix.redact(&e)), false),
         }
-        let req = EngineRequest { method: Method::Get, url: link, headers: Vec::new(), body: None };
-        let answer = match ix.fetch(state, &req, Instant::now() + state.deadline.get(), ix.spacing()).await {
-            // An nzb would be answered as one; a Newznab indexer always redirects (D-190), so
-            // only a Torznab site's file comes here today.
-            Ok(resp) if resp.status == 200 => file(resp.body),
-            Ok(resp) => error_doc(StatusCode::BAD_GATEWAY, 900, &format!("the site answered HTTP {}", resp.status)),
-            Err(e) => error_doc(StatusCode::BAD_GATEWAY, 900, &ix.redact(&e.to_string())),
-        };
-        return (answer, true);
-    }
-    let ready = match ix.ready().await {
-        Ok(r) => r,
-        Err(e) => return (error_doc(StatusCode::INTERNAL_SERVER_ERROR, 900, &ix.redact(&e)), false),
     };
-    // A link minted under the indexer's base URL goes to its base URL now (D-083). The grab
-    // logs in when the site turned it away (D-145) and runs the definition's `download` block
-    // when it has one (D-201, D-202).
-    let link = link.with_base(&ready.sitelink);
-    match ix.grab(state, &ready, &link, Instant::now() + state.deadline.get()).await {
-        Ok(Grabbed::File(resp)) => (file(resp.body), true),
-        Ok(Grabbed::Magnet(magnet)) => (redirect(&magnet), true),
-        Err(f) if f.unsupported => (error_doc(StatusCode::NOT_IMPLEMENTED, 900, &ix.redact(&f.message)), false),
-        Err(f) => {
-            let message = ix.redact(&f.message);
-            eprintln!("dredgr: indexer {} ({}): grab failed: {message}", ix.id, ix.name);
-            (error_doc(StatusCode::BAD_GATEWAY, 900, &format!("grab failed: {message}")), true)
-        }
+    // Redirect on: the app is sent to the site's link, the site not asked; counted as a grab
+    // (Prowlarr's, D-189).
+    if generic && ix.redirects() {
+        return (redirect(&link), true);
     }
+    // In back-off the site is not asked: Prowlarr's 429 with the time left (observed, `cargo xt
+    // compare grabfail`); not counted, as a search refused for it. A magnet or a redirect, which
+    // ask nothing of the site, are handed out (assumed: not recorded).
+    if let Some((left, until)) = ix.disabled(state.now()) {
+        return (disabled(state, left, until), false);
+    }
+    let deadline = Instant::now() + state.deadline.get();
+    let got = match &ready {
+        None => ix.grab_link(state, &link, deadline).await,
+        // The grab logs in when the site turned it away (D-145) and runs the definition's
+        // `download` block when it has one (D-201, D-202).
+        Some(ready) => ix.grab(state, ready, &link, deadline).await,
+    };
+    let usenet = ix.is_usenet();
+    let got = got.and_then(|g| match g {
+        // A torrent indexer's file is checked as Prowlarr checks it (D-205 (2)): anything else
+        // fails the grab here, where the app would only refuse the file and never learn that the
+        // indexer fails.
+        Grabbed::File(resp) if !usenet && !dredgr_engine::search::is_torrent(&resp.body) => Err(not_a_torrent(&resp)),
+        g => Ok(g),
+    });
+    let now = state.now();
+    ix.record_grab(got.as_ref().map(|_| ()), now);
+    match got {
+        Ok(Grabbed::File(resp)) => (answer(StatusCode::OK, Some(if usenet { "application/x-nzb" } else { "application/x-bittorrent" }), resp.body), true),
+        Ok(Grabbed::Magnet(magnet)) => (redirect(&magnet), true),
+        Err(f) => grab_failed(state, ix, &f),
+    }
+}
+
+/// A file that is not a torrent, as a failure: what it is instead.
+#[cold]
+fn not_a_torrent(resp: &dredgr_engine::search::Response) -> crate::indexer::Failure {
+    let ct = resp.header("content-type").unwrap_or("none");
+    let what = if resp.body.is_empty() { "an empty answer".to_string() } else { format!("{} bytes of {ct}", resp.body.len()) };
+    crate::indexer::Failure::new(format!("the site's answer is not a torrent file ({what}, HTTP {})", resp.status))
+}
+
+/// The answer to a failed grab (D-205 (4); the apps' reaction to each answer: `cargo xt arr
+/// grabfail`): a release gone at the site 404 (the apps drop the release and leave the indexer
+/// alone; Prowlarr's 410 makes Sonarr back the indexer off, EXPLAINED `grab-gone-404`); the
+/// site's 429 passed on with its `Retry-After` (else the back-off's time left); dredgr's own
+/// queue not sending it 429 while in back-off, else 503; every other failure 500 with its reason
+/// (Prowlarr's status: the apps back the indexer off for it, as they should). The code in the
+/// error document is the status, as Prowlarr's.
+#[cold]
+#[inline(never)]
+fn grab_failed(state: &State, ix: &Indexer, f: &crate::indexer::Failure) -> (Answer, bool) {
+    let message = ix.redact(&f.message);
+    if f.unsupported {
+        return (error_doc(StatusCode::NOT_IMPLEMENTED, 900, &message), false);
+    }
+    eprintln!("dredgr: indexer {} ({}): grab failed: {message}", ix.id, ix.name);
+    if f.local {
+        return match ix.disabled(state.now()) {
+            Some((left, until)) => (disabled(state, left, until), false),
+            None => (error_doc(StatusCode::SERVICE_UNAVAILABLE, 503, &format!("grab not sent: {message}")), false),
+        };
+    }
+    if crate::indexer::gone(f) {
+        return (error_doc(StatusCode::NOT_FOUND, 404, &format!("Release no longer available: {message}")), true);
+    }
+    if let Some(retry) = f.upstream_429 {
+        let left = retry.or_else(|| ix.disabled(state.now()).map(|(left, _)| left)).unwrap_or(1);
+        let mut r = error_doc(StatusCode::TOO_MANY_REQUESTS, 429, &format!("grab failed: {message}"));
+        r.headers_mut().insert(RETRY_AFTER, HeaderValue::from(left.max(1)));
+        return (r, true);
+    }
+    (error_doc(StatusCode::INTERNAL_SERVER_ERROR, 500, &format!("grab failed: {message}")), true)
 }
 
 /// The app is sent on to a link (a magnet, or the site's own with redirect on): 301, the link in
@@ -756,7 +803,7 @@ mod tests {
             }
             let line = String::from_utf8_lossy(&head).lines().next().unwrap_or("").to_string();
             tx.send(line).expect("send");
-            s.write_all(b"HTTP/1.1 200 OK\r\ncontent-length: 7\r\n\r\ntorrent").await.expect("write");
+            s.write_all(b"HTTP/1.1 200 OK\r\ncontent-length: 21\r\n\r\nd4:infod6:lengthi1eee").await.expect("write");
             std::future::pending::<()>().await;
         });
         let definition = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchhtml.yml"));
@@ -781,7 +828,7 @@ mod tests {
         let r = grab(key.seal(3, old, "http://old.invalid/download.php?id=5")).await;
         assert_eq!(r.status(), StatusCode::OK);
         assert_eq!(rx.await.expect("request line"), "GET /moved/download.php?id=5 HTTP/1.1");
-        assert_eq!(r.into_body().collect().await.expect("body").to_bytes(), "torrent");
+        assert_eq!(r.into_body().collect().await.expect("body").to_bytes(), "d4:infod6:lengthi1eee");
 
         let magnet = "magnet:?xt=urn:btih:a&dn=b";
         let r = grab(key.seal(3, old, magnet)).await;
@@ -875,7 +922,7 @@ mod tests {
         assert!(!ready.secrets.iter().any(|s| ["seeders", "true", "42"].contains(&s.as_str())), "select, checkbox and short values are not");
         let state = one_indexer("http://127.0.0.1:9/".into(), Duration::from_secs(1));
         let message = "redirects: to http://site/dl.php?passkey=0123abcd&pw=s3cr3t%20pw%26x for alice.b (s3cr3t pw&x), sort seeders, true, pin 42";
-        let f = crate::indexer::Failure { message: message.into(), upstream_429: None, unsupported: false, local: false };
+        let f = crate::indexer::Failure { message: message.into(), upstream_429: None, unsupported: false, local: false, status: None, release_only: false };
         let body = String::from_utf8(failure_answer(&state, &ix, &f).into_body().collect().await.expect("body").to_bytes().to_vec()).expect("utf-8");
         for secret in ["0123abcd", "s3cr3t", "alice.b", "%20pw%26x"] {
             assert!(!body.contains(secret), "{secret} in {body}");
@@ -1259,7 +1306,12 @@ mod tests {
         site.refuse.store(true, SeqCst);
         site.session.fetch_add(100, SeqCst);
         let r = download(&state, 1, &HashMap::from([("link".to_string(), token.to_string())])).await;
-        assert_eq!(r.status(), StatusCode::BAD_GATEWAY);
+        assert_eq!(r.status(), StatusCode::INTERNAL_SERVER_ERROR);
+        assert_eq!(site.logins.load(SeqCst), 4);
+        // The failure put the indexer into back-off: the next grab is refused without the site.
+        let r = download(&state, 1, &HashMap::from([("link".to_string(), token.to_string())])).await;
+        assert_eq!(r.status(), StatusCode::TOO_MANY_REQUESTS);
+        assert!(r.headers().contains_key(RETRY_AFTER));
         assert_eq!(site.logins.load(SeqCst), 4);
     }
 
@@ -1294,9 +1346,12 @@ mod tests {
                             } else if target.starts_with("/tz/api?") {
                                 counts[1].fetch_add(1, SeqCst);
                                 (200, format!("<rss version=\"2.0\"><channel><item><title>Show S01E01</title><guid>g1</guid><pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate><enclosure url=\"{base}/download/1.torrent\" length=\"5\" type=\"application/x-bittorrent\"/><category>5000</category></item></channel></rss>"))
-                            } else if target == "/tz/download/1.torrent" || target == "/tz/download/1.nzb" {
+                            } else if target == "/tz/download/1.torrent" {
                                 counts[2].fetch_add(1, SeqCst);
-                                (200, "file".to_string())
+                                (200, "d4:infod6:lengthi1eee".to_string())
+                            } else if target == "/tz/download/1.nzb" {
+                                counts[2].fetch_add(1, SeqCst);
+                                (200, "<nzb/>".to_string())
                             } else {
                                 (404, String::new())
                             };
@@ -1323,7 +1378,7 @@ mod tests {
     #[tokio::test]
     async fn the_test_action_and_the_backoff() {
         use crate::indexer::{Failure, LADDER};
-        let failed = || Err(Failure { message: "site failed".into(), upstream_429: None, unsupported: false, local: false });
+        let failed = || Err(Failure { message: "site failed".into(), upstream_429: None, unsupported: false, local: false, status: None, release_only: false });
         let left = |ix: &Indexer| ix.disabled(unix_now()).map(|(left, _)| left);
         let (base, counts) = torznab_site(200, false).await;
         let state = torznab_indexer(base, false);
@@ -1386,7 +1441,7 @@ mod tests {
         let (store, saver, state) = start().await;
         let ix = state.indexer(1).expect("indexer");
         let now = unix_now();
-        ix.record(&Err(Failure { message: "HTTP 429".into(), upstream_429: Some(Some(3600)), unsupported: false, local: false }), now);
+        ix.record(&Err(Failure { message: "HTTP 429".into(), upstream_429: Some(Some(3600)), unsupported: false, local: false, status: None, release_only: false }), now);
         let before = ix.status(now);
         assert!(before.disabled_until.is_some());
         // A clean stop: what is pending written, the store closed.

@@ -39,7 +39,7 @@ use tokio::time::Instant;
 
 use crate::config::IndexerConfig;
 use crate::limits::{Refused, Use, Uses};
-use crate::transport::{HOST_SPACING, Limits, SendTimes, Stop, Transport, TransportError, host_of};
+use crate::transport::{GRAB_RETRIES_5XX, HOST_SPACING, Limits, RETRIES_5XX, SendTimes, Stop, Transport, TransportError, host_of};
 
 /// The back-off ladder in seconds: each failure (a search's, a caps fetch's or a test's) takes
 /// the indexer one step up, each success one step down. Measured in Prowlarr 2.7.0 (`cargo xtask
@@ -81,11 +81,18 @@ pub struct Failure {
     /// Not sent because of dredgr's own queue (too long for the deadline, or the indexer went
     /// into back-off meanwhile): not the site's doing, so no back-off is recorded (D-132).
     pub local: bool,
+    /// The site's status in the answer that ended the run (a definition's request answered
+    /// other than the definition takes, or a grab's link), when one did: a grab's 404 or 410
+    /// means the release is gone, not that the site fails (D-205 (4)).
+    pub status: Option<u16>,
+    /// The release's failure, not the site's: a download block found no link on its page
+    /// (Prowlarr does not back off for it, observed `dl-login-away-*`, D-206). No back-off.
+    pub release_only: bool,
 }
 
 impl Failure {
-    fn new(message: impl Into<String>) -> Failure {
-        Failure { message: message.into(), upstream_429: None, unsupported: false, local: false }
+    pub fn new(message: impl Into<String>) -> Failure {
+        Failure { message: message.into(), upstream_429: None, unsupported: false, local: false, status: None, release_only: false }
     }
 
     fn transport(e: TransportError) -> Failure {
@@ -557,8 +564,13 @@ impl Indexer {
 
     /// Record a search's (or a caps fetch's) outcome in the back-off.
     pub fn record(&self, result: &SearchResult, now: i64) {
+        self.record_outcome(result.as_ref().map(|_| ()), now);
+    }
+
+    /// [`Indexer::record`] for any request's outcome (a search's or a grab's).
+    fn record_outcome(&self, result: Result<(), &Failure>, now: i64) {
         match result {
-            Ok(_) => {
+            Ok(()) => {
                 let mut b = self.backoff.lock().expect("backoff lock");
                 // A healthy indexer's success changes nothing and saves nothing.
                 if b.level > 0 || b.failing_since.is_some() {
@@ -697,7 +709,7 @@ impl Indexer {
             let t = std::time::Instant::now();
             let mut run = def.search(config, &mut session, query, clock);
             times.engine += t.elapsed();
-            self.drive(ctx, &mut run, ready.gap, deadline, &mut seen, times, heed).await
+            self.drive(ctx, &mut run, ready.gap, deadline, &mut seen, times, heed, RETRIES_5XX).await
         };
         self.keep_session(session, &before, seen);
         outcome.map(|o| o.releases)
@@ -705,8 +717,8 @@ impl Indexer {
 
     /// A grab from a definition's site: the file at `link` (or the magnet link it redirects to),
     /// logging in once if the site turned the grab away, through the same one-login-at-a-time
-    /// turn as searches (D-145). A failure is not recorded in the back-off: a grab that fails is
-    /// the app's to report (assumed; Prowlarr does back off, observed `grab-relogin-*`).
+    /// turn as searches (D-145); a 5xx is not asked again (D-205 (2)). The outcome is not
+    /// recorded in the back-off here: the caller does ([`Indexer::record_grab`]).
     pub async fn grab(&self, ctx: &crate::api::State, ready: &Ready, link: &str, deadline: Instant) -> Result<Grabbed, Failure> {
         let Engine::Definition { def, config } = &ready.engine else {
             return Err(Failure { unsupported: true, ..Failure::new("not a definition") });
@@ -716,7 +728,7 @@ impl Indexer {
         let clock = Clock { now: Timestamp(ctx.now()), zone: &ctx.zone };
         let outcome = {
             let mut run = def.grab(config, &mut session, link, clock);
-            self.drive(ctx, &mut run, ready.gap, deadline, &mut seen, &mut SearchTimes::default(), true).await
+            self.drive(ctx, &mut run, ready.gap, deadline, &mut seen, &mut SearchTimes::default(), true, GRAB_RETRIES_5XX).await
         };
         self.keep_session(session, &before, seen);
         outcome.and_then(|o| o.grabbed.ok_or_else(|| Failure::new("the grab ended without a file")))
@@ -755,7 +767,7 @@ impl Indexer {
     /// is due waits for the turn and takes the session another run got meanwhile instead of
     /// logging in again; a login that ends stores its session at once (D-134).
     #[allow(clippy::too_many_arguments)]
-    async fn drive(&self, ctx: &crate::api::State, run: &mut SearchRun<'_>, gap: Duration, deadline: Instant, seen: &mut u64, times: &mut SearchTimes, heed: bool) -> Result<Outcome, Failure> {
+    async fn drive(&self, ctx: &crate::api::State, run: &mut SearchRun<'_>, gap: Duration, deadline: Instant, seen: &mut u64, times: &mut SearchTimes, heed: bool, retries_5xx: u32) -> Result<Outcome, Failure> {
         let mut login_turn: Option<tokio::sync::MutexGuard<'_, ()>> = None;
         let mut last_429: Option<Option<u64>> = None;
         let stopped = || heed && self.disabled(ctx.now()).is_some();
@@ -781,7 +793,7 @@ impl Indexer {
             let step = run.step();
             times.engine += t.elapsed();
             match step {
-                Step::Request(req) => match self.transport.send(&ctx.hosts, gap, &req, deadline, Some(&stop), &mut times.send).await {
+                Step::Request(req) => match self.transport.send_with(&ctx.hosts, gap, &req, deadline, Some(&stop), &mut times.send, retries_5xx).await {
                     Ok(resp) => {
                         last_429 = retry_of(&resp);
                         let t = std::time::Instant::now();
@@ -809,8 +821,11 @@ impl Indexer {
                     if matches!(e, SearchError::Status(429) | SearchError::LoggedOut(429)) {
                         f.upstream_429 = Some(last_429.flatten());
                     }
-                    if let SearchError::Unsupported(_) = e {
-                        f.unsupported = true;
+                    match e {
+                        SearchError::Unsupported(_) => f.unsupported = true,
+                        SearchError::Status(s) => f.status = Some(s),
+                        SearchError::NoLink(_) => f.release_only = true,
+                        _ => {}
                     }
                     return Err(f);
                 }
@@ -849,10 +864,65 @@ impl Indexer {
         self.transport.history()
     }
 
-    /// One request through this indexer's transport, with the usual spacing and retries.
-    pub async fn fetch(&self, ctx: &crate::api::State, req: &dredgr_engine::search::Request, deadline: Instant, gap: Duration) -> Result<dredgr_engine::search::Response, TransportError> {
-        self.transport.send(&ctx.hosts, gap, req, deadline, None, &mut SendTimes::default()).await
+    /// A grab from a Generic Torznab site: its link asked as Prowlarr asks it (observed, `cargo
+    /// xt compare grabfail`, D-205 (2)): redirects followed, relative ones too and to other
+    /// hosts, each hop spaced as any request to its host; a redirect to a magnet link is the
+    /// grab's answer; the fifth redirect ends it; a 5xx is not asked again. The site's file
+    /// whatever it holds (the caller checks it), or the failure with the site's status.
+    pub async fn grab_link(&self, ctx: &crate::api::State, link: &str, deadline: Instant) -> Result<Grabbed, Failure> {
+        let stopped = || self.disabled(ctx.now()).is_some();
+        let stop = Stop { wake: &self.failed, stopped: &stopped };
+        let gap = self.transport.spacing();
+        let mut req = dredgr_engine::search::Request { method: dredgr_engine::search::Method::Get, url: link.to_string(), headers: Vec::new(), body: None };
+        let mut hops = 0;
+        loop {
+            let resp = self.transport.send_with(&ctx.hosts, gap, &req, deadline, Some(&stop), &mut SendTimes::default(), GRAB_RETRIES_5XX).await.map_err(Failure::transport)?;
+            let status = resp.status;
+            if (300..400).contains(&status)
+                && let Some(location) = resp.header("location").map(str::trim).filter(|l| !l.is_empty())
+            {
+                if location.len() > 7 && location[..7].eq_ignore_ascii_case("magnet:") {
+                    return Ok(Grabbed::Magnet(location.to_string()));
+                }
+                if hops < MAX_GRAB_REDIRECTS {
+                    hops += 1;
+                    req.url = dredgr_engine::release::resolve_url(&req.url, location);
+                    continue;
+                }
+                return Err(Failure { status: Some(status), ..Failure::new(format!("the site redirected the grab more than {MAX_GRAB_REDIRECTS} times")) });
+            }
+            return match status {
+                200..=299 => Ok(Grabbed::File(resp)),
+                429 => Err(Failure { upstream_429: retry_of(&resp), status: Some(429), ..Failure::new("the site answered HTTP 429") }),
+                s => Err(Failure { status: Some(s), ..Failure::new(format!("the site answered HTTP {s}")) }),
+            };
+        }
     }
+
+    /// Record a grab's outcome in the back-off (D-205 (4)): a file or magnet link got steps the
+    /// ladder down as a search's success does; a release gone at the site ([`gone`]), one whose
+    /// download block found no link (`release_only`) and a grab dredgr's own queue never sent
+    /// change nothing; any other failure backs off as a search's.
+    pub fn record_grab(&self, outcome: Result<(), &Failure>, now: i64) {
+        match outcome {
+            Err(f) if gone(f) || f.release_only => {}
+            other => self.record_outcome(other, now),
+        }
+    }
+}
+
+/// Redirects a grab's link may take (observed: Prowlarr asked a redirect loop five times, then
+/// failed the grab; the engine's grab the same, `MAX_SEARCH_REDIRECTS`).
+const MAX_GRAB_REDIRECTS: u32 = 4;
+
+/// Whether a grab's failure means the release is gone at the site: its link answered 404 or 410
+/// (after redirects). Prowlarr answers its 404 with 410 and its 410 with 500 and backs off; both
+/// are answered 404 here, without a back-off (D-205 (3), (4); EXPLAINED `grab-gone-404`).
+pub fn gone(f: &Failure) -> bool {
+    matches!(f.status, Some(404 | 410))
+}
+
+impl Indexer {
 }
 
 /// A `Retry-After` value as seconds from `now` (Unix seconds): delay-seconds, or an HTTP date in

@@ -200,53 +200,86 @@ pub fn magnet_link(hash: &str, title: &str) -> String {
 /// check of a selected link accepts (observed: `d3:fooi1ee` was taken, `hello` was not).
 /// **Probe**: bytes after the dictionary; a list or a string at the top.
 pub fn is_bencode_dict(body: &[u8]) -> bool {
-    fn value(b: &[u8], mut i: usize, depth: u32) -> Option<usize> {
-        if depth > 64 {
-            return None;
-        }
-        match *b.get(i)? {
-            b'i' => {
-                i += 1;
-                let start = i;
-                if b.get(i) == Some(&b'-') {
-                    i += 1;
-                }
-                let digits = i;
-                while b.get(i)?.is_ascii_digit() {
-                    i += 1;
-                }
-                (i > digits && b[i] == b'e' && i > start).then_some(i + 1)
-            }
-            b'l' | b'd' => {
-                let dict = b[i] == b'd';
-                i += 1;
-                while *b.get(i)? != b'e' {
-                    if dict {
-                        if !b[i].is_ascii_digit() {
-                            return None;
-                        }
-                        i = value(b, i, depth + 1)?;
-                    }
-                    i = value(b, i, depth + 1)?;
-                }
-                Some(i + 1)
-            }
-            c if c.is_ascii_digit() => {
-                let mut len: usize = 0;
-                while b.get(i)?.is_ascii_digit() {
-                    len = len.checked_mul(10)?.checked_add(usize::from(b[i] - b'0'))?;
-                    i += 1;
-                }
-                if b[i] != b':' {
-                    return None;
-                }
-                let end = i.checked_add(1)?.checked_add(len)?;
-                (end <= b.len()).then_some(end)
-            }
-            _ => None,
-        }
+    body.first() == Some(&b'd') && bencode_value(body, 0, 0) == Some(body.len())
+}
+
+/// Whether `body` is a torrent file as Prowlarr's grab checks one (observed, `cargo xt compare
+/// grabfail`, D-205 (2)): a bencoded dictionary holding an `info` dictionary (`d3:fooi1ee` was
+/// refused: "did not contain BitTorrent info"; `hello` and an empty answer too). Bytes after the
+/// dictionary are let through (assumed: a client reads the dictionary; refusing a real torrent
+/// with a trailing line break would cost the user the release).
+pub fn is_torrent(body: &[u8]) -> bool {
+    if body.first() != Some(&b'd') {
+        return false;
     }
-    body.first() == Some(&b'd') && value(body, 0, 0) == Some(body.len())
+    let mut i = 1;
+    let mut info = false;
+    while let Some(&c) = body.get(i) {
+        if c == b'e' {
+            return info;
+        }
+        if !c.is_ascii_digit() {
+            return false;
+        }
+        let Some(key_end) = bencode_value(body, i, 1) else { return false };
+        // A string checked by `bencode_value`: digits, a colon, the key.
+        let key = body[i..key_end].splitn(2, |&b| b == b':').nth(1).unwrap_or_default();
+        let Some(value_end) = bencode_value(body, key_end, 1) else { return false };
+        if key == b"info" && body[key_end] == b'd' {
+            info = true;
+        }
+        i = value_end;
+    }
+    false
+}
+
+/// The end of the bencoded value starting at `i`, if one is there whole (nesting deeper than 64
+/// refused).
+fn bencode_value(b: &[u8], mut i: usize, depth: u32) -> Option<usize> {
+    if depth > 64 {
+        return None;
+    }
+    match *b.get(i)? {
+        b'i' => {
+            i += 1;
+            let start = i;
+            if b.get(i) == Some(&b'-') {
+                i += 1;
+            }
+            let digits = i;
+            while b.get(i)?.is_ascii_digit() {
+                i += 1;
+            }
+            (i > digits && b[i] == b'e' && i > start).then_some(i + 1)
+        }
+        b'l' | b'd' => {
+            let dict = b[i] == b'd';
+            i += 1;
+            while *b.get(i)? != b'e' {
+                if dict {
+                    if !b[i].is_ascii_digit() {
+                        return None;
+                    }
+                    i = bencode_value(b, i, depth + 1)?;
+                }
+                i = bencode_value(b, i, depth + 1)?;
+            }
+            Some(i + 1)
+        }
+        c if c.is_ascii_digit() => {
+            let mut len: usize = 0;
+            while b.get(i)?.is_ascii_digit() {
+                len = len.checked_mul(10)?.checked_add(usize::from(b[i] - b'0'))?;
+                i += 1;
+            }
+            if b[i] != b':' {
+                return None;
+            }
+            let end = i.checked_add(1)?.checked_add(len)?;
+            (end <= b.len()).then_some(end)
+        }
+        _ => None,
+    }
 }
 
 impl SearchRun<'_> {
@@ -356,8 +389,10 @@ impl SearchRun<'_> {
             Phase::File => self.grab_answer(i, resp),
             Phase::Restart => unreachable!("no request is sent while logging in"),
             Phase::Before => {
+                // Not `Status`: the release's link was not asked, so a 404 here says nothing
+                // of the release (Prowlarr: 500, `dl-beforeget-abs`).
                 if resp.status >= 400 {
-                    return Err(SearchError::Status(resp.status));
+                    return Err(SearchError::Response(format!("the download block's `before` request: the site answered HTTP {}", resp.status)));
                 }
                 let text = self.text_of(&resp);
                 self.dl.as_mut().expect("a download run").before = Some(text);
@@ -431,7 +466,7 @@ impl SearchRun<'_> {
                     self.dl.as_mut().expect("a download run").phase = Phase::Restart;
                     return self.start_login(self.requests.len());
                 }
-                return Err(SearchError::Response(format!("download selectors didn't match for {}", self.link())));
+                return Err(SearchError::NoLink(format!("download selectors didn't match for {}", self.link())));
             };
             let text = if sel.use_before_response { dl.before.as_deref() } else { dl.page.as_deref() };
             let Some(text) = text else {
@@ -555,6 +590,17 @@ mod tests {
                 Step::Done(Err(SearchError::Unsupported(w))) => assert!(w.contains(what), "{w}"),
                 other => panic!("{what}: {other:?}"),
             }
+        }
+    }
+
+    #[test]
+    fn torrents_are_dictionaries_with_info() {
+        for good in [&b"d4:infod6:lengthi1eee"[..], b"d8:announce3:url4:infod4:name1:aee", b"d4:infodee\n", b"d1:ai1e4:infod1:bi2eee"] {
+            assert!(is_torrent(good), "{}", String::from_utf8_lossy(good));
+        }
+        // The probe's three refused bodies; `info` not a dictionary, or only inside one; broken.
+        for bad in [&b"hello"[..], b"", b"d3:fooi1ee", b"d4:infoi1ee", b"d1:ad4:infodeee", b"d4:infod", b"d4:info", b"l4:infodee", b"<html>", b"di1e4:infodee"] {
+            assert!(!is_torrent(bad), "{}", String::from_utf8_lossy(bad));
         }
     }
 

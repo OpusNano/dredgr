@@ -5,8 +5,8 @@
 //! app gets (the file, the magnet link it is sent to, or a failure) is what Prowlarr's app got,
 //! and dredgr's site requests are Prowlarr's in Prowlarr's order with repeats left out
 //! (`verify/EXPLAINED.toml` `download-block-requests`), so a POST asked again after a 5xx, or a
-//! request Prowlarr never sent, is a difference. Failure statuses are not compared (502 against
-//! Prowlarr's 500 or 410: DL-c).
+//! request Prowlarr never sent, is a difference. A failure's status is Prowlarr's, but 404 for a
+//! release gone at the site (D-205 (4), EXPLAINED `grab-gone-404`).
 
 use std::sync::{Arc, Mutex};
 
@@ -164,7 +164,7 @@ async fn replay(g: &Value) -> Vec<String> {
             link = links.into_iter().next();
             continue;
         }
-        if what != "grab" || (upstream.is_empty() && answer["status"] == 429) {
+        if what != "grab" {
             continue;
         }
         let Some(l) = &link else {
@@ -189,7 +189,14 @@ async fn replay(g: &Value) -> Vec<String> {
         } else {
             "a failure".to_string()
         };
-        let same = ours == theirs_outcome || (theirs_outcome == "a failure" && ours.starts_with("a failure"));
+        // A failure's status by D-205 (4)'s rule: Prowlarr's, but 404 where the link answered
+        // 404 or 410 (Prowlarr: 410, or 500 for the site's 410; EXPLAINED `grab-gone-404`). A
+        // block's page answering 404 is no link found (`dl-sel-404`): 500 in both. After a
+        // failure that backed off, Prowlarr's 429 is due here too.
+        let theirs_status = answer["status"].as_u64().unwrap_or(0);
+        let last = upstream.last().and_then(|p| p["status"].as_u64());
+        let due = if theirs_status == 410 || (theirs_status == 500 && last == Some(410)) { 404 } else { theirs_status };
+        let same = ours == theirs_outcome || (theirs_outcome == "a failure" && ours.starts_with("a failure") && u64::from(got.status) == due);
         if !same {
             diffs.push(format!("{label}: prowlarr {theirs_outcome} | dredgr {ours}"));
         }

@@ -444,3 +444,17 @@ prowlarr = "goes on: asks the search page again with no session and fails then (
 dredgr = "fails the search (or test) at the login, \"the site answered the login with HTTP 500\", without asking the page again"
 reason = "The page is certain to turn the request away again; one request fewer for a site that is failing, and the reason given is the real one. Both fail; the back-off is the same. D-202."
 compared = "xtask login::tests::recorded_logins_replay_without_differences (`post-500`: dredgr's requests a prefix of Prowlarr's, both failing)"
+
+[[difference]]
+what = "grab-gone-404: a grab whose link the site answers 404 or 410 (after redirects): the release is gone"
+prowlarr = "answers the site's 404 with 410 \"Download failed\" and no back-off, the site's 410 with 500 and a back-off (verify/golden/.../grab/grabfail.json: gft404, gfc404, gft302to404, gft410, gfc410)"
+dredgr = "answers both 404 \"Release no longer available: the site answered HTTP 404\" (or 410), no back-off; the indexer's next search and grab go to the site as usual"
+reason = "Sonarr 4 counts a 410 from the manager as the indexer's failure and backs off the whole indexer for 60 s and more; on a 404 both Sonarr 4 and Radarr 6 drop the release as no longer available and count nothing (verify/golden/.../grab/apps.json). A release taken down is not the indexer failing. D-205 (3), D-206."
+compared = "xtask compare_grabfail::replay::failed_grabs_through_the_server_by_the_rule (every recorded case through the server: status, back-off, the next grab and search, the site's requests); `cargo xt arr grabfail dredgr` (both apps get 404 for a site's 404 and 410 and record no failure)"
+
+[[difference]]
+what = "grab-failure-reason: the description in the error document of a failed grab"
+prowlarr = "\"Download failed\" for most failures, \"Invalid torrent file contents. Reason: ...\" for a file that is not a torrent, the exception's text for a connection that failed (verify/golden/.../grab/grabfail.json)"
+dredgr = "\"grab failed: \" and the reason: the site's status (\"the site answered HTTP 503\"), what came instead of a torrent (\"the site's answer is not a torrent file (5 bytes of text/plain, HTTP 200)\"), too many redirects, or the connection's failure; the status and the error code are Prowlarr's"
+reason = "The apps act on the status only (their source: `HttpException` by status) and show the text in their log, where the real reason tells the user what the site did. D-206."
+compared = "xtask compare_grabfail::replay (the code in the document is the status); `cargo xt arr grabfail dredgr`"

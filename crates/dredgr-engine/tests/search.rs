@@ -564,13 +564,13 @@ fn a_download_block_on_a_login_site_logs_in_once_when_turned_away() {
 
     // Still turned away after the login: the grab fails, one login only.
     let (sent, outcome) = grab(&mut session, &site_of("sid=9", false));
-    assert!(matches!(&outcome, Err(SearchError::Response(m)) if m.contains("selectors didn't match")), "{outcome:?}");
+    assert!(matches!(&outcome, Err(SearchError::NoLink(m)) if m.contains("selectors didn't match")), "{outcome:?}");
     assert_eq!(sent.iter().filter(|r| r.url.ends_with("takelogin.php")).count(), 1);
 
     // A page that shows the session but has no link: no login.
     let mut session = Session::new();
     session.absorb(&[("Set-Cookie".into(), "sid=1; path=/".into())]);
     let (sent, outcome) = grab(&mut session, &site_of("sid=1", true));
-    assert!(matches!(&outcome, Err(SearchError::Response(m)) if m.contains("selectors didn't match")), "{outcome:?}");
+    assert!(matches!(&outcome, Err(SearchError::NoLink(m)) if m.contains("selectors didn't match")), "{outcome:?}");
     assert_eq!(paths(&sent), ["Post thanks.php", "Get details.php?id=1&hit=1"]);
 }

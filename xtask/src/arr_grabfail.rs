@@ -11,6 +11,12 @@
 //! `verify/golden/<prowlarr>/grab/apps.json` (the apps' versions in it), checked against
 //! [`EXPECTED`] here and by `cargo test -p xtask arr_grabfail`. Loopback only, inside the rig
 //! namespace (~2 min).
+//!
+//! `cargo xt arr grabfail dredgr` (DL-c2, D-206): the same sites as Generic Torznab indexers in
+//! dredgr (debug server: `DREDGR_BIN`), the apps' indexers on dredgr's feed; what dredgr makes of
+//! each site answer (D-205 (4)) and what the apps then do, checked against [`EXPECTED_DREDGR`]
+//! (a release gone at the site never fails the indexer, in Sonarr either; a file that is not a
+//! torrent does). Nothing written to `verify/`; the record in `.rig/run/arr-grabfail-dredgr.json`.
 
 use serde_json::{Value, json};
 
@@ -94,16 +100,49 @@ fn app_status(app: &Arr, id: u64) -> Value {
     }
 }
 
+/// Where the app's indexers point: the sites themselves, or dredgr.
+enum Via<'a> {
+    Sites,
+    Dredgr(&'a rig::Sut),
+}
+
+impl Via<'_> {
+    /// The app's Torznab base URL and API key for `site`: the site's, or a new dredgr indexer's
+    /// for it (one per app: an app's grabs put its indexers into back-off).
+    fn indexer(&self, app: &str, site: &str) -> (String, Option<String>) {
+        match self {
+            Via::Sites => (site_url(site).trim_end_matches('/').to_string(), None),
+            Via::Dredgr(d) => {
+                let body = json!({"name": format!("{site}-{app}"), "kind": "torznab", "baseUrl": site_url(site)});
+                let r = api(&d.base, &d.key, "POST", "/dredgr/v1/indexers", Some(&body.to_string()));
+                assert_eq!(r.status, 201, "dredgr: adding {site}: {:.400}", r.body);
+                (format!("{}/{}", d.base, r.json()["id"].as_u64().expect("id")), Some(d.key.clone()))
+            }
+        }
+    }
+}
+
+/// The status of the first failed request the app logged for a link under `base` (its
+/// `HttpClient` line "HTTP Error - Res: HTTP/1.1 [GET] <url>: 404.NotFound (n bytes)"), if any.
+fn first_failure(log: &str, base: &str) -> Option<u64> {
+    let under = format!("{base}/");
+    log.lines().filter(|l| l.contains("|HTTP Error - Res: ") || l.contains("|HttpClient|HTTP Error - Res: ")).filter(|l| l.contains(&under)).find_map(|l| l.rsplit(": ").next()?.split('.').next()?.parse().ok())
+}
+
 /// One app: every case's indexer added, one search, one grab per case; and the app's version.
-fn through(name: &'static str) -> (Vec<Value>, String) {
-    let app = crate::arr_bench::start_seeded(name, &rig::run_dir().join(format!("arr-grabfail/{name}")));
-    let folder = rig::run_dir().join(format!("arr-grabfail/{name}-blackhole"));
+fn through(name: &'static str, via: &Via) -> (Vec<Value>, String) {
+    let dir = if matches!(via, Via::Sites) { "arr-grabfail" } else { "arr-grabfail-dredgr" };
+    let app = crate::arr_bench::start_seeded(name, &rig::run_dir().join(format!("{dir}/{name}")));
+    let folder = rig::run_dir().join(format!("{dir}/{name}-blackhole"));
     add_blackhole(&app, &folder);
     let schema = api(&app.url(""), &app.key, "GET", "/api/v3/indexer/schema", None).json().as_array().cloned().expect("schema array");
     let template = schema.iter().find(|i| i["implementation"] == "Torznab").expect("Torznab in the app's schema");
     let cats = if name == "sonarr" { [5000] } else { [2000] };
     let mut ids = Vec::new();
+    let mut bases = Vec::new();
     for &(site, ..) in CASES {
+        let (base, key) = via.indexer(name, site);
+        bases.push(base.clone());
         let mut item = template.clone();
         item["name"] = json!(site);
         item["enableRss"] = json!(false);
@@ -112,7 +151,8 @@ fn through(name: &'static str) -> (Vec<Value>, String) {
         item["priority"] = json!(25);
         for field in item["fields"].as_array_mut().expect("fields") {
             match field["name"].as_str() {
-                Some("baseUrl") => field["value"] = json!(site_url(site).trim_end_matches('/')),
+                Some("baseUrl") => field["value"] = json!(base),
+                Some("apiKey") if key.is_some() => field["value"] = json!(key),
                 Some("apiPath") => field["value"] = json!("/api"),
                 Some("categories") => field["value"] = json!(cats),
                 _ => {}
@@ -127,7 +167,7 @@ fn through(name: &'static str) -> (Vec<Value>, String) {
     assert_eq!(r.status, 200, "{name} search: {} {:.300}", r.status, r.body);
     let releases = r.json().as_array().cloned().unwrap_or_default();
     let mut out = Vec::new();
-    for (&(site, status, ..), &id) in CASES.iter().zip(&ids) {
+    for ((&(site, status, ..), &id), base) in CASES.iter().zip(&ids).zip(&bases) {
         let pick = releases.iter().filter(|r| r["indexerId"].as_u64() == Some(id)).find(|r| r["title"].as_str().is_some_and(|t| t.starts_with(if name == "sonarr" { "Mock.Release." } else { "Mock.Movie." })));
         let Some(pick) = pick else {
             eprintln!("  {name} {site}: no release from indexer {id}");
@@ -137,15 +177,16 @@ fn through(name: &'static str) -> (Vec<Value>, String) {
         for e in std::fs::read_dir(&folder).expect("blackhole folder") {
             std::fs::remove_file(e.expect("entry").path()).expect("empty the blackhole folder");
         }
-        let mark = log_mark();
+        let (mark, from) = (log_mark(), crate::arr::app_log_len(&app));
         let r = api(&app.url(""), &app.key, "POST", "/api/v3/release", Some(&json!({"guid": pick["guid"], "indexerId": id, target: query}).to_string()));
         std::thread::sleep(std::time::Duration::from_millis(300));
         let asked = mock_log_since(mark).iter().filter(|e| e["site"] == site).count();
         let wrote = std::fs::read_dir(&folder).expect("blackhole folder").count();
         let message = if r.status == 200 { String::new() } else { serde_json::from_str::<Value>(&r.body).ok().and_then(|v| v["message"].as_str().map(str::to_string)).unwrap_or_else(|| format!("{:.200}", r.body)) };
         let st = app_status(&app, id);
-        eprintln!("  {name:6} {site:8} link answers {status}: app {} {message:.120} | wrote {wrote} | site asked {asked} | status {st}", r.status);
-        out.push(json!({"app": name, "site": site, "answer": status, "grab": r.status, "message": message, "wrote": wrote, "asked": asked, "status": st}));
+        let got = if wrote > 0 { Some(200) } else { first_failure(&crate::arr::app_log(&app, from), base) };
+        eprintln!("  {name:6} {site:8} link answers {status}: the app got {got:?}, answered {} {message:.120} | wrote {wrote} | site asked {asked} | status {st}", r.status);
+        out.push(json!({"app": name, "site": site, "answer": status, "got": got, "grab": r.status, "message": message, "wrote": wrote, "asked": asked, "status": st}));
     }
     (out, app.version.clone())
 }
@@ -174,6 +215,34 @@ pub const EXPECTED: &[(&str, &str, u16, bool)] = &[
     ("radarr", "agftext", 500, false),
 ];
 
+/// What each app gets from dredgr for each site answer (D-205 (4)): (site, dredgr's status).
+/// A release gone at the site (404 or 410) is 404, which both apps take as "no longer
+/// available" without failing the indexer ([`EXPECTED`]'s `agf404`); the site's 5xx and a file
+/// that is not a torrent are 500, its 429 is 429, both the indexer's failure in both apps. The
+/// site is asked once whatever the app retries (dredgr's back-off answers those). With the
+/// Torrent Blackhole and no magnet in the release (neither manager's feed carries one) the apps
+/// then drop the failure without recording it (their `TorrentClientBase`, `PreferTorrentFile`):
+/// how they react to each status is [`EXPECTED`]'s recording, made with a magnet present.
+pub const EXPECTED_DREDGR: &[(&str, u64)] = &[("agfok", 200), ("agf404", 404), ("agf410", 404), ("agf500", 500), ("agf502", 500), ("agf429", 429), ("agftext", 500)];
+
+/// The cases of a run through dredgr that differ from [`EXPECTED_DREDGR`]: the status the app
+/// got, the site asked once, and no failure recorded for a gone release.
+pub fn differences_dredgr(found: &[Value]) -> Vec<String> {
+    let mut out = Vec::new();
+    for app in ["sonarr", "radarr"] {
+        for &(site, status) in EXPECTED_DREDGR {
+            match found.iter().find(|c| c["app"] == app && c["site"] == site) {
+                None => out.push(format!("{app} {site}: not run")),
+                Some(c) if c["got"].as_u64() != Some(status) || c["asked"].as_u64() != Some(1) || (status == 404 && c["status"]["failure"] != false) => {
+                    out.push(format!("{app} {site}: due {status} from dredgr, the site asked once; got {c}"));
+                }
+                Some(_) => {}
+            }
+        }
+    }
+    out
+}
+
 /// The cases of `found` that differ from [`EXPECTED`], and expected cases missing from it.
 pub fn differences(found: &[Value]) -> Vec<String> {
     let mut out = Vec::new();
@@ -189,12 +258,35 @@ pub fn differences(found: &[Value]) -> Vec<String> {
     out
 }
 
+/// `cargo xt arr grabfail dredgr`: the apps through dredgr (see the module's comment).
+pub fn run_dredgr() -> bool {
+    rig::ensure_contained();
+    let _mock = rig::start_mock();
+    set_sites();
+    let dredgr = crate::arr::start_dredgr(&[]);
+    eprintln!("dredgr {} up", dredgr.version);
+    let via = Via::Dredgr(&dredgr);
+    let (mut all, sonarr) = through("sonarr", &via);
+    let (radarr_cases, radarr) = through("radarr", &via);
+    all.extend(radarr_cases);
+    let diffs = differences_dredgr(&all);
+    for d in &diffs {
+        eprintln!("  UNEXPECTED: {d}");
+    }
+    let path = rig::run_dir().join("arr-grabfail-dredgr.json");
+    let doc = json!({"sonarr": sonarr, "radarr": radarr, "dredgr": dredgr.version, "cases": all});
+    std::fs::write(&path, serde_json::to_string_pretty(&doc).expect("json") + "\n").expect("write record");
+    let ok = diffs.is_empty();
+    eprintln!("\narr grabfail dredgr: {} ({})", if ok { "both apps as expected through dredgr" } else { "FAILED (see above)" }, path.display());
+    ok
+}
+
 pub fn run() -> bool {
     rig::ensure_contained();
     let _mock = rig::start_mock();
     set_sites();
-    let (mut all, sonarr) = through("sonarr");
-    let (radarr_cases, radarr) = through("radarr");
+    let (mut all, sonarr) = through("sonarr", &Via::Sites);
+    let (radarr_cases, radarr) = through("radarr", &Via::Sites);
     all.extend(radarr_cases);
     let diffs = differences(&all);
     for d in &diffs {

@@ -454,7 +454,7 @@ pub(crate) mod replay {
             let ix = Indexer::new(cfg);
             for (n, step) in rec["steps"].as_array().expect("steps").iter().enumerate() {
                 let t = START + step["secs_since_prowlarr_start"].as_i64().expect("secs");
-                let failed = Err(Failure { message: "500".into(), upstream_429: None, unsupported: false, local: false });
+                let failed = Err(Failure { message: "500".into(), upstream_429: None, unsupported: false, local: false, status: None, release_only: false });
                 let what = step["step"].as_str().expect("step");
                 match what {
                     "fail" => ix.record(&failed, t),

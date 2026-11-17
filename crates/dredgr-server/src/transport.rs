@@ -2,8 +2,8 @@
 //!
 //! What a tracker sees from dredgr is held to what it sees from Prowlarr 2.7.0 (measured,
 //! `docs/research/prowlarr-observed.md`): request starts to one host at least 2 s apart (or the
-//! definition's larger `requestDelay`), three attempts at most on a 5xx answer to a GET (a POST
-//! is not asked again, D-202), four at most on
+//! definition's larger `requestDelay`), three attempts at most on a 5xx answer to a search's GET
+//! (a POST is not asked again, D-202; a grab's link not either, D-205), four at most on
 //! a broken connection (retried at once, as Prowlarr does), one for anything else. The spacing
 //! holds where the site sees it: when a request had to open a new connection, the host's next
 //! turn counts from when that connection was ready, and otherwise from when the request really
@@ -46,6 +46,13 @@ pub const MAX_BODY: usize = 32 << 20;
 
 /// The codings every request offers: Prowlarr's (D-153 (2)), all decoded by `crate::decode`.
 pub const ACCEPT_ENCODING: &str = "gzip, br";
+
+/// More attempts at most on a 5xx answer to a search's GET (measured: three in all).
+pub const RETRIES_5XX: u32 = 2;
+
+/// More attempts on a 5xx answer to a grab's GET: none (observed, `cargo xt compare grabfail`:
+/// Prowlarr asked a link answering 500 or 503 once, D-205 (2)).
+pub const GRAB_RETRIES_5XX: u32 = 0;
 
 /// Prowlarr's spacing between request starts to one host (measured: 2.0 s).
 pub const HOST_SPACING: Duration = Duration::from_secs(2);
@@ -524,6 +531,13 @@ impl Transport {
     /// (whatever its status) or a transport failure. With a `stop`, a request (or a retry) that
     /// waits for its turn is dropped unsent once the stop says so.
     pub async fn send(&self, queue: &HostQueue, gap: Duration, req: &Request, deadline: Instant, stop: Option<&Stop<'_>>, times: &mut SendTimes) -> Result<Response, TransportError> {
+        self.send_with(queue, gap, req, deadline, stop, times, RETRIES_5XX).await
+    }
+
+    /// [`Transport::send`] with `retries_5xx` more attempts at most on a 5xx answer to a GET
+    /// ([`RETRIES_5XX`] for a search, [`GRAB_RETRIES_5XX`] for a grab).
+    #[allow(clippy::too_many_arguments)]
+    pub async fn send_with(&self, queue: &HostQueue, gap: Duration, req: &Request, deadline: Instant, stop: Option<&Stop<'_>>, times: &mut SendTimes, retries_5xx: u32) -> Result<Response, TransportError> {
         let host = Site::of(&req.url)?.host;
         let (mut answers_5xx, mut broken) = (0, 0);
         let mut wait = true;
@@ -570,7 +584,7 @@ impl Transport {
                 Err(_) => return Err(TransportError::Timeout(cut)),
                 // A POST is not asked again after a 5xx (observed: `dl-before-500`,
                 // `dl-post-500`, `post-500`): the site may have acted on it.
-                Ok(Ok(resp)) if resp.status >= 500 && answers_5xx < 2 && req.method == Method::Get => {
+                Ok(Ok(resp)) if resp.status >= 500 && answers_5xx < retries_5xx && req.method == Method::Get => {
                     answers_5xx += 1;
                     wait = true;
                 }

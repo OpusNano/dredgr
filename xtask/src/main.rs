@@ -85,6 +85,7 @@ fn main() -> std::process::ExitCode {
                 Some("adopt") => arr_adopt::run(),
                 Some("switch") => arr_switch::run(),
                 Some("limits") => arr_limits::run(),
+                Some("grabfail") if std::env::args().nth(3).as_deref() == Some("dredgr") => arr_grabfail::run_dredgr(),
                 Some("grabfail") => arr_grabfail::run(),
                 _ => arr::run(),
             };

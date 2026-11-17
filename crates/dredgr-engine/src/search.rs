@@ -39,7 +39,7 @@ use crate::release::{self, ReleaseValues, Releases};
 use crate::template::{Context, RenderError, Value, Var};
 
 mod download;
-pub use download::{is_bencode_dict, magnet_link};
+pub use download::{is_bencode_dict, is_torrent, magnet_link};
 
 /// The slot of a literal release field name, at compile time.
 macro_rules! slot {
@@ -687,6 +687,9 @@ pub enum SearchError {
     Row(String),
     /// A `followredirect` path was redirected too often, or without a `Location`.
     Redirects(String),
+    /// A grab through a `download` block whose selectors found no link that gave a file: that
+    /// release's failure, not the site's (Prowlarr does not back off for it, `dl-login-away-*`).
+    NoLink(String),
 }
 
 impl fmt::Display for SearchError {
@@ -701,6 +704,7 @@ impl fmt::Display for SearchError {
             SearchError::Response(m) => write!(f, "response: {m}"),
             SearchError::Row(m) => write!(f, "row: {m}"),
             SearchError::Redirects(m) => write!(f, "redirects: {m}"),
+            SearchError::NoLink(m) => write!(f, "{m}"),
         }
     }
 }

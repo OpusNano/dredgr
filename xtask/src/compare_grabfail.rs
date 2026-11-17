@@ -314,7 +314,7 @@ mod tests {
     use super::{CASES, First, MAGNET};
     use crate::rig;
 
-    fn golden() -> Value {
+    pub(super) fn golden() -> Value {
         let version = rig::pin("PROWLARR_VERSION");
         let path = rig::root().join(format!("verify/golden/prowlarr-{version}/grab/grabfail.json"));
         serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare grabfail`", path.display()))).expect("json")
@@ -408,5 +408,250 @@ mod tests {
                 assert!(grab["ms"].as_u64().is_some_and(|ms| ms >= 1900), "{site}: {}", grab["ms"]);
             }
         }
+    }
+}
+
+/// The recording replayed through dredgr's server, in process (DL-c2, D-206): per case, local
+/// sites built from the case's recorded mock configuration (the site, the other host's and the
+/// closing one, each on its own port, so spacing is per site as in the rig), one indexer as
+/// Prowlarr had it, the search, the first release grabbed through the feed's link, the
+/// indexer's back-off, the second release and a search again. dredgr answers by D-205 (4)'s
+/// rule: Prowlarr's answer and back-off, but a release gone at the site (its link answered 404
+/// or 410, after redirects) is 404 without a back-off (EXPLAINED `grab-gone-404`). dredgr's
+/// site requests for the grab are Prowlarr's with some left out, in order (a 5xx asked once).
+#[cfg(test)]
+mod replay {
+    use std::sync::{Arc, Mutex};
+    use std::time::Duration;
+
+    use dredgr_server::api::{Snapshot, State};
+    use dredgr_server::config::{IndexerConfig, TorznabConfig};
+    use dredgr_server::indexer::Indexer;
+    use serde_json::Value;
+
+    use super::{CARDIGANN, OTHER, RESET, TORRENT};
+    use crate::compare_options::replay::{Got, ask};
+    use crate::rig;
+
+    /// The requests the case's sites got: site, method, URI, status (0 when closed).
+    type Log = Mutex<Vec<(String, String, String, u16)>>;
+
+    /// A local site: the recorded mock configuration of one site (routes, fallback, or the
+    /// closing fault), and the case's log.
+    struct Site {
+        name: String,
+        config: Value,
+        log: Arc<Log>,
+    }
+
+    impl Site {
+        /// The answer for `method` and `target`, as the mock gives it: the route of this path
+        /// (and query, when the route names one), else the fallback, else 404.
+        fn answer(&self, method: &str, target: &str) -> (u16, Vec<(String, String)>, Vec<u8>) {
+            let prefix = format!("/site/{}/", self.name);
+            let rest = target.strip_prefix(&prefix).unwrap_or(target);
+            let (path, query) = rest.split_once('?').unwrap_or((rest, ""));
+            let routes = self.config["routes"].as_array().cloned().unwrap_or_default();
+            let route = routes.iter().find(|r| r["path"] == path && r["query"].as_str().is_none_or(|q| q == query) && r["method"].as_str().is_none_or(|m| m.eq_ignore_ascii_case(method)));
+            let Some(r) = route.or(Some(&self.config["fallback"])).filter(|r| r.is_object()) else { return (404, Vec::new(), Vec::new()) };
+            let mut headers: Vec<(String, String)> = r["headers"].as_array().map(|h| h.iter().filter_map(|kv| Some((kv[0].as_str()?.to_string(), kv[1].as_str()?.to_string()))).collect()).unwrap_or_default();
+            if let Some(ct) = r["content_type"].as_str() {
+                headers.push(("Content-Type".into(), ct.into()));
+            }
+            (r["status"].as_u64().unwrap_or(200) as u16, headers, r["body"].as_str().unwrap_or("").as_bytes().to_vec())
+        }
+    }
+
+    async fn serve(site: Arc<Site>, listener: tokio::net::TcpListener) {
+        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+        let reset = site.config["fault"] == "reset";
+        tokio::spawn(async move {
+            loop {
+                let Ok((mut s, _)) = listener.accept().await else { return };
+                let site = Arc::clone(&site);
+                tokio::spawn(async move {
+                    let mut buf = Vec::new();
+                    let mut chunk = [0u8; 4096];
+                    loop {
+                        while let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
+                            let head = String::from_utf8_lossy(&buf[..end]).to_string();
+                            buf.drain(..end + 4);
+                            let mut first = head.split(' ');
+                            let (method, target) = (first.next().unwrap_or("").to_string(), first.next().unwrap_or("").to_string());
+                            if reset {
+                                site.log.lock().unwrap().push((site.name.clone(), method, target, 0));
+                                return;
+                            }
+                            let (status, headers, body) = site.answer(&method, &target);
+                            site.log.lock().unwrap().push((site.name.clone(), method, target, status));
+                            let mut out = format!("HTTP/1.1 {status} X\r\ncontent-length: {}\r\n", body.len());
+                            for (k, v) in &headers {
+                                out.push_str(&format!("{k}: {v}\r\n"));
+                            }
+                            out.push_str("\r\n");
+                            let mut bytes = out.into_bytes();
+                            bytes.extend_from_slice(&body);
+                            if s.write_all(&bytes).await.is_err() {
+                                return;
+                            }
+                        }
+                        match s.read(&mut chunk).await {
+                            Ok(0) | Err(_) => return,
+                            Ok(n) => buf.extend_from_slice(&chunk[..n]),
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    /// The `host:port` part of a recorded site URL.
+    fn host(url: &str) -> String {
+        url.split("://").nth(1).and_then(|r| r.split('/').next()).expect("a host").to_string()
+    }
+
+    /// What dredgr answers where Prowlarr answered `c`: (status, whether the indexer backs off).
+    fn due(c: &Value) -> (u64, bool) {
+        let last = c["grab"]["upstream"].as_array().and_then(|u| u.iter().rfind(|e| !e["uri"].as_str().unwrap_or("").contains("api"))).and_then(|e| e["status"].as_u64());
+        if matches!(last, Some(404 | 410)) {
+            return (404, false);
+        }
+        (c["grab"]["status"].as_u64().expect("status"), c["status"]["listed"].as_bool().expect("listed"))
+    }
+
+    fn requests(log: &Log) -> Vec<(String, String)> {
+        log.lock().unwrap().drain(..).filter(|e| !e.2.contains("api")).map(|e| (e.0, e.2)).collect()
+    }
+
+    /// Whether `ours` is `theirs` with some left out, in order.
+    fn subsequence(ours: &[(String, String)], theirs: &[(String, String)]) -> bool {
+        let mut it = theirs.iter();
+        ours.iter().all(|o| it.any(|t| t == o))
+    }
+
+    fn error_code(body: &str) -> Option<&str> {
+        body.split("<error code=\"").nth(1).and_then(|r| r.split('"').next())
+    }
+
+    /// One case through the server; its differences.
+    async fn case(c: Value) -> Vec<String> {
+        let site = c["site"].as_str().expect("site").to_string();
+        let kind = c["kind"].as_str().expect("kind").to_string();
+        let log = Arc::new(Mutex::new(Vec::new()));
+        // Each recorded host on a port of its own; a refused link on a port nothing listens on.
+        let mut text = c["config"].to_string();
+        let mut url = c["url"].as_str().expect("url").to_string();
+        let mut configs = vec![(site.clone(), c["config"].clone())];
+        configs.push((OTHER.into(), serde_json::json!({"routes": [{"path": "dl/9.torrent", "content_type": "application/x-bittorrent", "body": TORRENT}]})));
+        configs.push((RESET.into(), serde_json::json!({"fault": "reset"})));
+        let mut listeners = Vec::new();
+        for (name, _) in &configs {
+            let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
+            let from = host(&super::site_url(name));
+            let to = l.local_addr().expect("addr").to_string();
+            text = text.replace(&format!("//{from}/"), &format!("//{to}/"));
+            url = url.replace(&format!("//{from}/"), &format!("//{to}/"));
+            listeners.push(l);
+        }
+        let closed = std::net::TcpListener::bind("127.0.0.1:0").expect("bind").local_addr().expect("addr").to_string();
+        text = text.replace("//127.0.18.252:1/", &format!("//{closed}/"));
+        configs[0].1 = serde_json::from_str(&text).expect("config");
+        for ((name, config), l) in configs.into_iter().zip(listeners) {
+            serve(Arc::new(Site { name, config, log: Arc::clone(&log) }), l).await;
+        }
+        let cfg = if kind == "torznab" {
+            let tz = TorznabConfig { api_path: "/api".into(), api_key: None, additional_parameters: None };
+            IndexerConfig { id: 1, name: site.clone(), definition: None, torznab: Some(tz), newznab: None, base_url: url.trim_end_matches('/').to_string(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() }
+        } else {
+            let def = rig::root().join(format!("rig/defs/{CARDIGANN}.yml"));
+            IndexerConfig { id: 1, name: site.clone(), definition: Some(def), torznab: None, newznab: None, base_url: url.clone(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() }
+        };
+        let state = Arc::new(State {
+            api_key: "k".into(),
+            url_base: String::new(),
+            deadline: Duration::from_secs(20).into(),
+            config: dredgr_server::store::Current::new(Snapshot { indexers: [(1, Arc::new(Indexer::new(cfg)))].into_iter().collect() }),
+            hosts: Default::default(),
+            zone: dredgr_server::tz::LocalZone::utc(),
+            links: dredgr_server::links::LinkKey::from_bytes([7; dredgr_server::links::KEY_LEN]),
+            system: Default::default(),
+        });
+        let mut diffs = Vec::new();
+        let feed = ask(&state, "/1/api?t=search&q=x&apikey=k").await;
+        let links: Vec<String> = feed.body.split("<enclosure url=\"").skip(1).filter_map(|s| s.split('"').next()).map(|l| l.replace("&amp;", "&")).collect();
+        if feed.status != 200 || links.len() != 2 {
+            return vec![format!("{site}: the search: {} {:.300}", feed.status, feed.body)];
+        }
+        // As Prowlarr's run: the grab after the host's spacing has passed.
+        tokio::time::sleep(super::SETTLE).await;
+        requests(&log);
+        let path = |l: &str| l.strip_prefix("http://localhost:9696").expect("dredgr's link").to_string();
+        let started = std::time::Instant::now();
+        let got: Got = ask(&state, &path(&links[0])).await;
+        let ms = started.elapsed().as_millis();
+        let ours = requests(&log);
+        let theirs: Vec<(String, String)> = c["grab"]["upstream"].as_array().expect("upstream").iter().filter(|u| !u["uri"].as_str().unwrap_or("").contains("api")).map(|u| (u["site"].as_str().unwrap_or("").to_string(), u["uri"].as_str().unwrap_or("").to_string())).collect();
+        let (status, backoff) = due(&c);
+        if u64::from(got.status) != status {
+            diffs.push(format!("{site}: grab: due {status} | dredgr {} {:.200}", got.status, got.body));
+        }
+        match got.status {
+            200 if got.body != TORRENT => diffs.push(format!("{site}: the file: {:.100}", got.body)),
+            301 if got.location.as_deref() != Some(super::MAGNET) => diffs.push(format!("{site}: sent to {:?}", got.location)),
+            200 | 301 => {}
+            s if error_code(&got.body) != Some(&s.to_string()) => diffs.push(format!("{site}: the error document's code is not the status: {}", got.body)),
+            _ => {}
+        }
+        if status == 429 && got.retry_after.as_deref() != Some("600") {
+            diffs.push(format!("{site}: Retry-After {:?}, the site's 600", got.retry_after));
+        }
+        // A redirect's hops are Prowlarr's exactly (the fifth answer ends a loop); elsewhere a
+        // closed connection may be tried fewer times.
+        let exact = site.contains("302") && !site.ends_with("reset");
+        if !subsequence(&ours, &theirs) || (ours.is_empty() && !theirs.is_empty()) || (exact && ours != theirs) {
+            diffs.push(format!("{site}: requests: prowlarr {theirs:?} | dredgr {ours:?}"));
+        }
+        if site.ends_with("302") || site.ends_with("302rel") {
+            if ms < 1900 {
+                diffs.push(format!("{site}: a redirect on the same host after {ms} ms, not spaced"));
+            }
+        } else if site.ends_with("302other") && ms >= 1900 {
+            diffs.push(format!("{site}: a redirect to another host waited {ms} ms"));
+        }
+        let ix = state.indexer(1).expect("indexer");
+        let left = ix.disabled(dredgr_server::indexer::unix_now()).map(|(left, _)| left);
+        if left.is_some() != backoff {
+            diffs.push(format!("{site}: back-off: due {backoff} | dredgr {left:?}"));
+        }
+        if let (Some(left), Some(theirs)) = (left, c["status"]["backoff_s"].as_u64())
+            && (left > theirs || left + 5 < theirs)
+        {
+            diffs.push(format!("{site}: back-off of {left} s, Prowlarr's {theirs} s"));
+        }
+        tokio::time::sleep(super::SETTLE).await;
+        let second = ask(&state, &path(&links[1])).await;
+        let again = ask(&state, "/1/api?t=search&q=x&apikey=k").await;
+        let asked = requests(&log);
+        if backoff {
+            if (second.status, again.status) != (429, 429) || !second.body.contains("Indexer is disabled till ") || second.retry_after.is_none() || !asked.is_empty() {
+                diffs.push(format!("{site}: in back-off: second grab {} {:.120}, search {}, site asked {asked:?}", second.status, second.body, again.status));
+            }
+        } else if (second.status, again.status) != (200, 200) || second.body != TORRENT {
+            diffs.push(format!("{site}: after the grab: second grab {} {:.120}, search {}", second.status, second.body, again.status));
+        }
+        diffs
+    }
+
+    #[tokio::test]
+    async fn failed_grabs_through_the_server_by_the_rule() {
+        let g = super::tests::golden();
+        let cases = g["cases"].as_array().cloned().expect("cases");
+        assert_eq!(cases.len(), super::CASES.len());
+        let runs: Vec<_> = cases.into_iter().map(|c| tokio::spawn(case(c))).collect();
+        let mut all = Vec::new();
+        for r in runs {
+            all.extend(r.await.expect("case"));
+        }
+        assert!(all.is_empty(), "{} difference(s):\n{}", all.len(), all.join("\n"));
     }
 }

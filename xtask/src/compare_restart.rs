@@ -259,7 +259,7 @@ mod replay {
     fn failure(site: &str) -> Failure {
         // restarta answers 429 with `Retry-After: 3600`; the others 500.
         let upstream_429 = (site == "restarta").then_some(Some(3600));
-        Failure { message: format!("{site} failed"), upstream_429, unsupported: false, local: false }
+        Failure { message: format!("{site} failed"), upstream_429, unsupported: false, local: false, status: None, release_only: false }
     }
 
     #[test]

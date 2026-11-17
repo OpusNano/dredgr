@@ -218,11 +218,16 @@ cargo xt compare grabfail # Prowlarr's answer to 28 failed grabs (statuses, redi
                              # torrent, closed or refused connections) on Generic Torznab and a
                              # public Cardigann site, its back-off after each (~5 min; D-205); to
                              # verify/golden/.../grab/grabfail.json, the rule checked by `cargo test
-                             # -p xtask compare_grabfail`
+                             # -p xtask compare_grabfail` (and replayed through dredgr's server in
+                             # process, `compare_grabfail::replay`, D-206)
 cargo xt arr grabfail        # real Sonarr 4 and Radarr 6 straight on mock Torznab sites: which grab
                              # answers (404, 410, 5xx, 429, not a torrent) count as the indexer's
                              # failure (~2 min; D-205); to verify/golden/.../grab/apps.json, checked
                              # by `cargo test -p xtask arr_grabfail`
+cargo xt arr grabfail dredgr # the same sites through dredgr (Generic Torznab indexers, one set per
+                             # app): the status each app got from dredgr's link, the site asked
+                             # once (~2.5 min; D-206; DREDGR_BIN=$PWD/target/debug/dredgr; record in
+                             # .rig/run/arr-grabfail-dredgr.json, nothing to verify/)
 cargo xt compare backup   # a Prowlarr backup to import: tags, profiles, proxies, a client, a
                              # notification, 11 indexers of every kind, real Sonarr and Radarr
                              # synced, host settings, a grab; its Backup zip and API view to
