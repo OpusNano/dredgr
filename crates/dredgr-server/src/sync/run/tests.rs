@@ -38,6 +38,8 @@ struct Mock {
     /// Down: each request is recorded, then answered `503` (Some(503)), or its connection
     /// closed without an answer (Some(0)), as SY-c1's proxy played an app down (D-181).
     down: Option<u16>,
+    /// How many caps requests the site was sent.
+    caps_asked: usize,
 }
 
 type Shared = Arc<Mutex<Mock>>;
@@ -106,6 +108,7 @@ fn answer(m: &mut Mock, method: &str, target: &str, key: Option<&str>, body: &Va
     if let Some(site) = path.strip_suffix("api")
         && query.starts_with("t=caps")
     {
+        m.caps_asked += 1;
         return match m.caps.get(site) {
             Some(caps) => (200, Value::String(caps.clone())),
             None => (404, Value::Null),
@@ -238,6 +241,7 @@ fn indexer(id: u32, name: &str, base_url: &str) -> IndexerConfig {
         request_timeout_s: None,
         tags: Vec::new(),
         sync_profile: 1,
+        options: Default::default(),
         source: crate::config::Source::Api,
     }
 }
@@ -248,6 +252,8 @@ struct Fixture {
     dir: std::path::PathBuf,
     app: Shared,
     app_url: String,
+    /// The Generic Newznab indexer's site.
+    site: Shared,
 }
 
 impl Fixture {
@@ -259,7 +265,7 @@ impl Fixture {
         let app_url = serve(Arc::clone(&app)).await;
         let site: Shared = Arc::new(Mutex::new(Mock::default()));
         site.lock().expect("site").caps.insert("/nzb/".into(), caps(&[(5000, "TV"), (5030, "TV/SD")]));
-        let site_url = serve(site).await;
+        let site_url = serve(Arc::clone(&site)).await;
         let mut def = indexer(1, "bench", "http://127.0.0.1:9/");
         def.definition = Some(format!("{RIG_DEFS}/dredgrbenchhtml.yml").into());
         def.sync_profile = 2;
@@ -299,7 +305,7 @@ impl Fixture {
             links: crate::links::LinkKey::from_bytes([7; crate::links::KEY_LEN]),
             system,
         });
-        Fixture { state, store, dir, app, app_url }
+        Fixture { state, store, dir, app, app_url, site }
     }
 
     /// The same, with dredgr's key changed (the store and the app kept).
@@ -687,6 +693,58 @@ async fn changes_sync_the_apps() {
     assert_eq!(status, 204);
     settled(s).await;
     assert!(entry_of(1).is_some() && fx.log().is_empty(), "a disabled app is not asked");
+    fx.done().await;
+}
+
+/// An indexer's options reach the app (D-183): priority, minimum seeders and seed criteria in
+/// its entry; a disabled indexer is not added, and its entry is kept with its searches off and
+/// its categories as they were, its site not asked for caps; enabled again, the profile's
+/// searches are back.
+#[tokio::test]
+async fn an_indexers_options_reach_the_app() {
+    let fx = Fixture::new("options", "dredgr-k3y").await;
+    let s = &fx.state;
+    let (status, _) = api(s, "DELETE", "/indexers/3", None).await;
+    assert_eq!(status, 204);
+    settled(s).await;
+    let entry_of = |indexer: u32| fx.entries().into_values().find(|e| value(e, "baseUrl") == &json!(format!("http://127.0.0.1:9696/{indexer}/")));
+    let def = json!({ "name": "bench", "kind": "definition", "definition": "dredgrbenchhtml", "baseUrl": "http://127.0.0.1:9/", "syncProfileId": 2 });
+    let mut opts = def.clone();
+    opts["priority"] = json!(5);
+    opts["torrent"] = json!({ "minimumSeeders": 7, "seedRatio": 1.5, "seedTimeMinutes": 90, "packSeedTimeMinutes": 300 });
+    let (status, body) = api(s, "PUT", "/indexers/1", Some(opts)).await;
+    assert_eq!(status, 200, "{body}");
+    settled(s).await;
+    let e = entry_of(1).expect("indexer 1's entry");
+    assert_eq!(e["priority"], 5);
+    assert_eq!((value(&e, "minimumSeeders"), value(&e, "seedCriteria.seedRatio"), value(&e, "seedCriteria.seedTime"), value(&e, "seedCriteria.seasonPackSeedTime")), (&json!(7), &json!(1.5), &json!(90), &json!(300)), "the indexer's over the profile's 3");
+    assert_eq!(api(s, "PUT", "/indexers/1", Some(def)).await.0, 200);
+    settled(s).await;
+    let e = entry_of(1).expect("indexer 1's entry");
+    assert_eq!((&e["priority"], value(&e, "minimumSeeders"), value(&e, "seedCriteria.seedRatio")), (&json!(25), &json!(3), &Value::Null), "unset: the profile's and the client's");
+
+    // Disabled: searches off, categories kept, the site not asked.
+    let nzb_url = s.indexer(2).expect("nzb").cfg.base_url.clone();
+    let asked = fx.site.lock().expect("site").caps_asked;
+    assert_eq!(asked, 1, "the first sync fetched the caps");
+    let (status, body) = api(s, "PUT", "/indexers/2", Some(json!({ "name": "nzb", "kind": "newznab", "baseUrl": nzb_url, "enable": false }))).await;
+    assert_eq!((status, &body["enable"]), (200, &json!(false)), "{body}");
+    settled(s).await;
+    let e = entry_of(2).expect("kept");
+    assert_eq!((&e["enableRss"], &e["enableAutomaticSearch"], &e["enableInteractiveSearch"]), (&json!(false), &json!(false), &json!(false)));
+    assert_eq!(value(&e, "categories"), &json!([5000, 5030]));
+    assert_eq!(fx.site.lock().expect("site").caps_asked, asked, "a disabled indexer's site is not asked");
+    let (status, made) = api(s, "POST", "/indexers", Some(json!({ "name": "json", "kind": "definition", "definition": "dredgrbenchjson", "enable": false }))).await;
+    assert_eq!(status, 201, "{made}");
+    settled(s).await;
+    assert!(entry_of(4).is_none(), "a disabled indexer is not added");
+
+    let (status, _) = api(s, "PUT", "/indexers/2", Some(json!({ "name": "nzb", "kind": "newznab", "baseUrl": nzb_url }))).await;
+    assert_eq!(status, 200);
+    settled(s).await;
+    let e = entry_of(2).expect("kept");
+    assert_eq!((&e["enableRss"], &e["enableAutomaticSearch"], &e["enableInteractiveSearch"]), (&json!(true), &json!(true), &json!(true)));
+    assert_eq!(fx.site.lock().expect("site").caps_asked, asked + 1, "enabled again: its caps fetched");
     fx.done().await;
 }
 

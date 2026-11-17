@@ -631,6 +631,10 @@
               "null"
             ]
           },
+          "enable": {
+            "description": "Whether the indexer is used. A disabled one is not added to the apps, and the entries they hold for it are kept with their searches switched off.",
+            "type": "boolean"
+          },
           "generic": {
             "anyOf": [
               {
@@ -653,6 +657,12 @@
           },
           "name": {
             "type": "string"
+          },
+          "priority": {
+            "description": "The priority the apps are given for it, to choose between equal releases: 1 (the first choice) to 50.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
           },
           "requestTimeoutSeconds": {
             "description": "A fixed limit on each request to the site, in seconds, instead of the one learned from its answers; null when not set.",
@@ -690,6 +700,17 @@
               "type": "integer"
             },
             "type": "array"
+          },
+          "torrent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TorrentOptions"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For torrent indexers (`definition`, `torznab`): what the apps are told about its releases; null for `newznab`."
           }
         },
         "required": [
@@ -704,6 +725,9 @@
           "requestTimeoutSeconds",
           "tags",
           "syncProfileId",
+          "enable",
+          "priority",
+          "torrent",
           "source",
           "status"
         ],
@@ -727,6 +751,13 @@
               "null"
             ]
           },
+          "enable": {
+            "description": "Whether the indexer is used; left out: true.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
           "generic": {
             "anyOf": [
               {
@@ -745,6 +776,15 @@
           "name": {
             "description": "What to call it; no other indexer may have the same name (letter case aside).",
             "type": "string"
+          },
+          "priority": {
+            "description": "The priority the apps are given for it, 1 (the first choice) to 50; left out: 25.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "requestTimeoutSeconds": {
             "description": "A fixed limit on each request to the site, in seconds (1 to 86400), instead of the one learned from its answers; left out for none.",
@@ -785,6 +825,17 @@
               "array",
               "null"
             ]
+          },
+          "torrent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TorrentOptionsInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For torrent indexers (`definition`, `torznab`): what the apps are told about its releases; left out for none set. Null or left out for `newznab`."
           }
         },
         "required": [
@@ -1390,6 +1441,106 @@
         "required": [
           "label"
         ],
+        "type": "object"
+      },
+      "TorrentOptions": {
+        "description": "A torrent indexer's options, which the apps are given when it is synced to them.",
+        "properties": {
+          "minimumSeeders": {
+            "description": "The fewest seeders a release must have for the apps to take it; null: the sync profile's.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "packSeedTimeMinutes": {
+            "description": "The same for season packs (Sonarr); null: the client's default.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "preferMagnetUrl": {
+            "description": "Whether a release's link is its magnet link when it has one, instead of the torrent file's download link.",
+            "type": "boolean"
+          },
+          "seedRatio": {
+            "description": "The ratio the download client should seed to; null: the client's default.",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "seedTimeMinutes": {
+            "description": "How long the download client should seed, in minutes; null: the client's default.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "minimumSeeders",
+          "seedRatio",
+          "seedTimeMinutes",
+          "packSeedTimeMinutes",
+          "preferMagnetUrl"
+        ],
+        "type": "object"
+      },
+      "TorrentOptionsInput": {
+        "additionalProperties": false,
+        "description": "A torrent indexer's options, to make or change it: what is left out is unset.",
+        "properties": {
+          "minimumSeeders": {
+            "description": "The fewest seeders a release must have for the apps to take it (0 to 2147483647); left out: the sync profile's.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "packSeedTimeMinutes": {
+            "description": "The same for season packs (Sonarr); left out: the client's default.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "preferMagnetUrl": {
+            "description": "Whether a release's link is its magnet link when it has one; left out: false.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "seedRatio": {
+            "description": "The ratio the download client should seed to, above 0; left out: the client's default.",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "seedTimeMinutes": {
+            "description": "How long the download client should seed, in minutes (1 to 2147483647); left out: the client's default.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [],
         "type": "object"
       },
       "Validation": {

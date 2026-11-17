@@ -42,7 +42,7 @@ pub struct ServiceConfig {
     pub indexers: Vec<IndexerConfig>,
 }
 
-#[derive(Clone, PartialEq, Eq, Deserialize)]
+#[derive(Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct IndexerConfig {
     pub id: u32,
@@ -76,6 +76,9 @@ pub struct IndexerConfig {
     /// through the API only: the config file's indexers have the default (D-176).
     #[serde(skip, default = "default_sync_profile")]
     pub sync_profile: u32,
+    /// The enable switch, the priority and the torrent options the apps are given (SY-d1).
+    #[serde(default)]
+    pub options: IndexerOptions,
     /// Where the indexer was made: the config file (its authority, D-160) or the API. Not read
     /// from the file: everything the file lists is the file's.
     #[serde(skip)]
@@ -84,6 +87,102 @@ pub struct IndexerConfig {
 
 fn default_sync_profile() -> u32 {
     crate::store::apps::DEFAULT_PROFILE
+}
+
+/// An indexer's options besides the site's own (Prowlarr's `enable`, `priority` and torrent
+/// settings, SY-d1, D-183): whether it is used, and what the apps are told about it when it is
+/// synced to them. The torrent options are for torrent indexers only (a definition, Generic
+/// Torznab); a Generic Newznab indexer leaves them unset.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct IndexerOptions {
+    /// Whether the indexer is used: a disabled one is not added to the apps, and the entries
+    /// they hold for it are kept with their searches switched off (as Prowlarr's).
+    #[serde(default = "yes")]
+    pub enable: bool,
+    /// Prowlarr's indexer priority, which the apps use to choose between equal releases: 1 (the
+    /// first choice) to 50; 25 unless set.
+    #[serde(default = "default_priority")]
+    pub priority: u32,
+    /// The fewest seeders a release must have for the apps to take it; unset: the sync
+    /// profile's.
+    #[serde(default)]
+    pub minimum_seeders: Option<u32>,
+    /// The ratio the download client should seed to; unset: the client's default.
+    #[serde(default)]
+    pub seed_ratio: Option<f64>,
+    /// How long the download client should seed, in minutes; unset: the client's default.
+    #[serde(default)]
+    pub seed_time_minutes: Option<u32>,
+    /// The same for season packs (Sonarr); unset: the client's default.
+    #[serde(default)]
+    pub pack_seed_time_minutes: Option<u32>,
+    /// Whether a release's link is its magnet link when it has one, instead of the torrent
+    /// file's download link (applied to the feed by SY-d2).
+    #[serde(default)]
+    pub prefer_magnet_url: bool,
+}
+
+fn yes() -> bool {
+    true
+}
+
+/// Prowlarr's default indexer priority.
+pub const DEFAULT_PRIORITY: u32 = 25;
+
+fn default_priority() -> u32 {
+    DEFAULT_PRIORITY
+}
+
+impl Default for IndexerOptions {
+    fn default() -> IndexerOptions {
+        IndexerOptions { enable: true, priority: DEFAULT_PRIORITY, minimum_seeders: None, seed_ratio: None, seed_time_minutes: None, pack_seed_time_minutes: None, prefer_magnet_url: false }
+    }
+}
+
+/// The largest number the apps keep in their indexer entries' whole-number fields (.NET's
+/// `int`).
+const APP_INT_MAX: u32 = i32::MAX as u32;
+
+impl IndexerOptions {
+    /// Whether any torrent option is set.
+    pub fn has_torrent_options(&self) -> bool {
+        self.minimum_seeders.is_some() || self.seed_ratio.is_some() || self.seed_time_minutes.is_some() || self.pack_seed_time_minutes.is_some() || self.prefer_magnet_url
+    }
+
+    /// What is wrong with these options for an indexer of the protocol given (`usenet`); None
+    /// when they are fine. The ranges are the apps' (Sonarr's seed criteria warn at zero and
+    /// below; unset means the download client's default) and Prowlarr's (priority 1 to 50).
+    pub fn problem(&self, usenet: bool) -> Option<OptionProblem> {
+        let p = |file, api, why| Some(OptionProblem { file, api, why });
+        if !(1..=50).contains(&self.priority) {
+            return p("priority", "priority", "give 1 (the first choice) to 50");
+        }
+        if usenet && self.has_torrent_options() {
+            return p("minimum_seeders, seed_ratio, seed_time_minutes, pack_seed_time_minutes, prefer_magnet_url", "torrent", "a Newznab indexer's releases are nzb files: these are for torrent indexers only; leave them out");
+        }
+        if self.minimum_seeders.is_some_and(|n| n > APP_INT_MAX) {
+            return p("minimum_seeders", "torrent.minimumSeeders", "give 0 to 2147483647, or leave it out for the sync profile's");
+        }
+        if self.seed_ratio.is_some_and(|r| !(r.is_finite() && r > 0.0 && r <= 1e9)) {
+            return p("seed_ratio", "torrent.seedRatio", "give a number above 0, or leave it out for the download client's default");
+        }
+        if self.seed_time_minutes.is_some_and(|m| m == 0 || m > APP_INT_MAX) {
+            return p("seed_time_minutes", "torrent.seedTimeMinutes", "give 1 to 2147483647 minutes, or leave it out for the download client's default");
+        }
+        if self.pack_seed_time_minutes.is_some_and(|m| m == 0 || m > APP_INT_MAX) {
+            return p("pack_seed_time_minutes", "torrent.packSeedTimeMinutes", "give 1 to 2147483647 minutes, or leave it out for the download client's default");
+        }
+        None
+    }
+}
+
+/// A value [`IndexerOptions`] cannot hold: its name in the config file and in the API, and why.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct OptionProblem {
+    pub file: &'static str,
+    pub api: &'static str,
+    pub why: &'static str,
 }
 
 /// Where an indexer was made, which decides who may change it (D-160 (2)).
@@ -148,6 +247,7 @@ impl std::fmt::Debug for IndexerConfig {
             .field("request_timeout_s", &self.request_timeout_s)
             .field("tags", &self.tags)
             .field("sync_profile", &self.sync_profile)
+            .field("options", &self.options)
             .field("source", &self.source)
             .finish()
     }
@@ -186,6 +286,9 @@ impl ServiceConfig {
         for i in &c.indexers {
             if [i.definition.is_some(), i.torznab.is_some(), i.newznab.is_some()].iter().filter(|&&k| k).count() != 1 {
                 return Err(format!("{}: indexer {} needs exactly one of a definition, torznab or newznab settings", path.display(), i.id));
+            }
+            if let Some(p) = i.options.problem(i.newznab.is_some()) {
+                return Err(format!("{}: indexer {} options ({}): {}", path.display(), i.id, p.file, p.why));
             }
         }
         // Relative definition paths are relative to the configuration file.
@@ -265,5 +368,32 @@ mod tests {
         assert!(load(r#"{"id": 1, "name": "a", "base_url": "http://x/"}"#).is_err(), "neither");
         assert!(load(r#"{"id": 1, "name": "a", "base_url": "http://x/", "definition": "a.yml", "torznab": {}}"#).is_err(), "both");
         assert!(load(r#"{"id": 1, "name": "a", "base_url": "http://x/", "torznab": {}, "newznab": {}}"#).is_err(), "torznab and newznab");
+    }
+
+    /// An indexer's options (D-183): Prowlarr's defaults when left out; set ones as written;
+    /// values the apps or Prowlarr refuse, and torrent options on a Newznab site, refuse the file.
+    #[test]
+    fn an_indexers_options_are_checked() {
+        let c = load(r#"{"id": 1, "name": "a", "base_url": "http://x/", "torznab": {}}, {"id": 2, "name": "b", "base_url": "http://y/", "torznab": {}, "options": {"enable": false, "priority": 1, "minimum_seeders": 0, "seed_ratio": 2.5, "seed_time_minutes": 60, "pack_seed_time_minutes": 2147483647, "prefer_magnet_url": true}}, {"id": 3, "name": "c", "base_url": "http://z/", "newznab": {}, "options": {"priority": 50}}"#).expect("loads");
+        assert_eq!(c.indexers[0].options, IndexerOptions::default());
+        assert_eq!(c.indexers[0].options.priority, 25);
+        assert!(c.indexers[0].options.enable);
+        assert_eq!(c.indexers[1].options, IndexerOptions { enable: false, priority: 1, minimum_seeders: Some(0), seed_ratio: Some(2.5), seed_time_minutes: Some(60), pack_seed_time_minutes: Some(2_147_483_647), prefer_magnet_url: true });
+        assert_eq!(c.indexers[2].options.priority, 50);
+        for bad in [
+            r#""torznab": {}, "options": {"priority": 0}"#,
+            r#""torznab": {}, "options": {"priority": 51}"#,
+            r#""torznab": {}, "options": {"seed_ratio": 0}"#,
+            r#""torznab": {}, "options": {"seed_ratio": -1.5}"#,
+            r#""torznab": {}, "options": {"seed_time_minutes": 0}"#,
+            r#""torznab": {}, "options": {"pack_seed_time_minutes": 2147483648}"#,
+            r#""torznab": {}, "options": {"minimum_seeders": 2147483648}"#,
+            r#""torznab": {}, "options": {"seeds": 1}"#,
+            r#""newznab": {}, "options": {"seed_ratio": 1}"#,
+            r#""newznab": {}, "options": {"prefer_magnet_url": true}"#,
+            r#""newznab": {}, "options": {"minimum_seeders": 1}"#,
+        ] {
+            assert!(load(&format!(r#"{{"id": 1, "name": "a", "base_url": "http://x/", {bad}}}"#)).is_err(), "{bad}");
+        }
     }
 }

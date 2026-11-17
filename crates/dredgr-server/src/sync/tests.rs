@@ -30,7 +30,7 @@ fn indexer(id: u64, categories: &[u32]) -> Indexer {
         enabled: true,
         protocol: Protocol::Torrent,
         priority: 25,
-        categories: categories.to_vec(),
+        categories: Some(categories.to_vec()),
         tags: vec![],
         profile: Profile::default(),
         minimum_seeders: None,
@@ -160,6 +160,31 @@ fn a_disabled_indexer_is_not_added_but_kept_with_its_flags_off() {
     for flag in ["enableRss", "enableAutomaticSearch", "enableInteractiveSearch"] {
         assert_eq!(entry[flag], false, "{flag}");
     }
+}
+
+/// A disabled indexer whose categories dredgr cannot know without asking its site (D-183): its
+/// entries keep their own categories and get every other value, searches off; it is never
+/// added; a tag the app no longer shares still deletes it. An enabled one of unknown categories
+/// is left alone, never deleted on a guess.
+#[test]
+fn an_indexer_of_unknown_categories_keeps_its_entries_categories() {
+    let mut ix = indexer(4, &[5000, 5040]);
+    let held = listed(&sonarr(), &ix, 11);
+    (ix.enabled, ix.categories, ix.priority) = (false, None, 7);
+    let p = plan(&sonarr(), std::slice::from_ref(&ix), std::slice::from_ref(&held), &schema(), &[]);
+    let [Op::Update { indexer: 4, id: 11, entry }] = p.ops.as_slice() else { panic!("{:?}", p.ops) };
+    for flag in ["enableRss", "enableAutomaticSearch", "enableInteractiveSearch"] {
+        assert_eq!(entry[flag], false, "{flag}");
+    }
+    assert_eq!(entry["priority"], 7);
+    assert_eq!((value(entry, "categories"), value(entry, "animeCategories")), (json!([5000, 5040]), json!([])), "the entry's own");
+    assert!(plan(&sonarr(), std::slice::from_ref(&ix), &[], &schema(), &[]).ops.is_empty(), "never added");
+    let tagged = App { tags: vec![9], ..sonarr() };
+    assert!(matches!(plan(&tagged, std::slice::from_ref(&ix), std::slice::from_ref(&held), &schema(), &[]).ops.as_slice(), [Op::Delete { indexer: 4, id: 11 }]));
+
+    ix.enabled = true;
+    assert_eq!(plan(&sonarr(), std::slice::from_ref(&ix), &[held], &schema(), &[]), Plan::default(), "an enabled one is left alone");
+    assert!(plan(&sonarr(), &[ix], &[], &schema(), &[]).ops.is_empty(), "nor added");
 }
 
 #[test]

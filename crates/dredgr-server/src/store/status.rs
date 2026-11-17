@@ -85,6 +85,7 @@ mod tests {
             request_timeout_s: None,
             tags: Vec::new(),
             sync_profile: 1,
+            options: Default::default(),
             source: Default::default(),
         }
     }

@@ -131,8 +131,11 @@ pub struct Indexer {
     pub enabled: bool,
     pub protocol: Protocol,
     pub priority: i64,
-    /// The standard categories of the indexer's caps (see [`caps_categories`]).
-    pub categories: Vec<u32>,
+    /// The standard categories of the indexer's caps (see [`caps_categories`]); None when they
+    /// cannot be known without asking the site, which a disabled indexer's are not: its
+    /// entries are then kept with their own categories, the rest written (its searches off),
+    /// and it is never added.
+    pub categories: Option<Vec<u32>>,
     pub tags: Vec<u64>,
     pub profile: Profile,
     /// The indexer's own minimum seeders, over the profile's.
@@ -188,18 +191,33 @@ impl App {
         if !self.tags.is_empty() && !self.tags.iter().any(|t| ix.tags.contains(t)) {
             return None;
         }
-        let within = |of: &[u32]| -> Vec<u32> {
-            let mut c: Vec<u32> = ix.categories.iter().copied().filter(|c| of.contains(c)).collect();
-            c.sort_unstable();
-            c.dedup();
-            c
-        };
-        let categories = within(&self.sync_categories);
-        let anime = match self.kind {
-            AppKind::Sonarr => within(&self.anime_categories),
-            AppKind::Radarr => Vec::new(),
-        };
-        if categories.is_empty() && anime.is_empty() {
+        let mut fields = vec![
+            ("baseUrl", json!(format!("{}/{}/", self.dredgr_url, ix.id))),
+            ("apiPath", json!("/api")),
+            ("apiKey", json!(self.api_key)),
+        ];
+        if let Some(known) = &ix.categories {
+            let within = |of: &[u32]| -> Vec<u32> {
+                let mut c: Vec<u32> = known.iter().copied().filter(|c| of.contains(c)).collect();
+                c.sort_unstable();
+                c.dedup();
+                c
+            };
+            let categories = within(&self.sync_categories);
+            let anime = match self.kind {
+                AppKind::Sonarr => within(&self.anime_categories),
+                AppKind::Radarr => Vec::new(),
+            };
+            if categories.is_empty() && anime.is_empty() {
+                return None;
+            }
+            fields.push(("categories", json!(categories)));
+            if self.kind == AppKind::Sonarr {
+                fields.push(("animeCategories", json!(anime)));
+            }
+        } else if ix.enabled {
+            // Only a disabled indexer's categories may be unknown (the caller leaves out an
+            // enabled one whose caps cannot be read, and its entries untouched).
             return None;
         }
         let p = &ix.profile;
@@ -215,14 +233,7 @@ impl App {
             ("priority", json!(ix.priority)),
             ("configContract", json!(contract)),
         ];
-        let mut fields = vec![
-            ("baseUrl", json!(format!("{}/{}/", self.dredgr_url, ix.id))),
-            ("apiPath", json!("/api")),
-            ("apiKey", json!(self.api_key)),
-            ("categories", json!(categories)),
-        ];
         if self.kind == AppKind::Sonarr {
-            fields.push(("animeCategories", json!(anime)));
             fields.push(("animeStandardFormatSearch", json!(self.anime_standard_format_search)));
         }
         if ix.protocol == Protocol::Torrent {
@@ -278,6 +289,10 @@ pub fn plan_keyed(app: &App, indexers: &[Indexer], actual: &[Value], schema: &[V
         let Some(id) = entry.get("id").and_then(Value::as_u64) else { continue };
         held.push(ix);
         let Some(w) = wanted.iter().find(|w| w.indexer.id == ix) else {
+            if indexers.iter().any(|i| i.id == ix && i.enabled && i.categories.is_none()) {
+                // Whether it is wanted cannot be known: left as it is, never deleted on a guess.
+                continue;
+            }
             plan.ops.push(Op::Delete { indexer: ix, id });
             continue;
         };
@@ -306,7 +321,7 @@ pub fn plan_keyed(app: &App, indexers: &[Indexer], actual: &[Value], schema: &[V
         }
     }
     for w in &wanted {
-        if held.contains(&w.indexer.id) || !w.indexer.enabled {
+        if held.contains(&w.indexer.id) || !w.indexer.enabled || w.indexer.categories.is_none() {
             continue;
         }
         let Some(template) = schema.iter().find(|s| s.get("implementation").and_then(Value::as_str) == Some(w.implementation)) else {
@@ -344,7 +359,7 @@ pub fn test_entry(app: &App, schema: &[Value]) -> Option<Value> {
         enabled: false,
         protocol: Protocol::Usenet,
         priority: 25,
-        categories,
+        categories: Some(categories),
         tags: app.tags.clone(),
         profile: Profile::default(),
         minimum_seeders: None,

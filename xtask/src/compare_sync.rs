@@ -863,7 +863,7 @@ mod replay {
                 enabled: true,
                 protocol: if s["kind"] == "Newznab" { Protocol::Usenet } else { Protocol::Torrent },
                 priority: 25,
-                categories: categories(s),
+                categories: Some(categories(s)),
                 tags: vec![],
                 profile: Profile::default(),
                 minimum_seeders: None,
@@ -932,8 +932,17 @@ mod replay {
                     let i = ix(&mut indexers, 3);
                     (i.name, i.priority) = ("synctv renamed".into(), 5);
                 }
-                "indexer 4 disabled" => ix(&mut indexers, 4).enabled = false,
-                "indexer 4 enabled again" => ix(&mut indexers, 4).enabled = true,
+                // As dredgr has it: the change rebuilt the Generic indexer, whose caps a disabled
+                // indexer's sync does not fetch (D-183): its categories unknown, the entries'
+                // own kept.
+                "indexer 4 disabled" => {
+                    let i = ix(&mut indexers, 4);
+                    (i.enabled, i.categories) = (false, None);
+                }
+                "indexer 4 enabled again" => {
+                    let i = ix(&mut indexers, 4);
+                    (i.enabled, i.categories) = (true, Some(categories(site(4))));
+                }
                 "sync profile on indexer 7 (interactive only, 7 seeders)" => ix(&mut indexers, 7).profile = Profile { rss: false, automatic: false, interactive: true, minimum_seeders: 7 },
                 "indexer 3's seed settings changed" => {
                     let i = ix(&mut indexers, 3);

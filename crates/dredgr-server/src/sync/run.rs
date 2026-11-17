@@ -304,36 +304,50 @@ async fn indexers(state: &State, profiles: &[stored::SyncProfile], left_out: &mu
     });
     let mut out = Vec::with_capacity(all.len());
     for ix in all {
-        // A Generic site's caps are fetched here when no search has fetched them yet; a site in
-        // back-off is not asked.
-        let ready = ix.ready_for(state, Instant::now() + state.deadline.get(), true).await;
-        let categories = match ready.as_deref().map(|r| &r.engine) {
-            Ok(Engine::Definition { def, .. }) => caps_categories(&def.categories),
-            Ok(Engine::Torznab(site)) => caps_categories(&site.caps.map),
-            Err(f) => {
-                left_out.push((ix.id, ix.redact(&f.message).into_owned()));
-                continue;
+        let o = &ix.cfg.options;
+        let categories = if o.enable {
+            // A Generic site's caps are fetched here when no search has fetched them yet; a site
+            // in back-off is not asked.
+            let ready = ix.ready_for(state, Instant::now() + state.deadline.get(), true).await;
+            match ready.as_deref().map(|r| &r.engine) {
+                Ok(engine) => Some(engine_categories(engine)),
+                Err(f) => {
+                    left_out.push((ix.id, ix.redact(&f.message).into_owned()));
+                    continue;
+                }
             }
+        } else {
+            // A disabled indexer's site is never asked: a definition's categories are its own,
+            // a Generic site's those of caps fetched before, else unknown (its entries keep
+            // theirs, the planner switches their searches off).
+            let ready = if ix.is_generic() { ix.ready_now() } else { ix.ready().await.ok() };
+            ready.as_deref().map(|r| engine_categories(&r.engine))
         };
         let profile = profiles.iter().find(|p| p.id == ix.cfg.sync_profile).map_or_else(Profile::default, |p| p.profile);
         out.push(super::Indexer {
             id: u64::from(ix.id),
             name: ix.name.clone(),
-            // dredgr's indexers have no enable switch (D-176).
-            enabled: true,
+            enabled: o.enable,
             protocol: if ix.is_usenet() { Protocol::Usenet } else { Protocol::Torrent },
-            // Prowlarr's default priority, until indexers have one (SY-d).
-            priority: 25,
+            priority: i64::from(o.priority),
             categories,
             tags: ix.cfg.tags.iter().map(|&t| u64::from(t)).collect(),
             profile,
-            minimum_seeders: None,
-            seed_ratio: None,
-            seed_time: None,
-            pack_seed_time: None,
+            minimum_seeders: o.minimum_seeders,
+            seed_ratio: o.seed_ratio,
+            seed_time: o.seed_time_minutes,
+            pack_seed_time: o.pack_seed_time_minutes,
         });
     }
     out
+}
+
+/// The standard categories an indexer's engine searches.
+fn engine_categories(engine: &Engine) -> Vec<u32> {
+    match engine {
+        Engine::Definition { def, .. } => caps_categories(&def.categories),
+        Engine::Torznab(site) => caps_categories(&site.caps.map),
+    }
 }
 
 fn indexer_id(id: u64) -> u32 {

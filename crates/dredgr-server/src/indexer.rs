@@ -422,6 +422,12 @@ impl Indexer {
         ready.clone().map_err(|e| Failure { unsupported: true, ..Failure::new(e) })
     }
 
+    /// What runs the indexer's searches if it is ready now (compiled, or a Generic site's caps
+    /// fetched), without compiling or asking the site.
+    pub fn ready_now(&self) -> Option<Arc<Ready>> {
+        self.ready.get().and_then(|r| r.as_ref().ok()).cloned()
+    }
+
     /// Close idle connections to the site that are past their time or closed by it.
     pub fn close_idle(&self, now: Instant) -> usize {
         self.transport.close_idle(now)
@@ -896,7 +902,7 @@ mod tests {
     #[test]
     fn the_status_follows_failures_and_successes() {
         let tz = crate::config::TorznabConfig { api_path: "/api".into(), api_key: Some("KEY-SECRET".into()), additional_parameters: None };
-        let cfg = IndexerConfig { id: 4, name: "s".into(), definition: None, torznab: Some(tz), newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, source: Default::default() };
+        let cfg = IndexerConfig { id: 4, name: "s".into(), definition: None, torznab: Some(tz), newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
         let ix = Indexer::new(cfg.clone());
         assert_eq!(ix.status(1_000), Status::default());
         ix.record(&Err(Failure::new("refused for /api?apikey=KEY-SECRET")), 1_000);
@@ -952,6 +958,7 @@ mod tests {
             request_timeout_s: None,
             tags: Vec::new(),
             sync_profile: 1,
+            options: Default::default(),
             source: crate::config::Source::Api,
         };
         let old = Indexer::new(cfg("a", "pw1", "https://site.example/"));

@@ -670,7 +670,7 @@ mod tests {
             std::future::pending::<()>().await;
         });
         let definition = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchhtml.yml"));
-        let cfg = crate::config::IndexerConfig { id: 3, name: "x".into(), definition: Some(definition), torznab: None, newznab: None, base_url: new_base, settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, source: Default::default() };
+        let cfg = crate::config::IndexerConfig { id: 3, name: "x".into(), definition: Some(definition), torznab: None, newznab: None, base_url: new_base, settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
         let key = LinkKey::from_bytes([7; crate::links::KEY_LEN]);
         let state = Arc::new(State {
             api_key: "k".into(),
@@ -738,7 +738,7 @@ mod tests {
 
     fn one_indexer(base: String, deadline: Duration) -> Arc<State> {
         let definition = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchhtml.yml"));
-        let cfg = crate::config::IndexerConfig { id: 1, name: "x".into(), definition: Some(definition), torznab: None, newznab: None, base_url: base, settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, source: Default::default() };
+        let cfg = crate::config::IndexerConfig { id: 1, name: "x".into(), definition: Some(definition), torznab: None, newznab: None, base_url: base, settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
         Arc::new(State {
             api_key: "k".into(),
             url_base: String::new(),
@@ -764,7 +764,7 @@ mod tests {
         let path = dir.join("redact.yml");
         std::fs::write(&path, def.replace("settings: []\n", settings)).expect("write");
         let set = |pairs: &[(&str, &str)]| pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
-        let cfg = crate::config::IndexerConfig { id: 1, name: "x".into(), definition: Some(path), torznab: None, newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: set(&[("username", "alice.b"), ("password", "s3cr3t pw&x"), ("passkey", "0123abcd"), ("pin", "42"), ("sort", "seeders"), ("freeleech", "true")]), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, source: Default::default() };
+        let cfg = crate::config::IndexerConfig { id: 1, name: "x".into(), definition: Some(path), torznab: None, newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: set(&[("username", "alice.b"), ("password", "s3cr3t pw&x"), ("passkey", "0123abcd"), ("pin", "42"), ("sort", "seeders"), ("freeleech", "true")]), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
         let ix = Indexer::new(cfg);
         let ready = ix.ready().await.expect("compiles");
         for v in ["alice.b", "s3cr3t pw&x", "0123abcd"] {
@@ -781,7 +781,7 @@ mod tests {
         assert!(body.contains("passkey=&lt;redacted&gt;&amp;pw=&lt;redacted&gt; for &lt;redacted&gt; (&lt;redacted&gt;), sort seeders, true, pin 42"), "{body}");
 
         let tz = crate::config::TorznabConfig { api_path: "/api".into(), api_key: Some("k/y+1".into()), additional_parameters: None };
-        let ix = Indexer::new(crate::config::IndexerConfig { id: 2, name: "tz".into(), definition: None, torznab: Some(tz), newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, source: Default::default() });
+        let ix = Indexer::new(crate::config::IndexerConfig { id: 2, name: "tz".into(), definition: None, torznab: Some(tz), newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() });
         assert_eq!(ix.redact("GET /api?t=caps&apikey=k%2Fy%2B1 (k/y+1)"), "GET /api?t=caps&apikey=<redacted> (<redacted>)");
         assert!(matches!(ix.redact("nothing here"), std::borrow::Cow::Borrowed(_)));
 
@@ -789,7 +789,7 @@ mod tests {
         // value for a name no definition declares is hidden too.
         let bare = dir.join("bare.yml");
         std::fs::write(&bare, def.replace("settings: []\n", "")).expect("write");
-        let cfg = crate::config::IndexerConfig { id: 3, name: "bare".into(), definition: Some(bare), torznab: None, newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: set(&[("username", "bob.c"), ("password", "hunter22"), ("other", "x-other-1")]), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, source: Default::default() };
+        let cfg = crate::config::IndexerConfig { id: 3, name: "bare".into(), definition: Some(bare), torznab: None, newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: set(&[("username", "bob.c"), ("password", "hunter22"), ("other", "x-other-1")]), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
         let ix = Indexer::new(cfg);
         ix.ready().await.expect("compiles");
         assert_eq!(ix.redact("bob.c hunter22 x-other-1"), "<redacted> <redacted> <redacted>");
@@ -945,7 +945,7 @@ mod tests {
     fn login_config(base: String, password: &str) -> crate::config::IndexerConfig {
         let definition = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchlogin.yml"));
         let settings = vec![("username".to_string(), "u".to_string()), ("password".to_string(), password.to_string())];
-        crate::config::IndexerConfig { id: 1, name: "x".into(), definition: Some(definition), torznab: None, newznab: None, base_url: base, settings, request_timeout_s: None, tags: Vec::new(), sync_profile: 1, source: Default::default() }
+        crate::config::IndexerConfig { id: 1, name: "x".into(), definition: Some(definition), torznab: None, newznab: None, base_url: base, settings, request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() }
     }
 
     fn login_indexer_with(cfg: crate::config::IndexerConfig) -> Indexer {
@@ -1302,7 +1302,7 @@ mod tests {
     fn torznab_indexer_spaced(base: String, usenet: bool, spacing: Duration) -> Arc<State> {
         let tz = crate::config::TorznabConfig { api_path: "/api".into(), ..Default::default() };
         let (torznab, newznab) = if usenet { (None, Some(tz)) } else { (Some(tz), None) };
-        let cfg = crate::config::IndexerConfig { id: 1, name: "tz".into(), definition: None, torznab, newznab, base_url: base, settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, source: Default::default() };
+        let cfg = crate::config::IndexerConfig { id: 1, name: "tz".into(), definition: None, torznab, newznab, base_url: base, settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
         let limits = crate::transport::Limits { spacing, ..crate::transport::Limits::default() };
         Arc::new(State {
             api_key: "k".into(),

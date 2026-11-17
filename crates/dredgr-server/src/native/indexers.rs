@@ -226,8 +226,35 @@ api_object! {
         pub tags: Vec<u32>,
         /// The sync profile that says which of the apps' searches it serves (`/syncprofiles`).
         pub sync_profile_id: u32,
+        /// Whether the indexer is used. A disabled one is not added to the apps, and the
+        /// entries they hold for it are kept with their searches switched off.
+        pub enable: bool,
+        /// The priority the apps are given for it, to choose between equal releases: 1 (the
+        /// first choice) to 50.
+        pub priority: u32,
+        /// For torrent indexers (`definition`, `torznab`): what the apps are told about its
+        /// releases; null for `newznab`.
+        pub torrent: Option<TorrentOptions>,
         pub source: IndexerSource,
         pub status: IndexerStatus,
+    }
+}
+
+api_object! {
+    /// A torrent indexer's options, which the apps are given when it is synced to them.
+    pub struct TorrentOptions {
+        /// The fewest seeders a release must have for the apps to take it; null: the sync
+        /// profile's.
+        pub minimum_seeders: Option<u32>,
+        /// The ratio the download client should seed to; null: the client's default.
+        pub seed_ratio: Option<f64>,
+        /// How long the download client should seed, in minutes; null: the client's default.
+        pub seed_time_minutes: Option<u32>,
+        /// The same for season packs (Sonarr); null: the client's default.
+        pub pack_seed_time_minutes: Option<u32>,
+        /// Whether a release's link is its magnet link when it has one, instead of the torrent
+        /// file's download link.
+        pub prefer_magnet_url: bool,
     }
 }
 
@@ -368,6 +395,12 @@ fn indexer_of(ix: &crate::indexer::Indexer, summary: Option<&Summary>) -> Indexe
         request_timeout_seconds: c.request_timeout_s,
         tags: c.tags.clone(),
         sync_profile_id: c.sync_profile,
+        enable: c.options.enable,
+        priority: c.options.priority,
+        torrent: c.newznab.is_none().then(|| {
+            let o = &c.options;
+            TorrentOptions { minimum_seeders: o.minimum_seeders, seed_ratio: o.seed_ratio, seed_time_minutes: o.seed_time_minutes, pack_seed_time_minutes: o.pack_seed_time_minutes, prefer_magnet_url: o.prefer_magnet_url }
+        }),
         source: match c.source {
             crate::config::Source::File => IndexerSource::File,
             crate::config::Source::Api => IndexerSource::Api,
@@ -478,6 +511,31 @@ api_input! {
         /// The sync profile that says which of the apps' searches it serves (`/syncprofiles`);
         /// left out for the default profile (1).
         pub sync_profile_id: Option<u32>,
+        /// Whether the indexer is used; left out: true.
+        pub enable: Option<bool>,
+        /// The priority the apps are given for it, 1 (the first choice) to 50; left out: 25.
+        pub priority: Option<u32>,
+        /// For torrent indexers (`definition`, `torznab`): what the apps are told about its
+        /// releases; left out for none set. Null or left out for `newznab`.
+        pub torrent: Option<TorrentOptionsInput>,
+    }
+}
+
+api_input! {
+    /// A torrent indexer's options, to make or change it: what is left out is unset.
+    pub struct TorrentOptionsInput {
+        /// The fewest seeders a release must have for the apps to take it (0 to 2147483647);
+        /// left out: the sync profile's.
+        pub minimum_seeders: Option<u32>,
+        /// The ratio the download client should seed to, above 0; left out: the client's default.
+        pub seed_ratio: Option<f64>,
+        /// How long the download client should seed, in minutes (1 to 2147483647); left out: the
+        /// client's default.
+        pub seed_time_minutes: Option<u32>,
+        /// The same for season packs (Sonarr); left out: the client's default.
+        pub pack_seed_time_minutes: Option<u32>,
+        /// Whether a release's link is its magnet link when it has one; left out: false.
+        pub prefer_magnet_url: Option<bool>,
     }
 }
 
@@ -549,7 +607,20 @@ fn configure(input: &IndexerInput, current: Option<&IndexerConfig>, summary: Opt
             None => Ok(url.clone()),
         }
     };
-    let mut cfg = IndexerConfig { id: current.map_or(0, |c| c.id), name: name.to_string(), definition: None, torznab: None, newznab: None, base_url: String::new(), settings: Vec::new(), request_timeout_s: timeout, tags: Vec::new(), sync_profile: input.sync_profile_id.unwrap_or(crate::store::apps::DEFAULT_PROFILE), source: Source::Api };
+    let mut cfg = IndexerConfig { id: current.map_or(0, |c| c.id), name: name.to_string(), definition: None, torznab: None, newznab: None, base_url: String::new(), settings: Vec::new(), request_timeout_s: timeout, tags: Vec::new(), sync_profile: input.sync_profile_id.unwrap_or(crate::store::apps::DEFAULT_PROFILE), options: Default::default(), source: Source::Api };
+    let t = input.torrent.as_ref();
+    cfg.options = crate::config::IndexerOptions {
+        enable: input.enable.unwrap_or(true),
+        priority: input.priority.unwrap_or(crate::config::DEFAULT_PRIORITY),
+        minimum_seeders: t.and_then(|t| t.minimum_seeders),
+        seed_ratio: t.and_then(|t| t.seed_ratio),
+        seed_time_minutes: t.and_then(|t| t.seed_time_minutes),
+        pack_seed_time_minutes: t.and_then(|t| t.pack_seed_time_minutes),
+        prefer_magnet_url: t.and_then(|t| t.prefer_magnet_url).unwrap_or(false),
+    };
+    if let Some(p) = cfg.options.problem(input.kind == IndexerKind::Newznab) {
+        return Err(bad(format!("{}: {}.", p.api, p.why)));
+    }
     if let Some(tags) = &input.tags {
         cfg.tags = tags.clone();
         cfg.tags.sort_unstable();

@@ -330,6 +330,7 @@ fn main() {
                 request_timeout_s: None,
                 tags: Vec::new(),
                 sync_profile: 1,
+                options: Default::default(),
                 source: Default::default(),
             };
             (id, Arc::new(Indexer::new(cfg)))

@@ -158,6 +158,17 @@ pub const MIGRATIONS: &[&str] = &[
         key BLOB NOT NULL CHECK (length(key) = 32),
         PRIMARY KEY (app, entry)
     ) STRICT, WITHOUT ROWID;",
+    // 7 (D-183): an indexer's options (`config::IndexerOptions`): the enable switch, Prowlarr's
+    // priority (1 to 50), and the torrent options the apps are given; NULL: unset (the sync
+    // profile's minimum seeders, the download client's seeding). Within the apps' whole-number
+    // range; a Generic Newznab indexer has no torrent options.
+    "ALTER TABLE indexer ADD COLUMN enable INTEGER NOT NULL DEFAULT 1 CHECK (enable IN (0, 1));
+    ALTER TABLE indexer ADD COLUMN priority INTEGER NOT NULL DEFAULT 25 CHECK (priority BETWEEN 1 AND 50);
+    ALTER TABLE indexer ADD COLUMN minimum_seeders INTEGER CHECK (minimum_seeders IS NULL OR (minimum_seeders BETWEEN 0 AND 2147483647 AND kind <> 'newznab'));
+    ALTER TABLE indexer ADD COLUMN seed_ratio REAL CHECK (seed_ratio IS NULL OR (seed_ratio > 0 AND seed_ratio <= 1e9 AND kind <> 'newznab'));
+    ALTER TABLE indexer ADD COLUMN seed_time INTEGER CHECK (seed_time IS NULL OR (seed_time BETWEEN 1 AND 2147483647 AND kind <> 'newznab'));
+    ALTER TABLE indexer ADD COLUMN pack_seed_time INTEGER CHECK (pack_seed_time IS NULL OR (pack_seed_time BETWEEN 1 AND 2147483647 AND kind <> 'newznab'));
+    ALTER TABLE indexer ADD COLUMN prefer_magnet INTEGER NOT NULL DEFAULT 0 CHECK (prefer_magnet IN (0, 1) AND (prefer_magnet = 0 OR kind <> 'newznab'));",
 ];
 
 /// Work queued for the writer thread before senders wait (each job is small; the API awaits its

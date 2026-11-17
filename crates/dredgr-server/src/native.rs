@@ -810,6 +810,7 @@ mod tests {
             request_timeout_s: None,
             tags: Vec::new(),
             sync_profile: 1,
+            options: Default::default(),
             source: crate::config::Source::File,
         };
         let mut generic = ix(7, "tz", None, &[]);
@@ -1438,7 +1439,9 @@ mod tests {
                     { "name": "password", "value": null, "secret": true, "set": true },
                     { "name": "unknown", "value": null, "secret": true, "set": true },
                 ],
-                "generic": null, "requestTimeoutSeconds": null, "tags": [], "syncProfileId": 1, "source": "file",
+                "generic": null, "requestTimeoutSeconds": null, "tags": [], "syncProfileId": 1,
+                "enable": true, "priority": 25, "torrent": { "minimumSeeders": null, "seedRatio": null, "seedTimeMinutes": null, "packSeedTimeMinutes": null, "preferMagnetUrl": false },
+                "source": "file",
                 "status": { "disabledUntil": null, "failingSince": null, "lastFailure": null, "lastFailureReason": null },
             })
         );
@@ -1513,7 +1516,9 @@ mod tests {
                     { "name": "word", "value": null, "secret": true, "set": true },
                     { "name": "mode", "value": "failfield", "secret": false, "set": true },
                 ],
-                "generic": null, "requestTimeoutSeconds": null, "tags": [], "syncProfileId": 1, "source": "api",
+                "generic": null, "requestTimeoutSeconds": null, "tags": [], "syncProfileId": 1,
+                "enable": true, "priority": 25, "torrent": { "minimumSeeders": null, "seedRatio": null, "seedTimeMinutes": null, "packSeedTimeMinutes": null, "preferMagnetUrl": false },
+                "source": "api",
                 "status": { "disabledUntil": null, "failingSince": null, "lastFailure": null, "lastFailureReason": null },
             })
         );
@@ -1560,6 +1565,74 @@ mod tests {
         assert_eq!(again.body["id"], 12, "{}", again.body);
         let feed = crate::api::handle(Arc::clone(s), Request::builder().uri("/10/api?t=caps&apikey=k%2Fy%2B1").body(http_body_util::Empty::<Bytes>::new()).expect("request")).await;
         assert_eq!(feed.status(), StatusCode::NOT_FOUND);
+        fx.done().await;
+    }
+
+    /// An indexer's options (D-183): Prowlarr's defaults when left out; set ones kept, shown,
+    /// stored and served; values the apps or Prowlarr refuse, and torrent options on a Newznab
+    /// site, refused with the field named and nothing written; a change of options alone keeps
+    /// the indexer's back-off.
+    #[tokio::test]
+    async fn indexer_options_are_kept_and_checked() {
+        let fx = Stored::new("", "options").await;
+        let s = &fx.state;
+        let doc = document("");
+        let tz = |extra: Value| {
+            let mut body = json!({ "name": "opts", "kind": "torznab", "baseUrl": "http://127.0.0.1:9/opts/" });
+            body.as_object_mut().expect("object").extend(extra.as_object().expect("object").clone());
+            body
+        };
+        let made = send_json(s, "POST", "/dredgr/v1/indexers", tz(json!({}))).await;
+        assert_eq!(made.status, StatusCode::CREATED, "{}", made.body);
+        assert_eq!((&made.body["enable"], &made.body["priority"]), (&json!(true), &json!(25)));
+        assert_eq!(made.body["torrent"], json!({ "minimumSeeders": null, "seedRatio": null, "seedTimeMinutes": null, "packSeedTimeMinutes": null, "preferMagnetUrl": false }));
+        let id = made.body["id"].as_u64().expect("id") as u32;
+        let path = format!("/dredgr/v1/indexers/{id}");
+        let now = crate::indexer::unix_now();
+        s.indexer(id).expect("served").record(&Err(crate::indexer::Failure { message: "down".into(), upstream_429: None, unsupported: false, local: false }), now);
+        let set = json!({ "enable": false, "priority": 1, "torrent": { "minimumSeeders": 0, "seedRatio": 2.5, "seedTimeMinutes": 60, "packSeedTimeMinutes": 2147483647, "preferMagnetUrl": true } });
+        let changed = send_json(s, "PUT", &path, tz(set.clone())).await;
+        assert_eq!(changed.status, StatusCode::OK, "{}", changed.body);
+        assert_valid(&doc, &json!({ "$ref": "#/components/schemas/Indexer" }), &changed.body, "changed");
+        for k in ["enable", "priority", "torrent"] {
+            assert_eq!(changed.body[k], set[k], "{k}");
+        }
+        let now = s.indexer(id).expect("served");
+        let want = crate::config::IndexerOptions { enable: false, priority: 1, minimum_seeders: Some(0), seed_ratio: Some(2.5), seed_time_minutes: Some(60), pack_seed_time_minutes: Some(2_147_483_647), prefer_magnet_url: true };
+        assert_eq!(now.cfg.options, want);
+        assert_eq!(fx.stored().await.last().map(|c| c.options.clone()), Some(want));
+        assert!(now.status(crate::indexer::unix_now()).disabled_until.is_some(), "the back-off is kept");
+        // Left out again: back to the defaults.
+        assert_eq!(send_json(s, "PUT", &path, tz(json!({}))).await.body["torrent"]["seedRatio"], Value::Null);
+        assert_eq!(s.indexer(id).expect("served").cfg.options, crate::config::IndexerOptions::default());
+
+        let before = fx.stored().await;
+        for (extra, field) in [
+            (json!({ "priority": 0 }), "priority"),
+            (json!({ "priority": 51 }), "priority"),
+            (json!({ "torrent": { "seedRatio": 0 } }), "torrent.seedRatio"),
+            (json!({ "torrent": { "seedRatio": -2 } }), "torrent.seedRatio"),
+            (json!({ "torrent": { "seedTimeMinutes": 0 } }), "torrent.seedTimeMinutes"),
+            (json!({ "torrent": { "packSeedTimeMinutes": 2147483648u64 } }), "torrent.packSeedTimeMinutes"),
+            (json!({ "torrent": { "minimumSeeders": 2147483648u64 } }), "torrent.minimumSeeders"),
+        ] {
+            let got = send_json(s, "PUT", &path, tz(extra.clone())).await;
+            assert_problem(&doc, &got, StatusCode::BAD_REQUEST, &extra.to_string());
+            assert!(got.body["detail"].as_str().expect("detail").starts_with(field), "{extra}: {}", got.body);
+        }
+        assert_problem(&doc, &send_json(s, "PUT", &path, tz(json!({ "torrent": { "seeds": 1 } }))).await, StatusCode::BAD_REQUEST, "unknown field");
+        let nz = json!({ "name": "nz opts", "kind": "newznab", "baseUrl": "http://127.0.0.1:9/nz/", "torrent": { "preferMagnetUrl": false } });
+        let got = send_json(s, "POST", "/dredgr/v1/indexers", nz.clone()).await;
+        assert_eq!(got.status, StatusCode::CREATED, "an empty set is no option: {}", got.body);
+        assert_eq!((&got.body["torrent"], &got.body["priority"]), (&Value::Null, &json!(25)), "a newznab indexer has none");
+        let mut seeded = nz;
+        seeded["name"] = json!("nz seeded");
+        seeded["torrent"] = json!({ "seedRatio": 1 });
+        let got = send_json(s, "POST", "/dredgr/v1/indexers", seeded).await;
+        assert_problem(&doc, &got, StatusCode::BAD_REQUEST, "torrent options on newznab");
+        assert!(got.body["detail"].as_str().expect("detail").starts_with("torrent:"), "{}", got.body);
+        let after = fx.stored().await;
+        assert_eq!(after[..before.len()], before[..], "nothing refused was written");
         fx.done().await;
     }
 

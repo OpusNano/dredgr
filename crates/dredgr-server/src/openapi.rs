@@ -67,6 +67,12 @@ macro_rules! unsigned {
 }
 unsigned!(u16, u32, u64);
 
+impl Schema for f64 {
+    fn schema(_: &mut Components) -> Value {
+        json!({ "type": "number" })
+    }
+}
+
 impl Schema for i64 {
     fn schema(_: &mut Components) -> Value {
         json!({ "type": "integer" })

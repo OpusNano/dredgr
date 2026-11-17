@@ -86,11 +86,11 @@ pub fn sync_file(conn: &mut Connection, file: &[IndexerConfig]) -> Result<(Vec<I
             Some((source, other)) if source != "file" => return Err(SyncError::TakenByApi { id: ix.id, name: other.name }),
             Some((_, other)) if other == *ix => {}
             Some(_) => {
-                row.write(&tx, "UPDATE indexer SET name = ?2, kind = ?3, definition = ?4, base_url = ?5, settings = ?6, api_path = ?7, api_key = ?8, additional_parameters = ?9, request_timeout_s = ?10, sync_profile = ?11 WHERE id = ?1")?;
+                row.write(&tx, "UPDATE indexer SET name = ?2, kind = ?3, definition = ?4, base_url = ?5, settings = ?6, api_path = ?7, api_key = ?8, additional_parameters = ?9, request_timeout_s = ?10, sync_profile = ?11, enable = ?12, priority = ?13, minimum_seeders = ?14, seed_ratio = ?15, seed_time = ?16, pack_seed_time = ?17, prefer_magnet = ?18 WHERE id = ?1")?;
                 done.changed += 1;
             }
             None => {
-                row.write(&tx, "INSERT INTO indexer (id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s, sync_profile, source) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, 'file')")?;
+                row.write(&tx, "INSERT INTO indexer (id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s, sync_profile, enable, priority, minimum_seeders, seed_ratio, seed_time, pack_seed_time, prefer_magnet, source) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, 'file')")?;
                 done.added += 1;
             }
         }
@@ -117,7 +117,7 @@ pub fn insert(conn: &mut Connection, ix: &IndexerConfig) -> Result<u32, SyncErro
     let tx = conn.transaction()?;
     known_profile(&tx, ix.sync_profile)?;
     // The id is NULL in the statement (`?1` unused), so AUTOINCREMENT picks it.
-    row.write(&tx, "INSERT INTO indexer (id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s, sync_profile, source) VALUES (NULL, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, 'api')")?;
+    row.write(&tx, "INSERT INTO indexer (id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s, sync_profile, enable, priority, minimum_seeders, seed_ratio, seed_time, pack_seed_time, prefer_magnet, source) VALUES (NULL, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, 'api')")?;
     // The table's CHECK keeps ids within u32; past the last one the insert fails instead.
     let id = u32::try_from(tx.last_insert_rowid()).map_err(|_| SyncError::Invalid { id: 0, why: "no indexer id is left" })?;
     write_tags(&tx, id, &ix.tags)?;
@@ -132,7 +132,7 @@ pub fn update(conn: &mut Connection, ix: &IndexerConfig) -> Result<bool, SyncErr
     let row = Stored::of(ix)?;
     let tx = conn.transaction()?;
     known_profile(&tx, ix.sync_profile)?;
-    let n = row.write(&tx, "UPDATE indexer SET name = ?2, kind = ?3, definition = ?4, base_url = ?5, settings = ?6, api_path = ?7, api_key = ?8, additional_parameters = ?9, request_timeout_s = ?10, sync_profile = ?11 WHERE id = ?1 AND source = 'api'")?;
+    let n = row.write(&tx, "UPDATE indexer SET name = ?2, kind = ?3, definition = ?4, base_url = ?5, settings = ?6, api_path = ?7, api_key = ?8, additional_parameters = ?9, request_timeout_s = ?10, sync_profile = ?11, enable = ?12, priority = ?13, minimum_seeders = ?14, seed_ratio = ?15, seed_time = ?16, pack_seed_time = ?17, prefer_magnet = ?18 WHERE id = ?1 AND source = 'api'")?;
     if n != 1 {
         return Ok(false);
     }
@@ -180,7 +180,7 @@ pub fn load(conn: &Connection) -> rusqlite::Result<Vec<IndexerConfig>> {
     Ok(all)
 }
 
-const COLUMNS: &str = "id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s, source, sync_profile";
+const COLUMNS: &str = "id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s, source, sync_profile, enable, priority, minimum_seeders, seed_ratio, seed_time, pack_seed_time, prefer_magnet";
 
 /// One indexer as its columns hold it.
 struct Stored<'a> {
@@ -204,11 +204,15 @@ impl<'a> Stored<'a> {
         let definition = ix.definition.as_deref().map(|d| d.to_str().ok_or_else(|| invalid("the definition's path is not UTF-8"))).transpose()?;
         let timeout = ix.request_timeout_s.map(|s| i64::try_from(s).map_err(|_| invalid("request_timeout_s is too large"))).transpose()?;
         let settings = serde_json::to_string(&ix.settings).map_err(|_| invalid("the settings cannot be written"))?;
+        if let Some(p) = ix.options.problem(kind == "newznab") {
+            return Err(invalid(p.why));
+        }
         Ok(Stored { ix, kind, definition, settings, generic, timeout })
     }
 
     fn write(&self, conn: &Connection, sql: &str) -> rusqlite::Result<usize> {
         let g = self.generic;
+        let o = &self.ix.options;
         conn.execute(
             sql,
             params![
@@ -223,7 +227,14 @@ impl<'a> Stored<'a> {
                 g.and_then(|g| g.additional_parameters.as_ref()),
                 self.timeout,
                 // The default as NULL, as the rows from before migration 6 hold it.
-                (self.ix.sync_profile != crate::store::apps::DEFAULT_PROFILE).then_some(self.ix.sync_profile)
+                (self.ix.sync_profile != crate::store::apps::DEFAULT_PROFILE).then_some(self.ix.sync_profile),
+                o.enable,
+                o.priority,
+                o.minimum_seeders,
+                o.seed_ratio,
+                o.seed_time_minutes,
+                o.pack_seed_time_minutes,
+                o.prefer_magnet_url
             ],
         )
     }
@@ -259,6 +270,15 @@ fn read(r: &Row<'_>, at: usize) -> rusqlite::Result<IndexerConfig> {
         request_timeout_s: timeout.map(|t| u64::try_from(t).map_err(|_| bad(9, "negative timeout"))).transpose()?,
         tags: Vec::new(),
         sync_profile: r.get::<_, Option<u32>>(at + 11)?.unwrap_or(crate::store::apps::DEFAULT_PROFILE),
+        options: crate::config::IndexerOptions {
+            enable: r.get(at + 12)?,
+            priority: r.get(at + 13)?,
+            minimum_seeders: r.get(at + 14)?,
+            seed_ratio: r.get(at + 15)?,
+            seed_time_minutes: r.get(at + 16)?,
+            pack_seed_time_minutes: r.get(at + 17)?,
+            prefer_magnet_url: r.get(at + 18)?,
+        },
         source,
     })
 }
@@ -291,13 +311,14 @@ mod tests {
             request_timeout_s: None,
             tags: Vec::new(),
             sync_profile: 1,
+            options: Default::default(),
             source: Default::default(),
         }
     }
 
     fn generic(id: u32, newznab: bool) -> IndexerConfig {
         let g = TorznabConfig { api_path: "/api".into(), api_key: Some("k3y-secret".into()), additional_parameters: Some("&extended=1".into()) };
-        IndexerConfig { id, name: format!("generic {id}"), definition: None, torznab: (!newznab).then(|| g.clone()), newznab: newznab.then_some(g), base_url: "http://site.example/".into(), settings: Vec::new(), request_timeout_s: Some(30), tags: Vec::new(), sync_profile: 1, source: Default::default() }
+        IndexerConfig { id, name: format!("generic {id}"), definition: None, torznab: (!newznab).then(|| g.clone()), newznab: newznab.then_some(g), base_url: "http://site.example/".into(), settings: Vec::new(), request_timeout_s: Some(30), tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() }
     }
 
     fn sync(store: &Store, file: Vec<IndexerConfig>) -> Result<(Vec<IndexerConfig>, FileSync), SyncError> {
@@ -310,7 +331,11 @@ mod tests {
     fn the_file_indexers_are_stored_as_written() {
         let d = dir("roundtrip");
         let store = Store::open(&d).expect("open");
-        let file = vec![definition(7, "a", &[("username", "me"), ("password", "p\u{e4}ss \"x\""), ("sort", "seeders"), ("sort", "time")]), generic(3, false), generic(12, true)];
+        let mut seeded = generic(3, false);
+        seeded.options = crate::config::IndexerOptions { enable: false, priority: 50, minimum_seeders: Some(0), seed_ratio: Some(0.75), seed_time_minutes: Some(1), pack_seed_time_minutes: Some(2_147_483_647), prefer_magnet_url: true };
+        let mut nzb = generic(12, true);
+        nzb.options.priority = 1;
+        let file = vec![definition(7, "a", &[("username", "me"), ("password", "p\u{e4}ss \"x\""), ("sort", "seeders"), ("sort", "time")]), seeded, nzb];
         let (all, done) = sync(&store, file.clone()).expect("sync");
         assert_eq!(done, FileSync { added: 3, changed: 0, removed: 0 });
         let mut want = file.clone();
@@ -388,6 +413,14 @@ mod tests {
             "INSERT INTO indexer (name, kind, definition, base_url, request_timeout_s, source) VALUES ('timeout', 'definition', '/d.yml', 'u', -1, 'api')",
             "INSERT INTO indexer (id, name, kind, definition, base_url, source) VALUES (4294967296, 'id', 'definition', '/d.yml', 'u', 'api')",
             "INSERT INTO indexer (name, kind, definition, base_url, request_timeout_s, source) VALUES ('type', 'definition', '/d.yml', 'u', 'soon', 'api')",
+            "INSERT INTO indexer (name, kind, definition, base_url, source, priority) VALUES ('priority', 'definition', '/d.yml', 'u', 'api', 0)",
+            "INSERT INTO indexer (name, kind, definition, base_url, source, enable) VALUES ('enable', 'definition', '/d.yml', 'u', 'api', 2)",
+            "INSERT INTO indexer (name, kind, definition, base_url, source, seed_ratio) VALUES ('ratio', 'definition', '/d.yml', 'u', 'api', 0.0)",
+            "INSERT INTO indexer (name, kind, definition, base_url, source, seed_time) VALUES ('time', 'definition', '/d.yml', 'u', 'api', 0)",
+            "INSERT INTO indexer (name, kind, definition, base_url, source, minimum_seeders) VALUES ('seeders', 'definition', '/d.yml', 'u', 'api', 2147483648)",
+            "INSERT INTO indexer (name, kind, base_url, api_path, source, seed_ratio) VALUES ('nzb ratio', 'newznab', 'u', '/api', 'api', 1.0)",
+            "INSERT INTO indexer (name, kind, base_url, api_path, source, pack_seed_time) VALUES ('nzb pack', 'newznab', 'u', '/api', 'api', 5)",
+            "INSERT INTO indexer (name, kind, base_url, api_path, source, prefer_magnet) VALUES ('nzb magnet', 'newznab', 'u', '/api', 'api', 1)",
         ];
         for sql in bad {
             assert!(rt().block_on(store.call(move |c| c.execute(sql, []))).is_err(), "{sql}");
@@ -402,6 +435,28 @@ mod tests {
         assert_eq!(id, 41, "id 40 is not given again");
         let version: i64 = rt().block_on(store.call(|c| c.pragma_query_value(None, "user_version", |r| r.get(0)))).expect("version");
         assert_eq!(version, MIGRATIONS.len() as i64);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// A store from before migration 7 (D-183): its indexers, Newznab ones too, come back with
+    /// the default options (enabled, priority 25, nothing set), and the new columns' rules hold
+    /// for the rows it had.
+    #[test]
+    fn indexers_from_before_have_the_default_options() {
+        let d = dir("migrate7");
+        let path = d.join(crate::store::FILE_NAME);
+        let old = Store::open_with(&path, &MIGRATIONS[..6]).expect("v6");
+        rt().block_on(old.call(|c| {
+            c.execute("INSERT INTO indexer (id, name, kind, base_url, api_path, source) VALUES (3, 'tz', 'torznab', 'http://x/', '/api', 'api')", [])?;
+            c.execute("INSERT INTO indexer (id, name, kind, base_url, api_path, source) VALUES (4, 'nz', 'newznab', 'http://y/', '/api', 'api')", [])
+        }))
+        .expect("rows");
+        rt().block_on(old.close());
+        let store = Store::open(&d).expect("v7");
+        let all = rt().block_on(store.call(|c| load(c))).expect("load");
+        assert_eq!(all.iter().map(|i| (i.id, i.options.clone())).collect::<Vec<_>>(), [(3, crate::config::IndexerOptions::default()), (4, crate::config::IndexerOptions::default())]);
+        assert!(rt().block_on(store.call(|c| c.execute("UPDATE indexer SET seed_ratio = 1.0 WHERE id = 4", []))).is_err(), "no seeding for nzb files");
+        rt().block_on(store.close());
         let _ = std::fs::remove_dir_all(&d);
     }
 

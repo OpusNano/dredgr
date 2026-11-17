@@ -38,14 +38,14 @@ const SETTLE_LIMIT: Duration = Duration::from_secs(120);
 const KEY: &str = "syncdredgrkey0123456789ab";
 
 /// What dredgr cannot do yet, and the substep that removes each from this list.
-const PENDING: &[(&str, &str)] = &[
-    ("an indexer's enable switch: indexer 8 (added disabled in Prowlarr) is added and deleted at once, so the apps never get it and id 8 is used; step \"indexer 4 disabled\" is not run and Radarr not compared there", "SY-d"),
-    ("an indexer's priority and seed settings: not set; the priority, minimum seeders and seed fields of indexer 3's entries are not compared", "SY-d"),
-];
+const PENDING: &[(&str, &str)] = &[(
+    "a disabled indexer's feed: dredgr's still answers searches, so Sonarr takes the user's own entry at indexer 8's feed URL (disabled), which it refuses with Prowlarr (its own test of the feed fails); that entry is not compared",
+    "SY-d2",
+)];
 
-/// The values left out of the comparison of an entry at this feed URL (`PENDING`).
-fn pending_fields(feed: &str) -> &'static [&'static str] {
-    if feed == format!("{PROWLARR_URL}/3/") { &["priority", "minimumSeeders", "seedCriteria.seedRatio", "seedCriteria.seedTime", "seedCriteria.seasonPackSeedTime"] } else { &[] }
+/// Whether the app's entry at this feed URL is left out of the comparison (`PENDING`).
+fn pending_entry(feed: &str) -> bool {
+    feed == format!("{PROWLARR_URL}/8/")
 }
 
 struct Run {
@@ -97,9 +97,8 @@ fn norm(v: &Value) -> Value {
     }
 }
 
-/// An entry's values as compared, by name (fields by their own name): all but its id and name,
-/// and but `skip`.
-fn values(e: &Value, skip: &[&str]) -> Vec<(String, Value)> {
+/// An entry's values as compared, by name (fields by their own name): all but its id and name.
+fn values(e: &Value) -> Vec<(String, Value)> {
     let mut out: Vec<(String, Value)> = Vec::new();
     for (k, v) in e.as_object().expect("entry") {
         match k.as_str() {
@@ -108,7 +107,6 @@ fn values(e: &Value, skip: &[&str]) -> Vec<(String, Value)> {
             _ => out.push((k.clone(), norm(v))),
         }
     }
-    out.retain(|(k, _)| !skip.contains(&k.as_str()));
     out.sort_by(|a, b| a.0.cmp(&b.0));
     out
 }
@@ -133,8 +131,7 @@ fn compare(want: &[Value], got: &[Value], kept: &[(String, String)]) -> Vec<Stri
         if g["name"] != name.as_str() {
             out.push(format!("{feed}: name {}, want {name:?}", g["name"]));
         }
-        let skip = pending_fields(&feed);
-        let (wv, gv) = (values(w, skip), values(g, skip));
+        let (wv, gv) = (values(w), values(g));
         for (k, v) in &wv {
             let other = gv.iter().find(|(gk, _)| gk == k).map(|(_, g)| g);
             if other != Some(v) {
@@ -145,7 +142,7 @@ fn compare(want: &[Value], got: &[Value], kept: &[(String, String)]) -> Vec<Stri
             out.push(format!("{feed}: {k}: dredgr {v}, not in Prowlarr's"));
         }
     }
-    for g in got.iter().filter(|g| !want.iter().any(|w| feed_of(w) == feed_of(g))) {
+    for g in got.iter().filter(|g| !want.iter().any(|w| feed_of(w) == feed_of(g)) && !pending_entry(&feed_of(g))) {
         out.push(format!("{}: dredgr's {:?} is not in Prowlarr's", feed_of(g), g["name"]));
     }
     out
@@ -242,7 +239,7 @@ impl Run {
 /// dredgr's indexer as its API's input to change it: every value as it is (secrets left out
 /// keep theirs).
 fn indexer_input(v: &Value) -> Value {
-    let mut i = json!({"name": v["name"], "kind": v["kind"], "baseUrl": v["baseUrl"], "tags": v["tags"], "syncProfileId": v["syncProfileId"], "requestTimeoutSeconds": v["requestTimeoutSeconds"]});
+    let mut i = json!({"name": v["name"], "kind": v["kind"], "baseUrl": v["baseUrl"], "tags": v["tags"], "syncProfileId": v["syncProfileId"], "requestTimeoutSeconds": v["requestTimeoutSeconds"], "enable": v["enable"], "priority": v["priority"], "torrent": v["torrent"]});
     if v["kind"] == "definition" {
         i["definition"] = v["definition"].clone();
         i["settings"] = Value::Array(v["settings"].as_array().expect("settings").iter().map(|s| json!({"name": s["name"], "value": s["value"]})).collect());
@@ -329,14 +326,20 @@ pub fn run() -> bool {
     let add_generic = |n: usize| {
         let g = &generic[n];
         let (kind, key) = if g.implementation == "Newznab" { ("newznab", Some(SITE_KEY)) } else { ("torznab", None) };
-        let a = must("POST", "/indexers", Some(json!({"name": g.name, "kind": kind, "baseUrl": recorded::site_url(n, g.name), "generic": {"apiPath": "/api", "apiKey": key}})), 201);
+        let mut input = json!({"name": g.name, "kind": kind, "baseUrl": recorded::site_url(n, g.name), "generic": {"apiPath": "/api", "apiKey": key}});
+        // As `compare_sync::run` set them in Prowlarr.
+        match g.name {
+            "synctv" => {
+                input["priority"] = json!(10);
+                input["torrent"] = json!({"seedRatio": 2.5, "seedTimeMinutes": 60, "packSeedTimeMinutes": 120, "minimumSeeders": 3});
+            }
+            "syncoff" => input["enable"] = json!(false),
+            _ => {}
+        }
+        let a = must("POST", "/indexers", Some(input), 201);
         assert_eq!(a["id"].as_u64(), Some(n as u64 + 3), "dredgr's id for {}", g.name);
     };
-    run.step("indexers added, no apps yet", None, &[], |_| {
-        (0..6).for_each(add_generic);
-        // PENDING: Prowlarr's indexer 8 is disabled; dredgr's has no switch yet.
-        must("DELETE", "/indexers/8", None, 204);
-    });
+    run.step("indexers added, no apps yet", None, &[], |_| (0..6).for_each(add_generic));
     run.step("the user's own entries in Sonarr", None, &[], |run| {
         let entries = [
             ("Mine (Prowlarr)", format!("{PROWLARR_URL}/7/"), KEY.to_string(), vec![5000, 5040]),
@@ -361,18 +364,20 @@ pub fn run() -> bool {
     });
     // Every kind of entry, the Newznab one too, as first written.
     run.test_all("Radarr added (full sync)");
-    // PENDING: the priority (5) is not set.
-    run.step("indexer 3 renamed, priority 5", None, &[], |_| edit_indexer(3, |i| i["name"] = json!("synctv renamed")));
-    // PENDING: not run (no enable switch); Radarr's entry for 4 would have its flags off.
-    run.step("indexer 4 disabled", None, &["radarr"], |_| {});
-    run.step("indexer 4 enabled again", None, &[], |_| {});
+    run.step("indexer 3 renamed, priority 5", None, &[], |_| {
+        edit_indexer(3, |i| {
+            i["name"] = json!("synctv renamed");
+            i["priority"] = json!(5);
+        })
+    });
+    run.step("indexer 4 disabled", None, &[], |_| edit_indexer(4, |i| i["enable"] = json!(false)));
+    run.step("indexer 4 enabled again", None, &[], |_| edit_indexer(4, |i| i["enable"] = json!(true)));
     run.step("sync profile on indexer 7 (interactive only, 7 seeders)", None, &[], |_| {
         let p = must("POST", "/syncprofiles", Some(json!({"name": "Interactive", "enableRss": false, "enableAutomaticSearch": false, "enableInteractiveSearch": true, "minimumSeeders": 7})), 201);
         let profile = p["id"].as_u64().expect("profile id");
         edit_indexer(7, |i| i["syncProfileId"] = json!(profile));
     });
-    // PENDING: not run (no seed settings); the values are not compared.
-    run.step("indexer 3's seed settings changed", None, &[], |_| {});
+    run.step("indexer 3's seed settings changed", None, &[], |_| edit_indexer(3, |i| i["torrent"] = json!({"seedRatio": 1.0, "packSeedTimeMinutes": 30})));
     run.step("indexer 6 deleted", None, &[], |_| {
         must("DELETE", "/indexers/6", None, 204);
     });
@@ -477,13 +482,15 @@ mod tests {
         assert_eq!(compare(&[], &want, &[]).len(), 1, "an entry too many");
     }
 
+    /// Every value is compared (priority and seeds too, since D-183); only the entry `PENDING`
+    /// names may be one dredgr has and Prowlarr's lacks.
     #[test]
-    fn pending_values_are_left_out_only_where_they_apply() {
+    fn pending_entries_are_left_out_only_where_they_apply() {
         let three = format!("{PROWLARR_URL}/3/");
         let want = vec![entry("synctv (Prowlarr)", &three, json!([5000]), 5)];
-        assert!(compare(&want, &[entry("synctv (dredgr)", &three, json!([5000]), 25)], &[]).is_empty());
-        let four = format!("{PROWLARR_URL}/4/");
-        let want = vec![entry("x (Prowlarr)", &four, json!([5000]), 5)];
-        assert_eq!(compare(&want, &[entry("x (dredgr)", &four, json!([5000]), 25)], &[]).len(), 1, "priority compared elsewhere");
+        assert_eq!(compare(&want, &[entry("synctv (dredgr)", &three, json!([5000]), 25)], &[]).len(), 1, "priority compared");
+        let eight = format!("{PROWLARR_URL}/8/");
+        assert!(compare(&[], &[entry("Disabled (Prowlarr)", &eight, json!([5000]), 25)], &[]).is_empty(), "pending: SY-d2");
+        assert_eq!(compare(&[entry("Disabled (Prowlarr)", &eight, json!([5000]), 25)], &[], &[]).len(), 1, "but never missing");
     }
 }

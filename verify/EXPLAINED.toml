@@ -374,3 +374,10 @@ prowlarr = "\"Applications unavailable due to failures: Sonarr\" once the app is
 dredgr = "`appsFailing` (warning; an error when no app works) from the first failure of a sync or test until one works, `appsFailingLong` (error) once that is 6 hours or more, worked out when asked (`GET /dredgr/v1/health/checks`), as for indexers"
 reason = "An app dredgr cannot reach does not get the indexers' changes: the user should know as soon as dredgr does, and know it is fixed as soon as it is. D-182."
 compared = "dredgr_server sync::status::tests::sonarr_down_as_prowlarr_saw_it (declared: steps 2 to 8 and 22 reported at once, 17, 18 and 25 cleared at once; never the other way round)"
+
+[[difference]]
+what = "disabled-unknown-categories: the categories written into the app entry of a disabled indexer whose caps dredgr does not know"
+prowlarr = "a disabled indexer's entries keep its last categories as Prowlarr's database holds its caps; each full sync writes them back (verify/golden/.../sync/sync.json, step `indexer 4 disabled`: Radarr's entry PUT with its three search flags false)"
+dredgr = "a disabled indexer's site is never asked for its caps (a Generic site whose caps no search fetched since its last change: unknown); its entries keep the categories the app holds and get every other value (searches off, priority, seed settings); it is never added. An enabled indexer of unknown caps is left out, entries untouched (D-177)"
+reason = "A disabled indexer must not send traffic to its site. The categories only differ from Prowlarr's when the user changed them in the app by hand while the indexer was disabled; once it is enabled again its caps are fetched and every value written as Prowlarr's. D-183."
+compared = "xtask compare_sync::replay::prowlarrs_sync_steps_plan_the_same_writes (step `indexer 4 disabled` replayed with unknown categories: Prowlarr's PUT, field for field), `cargo xt arr sync` with real Sonarr 4 and Radarr 6 (26 of 26 steps), dredgr_server sync::tests::an_indexer_of_unknown_categories_keeps_its_entries_categories and sync::run::tests::an_indexers_options_reach_the_app"
