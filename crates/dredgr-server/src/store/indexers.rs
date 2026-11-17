@@ -125,6 +125,16 @@ pub fn insert(conn: &mut Connection, ix: &IndexerConfig) -> Result<u32, SyncErro
     Ok(id)
 }
 
+/// Add an imported indexer (IM-b2, D-192) with the id it has (`ix.id`: Prowlarr's, which the
+/// apps' feed URLs hold) as the API's, inside the caller's transaction. AUTOINCREMENT's counter
+/// moves past it, so an indexer added later gets a higher id.
+pub(crate) fn import(conn: &Connection, ix: &IndexerConfig) -> Result<(), SyncError> {
+    let row = Stored::of(ix)?;
+    known_profile(conn, ix.sync_profile)?;
+    row.write(conn, "INSERT INTO indexer (id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s, sync_profile, enable, priority, minimum_seeders, seed_ratio, seed_time, pack_seed_time, prefer_magnet, query_limit, grab_limit, limits_unit, redirect, source) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, 'api')")?;
+    write_tags(conn, ix.id, &ix.tags)
+}
+
 /// Write `ix` over the API's indexer of its id. False when the store holds no indexer of that id
 /// that the API made (the config file's are changed only in the file, D-160 (2)): nothing was
 /// written.

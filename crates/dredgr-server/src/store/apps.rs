@@ -316,18 +316,61 @@ pub fn entries(conn: &Connection, app: u32) -> rusqlite::Result<Vec<Entry>> {
 /// nothing written, when the app is gone (deleted while it was synced).
 pub fn set_entries(conn: &mut Connection, app: u32, entries: &[Entry]) -> rusqlite::Result<bool> {
     let tx = conn.transaction()?;
-    if !tx.prepare("SELECT 1 FROM app WHERE id = ?1")?.exists([app])? {
+    if !set_entries_in(&tx, app, entries)? {
         return Ok(false);
     }
-    tx.execute("DELETE FROM app_entry WHERE app = ?1", [app])?;
-    let mut q = tx.prepare("INSERT OR REPLACE INTO app_entry (app, entry, indexer, key) VALUES (?1, ?2, ?3, ?4)")?;
+    tx.commit()?;
+    Ok(true)
+}
+
+/// [`set_entries`] inside the caller's transaction (an import's, D-192).
+pub(crate) fn set_entries_in(conn: &Connection, app: u32, entries: &[Entry]) -> rusqlite::Result<bool> {
+    if !conn.prepare("SELECT 1 FROM app WHERE id = ?1")?.exists([app])? {
+        return Ok(false);
+    }
+    conn.execute("DELETE FROM app_entry WHERE app = ?1", [app])?;
+    let mut q = conn.prepare("INSERT OR REPLACE INTO app_entry (app, entry, indexer, key) VALUES (?1, ?2, ?3, ?4)")?;
     for e in entries {
         let entry = i64::try_from(e.entry).map_err(|_| rusqlite::Error::ToSqlConversionFailure("an entry id above 2^63".into()))?;
         q.execute(params![app, entry, e.indexer, &e.key[..]])?;
     }
-    drop(q);
-    tx.commit()?;
     Ok(true)
+}
+
+/// Write an imported profile (IM-b2, D-192) with its id, inside the caller's transaction:
+/// Prowlarr's profile 1 over the default, the others added.
+pub(crate) fn import_profile(conn: &Connection, p: &SyncProfile) -> Result<(), Error> {
+    if let Some(other) = taken(conn, "sync_profile", p.id, &p.name)? {
+        return Err(Error::NameTaken(other));
+    }
+    let f = &p.profile;
+    let sql = if p.id == DEFAULT_PROFILE {
+        "UPDATE sync_profile SET name = ?2, rss = ?3, automatic = ?4, interactive = ?5, minimum_seeders = ?6 WHERE id = ?1"
+    } else {
+        "INSERT INTO sync_profile (id, name, rss, automatic, interactive, minimum_seeders) VALUES (?1, ?2, ?3, ?4, ?5, ?6)"
+    };
+    conn.execute(sql, params![p.id, p.name, f.rss, f.automatic, f.interactive, f.minimum_seeders])?;
+    Ok(())
+}
+
+/// Add an imported app (IM-b2, D-192) with the id it has, inside the caller's transaction.
+pub(crate) fn import_app(conn: &Connection, a: &App) -> Result<(), Error> {
+    if let Some(other) = taken(conn, "app", a.id, &a.name)? {
+        return Err(Error::NameTaken(other));
+    }
+    if let Some(tag) = crate::store::tags::unknown(conn, &a.tags)? {
+        return Err(Error::UnknownTag(tag));
+    }
+    let json = |v: &[u32]| serde_json::to_string(v).expect("numbers are JSON");
+    conn.execute(
+        &format!("INSERT INTO app ({APP_COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)"),
+        params![a.id, a.name, a.kind.word(), a.level.word(), a.base_url, a.api_key, a.dredgr_url, json(&a.sync_categories), json(&a.anime_categories), a.anime_standard_format_search, a.reject_blocklisted],
+    )?;
+    let mut q = conn.prepare("INSERT OR IGNORE INTO app_tag (app, tag) VALUES (?1, ?2)")?;
+    for tag in &a.tags {
+        q.execute([a.id, *tag])?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]

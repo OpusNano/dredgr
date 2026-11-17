@@ -1,24 +1,40 @@
 //! The service settings set through the API (API-d2, D-173), by their API name, as text;
-//! `crate::settings` reads and checks them.
+//! `crate::settings` reads and checks them. Also the API key an import brought (D-192), in its
+//! own row ([`API_KEY`]): never shown by the API, and not among [`load`]'s settings.
 
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, OptionalExtension as _, params};
 
-/// Every stored setting, by name.
+/// The row holding the API key an import brought (Prowlarr's, which the apps' entries carry);
+/// the config file's `api_key` wins over it.
+pub const API_KEY: &str = "apiKey";
+
+/// Every stored setting, by name (the API key aside).
 pub fn load(conn: &Connection) -> rusqlite::Result<Vec<(String, String)>> {
-    let mut q = conn.prepare("SELECT name, value FROM setting ORDER BY name")?;
-    q.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect()
+    let mut q = conn.prepare("SELECT name, value FROM setting WHERE name <> ?1 ORDER BY name")?;
+    q.query_map([API_KEY], |r| Ok((r.get(0)?, r.get(1)?)))?.collect()
+}
+
+/// The stored API key, if an import brought one.
+pub fn api_key(conn: &Connection) -> rusqlite::Result<Option<String>> {
+    conn.query_row("SELECT value FROM setting WHERE name = ?1", [API_KEY], |r| r.get(0)).optional()
 }
 
 /// Set (`Some`) or delete (`None`) each setting, all in one transaction.
 pub fn save(conn: &mut Connection, changes: &[(&str, Option<String>)]) -> rusqlite::Result<()> {
     let tx = conn.transaction()?;
+    save_in(&tx, changes)?;
+    tx.commit()
+}
+
+/// [`save`] inside the caller's transaction (an import's, D-192).
+pub(crate) fn save_in(conn: &Connection, changes: &[(&str, Option<String>)]) -> rusqlite::Result<()> {
     for (name, value) in changes {
         match value {
-            Some(v) => tx.execute("INSERT INTO setting (name, value) VALUES (?1, ?2) ON CONFLICT (name) DO UPDATE SET value = excluded.value", params![name, v])?,
-            None => tx.execute("DELETE FROM setting WHERE name = ?1", [name])?,
+            Some(v) => conn.execute("INSERT INTO setting (name, value) VALUES (?1, ?2) ON CONFLICT (name) DO UPDATE SET value = excluded.value", params![name, v])?,
+            None => conn.execute("DELETE FROM setting WHERE name = ?1", [name])?,
         };
     }
-    tx.commit()
+    Ok(())
 }
 
 #[cfg(test)]

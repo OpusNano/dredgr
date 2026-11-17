@@ -51,6 +51,12 @@ pub fn label(given: &str) -> Result<String, &'static str> {
     Ok(given.to_ascii_lowercase())
 }
 
+/// Add an imported tag (IM-b2, D-192) with the id it has, inside the caller's transaction;
+/// `label` as [`label`] stores it.
+pub(crate) fn import(conn: &Connection, id: u32, label: &str) -> rusqlite::Result<()> {
+    conn.execute("INSERT INTO tag (id, label) VALUES (?1, ?2)", params![id, label]).map(drop)
+}
+
 /// Every tag, by id, with the indexers that hold it.
 pub fn list(conn: &Connection) -> rusqlite::Result<Vec<Tag>> {
     let mut tags: Vec<Tag> = {

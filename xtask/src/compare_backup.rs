@@ -644,11 +644,11 @@ mod plan_replay {
     use super::replay::recorded;
     use crate::rig;
 
-    fn upstream() -> PathBuf {
+    pub(super) fn upstream() -> PathBuf {
         rig::root().join("vendor/indexers/definitions/v11")
     }
 
-    fn planned() -> (dredgr_server::import::Backup, Value, Plan, Catalogue) {
+    pub(super) fn planned() -> (dredgr_server::import::Backup, Value, Plan, Catalogue) {
         let (b, api) = recorded();
         let catalogue = Catalogue::new(vec![upstream()]);
         // The backup was taken a minute after the recording's last request.
@@ -851,5 +851,100 @@ mod plan_replay {
         }
         assert!(misses.is_empty(), "{} of {checked} selects in another order:\n{}", misses.len(), misses.join("\n"));
         assert_eq!(checked, 910, "the recorded selects");
+    }
+}
+
+/// IM-b2 (D-192): the recorded backup through `dredgr import`'s own code
+/// (`import::apply::command`) into a new data directory: the store then holds exactly the plan
+/// (every row with Prowlarr's id), the report names everything the plan noted, Prowlarr's API key
+/// is the one a start without `api_key` takes, and a second import is refused.
+#[cfg(test)]
+mod apply_replay {
+    use dredgr_server::config::ServiceConfig;
+    use dredgr_server::import::apply;
+    use dredgr_server::store::{self, Store};
+
+    use super::plan_replay::planned;
+    use crate::rig;
+
+    fn rt() -> tokio::runtime::Runtime {
+        tokio::runtime::Builder::new_current_thread().enable_all().build().expect("runtime")
+    }
+
+    #[test]
+    fn the_backup_imported_by_the_command() {
+        let (b, _api, plan, _catalogue) = planned();
+        let now = b.history.iter().map(|e| e.at).max().expect("history") + 60;
+        let dir = std::env::temp_dir().join(format!("dredgr-import-apply-replay-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("dir");
+        let config_file = dir.join("dredgr.json");
+        let data = dir.join("data");
+        let defs = super::plan_replay::upstream();
+        std::fs::write(&config_file, serde_json::json!({"data_dir": data, "definitions": [defs]}).to_string()).expect("config");
+        let config = ServiceConfig::load(&config_file).expect("a config file without api_key loads");
+        let version = rig::pin("PROWLARR_VERSION");
+        let zip = rig::root().join(format!("verify/golden/prowlarr-{version}/import/backup.zip"));
+        let rt = rt();
+        let report = rt.block_on(apply::command(&config, &zip, now)).expect("imported");
+
+        // The report: the counts, then every note of the plan by its subject.
+        let first = format!("Imported: {} indexer(s), {} app(s)", plan.indexers.len(), plan.apps.len());
+        assert!(report.starts_with(&first), "{report}");
+        for n in &plan.notes {
+            assert!(report.contains(&format!("  {}: {}\n", n.subject, n.why)), "the report lacks {n:?}");
+        }
+        assert!(!report.contains(plan.api_key.as_deref().expect("Prowlarr's key")), "the report shows the API key");
+
+        // The store holds the plan.
+        let st = Store::open(&data).expect("open");
+        let apps = plan.apps.clone();
+        let read = rt
+            .block_on(st.call(move |c| {
+                let entries = apps.iter().map(|a| Ok((a.id, store::apps::entries(c, a.id)?))).collect::<store::rusqlite::Result<Vec<_>>>()?;
+                Ok((store::indexers::load(c)?, store::apps::apps(c)?, store::tags::list(c)?, store::apps::profiles(c)?, entries, store::uses::load(c, now)?, store::settings::load(c)?, store::settings::api_key(c)?))
+            }))
+            .expect("read back");
+        let (indexers, apps, tags, profiles, entries, uses, settings, key) = read;
+        assert_eq!(indexers, plan.indexers);
+        assert_eq!(apps, plan.apps);
+        assert_eq!(tags.iter().map(|t| (t.id, t.label.clone())).collect::<Vec<_>>(), plan.tags);
+        let mut want_profiles = plan.profiles.clone();
+        if !want_profiles.iter().any(|p| p.id == 1) {
+            want_profiles.insert(0, profiles[0].clone());
+        }
+        assert_eq!(profiles.iter().map(|p| (p.id, p.name.clone(), p.profile)).collect::<Vec<_>>(), want_profiles.iter().map(|p| (p.id, p.name.clone(), p.profile)).collect::<Vec<_>>());
+        for p in &profiles {
+            let holders: Vec<u32> = plan.indexers.iter().filter(|i| i.sync_profile == p.id).map(|i| i.id).collect();
+            assert_eq!(p.indexers, holders, "profile {}", p.id);
+        }
+        assert_eq!(entries, plan.entries);
+        let mut counted: Vec<(u32, dredgr_server::limits::Use, i64)> = Vec::new();
+        for (id, u) in &uses {
+            counted.extend(u.queries.iter().map(|&at| (*id, dredgr_server::limits::Use::Query, at)));
+            counted.extend(u.grabs.iter().map(|&at| (*id, dredgr_server::limits::Use::Grab, at)));
+        }
+        counted.sort_by_key(|u| (u.2, u.0, u.1 == dredgr_server::limits::Use::Grab));
+        let mut want_uses = plan.uses.clone();
+        want_uses.sort_by_key(|u| (u.2, u.0, u.1 == dredgr_server::limits::Use::Grab));
+        assert!(!want_uses.is_empty(), "the recorded history counts uses");
+        assert_eq!(counted, want_uses);
+        let mut want_settings: Vec<(String, String)> = plan.settings.iter().map(|(n, v)| (n.key().to_string(), v.clone())).collect();
+        want_settings.sort();
+        assert_eq!(settings, want_settings);
+        // A start without api_key in the file takes Prowlarr's; the file's wins.
+        assert_eq!(dredgr_server::settings::api_key(config.api_key.as_deref(), key.clone()).ok(), plan.api_key);
+        assert_eq!(dredgr_server::settings::api_key(Some("mine"), key).ok().as_deref(), Some("mine"));
+        assert!(dredgr_server::settings::Settings::resolve(&config.settings(), &settings).is_ok());
+        rt.block_on(st.close());
+
+        // Again: refused, with what the store holds; nothing changes.
+        let again = rt.block_on(apply::command(&config, &zip, now)).expect_err("a second import");
+        assert!(again.contains("dredgr already holds indexers "), "{again}");
+        // A config file listing indexers is refused before anything is read.
+        std::fs::write(&config_file, serde_json::json!({"data_dir": dir.join("other"), "indexers": [{"id": 1, "name": "x", "base_url": "http://x/", "torznab": {}}]}).to_string()).expect("config");
+        let listing = ServiceConfig::load(&config_file).expect("config");
+        assert!(rt.block_on(apply::command(&listing, &zip, now)).expect_err("indexers listed").starts_with("the config file lists indexers"));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

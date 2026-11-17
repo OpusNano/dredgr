@@ -18,8 +18,10 @@ pub struct ServiceConfig {
     /// Address and port to listen on; Prowlarr's port by default, so apps need no change.
     #[serde(default)]
     pub listen: Option<SocketAddr>,
-    /// The API key the apps send (`apikey=` or `X-Api-Key`).
-    pub api_key: String,
+    /// The API key the apps send (`apikey=` or `X-Api-Key`). Left out: the one an import of a
+    /// Prowlarr backup stored (D-192); one of the two is needed.
+    #[serde(default)]
+    pub api_key: Option<String>,
     /// Where dredgr keeps its state: the store, the download-link key.
     pub data_dir: PathBuf,
     /// A path prefix when dredgr sits behind a reverse proxy under a sub-path (`/dredgr`).
@@ -339,7 +341,7 @@ impl ServiceConfig {
     pub fn load(path: &std::path::Path) -> Result<ServiceConfig, String> {
         let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
         let mut c: ServiceConfig = serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
-        if c.api_key.trim().is_empty() {
+        if c.api_key.as_ref().is_some_and(|k| k.trim().is_empty()) {
             return Err(format!("{}: api_key is empty", path.display()));
         }
         let mut ids: Vec<u32> = c.indexers.iter().map(|i| i.id).collect();

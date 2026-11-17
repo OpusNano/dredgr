@@ -2,7 +2,12 @@
 //!
 //! ```text
 //! dredgr --config dredgr.json
+//! dredgr import <prowlarr-backup.zip> --config dredgr.json
 //! ```
+//!
+//! `import` writes a Prowlarr backup into the store of a dredgr that holds no indexers or apps
+//! yet (dredgr stopped: a running one holds the store), prints what it imported and what not,
+//! and exits (IM-b2, D-192).
 //!
 //! Start-up order (`docs/DESIGN.md` 2, "Startup rule", and 3.8): read the small configuration
 //! file, open the store (migrating it if this build's schema is newer), write the file's
@@ -25,7 +30,7 @@ use dredgr_server::transport::HostQueue;
 use dredgr_server::tz::LocalZone;
 
 fn usage() -> ! {
-    eprintln!("usage: dredgr --config <file.json>");
+    eprintln!("usage: dredgr --config <file.json>\n       dredgr import <prowlarr-backup.zip> --config <file.json>");
     std::process::exit(2);
 }
 
@@ -35,6 +40,7 @@ fn main() {
     dredgr_server::alloc::tune();
     let mut args = std::env::args().skip(1);
     let mut config_path = None;
+    let mut import = None;
     while let Some(a) = args.next() {
         match a.as_str() {
             "--config" => config_path = args.next(),
@@ -42,6 +48,7 @@ fn main() {
                 println!("dredgr {}", env!("CARGO_PKG_VERSION"));
                 return;
             }
+            "import" if import.is_none() => import = Some(args.next().unwrap_or_else(|| usage())),
             _ => usage(),
         }
     }
@@ -53,6 +60,17 @@ fn main() {
             std::process::exit(1);
         }
     };
+    if let Some(backup) = import {
+        let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().expect("tokio runtime");
+        match runtime.block_on(dredgr_server::import::apply::command(&config, std::path::Path::new(&backup), dredgr_server::indexer::unix_now())) {
+            Ok(report) => print!("{report}"),
+            Err(e) => {
+                eprintln!("dredgr: import: {e}");
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
     let workers = std::thread::available_parallelism().map_or(2, |n| n.get());
     let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(workers).enable_all().build().expect("tokio runtime");
     if let Err(e) = runtime.block_on(serve(config, workers, started)) {
@@ -65,7 +83,7 @@ async fn serve(mut config: ServiceConfig, workers: usize, started: std::time::Sy
     let store = Store::open(&config.data_dir).map_err(|e| e.to_string())?;
     // The file's indexers into the store; the snapshot from everything the store holds.
     let file = std::mem::take(&mut config.indexers);
-    let (stored, done, sessions, mut statuses, mut uses, settings) = store
+    let (stored, done, sessions, mut statuses, mut uses, settings, stored_key) = store
         .call(move |c| {
             let (stored, done) = match dredgr_server::store::indexers::sync_file(c, &file) {
                 Ok(synced) => synced,
@@ -75,7 +93,8 @@ async fn serve(mut config: ServiceConfig, workers: usize, started: std::time::Sy
             let statuses = status::load(c)?;
             let uses = dredgr_server::store::uses::load(c, dredgr_server::indexer::unix_now())?;
             let settings = dredgr_server::store::settings::load(c)?;
-            Ok(Ok((stored, done, loaded, statuses, uses, settings)))
+            let key = dredgr_server::store::settings::api_key(c)?;
+            Ok(Ok((stored, done, loaded, statuses, uses, settings, key)))
         })
         .await
         .map_err(|e| e.to_string())?
@@ -87,6 +106,7 @@ async fn serve(mut config: ServiceConfig, workers: usize, started: std::time::Sy
         eprintln!("dredgr: {} saved session(s) dropped: their indexer's site or settings changed", sessions.dropped);
     }
     let settings = Settings::resolve(&config.settings(), &settings)?;
+    let api_key = dredgr_server::settings::api_key(config.api_key.as_deref(), stored_key)?;
     let values = settings.values.clone();
     let mut kept = sessions.sessions;
     let saver = Saver::new(store.clone());
@@ -109,7 +129,7 @@ async fn serve(mut config: ServiceConfig, workers: usize, started: std::time::Sy
         })
         .collect();
     let system = System { started, data_dir: config.data_dir.clone(), store: Some(store.clone()), catalogue: Arc::new(Catalogue::new(definition_dirs)), saver: Some(Arc::clone(&saver)), apps: dredgr_server::transport::Transport::default().validating(validation.clone()), validation, settings: std::sync::Mutex::new(settings), listen: values.listen, edit: Default::default(), sync: Default::default(), syncs: Default::default(), app_status: std::sync::Mutex::new(dredgr_server::sync::status::Apps::new(started.duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64))), clock: Default::default() };
-    let state = Arc::new(State { api_key: config.api_key, deadline: values.deadline().into(), url_base: values.url_base, config: Current::new(Snapshot { indexers }), hosts: HostQueue::default(), zone, links, system });
+    let state = Arc::new(State { api_key, deadline: values.deadline().into(), url_base: values.url_base, config: Current::new(Snapshot { indexers }), hosts: HostQueue::default(), zone, links, system });
     // The worker count follows the cores the process may use (its affinity mask), which the
     // one-core bench row checks here (D-115).
     eprintln!("dredgr {}: listening on {}, {} indexer(s), zone {}, {workers} worker(s)", env!("CARGO_PKG_VERSION"), values.listen, state.config.with(|c| c.indexers.len()), state.zone.name);

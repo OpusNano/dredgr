@@ -9,6 +9,7 @@
 //! table fails a test instead of being skipped without a word. A Prowlarr on Postgres has no
 //! `prowlarr.db` in its backup: refused with that reason.
 
+pub mod apply;
 pub mod plan;
 pub mod zip;
 

@@ -5,8 +5,9 @@
 //! file's indexers (D-160 (2)). Otherwise the store's value (set through the API) applies, else
 //! the default. The deadline and the certificate validation take effect at once (the request
 //! path reads them through atomics, `api::Deadline` and `tls::Shared`); the address dredgr
-//! listens on and its URL base at the next start. The API key and the data directory are the
-//! file's alone (the store is in the data directory; the key is never shown).
+//! listens on and its URL base at the next start. The data directory is the file's alone (the
+//! store is in it); the API key is the file's, else the one an import stored ([`api_key`],
+//! D-192), and never shown.
 //!
 //! Every value, the file's included, goes through [`Values::set`]: one place checks them.
 
@@ -148,6 +149,15 @@ fn url_base(text: &str) -> Result<String, String> {
         return Err(format!("{text:?} has an empty, . or .. segment"));
     }
     Ok(base)
+}
+
+/// The API key in effect: the config file's, else the one an import stored (D-192).
+pub fn api_key(file: Option<&str>, stored: Option<String>) -> Result<String, String> {
+    match (file, stored) {
+        (Some(k), _) => Ok(k.to_string()),
+        (None, Some(k)) if !k.trim().is_empty() => Ok(k),
+        _ => Err("no API key: set api_key in the config file, or import a Prowlarr backup (dredgr import <backup.zip> --config <file>), which brings Prowlarr's".into()),
+    }
 }
 
 /// The settings in effect: each value and where it comes from.

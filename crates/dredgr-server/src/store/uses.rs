@@ -31,14 +31,18 @@ pub fn load(conn: &Connection, now: i64) -> rusqlite::Result<HashMap<u32, Uses>>
 /// Write the uses counted since the last write and drop those older than a day before `now`.
 pub fn write(conn: &mut Connection, uses: &[(u32, Use, i64)], now: i64) -> rusqlite::Result<()> {
     let tx = conn.transaction()?;
-    {
-        let mut insert = tx.prepare("INSERT INTO indexer_use (indexer, grab, at) SELECT ?1, ?2, ?3 WHERE EXISTS (SELECT 1 FROM indexer WHERE id = ?1)")?;
-        for (id, kind, at) in uses {
-            insert.execute(params![id, *kind == Use::Grab, at])?;
-        }
-    }
-    tx.execute("DELETE FROM indexer_use WHERE at <= ?1", [now - KEPT_S])?;
+    write_in(&tx, uses, now)?;
     tx.commit()
+}
+
+/// [`write`] inside the caller's transaction (an import's, D-192).
+pub(crate) fn write_in(conn: &Connection, uses: &[(u32, Use, i64)], now: i64) -> rusqlite::Result<()> {
+    let mut insert = conn.prepare("INSERT INTO indexer_use (indexer, grab, at) SELECT ?1, ?2, ?3 WHERE EXISTS (SELECT 1 FROM indexer WHERE id = ?1)")?;
+    for (id, kind, at) in uses {
+        insert.execute(params![id, *kind == Use::Grab, at])?;
+    }
+    conn.execute("DELETE FROM indexer_use WHERE at <= ?1", [now - KEPT_S])?;
+    Ok(())
 }
 
 #[cfg(test)]

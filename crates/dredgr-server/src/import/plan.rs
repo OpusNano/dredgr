@@ -194,6 +194,7 @@ pub fn plan(backup: &Backup, definition: impl Fn(&str) -> Option<Arc<Summary>>, 
     // Tags.
     for (id, label) in &backup.tags {
         match crate::store::tags::label(label) {
+            Ok(l) if tags.iter().any(|(_, t): &(u32, String)| *t == l) => note(format!("tag {id} ({label})"), Outcome::NotImported, "another tag has its label (letter case aside)".into()),
             Ok(l) => tags.push((*id, l)),
             Err(why) => note(format!("tag {id} ({label})"), Outcome::NotImported, why.to_string()),
         }
@@ -611,7 +612,7 @@ mod tests {
             version: "v2.7.0.5723".into(),
             config_xml: vec![("ApiKey".into(), "prowlarrkey".into()), ("Port".into(), "9797".into()), ("BindAddress".into(), "192.168.1.5".into()), ("UrlBase".into(), String::new())],
             sync_profiles: vec![PProfile { id: 1, name: "Standard".into(), enable_rss: true, enable_interactive_search: true, enable_automatic_search: true, minimum_seeders: 1 }],
-            tags: vec![(1, "tv".into()), (2, "not a label".into())],
+            tags: vec![(1, "tv".into()), (2, "not a label".into()), (3, "TV".into())],
             indexers: vec![
                 indexer(1, "Site", "Cardigann", json!({"definitionFile": "site", "extraFieldData": {"username": "me", "freeleech": true, "sort": 0, "order": 5, "info_x": "text", "gone": "x"}, "baseSettings": {"limitsUnit": 1, "grabLimit": 3}})),
                 indexer(2, "Gone", "Cardigann", json!({"definitionFile": "nowhere"})),
@@ -654,6 +655,7 @@ mod tests {
         assert_eq!((p.api_key.as_deref(), p.settings.clone()), (Some("prowlarrkey"), vec![(Name::Listen, "192.168.1.5:9797".to_string())]));
         assert_eq!(p.tags, [(1, "tv".to_string())]);
         assert_eq!(notes_of(&p, "tag 2 (not a label)").len(), 1);
+        assert_eq!(notes_of(&p, "tag 3 (TV)").len(), 1);
 
         // The definition indexer: select 0 is Prowlarr's first key ("seeders"), not the file's;
         // an index past the options keeps the default; info texts and a setting the definition
