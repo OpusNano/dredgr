@@ -115,4 +115,70 @@ mod tests {
         }
         let _ = std::fs::remove_dir_all(&d);
     }
+
+    /// The day of uses is state meant to fill for a day and no longer (I1e, D-211): at the
+    /// soak's rate (7,568 uses in 8 h over 16 indexers, written in batches) SQLite's page cache
+    /// and the indexers' in-memory lists grow for a day, then settle while the day's oldest are
+    /// dropped as new ones come: five days simulated. Measured, not assumed: the page cache by
+    /// `SQLITE_DBSTATUS_CACHE_USED` on the writer's connection, the lists by their capacity.
+    #[test]
+    fn a_day_of_uses_fills_then_levels_off() {
+        let d = dir("level");
+        let rt = rt();
+        let store = Store::open(&d).expect("open");
+        let ids: Vec<u32> = (1..=16).collect();
+        let configs: Vec<IndexerConfig> = ids.iter().map(|&i| generic(i)).collect();
+        let at = rt
+            .block_on(store.call(move |c| {
+                sync_file(c, &configs).expect("sync");
+                // One use every 3.8 s (946 an hour), the indexers in turn, written every 5 min.
+                const STEP_S: i64 = 3_805;
+                const BATCH_S: i64 = 300;
+                let start = 1_800_000_000_i64;
+                let mut lists: HashMap<u32, Uses> = HashMap::new();
+                let (mut t_ms, mut n) = (0_i64, 0_usize);
+                let mut at = Vec::new();
+                for batch in 1..=(120 * 3600 / BATCH_S) {
+                    let end = start + batch * BATCH_S;
+                    let mut uses = Vec::new();
+                    while start + t_ms / 1000 < end {
+                        let (id, t) = (ids[n % ids.len()], start + t_ms / 1000);
+                        let kind = if n % 15 == 0 { Use::Grab } else { Use::Query };
+                        lists.entry(id).or_default().note(kind, t);
+                        uses.push((id, kind, t));
+                        t_ms += STEP_S;
+                        n += 1;
+                    }
+                    write(c, &uses, end)?;
+                    if (end - start) % (12 * 3600) == 0 || end - start == 8 * 3600 {
+                        let (mut cur, mut high) = (0, 0);
+                        // SAFETY: the handle is this open connection's; the call only reads a counter.
+                        let rc = unsafe { rusqlite::ffi::sqlite3_db_status(c.handle(), rusqlite::ffi::SQLITE_DBSTATUS_CACHE_USED, &mut cur, &mut high, 0) };
+                        assert_eq!(rc, 0, "sqlite3_db_status");
+                        let rows: i64 = c.query_row("SELECT count(*) FROM indexer_use", [], |r| r.get(0))?;
+                        let pages: i64 = c.query_row("PRAGMA page_count", [], |r| r.get(0))?;
+                        let held: usize = lists.values().map(|u| (u.queries.capacity() + u.grabs.capacity()) * 8).sum();
+                        at.push(((end - start) / 3600, rows, pages, cur as i64, held));
+                    }
+                }
+                Ok(at)
+            }))
+            .expect("simulate");
+        for (h, rows, pages, cache, held) in &at {
+            eprintln!("after {h} h: {rows} uses stored in {pages} pages, page cache {} kB, lists {} kB", cache / 1024, held / 1024);
+        }
+        let by = |h: i64| at.iter().find(|a| a.0 == h).copied().expect("sampled");
+        let (day, three) = (by(24), by(72));
+        assert!(by(8).3 < by(12).3 && by(12).3 < day.3, "the cache fills during the first day");
+        // The first days after leave the tables' pages a little emptier (inserts at one end,
+        // deletes at the other, per indexer): measured +76 kB of cache by 72 h, nothing after.
+        assert!(three.3 <= day.3 + day.3 / 10, "the page cache settles near a day's fill: {three:?} against {day:?}");
+        for h in [84, 96, 108, 120] {
+            let next = by(h);
+            assert!((next.1 - day.1).abs() <= 2, "a day's uses stored, no more: {next:?} against {day:?}");
+            assert_eq!((next.2, next.3, next.4), (three.2, three.3, three.4), "level after 72 h: {next:?} against {three:?}");
+        }
+        rt.block_on(store.close());
+        let _ = std::fs::remove_dir_all(&d);
+    }
 }

@@ -116,9 +116,11 @@ cargo xtask bench h1         # only H1, grabs of a 50 kB torrent, on a start wit
 cargo xtask bench h1dl       # only H1-dl, grabs through a download block (before, page, selector,
                              # file), 30 indexers (about 85 s; `h1dl-prowlarr`: Prowlarr, 115 s; D-204)
 cargo xtask bench b          # dredgr's G1 and B rows only (about 90 s), with stage medians and B0
-cargo xtask ab A B [b|d1]    # two dredgr binaries at once, every scenario alternating (about 4 min;
+cargo xtask ab A B [b|d1|quiet]  # two dredgr binaries at once, every scenario alternating (about 4 min;
                              # `b`: G1 and B rows, 90 s; `d1`: G1 and D1 alone, AB_BURSTS bursts each,
-                             # default 40, ~2.5 min, D-198); one log section each, printed side by side
+                             # default 40, ~2.5 min, D-198; `quiet`: B1-quiet and B2-quiet, the searches
+                             # after 110 s quiet (the trim's cost), AB_ROUNDS rounds, default 10, ~19 min,
+                             # D-211); one log section each, printed side by side
                              # (about 8.5 min in full; a section's header names the tree's commit, its
                              # note the binary: copy an old commit's build to a name with its sha;
                              # a build older than D7's worker line: D7 not checked, D-197)

@@ -24,3 +24,126 @@ pub fn tune() {
 const MMAP_THRESHOLD: libc::c_int = 4 << 20;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 const TRIM_THRESHOLD: libc::c_int = 32 << 20;
+
+/// Requests begun and ended (`api::serve_connection`), read by the idle sweep to tell a quiet
+/// spell (I1e, D-211): two relaxed additions a request.
+static BEGUN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+static ENDED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// A request being served: counted begun now, ended when dropped (answered, or its connection
+/// gone).
+pub struct Busy(());
+
+impl Busy {
+    pub fn begin() -> Busy {
+        BEGUN.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        Busy(())
+    }
+}
+
+impl Drop for Busy {
+    fn drop(&mut self) {
+        ENDED.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
+/// How long nothing must have been served before the memory the allocator keeps is given back:
+/// the upstream pool's idle limit, so every pooled connection has closed and every finished
+/// search has been dropped (`Indexer::close_idle`) by then, and what they held goes back too.
+pub const QUIET_BEFORE_TRIM: std::time::Duration = crate::transport::IDLE_TIMEOUT;
+
+/// Gives the memory kept for the next search (`tune`'s thresholds, D-077) back to the system once
+/// per quiet spell (I1e, D-211): after a burst, the heap stays at its peak (D-195 (3): RssAnon
+/// 13.6 MB with 9.0 MB of it free) until the process ends. The search after a trim faults its
+/// pages in again (measured in D-211); one that comes sooner finds them kept.
+pub struct Trim {
+    /// The counts (begun, ended) the last sweep read.
+    seen: (u64, u64),
+    since: std::time::Instant,
+    done: bool,
+}
+
+impl Trim {
+    pub fn new(now: std::time::Instant) -> Trim {
+        Trim { seen: (0, 0), since: now, done: false }
+    }
+
+    /// Called by the idle sweep: trims when nothing has been served for [`QUIET_BEFORE_TRIM`]
+    /// since the last trim's spell; whether it did.
+    pub fn sweep(&mut self, now: std::time::Instant) -> bool {
+        // Ended first: begun is then at least ended, and equal only with nothing in flight.
+        let ended = ENDED.load(std::sync::atomic::Ordering::Relaxed);
+        let begun = BEGUN.load(std::sync::atomic::Ordering::Relaxed);
+        let due = self.due(begun, ended, now);
+        if due {
+            trim();
+        }
+        due
+    }
+
+    /// Whether a sweep at `now` that read these counts should trim.
+    fn due(&mut self, begun: u64, ended: u64, now: std::time::Instant) -> bool {
+        if begun != ended || (begun, ended) != self.seen {
+            // Still serving, or something begun or ended since the last sweep: the quiet starts
+            // anew.
+            self.seen = (begun, ended);
+            self.since = now;
+            self.done = false;
+            return false;
+        }
+        if self.done || now.duration_since(self.since) < QUIET_BEFORE_TRIM {
+            return false;
+        }
+        self.done = true;
+        true
+    }
+}
+
+/// Return the allocator's free memory to the system: every arena's free pages, the heap's top.
+pub fn trim() {
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    // SAFETY: `malloc_trim` only returns free memory to the kernel.
+    unsafe {
+        libc::malloc_trim(0);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::{Duration, Instant};
+
+    /// Once per quiet spell, after QUIET_BEFORE_TRIM without a request begun or in flight; a
+    /// request in flight however long, or one begun and ended between sweeps, starts it anew.
+    #[test]
+    fn trims_once_a_quiet_spell() {
+        let t0 = Instant::now();
+        let at = |s: u64| t0 + Duration::from_secs(s);
+        let q = QUIET_BEFORE_TRIM.as_secs();
+        let mut t = Trim::new(t0);
+        assert!(!t.due(0, 0, at(q - 1)), "not yet");
+        assert!(t.due(0, 0, at(q)), "a start's quiet spell counts too");
+        assert!(!t.due(0, 0, at(q + 15)), "once a spell");
+        // One begun and ended between two sweeps: the spell starts at the sweep that saw it.
+        assert!(!t.due(1, 1, at(q + 30)));
+        assert!(!t.due(1, 1, at(2 * q + 29)));
+        assert!(t.due(1, 1, at(2 * q + 30)));
+        // A long request in flight: never quiet while it runs.
+        assert!(!t.due(2, 1, at(3 * q)));
+        assert!(!t.due(2, 1, at(5 * q)), "in flight");
+        assert!(!t.due(2, 2, at(5 * q + 15)), "it ended: the spell starts");
+        assert!(!t.due(2, 2, at(6 * q + 14)));
+        assert!(t.due(2, 2, at(6 * q + 15)));
+    }
+
+    /// The counters follow a request's guard.
+    #[test]
+    fn a_request_counts_until_it_ends() {
+        let ended = || ENDED.load(std::sync::atomic::Ordering::Relaxed);
+        let before = ended();
+        let busy = Busy::begin();
+        assert!(BEGUN.load(std::sync::atomic::Ordering::Relaxed) > ended(), "in flight");
+        drop(busy);
+        assert!(ended() > before);
+    }
+}

@@ -63,7 +63,11 @@ pub async fn serve_connection(state: Arc<State>, stream: tokio::net::TcpStream, 
     let _ = stream.set_nodelay(true);
     let service = hyper::service::service_fn(move |req| {
         let state = Arc::clone(&state);
-        async move { Ok::<_, std::convert::Infallible>(handle(state, req).await) }
+        async move {
+            // Counted for the idle sweep's trim (`alloc::Trim`, D-211).
+            let _busy = crate::alloc::Busy::begin();
+            Ok::<_, std::convert::Infallible>(handle(state, req).await)
+        }
     });
     let _ = hyper::server::conn::http1::Builder::new()
         .timer(hyper_util::rt::TokioTimer::new())

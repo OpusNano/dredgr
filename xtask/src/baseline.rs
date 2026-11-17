@@ -1862,8 +1862,9 @@ pub fn ab(args: &[String]) -> bool {
         [a, b] => ([a, b], Part::All),
         [a, b, m] if m == "b" => ([a, b], Part::B),
         [a, b, m] if m == "d1" => ([a, b], Part::D1),
+        [a, b, m] if m == "quiet" => ([a, b], Part::Quiet),
         _ => {
-            eprintln!("usage: cargo xtask ab <dredgr binary A> <dredgr binary B> [b|d1]");
+            eprintln!("usage: cargo xtask ab <dredgr binary A> <dredgr binary B> [b|d1|quiet]");
             return false;
         }
     };
@@ -1881,6 +1882,7 @@ pub fn ab(args: &[String]) -> bool {
         Part::All => "the bench scenarios".to_string(),
         Part::B => "G1 and the B rows".to_string(),
         Part::D1 => format!("G1 and D1 alone, {} bursts each (`ab A B d1`, AB_BURSTS)", d1_bursts()),
+        Part::Quiet => format!("G1 and the searches after a quiet spell, {} rounds (`ab A B quiet`, AB_ROUNDS)", quiet_rounds()),
     };
     for (run, (b, other)) in runs.iter().zip([(&bins[0], &bins[1]), (&bins[1], &bins[0])]) {
         let note = format!(
@@ -3968,6 +3970,65 @@ enum Part {
     /// G1 and D1 alone, with two bursts of warm-up and `AB_BURSTS` bursts (default 40), for an
     /// A/B of the fan-out alone (`cargo xtask ab A B d1`, MB-2f).
     D1,
+    /// G1, then `AB_ROUNDS` rounds (default 10) of a JSON and an HTML search after
+    /// [`QUIET_WAIT`] with nothing asked (`cargo xtask ab A B quiet`, I1e: the search after the
+    /// idle sweep's trim, D-211).
+    Quiet,
+}
+
+/// The quiet spell before each round of `Part::Quiet`: dredgr trims after 90 s without a request,
+/// at its next 15 s sweep (`alloc::QUIET_BEFORE_TRIM`), so by 105 s; 5 s of margin.
+const QUIET_WAIT: Duration = Duration::from_secs(110);
+
+fn quiet_rounds() -> usize {
+    std::env::var("AB_ROUNDS").ok().and_then(|n| n.parse().ok()).unwrap_or(10)
+}
+
+/// Rows B1-quiet and B2-quiet: each round waits [`QUIET_WAIT`] with nothing asked of either
+/// system, then each system in turn (the first rotated per round) is asked one JSON search and,
+/// right after, one HTML search, each of an indexer not asked before in the run (no cached
+/// connection, as after any quiet spell longer than the pool's 90 s). Local overhead as in B1 and
+/// B2, with the probe (CPU, minor faults, wake-ups) around every search.
+fn after_quiet(cs: &mut [Ctx], rounds: usize) {
+    let mark = log_mark();
+    let read_probe = |pid: u32| [rig::cpu_us(pid), rig::minor_faults(pid), rig::scheduled_ins(pid)];
+    // Per system, per row (JSON, HTML): (token, reply, probe).
+    type Sample = (String, Reply, [u64; 3]);
+    let mut taken: Vec<[Vec<Sample>; 2]> = cs.iter().map(|_| [Vec::new(), Vec::new()]).collect();
+    for round in 0..rounds {
+        std::thread::sleep(QUIET_WAIT);
+        for n in turns(cs.len(), round) {
+            for (row, kind) in ["json", "html"].into_iter().enumerate() {
+                let c = &mut cs[n];
+                let ix = c.of(kind)[round % c.of(kind).len()].clone();
+                let token = token("q");
+                let pid = c.sut.proc.pid();
+                let before = read_probe(pid);
+                let reply = c.search(&ix, &token, 30).expect("search");
+                let after = read_probe(pid);
+                assert_eq!(reply.status, 200, "quiet {kind}: status {} body {:.200}", reply.status, reply.body);
+                assert_eq!(items(&reply.body), 100, "quiet {kind}: expected 100 items");
+                taken[n][row].push((token, reply, [after[0] - before[0], after[1] - before[1], after[2] - before[2]]));
+            }
+        }
+    }
+    let log = mock_log_since(mark);
+    let rows = [("B1-quiet", "local overhead of the first JSON search after 110 s quiet (100 rows, 46 kB)"), ("B2-quiet", "local overhead of an HTML search right after B1-quiet's (100 rows, 168 kB)")];
+    for (c, taken) in cs.iter_mut().zip(&taken) {
+        for ((id, label), samples) in rows.iter().zip(taken) {
+            let splits: Vec<Split> = samples.iter().map(|(t, r, _)| split(r, entry_for(&log, t))).collect();
+            let overheads: Vec<f64> = splits.iter().map(|s| s.total - s.upstream).collect();
+            let col = |at: usize| percentile(&samples.iter().map(|s| s.2[at] as f64).collect::<Vec<_>>(), 50.0);
+            let mut extra = json!({
+                "quiet_s": QUIET_WAIT.as_secs(),
+                "probe": {"cpu_us_p50": col(0), "minor_faults_p50": col(1), "scheduled_ins_p50": col(2)},
+                "minor_faults": samples.iter().map(|s| s.2[1]).collect::<Vec<_>>(),
+            });
+            let timings: Vec<Option<&str>> = samples.iter().map(|(_, r, _)| r.header("server-timing")).collect();
+            stage_times(&mut extra, &timings, &splits, false);
+            c.run.dist("B", id, label, "ms", &overheads, extra);
+        }
+    }
 }
 
 fn d1_bursts() -> usize {
@@ -4000,6 +4061,14 @@ fn run_systems(mut cs: Vec<Ctx>, part: Part) -> Vec<Run> {
         }
         fan_out(&mut cs, "D1", "fan-out overhead, 50 healthy indexers at 200 ms", mixed, flat_200, None, 2, d1_bursts());
         lap.done("D1");
+        return cs.into_iter().map(|c| c.run).collect();
+    }
+    if part == Part::Quiet {
+        for c in cs.iter_mut() {
+            caps(c);
+        }
+        after_quiet(&mut cs, quiet_rounds());
+        lap.done("B1-quiet, B2-quiet");
         return cs.into_iter().map(|c| c.run).collect();
     }
 

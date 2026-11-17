@@ -179,12 +179,15 @@ async fn serve(mut config: ServiceConfig, workers: usize, started: std::time::Sy
         // Then, for good: idle upstream connections past their time are closed, not kept until
         // the indexer's next request (D-144 (6)). In this task rather than one of its own: a
         // task type of its own cost 15 KB of binary.
+        let mut trim = dredgr_server::alloc::Trim::new(std::time::Instant::now());
         loop {
             tokio::time::sleep(dredgr_server::transport::IDLE_SWEEP).await;
             let now = tokio::time::Instant::now();
             for ix in bg.config.load().indexers.values() {
                 ix.close_idle(now);
             }
+            // After a quiet spell, the memory kept for the next search goes back (D-211).
+            trim.sweep(now.into_std());
             // Sessions and statuses whose save the store's full queue refused (D-161, D-169), and
             // the uses counted against the indexers' limits since the last sweep (D-186).
             saver.queue();
