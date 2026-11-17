@@ -917,6 +917,28 @@ mod tests {
         assert!((298..=300).contains(&left), "back-off left: {left} s");
     }
 
+    /// A finished search's result is shared for `HOST_SPACING`, then dropped by the sweep, not
+    /// kept until the indexer's next search: after a burst every indexer held the results of its
+    /// last searches for as long as it stayed idle (the soak, D-195).
+    #[tokio::test]
+    async fn the_sweep_forgets_finished_searches() {
+        let (base, _) = fixed_site(b"HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: 13\r\n\r\n<html></html>").await;
+        let state = one_indexer(base, Duration::from_secs(60));
+        let ix = state.indexer(1).expect("indexer");
+        ix.ready().await.expect("definition");
+        let deadline = Instant::now() + state.deadline.get();
+        let q = search_for("a");
+        let key = flight_key(&q);
+        assert!(ix.search(&state, q, key, deadline).await.1, "ran the search");
+        assert_eq!(ix.flights_kept(), 1);
+        ix.close_idle(Instant::now());
+        assert_eq!(ix.flights_kept(), 1, "within the spacing it is still shared");
+        tokio::time::pause();
+        tokio::time::advance(crate::transport::HOST_SPACING).await;
+        ix.close_idle(Instant::now());
+        assert_eq!(ix.flights_kept(), 0, "the sweep dropped it");
+    }
+
     /// A search whose turn at the site would come after its deadline is refused unsent, and that
     /// is not held against the site: no back-off (D-132).
     #[tokio::test]

@@ -252,6 +252,11 @@ pub struct Indexer {
     uses: Arc<Mutex<Uses>>,
 }
 
+/// Drop the flights finished longer than [`HOST_SPACING`] ago (their results are shared no more).
+fn forget_finished(flights: &mut HashMap<Query, Arc<Flight>>) {
+    flights.retain(|_, f| f.finished.lock().expect("flight lock").is_none_or(|t| t.elapsed() < HOST_SPACING));
+}
+
 pub fn unix_now() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64)
 }
@@ -478,9 +483,26 @@ impl Indexer {
         self.ready.get().and_then(|r| r.as_ref().ok()).cloned()
     }
 
-    /// Close idle connections to the site that are past their time or closed by it.
+    /// Close idle connections to the site that are past their time or closed by it, and forget
+    /// the searches finished longer than [`HOST_SPACING`] ago: a search only drops them when the
+    /// indexer is next searched, so the results of its last busy moment were kept for as long as
+    /// it then stayed idle (the soak, D-195). Run by `main`'s sweep. How many connections closed.
     pub fn close_idle(&self, now: Instant) -> usize {
+        {
+            let mut flights = self.flights.lock().expect("flights lock");
+            forget_finished(&mut flights);
+            if flights.is_empty() {
+                // The table a burst grew (a query is ~500 bytes) goes too; never on the request path.
+                flights.shrink_to_fit();
+            }
+        }
         self.transport.close_idle(now)
+    }
+
+    /// Searches in flight or finished within [`HOST_SPACING`] (tests).
+    #[cfg(test)]
+    pub(crate) fn flights_kept(&self) -> usize {
+        self.flights.lock().expect("flights lock").len()
     }
 
     /// Seconds left in back-off and the time it ends, if the indexer is in back-off now.
@@ -621,7 +643,7 @@ impl Indexer {
     pub fn search(self: &Arc<Self>, ctx: &Arc<crate::api::State>, query: Query, key: Query, deadline: Instant) -> impl Future<Output = (Arc<Searched>, bool)> + Send + use<> {
         let flight = {
             let mut flights = self.flights.lock().expect("flights lock");
-            flights.retain(|_, f| f.finished.lock().expect("flight lock").is_none_or(|t| t.elapsed() < HOST_SPACING));
+            forget_finished(&mut flights);
             flights.entry(key).or_insert_with(|| Arc::new(Flight { result: OnceCell::new(), finished: Mutex::new(None) })).clone()
         };
         let me = Arc::clone(self);

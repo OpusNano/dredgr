@@ -215,7 +215,10 @@ cargo xtask soak run|start|status|stop|report   # row I1 (D-143, D-144; status, 
                              # dredgr, mock and xtask to .rig/soak/bin and use RIG_NS=soak. Files in
                              # .rig/soak/: samples.jsonl (every minute and each cycle's quiet end),
                              # cycles.jsonl (faults, answers by class, upstream, logins), events.jsonl
-                             # (every unexpected answer), report.json; `stop` ends its namespace
+                             # (every unexpected answer), report.json; `stop` ends its namespace;
+                             # heap.json: dredgr's bytes in use (`rig/heapshim.c`, preloaded, built
+                             # with cc, D-195); `cargo xt soak log [dir]` writes rows I1, I1-anon,
+                             # I1-heap to bench/LOG.md from a finished soak (or its bench/soak/ copy)
 cargo xtask floor            # local stage costs of one search, appends L rows (no rig needed); bench
                              # pages and the UNIT3D training pages (FLOOR_PAGES=bench: bench only,
                              # FLOOR_PAGES=train: UNIT3D only);

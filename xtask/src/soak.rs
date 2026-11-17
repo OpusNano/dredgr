@@ -6,6 +6,11 @@
 //! * `status`: whether it runs, how far it is, the last sample, unexpected answers so far.
 //! * `stop`: end it (everything in its namespace).
 //! * `report`: the verdict over what was sampled so far (D-143 (5)).
+//! * `log [dir]`: row I1 (I1, I1-anon, I1-heap) in `bench/LOG.md` from a finished soak's report
+//!   (its directory, or the copy kept under `bench/soak/`).
+//!
+//! The soaked dredgr carries a heap probe (`rig/heapshim.c`, preloaded, D-195): glibc's count of
+//! the bytes in use, so a leak is told apart from memory the allocator keeps after a busy moment.
 //!
 //! It runs in a network namespace of its own (`RIG_NS=soak`, `rig/ns.sh`), apart from the rig's,
 //! on copies of dredgr, the mock and this program in `.rig/soak/bin/` (a rebuild does not change
@@ -53,10 +58,14 @@ const WARM_UP_S: u64 = 3600;
 /// (D-143 (5)). Set before the 24 h run from session 76's 40 min trial, never fitted to it: its
 /// quiet samples rose 7,332 to 8,372 kB (1,040 kB, all within warm-up), and 2 MB is about twice
 /// that; a leak of 100 bytes a feed request (217 a cycle, 138 cycles after warm-up: 3 MB)
-/// would exceed it (D-144 (4)).
+/// would exceed it (D-144 (4)). The bytes in use (the heap probe, D-195) are held to the same.
 const RSS_ANON_TOLERANCE_KB: u64 = 2048;
 
 const API_KEY: &str = "soakkey0123456789abcdef";
+
+/// The heap probe's library in `bin_dir()` and the file it keeps current in `dir()` (D-195).
+const HEAPSHIM: &str = "libheapshim.so";
+const HEAP_FILE: &str = "heap.json";
 
 /// The soak's indexers: definitions of their own (JSON, HTML), one login site, Generic Torznab
 /// (`torznab`), Generic Newznab, and one whose port never accepts.
@@ -193,8 +202,9 @@ pub fn main(args: &[String]) -> bool {
         Some("status") => status(),
         Some("stop") => stop(),
         Some("report") => report(true),
+        Some("log") => log(args.get(1).map_or_else(dir, PathBuf::from)),
         _ => {
-            eprintln!("usage: cargo xtask soak run|start|status|stop|report (SOAK_MINUTES=n for run and start)");
+            eprintln!("usage: cargo xtask soak run|start|status|stop|report|log [dir] (SOAK_MINUTES=n for run and start)");
             false
         }
     }
@@ -215,6 +225,12 @@ fn prepare(detached: bool) -> bool {
     }
     let _ = std::fs::remove_dir_all(dir());
     std::fs::create_dir_all(bin_dir()).expect("soak dir");
+    // The heap probe preloaded into the soaked dredgr (`rig/heapshim.c`, D-195).
+    let shim = Command::new("cc").args(["-O2", "-shared", "-fPIC", "-o"]).arg(bin_dir().join(HEAPSHIM)).arg(root.join("rig/heapshim.c")).arg("-lpthread").status();
+    if !shim.is_ok_and(|s| s.success()) {
+        eprintln!("soak: could not build rig/heapshim.c with cc");
+        return false;
+    }
     let me = std::env::current_exe().expect("own path");
     for (from, to) in [(root.join("target/release/dredgr"), "dredgr"), (root.join("target/release/dredgr-mock"), "dredgr-mock"), (me, "xtask")] {
         std::fs::copy(&from, bin_dir().join(to)).unwrap_or_else(|e| panic!("copy {}: {e}", from.display()));
@@ -678,6 +694,12 @@ fn inner() -> bool {
         return false;
     }
     let minutes = std::env::var("SOAK_MINUTES").ok().and_then(|v| v.parse::<u64>().ok()).unwrap_or(45);
+    // Inherited by dredgr (the probe stays out of every other program, D-195).
+    // SAFETY: no other thread runs yet.
+    unsafe {
+        std::env::set_var("LD_PRELOAD", bin_dir().join(HEAPSHIM));
+        std::env::set_var("HEAPSHIM_OUT", dir().join(HEAP_FILE));
+    }
     std::fs::write(dir().join("run.pid"), std::process::id().to_string()).expect("run.pid");
     let mock = rig::start_mock_with(&bin_dir().join("dredgr-mock"), &dir().join("mock.log"));
     let (ixs, config) = setup_indexers();
@@ -722,6 +744,7 @@ fn inner() -> bool {
                 "phase": if sh.quiet.load(Ordering::Relaxed) { "quiet" } else { "active" }, "quiet_end": quiet_end,
                 "lock_held": lock_held(), "unexpected": sh.unexpected.load(Ordering::Relaxed),
                 "dredgr": proc_sample(pid), "mock": proc_sample(mock_pid), "driver": proc_sample(std::process::id()),
+                "heap": std::fs::read_to_string(dir().join(HEAP_FILE)).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).unwrap_or(Value::Null),
             })
         }
     };
@@ -763,12 +786,13 @@ fn inner() -> bool {
         cycles.put(&json!({
             "cycle": c, "t": now_s(), "elapsed_s": started.elapsed().as_secs(), "faults": report.0, "quiet_closed_s": report.1,
             "classes": classes, "upstream": by_site, "logins": logins, "idled_s": sh.idled_s.swap(0, Ordering::Relaxed),
-            "quiet": q["dredgr"],
+            "quiet": q["dredgr"], "quiet_heap": q["heap"],
         }));
         eprintln!(
-            "soak: cycle {c} done at {} min: dredgr anon {} kB, fds {}, threads {}; unexpected so far {}",
+            "soak: cycle {c} done at {} min: dredgr anon {} kB, live heap {} kB, fds {}, threads {}; unexpected so far {}",
             started.elapsed().as_secs() / 60,
             q["dredgr"]["anon_kb"],
+            q["heap"]["live_kb"],
             q["dredgr"]["fds"],
             q["dredgr"]["threads"],
             sh.unexpected.load(Ordering::Relaxed)
@@ -943,6 +967,53 @@ fn slope(points: &[(f64, f64)]) -> f64 {
     if den == 0.0 { 0.0 } else { num / den }
 }
 
+/// Row I1 in `bench/LOG.md` and `bench/log.jsonl` from a finished soak's `report.json` and
+/// `state.json` in `from` (the soak's directory, or its copy under `bench/soak/`).
+fn log(from: PathBuf) -> bool {
+    let read = |name: &str| std::fs::read_to_string(from.join(name)).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok());
+    let (Some(r), Some(state)) = (read("report.json"), read("state.json")) else {
+        eprintln!("soak: no report.json and state.json in {}", from.display());
+        return false;
+    };
+    let commit = r["commit"].as_str().unwrap_or("").to_string();
+    let started = state["started"].as_u64().unwrap_or(0);
+    let date = Command::new("date").args(["-u", "-d", &format!("@{started}"), "+%Y-%m-%d %H:%M UTC"]).output().expect("date");
+    let mut run = crate::stats::Run {
+        date: String::from_utf8_lossy(&date.stdout).trim().to_string(),
+        commit: commit.clone(),
+        system: "dredgr".into(),
+        version: format!("{} ({commit})", env!("CARGO_PKG_VERSION")),
+        rows: Vec::new(),
+        load: None,
+        last_others: (0, 0.0),
+        tag: String::new(),
+    };
+    let growth = |k: &str| r[k].as_array().and_then(|a| Some(a.get(1)?.as_f64()? - a.first()?.as_f64()?));
+    let answers: u64 = r["answers"].as_object().map_or(0, |o| o.values().filter_map(Value::as_u64).sum());
+    let hours = r["elapsed_s"].as_f64().unwrap_or(0.0) / 3600.0;
+    let scenario = format!("soak with fault mix, {hours:.1} h, unexpected answers");
+    run.value(
+        "I",
+        "I1",
+        &scenario,
+        "count",
+        r["unexpected"].as_f64().unwrap_or(0.0),
+        json!({"pass": r["pass"], "cycles": r["cycles"], "answers": answers, "dredgr_panics": r["dredgr_panics"], "same_pid": r["same_pid"],
+               "warm_fds": r["warm_dredgr_fds"], "warm_threads": r["warm_dredgr_threads"], "dredgr_cores_avg": r["dredgr_cores_avg"],
+               "cores_avg_all_three": r["cores_avg_all_three"], "dredgr_hwm_kb": r["dredgr_hwm_kb"], "source": from.display().to_string()}),
+    );
+    if let Some(g) = growth("warm_dredgr_anon_kb") {
+        run.value("I", "I1-anon", "soak: growth of quiet RssAnon after the 1 h warm-up", "kB", g,
+            json!({"span_kb": r["warm_dredgr_anon_kb"], "slope_kb_per_h": r["warm_anon_slope_kb_per_h"], "tolerance_kb": r["anon_tolerance_kb"]}));
+    }
+    if let Some(g) = growth("warm_heap_live_kb") {
+        run.value("I", "I1-heap", "soak: growth of quiet bytes in use (glibc) after the 1 h warm-up", "kB", g,
+            json!({"span_kb": r["warm_heap_live_kb"], "slope_kb_per_h": r["warm_heap_slope_kb_per_h"], "tolerance_kb": r["anon_tolerance_kb"]}));
+    }
+    run.append(&rig::root().join("bench"), "`cargo xtask soak` (row I1, D-143): dredgr for the planned time in a namespace of its own under three simulated apps, every site through the mock's faults; quiet samples at each cycle's end. `cargo xt soak log` wrote these rows from the soak's report.");
+    true
+}
+
 /// The verdict over the samples so far (D-143 (5)), printed and written to `report.json`.
 fn report(print: bool) -> bool {
     let state: Value = std::fs::read_to_string(dir().join("state.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null);
@@ -969,6 +1040,10 @@ fn report(print: bool) -> bool {
     let fds_steady = warm_span("fds").is_none_or(|(a, b)| a == b);
     let threads_steady = warm_span("threads").is_none_or(|(a, b)| a == b);
     let anon_ok = warm_span("anon_kb").is_none_or(|(a, b)| b - a <= RSS_ANON_TOLERANCE_KB);
+    // Bytes in use by glibc's count (D-195): every warm quiet sample must carry it.
+    let heap_span = |v: &[&Value]| span(v, "heap", "live_kb");
+    let heap_points: Vec<(f64, f64)> = warm.iter().filter_map(|s| Some((s["elapsed_s"].as_f64()? / 3600.0, s["heap"]["live_kb"].as_f64()?))).collect();
+    let heap_ok = heap_points.len() == warm.len() && heap_span(&warm).is_none_or(|(a, b)| b - a <= RSS_ANON_TOLERANCE_KB);
     let last = samples.last().expect("a sample");
     let elapsed_s = last["elapsed_s"].as_u64().unwrap_or(0);
     let cpu_ms = last["dredgr"]["cpu_ms"].as_u64().unwrap_or(0) + last["mock"]["cpu_ms"].as_u64().unwrap_or(0) + last["driver"]["cpu_ms"].as_u64().unwrap_or(0);
@@ -979,7 +1054,7 @@ fn report(print: bool) -> bool {
         }
     }
     let enough = !warm.is_empty();
-    let pass = dredgr_panics == 0 && same_pid && events.is_empty() && enough && fds_steady && threads_steady && anon_ok;
+    let pass = dredgr_panics == 0 && same_pid && events.is_empty() && enough && fds_steady && threads_steady && anon_ok && heap_ok;
     let r = json!({
         "commit": state["commit"], "minutes_planned": state["minutes"], "elapsed_s": elapsed_s, "cycles": cycles.len(), "samples": samples.len(),
         "dredgr_panics": dredgr_panics, "mock_panics": mock_panics, "same_pid": same_pid, "unexpected": events.len(),
@@ -989,6 +1064,8 @@ fn report(print: bool) -> bool {
         "quiet_mock_anon_kb": all_quiet("mock", "anon_kb"), "quiet_mock_fds": all_quiet("mock", "fds"),
         "warm_dredgr_anon_kb": warm_span("anon_kb"), "warm_dredgr_fds": warm_span("fds"), "warm_dredgr_threads": warm_span("threads"),
         "warm_anon_slope_kb_per_h": (slope(&anon_points) * 10.0).round() / 10.0,
+        "quiet_heap_live_kb": heap_span(&quiet), "warm_heap_live_kb": heap_span(&warm),
+        "warm_heap_slope_kb_per_h": (slope(&heap_points) * 10.0).round() / 10.0, "heap_measured": heap_points.len() == warm.len() && enough,
         "dredgr_hwm_kb": last["dredgr"]["hwm_kb"], "dredgr_cpu_ms": last["dredgr"]["cpu_ms"],
         "cores_avg_all_three": if elapsed_s > 0 { ((cpu_ms as f64 / 1000.0 / elapsed_s as f64) * 10000.0).round() / 10000.0 } else { 0.0 },
         "dredgr_cores_avg": if elapsed_s > 0 { ((last["dredgr"]["cpu_ms"].as_f64().unwrap_or(0.0) / 1000.0 / elapsed_s as f64) * 10000.0).round() / 10000.0 } else { 0.0 },
