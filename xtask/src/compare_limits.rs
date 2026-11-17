@@ -89,7 +89,7 @@ fn short(s: &str) -> String {
 }
 
 /// The mock site: caps, the torrent files, and the page (or a 500) for every other request.
-fn site_config(base: &str, failing: bool) -> Value {
+pub(crate) fn site_config(base: &str, failing: bool) -> Value {
     let mut routes = vec![json!({"path": "api", "query": "t=caps", "content_type": "application/xml", "body": page(CAPS)})];
     for n in FILES {
         routes.push(json!({"path": format!("dl/{n}.torrent"), "content_type": "application/x-bittorrent", "body": TORRENT}));

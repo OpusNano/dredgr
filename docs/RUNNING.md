@@ -180,6 +180,11 @@ cargo xt compare limits   # Prowlarr at an indexer's query limit and grab limit 
                              # a restart (~3.2 min; D-185); to verify/golden/.../limits/limits.json,
                              # its rule and dredgr's server (in process, `compare_limits::replay`,
                              # D-186) replayed by `cargo test -p xtask compare_limits`
+cargo xt compare backup   # a Prowlarr backup to import: tags, profiles, proxies, a client, a
+                             # notification, 11 indexers of every kind, real Sonarr and Radarr
+                             # synced, host settings, a grab; its Backup zip and API view to
+                             # verify/golden/.../import/ (~60 s, D-188); replayed by `cargo test
+                             # -p xtask compare_backup`
 cargo xt compare test     # Prowlarr's test action on a Generic Torznab site and its indexer id 0,
                              # to verify/golden/.../test/ (~1 min; D-166); replayed by `cargo test -p xtask compare_test`
 cargo xt login [names]    # login scenarios through Prowlarr, then through dredgr (all 103: about 40 min, estimated;

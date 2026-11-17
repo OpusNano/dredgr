@@ -1,0 +1,377 @@
+//! A Prowlarr backup, read as data (IM-a, D-188): the zip Prowlarr writes (System, Backup, or
+//! its scheduled backups) holds `INFO` (its version), `config.xml` (the host settings) and
+//! `prowlarr.db` (SQLite: everything else). Prowlarr's API cannot replace it: the API shows every
+//! secret field as `********` (`verify/golden/<prowlarr>/import/api.json`), the backup has them.
+//!
+//! [`read`] takes every table apart into plain rows; what the importer (IM-b) makes of each
+//! table and `config.xml` key, and what it reports as not imported, is [`TABLES`] and
+//! [`CONFIG_XML`], checked against the recorded backup so that a Prowlarr version with a new
+//! table fails a test instead of being skipped without a word. A Prowlarr on Postgres has no
+//! `prowlarr.db` in its backup: refused with that reason.
+
+pub mod zip;
+
+use std::path::Path;
+
+use rusqlite::{Connection, OpenFlags};
+use serde_json::Value;
+
+/// What the importer does with a table or setting.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Use {
+    /// Taken into dredgr (IM-b; the proxies from PX-c on).
+    Imported,
+    /// Not taken; the import report lists it when it holds anything.
+    Reported,
+    /// Prowlarr's own bookkeeping: nothing a user set.
+    Ignored,
+}
+
+/// Every table of Prowlarr's database (2.7.0's migrations), with what the importer makes of it.
+pub const TABLES: &[(&str, Use, &str)] = &[
+    ("Indexers", Use::Imported, "indexers, with their ids, settings, credentials and options"),
+    ("Applications", Use::Imported, "the apps and their sync settings"),
+    ("ApplicationIndexerMapping", Use::Imported, "which app entry is which indexer's: the sync's known pairs"),
+    ("AppSyncProfiles", Use::Imported, "sync profiles, with their ids"),
+    ("Tags", Use::Imported, "tags, with their ids"),
+    ("IndexerProxies", Use::Imported, "indexer proxies and FlareSolverr (PX-c; reported until then)"),
+    ("Config", Use::Imported, "the global proxy and certificate validation; the rest is Prowlarr's own"),
+    ("History", Use::Imported, "the last day's queries and grabs, counted against the indexers' limits (D-186)"),
+    ("DownloadClients", Use::Reported, "download clients: dredgr hands grabs to the apps only"),
+    ("Notifications", Use::Reported, "notifications: dredgr has none"),
+    ("Users", Use::Reported, "the web interface's sign-in: dredgr's API takes the API key"),
+    ("CustomFilters", Use::Reported, "filters saved in Prowlarr's web interface"),
+    ("IndexerStatus", Use::Ignored, "failures and login cookies: dredgr starts without back-off and signs in afresh"),
+    ("ApplicationStatus", Use::Ignored, "the apps' failures: each app is tested at the first sync"),
+    ("DownloadClientStatus", Use::Ignored, "download clients' failures"),
+    ("NotificationStatus", Use::Ignored, "notifications' failures"),
+    ("Commands", Use::Ignored, "Prowlarr's task queue"),
+    ("ScheduledTasks", Use::Ignored, "Prowlarr's schedule"),
+    ("IndexerDefinitionVersions", Use::Ignored, "Prowlarr's definition updates"),
+    ("VersionInfo", Use::Ignored, "Prowlarr's database migrations"),
+    ("sqlite_sequence", Use::Ignored, "SQLite's own"),
+];
+
+/// Every `config.xml` setting Prowlarr writes, with what the importer makes of it.
+pub const CONFIG_XML: &[(&str, Use, &str)] = &[
+    ("ApiKey", Use::Imported, "dredgr's API key: the apps keep working"),
+    ("Port", Use::Imported, "the port dredgr listens on"),
+    ("BindAddress", Use::Imported, "the address dredgr listens on (* is every one)"),
+    ("UrlBase", Use::Imported, "the URL base"),
+    ("LogLevel", Use::Imported, "the log level (OP-a)"),
+    ("EnableSsl", Use::Reported, "HTTPS served by Prowlarr itself: dredgr serves HTTP (a reverse proxy adds HTTPS)"),
+    ("SslPort", Use::Reported, "the HTTPS port (with EnableSsl)"),
+    ("SslCertPath", Use::Reported, "the HTTPS certificate (with EnableSsl)"),
+    ("SslCertPassword", Use::Reported, "the HTTPS certificate's password (with EnableSsl)"),
+    ("AuthenticationMethod", Use::Reported, "the web interface's sign-in"),
+    ("AuthenticationRequired", Use::Reported, "the web interface's sign-in for local addresses"),
+    ("TrustedNetworks", Use::Reported, "networks let in without signing in"),
+    ("AllowedHosts", Use::Reported, "host names the web interface answers"),
+    ("InstanceName", Use::Ignored, "the name Prowlarr's web interface shows"),
+    ("Branch", Use::Ignored, "Prowlarr's update channel"),
+    ("LaunchBrowser", Use::Ignored, "whether Prowlarr opens a browser at start"),
+];
+
+/// Why a backup could not be read.
+#[derive(Debug)]
+pub struct ImportError(pub String);
+
+impl std::fmt::Display for ImportError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl From<zip::ZipError> for ImportError {
+    fn from(e: zip::ZipError) -> Self {
+        ImportError(e.to_string())
+    }
+}
+
+impl From<rusqlite::Error> for ImportError {
+    fn from(e: rusqlite::Error) -> Self {
+        ImportError(format!("Prowlarr's database: {e}"))
+    }
+}
+
+/// A row of `Indexers`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Indexer {
+    pub id: u32,
+    pub name: String,
+    /// `Cardigann` (a definition: `settings.definitionFile`), `Torznab`, `Newznab`, or a
+    /// tracker's own implementation (`FileList`, ...).
+    pub implementation: String,
+    pub config_contract: String,
+    /// The settings as Prowlarr keeps them: camel-case names, nested (`baseSettings.queryLimit`);
+    /// a definition's own settings under `extraFieldData`, a select as its option's index.
+    pub settings: Value,
+    pub enable: bool,
+    pub priority: i64,
+    /// The sync profile's id.
+    pub app_profile_id: u32,
+    pub tags: Vec<u32>,
+    pub redirect: bool,
+    /// 0: none.
+    pub download_client_id: u32,
+    /// Unix seconds.
+    pub added: Option<i64>,
+}
+
+/// A row of `Applications`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct App {
+    pub id: u32,
+    pub name: String,
+    /// `Sonarr`, `Radarr`, `Lidarr`, `Readarr`, `Whisparr`, `LazyLibrarian`, `Mylar`.
+    pub implementation: String,
+    pub config_contract: String,
+    /// `prowlarrUrl`, `baseUrl`, `apiKey`, `syncCategories`, ...
+    pub settings: Value,
+    /// 0 disabled, 1 add and remove only, 2 full sync.
+    pub sync_level: u8,
+    pub tags: Vec<u32>,
+}
+
+/// A row of `ApplicationIndexerMapping`: the app's own id for an indexer's entry.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Mapping {
+    pub indexer_id: u32,
+    pub app_id: u32,
+    pub remote_indexer_id: u32,
+    pub remote_indexer_name: Option<String>,
+}
+
+/// A row of `AppSyncProfiles`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SyncProfile {
+    pub id: u32,
+    pub name: String,
+    pub enable_rss: bool,
+    pub enable_interactive_search: bool,
+    pub enable_automatic_search: bool,
+    pub minimum_seeders: i64,
+}
+
+/// A row of `IndexerProxies`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Proxy {
+    pub id: u32,
+    pub name: String,
+    /// `Http`, `Socks4`, `Socks5`, `FlareSolverr`.
+    pub implementation: String,
+    pub settings: Value,
+    pub tags: Vec<u32>,
+}
+
+/// A row of `History`, without its data.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Event {
+    pub indexer_id: u32,
+    /// Unix seconds.
+    pub at: i64,
+    /// Observed (`compare backup`): 1 a grab, 2 a query, 3 an app's query without terms (RSS).
+    pub kind: i64,
+    pub successful: bool,
+}
+
+/// A Prowlarr backup taken apart.
+#[derive(Clone, Debug, Default)]
+pub struct Backup {
+    /// `INFO`'s first line, such as `v2.7.0.5723`.
+    pub version: String,
+    /// `config.xml`'s settings in their order, names as written.
+    pub config_xml: Vec<(String, String)>,
+    /// Every table of the database and its rows, in name order.
+    pub tables: Vec<(String, u64)>,
+    /// The `Config` table: lower-case keys.
+    pub config: Vec<(String, String)>,
+    pub indexers: Vec<Indexer>,
+    pub apps: Vec<App>,
+    pub mappings: Vec<Mapping>,
+    pub sync_profiles: Vec<SyncProfile>,
+    pub tags: Vec<(u32, String)>,
+    pub proxies: Vec<Proxy>,
+    pub history: Vec<Event>,
+}
+
+/// The largest file read out of a backup: the database with a long history.
+const LIMIT: usize = 1 << 30;
+
+/// Read a backup (the zip's bytes). The database is written to `scratch` (a file path, replaced,
+/// removed afterwards) for SQLite to open.
+pub fn read(backup: &[u8], scratch: &Path) -> Result<Backup, ImportError> {
+    let entries = zip::entries(backup)?;
+    let file = |name: &str| -> Result<Option<Vec<u8>>, ImportError> { entries.iter().find(|e| e.name == name).map(|e| zip::read(backup, e, LIMIT)).transpose().map_err(Into::into) };
+    let Some(config_xml) = file("config.xml")? else { return Err(ImportError("no config.xml in the archive: not a Prowlarr backup".into())) };
+    let Some(db) = file("prowlarr.db")? else {
+        return Err(ImportError("no prowlarr.db in the archive: a Prowlarr on Postgres keeps its data there, which a backup does not hold".into()));
+    };
+    let version = file("INFO")?.map(|i| String::from_utf8_lossy(&i).lines().next().unwrap_or("").trim().to_string()).unwrap_or_default();
+    let mut out = Backup { version, config_xml: read_config_xml(&config_xml)?, ..Backup::default() };
+    let _ = std::fs::remove_file(scratch);
+    std::fs::write(scratch, &db).map_err(|e| ImportError(format!("writing {}: {e}", scratch.display())))?;
+    let read = read_db(scratch, &mut out);
+    for suffix in ["", "-journal", "-wal", "-shm"] {
+        let mut p = scratch.as_os_str().to_owned();
+        p.push(suffix);
+        let _ = std::fs::remove_file(p);
+    }
+    read?;
+    Ok(out)
+}
+
+fn read_config_xml(bytes: &[u8]) -> Result<Vec<(String, String)>, ImportError> {
+    let text = String::from_utf8_lossy(bytes);
+    let doc = dredgr_engine::html::Document::parse_xml(text.trim_start_matches('\u{feff}')).map_err(|e| ImportError(format!("config.xml: {e}")))?;
+    let root = doc.root_element().ok_or_else(|| ImportError("config.xml: no root element".into()))?;
+    // The reader keeps names in lower case: Prowlarr's spelling from the table where known.
+    Ok(doc
+        .element_children(root)
+        .map(|e| {
+            let name = doc.name(e);
+            let spelt = CONFIG_XML.iter().find(|(k, _, _)| k.eq_ignore_ascii_case(name)).map_or_else(|| name.to_string(), |(k, _, _)| (*k).to_string());
+            (spelt, doc.text(e))
+        })
+        .collect())
+}
+
+fn json(text: Option<String>) -> Value {
+    text.and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null)
+}
+
+fn ids(text: Option<String>) -> Vec<u32> {
+    json(text).as_array().map(|a| a.iter().filter_map(|v| v.as_u64().and_then(|n| u32::try_from(n).ok())).collect()).unwrap_or_default()
+}
+
+/// Prowlarr's dates (`2026-11-17 02:05:21.6133465Z`, UTC) as unix seconds.
+pub fn unix_seconds(text: &str) -> Option<i64> {
+    let b = text.as_bytes();
+    let num = |r: std::ops::Range<usize>| -> Option<i64> { std::str::from_utf8(b.get(r)?).ok()?.parse().ok() };
+    if b.len() < 19 || b[4] != b'-' || b[7] != b'-' || !matches!(b[10], b' ' | b'T') || b[13] != b':' || b[16] != b':' {
+        return None;
+    }
+    let (y, mo, d, h, mi, s) = (num(0..4)?, num(5..7)?, num(8..10)?, num(11..13)?, num(14..16)?, num(17..19)?);
+    if !(1..=12).contains(&mo) || !(1..=31).contains(&d) || h > 23 || mi > 59 || s > 60 {
+        return None;
+    }
+    Some(dredgr_engine::date::days_from_civil(y, mo as u32, d as u32) * 86_400 + h * 3600 + mi * 60 + s)
+}
+
+fn read_db(path: &Path, out: &mut Backup) -> Result<(), ImportError> {
+    // Read-write on the scratch copy: a database in WAL mode cannot be opened read-only without
+    // its side files.
+    let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX)?;
+    let names: Vec<String> = {
+        let mut st = conn.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")?;
+        st.query_map([], |r| r.get(0))?.collect::<Result<_, _>>()?
+    };
+    if !names.iter().any(|n| n == "Indexers") {
+        return Err(ImportError("prowlarr.db has no Indexers table: not Prowlarr's database".into()));
+    }
+    for n in &names {
+        let rows: i64 = conn.query_row(&format!("SELECT count(*) FROM \"{}\"", n.replace('"', "\"\"")), [], |r| r.get(0))?;
+        out.tables.push((n.clone(), rows as u64));
+    }
+    let has = |t: &str| names.iter().any(|n| n == t);
+    let id = |v: i64| u32::try_from(v).unwrap_or(0);
+
+    let mut st = conn.prepare("SELECT Id, Name, Implementation, Settings, ConfigContract, Enable, Priority, Added, Redirect, AppProfileId, Tags, DownloadClientId FROM Indexers ORDER BY Id")?;
+    out.indexers = st
+        .query_map([], |r| {
+            Ok(Indexer {
+                id: id(r.get(0)?),
+                name: r.get(1)?,
+                implementation: r.get(2)?,
+                settings: json(r.get(3)?),
+                config_contract: r.get::<_, Option<String>>(4)?.unwrap_or_default(),
+                enable: r.get::<_, Option<bool>>(5)?.unwrap_or(false),
+                priority: r.get::<_, Option<i64>>(6)?.unwrap_or(25),
+                added: r.get::<_, Option<String>>(7)?.as_deref().and_then(unix_seconds),
+                redirect: r.get::<_, Option<bool>>(8)?.unwrap_or(false),
+                app_profile_id: id(r.get::<_, Option<i64>>(9)?.unwrap_or(0)),
+                tags: ids(r.get(10)?),
+                download_client_id: id(r.get::<_, Option<i64>>(11)?.unwrap_or(0)),
+            })
+        })?
+        .collect::<Result<_, _>>()?;
+    if has("Applications") {
+        let mut st = conn.prepare("SELECT Id, Name, Implementation, Settings, ConfigContract, SyncLevel, Tags FROM Applications ORDER BY Id")?;
+        out.apps = st
+            .query_map([], |r| {
+                Ok(App {
+                    id: id(r.get(0)?),
+                    name: r.get(1)?,
+                    implementation: r.get(2)?,
+                    settings: json(r.get(3)?),
+                    config_contract: r.get::<_, Option<String>>(4)?.unwrap_or_default(),
+                    sync_level: u8::try_from(r.get::<_, i64>(5)?).unwrap_or(0),
+                    tags: ids(r.get(6)?),
+                })
+            })?
+            .collect::<Result<_, _>>()?;
+    }
+    if has("ApplicationIndexerMapping") {
+        let mut st = conn.prepare("SELECT IndexerId, AppId, RemoteIndexerId, RemoteIndexerName FROM ApplicationIndexerMapping ORDER BY Id")?;
+        out.mappings = st
+            .query_map([], |r| Ok(Mapping { indexer_id: id(r.get(0)?), app_id: id(r.get(1)?), remote_indexer_id: id(r.get(2)?), remote_indexer_name: r.get(3)? }))?
+            .collect::<Result<_, _>>()?;
+    }
+    if has("AppSyncProfiles") {
+        let mut st = conn.prepare("SELECT Id, Name, EnableRss, EnableInteractiveSearch, EnableAutomaticSearch, MinimumSeeders FROM AppSyncProfiles ORDER BY Id")?;
+        out.sync_profiles = st
+            .query_map([], |r| {
+                Ok(SyncProfile { id: id(r.get(0)?), name: r.get(1)?, enable_rss: r.get(2)?, enable_interactive_search: r.get(3)?, enable_automatic_search: r.get(4)?, minimum_seeders: r.get(5)? })
+            })?
+            .collect::<Result<_, _>>()?;
+    }
+    if has("Tags") {
+        let mut st = conn.prepare("SELECT Id, Label FROM Tags ORDER BY Id")?;
+        out.tags = st.query_map([], |r| Ok((id(r.get(0)?), r.get(1)?)))?.collect::<Result<_, _>>()?;
+    }
+    if has("IndexerProxies") {
+        let mut st = conn.prepare("SELECT Id, Name, Implementation, Settings, Tags FROM IndexerProxies ORDER BY Id")?;
+        out.proxies = st
+            .query_map([], |r| Ok(Proxy { id: id(r.get(0)?), name: r.get(1)?, implementation: r.get(2)?, settings: json(r.get(3)?), tags: ids(r.get(4)?) }))?
+            .collect::<Result<_, _>>()?;
+    }
+    if has("Config") {
+        let mut st = conn.prepare("SELECT Key, Value FROM Config ORDER BY Id")?;
+        out.config = st.query_map([], |r| Ok((r.get::<_, String>(0)?.to_ascii_lowercase(), r.get::<_, Option<String>>(1)?.unwrap_or_default())))?.collect::<Result<_, _>>()?;
+    }
+    if has("History") {
+        let mut st = conn.prepare("SELECT IndexerId, Date, EventType, Successful FROM History ORDER BY Id")?;
+        let rows = st.query_map([], |r| Ok((id(r.get(0)?), r.get::<_, Option<String>>(1)?, r.get::<_, i64>(2)?, r.get::<_, Option<bool>>(3)?.unwrap_or(false))))?;
+        for row in rows {
+            let (indexer_id, date, kind, successful) = row?;
+            if let Some(at) = date.as_deref().and_then(unix_seconds) {
+                out.history.push(Event { indexer_id, at, kind, successful });
+            }
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dates_as_prowlarr_writes_them() {
+        assert_eq!(unix_seconds("2026-11-17 02:05:21.6133465Z"), Some(1_794_881_121));
+        assert_eq!(unix_seconds("1970-01-01 00:00:00Z"), Some(0));
+        assert_eq!(unix_seconds("2026-11-17T02:05:21Z"), Some(1_794_881_121));
+        assert_eq!(unix_seconds("2026-13-17 02:05:21Z"), None);
+        assert_eq!(unix_seconds("yesterday"), None);
+    }
+
+    #[test]
+    fn refuses_what_is_not_a_backup() {
+        let scratch = std::env::temp_dir().join(format!("dredgr-import-refuse-{}.db", std::process::id()));
+        let only_info = zip::tests::stored("INFO", b"v2.7.0.5723\n");
+        assert!(read(&only_info, &scratch).unwrap_err().0.contains("config.xml"));
+        let postgres = zip::tests::stored("config.xml", b"<Config><ApiKey>k</ApiKey></Config>");
+        assert!(read(&postgres, &scratch).unwrap_err().0.contains("Postgres"));
+        assert!(read(b"not a zip", &scratch).is_err());
+    }
+}
