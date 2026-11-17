@@ -17,6 +17,7 @@ mod compare_sync;
 mod compare_tags;
 mod compare_options;
 mod compare_limits;
+mod compare_redirect;
 mod compare_test;
 mod corpus;
 mod corpus_html;
@@ -93,6 +94,7 @@ fn main() -> std::process::ExitCode {
                 Some("arrversion") => compare_arrversion::run(),
                 Some("appdown") => compare_appdown::run(),
                 Some("backup") => compare_backup::run(),
+                Some("redirect") => compare_redirect::run(),
                 _ => compare::run(),
             };
             if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }

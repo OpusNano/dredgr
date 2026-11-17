@@ -1,0 +1,2503 @@
+{
+  "prowlarr": "2.7.0.5723",
+  "steps": [
+    {
+      "kinds": [
+        {
+          "count": 1,
+          "first": [
+            "AlphaRatio"
+          ],
+          "implementation": "AlphaRatio",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "Anidex"
+          ],
+          "implementation": "Anidex",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "Anidub"
+          ],
+          "implementation": "Anidub",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "AnimeBytes"
+          ],
+          "implementation": "AnimeBytes",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "AnimeZ"
+          ],
+          "implementation": "AnimeZ",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "AvistaZ"
+          ],
+          "implementation": "AvistaZ",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "BakaBT"
+          ],
+          "implementation": "BakaBT",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "BeyondHD"
+          ],
+          "implementation": "BeyondHD",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "BitHDTV"
+          ],
+          "implementation": "BitHDTV",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "BroadcasTheNet"
+          ],
+          "implementation": "BroadcastheNet",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "BrokenStones"
+          ],
+          "implementation": "BrokenStones",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 2,
+          "first": [
+            "dredgrlogincookie",
+            "dredgrbenchjson"
+          ],
+          "implementation": "Cardigann",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "CinemaZ"
+          ],
+          "implementation": "CinemaZ",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "DICMusic"
+          ],
+          "implementation": "DICMusic",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "DesiGaane"
+          ],
+          "implementation": "DesiGaane",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "ExoticaZ"
+          ],
+          "implementation": "ExoticaZ",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "FileList.io"
+          ],
+          "implementation": "FileList",
+          "redirect": "false",
+          "supportsRedirect": "true"
+        },
+        {
+          "count": 1,
+          "first": [
+            "GazelleGames"
+          ],
+          "implementation": "GazelleGames",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "GreatPosterWall"
+          ],
+          "implementation": "GreatPosterWall",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "HDBits"
+          ],
+          "implementation": "HDBits",
+          "redirect": "false",
+          "supportsRedirect": "true"
+        },
+        {
+          "count": 1,
+          "first": [
+            "HD-Torrents"
+          ],
+          "implementation": "HDTorrents",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "Headphones VIP"
+          ],
+          "implementation": "Headphones",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "IPTorrents"
+          ],
+          "implementation": "IPTorrents",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "ImmortalSeed"
+          ],
+          "implementation": "ImmortalSeed",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "Knaben"
+          ],
+          "implementation": "Knaben",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "Libble"
+          ],
+          "implementation": "Libble",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "M-Team - TP"
+          ],
+          "implementation": "MTeamTp",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "MyAnonamouse"
+          ],
+          "implementation": "MyAnonamouse",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "Nebulance"
+          ],
+          "implementation": "Nebulance",
+          "redirect": "false",
+          "supportsRedirect": "true"
+        },
+        {
+          "count": 19,
+          "first": [
+            "Newznab",
+            "Newznab",
+            "Newznab"
+          ],
+          "implementation": "Newznab",
+          "redirect": "true",
+          "supportsRedirect": "true"
+        },
+        {
+          "count": 1,
+          "first": [
+            "NorBits"
+          ],
+          "implementation": "NorBits",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "NZBIndex"
+          ],
+          "implementation": "NzbIndex",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "Orpheus"
+          ],
+          "implementation": "Orpheus",
+          "redirect": "false",
+          "supportsRedirect": "true"
+        },
+        {
+          "count": 1,
+          "first": [
+            "PassThePopcorn"
+          ],
+          "implementation": "PassThePopcorn",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "PiXELHD"
+          ],
+          "implementation": "PixelHD",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "PreToMe"
+          ],
+          "implementation": "PreToMe",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "PrivateHD"
+          ],
+          "implementation": "PrivateHD",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "Redacted"
+          ],
+          "implementation": "Redacted",
+          "redirect": "false",
+          "supportsRedirect": "true"
+        },
+        {
+          "count": 1,
+          "first": [
+            "RetroFlix"
+          ],
+          "implementation": "RetroFlix",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "RevolutionTT"
+          ],
+          "implementation": "RevolutionTT",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "RuTracker.org"
+          ],
+          "implementation": "RuTracker",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "SceneHD"
+          ],
+          "implementation": "SceneHD",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "Secret Cinema"
+          ],
+          "implementation": "SecretCinema",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "Shazbat"
+          ],
+          "implementation": "Shazbat",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "SpeedApp.io"
+          ],
+          "implementation": "SpeedApp",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "SpeedCD"
+          ],
+          "implementation": "SpeedCD",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "SubsPlease"
+          ],
+          "implementation": "SubsPlease",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "Toloka.to"
+          ],
+          "implementation": "Toloka",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "Torrent Bytes"
+          ],
+          "implementation": "TorrentBytes",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "TorrentDay"
+          ],
+          "implementation": "TorrentDay",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "TorrentPotato"
+          ],
+          "implementation": "TorrentPotato",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 2,
+          "first": [
+            "Torrent RSS Feed",
+            "Torrent RSS Feed"
+          ],
+          "implementation": "TorrentRssIndexer",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "TorrentSyndikat"
+          ],
+          "implementation": "TorrentSyndikat",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "TorrentsCSV"
+          ],
+          "implementation": "TorrentsCSV",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 3,
+          "first": [
+            "Torznab",
+            "Torznab",
+            "Torznab"
+          ],
+          "implementation": "Torznab",
+          "redirect": "false",
+          "supportsRedirect": "true"
+        },
+        {
+          "count": 1,
+          "first": [
+            "UniOtaku"
+          ],
+          "implementation": "Uniotaku",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        },
+        {
+          "count": 1,
+          "first": [
+            "XSpeeds"
+          ],
+          "implementation": "XSpeeds",
+          "redirect": "false",
+          "supportsRedirect": "false"
+        }
+      ],
+      "step": "schema"
+    },
+    {
+      "id": 1,
+      "kind": "torznab",
+      "redirect": false,
+      "schema_redirect": false,
+      "site": "rdtz",
+      "step": "add rdtz",
+      "supportsRedirect": true
+    },
+    {
+      "answer": {
+        "enclosures": [
+          "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link={TOKEN}&file=01+Both%2C+magnet+as+attribute",
+          "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link={TOKEN}&file=02+Magnet+only%2C+in+the+enclosure",
+          "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link={TOKEN}&file=03+Download+only",
+          "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link={TOKEN}&file=05+Download+in+the+enclosure%2C+magnet+in+the+link",
+          "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link={TOKEN}&file=06+Both%2C+no+guid",
+          "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link={TOKEN}&file=07+Download+and+infohash%2C+no+magnet"
+        ],
+        "feed_items": [
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "1111111111111111111111111111111111111111",
+            "attr:seeders": "10",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=1000 type=application/x-bittorrent",
+            "guid": "http://127.0.17.1:18100/site/rdtz/details/1",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private rdtz",
+            "pubDate": "Tue, 10 Nov 2026 10:00:00 +0000",
+            "size": "1000",
+            "title": "01 Both, magnet as attribute"
+          },
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "",
+            "attr:seeders": "2",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=2000 type=application/x-bittorrent",
+            "guid": "magnet-2",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private rdtz",
+            "pubDate": "Tue, 10 Nov 2026 09:00:00 +0000",
+            "size": "2000",
+            "title": "02 Magnet only, in the enclosure"
+          },
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "",
+            "attr:seeders": "3",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=3000 type=application/x-bittorrent",
+            "guid": "http://127.0.17.1:18100/site/rdtz/details/3",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private rdtz",
+            "pubDate": "Tue, 10 Nov 2026 08:00:00 +0000",
+            "size": "3000",
+            "title": "03 Download only"
+          },
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=5000 type=application/x-bittorrent",
+            "guid": "http://127.0.17.1:18100/site/rdtz/details/5",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private rdtz",
+            "pubDate": "Tue, 10 Nov 2026 06:00:00 +0000",
+            "size": "5000",
+            "title": "05 Download in the enclosure, magnet in the link"
+          },
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=6000 type=application/x-bittorrent",
+            "guid": "a298850a-648a-48c0-8afe-8ff0ae137d5e",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private rdtz",
+            "pubDate": "Tue, 10 Nov 2026 05:00:00 +0000",
+            "size": "6000",
+            "title": "06 Both, no guid"
+          },
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "7777777777777777777777777777777777777777",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=7000 type=application/x-bittorrent",
+            "guid": "http://127.0.17.1:18100/site/rdtz/details/7",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private rdtz",
+            "pubDate": "Tue, 10 Nov 2026 04:00:00 +0000",
+            "size": "7000",
+            "title": "07 Download and infohash, no magnet"
+          }
+        ],
+        "grabs": [
+          {
+            "grab": {
+              "body": "torrent",
+              "content_type": "application/x-bittorrent",
+              "location": null,
+              "status": 200,
+              "upstream": [
+                {
+                  "cookie": false,
+                  "method": "GET",
+                  "status": 200,
+                  "uri": "/site/rdtz/dl/1.torrent"
+                }
+              ]
+            },
+            "item": 0
+          },
+          {
+            "grab": {
+              "body": "",
+              "content_type": null,
+              "location": "magnet:?xt=urn:btih:2222222222222222222222222222222222222222&dn=two",
+              "status": 301,
+              "upstream": []
+            },
+            "item": 1
+          },
+          {
+            "grab": {
+              "body": "torrent",
+              "content_type": "application/x-bittorrent",
+              "location": null,
+              "status": 200,
+              "upstream": [
+                {
+                  "cookie": false,
+                  "method": "GET",
+                  "status": 200,
+                  "uri": "/site/rdtz/dl/3.torrent"
+                }
+              ]
+            },
+            "item": 2
+          },
+          {
+            "grab": {
+              "body": "torrent",
+              "content_type": "application/x-bittorrent",
+              "location": null,
+              "status": 200,
+              "upstream": [
+                {
+                  "cookie": false,
+                  "method": "GET",
+                  "status": 200,
+                  "uri": "/site/rdtz/dl/5.torrent"
+                }
+              ]
+            },
+            "item": 3
+          },
+          {
+            "grab": {
+              "body": "torrent",
+              "content_type": "application/x-bittorrent",
+              "location": null,
+              "status": 200,
+              "upstream": [
+                {
+                  "cookie": false,
+                  "method": "GET",
+                  "status": 200,
+                  "uri": "/site/rdtz/dl/6.torrent"
+                }
+              ]
+            },
+            "item": 4
+          }
+        ],
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 6,
+        "links": [
+          "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link={TOKEN}&file=01+Both%2C+magnet+as+attribute",
+          "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link={TOKEN}&file=02+Magnet+only%2C+in+the+enclosure",
+          "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link={TOKEN}&file=03+Download+only",
+          "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link={TOKEN}&file=05+Download+in+the+enclosure%2C+magnet+in+the+link",
+          "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link={TOKEN}&file=06+Both%2C+no+guid",
+          "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link={TOKEN}&file=07+Download+and+infohash%2C+no+magnet"
+        ],
+        "status": 200,
+        "upstream": [
+          {
+            "cookie": false,
+            "method": "GET",
+            "status": 200,
+            "uri": "/site/rdtz/api?t=caps"
+          },
+          {
+            "cookie": false,
+            "method": "GET",
+            "status": 200,
+            "uri": "/site/rdtz/api?t=search&extended=1&q=x"
+          }
+        ]
+      },
+      "path": "/1/api?t=search&q=x",
+      "site": "rdtz",
+      "step": "rdtz: search, redirect off"
+    },
+    {
+      "body": "",
+      "redirect": true,
+      "status": 202,
+      "step": "rdtz: redirect on"
+    },
+    {
+      "answer": {
+        "enclosures": [
+          "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link={TOKEN}&file=01+Both%2C+magnet+as+attribute",
+          "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link={TOKEN}&file=02+Magnet+only%2C+in+the+enclosure",
+          "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link={TOKEN}&file=03+Download+only",
+          "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link={TOKEN}&file=05+Download+in+the+enclosure%2C+magnet+in+the+link",
+          "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link={TOKEN}&file=06+Both%2C+no+guid",
+          "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link={TOKEN}&file=07+Download+and+infohash%2C+no+magnet"
+        ],
+        "feed_items": [
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "1111111111111111111111111111111111111111",
+            "attr:seeders": "10",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=1000 type=application/x-bittorrent",
+            "guid": "http://127.0.17.1:18100/site/rdtz/details/1",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private rdtz",
+            "pubDate": "Tue, 10 Nov 2026 10:00:00 +0000",
+            "size": "1000",
+            "title": "01 Both, magnet as attribute"
+          },
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "",
+            "attr:seeders": "2",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=2000 type=application/x-bittorrent",
+            "guid": "magnet-2",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private rdtz",
+            "pubDate": "Tue, 10 Nov 2026 09:00:00 +0000",
+            "size": "2000",
+            "title": "02 Magnet only, in the enclosure"
+          },
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "",
+            "attr:seeders": "3",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=3000 type=application/x-bittorrent",
+            "guid": "http://127.0.17.1:18100/site/rdtz/details/3",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private rdtz",
+            "pubDate": "Tue, 10 Nov 2026 08:00:00 +0000",
+            "size": "3000",
+            "title": "03 Download only"
+          },
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=5000 type=application/x-bittorrent",
+            "guid": "http://127.0.17.1:18100/site/rdtz/details/5",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private rdtz",
+            "pubDate": "Tue, 10 Nov 2026 06:00:00 +0000",
+            "size": "5000",
+            "title": "05 Download in the enclosure, magnet in the link"
+          },
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=6000 type=application/x-bittorrent",
+            "guid": "d4943ef9-3580-4c85-b272-1671f12b71c6",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private rdtz",
+            "pubDate": "Tue, 10 Nov 2026 05:00:00 +0000",
+            "size": "6000",
+            "title": "06 Both, no guid"
+          },
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "7777777777777777777777777777777777777777",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=7000 type=application/x-bittorrent",
+            "guid": "http://127.0.17.1:18100/site/rdtz/details/7",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private rdtz",
+            "pubDate": "Tue, 10 Nov 2026 04:00:00 +0000",
+            "size": "7000",
+            "title": "07 Download and infohash, no magnet"
+          }
+        ],
+        "grabs": [
+          {
+            "grab": {
+              "body": "",
+              "content_type": null,
+              "location": "{SITE}/dl/1.torrent",
+              "status": 301,
+              "upstream": []
+            },
+            "item": 0
+          },
+          {
+            "grab": {
+              "body": "",
+              "content_type": null,
+              "location": "magnet:?xt=urn:btih:2222222222222222222222222222222222222222&dn=two",
+              "status": 301,
+              "upstream": []
+            },
+            "item": 1
+          },
+          {
+            "grab": {
+              "body": "",
+              "content_type": null,
+              "location": "{SITE}/dl/3.torrent",
+              "status": 301,
+              "upstream": []
+            },
+            "item": 2
+          },
+          {
+            "grab": {
+              "body": "",
+              "content_type": null,
+              "location": "{SITE}/dl/5.torrent",
+              "status": 301,
+              "upstream": []
+            },
+            "item": 3
+          },
+          {
+            "grab": {
+              "body": "",
+              "content_type": null,
+              "location": "{SITE}/dl/6.torrent",
+              "status": 301,
+              "upstream": []
+            },
+            "item": 4
+          }
+        ],
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 6,
+        "links": [
+          "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link={TOKEN}&file=01+Both%2C+magnet+as+attribute",
+          "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link={TOKEN}&file=02+Magnet+only%2C+in+the+enclosure",
+          "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link={TOKEN}&file=03+Download+only",
+          "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link={TOKEN}&file=05+Download+in+the+enclosure%2C+magnet+in+the+link",
+          "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link={TOKEN}&file=06+Both%2C+no+guid",
+          "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link={TOKEN}&file=07+Download+and+infohash%2C+no+magnet"
+        ],
+        "status": 200,
+        "upstream": [
+          {
+            "cookie": false,
+            "method": "GET",
+            "status": 200,
+            "uri": "/site/rdtz/api?t=search&extended=1&q=x"
+          }
+        ]
+      },
+      "path": "/1/api?t=search&q=x",
+      "site": "rdtz",
+      "step": "rdtz: search, redirect on"
+    },
+    {
+      "body": "",
+      "redirect": false,
+      "status": 202,
+      "step": "rdtz: redirect off again"
+    },
+    {
+      "body": "",
+      "redirect": true,
+      "status": 202,
+      "step": "rdtz: redirect and prefer magnet on"
+    },
+    {
+      "answer": {
+        "enclosures": [
+          "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link={TOKEN}&file=01+Both%2C+magnet+as+attribute",
+          "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link={TOKEN}&file=02+Magnet+only%2C+in+the+enclosure",
+          "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link={TOKEN}&file=03+Download+only",
+          "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link={TOKEN}&file=05+Download+in+the+enclosure%2C+magnet+in+the+link",
+          "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link={TOKEN}&file=06+Both%2C+no+guid",
+          "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link={TOKEN}&file=07+Download+and+infohash%2C+no+magnet"
+        ],
+        "feed_items": [
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "1111111111111111111111111111111111111111",
+            "attr:seeders": "10",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=1000 type=application/x-bittorrent",
+            "guid": "http://127.0.17.1:18100/site/rdtz/details/1",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private rdtz",
+            "pubDate": "Tue, 10 Nov 2026 10:00:00 +0000",
+            "size": "1000",
+            "title": "01 Both, magnet as attribute"
+          },
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "",
+            "attr:seeders": "2",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=2000 type=application/x-bittorrent",
+            "guid": "magnet-2",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private rdtz",
+            "pubDate": "Tue, 10 Nov 2026 09:00:00 +0000",
+            "size": "2000",
+            "title": "02 Magnet only, in the enclosure"
+          },
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "",
+            "attr:seeders": "3",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=3000 type=application/x-bittorrent",
+            "guid": "http://127.0.17.1:18100/site/rdtz/details/3",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private rdtz",
+            "pubDate": "Tue, 10 Nov 2026 08:00:00 +0000",
+            "size": "3000",
+            "title": "03 Download only"
+          },
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=5000 type=application/x-bittorrent",
+            "guid": "http://127.0.17.1:18100/site/rdtz/details/5",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private rdtz",
+            "pubDate": "Tue, 10 Nov 2026 06:00:00 +0000",
+            "size": "5000",
+            "title": "05 Download in the enclosure, magnet in the link"
+          },
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=6000 type=application/x-bittorrent",
+            "guid": "64088d06-ed16-4a5c-bb2b-f20b84efca80",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private rdtz",
+            "pubDate": "Tue, 10 Nov 2026 05:00:00 +0000",
+            "size": "6000",
+            "title": "06 Both, no guid"
+          },
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "7777777777777777777777777777777777777777",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=7000 type=application/x-bittorrent",
+            "guid": "http://127.0.17.1:18100/site/rdtz/details/7",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private rdtz",
+            "pubDate": "Tue, 10 Nov 2026 04:00:00 +0000",
+            "size": "7000",
+            "title": "07 Download and infohash, no magnet"
+          }
+        ],
+        "grabs": [
+          {
+            "grab": {
+              "body": "",
+              "content_type": null,
+              "location": "magnet:?xt=urn:btih:1111111111111111111111111111111111111111&dn=one",
+              "status": 301,
+              "upstream": []
+            },
+            "item": 0
+          },
+          {
+            "grab": {
+              "body": "",
+              "content_type": null,
+              "location": "magnet:?xt=urn:btih:2222222222222222222222222222222222222222&dn=two",
+              "status": 301,
+              "upstream": []
+            },
+            "item": 1
+          },
+          {
+            "grab": {
+              "body": "",
+              "content_type": null,
+              "location": "{SITE}/dl/3.torrent",
+              "status": 301,
+              "upstream": []
+            },
+            "item": 2
+          },
+          {
+            "grab": {
+              "body": "",
+              "content_type": null,
+              "location": "{SITE}/dl/5.torrent",
+              "status": 301,
+              "upstream": []
+            },
+            "item": 3
+          },
+          {
+            "grab": {
+              "body": "",
+              "content_type": null,
+              "location": "magnet:?xt=urn:btih:6666666666666666666666666666666666666666&dn=six",
+              "status": 301,
+              "upstream": []
+            },
+            "item": 4
+          }
+        ],
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 6,
+        "links": [
+          "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link={TOKEN}&file=01+Both%2C+magnet+as+attribute",
+          "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link={TOKEN}&file=02+Magnet+only%2C+in+the+enclosure",
+          "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link={TOKEN}&file=03+Download+only",
+          "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link={TOKEN}&file=05+Download+in+the+enclosure%2C+magnet+in+the+link",
+          "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link={TOKEN}&file=06+Both%2C+no+guid",
+          "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link={TOKEN}&file=07+Download+and+infohash%2C+no+magnet"
+        ],
+        "status": 200,
+        "upstream": [
+          {
+            "cookie": false,
+            "method": "GET",
+            "status": 200,
+            "uri": "/site/rdtz/api?t=caps"
+          },
+          {
+            "cookie": false,
+            "method": "GET",
+            "status": 200,
+            "uri": "/site/rdtz/api?t=search&extended=1&q=x"
+          }
+        ]
+      },
+      "path": "/1/api?t=search&q=x",
+      "site": "rdtz",
+      "step": "rdtz: search, redirect and prefer magnet on"
+    },
+    {
+      "id": 2,
+      "kind": "newznab",
+      "redirect": true,
+      "schema_redirect": true,
+      "site": "rdnz",
+      "step": "add rdnz",
+      "supportsRedirect": true
+    },
+    {
+      "answer": {
+        "enclosures": [
+          "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link={TOKEN}&file=01+Every.Field.S01E02.1080p.WEB.h264-GRP",
+          "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link={TOKEN}&file=02+Size+from+enclosure%2C+no+usenetdate",
+          "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link={TOKEN}&file=04+Enclosure+without+a+type",
+          "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link={TOKEN}&file=06+Relative+links+and+category+elements",
+          "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link={TOKEN}&file=07+usenetdate+in+another+form",
+          "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link={TOKEN}&file=08+Size+not+a+number%2C+imdb+with+tt",
+          "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link={TOKEN}&file=09+Two+enclosures%2C+torrent+first",
+          "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link={TOKEN}&file=11+Language+element%2C+no+attribute",
+          "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link={TOKEN}&file=12+Grabs+and+files+not+numbers"
+        ],
+        "feed_items": [
+          {
+            "category": "5000,105000,5040,105040",
+            "comments": "http://127.0.17.2:18100/site/rdnz/details/aaaa1",
+            "description": "Every field",
+            "enclosure": "length=1500000000 type=application/x-nzb",
+            "guid": "http://127.0.17.2:18100/site/rdnz/details/aaaa1",
+            "newznab:attr:coverurl": "http://127.0.17.2:18100/site/rdnz/covers/1.jpg",
+            "newznab:attr:files": "40",
+            "newznab:attr:genre": "",
+            "newznab:attr:grabs": "12",
+            "newznab:attr:imdb": "0944947",
+            "newznab:attr:language": "English,French",
+            "newznab:attr:rageid": "24493",
+            "newznab:attr:tmdbid": "1399",
+            "newznab:attr:traktid": "1390",
+            "newznab:attr:tvdbid": "121361",
+            "newznab:attr:tvmazeid": "82",
+            "order": "title description guid prowlarrindexer comments pubDate size link category category category category enclosure newznab:attr:category newznab:attr:category newznab:attr:category newznab:attr:category newznab:attr:language newznab:attr:language newznab:attr:genre newznab:attr:rageid newznab:attr:tvdbid newznab:attr:imdb newznab:attr:tmdbid newznab:attr:traktid newznab:attr:tvmazeid newznab:attr:files newznab:attr:grabs newznab:attr:coverurl",
+            "prowlarrindexer": "type=private rdnz",
+            "pubDate": "Mon, 09 Nov 2026 22:00:00 +0000",
+            "size": "1500000000",
+            "title": "01 Every.Field.S01E02.1080p.WEB.h264-GRP"
+          },
+          {
+            "category": "2000,102000",
+            "description": "",
+            "enclosure": "length=2000000 type=application/x-nzb",
+            "guid": "http://127.0.17.2:18100/site/rdnz/details/aaaa2",
+            "newznab:attr:files": "0",
+            "newznab:attr:genre": "",
+            "newznab:attr:grabs": "0",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure newznab:attr:category newznab:attr:category newznab:attr:genre newznab:attr:files newznab:attr:grabs",
+            "prowlarrindexer": "type=private rdnz",
+            "pubDate": "Tue, 10 Nov 2026 09:00:00 +0000",
+            "size": "2000000",
+            "title": "02 Size from enclosure, no usenetdate"
+          },
+          {
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=4000 type=application/x-nzb",
+            "guid": "http://127.0.17.2:18100/site/rdnz/details/aaaa4",
+            "newznab:attr:files": "0",
+            "newznab:attr:genre": "",
+            "newznab:attr:grabs": "0",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure newznab:attr:category newznab:attr:category newznab:attr:genre newznab:attr:files newznab:attr:grabs",
+            "prowlarrindexer": "type=private rdnz",
+            "pubDate": "Tue, 10 Nov 2026 07:00:00 +0000",
+            "size": "4000",
+            "title": "04 Enclosure without a type"
+          },
+          {
+            "category": "2040,102040",
+            "comments": "http://127.0.17.2:18100/site/rdnz/details/aaaa6",
+            "description": "",
+            "enclosure": "length=6000 type=application/x-nzb",
+            "guid": "details/aaaa6",
+            "newznab:attr:files": "0",
+            "newznab:attr:genre": "",
+            "newznab:attr:grabs": "0",
+            "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure newznab:attr:category newznab:attr:category newznab:attr:genre newznab:attr:files newznab:attr:grabs",
+            "prowlarrindexer": "type=private rdnz",
+            "pubDate": "Tue, 10 Nov 2026 05:00:00 +0000",
+            "size": "6000",
+            "title": "06 Relative links and category elements"
+          },
+          {
+            "category": "5030,105030",
+            "description": "",
+            "enclosure": "length=7000 type=application/x-nzb",
+            "guid": "http://127.0.17.2:18100/site/rdnz/details/aaaa7",
+            "newznab:attr:files": "0",
+            "newznab:attr:genre": "",
+            "newznab:attr:grabs": "0",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure newznab:attr:category newznab:attr:category newznab:attr:genre newznab:attr:files newznab:attr:grabs",
+            "prowlarrindexer": "type=private rdnz",
+            "pubDate": "Sun, 01 Nov 2026 12:34:56 +0000",
+            "size": "7000",
+            "title": "07 usenetdate in another form"
+          },
+          {
+            "category": "2045,102045",
+            "description": "",
+            "enclosure": "length=8000 type=application/x-nzb",
+            "guid": "http://127.0.17.2:18100/site/rdnz/details/aaaa8",
+            "newznab:attr:files": "0",
+            "newznab:attr:genre": "",
+            "newznab:attr:grabs": "0",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure newznab:attr:category newznab:attr:category newznab:attr:genre newznab:attr:files newznab:attr:grabs",
+            "prowlarrindexer": "type=private rdnz",
+            "pubDate": "Tue, 10 Nov 2026 03:00:00 +0000",
+            "size": "8000",
+            "title": "08 Size not a number, imdb with tt"
+          },
+          {
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=9000 type=application/x-nzb",
+            "guid": "http://127.0.17.2:18100/site/rdnz/details/aaaa9",
+            "newznab:attr:files": "0",
+            "newznab:attr:genre": "",
+            "newznab:attr:grabs": "0",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure newznab:attr:category newznab:attr:category newznab:attr:genre newznab:attr:files newznab:attr:grabs",
+            "prowlarrindexer": "type=private rdnz",
+            "pubDate": "Tue, 10 Nov 2026 02:00:00 +0000",
+            "size": "9000",
+            "title": "09 Two enclosures, torrent first"
+          },
+          {
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=11000 type=application/x-nzb",
+            "guid": "http://127.0.17.2:18100/site/rdnz/details/aaaa11",
+            "newznab:attr:files": "0",
+            "newznab:attr:genre": "",
+            "newznab:attr:grabs": "0",
+            "newznab:attr:language": "German",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure newznab:attr:category newznab:attr:category newznab:attr:language newznab:attr:genre newznab:attr:files newznab:attr:grabs",
+            "prowlarrindexer": "type=private rdnz",
+            "pubDate": "Mon, 09 Nov 2026 23:00:00 +0000",
+            "size": "11000",
+            "title": "11 Language element, no attribute"
+          },
+          {
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=12000 type=application/x-nzb",
+            "guid": "http://127.0.17.2:18100/site/rdnz/details/aaaa12",
+            "newznab:attr:files": "0",
+            "newznab:attr:genre": "",
+            "newznab:attr:grabs": "0",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure newznab:attr:category newznab:attr:category newznab:attr:genre newznab:attr:files newznab:attr:grabs",
+            "prowlarrindexer": "type=private rdnz",
+            "pubDate": "Mon, 09 Nov 2026 22:00:00 +0000",
+            "size": "12000",
+            "title": "12 Grabs and files not numbers"
+          }
+        ],
+        "grabs": [
+          {
+            "grab": {
+              "body": "",
+              "content_type": null,
+              "location": "{SITE}/getnzb/aaaa1.nzb?i=1&r=x",
+              "status": 301,
+              "upstream": []
+            },
+            "item": 0
+          },
+          {
+            "grab": {
+              "body": "",
+              "content_type": null,
+              "location": "{SITE}/getnzb/aaaa2.nzb",
+              "status": 301,
+              "upstream": []
+            },
+            "item": 1
+          },
+          {
+            "grab": {
+              "body": "",
+              "content_type": null,
+              "location": "{SITE}/getnzb/aaaa4.nzb",
+              "status": 301,
+              "upstream": []
+            },
+            "item": 2
+          },
+          {
+            "grab": {
+              "body": "",
+              "content_type": null,
+              "location": "{SITE}/getnzb/aaaa8.nzb",
+              "status": 301,
+              "upstream": []
+            },
+            "item": 5
+          }
+        ],
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 9,
+        "links": [
+          "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link={TOKEN}&file=01+Every.Field.S01E02.1080p.WEB.h264-GRP",
+          "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link={TOKEN}&file=02+Size+from+enclosure%2C+no+usenetdate",
+          "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link={TOKEN}&file=04+Enclosure+without+a+type",
+          "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link={TOKEN}&file=06+Relative+links+and+category+elements",
+          "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link={TOKEN}&file=07+usenetdate+in+another+form",
+          "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link={TOKEN}&file=08+Size+not+a+number%2C+imdb+with+tt",
+          "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link={TOKEN}&file=09+Two+enclosures%2C+torrent+first",
+          "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link={TOKEN}&file=11+Language+element%2C+no+attribute",
+          "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link={TOKEN}&file=12+Grabs+and+files+not+numbers"
+        ],
+        "status": 200,
+        "upstream": [
+          {
+            "cookie": false,
+            "method": "GET",
+            "status": 200,
+            "uri": "/site/rdnz/api?t=caps&apikey=dredgrfakekey"
+          },
+          {
+            "cookie": false,
+            "method": "GET",
+            "status": 200,
+            "uri": "/site/rdnz/api?t=search&extended=1&apikey=dredgrfakekey&q=x"
+          }
+        ]
+      },
+      "path": "/2/api?t=search&q=x",
+      "site": "rdnz",
+      "step": "rdnz: search, redirect on"
+    },
+    {
+      "body": "[\n  {\n    \"propertyName\": \"Redirect\",\n    \"errorMessage\": \"Redirect must be enabled for Usenet indexers\",\n    \"severity\": \"error\"\n  }\n]",
+      "redirect": true,
+      "status": 400,
+      "step": "rdnz: redirect off"
+    },
+    {
+      "answer": {
+        "enclosures": [
+          "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link={TOKEN}&file=01+Every.Field.S01E02.1080p.WEB.h264-GRP",
+          "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link={TOKEN}&file=02+Size+from+enclosure%2C+no+usenetdate",
+          "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link={TOKEN}&file=04+Enclosure+without+a+type",
+          "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link={TOKEN}&file=06+Relative+links+and+category+elements",
+          "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link={TOKEN}&file=07+usenetdate+in+another+form",
+          "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link={TOKEN}&file=08+Size+not+a+number%2C+imdb+with+tt",
+          "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link={TOKEN}&file=09+Two+enclosures%2C+torrent+first",
+          "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link={TOKEN}&file=11+Language+element%2C+no+attribute",
+          "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link={TOKEN}&file=12+Grabs+and+files+not+numbers"
+        ],
+        "feed_items": [
+          {
+            "category": "5000,105000,5040,105040",
+            "comments": "http://127.0.17.2:18100/site/rdnz/details/aaaa1",
+            "description": "Every field",
+            "enclosure": "length=1500000000 type=application/x-nzb",
+            "guid": "http://127.0.17.2:18100/site/rdnz/details/aaaa1",
+            "newznab:attr:coverurl": "http://127.0.17.2:18100/site/rdnz/covers/1.jpg",
+            "newznab:attr:files": "40",
+            "newznab:attr:genre": "",
+            "newznab:attr:grabs": "12",
+            "newznab:attr:imdb": "0944947",
+            "newznab:attr:language": "English,French",
+            "newznab:attr:rageid": "24493",
+            "newznab:attr:tmdbid": "1399",
+            "newznab:attr:traktid": "1390",
+            "newznab:attr:tvdbid": "121361",
+            "newznab:attr:tvmazeid": "82",
+            "order": "title description guid prowlarrindexer comments pubDate size link category category category category enclosure newznab:attr:category newznab:attr:category newznab:attr:category newznab:attr:category newznab:attr:language newznab:attr:language newznab:attr:genre newznab:attr:rageid newznab:attr:tvdbid newznab:attr:imdb newznab:attr:tmdbid newznab:attr:traktid newznab:attr:tvmazeid newznab:attr:files newznab:attr:grabs newznab:attr:coverurl",
+            "prowlarrindexer": "type=private rdnz",
+            "pubDate": "Mon, 09 Nov 2026 22:00:00 +0000",
+            "size": "1500000000",
+            "title": "01 Every.Field.S01E02.1080p.WEB.h264-GRP"
+          },
+          {
+            "category": "2000,102000",
+            "description": "",
+            "enclosure": "length=2000000 type=application/x-nzb",
+            "guid": "http://127.0.17.2:18100/site/rdnz/details/aaaa2",
+            "newznab:attr:files": "0",
+            "newznab:attr:genre": "",
+            "newznab:attr:grabs": "0",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure newznab:attr:category newznab:attr:category newznab:attr:genre newznab:attr:files newznab:attr:grabs",
+            "prowlarrindexer": "type=private rdnz",
+            "pubDate": "Tue, 10 Nov 2026 09:00:00 +0000",
+            "size": "2000000",
+            "title": "02 Size from enclosure, no usenetdate"
+          },
+          {
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=4000 type=application/x-nzb",
+            "guid": "http://127.0.17.2:18100/site/rdnz/details/aaaa4",
+            "newznab:attr:files": "0",
+            "newznab:attr:genre": "",
+            "newznab:attr:grabs": "0",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure newznab:attr:category newznab:attr:category newznab:attr:genre newznab:attr:files newznab:attr:grabs",
+            "prowlarrindexer": "type=private rdnz",
+            "pubDate": "Tue, 10 Nov 2026 07:00:00 +0000",
+            "size": "4000",
+            "title": "04 Enclosure without a type"
+          },
+          {
+            "category": "2040,102040",
+            "comments": "http://127.0.17.2:18100/site/rdnz/details/aaaa6",
+            "description": "",
+            "enclosure": "length=6000 type=application/x-nzb",
+            "guid": "details/aaaa6",
+            "newznab:attr:files": "0",
+            "newznab:attr:genre": "",
+            "newznab:attr:grabs": "0",
+            "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure newznab:attr:category newznab:attr:category newznab:attr:genre newznab:attr:files newznab:attr:grabs",
+            "prowlarrindexer": "type=private rdnz",
+            "pubDate": "Tue, 10 Nov 2026 05:00:00 +0000",
+            "size": "6000",
+            "title": "06 Relative links and category elements"
+          },
+          {
+            "category": "5030,105030",
+            "description": "",
+            "enclosure": "length=7000 type=application/x-nzb",
+            "guid": "http://127.0.17.2:18100/site/rdnz/details/aaaa7",
+            "newznab:attr:files": "0",
+            "newznab:attr:genre": "",
+            "newznab:attr:grabs": "0",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure newznab:attr:category newznab:attr:category newznab:attr:genre newznab:attr:files newznab:attr:grabs",
+            "prowlarrindexer": "type=private rdnz",
+            "pubDate": "Sun, 01 Nov 2026 12:34:56 +0000",
+            "size": "7000",
+            "title": "07 usenetdate in another form"
+          },
+          {
+            "category": "2045,102045",
+            "description": "",
+            "enclosure": "length=8000 type=application/x-nzb",
+            "guid": "http://127.0.17.2:18100/site/rdnz/details/aaaa8",
+            "newznab:attr:files": "0",
+            "newznab:attr:genre": "",
+            "newznab:attr:grabs": "0",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure newznab:attr:category newznab:attr:category newznab:attr:genre newznab:attr:files newznab:attr:grabs",
+            "prowlarrindexer": "type=private rdnz",
+            "pubDate": "Tue, 10 Nov 2026 03:00:00 +0000",
+            "size": "8000",
+            "title": "08 Size not a number, imdb with tt"
+          },
+          {
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=9000 type=application/x-nzb",
+            "guid": "http://127.0.17.2:18100/site/rdnz/details/aaaa9",
+            "newznab:attr:files": "0",
+            "newznab:attr:genre": "",
+            "newznab:attr:grabs": "0",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure newznab:attr:category newznab:attr:category newznab:attr:genre newznab:attr:files newznab:attr:grabs",
+            "prowlarrindexer": "type=private rdnz",
+            "pubDate": "Tue, 10 Nov 2026 02:00:00 +0000",
+            "size": "9000",
+            "title": "09 Two enclosures, torrent first"
+          },
+          {
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=11000 type=application/x-nzb",
+            "guid": "http://127.0.17.2:18100/site/rdnz/details/aaaa11",
+            "newznab:attr:files": "0",
+            "newznab:attr:genre": "",
+            "newznab:attr:grabs": "0",
+            "newznab:attr:language": "German",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure newznab:attr:category newznab:attr:category newznab:attr:language newznab:attr:genre newznab:attr:files newznab:attr:grabs",
+            "prowlarrindexer": "type=private rdnz",
+            "pubDate": "Mon, 09 Nov 2026 23:00:00 +0000",
+            "size": "11000",
+            "title": "11 Language element, no attribute"
+          },
+          {
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=12000 type=application/x-nzb",
+            "guid": "http://127.0.17.2:18100/site/rdnz/details/aaaa12",
+            "newznab:attr:files": "0",
+            "newznab:attr:genre": "",
+            "newznab:attr:grabs": "0",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure newznab:attr:category newznab:attr:category newznab:attr:genre newznab:attr:files newznab:attr:grabs",
+            "prowlarrindexer": "type=private rdnz",
+            "pubDate": "Mon, 09 Nov 2026 22:00:00 +0000",
+            "size": "12000",
+            "title": "12 Grabs and files not numbers"
+          }
+        ],
+        "grabs": [
+          {
+            "grab": {
+              "body": "",
+              "content_type": null,
+              "location": "{SITE}/getnzb/aaaa1.nzb?i=1&r=x",
+              "status": 301,
+              "upstream": []
+            },
+            "item": 0
+          },
+          {
+            "grab": {
+              "body": "",
+              "content_type": null,
+              "location": "{SITE}/getnzb/aaaa2.nzb",
+              "status": 301,
+              "upstream": []
+            },
+            "item": 1
+          },
+          {
+            "grab": {
+              "body": "",
+              "content_type": null,
+              "location": "{SITE}/getnzb/aaaa4.nzb",
+              "status": 301,
+              "upstream": []
+            },
+            "item": 2
+          },
+          {
+            "grab": {
+              "body": "",
+              "content_type": null,
+              "location": "{SITE}/getnzb/aaaa8.nzb",
+              "status": 301,
+              "upstream": []
+            },
+            "item": 5
+          }
+        ],
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 9,
+        "links": [
+          "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link={TOKEN}&file=01+Every.Field.S01E02.1080p.WEB.h264-GRP",
+          "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link={TOKEN}&file=02+Size+from+enclosure%2C+no+usenetdate",
+          "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link={TOKEN}&file=04+Enclosure+without+a+type",
+          "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link={TOKEN}&file=06+Relative+links+and+category+elements",
+          "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link={TOKEN}&file=07+usenetdate+in+another+form",
+          "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link={TOKEN}&file=08+Size+not+a+number%2C+imdb+with+tt",
+          "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link={TOKEN}&file=09+Two+enclosures%2C+torrent+first",
+          "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link={TOKEN}&file=11+Language+element%2C+no+attribute",
+          "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link={TOKEN}&file=12+Grabs+and+files+not+numbers"
+        ],
+        "status": 200,
+        "upstream": [
+          {
+            "cookie": false,
+            "method": "GET",
+            "status": 200,
+            "uri": "/site/rdnz/api?t=search&extended=1&apikey=dredgrfakekey&q=x"
+          }
+        ]
+      },
+      "path": "/2/api?t=search&q=x",
+      "site": "rdnz",
+      "step": "rdnz: search, redirect off"
+    },
+    {
+      "id": 3,
+      "kind": "cardigann",
+      "redirect": false,
+      "schema_redirect": false,
+      "site": "rdpub",
+      "step": "add rdpub",
+      "supportsRedirect": false
+    },
+    {
+      "answer": {
+        "enclosures": [
+          "http://127.0.0.1:9696/3/download?apikey={APIKEY}&link={TOKEN}&file=Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK",
+          "http://127.0.0.1:9696/3/download?apikey={APIKEY}&link={TOKEN}&file=Mock.Release.0002.S01E02.1080p.WEB-DL.DDP5.1.H.264-MOCK",
+          "http://127.0.0.1:9696/3/download?apikey={APIKEY}&link={TOKEN}&file=Mock.Release.0003.S01E03.1080p.WEB-DL.DDP5.1.H.264-MOCK"
+        ],
+        "feed_items": [
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:genre": "",
+            "attr:grabs": "7",
+            "attr:infohash": "f9a4a1a9b5912eb0e841f411d853d1b54001d52e",
+            "attr:peers": "14",
+            "attr:seeders": "11",
+            "attr:uploadvolumefactor": "1",
+            "category": "2000,100001",
+            "comments": "http://127.0.17.3:18100/site/rdpub/details/1",
+            "description": "",
+            "enclosure": "length=1500000000 type=application/x-bittorrent",
+            "guid": "http://127.0.17.3:18100/site/rdpub/download/1.torrent",
+            "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=public rdpub",
+            "pubDate": "Fri, 06 Nov 2026 22:20:00 +0100",
+            "size": "1500000000",
+            "title": "Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK"
+          },
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:genre": "",
+            "attr:grabs": "108",
+            "attr:infohash": "cf905ac3b43daf01dc0666959680c7d787e51456",
+            "attr:peers": "64",
+            "attr:seeders": "48",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,100002",
+            "comments": "http://127.0.17.3:18100/site/rdpub/details/2",
+            "description": "",
+            "enclosure": "length=1507919113 type=application/x-bittorrent",
+            "guid": "http://127.0.17.3:18100/site/rdpub/download/2.torrent",
+            "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=public rdpub",
+            "pubDate": "Fri, 06 Nov 2026 21:50:00 +0100",
+            "size": "1507919113",
+            "title": "Mock.Release.0002.S01E02.1080p.WEB-DL.DDP5.1.H.264-MOCK"
+          },
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:genre": "",
+            "attr:grabs": "209",
+            "attr:infohash": "66edcef85b65ec986eb4ee487becd80598c8cc2d",
+            "attr:peers": "114",
+            "attr:seeders": "85",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,100002",
+            "comments": "http://127.0.17.3:18100/site/rdpub/details/3",
+            "description": "",
+            "enclosure": "length=1515838226 type=application/x-bittorrent",
+            "guid": "http://127.0.17.3:18100/site/rdpub/download/3.torrent",
+            "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=public rdpub",
+            "pubDate": "Fri, 06 Nov 2026 21:20:00 +0100",
+            "size": "1515838226",
+            "title": "Mock.Release.0003.S01E03.1080p.WEB-DL.DDP5.1.H.264-MOCK"
+          }
+        ],
+        "grabs": [
+          {
+            "grab": {
+              "body": "torrent",
+              "content_type": "application/x-bittorrent",
+              "location": null,
+              "status": 200,
+              "upstream": [
+                {
+                  "cookie": false,
+                  "method": "GET",
+                  "status": 200,
+                  "uri": "/site/rdpub/download/1.torrent"
+                }
+              ]
+            },
+            "item": 0
+          },
+          {
+            "grab": {
+              "body": "torrent",
+              "content_type": "application/x-bittorrent",
+              "location": null,
+              "status": 200,
+              "upstream": [
+                {
+                  "cookie": false,
+                  "method": "GET",
+                  "status": 200,
+                  "uri": "/site/rdpub/download/2.torrent"
+                }
+              ]
+            },
+            "item": 1
+          }
+        ],
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 3,
+        "links": [
+          "http://127.0.0.1:9696/3/download?apikey={APIKEY}&link={TOKEN}&file=Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK",
+          "http://127.0.0.1:9696/3/download?apikey={APIKEY}&link={TOKEN}&file=Mock.Release.0002.S01E02.1080p.WEB-DL.DDP5.1.H.264-MOCK",
+          "http://127.0.0.1:9696/3/download?apikey={APIKEY}&link={TOKEN}&file=Mock.Release.0003.S01E03.1080p.WEB-DL.DDP5.1.H.264-MOCK"
+        ],
+        "status": 200,
+        "upstream": [
+          {
+            "cookie": false,
+            "method": "GET",
+            "status": 200,
+            "uri": "/site/rdpub/api/torrents?q=x"
+          }
+        ]
+      },
+      "path": "/3/api?t=search&q=x",
+      "site": "rdpub",
+      "step": "rdpub: search, redirect off"
+    },
+    {
+      "body": "",
+      "redirect": true,
+      "status": 202,
+      "step": "rdpub: redirect on"
+    },
+    {
+      "answer": {
+        "enclosures": [
+          "http://127.0.0.1:9696/3/download?apikey={APIKEY}&link={TOKEN}&file=Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK",
+          "http://127.0.0.1:9696/3/download?apikey={APIKEY}&link={TOKEN}&file=Mock.Release.0002.S01E02.1080p.WEB-DL.DDP5.1.H.264-MOCK",
+          "http://127.0.0.1:9696/3/download?apikey={APIKEY}&link={TOKEN}&file=Mock.Release.0003.S01E03.1080p.WEB-DL.DDP5.1.H.264-MOCK"
+        ],
+        "feed_items": [
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:genre": "",
+            "attr:grabs": "7",
+            "attr:infohash": "f9a4a1a9b5912eb0e841f411d853d1b54001d52e",
+            "attr:peers": "14",
+            "attr:seeders": "11",
+            "attr:uploadvolumefactor": "1",
+            "category": "2000,100001",
+            "comments": "http://127.0.17.3:18100/site/rdpub/details/1",
+            "description": "",
+            "enclosure": "length=1500000000 type=application/x-bittorrent",
+            "guid": "http://127.0.17.3:18100/site/rdpub/download/1.torrent",
+            "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=public rdpub",
+            "pubDate": "Fri, 06 Nov 2026 22:20:00 +0100",
+            "size": "1500000000",
+            "title": "Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK"
+          },
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:genre": "",
+            "attr:grabs": "108",
+            "attr:infohash": "cf905ac3b43daf01dc0666959680c7d787e51456",
+            "attr:peers": "64",
+            "attr:seeders": "48",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,100002",
+            "comments": "http://127.0.17.3:18100/site/rdpub/details/2",
+            "description": "",
+            "enclosure": "length=1507919113 type=application/x-bittorrent",
+            "guid": "http://127.0.17.3:18100/site/rdpub/download/2.torrent",
+            "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=public rdpub",
+            "pubDate": "Fri, 06 Nov 2026 21:50:00 +0100",
+            "size": "1507919113",
+            "title": "Mock.Release.0002.S01E02.1080p.WEB-DL.DDP5.1.H.264-MOCK"
+          },
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:genre": "",
+            "attr:grabs": "209",
+            "attr:infohash": "66edcef85b65ec986eb4ee487becd80598c8cc2d",
+            "attr:peers": "114",
+            "attr:seeders": "85",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,100002",
+            "comments": "http://127.0.17.3:18100/site/rdpub/details/3",
+            "description": "",
+            "enclosure": "length=1515838226 type=application/x-bittorrent",
+            "guid": "http://127.0.17.3:18100/site/rdpub/download/3.torrent",
+            "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=public rdpub",
+            "pubDate": "Fri, 06 Nov 2026 21:20:00 +0100",
+            "size": "1515838226",
+            "title": "Mock.Release.0003.S01E03.1080p.WEB-DL.DDP5.1.H.264-MOCK"
+          }
+        ],
+        "grabs": [
+          {
+            "grab": {
+              "body": "torrent",
+              "content_type": "application/x-bittorrent",
+              "location": null,
+              "status": 200,
+              "upstream": [
+                {
+                  "cookie": false,
+                  "method": "GET",
+                  "status": 200,
+                  "uri": "/site/rdpub/download/1.torrent"
+                }
+              ]
+            },
+            "item": 0
+          },
+          {
+            "grab": {
+              "body": "torrent",
+              "content_type": "application/x-bittorrent",
+              "location": null,
+              "status": 200,
+              "upstream": [
+                {
+                  "cookie": false,
+                  "method": "GET",
+                  "status": 200,
+                  "uri": "/site/rdpub/download/2.torrent"
+                }
+              ]
+            },
+            "item": 1
+          }
+        ],
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 3,
+        "links": [
+          "http://127.0.0.1:9696/3/download?apikey={APIKEY}&link={TOKEN}&file=Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK",
+          "http://127.0.0.1:9696/3/download?apikey={APIKEY}&link={TOKEN}&file=Mock.Release.0002.S01E02.1080p.WEB-DL.DDP5.1.H.264-MOCK",
+          "http://127.0.0.1:9696/3/download?apikey={APIKEY}&link={TOKEN}&file=Mock.Release.0003.S01E03.1080p.WEB-DL.DDP5.1.H.264-MOCK"
+        ],
+        "status": 200,
+        "upstream": [
+          {
+            "cookie": false,
+            "method": "GET",
+            "status": 200,
+            "uri": "/site/rdpub/api/torrents?q=x"
+          }
+        ]
+      },
+      "path": "/3/api?t=search&q=x",
+      "site": "rdpub",
+      "step": "rdpub: search, redirect on"
+    },
+    {
+      "body": "",
+      "redirect": false,
+      "status": 202,
+      "step": "rdpub: redirect off again"
+    },
+    {
+      "id": 4,
+      "kind": "cardigann",
+      "redirect": false,
+      "schema_redirect": false,
+      "site": "rdlogin",
+      "step": "add rdlogin",
+      "supportsRedirect": false
+    },
+    {
+      "answer": {
+        "enclosures": [
+          "http://127.0.0.1:9696/4/download?apikey={APIKEY}&link={TOKEN}&file=Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK",
+          "http://127.0.0.1:9696/4/download?apikey={APIKEY}&link={TOKEN}&file=Mock.Release.0002.S01E02.1080p.WEB-DL.DDP5.1.H.264-MOCK",
+          "http://127.0.0.1:9696/4/download?apikey={APIKEY}&link={TOKEN}&file=Mock.Release.0003.S01E03.1080p.WEB-DL.DDP5.1.H.264-MOCK"
+        ],
+        "feed_items": [
+          {
+            "attr:genre": "",
+            "attr:peers": "14",
+            "attr:seeders": "11",
+            "category": "2000,100001",
+            "comments": "http://127.0.17.4:18100/site/rdlogin/details/1",
+            "description": "",
+            "enclosure": "length=1500000000 type=application/x-bittorrent",
+            "guid": "http://127.0.17.4:18100/site/rdlogin/download/1.torrent",
+            "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:peers",
+            "prowlarrindexer": "type=private rdlogin",
+            "pubDate": "Fri, 06 Nov 2026 22:20:00 +0100",
+            "size": "1500000000",
+            "title": "Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK"
+          },
+          {
+            "attr:genre": "",
+            "attr:peers": "64",
+            "attr:seeders": "48",
+            "category": "5000,100002",
+            "comments": "http://127.0.17.4:18100/site/rdlogin/details/2",
+            "description": "",
+            "enclosure": "length=1507919113 type=application/x-bittorrent",
+            "guid": "http://127.0.17.4:18100/site/rdlogin/download/2.torrent",
+            "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:peers",
+            "prowlarrindexer": "type=private rdlogin",
+            "pubDate": "Fri, 06 Nov 2026 21:50:00 +0100",
+            "size": "1507919113",
+            "title": "Mock.Release.0002.S01E02.1080p.WEB-DL.DDP5.1.H.264-MOCK"
+          },
+          {
+            "attr:genre": "",
+            "attr:peers": "114",
+            "attr:seeders": "85",
+            "category": "5000,100002",
+            "comments": "http://127.0.17.4:18100/site/rdlogin/details/3",
+            "description": "",
+            "enclosure": "length=1515838226 type=application/x-bittorrent",
+            "guid": "http://127.0.17.4:18100/site/rdlogin/download/3.torrent",
+            "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:peers",
+            "prowlarrindexer": "type=private rdlogin",
+            "pubDate": "Fri, 06 Nov 2026 21:20:00 +0100",
+            "size": "1515838226",
+            "title": "Mock.Release.0003.S01E03.1080p.WEB-DL.DDP5.1.H.264-MOCK"
+          }
+        ],
+        "grabs": [
+          {
+            "grab": {
+              "body": "torrent",
+              "content_type": "application/x-bittorrent",
+              "location": null,
+              "status": 200,
+              "upstream": [
+                {
+                  "cookie": true,
+                  "method": "GET",
+                  "status": 200,
+                  "uri": "/site/rdlogin/download/1.torrent"
+                }
+              ]
+            },
+            "item": 0
+          },
+          {
+            "grab": {
+              "body": "torrent",
+              "content_type": "application/x-bittorrent",
+              "location": null,
+              "status": 200,
+              "upstream": [
+                {
+                  "cookie": true,
+                  "method": "GET",
+                  "status": 200,
+                  "uri": "/site/rdlogin/download/2.torrent"
+                }
+              ]
+            },
+            "item": 1
+          }
+        ],
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 3,
+        "links": [
+          "http://127.0.0.1:9696/4/download?apikey={APIKEY}&link={TOKEN}&file=Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK",
+          "http://127.0.0.1:9696/4/download?apikey={APIKEY}&link={TOKEN}&file=Mock.Release.0002.S01E02.1080p.WEB-DL.DDP5.1.H.264-MOCK",
+          "http://127.0.0.1:9696/4/download?apikey={APIKEY}&link={TOKEN}&file=Mock.Release.0003.S01E03.1080p.WEB-DL.DDP5.1.H.264-MOCK"
+        ],
+        "status": 200,
+        "upstream": [
+          {
+            "cookie": true,
+            "method": "GET",
+            "status": 200,
+            "uri": "/site/rdlogin/api/torrents?q=x"
+          }
+        ]
+      },
+      "path": "/4/api?t=search&q=x",
+      "site": "rdlogin",
+      "step": "rdlogin: search, redirect off"
+    },
+    {
+      "body": "",
+      "redirect": true,
+      "status": 202,
+      "step": "rdlogin: redirect on"
+    },
+    {
+      "answer": {
+        "enclosures": [
+          "http://127.0.0.1:9696/4/download?apikey={APIKEY}&link={TOKEN}&file=Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK",
+          "http://127.0.0.1:9696/4/download?apikey={APIKEY}&link={TOKEN}&file=Mock.Release.0002.S01E02.1080p.WEB-DL.DDP5.1.H.264-MOCK",
+          "http://127.0.0.1:9696/4/download?apikey={APIKEY}&link={TOKEN}&file=Mock.Release.0003.S01E03.1080p.WEB-DL.DDP5.1.H.264-MOCK"
+        ],
+        "feed_items": [
+          {
+            "attr:genre": "",
+            "attr:peers": "14",
+            "attr:seeders": "11",
+            "category": "2000,100001",
+            "comments": "http://127.0.17.4:18100/site/rdlogin/details/1",
+            "description": "",
+            "enclosure": "length=1500000000 type=application/x-bittorrent",
+            "guid": "http://127.0.17.4:18100/site/rdlogin/download/1.torrent",
+            "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:peers",
+            "prowlarrindexer": "type=private rdlogin",
+            "pubDate": "Fri, 06 Nov 2026 22:20:00 +0100",
+            "size": "1500000000",
+            "title": "Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK"
+          },
+          {
+            "attr:genre": "",
+            "attr:peers": "64",
+            "attr:seeders": "48",
+            "category": "5000,100002",
+            "comments": "http://127.0.17.4:18100/site/rdlogin/details/2",
+            "description": "",
+            "enclosure": "length=1507919113 type=application/x-bittorrent",
+            "guid": "http://127.0.17.4:18100/site/rdlogin/download/2.torrent",
+            "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:peers",
+            "prowlarrindexer": "type=private rdlogin",
+            "pubDate": "Fri, 06 Nov 2026 21:50:00 +0100",
+            "size": "1507919113",
+            "title": "Mock.Release.0002.S01E02.1080p.WEB-DL.DDP5.1.H.264-MOCK"
+          },
+          {
+            "attr:genre": "",
+            "attr:peers": "114",
+            "attr:seeders": "85",
+            "category": "5000,100002",
+            "comments": "http://127.0.17.4:18100/site/rdlogin/details/3",
+            "description": "",
+            "enclosure": "length=1515838226 type=application/x-bittorrent",
+            "guid": "http://127.0.17.4:18100/site/rdlogin/download/3.torrent",
+            "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:peers",
+            "prowlarrindexer": "type=private rdlogin",
+            "pubDate": "Fri, 06 Nov 2026 21:20:00 +0100",
+            "size": "1515838226",
+            "title": "Mock.Release.0003.S01E03.1080p.WEB-DL.DDP5.1.H.264-MOCK"
+          }
+        ],
+        "grabs": [
+          {
+            "grab": {
+              "body": "torrent",
+              "content_type": "application/x-bittorrent",
+              "location": null,
+              "status": 200,
+              "upstream": [
+                {
+                  "cookie": true,
+                  "method": "GET",
+                  "status": 200,
+                  "uri": "/site/rdlogin/download/1.torrent"
+                }
+              ]
+            },
+            "item": 0
+          },
+          {
+            "grab": {
+              "body": "torrent",
+              "content_type": "application/x-bittorrent",
+              "location": null,
+              "status": 200,
+              "upstream": [
+                {
+                  "cookie": true,
+                  "method": "GET",
+                  "status": 200,
+                  "uri": "/site/rdlogin/download/2.torrent"
+                }
+              ]
+            },
+            "item": 1
+          }
+        ],
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 3,
+        "links": [
+          "http://127.0.0.1:9696/4/download?apikey={APIKEY}&link={TOKEN}&file=Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK",
+          "http://127.0.0.1:9696/4/download?apikey={APIKEY}&link={TOKEN}&file=Mock.Release.0002.S01E02.1080p.WEB-DL.DDP5.1.H.264-MOCK",
+          "http://127.0.0.1:9696/4/download?apikey={APIKEY}&link={TOKEN}&file=Mock.Release.0003.S01E03.1080p.WEB-DL.DDP5.1.H.264-MOCK"
+        ],
+        "status": 200,
+        "upstream": [
+          {
+            "cookie": true,
+            "method": "GET",
+            "status": 200,
+            "uri": "/site/rdlogin/api/torrents?q=x"
+          }
+        ]
+      },
+      "path": "/4/api?t=search&q=x",
+      "site": "rdlogin",
+      "step": "rdlogin: search, redirect on"
+    },
+    {
+      "body": "",
+      "redirect": false,
+      "status": 202,
+      "step": "rdlogin: redirect off again"
+    },
+    {
+      "id": 5,
+      "redirect": true,
+      "site": "rdlim",
+      "step": "add limited"
+    },
+    {
+      "answer": {
+        "enclosures": [
+          "http://127.0.0.1:9696/5/download?apikey={APIKEY}&link={TOKEN}&file=01+Both%2C+magnet+as+attribute",
+          "http://127.0.0.1:9696/5/download?apikey={APIKEY}&link={TOKEN}&file=02+Magnet+only%2C+in+the+enclosure",
+          "http://127.0.0.1:9696/5/download?apikey={APIKEY}&link={TOKEN}&file=03+Download+only",
+          "http://127.0.0.1:9696/5/download?apikey={APIKEY}&link={TOKEN}&file=05+Download+in+the+enclosure%2C+magnet+in+the+link",
+          "http://127.0.0.1:9696/5/download?apikey={APIKEY}&link={TOKEN}&file=06+Both%2C+no+guid",
+          "http://127.0.0.1:9696/5/download?apikey={APIKEY}&link={TOKEN}&file=07+Download+and+infohash%2C+no+magnet"
+        ],
+        "feed_items": [
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "1111111111111111111111111111111111111111",
+            "attr:seeders": "10",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=1000 type=application/x-bittorrent",
+            "guid": "http://127.0.17.5:18100/site/rdlim/details/1",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private rdlim",
+            "pubDate": "Tue, 10 Nov 2026 10:00:00 +0000",
+            "size": "1000",
+            "title": "01 Both, magnet as attribute"
+          },
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "",
+            "attr:seeders": "2",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=2000 type=application/x-bittorrent",
+            "guid": "magnet-2",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private rdlim",
+            "pubDate": "Tue, 10 Nov 2026 09:00:00 +0000",
+            "size": "2000",
+            "title": "02 Magnet only, in the enclosure"
+          },
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "",
+            "attr:seeders": "3",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=3000 type=application/x-bittorrent",
+            "guid": "http://127.0.17.5:18100/site/rdlim/details/3",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private rdlim",
+            "pubDate": "Tue, 10 Nov 2026 08:00:00 +0000",
+            "size": "3000",
+            "title": "03 Download only"
+          },
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=5000 type=application/x-bittorrent",
+            "guid": "http://127.0.17.5:18100/site/rdlim/details/5",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private rdlim",
+            "pubDate": "Tue, 10 Nov 2026 06:00:00 +0000",
+            "size": "5000",
+            "title": "05 Download in the enclosure, magnet in the link"
+          },
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=6000 type=application/x-bittorrent",
+            "guid": "cb666918-3958-4ecb-839b-234b3b19354a",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private rdlim",
+            "pubDate": "Tue, 10 Nov 2026 05:00:00 +0000",
+            "size": "6000",
+            "title": "06 Both, no guid"
+          },
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "7777777777777777777777777777777777777777",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=7000 type=application/x-bittorrent",
+            "guid": "http://127.0.17.5:18100/site/rdlim/details/7",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private rdlim",
+            "pubDate": "Tue, 10 Nov 2026 04:00:00 +0000",
+            "size": "7000",
+            "title": "07 Download and infohash, no magnet"
+          }
+        ],
+        "grabs": [
+          {
+            "grab": {
+              "body": "",
+              "content_type": null,
+              "location": "{SITE}/dl/1.torrent",
+              "status": 301,
+              "upstream": []
+            },
+            "item": 0
+          },
+          {
+            "grab": {
+              "body": "",
+              "content_type": null,
+              "location": "{SITE}/dl/3.torrent",
+              "status": 301,
+              "upstream": []
+            },
+            "item": 2
+          },
+          {
+            "grab": {
+              "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"User configurable Indexer Grab Limit of 2 in last 1 hour(s) reached.\" />",
+              "content_type": "application/rss+xml",
+              "location": null,
+              "status": 429,
+              "upstream": []
+            },
+            "item": 5
+          }
+        ],
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 6,
+        "links": [
+          "http://127.0.0.1:9696/5/download?apikey={APIKEY}&link={TOKEN}&file=01+Both%2C+magnet+as+attribute",
+          "http://127.0.0.1:9696/5/download?apikey={APIKEY}&link={TOKEN}&file=02+Magnet+only%2C+in+the+enclosure",
+          "http://127.0.0.1:9696/5/download?apikey={APIKEY}&link={TOKEN}&file=03+Download+only",
+          "http://127.0.0.1:9696/5/download?apikey={APIKEY}&link={TOKEN}&file=05+Download+in+the+enclosure%2C+magnet+in+the+link",
+          "http://127.0.0.1:9696/5/download?apikey={APIKEY}&link={TOKEN}&file=06+Both%2C+no+guid",
+          "http://127.0.0.1:9696/5/download?apikey={APIKEY}&link={TOKEN}&file=07+Download+and+infohash%2C+no+magnet"
+        ],
+        "status": 200,
+        "upstream": [
+          {
+            "cookie": false,
+            "method": "GET",
+            "status": 200,
+            "uri": "/site/rdlim/api?t=caps"
+          },
+          {
+            "cookie": false,
+            "method": "GET",
+            "status": 200,
+            "uri": "/site/rdlim/api?t=search&extended=1&q=x"
+          }
+        ]
+      },
+      "path": "/5/api?t=search&q=x",
+      "site": "rdlim",
+      "step": "limited: search, redirect on, grab limit 2 an hour"
+    }
+  ]
+}
