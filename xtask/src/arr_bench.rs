@@ -484,11 +484,9 @@ fn bench_app(name: &'static str, sites: &[Site], managers: [&Sut; 2], runs: &mut
         eprintln!("  !! {name}: the app's verdicts differ: {:?} against {:?}", rejections[0], rejections[1]);
         ok = false;
     }
-    // An empty body when nothing failed.
-    let r = api(&app.url(""), &app.key, "GET", "/api/v3/indexerstatus", None);
-    let failures: Value = serde_json::from_str(&r.body).unwrap_or(Value::Null);
-    if failures.as_array().is_some_and(|a| !a.is_empty()) {
-        eprintln!("  !! indexer failures recorded by {name}: {failures}");
+    let failures = crate::arr::indexer_failures(&app);
+    if !failures.is_empty() {
+        eprintln!("  !! indexer failures recorded by {name}: {failures:?}");
         ok = false;
     }
     let (sid, rid, what, rss_what) = if name == "sonarr" {

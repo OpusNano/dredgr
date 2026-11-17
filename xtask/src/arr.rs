@@ -197,18 +197,31 @@ pub(crate) fn app_log_len(app: &Arr) -> u64 {
     std::fs::metadata(app_log_path(app)).map_or(0, |m| m.len())
 }
 
-/// What an app's RSS sync over one manager's indexers came to.
-struct Sync {
-    status: String,
-    took: Duration,
-    /// "Found N reports" in the app's log: the releases it parsed from every indexer's answer.
-    found: Option<u64>,
-    /// Requests the app sent to the manager ("Downloading Feed" lines, API key removed by the app).
-    requests: Vec<String>,
-    site_hits: usize,
+/// The indexers the app holds as failing: its `IndexerStatus` rows with an escalation or a
+/// back-off (`ProviderId`, level, until), read from its database. Neither Sonarr 4 nor Radarr 6
+/// serves `/api/v3/indexerstatus` (both answer 404).
+pub(crate) fn indexer_failures(app: &Arr) -> Vec<String> {
+    use dredgr_server::store::rusqlite::{Connection, OpenFlags};
+    let db = Connection::open_with_flags(app.data.join(format!("{}.db", app.name)), OpenFlags::SQLITE_OPEN_READ_ONLY).expect("the app's database");
+    let mut q = db.prepare("SELECT ProviderId, EscalationLevel, DisabledTill FROM IndexerStatus WHERE EscalationLevel > 0 OR DisabledTill IS NOT NULL").expect("IndexerStatus");
+    q.query_map([], |r| Ok(format!("indexer {}: escalation {}, disabled till {:?}", r.get::<_, i64>(0)?, r.get::<_, i64>(1)?, r.get::<_, Option<String>>(2)?)))
+        .expect("IndexerStatus rows")
+        .collect::<Result<_, _>>()
+        .expect("IndexerStatus row")
 }
 
-fn rss_sync(app: &Arr) -> Sync {
+/// What an app's RSS sync over one manager's indexers came to.
+pub(crate) struct Sync {
+    pub status: String,
+    pub took: Duration,
+    /// "Found N reports" in the app's log: the releases it parsed from every indexer's answer.
+    pub found: Option<u64>,
+    /// Requests the app sent to the manager ("Downloading Feed" lines, API key removed by the app).
+    pub requests: Vec<String>,
+    pub site_hits: usize,
+}
+
+pub(crate) fn rss_sync(app: &Arr) -> Sync {
     let from = app_log_len(app);
     let mark = log_mark();
     let (took, status) = command(app, "RssSync");
@@ -260,10 +273,10 @@ fn release_id(info_url: &str) -> Option<u64> {
 /// One grab through one manager: the site, the file the app wrote (name, bytes), and whether
 /// every check passed.
 #[derive(Debug, PartialEq)]
-struct Grabbed {
-    site: String,
-    file: Option<(String, usize)>,
-    ok: bool,
+pub(crate) struct Grabbed {
+    pub site: String,
+    pub file: Option<(String, usize)>,
+    pub ok: bool,
 }
 
 /// The app's interactive search for its first seeded series' episode (Sonarr: series 1, S01E02,
@@ -271,7 +284,7 @@ struct Grabbed {
 /// it (`app_ids`, in site order). Each grab's checks: the app's answer, one request at the mock
 /// for exactly that release at that site, one file in `folder` equal to the mock's torrent
 /// (fetched straight from the mock afterwards) and of the size the site serves.
-fn grabs(app: &Arr, m: &Sut, sites: &[Site], app_ids: &[u64], folder: &Path) -> Vec<Grabbed> {
+pub(crate) fn grabs(app: &Arr, m: &Sut, sites: &[Site], app_ids: &[u64], folder: &Path) -> Vec<Grabbed> {
     let (target, query) = if app.name == "sonarr" { ("episodeId", 2) } else { ("movieId", 1) };
     let started = Instant::now();
     let r = http::request("GET", &app.url(&format!("/api/v3/release?{target}={query}")), &[("X-Api-Key", &app.key)], None, 120)
@@ -439,7 +452,7 @@ fn magnet_grab(app: &Arr, m: &Sut, schema: &[Value], s: &Site, own: &[u32], fold
 }
 
 /// The size of every torrent the mock serves here (H1's "50 kB", D-118).
-const GRAB_BYTES: usize = 51_200;
+pub(crate) const GRAB_BYTES: usize = 51_200;
 
 pub fn run() -> bool {
     rig::ensure_contained();
@@ -519,10 +532,9 @@ pub fn run() -> bool {
             ok &= g.len() == sites.len() && g.iter().all(|g| g.ok);
             grabbed.push(g);
             ok &= magnet_grab(&app, m, &schema, &magnet, own, &rig::run_dir().join("arr").join(format!("{name}-blackhole")));
-            let r = api(&app.url(""), &app.key, "GET", "/api/v3/indexerstatus", None);
-            let failures: Value = serde_json::from_str(&r.body).unwrap_or(Value::Null);
-            if failures.as_array().is_some_and(|a| !a.is_empty()) {
-                eprintln!("  indexer failures recorded by {name}: {failures}");
+            let failures = indexer_failures(&app);
+            if !failures.is_empty() {
+                eprintln!("  indexer failures recorded by {name}: {failures:?}");
                 ok = false;
             }
             for id in ids {

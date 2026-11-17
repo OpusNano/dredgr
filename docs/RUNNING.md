@@ -110,6 +110,10 @@ cargo xt arr sync            # dredgr's app sync with real Sonarr 4 and Radarr 6
                              # through dredgr's API, the apps' entries after each compared with
                              # Prowlarr's golden; the apps' own test of every entry twice (~80 s;
                              # D-179; DREDGR_BIN=$PWD/target/debug/dredgr; record in .rig/run/arr-sync.json)
+cargo xt arr adopt           # the takeover: Prowlarr syncs real Sonarr 4 (full) and Radarr 6
+                             # (add-only) and stops; dredgr on its address adopts the entries (same
+                             # ids, values, names; its key), then Test, RSS, search, grabs (~2.5 min;
+                             # D-187; DREDGR_BIN=$PWD/target/debug/dredgr; `sqlite3`)
 cargo xt arr limits          # real Sonarr 4 at an indexer's query limit (2) and grab limit (1) an
                              # hour, through dredgr and Prowlarr, compared: its answers, files and
                              # back-off (~1.5 min; D-186; DREDGR_BIN=$PWD/target/debug/dredgr; `sqlite3`)

@@ -60,8 +60,14 @@ struct Run {
 const APPS: [&str; 2] = ["sonarr", "radarr"];
 
 fn dredgr(method: &str, path: &str, body: Option<&Value>) -> (u16, Value) {
+    call(KEY, method, path, body)
+}
+
+/// A call to the API of the dredgr on Prowlarr's address with API key `key`: its status and
+/// answer.
+pub(crate) fn call(key: &str, method: &str, path: &str, body: Option<&Value>) -> (u16, Value) {
     let text = body.map(Value::to_string);
-    let r = api(PROWLARR_URL, KEY, method, &format!("/dredgr/v1{path}"), text.as_deref());
+    let r = api(PROWLARR_URL, key, method, &format!("/dredgr/v1{path}"), text.as_deref());
     (r.status, serde_json::from_str(&r.body).unwrap_or_else(|_| json!(r.body.chars().take(1500).collect::<String>())))
 }
 
@@ -73,7 +79,7 @@ fn must(method: &str, path: &str, body: Option<Value>, want: u16) -> Value {
     answer
 }
 
-fn feed_of(e: &Value) -> String {
+pub(crate) fn feed_of(e: &Value) -> String {
     e["fields"].as_array().and_then(|f| f.iter().find(|f| f["name"] == "baseUrl")).and_then(|f| f["value"].as_str()).unwrap_or("").to_string()
 }
 
@@ -92,7 +98,7 @@ fn norm(v: &Value) -> Value {
 }
 
 /// An entry's values as compared, by name (fields by their own name): all but its id and name.
-fn values(e: &Value) -> Vec<(String, Value)> {
+pub(crate) fn values(e: &Value) -> Vec<(String, Value)> {
     let mut out: Vec<(String, Value)> = Vec::new();
     for (k, v) in e.as_object().expect("entry") {
         match k.as_str() {
@@ -142,6 +148,26 @@ fn compare(want: &[Value], got: &[Value], kept: &[(String, String)]) -> Vec<Stri
     out
 }
 
+/// Wait until the dredgr on Prowlarr's address (API key `key`) has no automatic sync pending and
+/// the proxies (`log`) have seen nothing for `QUIET`; the time it took.
+pub(crate) fn settle(key: &str, log: &Log) -> Duration {
+    let started = Instant::now();
+    let mut seen = log.lock().expect("log").len();
+    let mut quiet_from = Instant::now();
+    loop {
+        std::thread::sleep(Duration::from_millis(100));
+        let now = log.lock().expect("log").len();
+        let busy = call(key, "GET", "/system/status", None).1["appSyncsPending"] != false;
+        if now != seen || busy {
+            seen = now;
+            quiet_from = Instant::now();
+        } else if quiet_from.elapsed() >= QUIET {
+            return started.elapsed() - QUIET;
+        }
+        assert!(started.elapsed() < SETTLE_LIMIT, "dredgr's syncs did not settle within {SETTLE_LIMIT:?}");
+    }
+}
+
 impl Run {
     /// Each app tests all its entries (`POST /api/v3/indexer/testall`), as its user can: every
     /// entry must work, dredgr's key included. Failures go into `failing`.
@@ -166,23 +192,8 @@ impl Run {
         api(&a.url(""), &a.key, "GET", "/api/v3/indexer", None).json().as_array().expect("indexer list").iter().map(recorded::entry).collect()
     }
 
-    /// Wait until no automatic sync is pending and the proxy has seen nothing for `QUIET`.
     fn settle(&self) -> Duration {
-        let started = Instant::now();
-        let mut seen = self.log.lock().expect("log").len();
-        let mut quiet_from = Instant::now();
-        loop {
-            std::thread::sleep(Duration::from_millis(100));
-            let now = self.log.lock().expect("log").len();
-            let busy = dredgr("GET", "/system/status", None).1["appSyncsPending"] != false;
-            if now != seen || busy {
-                seen = now;
-                quiet_from = Instant::now();
-            } else if quiet_from.elapsed() >= QUIET {
-                return started.elapsed() - QUIET;
-            }
-            assert!(started.elapsed() < SETTLE_LIMIT, "dredgr's syncs did not settle within {SETTLE_LIMIT:?}");
-        }
+        settle(KEY, &self.log)
     }
 
     /// The golden's step `label`: its index.
