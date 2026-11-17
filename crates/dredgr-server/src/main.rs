@@ -195,6 +195,10 @@ async fn serve(mut config: ServiceConfig, workers: usize, started: std::time::Sy
             saver.queue();
             // The apps' schedule and the syncs they missed in back-off (D-182).
             dredgr_server::sync::run::tick(&bg);
+            // A definition file changed since its indexers compiled it (a custom one edited;
+            // a refresh's own changes are taken at once): taken now (D-231). A stat a definition
+            // indexer.
+            dredgr_server::upstream::take_changed(&bg).await;
         }
     };
     // The upstream definitions downloaded and refreshed (D-229) beside, in the same task (a task

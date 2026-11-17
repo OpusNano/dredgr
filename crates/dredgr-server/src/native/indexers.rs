@@ -175,6 +175,9 @@ api_enum! {
         /// A file of the same id in an earlier folder is used instead (`reason` names it); this
         /// one is not read.
         Hidden = "hidden",
+        /// The source it was downloaded from holds it no more: not offered, kept only while an
+        /// indexer uses it (removed at the first refresh after none does).
+        Dropped = "dropped",
     }
 }
 
@@ -186,7 +189,7 @@ api_object! {
         pub file: String,
         pub state: DefinitionFileState,
         /// For `refused`, the loader's errors with their lines; for `hidden`, the file used
-        /// instead; null for `offered`.
+        /// instead; for `dropped`, that its source dropped it; null for `offered`.
         pub reason: Option<String>,
     }
 }
@@ -395,6 +398,7 @@ pub(super) async fn list_definition_files(call: Call) -> Result<Vec<DefinitionFi
                 FileState::Offered(_) => (DefinitionFileState::Offered, None),
                 FileState::Refused(why) => (DefinitionFileState::Refused, Some(why)),
                 FileState::Hidden(by) => (DefinitionFileState::Hidden, Some(by.display().to_string())),
+                FileState::Dropped => (DefinitionFileState::Dropped, Some("its source holds it no more; kept while an indexer uses it".to_string())),
             };
             DefinitionFile { id: f.id, file: f.path.display().to_string(), state, reason }
         })
@@ -409,6 +413,115 @@ pub(super) async fn get_definition(call: Call) -> Result<Definition, Problem> {
         blocking(move || catalogue.find(&id)).await?
     };
     found.map(|s| definition_of(&s)).ok_or_else(|| Problem::new(StatusCode::NOT_FOUND, format!("No definition folder offers a definition {id:?}.")))
+}
+
+api_enum! {
+    /// What the last ask of the definitions' source since dredgr started did.
+    pub enum RefreshOutcome {
+        /// A new archive was downloaded and mirrored into the folder.
+        Installed = "installed",
+        /// The source answered that nothing changed since the last download.
+        Unchanged = "unchanged",
+        /// The source could not be asked or answered otherwise (`error` says why); the folder
+        /// stays as it was.
+        Failed = "failed",
+    }
+}
+
+api_object! {
+    /// The upstream definitions' refresh: the source, what the folder holds, and how the last
+    /// ask went.
+    pub struct DefinitionRefresh {
+        /// The source, the `definitionsUrl` setting; empty: none is downloaded.
+        pub source: String,
+        /// When the source the folder holds was last asked successfully (kept across starts);
+        /// null when nothing was downloaded yet.
+        pub checked: Option<DateTime>,
+        /// The source's `Last-Modified` for what the folder holds, sent back as
+        /// `If-Modified-Since`; null when it sent none.
+        pub last_modified: Option<String>,
+        /// How many definitions the last download held.
+        pub definitions: u32,
+        /// When the source is next asked; null when there is none.
+        pub next: Option<DateTime>,
+        /// When the source was last asked since dredgr started, and what that did; null when it
+        /// was not asked since.
+        pub last_try: Option<DateTime>,
+        pub outcome: Option<RefreshOutcome>,
+        /// For `installed`: definitions written (new or changed), removed (the source holds them
+        /// no more) and kept (the source holds them no more, but an indexer uses them: not
+        /// offered, kept until no indexer does); 0 otherwise.
+        pub written: u32,
+        pub removed: u32,
+        pub kept: u32,
+        /// Failed asks in a row, and the last one's reason; 0 and null after a success.
+        pub failures: u32,
+        pub error: Option<String>,
+    }
+}
+
+fn refresh_of(state: &crate::api::State, url: &str, status: &crate::upstream::Status) -> DefinitionRefresh {
+    use crate::upstream::Done;
+    let meta = crate::upstream::read_meta(&state.system.data_dir).filter(|m| m.url == url);
+    let n = |v: usize| u32::try_from(v).unwrap_or(u32::MAX);
+    let this = status.url == url;
+    let outcome = match (this, status.failures, status.last_done) {
+        (false, ..) => None,
+        (true, f, _) if f > 0 => Some(RefreshOutcome::Failed),
+        (true, _, Some(Done::Installed(_))) => Some(RefreshOutcome::Installed),
+        (true, _, Some(Done::Unchanged)) => Some(RefreshOutcome::Unchanged),
+        (true, _, None) => None,
+    };
+    let installed = match status.last_done {
+        Some(Done::Installed(i)) if outcome == Some(RefreshOutcome::Installed) => i,
+        _ => crate::upstream::Installed::default(),
+    };
+    DefinitionRefresh {
+        source: url.to_string(),
+        checked: meta.as_ref().map(|m| at(m.checked)),
+        last_modified: meta.as_ref().and_then(|m| m.last_modified.clone()),
+        definitions: meta.as_ref().map_or(0, |m| n(m.files)),
+        next: (!url.is_empty()).then(|| at(crate::upstream::next(state, url).max(state.now()))),
+        last_try: status.last_try.filter(|_| this).map(at),
+        outcome,
+        written: n(installed.written),
+        removed: n(installed.removed),
+        kept: n(installed.kept),
+        failures: if this { status.failures } else { 0 },
+        error: status.error.clone().filter(|_| this),
+    }
+}
+
+fn definitions_url(call: &Call) -> String {
+    call.state.system.settings.lock().expect("settings lock").values.definitions_url.clone()
+}
+
+pub(super) async fn get_definition_refresh(call: Call) -> Result<DefinitionRefresh, Problem> {
+    definition_refresh(call, false).await
+}
+
+pub(super) async fn refresh_definitions(call: Call) -> Result<DefinitionRefresh, Problem> {
+    definition_refresh(call, true).await
+}
+
+/// The refresh's state; with `now`, after a refresh now: the source asked at once (with
+/// `If-Modified-Since` what the folder holds), after the refresh under way if one is, and the
+/// indexers whose definition changed taking it. One future for both routes (D-165's size). The
+/// record read here is ~150 bytes: not worth a blocking task.
+async fn definition_refresh(call: Call, now: bool) -> Result<DefinitionRefresh, Problem> {
+    let url = definitions_url(&call);
+    let status = if now {
+        if url.is_empty() {
+            return Err(Problem::new(StatusCode::CONFLICT, "No source is set (`definitionsUrl` is empty): set one in `/settings` first."));
+        }
+        let status = crate::upstream::once(&call.state, &url, false).await;
+        // The schedule looks again (its next ask is a day after this one).
+        call.state.system.definitions.wake();
+        status
+    } else {
+        call.state.system.definitions.status()
+    };
+    Ok(refresh_of(&call.state, &url, &status))
 }
 
 /// An indexer as the API shows it; `summary` is its definition as read (None when it cannot be
@@ -794,13 +907,16 @@ fn store_failed(e: impl std::fmt::Display) -> Problem {
     Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "The store refused the change; dredgr's log says why. Nothing was changed.")
 }
 
-/// The definition an input names, read off the runtime's workers.
-async fn definition_for(call: &Call, input: &IndexerInput) -> Result<Option<Arc<Summary>>, Problem> {
+/// The definition an input names, read off the runtime's workers: one the folders offer, or, for
+/// a change, the file the indexer runs on now when it names that one (a definition its source
+/// dropped is kept for the indexers that use it, D-231, and they stay changeable).
+async fn definition_for(call: &Call, input: &IndexerInput, change: bool) -> Result<Option<Arc<Summary>>, Problem> {
     let Some(id) = input.definition.clone().filter(|_| input.kind == IndexerKind::Definition) else { return Ok(None) };
     let catalogue = Arc::clone(&call.state.system.catalogue);
+    let current = change.then(|| call.param("id").parse::<u32>().ok().and_then(|n| call.state.indexer(n))).flatten().and_then(|ix| ix.cfg.definition.clone()).filter(|p| p.file_stem().is_some_and(|s| s.to_str() == Some(id.as_str())));
     let found = {
         let id = id.clone();
-        blocking(move || catalogue.find(&id)).await?
+        blocking(move || catalogue.find(&id).or_else(|| current.and_then(|p| catalogue.describe(&p).ok()))).await?
     };
     found.map(Some).ok_or_else(|| bad(format!("definition: no definition folder offers {id:?}.")))
 }
@@ -814,8 +930,8 @@ fn name_taken(call: &Call, id: Option<u32>, name: &str) -> bool {
 /// says and through the proxy or FlareSolverr that carries it (D-209, D-222: an indexer being
 /// added or changed is tested so, its test as its searches will run), its session saved, and
 /// taking over from `old` when it replaces one.
-pub(super) fn build(call: &Call, cfg: IndexerConfig, old: Option<&crate::indexer::Indexer>) -> Arc<crate::indexer::Indexer> {
-    let sys = &call.state.system;
+pub(crate) fn build(state: &crate::api::State, cfg: IndexerConfig, old: Option<&crate::indexer::Indexer>) -> Arc<crate::indexer::Indexer> {
+    let sys = &state.system;
     let by = sys.carriage_for(&cfg);
     let mut ix = crate::indexer::Indexer::new(cfg).validating(sys.validation.clone()).globally(sys.global_proxy.clone()).by(by);
     if let Some(saver) = &sys.saver {
@@ -828,18 +944,18 @@ pub(super) fn build(call: &Call, cfg: IndexerConfig, old: Option<&crate::indexer
 }
 
 /// Swap in a snapshot with indexer `id` put in (or taken out, with None). Under the edit lock.
-pub(super) fn swap(call: &Call, id: u32, ix: Option<Arc<crate::indexer::Indexer>>) {
-    let mut indexers = call.state.config.with(|c| c.indexers.clone());
+pub(crate) fn swap(state: &crate::api::State, id: u32, ix: Option<Arc<crate::indexer::Indexer>>) {
+    let mut indexers = state.config.with(|c| c.indexers.clone());
     match ix {
         Some(ix) => indexers.insert(id, ix),
         None => indexers.remove(&id),
     };
-    call.state.config.replace(crate::api::Snapshot { indexers });
+    state.config.replace(crate::api::Snapshot { indexers });
 }
 
 /// Compile a definition indexer now, as a start does in the background (D-030), so its first
 /// search does not wait for it; a definition that fails is logged as at start.
-pub(super) async fn compile(ix: &crate::indexer::Indexer) {
+pub(crate) async fn compile(ix: &crate::indexer::Indexer) {
     if ix.is_generic() {
         return;
     }
@@ -875,8 +991,13 @@ pub(super) async fn update_indexer(call: Call, input: IndexerInput) -> Result<In
 /// served (one future for both routes: each async handler is ~12 KB of binary, D-165).
 async fn save(call: Call, input: IndexerInput, change: bool) -> Result<Indexer, Problem> {
     let store = store_of(&call)?;
-    let summary = definition_for(&call, &input).await?;
+    let summary = definition_for(&call, &input, change).await?;
     let edit = call.state.system.edit.lock().await;
+    // A refresh removes the files its source dropped that no indexer uses, under the lock
+    // (D-231): one read before it may be gone now.
+    if let Some(s) = summary.as_ref().filter(|s| !s.path.is_file()) {
+        return Err(bad(format!("definition: {:?} was removed by a refresh of the definitions just now (its source holds it no more).", s.id)));
+    }
     // Looked up under the lock: the indexer as the last change left it.
     let old = if change { Some(changeable(&call)?) } else { None };
     let mut cfg = configure(&input, old.as_ref().map(|o| &o.cfg), summary.as_deref(), |n| name_taken(&call, old.as_ref().map(|o| o.id), n))?;
@@ -902,8 +1023,8 @@ async fn save(call: Call, input: IndexerInput, change: bool) -> Result<Indexer, 
             e => store_failed(e),
         })?;
     cfg.id = written.ok_or_else(|| store_failed(format!("indexer {} is not the API's in the store", cfg.id)))?;
-    let ix = build(&call, cfg, old.as_deref());
-    swap(&call, ix.id, Some(Arc::clone(&ix)));
+    let ix = build(&call.state, cfg, old.as_deref());
+    swap(&call.state, ix.id, Some(Arc::clone(&ix)));
     drop(edit);
     eprintln!("dredgr: indexer {} ({}) {} through the API", ix.id, ix.name, if change { "changed" } else { "added" });
     compile(&ix).await;
@@ -920,7 +1041,7 @@ pub(super) async fn delete_indexer(call: Call) -> Result<NoContent, Problem> {
     if !store.call(move |c| crate::store::indexers::delete(c, id)).await.map_err(store_failed)? {
         return Err(store_failed(format!("indexer {id} is not the API's in the store")));
     }
-    swap(&call, id, None);
+    swap(&call.state, id, None);
     eprintln!("dredgr: indexer {id} ({}) deleted through the API", old.name);
     crate::sync::run::soon(&call.state, crate::sync::run::Which::All);
     Ok(NoContent)
@@ -956,7 +1077,7 @@ pub(super) async fn test_indexer(call: Call) -> Result<IndexerTest, Problem> {
         let _edit = call.state.system.edit.lock().await;
         let old = call.state.indexer(id).ok_or_else(missing)?;
         let ix = Arc::new(old.renewed());
-        swap(&call, id, Some(Arc::clone(&ix)));
+        swap(&call.state, id, Some(Arc::clone(&ix)));
         ix
     } else {
         call.state.indexer(id).ok_or_else(missing)?

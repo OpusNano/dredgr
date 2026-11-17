@@ -344,8 +344,8 @@ async fn rebind(call: &Call, all: Proxies) {
     };
     let mut rebuilt = Vec::with_capacity(changed.len());
     for ix in changed {
-        let new = super::indexers::build(call, ix.cfg.clone(), Some(&ix));
-        super::indexers::swap(call, new.id, Some(Arc::clone(&new)));
+        let new = super::indexers::build(&call.state, ix.cfg.clone(), Some(&ix));
+        super::indexers::swap(&call.state, new.id, Some(Arc::clone(&new)));
         rebuilt.push(new);
     }
     forget_unused(sys);

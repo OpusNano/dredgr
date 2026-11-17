@@ -55,14 +55,14 @@ fn asks_on_the_schedule_and_backs_off() {
 fn mirrors_the_archive_and_leaves_unchanged_files_alone() {
     let dir = scratch("mirror").join("upstream");
     let first = archive(&[("a.yml", "a1"), ("b.yml", "b1"), ("schema.json", "{}"), ("sub/c.yml", "c"), (".hidden.yml", "h"), ("Bittorrentfiles.yml", "B")]);
-    assert_eq!(install(&dir, &first), Ok(Installed { files: 3, written: 3, removed: 0, skipped: 3 }));
+    assert_eq!(install(&dir, &first, &|_| false), Ok(Installed { files: 3, written: 3, removed: 0, kept: 0, skipped: 3 }));
     assert_eq!(names(&dir), ["Bittorrentfiles.yml", "a.yml", "b.yml"]);
     std::fs::write(dir.join("notes.txt"), "mine").expect("write");
     let a_time = modified(&dir.join("a.yml"));
     std::thread::sleep(Duration::from_millis(20));
-    assert_eq!(install(&dir, &first), Ok(Installed { files: 3, written: 0, removed: 0, skipped: 3 }));
+    assert_eq!(install(&dir, &first, &|_| false), Ok(Installed { files: 3, written: 0, removed: 0, kept: 0, skipped: 3 }));
     let second = archive(&[("a.yml", "a1"), ("b.yml", "b2"), ("d.yml", "d1")]);
-    assert_eq!(install(&dir, &second), Ok(Installed { files: 3, written: 2, removed: 1, skipped: 0 }));
+    assert_eq!(install(&dir, &second, &|_| false), Ok(Installed { files: 3, written: 2, removed: 1, kept: 0, skipped: 0 }));
     assert_eq!(names(&dir), ["a.yml", "b.yml", "d.yml", "notes.txt"]);
     assert_eq!(modified(&dir.join("a.yml")), a_time, "an unchanged file is not written");
     assert_eq!(std::fs::read(dir.join("b.yml")).expect("b"), b"b2");
@@ -74,15 +74,15 @@ fn mirrors_the_archive_and_leaves_unchanged_files_alone() {
 fn a_bad_archive_changes_nothing() {
     let dir = scratch("bad").join("upstream");
     let good = archive(&[("a.yml", "a1"), ("b.yml", "b1")]);
-    install(&dir, &good).expect("first");
+    install(&dir, &good, &|_| false).expect("first");
     // The second file's data damaged after the first file was staged: its CRC-32 fails.
     let mut damaged = archive(&[("a.yml", "a2"), ("b.yml", "b2")]);
     let at = damaged.windows(2).position(|w| w == b"b2").expect("b's data");
     damaged[at + 1] ^= 1;
-    let why = install(&dir, &damaged).unwrap_err();
+    let why = install(&dir, &damaged, &|_| false).unwrap_err();
     assert!(why.contains("b.yml") && why.contains("CRC-32"), "{why}");
     for bad in [archive(&[("schema.json", "{}")]), archive(&[("a.yml", "x"), ("a.yml", "y")]), b"not an archive".to_vec(), Vec::new()] {
-        assert!(install(&dir, &bad).is_err());
+        assert!(install(&dir, &bad, &|_| false).is_err());
     }
     assert_eq!(names(&dir), ["a.yml", "b.yml"]);
     assert_eq!((std::fs::read(dir.join("a.yml")).expect("a"), std::fs::read(dir.join("b.yml")).expect("b")), (b"a1".to_vec(), b"b1".to_vec()));
@@ -168,9 +168,9 @@ async fn downloads_then_asks_whether_it_changed() {
     })
     .await;
     let data = scratch("download");
-    let transport = crate::transport::Transport::default();
-    let done = refresh(&transport, &data, &src.url, None, 100).await.expect("downloaded");
-    assert_eq!(done, Done::Installed(Installed { files: 2, written: 2, removed: 0, skipped: 0 }));
+    let st = state(&data, &src.url);
+    let done = refresh(&st, &src.url, None, 100).await.expect("downloaded");
+    assert_eq!(done, Done::Installed(Installed { files: 2, written: 2, removed: 0, kept: 0, skipped: 0 }));
     let meta = read_meta(&data).expect("recorded");
     assert_eq!(meta, Meta { url: src.url.clone(), last_modified: Some(DAY1.into()), checked: 100, files: 2 });
     assert_eq!(header(&src.heads.lock().expect("heads")[0], "if-modified-since"), None, "nothing to compare with yet");
@@ -183,12 +183,12 @@ async fn downloads_then_asks_whether_it_changed() {
     assert_eq!(offered, [("dredgrbenchhtml".to_string(), dir(&data).join("dredgrbenchhtml.yml")), ("dredgrbenchjson".to_string(), custom.join("dredgrbenchjson.yml"))]);
 
     let html_time = modified(&dir(&data).join("dredgrbenchhtml.yml"));
-    assert_eq!(refresh(&transport, &data, &src.url, Some(&meta), 200).await, Ok(Done::Unchanged));
+    assert_eq!(refresh(&st, &src.url, Some(&meta), 200).await, Ok(Done::Unchanged));
     let meta = read_meta(&data).expect("recorded");
     assert_eq!((meta.checked, meta.last_modified.as_deref(), meta.files), (200, Some(DAY1), 2));
 
-    let done = refresh(&transport, &data, &src.url, Some(&meta), 300).await.expect("changed");
-    assert_eq!(done, Done::Installed(Installed { files: 2, written: 1, removed: 1, skipped: 0 }));
+    let done = refresh(&st, &src.url, Some(&meta), 300).await.expect("changed");
+    assert_eq!(done, Done::Installed(Installed { files: 2, written: 1, removed: 1, kept: 0, skipped: 0 }));
     assert_eq!(names(&dir(&data)), ["dredgrbenchhtml.yml", "dredgrbenchlogin.yml"]);
     assert_eq!(modified(&dir(&data).join("dredgrbenchhtml.yml")), html_time);
     let meta = read_meta(&data).expect("recorded");
@@ -197,7 +197,7 @@ async fn downloads_then_asks_whether_it_changed() {
     let ids: Vec<String> = catalogue.list().iter().map(|s| s.id.clone()).collect();
     assert_eq!(ids, ["dredgrbenchhtml", "dredgrbenchjson", "dredgrbenchlogin"]);
 
-    assert_eq!(refresh(&transport, &data, &src.url, Some(&meta), 400).await, Err("answered 503".into()));
+    assert_eq!(refresh(&st, &src.url, Some(&meta), 400).await, Err("answered 503".into()));
     assert_eq!(read_meta(&data), Some(meta));
     assert_eq!(names(&dir(&data)), ["dredgrbenchhtml.yml", "dredgrbenchlogin.yml"]);
 }
@@ -247,7 +247,7 @@ async fn the_refresh_runs_when_set_and_counts_failures() {
     state.system.settings.lock().expect("settings").set(crate::settings::Name::DefinitionsUrl, &src.url, crate::settings::Source::Api).expect("url");
     state.system.definitions.wake();
     let s = until(&state, |s| s.last_done.is_some()).await;
-    assert_eq!((s.last_done, s.failures), (Some(Done::Installed(Installed { files: 1, written: 1, removed: 0, skipped: 0 })), 0));
+    assert_eq!((s.last_done, s.failures), (Some(Done::Installed(Installed { files: 1, written: 1, removed: 0, kept: 0, skipped: 0 })), 0));
     assert_eq!(names(&dir(&data)), ["dredgrbenchhtml.yml"]);
     task.abort();
 
@@ -268,4 +268,96 @@ async fn the_refresh_runs_when_set_and_counts_failures() {
     assert_eq!(third.system.definitions.status().failures, 1, "not asked again before 5 min");
     assert_eq!(names(&dir(&data)), ["dredgrbenchhtml.yml"]);
     task.abort();
+}
+
+fn read_names(dir: &Path) -> String {
+    std::fs::read_to_string(dir.join(crate::catalogue::DROPPED)).unwrap_or_default()
+}
+
+/// A file the archive drops is kept while an indexer uses it (named in `.dropped`, not offered,
+/// its id left to a later folder, still read by its path), and removed at the first refresh
+/// after no indexer does, an unchanged archive's included; one the archive holds again is
+/// offered again.
+#[test]
+fn keeps_a_dropped_definition_an_indexer_uses() {
+    let (html, json) = (rig_def("dredgrbenchhtml"), rig_def("dredgrbenchjson"));
+    let root = scratch("kept");
+    let (dir, later) = (root.join("upstream"), root.join("later"));
+    std::fs::create_dir_all(&later).expect("later");
+    let v1 = archive(&[("a.yml", &html), ("b.yml", &json)]);
+    let v2 = archive(&[("a.yml", &html)]);
+    install(&dir, &v1, &|_| false).expect("v1");
+    let used = |n: &str| n == "b.yml";
+    assert_eq!(install(&dir, &v2, &used), Ok(Installed { files: 1, written: 0, removed: 0, kept: 1, skipped: 0 }));
+    assert_eq!((names(&dir), read_names(&dir)), (vec![".dropped".to_string(), "a.yml".into(), "b.yml".into()], "b.yml\n".to_string()));
+
+    let c = crate::catalogue::Catalogue::new(vec![dir.clone(), later.clone()]);
+    assert_eq!(c.list().iter().map(|s| s.id.as_str()).collect::<Vec<_>>(), ["a"], "not offered");
+    assert!(c.find("b").is_none());
+    assert_eq!(c.describe(&dir.join("b.yml")).expect("read by its path").name, "dredgr bench JSON");
+    let files: Vec<(String, bool)> = c.files().into_iter().map(|f| (f.id, matches!(f.state, crate::catalogue::FileState::Dropped))).collect();
+    assert_eq!(files, [("a".to_string(), false), ("b".to_string(), true)]);
+    // The id is free for a later folder's file.
+    std::fs::write(later.join("b.yml"), &html).expect("later b");
+    assert_eq!(c.find("b").expect("the later folder's").path, later.join("b.yml"));
+    assert_eq!(c.list().iter().map(|s| (s.id.as_str(), s.path.clone())).collect::<Vec<_>>(), [("a", dir.join("a.yml")), ("b", later.join("b.yml"))]);
+    std::fs::remove_file(later.join("b.yml")).expect("remove");
+
+    // Back in the archive: offered again, `.dropped` gone.
+    assert_eq!(install(&dir, &v1, &used), Ok(Installed { files: 2, written: 0, removed: 0, kept: 0, skipped: 0 }));
+    assert_eq!(names(&dir), ["a.yml", "b.yml"]);
+    assert_eq!(c.find("b").expect("offered").path, dir.join("b.yml"));
+
+    // Dropped again and used; then an unchanged archive once no indexer uses it: removed.
+    install(&dir, &v2, &used).expect("v2");
+    assert_eq!(settle_dropped(&dir, None, &used), Ok((0, 1)), "still used");
+    assert_eq!(read_names(&dir), "b.yml\n");
+    assert_eq!(settle_dropped(&dir, None, &|_| false), Ok((1, 0)));
+    assert_eq!(names(&dir), ["a.yml"]);
+    // A dropped file no indexer uses goes at once.
+    assert_eq!(install(&dir, &v1, &|_| false).map(|i| i.written), Ok(1));
+    assert_eq!(install(&dir, &v2, &|_| false), Ok(Installed { files: 1, written: 0, removed: 1, kept: 0, skipped: 0 }));
+    assert_eq!(names(&dir), ["a.yml"]);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// The name of the definition `r` was compiled from.
+fn name(r: &crate::indexer::Ready) -> String {
+    match &r.engine {
+        crate::indexer::Engine::Definition { def, .. } => def.definition.name.clone(),
+        crate::indexer::Engine::Torznab(_) => unreachable!("a definition"),
+    }
+}
+
+/// An indexer whose definition file changed after it was compiled is made anew on it (its
+/// back-off carried over); one not yet compiled, or whose file is gone, is left as it is.
+#[tokio::test]
+async fn an_indexer_takes_its_changed_definition() {
+    let data = scratch("changed");
+    let path = data.join("x.yml");
+    std::fs::write(&path, rig_def("dredgrbenchhtml")).expect("write");
+    let cfg = crate::config::IndexerConfig { id: 4, name: "x".into(), definition: Some(path.clone()), torznab: None, newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
+    let st = state(&data, "");
+    crate::native::indexers::swap(&st, 4, Some(Arc::new(crate::indexer::Indexer::new(cfg))));
+    let old = st.indexer(4).expect("indexer");
+    std::fs::write(&path, rig_def("dredgrbenchjson")).expect("changed before the compile");
+    assert!(!old.definition_changed(), "not compiled yet: it reads the file as it is");
+    assert_eq!(name(&old.ready().await.expect("compiled")), "dredgr bench JSON");
+    assert_eq!(take_changed(&st).await, 0);
+
+    old.record(&Err(crate::indexer::Failure::new("down")), st.now());
+    std::fs::write(&path, rig_def("dredgrbenchhtml")).expect("changed");
+    assert!(old.definition_changed());
+    assert_eq!(take_changed(&st).await, 1);
+    let new = st.indexer(4).expect("indexer");
+    assert!(!Arc::ptr_eq(&old, &new) && !new.definition_changed());
+    assert_eq!(name(&new.ready().await.expect("compiled")), "dredgr bench HTML");
+    assert_eq!(new.status(st.now()), old.status(st.now()), "the back-off carried over");
+    assert!(new.status(st.now()).disabled_until.is_some());
+    assert_eq!(take_changed(&st).await, 0, "taken once");
+
+    std::fs::remove_file(&path).expect("remove");
+    assert!(!new.definition_changed(), "gone: the running definition stays");
+    assert_eq!(take_changed(&st).await, 0);
+    let _ = std::fs::remove_dir_all(&data);
 }

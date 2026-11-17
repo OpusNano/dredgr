@@ -39,7 +39,7 @@ mod tags;
 use apps::{create_app, create_sync_profile, delete_app, delete_sync_profile, get_app, get_sync_profile, list_apps, list_sync_profiles, sync_app, test_app, test_apps, update_app, update_sync_profile};
 use health::health_checks;
 use import::import_backup;
-use indexers::{create_indexer, delete_indexer, get_definition, get_indexer, list_definition_files, list_definitions, list_indexers, test_indexer, update_indexer};
+use indexers::{create_indexer, delete_indexer, get_definition, get_definition_refresh, refresh_definitions, get_indexer, list_definition_files, list_definitions, list_indexers, test_indexer, update_indexer};
 use proxies::{create_proxy, delete_proxy, get_proxy, list_proxies, test_proxy, update_proxy};
 use settings::{get_settings, reset_setting, update_settings};
 use tags::{create_tag, delete_tag, get_tag, list_tags, update_tag};
@@ -231,15 +231,29 @@ pub static ROUTES: &[Route] = &[
         "GET" "/definitions" => list_definitions -> Vec<indexers::Definition>,
         id: "listDefinitions", tag: "definitions", public: false,
         summary: "The definitions indexers can be made of.",
-        description: "Every definition in the definition folders (the data directory's `definitions/custom` first, then the configured ones; the first folder holding a name has it), by id, with the settings an indexer of it takes and how far it is verified. A file the loader refuses is not offered (`/definition-files` lists it). Read when asked, not at start: the first answer after a start, or after the files change, takes longer.",
+        description: "Every definition in the definition folders (the data directory's `definitions/custom` first, then the configured ones; the first folder holding a name has it), by id, with the settings an indexer of it takes and how far it is verified. A file the loader refuses is not offered, nor one its source dropped (kept while an indexer uses it); `/definition-files` lists both. Read when asked, not at start: the first answer after a start, or after the files change, takes longer.",
         errors: [],
     },
     route! {
         "GET" "/definition-files" => list_definition_files -> Vec<indexers::DefinitionFile>,
         id: "listDefinitionFiles", tag: "definitions", public: false,
         summary: "Every file in the definition folders, and what became of it.",
-        description: "Each `.yml` file of the definition folders, by id and then in the folders' order: offered, refused by dredgr's loader (and why), or hidden by a file of the same id in an earlier folder. For finding out why a definition is not offered.",
+        description: "Each `.yml` file of the definition folders, by id and then in the folders' order: offered, refused by dredgr's loader (and why), hidden by a file of the same id in an earlier folder, or dropped by its source (kept while an indexer uses it). For finding out why a definition is not offered.",
         errors: [],
+    },
+    route! {
+        "GET" "/definition-refresh" => get_definition_refresh -> indexers::DefinitionRefresh,
+        id: "getDefinitionRefresh", tag: "definitions", public: false,
+        summary: "The upstream definitions' refresh: source, schedule, last outcome.",
+        description: "The definitions downloaded from `definitionsUrl` (Prowlarr's `package.zip` by default) are kept in the data directory's `definitions/upstream` and asked for again every 24 h, with `If-Modified-Since`; a failed ask is tried again after 5 min, doubling up to the 24 h, the folder kept meanwhile. A definition the source drops is no longer offered, but kept while an indexer uses it; one the source changes is taken at once by the indexers that use it.",
+        errors: [],
+    },
+    route! {
+        "POST" "/definition-refresh" => refresh_definitions -> indexers::DefinitionRefresh,
+        id: "refreshDefinitions", tag: "definitions", public: false,
+        summary: "Refresh the upstream definitions now.",
+        description: "Asks the source now (after the refresh under way, if one is), with `If-Modified-Since` what the folder holds, and answers the refresh's state after it: a new archive is mirrored into the folder and taken at once by the indexers whose definition changed. A failure is answered in the state (`outcome` `failed`, `error`), not as an error; the folder stays as it was.",
+        errors: [(409, "No source is set: `definitionsUrl` is empty.")],
     },
     route! {
         "GET" "/definitions/{id}" => get_definition -> indexers::Definition,
@@ -1164,6 +1178,8 @@ mod tests {
     async fn every_route_answers_as_documented() {
         let fx = Stored::new("/base", "every").await;
         let s = &fx.state;
+        // "Refresh now" asks a closed local port, never the real source (it answers the failure).
+        s.system.settings.lock().expect("settings").set(crate::settings::Name::DefinitionsUrl, "http://127.0.0.1:9/package.zip", crate::settings::Source::Api).expect("url");
         let doc = document("/base");
         for r in ROUTES {
             let (path, body) = example(r.op.method, r.op.path);

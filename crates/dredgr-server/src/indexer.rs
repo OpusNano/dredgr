@@ -236,6 +236,10 @@ pub struct Indexer {
     /// A definition's compilation (its error kept: it will not change), or a Torznab site's
     /// caps (only once fetched: a failed fetch is tried again).
     ready: OnceCell<Result<Arc<Ready>, String>>,
+    /// The definition file as it was when compiled (none: it could not be looked at), set with
+    /// `ready`: a file changed since is taken by an indexer made anew ([`Indexer::definition_changed`],
+    /// DF-a2b, D-231).
+    compiled_from: std::sync::OnceLock<Option<Stamp>>,
     session: Mutex<Shared>,
     /// Held by the search that is logging in; searches that find the session ended wait here
     /// and then take the session it got, when it got one (D-134).
@@ -312,6 +316,7 @@ impl Indexer {
             name: cfg.name.clone(),
             cfg,
             ready: OnceCell::new(),
+            compiled_from: std::sync::OnceLock::new(),
             session: Mutex::new(Shared::default()),
             login: tokio::sync::Mutex::new(()),
             backoff: Mutex::new(Backoff::default()),
@@ -435,7 +440,8 @@ impl Indexer {
                 let base = self.cfg.base_url.clone();
                 let settings = self.cfg.settings.clone();
                 let spacing = self.transport.spacing();
-                let ready = tokio::task::spawn_blocking(move || compile(&path, &base, &settings, spacing)).await.unwrap_or_else(|e| Err(format!("compilation panicked: {e}")));
+                let (stamp, ready) = tokio::task::spawn_blocking(move || (Stamp::of(&path), compile(&path, &base, &settings, spacing))).await.unwrap_or_else(|e| (None, Err(format!("compilation panicked: {e}"))));
+                let _ = self.compiled_from.set(stamp);
                 // The definition's certificate exceptions, before its first request (D-150).
                 if let Ok(Engine::Definition { def, .. }) = ready.as_deref().map(|r| &r.engine) {
                     self.transport.accept_certificates(crate::tls::thumbprints(&def.definition.certificates));
@@ -444,6 +450,16 @@ impl Indexer {
             })
             .await
             .clone()
+    }
+
+    /// Whether the definition file changed since it was compiled (a refresh wrote it, or a user
+    /// edited a custom one): a stat. False before the compilation and while the file cannot be
+    /// looked at (gone, or being replaced: the running definition stays until a file is there).
+    pub fn definition_changed(&self) -> bool {
+        match (&self.cfg.definition, self.compiled_from.get()) {
+            (Some(path), Some(from)) => Stamp::of(path).is_some_and(|now| Some(now) != *from),
+            _ => false,
+        }
     }
 
     /// The least time between two requests to the site (before a definition's own delay).
@@ -1009,6 +1025,23 @@ fn http_date(v: &str) -> Option<i64> {
         return None;
     }
     Some(dredgr_engine::date::days_from_civil(year, mon, day as u32) * 86_400 + h * 3600 + m * 60 + s)
+}
+
+/// What tells a changed file: its modification time, size and inode (a file replaced by a rename
+/// has another inode even within the clock's resolution).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Stamp {
+    modified: Option<SystemTime>,
+    len: u64,
+    inode: u64,
+}
+
+impl Stamp {
+    fn of(path: &std::path::Path) -> Option<Stamp> {
+        use std::os::unix::fs::MetadataExt as _;
+        let m = std::fs::metadata(path).ok()?;
+        Some(Stamp { modified: m.modified().ok(), len: m.len(), inode: m.ino() })
+    }
 }
 
 fn compile(path: &std::path::Path, base: &str, settings: &[(String, String)], spacing: Duration) -> Result<Arc<Ready>, String> {

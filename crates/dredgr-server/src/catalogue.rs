@@ -69,6 +69,19 @@ pub enum FileState {
     Refused(String),
     /// An earlier folder holds a file of the same id (that file's path): this one is not read.
     Hidden(PathBuf),
+    /// Its folder names it in [`DROPPED`]: the source it was downloaded from holds it no more
+    /// (DF-a2b, D-231). Not offered, and it claims no id (a later folder's file of the same id is
+    /// offered); kept only for the indexers that use it, which still read it by its path.
+    Dropped,
+}
+
+/// The file of a definition folder naming, one a line, the files the folder holds but no longer
+/// offers (`crate::upstream` writes it). A name the catalogue never reads as a definition.
+pub const DROPPED: &str = ".dropped";
+
+/// The file names `dir`'s [`DROPPED`] lists; none when it has none.
+pub fn dropped_in(dir: &Path) -> std::collections::HashSet<String> {
+    std::fs::read_to_string(dir.join(DROPPED)).map(|t| t.lines().filter(|l| !l.is_empty()).map(str::to_string).collect()).unwrap_or_default()
 }
 
 /// One `.yml` file of the definition folders.
@@ -115,13 +128,19 @@ impl Catalogue {
         // The file each id is read from, the first folder's; and the files that one hides.
         let mut offered: Vec<(String, PathBuf)> = Vec::new();
         let mut hidden: Vec<(String, PathBuf)> = Vec::new();
+        let mut dropped: Vec<(String, PathBuf)> = Vec::new();
         let mut claimed: HashMap<String, usize> = HashMap::new();
         for dir in &self.dirs {
             // A folder that is not there offers nothing (the custom folder usually is not).
             let Ok(entries) = std::fs::read_dir(dir) else { continue };
+            let gone = dropped_in(dir);
             // In the folder's order: names in one folder differ, so it does not matter.
             for path in entries.filter_map(|e| e.ok().map(|e| e.path())).filter(|p| p.extension().is_some_and(|e| e == "yml")) {
                 let Some(id) = path.file_stem().and_then(|s| s.to_str()).map(str::to_string) else { continue };
+                if path.file_name().and_then(|n| n.to_str()).is_some_and(|n| gone.contains(n)) {
+                    dropped.push((id, path));
+                    continue;
+                }
                 // The first folder holding the name has it, even when its file is refused: a
                 // broken custom definition does not fall back silently to another one.
                 if claimed.contains_key(&id) {
@@ -150,6 +169,9 @@ impl Catalogue {
             let by = &offered[claimed[id]].1;
             out.insert((id, n + 1), File { id: id.clone(), path: path.clone(), state: FileState::Hidden(by.clone()) });
         }
+        for (n, (id, path)) in dropped.iter().enumerate() {
+            out.insert((id, hidden.len() + n + 1), File { id: id.clone(), path: path.clone(), state: FileState::Dropped });
+        }
         out.into_values().collect()
     }
 
@@ -159,7 +181,8 @@ impl Catalogue {
         if id.is_empty() || id.starts_with('.') || id.contains(['/', '\\', '\0']) {
             return None;
         }
-        let path = self.dirs.iter().map(|d| d.join(format!("{id}.yml"))).find(|p| p.is_file())?;
+        let file = format!("{id}.yml");
+        let path = self.dirs.iter().filter(|d| !dropped_in(d).contains(&file)).map(|d| d.join(&file)).find(|p| p.is_file())?;
         self.describe(&path).ok()
     }
 
@@ -313,6 +336,7 @@ mod tests {
                     FileState::Offered(s) => format!("offered {}", s.path.display()),
                     FileState::Refused(why) => format!("refused {why}"),
                     FileState::Hidden(by) => format!("hidden by {}", by.display()),
+                    FileState::Dropped => "dropped".to_string(),
                 };
                 (f.id, f.path, state)
             })

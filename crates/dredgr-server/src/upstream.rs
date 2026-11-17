@@ -19,6 +19,15 @@
 //! is done again at the next start. Offline, the folder is used as it is and the download is tried
 //! again after 5 min, doubling up to the 24 h.
 //!
+//! A file the archive no longer holds that a configured indexer uses is kept (DF-a2b, D-231):
+//! named in the folder's `.dropped` (`catalogue::DROPPED`), it is no longer offered, as
+//! Prowlarr's list no longer offers it, while its indexers go on reading it by their path, a
+//! restart included; it goes at the first refresh after no indexer uses it. A file a refresh
+//! changed (or a user changed: a custom definition) is taken by the indexers that use it at once
+//! ([`take_changed`], also on the idle sweep), where Prowlarr's keep the old one until an idle
+//! spell or a restart (D-230 (2)). "Refresh now" and the refresh's state are the API's
+//! `/definition-refresh`.
+//!
 //! Nothing here runs on the request path or before the socket listens (DESIGN 3.8).
 
 use std::path::{Path, PathBuf};
@@ -92,8 +101,10 @@ pub struct Installed {
     pub files: usize,
     /// Of those, written because they were new or changed.
     pub written: usize,
-    /// Removed: the archive holds them no more.
+    /// Removed: the archive holds them no more and no indexer uses them.
     pub removed: usize,
+    /// Kept: the archive holds them no more, but an indexer uses them (no longer offered).
+    pub kept: usize,
     /// Entries that are not a definition at the archive's top (`schema.json`, folders).
     pub skipped: usize,
 }
@@ -111,6 +122,8 @@ pub enum Done {
 pub struct Refresh {
     wake: tokio::sync::Notify,
     status: Mutex<Status>,
+    /// Held by the refresh under way: the schedule's and the API's "refresh now" one at a time.
+    running: tokio::sync::Mutex<()>,
 }
 
 /// The refresh's state since the start.
@@ -164,41 +177,114 @@ pub async fn run(state: std::sync::Arc<crate::api::State>) {
             sys.definitions.wake.notified().await;
             continue;
         }
-        let meta = read_meta(&sys.data_dir);
-        let folder = dir(&sys.data_dir).is_dir();
-        let now = state.now();
-        let wait = due(meta.as_ref(), &url, folder, &sys.definitions.status()).saturating_sub(now);
+        let wait = next(&state, &url).saturating_sub(state.now());
         if wait > 0 {
             let _ = tokio::time::timeout(Duration::from_secs(wait as u64), sys.definitions.wake.notified()).await;
             continue;
         }
-        let done = refresh(&sys.apps, &sys.data_dir, &url, meta.as_ref(), now).await;
+        once(&state, &url, true).await;
+    }
+}
+
+/// When `url` is next asked (Unix seconds), by the record, the folder and the failures.
+pub fn next(state: &crate::api::State, url: &str) -> i64 {
+    let sys = &state.system;
+    due(read_meta(&sys.data_dir).as_ref(), url, dir(&sys.data_dir).is_dir(), &sys.definitions.status())
+}
+
+/// Ask `url` now (`when_due`: only if it is still due once the refresh under way, if any, has
+/// ended), record the outcome, and have the indexers whose definition changed take it. Answers
+/// the state after.
+///
+/// Boxed: its two callers (the schedule, the API) share one copy of its code (inlined, each
+/// carried its own).
+pub fn once<'a>(state: &'a std::sync::Arc<crate::api::State>, url: &'a str, when_due: bool) -> std::pin::Pin<Box<dyn std::future::Future<Output = Status> + Send + 'a>> {
+    Box::pin(once_now(state, url, when_due))
+}
+
+async fn once_now(state: &std::sync::Arc<crate::api::State>, url: &str, when_due: bool) -> Status {
+    let sys = &state.system;
+    let running = sys.definitions.running.lock().await;
+    if when_due && next(state, url) > state.now() {
+        return sys.definitions.status();
+    }
+    let meta = read_meta(&sys.data_dir);
+    let folder = dir(&sys.data_dir).is_dir();
+    let now = state.now();
+    let done = refresh(state, url, meta.as_ref(), now).await;
+    let after = {
         let mut status = sys.definitions.status.lock().expect("refresh status");
         if status.url != url {
             status.failures = 0;
         }
-        status.url.clone_from(&url);
+        url.clone_into(&mut status.url);
         status.last_try = Some(now);
-        match done {
+        match &done {
             Ok(done) => {
                 if let Done::Installed(i) = done {
-                    eprintln!("dredgr: definitions: {} from {url} ({} written, {} removed)", i.files, i.written, i.removed);
+                    eprintln!("dredgr: definitions: {} from {url} ({} written, {} removed, {} kept for the indexers using them)", i.files, i.written, i.removed, i.kept);
                 }
-                *status = Status { url, last_try: Some(now), last_done: Some(done), failures: 0, error: None };
+                *status = Status { url: url.to_string(), last_try: Some(now), last_done: Some(*done), failures: 0, error: None };
             }
             Err(why) => {
                 status.failures = status.failures.saturating_add(1);
                 let kept = meta.as_ref().filter(|_| folder).map_or_else(|| "none downloaded yet".to_string(), |m| format!("the {} downloaded before stay in use", m.files));
                 eprintln!("dredgr: definitions: {url}: {why}; {kept}; tried again in {} min", retry_after(status.failures) / 60);
-                status.error = Some(why);
+                status.error = Some(why.clone());
             }
         }
+        status.clone()
+    };
+    drop(running);
+    if matches!(done, Ok(Done::Installed(i)) if i.written > 0) {
+        take_changed(state).await;
     }
+    after
+}
+
+/// Make anew every indexer whose definition file changed since it was compiled, so it runs the
+/// file as it is now (a refresh wrote it, a user edited it); its session, back-off and counted
+/// uses carry over, as for a change through the API. Then the apps are synced (the categories
+/// may have changed). How many were made anew.
+///
+/// Boxed: its two callers (a refresh, the idle sweep) share one copy of its code.
+pub fn take_changed(state: &std::sync::Arc<crate::api::State>) -> std::pin::Pin<Box<dyn std::future::Future<Output = usize> + Send + '_>> {
+    Box::pin(take_changed_now(state))
+}
+
+async fn take_changed_now(state: &std::sync::Arc<crate::api::State>) -> usize {
+    let definitions: Vec<std::sync::Arc<crate::indexer::Indexer>> = state.config.with(|c| c.indexers.values().filter(|ix| !ix.is_generic()).cloned().collect());
+    let changed: Vec<u32> = definitions.iter().filter(|ix| ix.definition_changed()).map(|ix| ix.id).collect();
+    drop(definitions);
+    if changed.is_empty() {
+        return 0;
+    }
+    let mut renewed = Vec::new();
+    {
+        let _edit = state.system.edit.lock().await;
+        for id in changed {
+            // As the last change left it; one made anew meanwhile reads the file as it is.
+            let Some(old) = state.indexer(id).filter(|ix| ix.definition_changed()) else { continue };
+            let ix = crate::native::indexers::build(state, old.cfg.clone(), Some(&old));
+            crate::native::indexers::swap(state, id, Some(std::sync::Arc::clone(&ix)));
+            renewed.push(ix);
+        }
+    }
+    for ix in &renewed {
+        eprintln!("dredgr: indexer {} ({}): its definition file changed; taken", ix.id, ix.name);
+        crate::native::indexers::compile(ix).await;
+    }
+    if !renewed.is_empty() {
+        crate::sync::run::soon(state, crate::sync::run::Which::All);
+    }
+    renewed.len()
 }
 
 /// Ask `url` for the archive (`If-Modified-Since` the one the folder holds, when it holds this
-/// source's) and mirror a new one into the folder; then record it.
-pub async fn refresh(transport: &crate::transport::Transport, data_dir: &Path, url: &str, meta: Option<&Meta>, now: i64) -> Result<Done, String> {
+/// source's) and mirror a new one into the folder, keeping the dropped files an indexer uses;
+/// then record it. Through the apps' transport (validation, global proxy).
+pub async fn refresh(state: &std::sync::Arc<crate::api::State>, url: &str, meta: Option<&Meta>, now: i64) -> Result<Done, String> {
+    let (transport, data_dir) = (&state.system.apps, &state.system.data_dir);
     let folder = dir(data_dir);
     let since = meta.filter(|m| m.url == url && folder.is_dir()).and_then(|m| m.last_modified.clone());
     let mut at = url.to_string();
@@ -222,22 +308,48 @@ pub async fn refresh(transport: &crate::transport::Transport, data_dir: &Path, u
         }
         s => return Err(format!("answered {s}")),
     };
-    let (data_dir, url, files) = (data_dir.to_path_buf(), url.to_string(), meta.map_or(0, |m| m.files));
+    let (state, url, files) = (std::sync::Arc::clone(state), url.to_string(), meta.map_or(0, |m| m.files));
     // One blocking task for the folder and the record (another task type cost ~4 KB of binary).
     tokio::task::spawn_blocking(move || {
-        let done = match body {
-            Some(zip) => Done::Installed(install(&dir(&data_dir), &zip)?),
-            None => Done::Unchanged,
+        let data_dir = &state.system.data_dir;
+        let folder = dir(data_dir);
+        let staged = body.map(|zip| stage(&folder, &zip)).transpose()?;
+        let (removed, kept) = {
+            // Under the edit lock: no indexer is made on a file between the look at what is
+            // used and its removal (an API change checks its file is there under the lock).
+            let _edit = state.system.edit.blocking_lock();
+            let used = used_in(&state, &folder);
+            settle_dropped(&folder, staged.as_ref().map(|s| &s.names), &|name| used.contains(name))?
+        };
+        let done = match staged {
+            Some(s) => Done::Installed(Installed { files: s.names.len(), written: s.written, removed, kept, skipped: s.skipped }),
+            None => {
+                if removed > 0 {
+                    eprintln!("dredgr: definitions: {removed} the source dropped removed (no indexer uses them now)");
+                }
+                Done::Unchanged
+            }
         };
         let files = if let Done::Installed(i) = done { i.files } else { files };
         // The archive and the files read freed: given back now, not kept at the peak until a
         // quiet spell's trim (measured: RssAnon +1.7 MB after a download without this, D-229).
         crate::alloc::trim();
-        write_meta(&data_dir, &Meta { url, last_modified, checked: now, files }).map_err(|e| format!("cannot record the download: {e}"))?;
+        write_meta(data_dir, &Meta { url, last_modified, checked: now, files }).map_err(|e| format!("cannot record the download: {e}"))?;
         Ok(done)
     })
     .await
     .map_err(|e| format!("the refresh panicked: {e}"))?
+}
+
+/// The names of the files in `folder` the configured indexers run on.
+fn used_in(state: &crate::api::State, folder: &Path) -> std::collections::HashSet<String> {
+    let paths: Vec<PathBuf> = state.config.with(|c| c.indexers.values().filter_map(|ix| ix.cfg.definition.clone()).collect());
+    let canonical = folder.canonicalize().ok();
+    paths
+        .iter()
+        .filter(|p| p.parent().is_some_and(|d| d == folder || (canonical.is_some() && d.canonicalize().ok() == canonical)))
+        .filter_map(|p| p.file_name()?.to_str().map(str::to_string))
+        .collect()
 }
 
 /// The URL a redirect from `from` to `location` leads to: absolute, or a path on the same site.
@@ -271,9 +383,25 @@ fn write_synced(path: &Path, data: &[u8]) -> std::io::Result<()> {
 const NEW: &str = ".new";
 
 /// Mirror the archive `zip` into `dir` (made if missing): changed and new files written, files it
-/// no longer holds removed, unchanged ones left alone. Every file is read and checked before the
-/// first rename, so an archive that fails leaves the folder as it was.
-pub fn install(dir: &Path, zip: &[u8]) -> Result<Installed, String> {
+/// no longer holds removed unless `keep` says an indexer uses them (then named in the folder's
+/// `.dropped`), unchanged ones left alone. Every file is read and checked before the first rename,
+/// so an archive that fails leaves the folder as it was.
+pub fn install(dir: &Path, zip: &[u8], keep: &dyn Fn(&str) -> bool) -> Result<Installed, String> {
+    let s = stage(dir, zip)?;
+    let (removed, kept) = settle_dropped(dir, Some(&s.names), keep)?;
+    Ok(Installed { files: s.names.len(), written: s.written, removed, kept, skipped: s.skipped })
+}
+
+/// An archive's definitions written into the folder: their names, how many were written (new or
+/// changed) and the entries that are not definitions.
+struct Staged {
+    names: std::collections::HashSet<String>,
+    written: usize,
+    skipped: usize,
+}
+
+/// The archive's new and changed files written into `dir` (made if missing); nothing removed.
+fn stage(dir: &Path, zip: &[u8]) -> Result<Staged, String> {
     let entries = zip::entries(zip).map_err(|e| e.to_string())?;
     let (wanted, skipped): (Vec<&zip::Entry>, Vec<&zip::Entry>) = entries.iter().partition(|e| is_definition(&e.name));
     if wanted.is_empty() {
@@ -282,8 +410,8 @@ pub fn install(dir: &Path, zip: &[u8]) -> Result<Installed, String> {
     if wanted.len() > MAX_FILES {
         return Err(format!("the archive holds {} definitions, more than the {MAX_FILES} taken", wanted.len()));
     }
-    let mut names: std::collections::HashSet<&str> = std::collections::HashSet::with_capacity(wanted.len());
-    if let Some(twice) = wanted.iter().find(|e| !names.insert(e.name.as_str())) {
+    let mut names: std::collections::HashSet<String> = std::collections::HashSet::with_capacity(wanted.len());
+    if let Some(twice) = wanted.iter().find(|e| !names.insert(e.name.clone())) {
         return Err(format!("the archive holds {} twice", twice.name));
     }
     std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
@@ -321,19 +449,40 @@ pub fn install(dir: &Path, zip: &[u8]) -> Result<Installed, String> {
     for (tmp, path) in &pending {
         std::fs::rename(tmp, path).map_err(|e| format!("{}: {e}", path.display()))?;
     }
-    let mut removed = 0;
-    for path in listed(dir)? {
-        let name = path.file_name().and_then(|n| n.to_str()).unwrap_or_default();
-        if path.extension().is_some_and(|x| x == "yml") && !names.contains(name) {
-            std::fs::remove_file(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-            removed += 1;
+    Ok(Staged { names, written: pending.len(), skipped: skipped.len() })
+}
+
+/// The definitions of `dir` its source no longer holds: those not in `holds` (the archive just
+/// installed), or, without one, those `.dropped` names. The ones `keep` asks for are named in
+/// `.dropped` (written first), the others removed. How many were removed and kept.
+fn settle_dropped(dir: &Path, holds: Option<&std::collections::HashSet<String>>, keep: &dyn Fn(&str) -> bool) -> Result<(usize, usize), String> {
+    let candidates: Vec<String> = match holds {
+        Some(holds) => listed(dir)?.iter().filter(|p| p.extension().is_some_and(|x| x == "yml")).filter_map(|p| p.file_name()?.to_str().map(str::to_string)).filter(|n| !holds.contains(n)).collect(),
+        None if !dir.is_dir() => return Ok((0, 0)),
+        None => crate::catalogue::dropped_in(dir).into_iter().filter(|n| is_definition(n) && dir.join(n).is_file()).collect(),
+    };
+    let (mut kept, gone): (Vec<String>, Vec<String>) = candidates.into_iter().partition(|n| keep(n));
+    let list = dir.join(crate::catalogue::DROPPED);
+    if kept.is_empty() {
+        match std::fs::remove_file(&list) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(format!("{}: {e}", list.display())),
+            _ => {}
         }
+    } else {
+        kept.sort_unstable();
+        let tmp = dir.join(format!("{}{NEW}", crate::catalogue::DROPPED));
+        write_synced(&tmp, (kept.join("\n") + "\n").as_bytes()).map_err(|e| format!("{}: {e}", tmp.display()))?;
+        std::fs::rename(&tmp, &list).map_err(|e| format!("{}: {e}", list.display()))?;
+    }
+    for name in &gone {
+        let path = dir.join(name);
+        std::fs::remove_file(&path).map_err(|e| format!("{}: {e}", path.display()))?;
     }
     // The renames and removals themselves made durable.
     if let Ok(d) = std::fs::File::open(dir) {
         let _ = d.sync_all();
     }
-    Ok(Installed { files: wanted.len(), written: pending.len(), removed, skipped: skipped.len() })
+    Ok((gone.len(), kept.len()))
 }
 
 fn listed(dir: &Path) -> Result<Vec<PathBuf>, String> {
