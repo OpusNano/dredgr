@@ -279,11 +279,12 @@ RIG_NS=soak rig/ns.sh up     # a second namespace of that name (own loopback, sa
                              # hold .rig/quiet.lock while they run; the soak idles meanwhile
 cargo xtask soak run|start|status|stop|report   # row I1 (D-143, D-144; status, stop, report also
                              # as `cargo xt soak ...`, D-170): `run` in the foreground
-                             # (SOAK_MINUTES, 45), `start` detached (1440); both build release, copy
+                             # (SOAK_MINUTES, 45), `start` detached (360, AC-d); both build release, copy
                              # dredgr, mock and xtask to .rig/soak/bin and use RIG_NS=soak. Files in
                              # .rig/soak/: samples.jsonl (every minute and each cycle's quiet end),
                              # cycles.jsonl (faults, answers by class, upstream, logins), events.jsonl
-                             # (every unexpected answer), report.json; `stop` ends its namespace;
+                             # (every unexpected answer), report.json (memory rule: `soak::memory`,
+                             # D-214); `stop` ends its namespace;
                              # heap.json: dredgr's bytes in use (`rig/heapshim.c`, preloaded, built
                              # with cc, D-195); `cargo xt soak log [dir]` writes rows I1, I1-anon,
                              # I1-heap to bench/LOG.md from a finished soak (or its bench/soak/ copy)

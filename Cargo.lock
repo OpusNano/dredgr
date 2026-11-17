@@ -2151,6 +2151,7 @@ dependencies = [
  "hyper",
  "libc",
  "regex-syntax",
+ "rusqlite",
  "serde",
  "serde_json",
  "tokio",

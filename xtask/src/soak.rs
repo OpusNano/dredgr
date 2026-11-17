@@ -2,10 +2,11 @@
 //! going through the mock's faults, sampled every minute (D-143).
 //!
 //! * `run`: the soak in the foreground for `SOAK_MINUTES` (45 by default), then its report.
-//! * `start`: the same detached for `SOAK_MINUTES` (1440 by default); read it later.
+//! * `start`: the same detached for `SOAK_MINUTES` (360 by default, AC-d's 6 h, D-212); read it
+//!   later.
 //! * `status`: whether it runs, how far it is, the last sample, unexpected answers so far.
 //! * `stop`: end it (everything in its namespace).
-//! * `report`: the verdict over what was sampled so far (D-143 (5)).
+//! * `report`: the verdict over what was sampled so far (D-143 (5); memory: `memory`, D-214).
 //! * `log [dir]`: row I1 (I1, I1-anon, I1-heap) in `bench/LOG.md` from a finished soak's report
 //!   (its directory, or the copy kept under `bench/soak/`).
 //!
@@ -60,6 +61,18 @@ const WARM_UP_S: u64 = 3600;
 /// that; a leak of 100 bytes a feed request (217 a cycle, 138 cycles after warm-up: 3 MB)
 /// would exceed it (D-144 (4)). The bytes in use (the heap probe, D-195) are held to the same.
 const RSS_ANON_TOLERANCE_KB: u64 = 2048;
+
+/// Bytes of memory a stored use holds: the last day's queries and grabs fill SQLite's page cache
+/// and the indexers' lists for a day, then level (D-211 (3), D-214). Measured 63.5 B a use at
+/// 8 h and 58.6 B at a day (`store::uses::tests::a_day_of_uses_fills_then_levels_off`); rounded
+/// up. Both memory rules allow this much per use the store gained after warm-up.
+const FILL_B_PER_USE: u64 = 64;
+
+/// The bytes-in-use rule's tolerance on top of that fill (D-214): D-144 (4)'s 2 MB over the 24 h
+/// run's 23 judged hours, per hour, so a leak of 100 B an answer (~1,270 answers an hour) fails
+/// a 6 h run (AC-d, D-212) as it failed a day; at least 512 kB, the noise of a short run.
+const HEAP_TOLERANCE_KB_PER_H: f64 = 100.0;
+const HEAP_TOLERANCE_MIN_KB: u64 = 512;
 
 const API_KEY: &str = "soakkey0123456789abcdef";
 
@@ -197,7 +210,7 @@ fn running() -> Option<u32> {
 pub fn main(args: &[String]) -> bool {
     match args.first().map(String::as_str) {
         Some("run") => prepare(false) && launch(false, 45),
-        Some("start") => prepare(true) && launch(true, 1440),
+        Some("start") => prepare(true) && launch(true, 360),
         Some("inner") => inner(),
         Some("status") => status(),
         Some("stop") => stop(),
@@ -332,6 +345,19 @@ fn proc_sample(pid: u32) -> Value {
         "threads": rig::threads(pid),
         "cpu_ms": rig::cpu_ms(pid),
     })
+}
+
+/// The queries and grabs of the last day dredgr has stored (`indexer_use`), read from its
+/// database without a write; at a quiet end the idle sweep has written every use (D-214).
+fn stored_uses() -> Option<u64> {
+    stored_uses_in(&dir().join("data/dredgr.db"))
+}
+
+fn stored_uses_in(db: &Path) -> Option<u64> {
+    use rusqlite::{Connection, OpenFlags};
+    let c = Connection::open_with_flags(db, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX).ok()?;
+    c.busy_timeout(Duration::from_secs(5)).ok()?;
+    c.query_row("SELECT count(*) FROM indexer_use", [], |r| r.get::<_, i64>(0)).ok().and_then(|n| u64::try_from(n).ok())
 }
 
 /// Appends lines to a file of the soak.
@@ -745,6 +771,7 @@ fn inner() -> bool {
                 "lock_held": lock_held(), "unexpected": sh.unexpected.load(Ordering::Relaxed),
                 "dredgr": proc_sample(pid), "mock": proc_sample(mock_pid), "driver": proc_sample(std::process::id()),
                 "heap": std::fs::read_to_string(dir().join(HEAP_FILE)).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).unwrap_or(Value::Null),
+                "uses": if quiet_end { stored_uses() } else { None },
             })
         }
     };
@@ -1052,14 +1079,78 @@ fn log(from: PathBuf) -> bool {
     );
     if let Some(g) = growth("warm_dredgr_anon_kb") {
         run.value("I", "I1-anon", "soak: growth of quiet RssAnon after the 1 h warm-up", "kB", g,
-            json!({"span_kb": r["warm_dredgr_anon_kb"], "slope_kb_per_h": r["warm_anon_slope_kb_per_h"], "tolerance_kb": r["anon_tolerance_kb"]}));
+            json!({"span_kb": r["warm_dredgr_anon_kb"], "slope_kb_per_h": r["warm_anon_slope_kb_per_h"], "tolerance_kb": r["anon_tolerance_kb"],
+                   "fill_expected_kb": r["fill_expected_kb"], "warm_uses": r["warm_uses"]}));
     }
     if let Some(g) = growth("warm_heap_live_kb") {
         run.value("I", "I1-heap", "soak: growth of quiet bytes in use (glibc) after the 1 h warm-up", "kB", g,
-            json!({"span_kb": r["warm_heap_live_kb"], "slope_kb_per_h": r["warm_heap_slope_kb_per_h"], "tolerance_kb": r["anon_tolerance_kb"]}));
+            json!({"span_kb": r["warm_heap_live_kb"], "slope_kb_per_h": r["warm_heap_slope_kb_per_h"],
+                   "tolerance_kb": if r["heap_tolerance_kb"].is_null() { &r["anon_tolerance_kb"] } else { &r["heap_tolerance_kb"] },
+                   "fill_expected_kb": r["fill_expected_kb"], "warm_uses": r["warm_uses"]}));
     }
     run.append(&rig::root().join("bench"), "`cargo xtask soak` (row I1, D-143): dredgr for the planned time in a namespace of its own under three simulated apps, every site through the mock's faults; quiet samples at each cycle's end. `cargo xt soak log` wrote these rows from the soak's report.");
     true
+}
+
+/// The smallest and largest of a field over samples.
+fn span(v: &[&Value], who: &str, f: &str) -> Option<(u64, u64)> {
+    let xs: Vec<u64> = v.iter().filter_map(|s| s[who][f].as_u64()).collect();
+    Some((*xs.iter().min()?, *xs.iter().max()?))
+}
+
+/// The memory rules over the quiet samples after warm-up (D-143 (5), D-195, D-214).
+#[derive(Debug)]
+struct Memory {
+    judged_h: f64,
+    /// Stored uses at the first warm sample and the most at any later one.
+    uses: Option<(u64, u64)>,
+    /// Every warm sample carries its stored uses.
+    uses_counted: bool,
+    /// What the uses gained after warm-up hold ([`FILL_B_PER_USE`]), in kB.
+    fill_kb: u64,
+    heap_tolerance_kb: u64,
+    heap_kb: Option<(u64, u64)>,
+    heap_measured: bool,
+    anon_ok: bool,
+    heap_ok: bool,
+    anon_slope_kb_per_h: f64,
+    heap_slope_kb_per_h: f64,
+}
+
+/// Quiet RssAnon may span the fill expected from the uses the store gained plus 2 MB, the bytes
+/// in use the same fill plus [`HEAP_TOLERANCE_KB_PER_H`] for each judged hour (at least
+/// [`HEAP_TOLERANCE_MIN_KB`]); every warm sample must carry the bytes in use. Without the stored
+/// uses (soaks before D-214) no fill is allowed. The fill counts the most uses stored, not the
+/// last: past a day old uses leave the store, the pages they filled stay in the cache.
+fn memory(warm: &[&Value]) -> Memory {
+    let at = |s: &Value| s["elapsed_s"].as_f64().unwrap_or(0.0) / 3600.0;
+    let judged_h = match (warm.first(), warm.last()) {
+        (Some(a), Some(b)) => at(b) - at(a),
+        _ => 0.0,
+    };
+    let counts: Vec<u64> = warm.iter().filter_map(|s| s["uses"].as_u64()).collect();
+    let uses_counted = !warm.is_empty() && counts.len() == warm.len();
+    let uses = if uses_counted { Some((counts[0], *counts.iter().max().expect("a count"))) } else { None };
+    let fill_kb = uses.map_or(0, |(first, most)| (most - first) * FILL_B_PER_USE / 1024);
+    let heap_tolerance_kb = HEAP_TOLERANCE_MIN_KB.max((HEAP_TOLERANCE_KB_PER_H * judged_h).round() as u64);
+    let points = |who: &str, f: &str| -> Vec<(f64, f64)> { warm.iter().filter_map(|s| Some((at(s), s[who][f].as_f64()?))).collect() };
+    let heap_points = points("heap", "live_kb");
+    let heap_kb = span(warm, "heap", "live_kb");
+    let heap_measured = heap_points.len() == warm.len();
+    let within = |s: Option<(u64, u64)>, tolerance: u64| s.is_none_or(|(a, b)| b - a <= fill_kb + tolerance);
+    Memory {
+        judged_h: (judged_h * 100.0).round() / 100.0,
+        uses,
+        uses_counted,
+        fill_kb,
+        heap_tolerance_kb,
+        heap_kb,
+        heap_measured,
+        anon_ok: within(span(warm, "dredgr", "anon_kb"), RSS_ANON_TOLERANCE_KB),
+        heap_ok: heap_measured && within(heap_kb, heap_tolerance_kb),
+        anon_slope_kb_per_h: (slope(&points("dredgr", "anon_kb")) * 10.0).round() / 10.0,
+        heap_slope_kb_per_h: (slope(&heap_points) * 10.0).round() / 10.0,
+    }
 }
 
 /// The verdict over the samples so far (D-143 (5)), printed and written to `report.json`.
@@ -1078,20 +1169,11 @@ fn report(print: bool) -> bool {
     let same_pid = samples.iter().all(|s| s["dredgr"]["pid"].as_u64() == Some(pid) && s["dredgr"]["alive"] == true);
     let quiet: Vec<&Value> = samples.iter().filter(|s| s["quiet_end"] == true).collect();
     let warm: Vec<&Value> = quiet.iter().copied().filter(|s| s["elapsed_s"].as_u64().unwrap_or(0) >= WARM_UP_S).collect();
-    let span = |v: &[&Value], who: &str, f: &str| -> Option<(u64, u64)> {
-        let xs: Vec<u64> = v.iter().filter_map(|s| s[who][f].as_u64()).collect();
-        Some((*xs.iter().min()?, *xs.iter().max()?))
-    };
     let all_quiet = |who: &str, f: &str| span(&quiet, who, f);
     let warm_span = |f: &str| span(&warm, "dredgr", f);
-    let anon_points: Vec<(f64, f64)> = warm.iter().filter_map(|s| Some((s["elapsed_s"].as_f64()? / 3600.0, s["dredgr"]["anon_kb"].as_f64()?))).collect();
     let fds_steady = warm_span("fds").is_none_or(|(a, b)| a == b);
     let threads_steady = warm_span("threads").is_none_or(|(a, b)| a == b);
-    let anon_ok = warm_span("anon_kb").is_none_or(|(a, b)| b - a <= RSS_ANON_TOLERANCE_KB);
-    // Bytes in use by glibc's count (D-195): every warm quiet sample must carry it.
-    let heap_span = |v: &[&Value]| span(v, "heap", "live_kb");
-    let heap_points: Vec<(f64, f64)> = warm.iter().filter_map(|s| Some((s["elapsed_s"].as_f64()? / 3600.0, s["heap"]["live_kb"].as_f64()?))).collect();
-    let heap_ok = heap_points.len() == warm.len() && heap_span(&warm).is_none_or(|(a, b)| b - a <= RSS_ANON_TOLERANCE_KB);
+    let mem = memory(&warm);
     let last = samples.last().expect("a sample");
     let elapsed_s = last["elapsed_s"].as_u64().unwrap_or(0);
     let cpu_ms = last["dredgr"]["cpu_ms"].as_u64().unwrap_or(0) + last["mock"]["cpu_ms"].as_u64().unwrap_or(0) + last["driver"]["cpu_ms"].as_u64().unwrap_or(0);
@@ -1102,7 +1184,7 @@ fn report(print: bool) -> bool {
         }
     }
     let enough = !warm.is_empty();
-    let pass = dredgr_panics == 0 && same_pid && events.is_empty() && enough && fds_steady && threads_steady && anon_ok && heap_ok;
+    let pass = dredgr_panics == 0 && same_pid && events.is_empty() && enough && fds_steady && threads_steady && mem.anon_ok && mem.heap_ok;
     let r = json!({
         "commit": state["commit"], "minutes_planned": state["minutes"], "elapsed_s": elapsed_s, "cycles": cycles.len(), "samples": samples.len(),
         "dredgr_panics": dredgr_panics, "mock_panics": mock_panics, "same_pid": same_pid, "unexpected": events.len(),
@@ -1111,9 +1193,11 @@ fn report(print: bool) -> bool {
         "quiet_dredgr_fds": all_quiet("dredgr", "fds"), "quiet_dredgr_threads": all_quiet("dredgr", "threads"),
         "quiet_mock_anon_kb": all_quiet("mock", "anon_kb"), "quiet_mock_fds": all_quiet("mock", "fds"),
         "warm_dredgr_anon_kb": warm_span("anon_kb"), "warm_dredgr_fds": warm_span("fds"), "warm_dredgr_threads": warm_span("threads"),
-        "warm_anon_slope_kb_per_h": (slope(&anon_points) * 10.0).round() / 10.0,
-        "quiet_heap_live_kb": heap_span(&quiet), "warm_heap_live_kb": heap_span(&warm),
-        "warm_heap_slope_kb_per_h": (slope(&heap_points) * 10.0).round() / 10.0, "heap_measured": heap_points.len() == warm.len() && enough,
+        "warm_anon_slope_kb_per_h": mem.anon_slope_kb_per_h,
+        "quiet_heap_live_kb": span(&quiet, "heap", "live_kb"), "warm_heap_live_kb": mem.heap_kb,
+        "warm_heap_slope_kb_per_h": mem.heap_slope_kb_per_h, "heap_measured": mem.heap_measured && enough,
+        "judged_h": mem.judged_h, "warm_uses": mem.uses, "uses_counted": mem.uses_counted, "fill_b_per_use": FILL_B_PER_USE,
+        "fill_expected_kb": mem.fill_kb, "heap_tolerance_kb": mem.heap_tolerance_kb,
         "dredgr_hwm_kb": last["dredgr"]["hwm_kb"], "dredgr_cpu_ms": last["dredgr"]["cpu_ms"],
         "cores_avg_all_three": if elapsed_s > 0 { ((cpu_ms as f64 / 1000.0 / elapsed_s as f64) * 10000.0).round() / 10000.0 } else { 0.0 },
         "dredgr_cores_avg": if elapsed_s > 0 { ((last["dredgr"]["cpu_ms"].as_f64().unwrap_or(0.0) / 1000.0 / elapsed_s as f64) * 10000.0).round() / 10000.0 } else { 0.0 },
@@ -1186,5 +1270,94 @@ mod tests {
     #[test]
     fn slope_of_a_line() {
         assert!((slope(&[(0.0, 1.0), (1.0, 3.0), (2.0, 5.0)]) - 2.0).abs() < 1e-9);
+    }
+
+    /// Quiet samples every 10 min from the end of warm-up to `hours`: `uses(h)` stored, bytes in
+    /// use `heap(h)` kB, RssAnon 2.5 MB above them.
+    fn run(hours: f64, uses: impl Fn(f64) -> u64, heap: impl Fn(f64) -> f64) -> Vec<Value> {
+        let mut out = Vec::new();
+        let first = WARM_UP_S as f64 / 3600.0;
+        for i in 0..=((hours - first) * 6.0).round() as u32 {
+            let h = first + f64::from(i) / 6.0;
+            let live = heap(h);
+            out.push(json!({"elapsed_s": (h * 3600.0).round() as u64, "quiet_end": true, "uses": uses(h),
+                "heap": {"live_kb": live.round() as u64}, "dredgr": {"anon_kb": (live + 2500.0).round() as u64}}));
+        }
+        out
+    }
+
+    fn judge(samples: &[Value]) -> Memory {
+        memory(&samples.iter().collect::<Vec<_>>())
+    }
+
+    /// AC-d's 6 h run as the 8 h trial behaved (D-214): ~1,000 uses an hour at 64 B each, plus
+    /// the ~20 kB an hour not attributed, passes; the same with a leak of 100 B an answer
+    /// (~1,270 answers an hour) fails, as D-144 (4) wanted of the day's run.
+    #[test]
+    fn a_day_of_uses_is_allowed_a_leak_is_not() {
+        let uses = |h: f64| (h * 1000.0) as u64;
+        let fill = |h: f64| (h * 1000.0) * FILL_B_PER_USE as f64 / 1024.0;
+        let trial = run(6.0, uses, |h| 3700.0 + fill(h) + 20.0 * h);
+        let m = judge(&trial);
+        assert_eq!((m.judged_h, m.uses, m.fill_kb, m.heap_tolerance_kb), (5.0, Some((1000, 6000)), 312, 512));
+        assert!(m.uses_counted && m.heap_measured && m.heap_ok && m.anon_ok, "{m:?}");
+        let leak = run(6.0, uses, |h| 3700.0 + fill(h) + 20.0 * h + h * 1270.0 * 100.0 / 1024.0);
+        let m = judge(&leak);
+        assert!(!m.heap_ok && m.anon_ok, "the leak is ~620 kB in 5 h, within RssAnon's 2 MB: {m:?}");
+    }
+
+    /// Without the stored uses (soaks before D-214) the fill is not allowed.
+    #[test]
+    fn no_fill_without_the_counted_uses() {
+        let heap = |h: f64| 3700.0 + h * 2000.0 * FILL_B_PER_USE as f64 / 1024.0;
+        let counted = run(6.0, |h| (h * 2000.0) as u64, heap);
+        assert!(judge(&counted).heap_ok);
+        let mut uncounted = counted.clone();
+        for s in &mut uncounted {
+            s.as_object_mut().expect("object").remove("uses");
+        }
+        let m = judge(&uncounted);
+        assert!(!m.uses_counted && m.fill_kb == 0 && !m.heap_ok, "{m:?}");
+        // One warm sample without it is enough to allow none.
+        let mut one = counted;
+        one[3].as_object_mut().expect("object").remove("uses");
+        assert_eq!(judge(&one).fill_kb, 0);
+    }
+
+    /// Past a day old uses leave the store as new ones come; the pages they filled stay: the fill
+    /// counts the most uses stored. A day's run gets D-144's 2 MB, per hour.
+    #[test]
+    fn the_fill_counts_the_most_uses_stored() {
+        let uses = |h: f64| (h.min(24.0) * 1000.0 - (h - 24.0).max(0.0) * 500.0) as u64;
+        let r = run(30.0, uses, |h| 3700.0 + h.min(24.0) * 1000.0 * FILL_B_PER_USE as f64 / 1024.0);
+        let m = judge(&r);
+        assert_eq!((m.uses, m.fill_kb, m.heap_tolerance_kb), (Some((1000, 24000)), 1437, 2900));
+        assert!(m.heap_ok, "{m:?}");
+    }
+
+    /// The count is read next to a writer that keeps the database open in WAL mode, as dredgr does.
+    #[test]
+    fn stored_uses_read_beside_the_writer() {
+        let dir = std::env::temp_dir().join(format!("dredgr-soak-uses-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("dir");
+        let db = dir.join("dredgr.db");
+        let w = rusqlite::Connection::open(&db).expect("open");
+        w.pragma_update(None, "journal_mode", "WAL").expect("wal");
+        w.execute_batch("CREATE TABLE indexer_use (indexer INTEGER, grab INTEGER, at INTEGER); INSERT INTO indexer_use VALUES (1, 0, 5), (2, 1, 6);").expect("fill");
+        assert_eq!(stored_uses_in(&db), Some(2));
+        w.execute("INSERT INTO indexer_use VALUES (1, 0, 7)", []).expect("insert");
+        assert_eq!(stored_uses_in(&db), Some(3));
+        assert_eq!(stored_uses_in(&dir.join("none.db")), None, "no database, no count");
+        drop(w);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Every warm sample must carry the bytes in use.
+    #[test]
+    fn a_sample_without_the_heap_fails() {
+        let mut r = run(6.0, |h| (h * 1000.0) as u64, |_| 3700.0);
+        r[5].as_object_mut().expect("object").remove("heap");
+        let m = judge(&r);
+        assert!(!m.heap_measured && !m.heap_ok, "{m:?}");
     }
 }

@@ -10,6 +10,9 @@ publish.workspace = true
 dredgr-engine = { path = "../crates/dredgr-engine" }
 dredgr-server = { path = "../crates/dredgr-server" }
 libc = "0.2"
+# The soak counts the uses dredgr stored (`indexer_use`) at each quiet end (I1e2, D-214); the
+# server links it already.
+rusqlite = { version = "0.42", default-features = false, features = ["bundled"] }
 regex-syntax = { version = "0.8.11", default-features = false, features = ["std", "unicode-case", "unicode-gencat", "unicode-perl"] }
 serde.workspace = true
 serde_json.workspace = true
