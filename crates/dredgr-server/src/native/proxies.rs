@@ -170,14 +170,16 @@ api_object! {
     /// What a test of a proxy found.
     pub struct ProxyTest {
         /// Whether the proxy works: each site it carries was reached through it, or, when it
-        /// carries none, the proxy itself.
+        /// carries none, the proxy itself; a FlareSolverr: it answered `sessions.list` with its
+        /// status ok.
         pub ok: bool,
         /// Why it does not work, when it does not (the first site that failed, or the proxy);
         /// null when it works.
         pub reason: Option<String>,
         /// The sites tried through it, each once: those of the enabled indexers it carries.
         /// Empty when it carries none: then only the proxy itself was tried (a connection to
-        /// it, and SOCKS5's greeting with the credentials).
+        /// it, and SOCKS5's greeting with the credentials). Always empty for a FlareSolverr,
+        /// whose test opens no page: only its API is asked.
         pub sites: Vec<ProxySiteTest>,
     }
 }
@@ -366,7 +368,8 @@ pub(super) fn forget_unused(sys: &crate::api::System) {
     let all = sys.proxies.lock().expect("proxies lock").clone();
     let global = sys.global_proxy.get();
     let keep: Vec<&crate::proxy::Proxy> = all.all().iter().filter_map(|c| c.via.proxy()).chain(global.as_ref().map(|g| &*g.proxy)).collect();
-    sys.global_proxy.keep_seen(&keep);
+    let solvers: Vec<&crate::solver::Solver> = all.all().iter().filter_map(|c| c.via.solver()).collect();
+    sys.global_proxy.keep_seen(&keep, &solvers);
 }
 
 fn shown(call: &Call, pick: impl Fn(&Configured) -> bool) -> Vec<Proxy> {
@@ -413,9 +416,7 @@ async fn save(call: Call, input: ProxyInput, change: bool) -> Result<Proxy, Prob
     if current.as_ref() == Some(&p) {
         return shown(&call, |q| q.id == p.id).pop().ok_or_else(|| missing(p.id));
     }
-    // A FlareSolverr's test comes with PX-b3: saved untested until then.
-    let untested = force || p.via.solver().is_some();
-    let edit = if untested {
+    let edit = if force {
         edit
     } else {
         // As it would be saved: a new proxy's id is above every other's (AUTOINCREMENT).
@@ -445,13 +446,7 @@ async fn save(call: Call, input: ProxyInput, change: bool) -> Result<Proxy, Prob
     rebind(&call, Proxies::new(all)).await;
     drop(edit);
     let saved = shown(&call, |q| q.id == id).pop().ok_or_else(|| missing(id))?;
-    eprintln!("dredgr: proxy {} ({}) {} through the API{}", saved.id, saved.name, if change { "changed" } else { "added" }, if force {
-        ", untested (forceSave)"
-    } else if untested {
-        ", untested (a FlareSolverr)"
-    } else {
-        ""
-    });
+    eprintln!("dredgr: proxy {} ({}) {} through the API{}", saved.id, saved.name, if change { "changed" } else { "added" }, if force { ", untested (forceSave)" } else { "" });
     Ok(saved)
 }
 
@@ -470,8 +465,9 @@ fn site_of(url: &str) -> String {
 /// ([`crate::proxy::greet`]). Nothing is sent to a site but what opening the tunnel takes (TCP,
 /// and TLS for HTTPS), and that `HEAD`; nothing is recorded for the indexers (D-210).
 pub(super) async fn test(call: &Call, p: &Configured, all: &Proxies) -> ProxyTest {
-    let Some(proxy) = p.via.proxy() else {
-        return ProxyTest { ok: false, reason: Some("a FlareSolverr is not tested yet (PX-b3)".into()), sites: Vec::new() };
+    let proxy = match &p.via {
+        Via::Proxy(proxy) => proxy,
+        Via::Solver(solver) => return test_solver(call, solver).await,
     };
     // By id (ids sorted, not indexers: one sort less in the binary).
     let carried: Vec<Arc<crate::indexer::Indexer>> = call.state.config.with(|c| {
@@ -536,13 +532,26 @@ pub(super) async fn test(call: &Call, p: &Configured, all: &Proxies) -> ProxyTes
     ProxyTest { ok: reason.is_none(), reason, sites: tested }
 }
 
+/// Test a FlareSolverr (PX-b3, D-224): its API asked `sessions.list`
+/// ([`crate::solver::TEST_COMMAND`]) the way its calls go (the global proxy's), within
+/// [`crate::solver::TEST_LIMIT`] or its own timeout if shorter; no page opened, no site or third party asked. What it shows
+/// is noted for the health check, as a call's.
+async fn test_solver(call: &Call, solver: &crate::solver::Solver) -> ProxyTest {
+    let sys = &call.state.system;
+    let limit = crate::solver::TEST_LIMIT.min(solver.timeout);
+    let tested = sys.apps.ask_solver(solver, crate::solver::TEST_COMMAND, limit).await.and_then(|a| crate::solver::tested(&a));
+    let reason = tested.err().map(|why| format!("the FlareSolverr at {} {why}", crate::transport::without_query(&solver.url)));
+    match &reason {
+        None => sys.global_proxy.solver_worked(solver),
+        Some(why) => sys.global_proxy.solver_failed(solver, crate::indexer::unix_now(), why.clone()),
+    }
+    ProxyTest { ok: reason.is_none(), reason, sites: Vec::new() }
+}
+
 pub(super) async fn test_proxy(call: Call) -> Result<ProxyTest, Problem> {
     let id = id_of(&call)?;
     let all = call.state.system.proxies.lock().expect("proxies lock").clone();
     let p = all.all().iter().find(|p| p.id == id).cloned().ok_or_else(|| missing(id))?;
-    if p.via.solver().is_some() {
-        return Err(Problem::new(StatusCode::NOT_IMPLEMENTED, format!("Proxy {id} is a FlareSolverr: its test is not there yet.")));
-    }
     let tested = test(&call, &p, &all).await;
     eprintln!("dredgr: proxy {id} ({}) tested through the API: {}", p.name, tested.reason.as_deref().unwrap_or("works"));
     Ok(tested)

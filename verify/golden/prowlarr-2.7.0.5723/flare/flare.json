@@ -2640,8 +2640,131 @@
     },
     {
       "answer": {
-        "body": "",
+        "body": "[\n  {\n    \"isWarning\": false,\n    \"propertyName\": \"\",\n    \"errorMessage\": \"Unable to connect to indexer, check the log above the ValidationFailure for more details. The \\u0027meta\\u0027 start tag on line 1 position 73 does not match the end tag of \\u0027head\\u0027. Line 1, position 115.\",\n    \"severity\": \"error\"\n  }\n]",
+        "force_status": 400,
+        "status": 400
+      },
+      "label": "t429cf: add",
+      "site": [
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "user-agent",
+            "accept",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": true,
+          "status": 429,
+          "uri": "/api?t=caps",
+          "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)",
+          "via": null
+        },
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "user-agent",
+            "accept",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": false,
+          "status": 429,
+          "uri": "/api?t=caps",
+          "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)",
+          "via": null
+        },
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "user-agent",
+            "accept",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": false,
+          "status": 429,
+          "uri": "/api?t=caps",
+          "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)",
+          "via": null
+        },
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "user-agent",
+            "accept",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": false,
+          "status": 429,
+          "uri": "/api?t=caps",
+          "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)",
+          "via": null
+        }
+      ],
+      "solver": []
+    },
+    {
+      "answer": {
         "id": 12,
+        "status": 201
+      },
+      "label": "t429cf: add without the check",
+      "site": [
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "user-agent",
+            "accept",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": false,
+          "status": 200,
+          "uri": "/api?t=caps",
+          "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)",
+          "via": null
+        },
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "user-agent",
+            "accept",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": false,
+          "status": 200,
+          "uri": "/api?t=search&extended=1",
+          "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)",
+          "via": null
+        }
+      ],
+      "solver": []
+    },
+    {
+      "answer": {
+        "body": "",
+        "id": 13,
         "status": 201
       },
       "label": "v-cf503: add",
@@ -2921,7 +3044,7 @@
     },
     {
       "answer": {
-        "id": 13,
+        "id": 14,
         "status": 201
       },
       "label": "v-cf429: add without the check",
@@ -3044,7 +3167,7 @@
     },
     {
       "answer": {
-        "id": 14,
+        "id": 15,
         "status": 201
       },
       "label": "v-cf200: add without the check",
@@ -3167,7 +3290,7 @@
     },
     {
       "answer": {
-        "id": 15,
+        "id": 16,
         "status": 201
       },
       "label": "v-plain403: add without the check",
@@ -3290,7 +3413,7 @@
     },
     {
       "answer": {
-        "id": 16,
+        "id": 17,
         "status": 201
       },
       "label": "v-plain503: add without the check",
@@ -3413,7 +3536,7 @@
     },
     {
       "answer": {
-        "id": 17,
+        "id": 18,
         "status": 201
       },
       "label": "v-cf403text: add without the check",
@@ -3536,7 +3659,7 @@
     },
     {
       "answer": {
-        "id": 18,
+        "id": 19,
         "status": 201
       },
       "label": "v-cf503text: add without the check",
@@ -3659,7 +3782,7 @@
     },
     {
       "answer": {
-        "id": 19,
+        "id": 20,
         "status": 201
       },
       "label": "v-mit403text: add without the check",
@@ -3704,7 +3827,7 @@
     {
       "answer": {
         "body": "",
-        "id": 20,
+        "id": 21,
         "status": 201
       },
       "label": "v-cfattn: add",
@@ -3984,7 +4107,7 @@
     },
     {
       "answer": {
-        "id": 21,
+        "id": 22,
         "status": 201
       },
       "label": "v-cfdenied: add without the check",
@@ -4029,7 +4152,7 @@
     {
       "answer": {
         "body": "",
-        "id": 22,
+        "id": 23,
         "status": 201
       },
       "label": "v-ddos403: add",
@@ -4309,7 +4432,7 @@
     },
     {
       "answer": {
-        "id": 23,
+        "id": 24,
         "status": 201
       },
       "label": "v-ddos200: add without the check",
@@ -4354,7 +4477,7 @@
     {
       "answer": {
         "body": "",
-        "id": 24,
+        "id": 25,
         "status": 201
       },
       "label": "v-cf403case: add",
@@ -4556,7 +4679,7 @@
     {
       "answer": {
         "body": "",
-        "id": 25,
+        "id": 26,
         "status": 201
       },
       "label": "v-cfnginx403: add",
@@ -4836,7 +4959,7 @@
     },
     {
       "answer": {
-        "id": 26,
+        "id": 27,
         "status": 201
       },
       "label": "v-cf403h1: add without the check",
@@ -4959,7 +5082,7 @@
     },
     {
       "answer": {
-        "id": 27,
+        "id": 28,
         "status": 201
       },
       "label": "v-cf403cdn: add without the check",
@@ -5082,7 +5205,7 @@
     },
     {
       "answer": {
-        "id": 28,
+        "id": 29,
         "status": 201
       },
       "label": "v-cf403wait: add without the check",
@@ -5127,7 +5250,7 @@
     {
       "answer": {
         "body": "",
-        "id": 29,
+        "id": 30,
         "status": 201
       },
       "label": "v-cf503attn: add",
@@ -5329,7 +5452,7 @@
     {
       "answer": {
         "body": "",
-        "id": 30,
+        "id": 31,
         "status": 201
       },
       "label": "v-ddos503: add",
@@ -5531,7 +5654,7 @@
     {
       "answer": {
         "body": "",
-        "id": 31,
+        "id": 32,
         "status": 201
       },
       "label": "v-ddos403jam: add",
@@ -5733,7 +5856,7 @@
     {
       "answer": {
         "body": "",
-        "id": 32,
+        "id": 33,
         "status": 201
       },
       "label": "v-cf403ddos: add",
@@ -6013,7 +6136,7 @@
     },
     {
       "answer": {
-        "id": 33,
+        "id": 34,
         "status": 201
       },
       "label": "v-ddos403text: add without the check",
@@ -6136,7 +6259,7 @@
     },
     {
       "answer": {
-        "id": 34,
+        "id": 35,
         "status": 201
       },
       "label": "v-mit403: add without the check",
@@ -6259,10 +6382,133 @@
     },
     {
       "answer": {
-        "id": 35,
+        "id": 36,
         "status": 201
       },
       "label": "v-cf500: add without the check",
+      "site": [
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "user-agent",
+            "accept",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": false,
+          "status": 200,
+          "uri": "/api?t=caps",
+          "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)",
+          "via": null
+        },
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "user-agent",
+            "accept",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": false,
+          "status": 200,
+          "uri": "/api?t=search&extended=1",
+          "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)",
+          "via": null
+        }
+      ],
+      "solver": []
+    },
+    {
+      "answer": {
+        "body": "[\n  {\n    \"isWarning\": false,\n    \"propertyName\": \"\",\n    \"errorMessage\": \"Unable to connect to indexer, check the log above the ValidationFailure for more details. Data at the root level is invalid. Line 1, position 1.\",\n    \"severity\": \"error\"\n  }\n]",
+        "force_status": 400,
+        "status": 400
+      },
+      "label": "v-plain429: add",
+      "site": [
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "user-agent",
+            "accept",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": true,
+          "status": 429,
+          "uri": "/api?t=caps",
+          "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)",
+          "via": null
+        },
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "user-agent",
+            "accept",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": false,
+          "status": 429,
+          "uri": "/api?t=caps",
+          "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)",
+          "via": null
+        },
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "user-agent",
+            "accept",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": false,
+          "status": 429,
+          "uri": "/api?t=caps",
+          "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)",
+          "via": null
+        },
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "user-agent",
+            "accept",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": false,
+          "status": 429,
+          "uri": "/api?t=caps",
+          "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)",
+          "via": null
+        }
+      ],
+      "solver": []
+    },
+    {
+      "answer": {
+        "id": 37,
+        "status": 201
+      },
+      "label": "v-plain429: add without the check",
       "site": [
         {
           "body": "",
@@ -6703,7 +6949,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:10 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:36:05 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -6824,7 +7070,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:10 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:36:06 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -6903,7 +7149,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:30 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:36:25 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -6982,7 +7228,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:10 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:36:06 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -7061,7 +7307,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:12 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:36:07 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -7346,7 +7592,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:10 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:36:05 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -7806,6 +8052,52 @@
     },
     {
       "answer": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 22:35:05 due to recent failures.\" />",
+        "items": 0,
+        "retry_after": "3600",
+        "status": 429
+      },
+      "label": "t429cf: search 1",
+      "site": [
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "user-agent",
+            "accept",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": true,
+          "status": 429,
+          "uri": "/api?t=caps",
+          "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)",
+          "via": null
+        },
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "user-agent",
+            "accept",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": false,
+          "status": 429,
+          "uri": "/api?t=caps",
+          "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)",
+          "via": null
+        }
+      ],
+      "solver": []
+    },
+    {
+      "answer": {
         "items": 6,
         "status": 200
       },
@@ -8035,7 +8327,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:10 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:36:06 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -8085,7 +8377,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:10 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:36:06 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -8135,7 +8427,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:10 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:36:06 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -8185,7 +8477,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:10 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:36:05 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -8235,7 +8527,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:10 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:36:05 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -8285,7 +8577,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:10 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:36:06 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -8335,7 +8627,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:10 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:36:05 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -8614,7 +8906,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:10 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:36:05 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -8632,7 +8924,7 @@
             "traceparent"
           ],
           "method": "GET",
-          "new_conn": true,
+          "new_conn": false,
           "status": 403,
           "uri": "/api?t=caps",
           "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)",
@@ -8893,7 +9185,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:10 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:36:05 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -9401,7 +9693,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:10 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:36:05 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -9451,7 +9743,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:10 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:36:05 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -9501,7 +9793,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:10 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:36:05 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -10467,7 +10759,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:12 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:36:08 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -10517,7 +10809,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:12 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:36:08 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -10567,7 +10859,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:12 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:36:08 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -10614,6 +10906,56 @@
     {
       "answer": "no release to grab",
       "label": "v-cf500: grab"
+    },
+    {
+      "answer": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:36:08 due to recent failures.\" />",
+        "items": 0,
+        "retry_after": "60",
+        "status": 429
+      },
+      "label": "v-plain429: search 1",
+      "site": [
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "user-agent",
+            "accept",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": false,
+          "status": 429,
+          "uri": "/api?t=caps",
+          "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)",
+          "via": null
+        },
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "user-agent",
+            "accept",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": false,
+          "status": 429,
+          "uri": "/api?t=caps",
+          "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)",
+          "via": null
+        }
+      ],
+      "solver": []
+    },
+    {
+      "answer": "no release to grab",
+      "label": "v-plain429: grab"
     },
     {
       "answer": {
@@ -11253,7 +11595,7 @@
     {
       "answer": {
         "body": "",
-        "id": 38,
+        "id": 40,
         "status": 201
       },
       "label": "mixA: add",
@@ -11684,7 +12026,7 @@
     {
       "answer": {
         "body": "",
-        "id": 39,
+        "id": 41,
         "status": 201
       },
       "label": "mixB: add",
@@ -12115,7 +12457,7 @@
     {
       "answer": {
         "body": "",
-        "id": 40,
+        "id": 42,
         "status": 201
       },
       "label": "mixC: add",
@@ -12547,7 +12889,7 @@
       "answer": {
         "health": [
           {
-            "message": "Indexers unavailable due to failures: tnone, terr, thang, tdown, tunsolv, cnone, v-cf429, v-cf200, v-plain403, v-plain503, v-cf403text, v-cf503text, v-mit403text, v-cfdenied, v-ddos200, v-cf403h1, v-cf403cdn, v-cf403wait, v-ddos403text, v-mit403, v-cf500",
+            "message": "Indexers unavailable due to failures: tnone, terr, thang, tdown, tunsolv, cnone, t429cf, v-cf429, v-cf200, v-plain403, v-plain503, v-cf403text, v-cf503text, v-mit403text, v-cfdenied, v-ddos200, v-cf403h1, v-cf403cdn, v-cf403wait, v-ddos403text, v-mit403, v-cf500, v-plain429",
             "source": "IndexerStatusCheck",
             "type": "warning"
           },
@@ -12557,7 +12899,13 @@
             "type": "warning"
           }
         ],
-        "indexerstatus": []
+        "indexerstatus": [
+          {
+            "disabled": true,
+            "indexerId": 12,
+            "mostRecentFailure": true
+          }
+        ]
       },
       "label": "status",
       "site": [

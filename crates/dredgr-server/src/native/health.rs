@@ -40,6 +40,10 @@ api_enum! {
         /// named too. A site a working proxy cannot reach is that indexer's failure, not the
         /// proxy's. Seen on the connections the indexers and apps make anyway, never tested
         /// for the check; nothing is known of a proxy after a start until dredgr uses it.
+        /// A FlareSolverr (PX-b3, D-224): its last call or test found it failing (not asked,
+        /// no answer in its own time, an answer that is not FlareSolverr's, or an error to its
+        /// test), and it has not answered as FlareSolverr since; a challenge it answered it
+        /// cannot pass is that indexer's failure.
         ProxiesFailing = "proxiesFailing",
         /// Apps failing for 6 hours or more: their last sync or test failed, and none has
         /// worked since.
@@ -157,17 +161,22 @@ pub(super) async fn health_checks(call: Call) -> Result<Vec<HealthIssue>, Proble
     Ok(sorted)
 }
 
-/// The proxies failing, the global one last, each with why ([`crate::proxy::Shared::seen`]).
+/// The proxies failing, FlareSolverrs among them, the global one last, each with why
+/// ([`crate::proxy::Shared::seen`], [`crate::proxy::Shared::solver_seen`]).
 fn proxies(call: &Call, issues: &mut Vec<HealthIssue>) {
     let sys = &call.state.system;
     let all = sys.proxies.lock().expect("proxies lock").clone();
     let shared = &sys.global_proxy;
-    let named = all.all().iter().map(|c| (Some(c.id), c.name.clone(), c.via.proxy()));
-    let global = shared.get();
+    // A FlareSolverr as its calls and tests found it (PX-b3, D-224).
+    let seen = |via: &crate::proxy::Via| match via {
+        crate::proxy::Via::Proxy(p) => shared.seen(p),
+        crate::proxy::Via::Solver(s) => shared.solver_seen(s),
+    };
+    let named = all.all().iter().map(|c| (Some(c.id), c.name.clone(), seen(&c.via)));
+    let global = shared.get().map(|g| shared.seen(&g.proxy));
     let failing: Vec<(Option<u32>, String, String)> = named
-        .chain(std::iter::once((None, "the global proxy".to_string(), global.as_ref().map(|g| &*g.proxy))))
-        .filter_map(|(id, name, p)| {
-            let seen = shared.seen(p?);
+        .chain(global.map(|g| (None, "the global proxy".to_string(), g)))
+        .filter_map(|(id, name, seen)| {
             seen.failing_since?;
             Some((id, name, seen.last_failure.map(|f| f.1).unwrap_or_default()))
         })

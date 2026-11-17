@@ -160,6 +160,10 @@ cargo xt arr switch          # the switch (IM-c): Prowlarr with 6 indexers syncs
 cargo xt arr limits          # real Sonarr 4 at an indexer's query limit (2) and grab limit (1) an
                              # hour, through dredgr and Prowlarr, compared: its answers, files and
                              # back-off (~1.5 min; D-186; DREDGR_BIN=$PWD/target/debug/dredgr; `sqlite3`)
+cargo xt arr flare           # real Sonarr 4 through dredgr and Prowlarr to a site behind the mock's
+                             # bot check, the indexer bound to the mock FlareSolverr: Test, search,
+                             # grab, RSS, then the solver failing; compared (~1.5 min; D-224;
+                             # DREDGR_BIN=$PWD/target/debug/dredgr; `sqlite3`)
 cargo xtask arr bench        # row F3: their searches and RSS syncs timed, both managers alternating,
                              # every answer checked per site (about 11 min; D-113; needs `sqlite3`);
                              # F3_NO_LOG=1: nothing appended, extras printed; F3_TURNS=n: shorter
@@ -251,8 +255,8 @@ cargo xt compare flare    # Prowlarr's FlareSolverr proxies, played by the mock 
                              # `/__mock/solverlog`; a site's `clearance` puts a bot check in front
                              # of it): which pages make Prowlarr call the solver, what it sends
                              # the solver and the site after, failures, adds, tests, health, an
-                             # HTTP proxy and solvers sharing tags (cases side by side, ~5.7 min;
-                             # D-220, D-223); to verify/golden/.../flare/flare.json, the rule
+                             # HTTP proxy and solvers sharing tags, a site's 429 with and without
+                             # a solver (cases side by side, ~6 min; D-220, D-223, D-224); to verify/golden/.../flare/flare.json, the rule
                              # checked by `cargo test -p xtask compare_flare` (and replayed through
                              # dredgr's server and API in process, `compare_flare::replay`)
 cargo xt arr grabfail        # real Sonarr 4 and Radarr 6 straight on mock Torznab sites: which grab

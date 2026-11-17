@@ -24,14 +24,14 @@ use crate::rig::{self, Arr, Sut};
 const SITE: &str = "arrlim";
 const QUERY_LIMIT: u64 = 2;
 const GRAB_LIMIT: u64 = 1;
-const TORRENT: &str = "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee";
+pub(crate) const TORRENT: &str = "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee";
 
 fn site_url() -> String {
     format!("http://127.0.12.4:{}/site/{SITE}/", rig::MOCK_PORT)
 }
 
 /// Two releases of the seeded episode (Sonarr's episode 2), each with its torrent file.
-fn site_page(url: &str) -> String {
+pub(crate) fn site_page(url: &str) -> String {
     let item = |n: u32, q: &str| {
         format!(
             r#"<item><title>Mock.Release.0002.S01E02.Limit.{q}.WEB.h264-GRP</title><guid>{url}details/{n}</guid><comments>{url}details/{n}</comments>
@@ -86,14 +86,14 @@ fn site_asked(mark: u64) -> Vec<String> {
 
 /// The app's back-off for its indexer `id`: seconds from now until it ends, if any. Sonarr has
 /// no API for it (Radarr's `/api/v3/indexerstatus`): read from its database's `IndexerStatus`.
-fn backoff(app: &Arr, id: u64) -> Option<i64> {
+pub(crate) fn backoff(app: &Arr, id: u64) -> Option<i64> {
     use dredgr_server::store::rusqlite::{Connection, OpenFlags, OptionalExtension as _};
     let db = Connection::open_with_flags(app.data.join(format!("{}.db", app.name)), OpenFlags::SQLITE_OPEN_READ_ONLY).expect("the app's database");
     let till: Option<String> = db.query_row("SELECT DisabledTill FROM IndexerStatus WHERE ProviderId = ?1", [id as i64], |r| r.get(0)).optional().expect("IndexerStatus").flatten();
     Some(crate::compare_limits::unix_of(&till?)? - dredgr_server::indexer::unix_now())
 }
 
-fn files(folder: &Path) -> Vec<PathBuf> {
+pub(crate) fn files(folder: &Path) -> Vec<PathBuf> {
     let mut f: Vec<PathBuf> = std::fs::read_dir(folder).expect("blackhole folder").map(|e| e.expect("entry").path()).collect();
     f.sort();
     f

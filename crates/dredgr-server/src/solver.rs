@@ -126,6 +126,29 @@ pub fn solution(resp: &Response) -> Result<Solution, String> {
     Ok(Solution { user_agent: user_agent.to_string(), cookies })
 }
 
+/// Whether `resp` is FlareSolverr's own answer (a JSON object with its `status`), whatever it
+/// says: the solver is up and speaks its API.
+pub fn spoke(resp: &Response) -> bool {
+    serde_json::from_slice::<serde_json::Value>(&resp.body).is_ok_and(|v| v["status"].is_string())
+}
+
+/// The command a FlareSolverr's test sends (PX-b3, D-224): `sessions.list`, which every
+/// FlareSolverr answers at once without opening a page.
+pub const TEST_COMMAND: &[u8] = br#"{"cmd":"sessions.list"}"#;
+
+/// How long a FlareSolverr's test waits for its answer at most (its own timeout, if shorter).
+pub const TEST_LIMIT: Duration = Duration::from_secs(10);
+
+/// What its answer to [`TEST_COMMAND`] says: it works, or why not.
+pub fn tested(resp: &Response) -> Result<(), String> {
+    let v: serde_json::Value = serde_json::from_slice(&resp.body).map_err(|_| format!("answered {} with something that is not FlareSolverr's JSON", resp.status))?;
+    if v["status"] == "ok" && resp.status == 200 {
+        return Ok(());
+    }
+    let message: String = v["message"].as_str().unwrap_or("").trim().chars().take(300).collect();
+    Err(if message.is_empty() { format!("answered {} without its status ok", resp.status) } else { format!("answered {}: {message}", resp.status) })
+}
+
 fn header_safe(v: &str) -> bool {
     v.bytes().all(|b| (32..127).contains(&b) || b == b'\t')
 }

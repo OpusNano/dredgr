@@ -92,6 +92,10 @@ pub const VARIANTS: &[Variant] = &[
     ("ddos403text", 403, &[("Server", "ddos-guard")], "Forbidden"),
     ("mit403", 403, &[("cf-mitigated", "challenge")], JUST_A_MOMENT),
     ("cf500", 500, &[("Server", "cloudflare")], JUST_A_MOMENT),
+    // A site's own rate limit, no `Retry-After` (PX-b3): with cf429 and `t429cf`, whether the
+    // page or the solver makes Prowlarr's back-off the ladder's first step, not the hour a
+    // Cardigann site's plain 429 got (bench row X).
+    ("plain429", 429, &[], "slow down"),
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -146,6 +150,8 @@ pub fn cases() -> Vec<Case> {
         case("cnone", 9, Shape::Json, Some("cf403"), None, &[Search]),
         case("cpost", 10, Shape::JsonPost, Some("cf403"), Some("fs"), &[Search, Search]),
         case("clogin", 11, Shape::Login, Some("cf403"), Some("fs"), &[Search, Grab]),
+        // cf429's page on an indexer without a solver (PX-b3).
+        case("t429cf", 12, Shape::Torznab, Some("cf429"), None, &[Search]),
     ];
     // Which pages count as a challenge: each but cf403 (tsolve's) on a site of its own.
     for (i, v) in VARIANTS.iter().enumerate().skip(1) {
@@ -567,7 +573,7 @@ fn status(key: &str, label: &str) -> Pending {
     Pending { label: label.into(), value: json!({"health": health, "indexerstatus": statuses}), window: Some((None, from, mark())) }
 }
 
-fn solver_item(schema: &[Value], name: &str, url: &str, timeout: Option<u64>, tags: &[u64]) -> Value {
+pub(crate) fn solver_item(schema: &[Value], name: &str, url: &str, timeout: Option<u64>, tags: &[u64]) -> Value {
     let mut item = schema.iter().find(|s| s["implementation"] == "FlareSolverr").expect("FlareSolverr in the proxy schema").clone();
     item["name"] = json!(name);
     item["tags"] = json!(tags);
@@ -941,6 +947,21 @@ mod tests {
         assert!(m.starts_with("Indexer proxies unavailable due to failures: ") && ["fserr", "fshang", "fsdown"].iter().all(|n| m.contains(n)) && !m.contains("fs,") && !m.ends_with(" fs"), "{m}");
     }
 
+    /// PX-b3: a site's own 429 without `Retry-After` backs Prowlarr's indexer off for an hour
+    /// without a solver (`t429cf`), but for the ladder's first step (60 s) when the indexer is
+    /// bound to a FlareSolverr, whatever the page (`v-cf429`: Cloudflare's; `v-plain429`: plain
+    /// text); the solver is not called for either. dredgr keeps the hour for both (EXPLAINED
+    /// `site-429-the-same-behind-a-solver`).
+    #[test]
+    fn a_sites_429_backs_off_by_whether_a_solver_is_bound() {
+        let doc = golden();
+        for (case, after) in [("t429cf", "3600"), ("v-cf429", "60"), ("v-plain429", "60")] {
+            let s = step(&doc, &format!("{case}: search 1"));
+            assert_eq!((s["answer"]["status"].as_u64(), s["answer"]["retry_after"].as_str()), (Some(429), Some(after)), "{s}");
+            assert!(list(&s["solver"]).is_empty() && own(s).iter().all(|e| e["status"] == 429), "{s}");
+        }
+    }
+
     /// Who carries each mixed indexer, as recorded: the proxy address its requests to the site
     /// came through (None: straight) and the solver it called.
     pub(super) fn mixed_carriers(doc: &Value, case: &str) -> (Option<String>, Option<String>) {
@@ -1114,9 +1135,10 @@ mod replay {
         }
     }
 
-    /// The case's solver: the mock's answers (D-220 (2)), or its fault.
+    /// The case's solver: the mock's answers (D-220 (2)), or its fault (changed as the
+    /// recording changed the mock's).
     struct Solver {
-        fault: &'static str,
+        fault: Mutex<&'static str>,
         site: Arc<Site>,
         calls: Mutex<Vec<Value>>,
     }
@@ -1127,11 +1149,15 @@ mod replay {
             let cmd: Value = serde_json::from_slice(body).unwrap_or(Value::Null);
             self.calls.lock().unwrap().push(cmd.clone());
             let error = || Some((500, Vec::new(), json!({"status": "error", "message": "Error: Error solving the challenge. Timeout after 60.0 seconds."}).to_string()));
-            if self.fault.contains("error") || self.site.unsolvable {
+            let fault = *self.fault.lock().unwrap();
+            if fault.contains("error") || self.site.unsolvable {
                 return error();
             }
-            if self.fault.contains("hang") || self.fault.contains("close") {
+            if fault.contains("hang") || fault.contains("close") {
                 return None;
+            }
+            if cmd["cmd"] == "sessions.list" {
+                return Some((200, Vec::new(), json!({"status": "ok", "message": "", "sessions": []}).to_string()));
             }
             // Its browser opens the page as the mock's does: past the check with the clearance
             // cookie, its form sent when a POST; the cookies the site then sets are returned too.
@@ -1235,7 +1261,7 @@ mod replay {
     async fn start_solver(c: &Case, site: &Arc<Site>) -> Option<(Arc<Solver>, dredgr_server::solver::Solver)> {
         let tag = c.tag?;
         let fault = SOLVERS.iter().find(|s| s.0 == tag).expect("solver").2;
-        let solver = Arc::new(Solver { fault, site: Arc::clone(site), calls: Mutex::default() });
+        let solver = Arc::new(Solver { fault: Mutex::new(fault), site: Arc::clone(site), calls: Mutex::default() });
         let s = Arc::clone(&solver);
         let addr = serve(Arc::new(move |_, body| s.answer(body)), fault.contains("hang")).await;
         let timeout = Duration::from_secs(if tag == "fshang" { HANG_TIMEOUT_S } else { 60 });
@@ -1348,14 +1374,17 @@ mod replay {
     }
 
     /// Where Prowlarr's answer was the site's, dredgr's is the same: searches with as many
-    /// releases, grabs with the file; where Prowlarr's failed, dredgr's fails too (which
-    /// failure: PX-b3).
-    fn same_answer(label: &str, theirs: &Value, answer: (u16, usize)) -> Option<String> {
+    /// releases, grabs with the file; where Prowlarr's failed, dredgr's fails the same way: the
+    /// status and `Retry-After` (PX-b3: a failing solver's search answered 429 with
+    /// `Retry-After` 60, the indexer in back-off, as any failing site's).
+    fn same_answer(label: &str, theirs: &Value, answer: (u16, usize), retry_after: Option<&str>) -> Option<String> {
         let (status, n) = (theirs["answer"]["status"].as_u64(), theirs["answer"]["items"].as_u64().or_else(|| theirs["answer"]["torrent"].as_bool().map(u64::from)));
         let ok = (u64::from(answer.0), u64::try_from(answer.1).ok()) == (200, n);
         match status {
             Some(200) if !ok => Some(format!("{label}: prowlarr 200 with {n:?} | dredgr {answer:?}")),
-            Some(s) if s != 200 && answer.0 == 200 => Some(format!("{label}: prowlarr {s} | dredgr {answer:?}")),
+            Some(s) if s != 200 && (s, theirs["answer"]["retry_after"].as_str()) != (u64::from(answer.0), retry_after) => {
+                Some(format!("{label}: prowlarr {s} retry-after {} | dredgr {answer:?} retry-after {retry_after:?}", theirs["answer"]["retry_after"]))
+            }
             _ => None,
         }
     }
@@ -1371,7 +1400,7 @@ mod replay {
         let (mut searches, mut grabs) = (0, 0);
         let mut links: Vec<Option<String>> = Vec::new();
         for st in c.steps {
-            let (label, answer) = match st {
+            let (label, answer, retry_after) = match st {
                 Step::Rotate => {
                     *site.clearance.lock().unwrap() = CLEARANCE_NEW;
                     continue;
@@ -1380,7 +1409,7 @@ mod replay {
                     searches += 1;
                     let got = ask(&s, "/1/api?t=search&q=x&apikey=k").await;
                     links = item_links(&got.body);
-                    (format!("{}: search {searches}", c.site), (got.status, links.len()))
+                    (format!("{}: search {searches}", c.site), (got.status, links.len()), got.retry_after)
                 }
                 Step::Grab => {
                     grabs += 1;
@@ -1392,7 +1421,7 @@ mod replay {
                         continue;
                     };
                     let got = ask(&s, link.strip_prefix("http://localhost:9696").expect("dredgr's link")).await;
-                    (format!("{}: grab", c.site), (got.status, usize::from(got.body == TORRENT)))
+                    (format!("{}: grab", c.site), (got.status, usize::from(got.body == TORRENT)), got.retry_after)
                 }
             };
             // As Prowlarr's run: the next step after the host's spacing, past the search's
@@ -1402,9 +1431,18 @@ mod replay {
             let hits = std::mem::take(&mut *site.hits.lock().unwrap());
             let calls = solver.as_ref().map(|s| std::mem::take(&mut *s.0.calls.lock().unwrap())).unwrap_or_default();
             out.extend(compare(&label, theirs, &hits, &calls, timeout_ms, false, false));
-            out.extend(same_answer(&label, theirs, answer));
+            out.extend(same_answer(&label, answered_as(&doc, &c, theirs), answer, retry_after.as_deref()));
         }
         out
+    }
+
+    /// The answer dredgr gives where Prowlarr gave `theirs`: Prowlarr's own, but for a site's
+    /// 429 without `Retry-After` on an indexer bound to a solver, which dredgr answers as
+    /// Prowlarr answered it without one (`t429cf`: the hour; EXPLAINED
+    /// `site-429-the-same-behind-a-solver`).
+    fn answered_as<'a>(doc: &'a Value, c: &Case, theirs: &'a Value) -> &'a Value {
+        let limited = c.challenge.and_then(|n| VARIANTS.iter().find(|v| v.0 == n)).is_some_and(|v| v.1 == 429 && !v.2.iter().any(|h| h.0.eq_ignore_ascii_case("retry-after")));
+        if limited && c.tag.is_some() && theirs["label"].as_str().is_some_and(|l| l.ends_with(": search 1")) { step(doc, "t429cf: search 1") } else { theirs }
     }
 
     /// The shared host: two indexers bound to the solver on one site, searched A, B, A.
@@ -1485,12 +1523,14 @@ mod replay {
         let mut out = Vec::new();
         let solver = start_solver(&c, &site).await;
         let mut tags = Vec::new();
-        if let Some((_, config)) = &solver {
+        if let Some((mock, config)) = &solver {
             let (st, tag) = native(&state, "POST", "/tags", Some(json!({"label": c.mock_site().to_lowercase()}))).await;
             assert_eq!(st, 201, "{tag}");
             tags.push(tag["id"].clone());
             let (st, made) = native(&state, "POST", "/proxies", Some(json!({"name": format!("fs-{}", c.site), "kind": "flaresolverr", "url": config.url, "tags": tags}))).await;
             assert_eq!(st, 201, "{}: the solver: {made}", c.site);
+            // Its own test before the save, and nothing else (EXPLAINED `solver-test-without-a-page`).
+            assert_eq!(std::mem::take(&mut *mock.calls.lock().unwrap()), [json!({"cmd": "sessions.list"})], "{}: the solver's test", c.site);
         }
         let mut body = json!({"name": c.site, "kind": "definition", "definition": name, "baseUrl": base, "tags": tags});
         if c.shape == Shape::Login {
@@ -1540,13 +1580,13 @@ mod replay {
         let (mut searches, mut grabs) = (0, 0);
         let mut links: Vec<Option<String>> = Vec::new();
         for st in c.steps {
-            let (label, answer) = match st {
+            let (label, answer, retry_after) = match st {
                 Step::Rotate => unreachable!("no Cardigann case rotates"),
                 Step::Search => {
                     searches += 1;
                     let got = ask(&state, &format!("/{id}/api?t=search&q=x&apikey=k")).await;
                     links = item_links(&got.body);
-                    (format!("{}: search {searches}", c.site), (got.status, links.len()))
+                    (format!("{}: search {searches}", c.site), (got.status, links.len()), got.retry_after)
                 }
                 Step::Grab => {
                     grabs += 1;
@@ -1555,7 +1595,7 @@ mod replay {
                         continue;
                     };
                     let got = ask(&state, link.strip_prefix("http://localhost:9696").expect("dredgr's link")).await;
-                    (format!("{}: grab", c.site), (got.status, usize::from(got.body == super::super::compare_options::TORRENT)))
+                    (format!("{}: grab", c.site), (got.status, usize::from(got.body == super::super::compare_options::TORRENT)), got.retry_after)
                 }
             };
             tokio::time::sleep(super::SETTLE).await;
@@ -1570,7 +1610,7 @@ mod replay {
                 out.push(format!("{label}: method prowlarr {theirs_method:?} | dredgr {ours_method:?}"));
             }
             out.extend(compare(&label, theirs, &hits, &calls, timeout_ms, false, solver.is_some()));
-            out.extend(same_answer(&label, theirs, answer));
+            out.extend(same_answer(&label, theirs, answer, retry_after.as_deref()));
         }
         out
     }
@@ -1603,6 +1643,68 @@ mod replay {
         let mut diffs = Vec::new();
         for r in runs {
             diffs.extend(r.await.expect("case"));
+        }
+        store.close().await;
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(diffs.is_empty(), "{} differences:\n{}", diffs.len(), diffs.join("\n"));
+    }
+
+    /// PX-b3: the recorded solvers through the API in process, each played by a local solver
+    /// with its fault: added while failing, refused where Prowlarr refused it (its `forceSave`
+    /// differs: EXPLAINED `solver-test-without-a-page`, `native::tests`); added while working,
+    /// saved; made to fail, its test fails; the health check then names the solvers Prowlarr's
+    /// named, and only those (EXPLAINED `proxies-failing-from-use`).
+    #[tokio::test]
+    async fn failing_solvers_as_recorded() {
+        let doc = Arc::new(golden());
+        let dir = std::env::temp_dir().join(format!("dredgr-flare-solvers-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let defs = dir.join("defs");
+        std::fs::create_dir_all(&defs).expect("defs");
+        let (state, store) = stored_state(&dir.join("data"), &defs);
+        let (site, _) = start_site(&cases()[0]).await;
+        let mut runs = Vec::new();
+        for &(name, _, fault) in SOLVERS {
+            let (doc, state, site) = (Arc::clone(&doc), Arc::clone(&state), Arc::clone(&site));
+            runs.push(tokio::spawn(async move {
+                let solver = Arc::new(Solver { fault: Mutex::new(fault), site, calls: Mutex::default() });
+                let s = Arc::clone(&solver);
+                let addr = serve(Arc::new(move |_, body| s.answer(body)), fault.contains("hang")).await;
+                let timeout = if name == "fshang" { HANG_TIMEOUT_S } else { 60 };
+                let item = json!({"name": name, "kind": "flaresolverr", "url": format!("http://{addr}/"), "timeoutSeconds": timeout});
+                let mut out = Vec::new();
+                if fault != "{}" {
+                    let theirs = &step(&doc, &format!("add solver {name}, failing"))["answer"];
+                    let (st, body) = native(&state, "POST", "/proxies", Some(item.clone())).await;
+                    if Some(u64::from(st)) != theirs["status"].as_u64() {
+                        out.push(format!("add solver {name}, failing: prowlarr {} | dredgr {st} {body}", theirs["status"]));
+                    }
+                }
+                *solver.fault.lock().unwrap() = "{}";
+                let theirs = &step(&doc, &format!("add solver {name}"))["answer"];
+                let (st, body) = native(&state, "POST", "/proxies", Some(item)).await;
+                if Some(u64::from(st)) != theirs["status"].as_u64() {
+                    out.push(format!("add solver {name}: prowlarr {} | dredgr {st} {body}", theirs["status"]));
+                }
+                *solver.fault.lock().unwrap() = fault;
+                let (st, tested) = native(&state, "POST", &format!("/proxies/{}/test", body["id"]), None).await;
+                if (st, tested["ok"].as_bool()) != (200, Some(fault == "{}")) {
+                    out.push(format!("test solver {name} ({fault}): {st} {tested}"));
+                }
+                out
+            }));
+        }
+        let mut diffs = Vec::new();
+        for r in runs {
+            diffs.extend(r.await.expect("solver"));
+        }
+        let (_, checks) = native(&state, "GET", "/health/checks", None).await;
+        let ours: std::collections::BTreeSet<String> = list(&checks).iter().filter(|c| c["check"] == "proxiesFailing").flat_map(|c| list(&c["proxies"]).to_vec()).filter_map(|id| state.system.proxies.lock().unwrap().all().iter().find(|p| Some(u64::from(p.id)) == id.as_u64()).map(|p| p.name.clone())).collect();
+        let health = &step(&doc, "status")["answer"]["health"];
+        let message = list(health).iter().find(|h| h["source"] == "IndexerProxyStatusCheck").and_then(|h| h["message"].as_str()).unwrap_or("");
+        let theirs: std::collections::BTreeSet<String> = message.split_once(": ").map(|(_, names)| names.split(", ").map(str::to_string).collect()).unwrap_or_default();
+        if ours != theirs {
+            diffs.push(format!("proxies failing: prowlarr {theirs:?} | dredgr {ours:?} ({checks})"));
         }
         store.close().await;
         let _ = std::fs::remove_dir_all(&dir);

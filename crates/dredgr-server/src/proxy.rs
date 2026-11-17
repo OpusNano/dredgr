@@ -355,6 +355,14 @@ pub struct Seen {
     pub last_failure: Option<(i64, String)>,
 }
 
+/// What [`Seen`] is kept for: a proxy, by how it is spoken to; a FlareSolverr, by its URL and
+/// timeout.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Watched {
+    Proxy(Proxy),
+    Solver(crate::solver::Solver),
+}
+
 /// What every indexer's transport shares about proxies: the global proxy as it stands now
 /// (changed live through the API, `settings`, as `tls::Shared` is for certificate validation),
 /// and what has been seen of each proxy ([`Seen`]), by the proxy as it is spoken to (kind,
@@ -365,9 +373,9 @@ pub struct Shared(Arc<SharedState>);
 #[derive(Debug, Default)]
 struct SharedState {
     global: std::sync::RwLock<Option<Arc<Global>>>,
-    /// Few: one per proxy dredgr has connected through (kept to those in use by
-    /// [`Shared::keep_seen`]).
-    seen: std::sync::Mutex<Vec<(Proxy, Seen)>>,
+    /// Few: one per proxy dredgr has connected through and FlareSolverr it has asked (kept to
+    /// those in use by [`Shared::keep_seen`]).
+    seen: std::sync::Mutex<Vec<(Watched, Seen)>>,
     /// The user agent a FlareSolverr last solved each host's challenge with (PX-b2a, D-221), by
     /// host (bare, lower case): every indexer bound to a solver sends it there (recorded: the
     /// agent stays with the host, `crate::solver`). Few: one per challenged host.
@@ -393,16 +401,45 @@ impl Shared {
 
     /// What has been seen of `proxy` (nothing: the default).
     pub fn seen(&self, proxy: &Proxy) -> Seen {
-        self.0.seen.lock().expect("seen lock").iter().find(|(p, _)| p == proxy).map(|(_, s)| s.clone()).unwrap_or_default()
+        self.seen_of(|w| matches!(w, Watched::Proxy(p) if p == proxy))
     }
 
     /// `proxy` failed at `now`, for the reason `why`.
     pub fn failed(&self, proxy: &Proxy, now: i64, why: String) {
+        self.note(|w| matches!(w, Watched::Proxy(p) if p == proxy), || Watched::Proxy(proxy.clone()), now, why);
+    }
+
+    /// `proxy` worked: it is failing no more. Nothing is kept for a proxy never seen failing.
+    pub fn worked(&self, proxy: &Proxy) {
+        self.clear(|w| matches!(w, Watched::Proxy(p) if p == proxy));
+    }
+
+    /// What has been seen of the FlareSolverr `solver` (PX-b3, D-224; nothing: the default).
+    pub fn solver_seen(&self, solver: &crate::solver::Solver) -> Seen {
+        self.seen_of(|w| matches!(w, Watched::Solver(s) if s == solver))
+    }
+
+    /// The FlareSolverr `solver` failed at `now` (could not be asked, did not answer in time,
+    /// answered other than FlareSolverr does, or failed its test), for the reason `why`.
+    pub fn solver_failed(&self, solver: &crate::solver::Solver, now: i64, why: String) {
+        self.note(|w| matches!(w, Watched::Solver(s) if s == solver), || Watched::Solver(solver.clone()), now, why);
+    }
+
+    /// The FlareSolverr `solver` answered as FlareSolverr does: it is failing no more.
+    pub fn solver_worked(&self, solver: &crate::solver::Solver) {
+        self.clear(|w| matches!(w, Watched::Solver(s) if s == solver));
+    }
+
+    fn seen_of(&self, is: impl Fn(&Watched) -> bool) -> Seen {
+        self.0.seen.lock().expect("seen lock").iter().find(|(w, _)| is(w)).map(|(_, s)| s.clone()).unwrap_or_default()
+    }
+
+    fn note(&self, is: impl Fn(&Watched) -> bool, new: impl FnOnce() -> Watched, now: i64, why: String) {
         let mut seen = self.0.seen.lock().expect("seen lock");
-        let at = match seen.iter().position(|(p, _)| p == proxy) {
+        let at = match seen.iter().position(|(w, _)| is(w)) {
             Some(i) => i,
             None => {
-                seen.push((proxy.clone(), Seen::default()));
+                seen.push((new(), Seen::default()));
                 seen.len() - 1
             }
         };
@@ -411,9 +448,8 @@ impl Shared {
         s.last_failure = Some((now, why));
     }
 
-    /// `proxy` worked: it is failing no more. Nothing is kept for a proxy never seen failing.
-    pub fn worked(&self, proxy: &Proxy) {
-        if let Some((_, s)) = self.0.seen.lock().expect("seen lock").iter_mut().find(|(p, _)| p == proxy) {
+    fn clear(&self, is: impl Fn(&Watched) -> bool) {
+        if let Some((_, s)) = self.0.seen.lock().expect("seen lock").iter_mut().find(|(w, _)| is(w)) {
             s.failing_since = None;
         }
     }
@@ -435,9 +471,13 @@ impl Shared {
         }
     }
 
-    /// Forget what was seen of the proxies `keep` does not name (changed or removed).
-    pub fn keep_seen(&self, keep: &[&Proxy]) {
-        self.0.seen.lock().expect("seen lock").retain(|(p, _)| keep.contains(&p));
+    /// Forget what was seen of the proxies and FlareSolverrs `proxies` and `solvers` do not name
+    /// (changed or removed).
+    pub fn keep_seen(&self, proxies: &[&Proxy], solvers: &[&crate::solver::Solver]) {
+        self.0.seen.lock().expect("seen lock").retain(|(w, _)| match w {
+            Watched::Proxy(p) => proxies.contains(&p),
+            Watched::Solver(s) => solvers.contains(&s),
+        });
     }
 }
 

@@ -824,22 +824,46 @@ impl Transport {
         if self.solved.lock().expect("solved lock").round != round {
             return Ok(());
         }
-        let fail = |why: String| TransportError::Solver(format!("the site's bot check stopped the request and FlareSolverr at {} {why}", without_query(&solver.url)));
-        let limit = (solver.timeout + crate::solver::SLACK).min(deadline.saturating_duration_since(Instant::now()));
-        // Not through the indexer's proxy: the global proxy's way (recorded, D-223).
-        let endpoint = solver.endpoint();
-        let site = Site::of(&endpoint).map_err(|e| fail(format!("could not be asked: {e}")))?;
-        let via = self.global.route(site.host, site.tls);
-        let answer = self.call_via(via, "POST", &endpoint, &[], Some(&crate::solver::command(req, solver.timeout)), limit).await.map_err(|e| match e {
-            TransportError::Timeout(_) => fail(format!("did not answer within {} s", limit.as_secs())),
-            e => fail(format!("could not be asked: {e}")),
-        })?;
-        let solution = crate::solver::solution(&answer).map_err(fail)?;
+        let fail = |why: &str| TransportError::Solver(format!("the site's bot check stopped the request and FlareSolverr at {} {why}", without_query(&solver.url)));
+        let full = solver.timeout + crate::solver::SLACK;
+        let limit = full.min(deadline.saturating_duration_since(Instant::now()));
+        let answer = self.ask_solver(solver, &crate::solver::command(req, solver.timeout), limit).await;
+        // What it says of the solver itself (the health check, D-224): not asked, no answer in
+        // its own time, or an answer not FlareSolverr's is its failure; an answer of its own,
+        // a solution or not, shows it works (a challenge it cannot pass is the site's).
+        let solution = match answer {
+            Ok(answer) => {
+                let solution = crate::solver::solution(&answer);
+                match &solution {
+                    Err(why) if !crate::solver::spoke(&answer) => self.global.solver_failed(solver, crate::indexer::unix_now(), format!("the FlareSolverr at {} {why}", without_query(&solver.url))),
+                    _ => self.global.solver_worked(solver),
+                }
+                solution.map_err(|why| fail(&why))?
+            }
+            Err(why) => {
+                if limit == full || !why.starts_with("did not answer") {
+                    self.global.solver_failed(solver, crate::indexer::unix_now(), format!("the FlareSolverr at {} {why}", without_query(&solver.url)));
+                }
+                return Err(fail(&why));
+            }
+        };
         self.global.set_agent(Site::of(&req.url)?.host, &solution.user_agent);
         let mut solved = self.solved.lock().expect("solved lock");
         solved.cookies = solution.cookies;
         solved.round += 1;
         Ok(())
+    }
+
+    /// Send `command` to `solver`'s API, within `limit`, the global proxy's way (never the
+    /// indexer's proxy: recorded, D-223): its answer, or why there is none.
+    pub async fn ask_solver(&self, solver: &crate::solver::Solver, command: &[u8], limit: Duration) -> Result<Response, String> {
+        let endpoint = solver.endpoint();
+        let site = Site::of(&endpoint).map_err(|e| format!("could not be asked: {e}"))?;
+        let via = self.global.route(site.host, site.tls);
+        self.call_via(via, "POST", &endpoint, &[], Some(command), limit).await.map_err(|e| match e {
+            TransportError::Timeout(_) => format!("did not answer within {} s", limit.as_secs()),
+            e => format!("could not be asked: {e}"),
+        })
     }
 
     /// One request outside the engine's (an app's API, SY-b2b): any method, a JSON body, the
@@ -2016,7 +2040,7 @@ pub(crate) mod tests {
         let seen = shared.seen(&mute);
         assert!(seen.failing_since.is_some() && seen.last_failure.as_ref().is_some_and(|(_, w)| w.ends_with("gave no way to the site within 0.2 s")), "{seen:?}");
         // Forgotten when no longer in use.
-        shared.keep_seen(&[&mute]);
+        shared.keep_seen(&[&mute], &[]);
         assert_eq!(shared.seen(&wrong), crate::proxy::Seen::default());
         assert!(shared.seen(&mute).failing_since.is_some());
         drop(silent);
@@ -2278,5 +2302,47 @@ pub(crate) mod tests {
         let e = get(&t, &format!("{site}api"), Duration::from_millis(800)).await.expect_err("no answer");
         assert!(matches!(&e, TransportError::Solver(m) if m.contains("did not answer within")), "{e}");
         assert!(started.elapsed() < Duration::from_secs(3));
+    }
+
+    /// D-224: what a call says of the solver itself, for the health check. Not asked, or an
+    /// answer that is not FlareSolverr's: failing, why kept; FlareSolverr's own answer, a
+    /// solution or an error about the page: it works (the challenge is the site's failure),
+    /// and it is failing no more; a wait the request's deadline cut short says nothing.
+    #[tokio::test]
+    async fn a_solver_is_failing_only_when_it_does_not_answer_as_flaresolverr() {
+        let (site, _, _, _, _) = checked_site(false, Duration::ZERO).await;
+        let shared = crate::proxy::Shared::default();
+        let mode = Arc::new(std::sync::atomic::AtomicU8::new(0));
+        let m = Arc::clone(&mode);
+        let solver = server(move |_, _| match m.load(std::sync::atomic::Ordering::SeqCst) {
+            0 => (502, Vec::new(), b"<html>Bad Gateway</html>".to_vec(), Duration::ZERO),
+            1 => (500, Vec::new(), br#"{"status":"error","message":"Error: Error solving the challenge. Timeout after 5.0 seconds."}"#.to_vec(), Duration::ZERO),
+            _ => (200, Vec::new(), b"{}".to_vec(), Duration::from_secs(30)),
+        })
+        .await;
+        let fs = solver_at(&solver);
+        let t = || Transport::new(short(1000, 1000, 10_000)).globally(shared.clone()).solving(Some(fs.clone()));
+        let e = get(&t(), &format!("{site}a"), Duration::from_secs(5)).await.expect_err("not FlareSolverr's answer");
+        assert!(matches!(&e, TransportError::Solver(m) if m.contains("answered 502 with something that is not FlareSolverr's JSON")), "{e}");
+        let seen = shared.solver_seen(&fs);
+        assert!(seen.failing_since.is_some(), "{seen:?}");
+        assert_eq!(seen.last_failure.map(|f| f.1), Some(format!("the FlareSolverr at {solver} answered 502 with something that is not FlareSolverr's JSON")));
+        // Its own error about the page: the site's failure; the solver works again.
+        mode.store(1, std::sync::atomic::Ordering::SeqCst);
+        assert!(get(&t(), &format!("{site}b"), Duration::from_secs(5)).await.is_err());
+        assert_eq!(shared.solver_seen(&fs).failing_since, None);
+        // The request's deadline ends the wait before the solver's own time: nothing noted.
+        mode.store(2, std::sync::atomic::Ordering::SeqCst);
+        assert!(get(&t(), &format!("{site}c"), Duration::from_millis(800)).await.is_err());
+        assert_eq!(shared.solver_seen(&fs).failing_since, None);
+        // Nothing listens at it.
+        let gone = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
+        let down = solver_at(&format!("http://{}/", gone.local_addr().expect("addr")));
+        drop(gone);
+        let t = Transport::new(short(1000, 1000, 10_000)).globally(shared.clone()).solving(Some(down.clone()));
+        assert!(get(&t, &format!("{site}d"), Duration::from_secs(5)).await.is_err());
+        let seen = shared.solver_seen(&down);
+        assert!(seen.failing_since.is_some() && seen.last_failure.as_ref().is_some_and(|f| f.1.contains("could not be asked")), "{seen:?}");
+        assert_eq!(shared.solver_seen(&fs).failing_since, None, "another solver");
     }
 }
