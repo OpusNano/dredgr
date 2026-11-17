@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"no\" supportedParams=\"q\" />\n    <movie-search available=\"no\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n      <subcat id=\"3040\" name=\"Audio/Lossless\" />\n      <subcat id=\"3050\" name=\"Audio/Other\" />\n    </category>\n    <category id=\"100409\" name=\"其他 / Misc\" />\n    <category id=\"100407\" name=\"音乐 / Audio\" />\n    <category id=\"100408\" name=\"音乐 / HQ Audio\" />\n    <category id=\"100406\" name=\"音乐MV / Music Videos\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "musopia",
   "file": "v11/musopia.yml",
-  "inputs": "41bdb88df703a496b18fa258d9d44ad6bc0b5324",
+  "inputs": "c72f9e90fcf35fca5583e0b65987ba206d2ccc79",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

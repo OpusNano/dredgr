@@ -19,7 +19,8 @@
 //! `verify/golden/prowlarr-<version>/corpus/<id>/` (which `cargo test` replays), the coverage
 //! record `coverage/definitions.json` and its rendering `docs/COVERAGE.md`.
 //! Prowlarr's answers in the committed records are reused wherever the run would send what they
-//! were asked with (their `inputs` digests); only the rest is asked (D-129, D-131).
+//! were asked with (their `inputs` digests) and the mock still answers their requests as it did
+//! (`corpus_answers`); only the rest is asked (D-129, D-131, D-216).
 //! Nothing here leaves loopback; the run happens inside the rig namespace.
 
 use std::collections::BTreeMap;
@@ -33,7 +34,7 @@ use dredgr_server::torznab;
 use serde_json::{Value, json};
 
 use crate::compare::{SystemZone, api, mock};
-use crate::corpus_grab;
+use crate::{corpus_answers, corpus_grab};
 use crate::corpus_html;
 use crate::corpus_login;
 use crate::corpus_pages;
@@ -76,7 +77,7 @@ pub(crate) fn sources() -> Vec<Source> {
         .collect()
 }
 
-fn hex(bytes: &[u8]) -> String {
+pub(crate) fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
@@ -158,19 +159,19 @@ pub(crate) fn hosts_in<'a>(net: &str, ids: impl IntoIterator<Item = &'a str>) ->
 
 /// Bumped whenever the form of a record or what an `inputs` digest covers changes: every
 /// recorded answer is then asked again once (D-129).
-const RECORD_FORMAT: u32 = 1;
+const RECORD_FORMAT: u32 = 2;
 
 /// What was sent to Prowlarr and the mock for one record, as labelled, length-prefixed parts;
 /// its SHA-1 is the record's `inputs` digest (D-129). Parts are the bytes as sent, never a list of
 /// what might matter.
-struct Inputs(Vec<u8>);
+pub(crate) struct Inputs(Vec<u8>);
 
 impl Inputs {
-    fn new() -> Inputs {
+    pub(crate) fn new() -> Inputs {
         Inputs(Vec::new())
     }
 
-    fn add(&mut self, label: &str, bytes: &[u8]) -> &mut Inputs {
+    pub(crate) fn add(&mut self, label: &str, bytes: &[u8]) -> &mut Inputs {
         self.0.extend_from_slice(label.as_bytes());
         self.0.push(0);
         self.0.extend_from_slice(&(bytes.len() as u64).to_le_bytes());
@@ -178,33 +179,24 @@ impl Inputs {
         self
     }
 
-    fn digest(&self) -> String {
+    pub(crate) fn digest(&self) -> String {
         hex(&dredgr_engine::sha1::sha1(&self.0))
     }
 }
 
 /// The digest of what every record of a run shares and the run itself does not send: the record
-/// format, the rig's pins (Prowlarr's version among them), the mock's sources, and the host's OS
-/// release, ICU libraries and time zone (Prowlarr orders custom categories with ICU and reads
-/// dates in the local zone).
+/// format, the rig's pins (Prowlarr's version among them), the running mock's log format (what
+/// its answers are checked by, not its source: RH-a3, D-216), and the host's OS release, ICU
+/// libraries and time zone (Prowlarr orders custom categories with ICU and reads dates in the
+/// local zone).
 fn run_inputs() -> String {
     let root = rig::root();
     let mut i = Inputs::new();
     i.add("format", &RECORD_FORMAT.to_le_bytes());
     i.add("pins", &std::fs::read(root.join("rig/pins.env")).expect("rig/pins.env"));
-    let mut files = Vec::new();
-    let mut dirs = vec![root.join("crates/dredgr-mock")];
-    while let Some(dir) = dirs.pop() {
-        for e in std::fs::read_dir(&dir).unwrap_or_else(|e| panic!("{}: {e}", dir.display())).filter_map(Result::ok) {
-            let path = e.path();
-            if path.is_dir() { dirs.push(path) } else { files.push(path) }
-        }
-    }
-    files.sort();
-    for f in files {
-        let name = f.strip_prefix(&root).expect("under the root").to_string_lossy().into_owned();
-        i.add(&name, &std::fs::read(&f).unwrap_or_else(|e| panic!("{name}: {e}")));
-    }
+    let stats = mock("GET", "/__mock/stats", None).json();
+    let log_format = stats["log_format"].as_u64().expect("the mock's stats name its log format");
+    i.add("mock log format", &log_format.to_le_bytes());
     i.add("os-release", &std::fs::read("/etc/os-release").unwrap_or_default());
     let mut icu: Vec<String> = ["/usr/lib/x86_64-linux-gnu", "/usr/lib64", "/usr/lib"]
         .iter()
@@ -439,6 +431,8 @@ pub fn run() -> bool {
     let reask: Vec<String> = std::env::var("CORPUS_REASK").ok().map(|v| v.split(',').filter(|s| !s.is_empty()).map(str::to_string).collect()).unwrap_or_default();
     let spot_count: usize = std::env::var("CORPUS_SPOT").ok().map(|v| v.parse().expect("CORPUS_SPOT is a number")).unwrap_or(8);
     let mut phases = Phases { last: Instant::now(), done: Vec::new() };
+    // The mock runs from the start: the records are checked against its answers (D-216).
+    let _mock = rig::start_mock();
     let run_inputs = run_inputs();
     let golden = golden_dir();
     let zone = SystemZone::new();
@@ -645,12 +639,15 @@ fn reuse(e: &mut Entry, run_inputs: &str, now: i64, zone: &dyn Zone) {
     }
     let Some(g) = search.filter(|g| g["inputs"].as_str() == e.inputs_l2.as_deref()) else { return };
     let (g, l3) = without_l3(g);
+    if !answers_hold(e, g["cases"].as_array().expect("cases"), &g["answers"]) {
+        return;
+    }
     finish_l2(e, g, zone);
     if matches!(e.l2, Some(Ok(true))) {
         generate_l3(e, zone);
         if matches!(e.l3_page, Some(Ok(_))) {
             match l3 {
-                Some((cases, indexer, inputs)) if inputs.as_str() == e.inputs_l3.as_deref() => add_l3_cases(e, cases, indexer, zone),
+                Some(r) if r.inputs.as_str() == e.inputs_l3.as_deref() && answers_hold(e, &r.cases, &r.answers) => add_l3_cases(e, r.cases, r.indexer, r.answers, zone),
                 _ => {
                     // A login's L3 follows its L2 cases in one session (D-130 (4)).
                     let login = login_of(&e.compiled.as_ref().unwrap().definition);
@@ -663,9 +660,36 @@ fn reuse(e: &mut Entry, run_inputs: &str, now: i64, zone: &dyn Zone) {
     e.ask = Ask::Nothing;
 }
 
-/// A recorded L2 golden without its L3 cases (`l3-rss` and the grab that may follow it), as the
-/// L2 cases left it; and those cases, the indexer they name and their `inputs_l3`.
-fn without_l3(mut g: Value) -> (Value, Option<(Vec<Value>, Value, Value)>) {
+/// Whether the mock, configured as the site is last (`sent`), still answers the recorded
+/// requests of `cases` as their record says (`answers`, D-216); why not is printed.
+fn answers_hold(e: &Entry, cases: &[Value], answers: &Value) -> bool {
+    let Some(recorded) = answers.as_str() else { return false };
+    put(e.sent.last().expect("a site configuration"));
+    let authority = e.url.trim_start_matches("http://").trim_end_matches('/');
+    match corpus_answers::replay(&format!("corpus-{}", e.src.id), authority, cases) {
+        Ok(now) if now == recorded => true,
+        Ok(_) => {
+            eprintln!("corpus: {}: the mock answers its recorded requests differently now; asked again", e.src.id);
+            false
+        }
+        Err(why) => {
+            eprintln!("corpus: {}: {why}; asked again", e.src.id);
+            false
+        }
+    }
+}
+
+/// A record's L3 part: its cases (`l3-rss` and the grab that may follow it), the indexer they
+/// name, their `inputs_l3` and `answers_l3`.
+struct RecordedL3 {
+    cases: Vec<Value>,
+    indexer: Value,
+    inputs: Value,
+    answers: Value,
+}
+
+/// A recorded L2 golden without its L3 cases, as the L2 cases left it; and its L3 part.
+fn without_l3(mut g: Value) -> (Value, Option<RecordedL3>) {
     let cases = g["cases"].as_array_mut().expect("cases");
     let Some(at) = cases.iter().position(|c| c["case"] == "l3-rss") else { return (g, None) };
     let taken: Vec<Value> = cases.drain(at..).collect();
@@ -673,13 +697,15 @@ fn without_l3(mut g: Value) -> (Value, Option<(Vec<Value>, Value, Value)>) {
     let map = g.as_object_mut().expect("an object");
     let indexer = map.remove("indexer").unwrap_or_default();
     let inputs = map.remove("inputs_l3").unwrap_or_default();
-    (g, Some((taken, indexer, inputs)))
+    let answers = map.remove("answers_l3").unwrap_or_default();
+    (g, Some(RecordedL3 { cases: taken, indexer, inputs, answers }))
 }
 
 /// Everything the records did not answer, through Prowlarr: `Whole` definitions from the caps
 /// on, `L3` ones their L3 case alone.
 fn ask_prowlarr(entries: &mut [Entry], version: &str, run_inputs: &str, now: i64, zone: &dyn Zone, phases: &mut Phases) {
-    let _mock = rig::start_mock();
+    // Each asked site's log from here on must be the record's requests, none other (D-216).
+    let mut logged_before: BTreeMap<String, usize> = BTreeMap::new();
     for e in entries.iter_mut().filter(|e| e.ask != Ask::Nothing) {
         if e.ask == Ask::Whole {
             (e.caps, e.l1, e.login_site, e.l2_golden, e.l2, e.l3_page, e.l3, e.grab) = (None, None, None, None, None, None, None, None);
@@ -689,6 +715,7 @@ fn ask_prowlarr(entries: &mut [Entry], version: &str, run_inputs: &str, now: i64
             e.now = now;
         }
         put(&e.sent[0]);
+        logged_before.insert(e.src.id.clone(), corpus_search::site_log(&format!("corpus-{}", e.src.id)).len());
     }
     phases.done("mock setup");
 
@@ -772,6 +799,7 @@ fn ask_prowlarr(entries: &mut [Entry], version: &str, run_inputs: &str, now: i64
         let mut g = corpus_search::golden(version, &e.src, &e.url, &e.settings, e.page.as_ref().unwrap(), e.now, answers);
         g["cases_planned"] = json!(planned);
         g["inputs"] = json!(e.inputs_l2);
+        g["answers"] = json!(corpus_answers::digest(answers.iter().map(|a| (a.case.as_str(), &a.answers[..]))));
         finish_l2(e, g, zone);
     }
     phases.done("L2 replay");
@@ -810,6 +838,12 @@ fn ask_prowlarr(entries: &mut [Entry], version: &str, run_inputs: &str, now: i64
     });
     phases.done("L3 asks");
     for (&i, (start, now, answer, grab)) in asked.iter().zip(answers) {
+        let mut parts: Vec<(&str, &[String])> = vec![("l3-rss", &answer.answers[..])];
+        if let Some((_, grab_answers)) = &grab {
+            parts.push(("grab", &grab_answers[..]));
+        }
+        let answers_l3 = json!(corpus_answers::digest(parts));
+        let grab = grab.map(|(case, _)| case);
         let e = &mut entries[i];
         let generated = e.l3_page.as_ref().unwrap().as_ref().unwrap();
         let mut case = corpus_search::case_json(&answer);
@@ -821,26 +855,43 @@ fn ask_prowlarr(entries: &mut [Entry], version: &str, run_inputs: &str, now: i64
             case["feed"] = json!(answer.body);
         }
         let indexer = json!({"id": e.prowlarr_id, "name": format!("corpus {}", e.src.id)});
-        add_l3_cases(e, std::iter::once(case).chain(grab).collect(), indexer, zone);
+        add_l3_cases(e, std::iter::once(case).chain(grab).collect(), indexer, answers_l3, zone);
     }
     phases.done("L3 replay");
+
+    // A record covers its answers only if Prowlarr sent the site nothing but its cases'
+    // requests (none when the indexer was added, none between cases): else it is not reused.
+    for e in entries.iter_mut().filter(|e| e.ask != Ask::Nothing) {
+        let Some(g) = e.l2_golden.as_mut() else { continue };
+        let cases = g["cases"].as_array().expect("cases");
+        let from = if e.ask == Ask::L3 { cases.iter().position(|c| c["case"] == "l3-rss").unwrap_or(cases.len()) } else { 0 };
+        let recorded: usize = cases[from..].iter().map(|c| c["upstream"].as_array().map_or(0, Vec::len)).sum();
+        let logged = corpus_search::site_log(&format!("corpus-{}", e.src.id)).len() - logged_before[&e.src.id];
+        if logged != recorded {
+            eprintln!("corpus: {}: its site logged {logged} requests, its record holds {recorded}; the record will not be reused", e.src.id);
+            g["answers"] = Value::Null;
+            g["answers_l3"] = Value::Null;
+        }
+    }
 }
 
 /// Prowlarr's grab of a planned release (DL-b2): item `plan.item` of its L3 feed, through its own
-/// download link, as an app sends it; the case with the site's requests meanwhile.
-fn grab_case(plan: &corpus_grab::Plan, feed: &str, site: &str, key: &str, seen: &mut usize) -> Value {
+/// download link, as an app sends it; the case with the site's requests meanwhile, and the
+/// digests of their answers.
+fn grab_case(plan: &corpus_grab::Plan, feed: &str, site: &str, key: &str, seen: &mut usize) -> (Value, Vec<String>) {
     let links = crate::login::enclosures(feed);
     let mut case = json!({"case": "grab", "item": plan.item, "link": plan.link, "dredgr": plan.expect});
     let Some(link) = links.get(plan.item) else {
         case["answer"] = json!({"status": 0, "body": format!("Prowlarr's feed has {} items", links.len())});
         case["upstream"] = json!([]);
-        return case;
+        return (case, Vec::new());
     };
     let (r, body) = http::request_bytes("GET", &link.replace("{APIKEY}", key), &[], None, 120).unwrap_or_else(|err| panic!("{site} grab: {err}"));
     case["now"] = json!(http::now_us() as i64 / 1_000_000);
     case["answer"] = crate::login::grab_answer(&r, &body);
-    case["upstream"] = json!(corpus_search::upstream_since(site, seen, None));
-    case
+    let (upstream, answers) = corpus_search::upstream_since(site, seen, None);
+    case["upstream"] = json!(upstream);
+    (case, answers)
 }
 
 /// Prowlarr's indexer item for a definition, made of its schema entry, as POSTed; also sets the
@@ -956,12 +1007,13 @@ pub(crate) fn plan_grab(g: &Value, c: &CompiledDefinition, page: &Page, now: i64
 
 /// The L3 cases (asked now or reused: `l3-rss` and a grab) added to the L2 golden, and the
 /// whole record replayed.
-fn add_l3_cases(e: &mut Entry, cases: Vec<Value>, indexer: Value, zone: &dyn Zone) {
+fn add_l3_cases(e: &mut Entry, cases: Vec<Value>, indexer: Value, answers: Value, zone: &dyn Zone) {
     let mut g = e.l2_golden.take().expect("an L2 golden");
     g["cases_planned"] = json!(g["cases_planned"].as_u64().unwrap_or(0) + cases.len() as u64);
     g["cases"].as_array_mut().unwrap().extend(cases);
     g["indexer"] = indexer;
     g["inputs_l3"] = json!(e.inputs_l3);
+    g["answers_l3"] = answers;
     e.l3 = Some(corpus_search::replay(&g, e.compiled.as_ref().unwrap(), zone));
     dump_search(e, &g);
     e.l2_golden = Some(g);
@@ -1005,7 +1057,7 @@ fn normalized(v: &Value) -> Value {
     match v {
         Value::Object(map) => Value::Object(
             map.iter()
-                .filter(|(k, _)| !matches!(k.as_str(), "now" | "asked" | "inputs" | "inputs_l3"))
+                .filter(|(k, _)| !matches!(k.as_str(), "now" | "asked" | "inputs" | "inputs_l3" | "answers" | "answers_l3"))
                 .map(|(k, v)| (k.clone(), if k == "indexer" { json!(v["name"]) } else { normalized(v) }))
                 .collect(),
         ),
@@ -1510,7 +1562,7 @@ mod replay {
                 continue;
             }
             let (g, l3) = without_l3(g);
-            let Some(case) = l3.and_then(|(cases, _, _)| cases.into_iter().next()) else {
+            let Some(case) = l3.and_then(|r| r.cases.into_iter().next()) else {
                 failed.push(format!("{id}: no L3 case"));
                 continue;
             };

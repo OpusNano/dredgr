@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"no\" supportedParams=\"q\" />\n    <movie-search available=\"no\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q,album,artist\" />\n    <audio-search available=\"yes\" supportedParams=\"q,album,artist\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3010\" name=\"Audio/MP3\" />\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n      <subcat id=\"3030\" name=\"Audio/Audiobook\" />\n    </category>\n    <category id=\"132586\" name=\"Books\" />\n    <category id=\"104627\" name=\"Music\" />\n    <category id=\"106076\" name=\"Videos\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "metaltracker",
   "file": "v11/metaltracker.yml",
-  "inputs": "b19ec279938fd19fc74278433e8b98c386d75005",
+  "inputs": "a2241d54aba94ca924898090ccb978d8f3e55a29",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

@@ -1,4 +1,6 @@
 {
+  "answers": "9442e2cc310e496e4602eacc69eb71b00c17879a",
+  "answers_l3": "84c9c8328cb25eeb9ae3e5e4c61ea46485042811",
   "cases": [
     {
       "case": "rss",
@@ -993,17 +995,17 @@
       "upstream": []
     },
     {
-      "asked": 1794914735,
+      "asked": 1794936952,
       "case": "l3-rss",
       "error": null,
-      "feed": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Ünïcode &amp; Co's Show S03 Complete 720p</title>\n      <description />\n      <guid>http://127.10.50.230:18100/details.php?id=1004</guid>\n      <prowlarrindexer id=\"375\" type=\"semi-private\">corpus proporno</prowlarrindexer>\n      <comments>http://127.10.50.230:18100/details.php?id=1004</comments>\n      <pubDate>Sat, 28 Mar 2026 23:30:00 +0100</pubDate>\n      <size>1073741824</size>\n      <link>http://127.0.0.1:9696/375/download?apikey={APIKEY}&amp;link=UEt0VVY3TytwL2lYVE1OVkM2SmxaL0M1RjM0UlJyMWZMbDE3K1JXTmNLT2owa1ROQVRLVVozMWphVzZFeHVDRGNjNWVkc1ZtVXZSY0g2RlFRQTR2RXc9PQ&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p</link>\n      <category>6000</category>\n      <category>100002</category>\n      <enclosure url=\"http://127.0.0.1:9696/375/download?apikey={APIKEY}&amp;link=UEt0VVY3TytwL2lYVE1OVkM2SmxaL0M1RjM0UlJyMWZMbDE3K1JXTmNLT2owa1ROQVRLVVozMWphVzZFeHVDRGNjNWVkc1ZtVXZSY0g2RlFRQTR2RXc9PQ&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p\" length=\"1073741824\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6000\" />\n      <torznab:attr name=\"category\" value=\"100002\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"2\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.10.50.230:18100/uploads/posts/1\" />\n    </item>\n  </channel>\n</rss>",
+      "feed": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Ünïcode &amp; Co's Show S03 Complete 720p</title>\n      <description />\n      <guid>http://127.10.50.230:18100/details.php?id=1004</guid>\n      <prowlarrindexer id=\"375\" type=\"semi-private\">corpus proporno</prowlarrindexer>\n      <comments>http://127.10.50.230:18100/details.php?id=1004</comments>\n      <pubDate>Sat, 28 Mar 2026 23:30:00 +0100</pubDate>\n      <size>1073741824</size>\n      <link>http://127.0.0.1:9696/375/download?apikey={APIKEY}&amp;link=WEJId3FYQlo3MzM2QXFJbFBiaS9zWmlYSGtuVmVRZUdCcHdTcW9GbWxqOHZuNi9HZ0s4T0FJQUhMekRjTnk0M2RWWFFHN2J2ZU13K3JOWHJ6OG15L3c9PQ&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p</link>\n      <category>6000</category>\n      <category>100002</category>\n      <enclosure url=\"http://127.0.0.1:9696/375/download?apikey={APIKEY}&amp;link=WEJId3FYQlo3MzM2QXFJbFBiaS9zWmlYSGtuVmVRZUdCcHdTcW9GbWxqOHZuNi9HZ0s4T0FJQUhMekRjTnk0M2RWWFFHN2J2ZU13K3JOWHJ6OG15L3c9PQ&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p\" length=\"1073741824\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6000\" />\n      <torznab:attr name=\"category\" value=\"100002\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"2\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.10.50.230:18100/uploads/posts/1\" />\n    </item>\n  </channel>\n</rss>",
       "generated": {
         "pages_tried": 1,
         "rows_on_page": 4,
         "rows_read_by_dredgr": 1
       },
       "items": 1,
-      "now": 1794914736,
+      "now": 1794936954,
       "page": {
         "body": "<!DOCTYPE html>\n<html><head><title>Torrents</title></head><body><div class=\"goods-777\"><div class=\"inmy\"><a>A generated description, row 0</a></div></div>\n<div class=\"goods-7777\"><div class=\"mini\">Сегодня Вчера, 11:11</div><div class=\"news_text\"><a href=\"details.php?id=1001\">The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</a></div><img src=\"/uploads/posts/1\"></div>\n<div class=\"goods-777\"><div class=\"inmy\"><a>A generated description, row 1</a></div></div>\n<div class=\"goods-7777\"><div class=\"mini\">3-01-2026, 08:05</div><div class=\"news_text\"><a href=\"http://127.10.50.230:18100/details.php?id=1002\">A Movie (1999) 2160p UHD BluRay x265 HDR</a></div><img src=\"/uploads/posts/1\"></div>\n<div class=\"goods-777\"><div class=\"inmy\"><a>A generated description, row 2</a></div></div>\n<div class=\"goods-7777\"><div class=\"mini\">Сегодня Вчера, 11:11</div><div class=\"news_text\"><a href=\"http://127.10.50.230:18100/details.php?id=1003\">Artist Name - Album Title (2024) [FLAC 24-96]</a></div><img src=\"/uploads/posts/1\"></div>\n<div class=\"goods-777\"><div class=\"inmy\"></div></div>\n<div class=\"goods-7777\"><div class=\"mini\">29-03-2026, 01:30</div><div class=\"news_text\"><a href=\"http://127.10.50.230:18100/details.php?id=1004\">Ünïcode &amp; Co's Show S03 Complete 720p</a></div><img src=\"/uploads/posts/1\"></div>\n<a href=\"/index.php?action=logout\"></a></body></html>\n",
         "content_type": "text/html; charset=utf-8"
@@ -1055,7 +1057,7 @@
       "dredgr": "magnet:?xt=urn:btih:3f786850e387550fdab836ed7e6dc881de23001b&dn=The.Show.S01E02.1080p&tr=udp%3A%2F%2Ftracker.example.org%3A1337%2Fannounce",
       "item": 0,
       "link": "http://127.10.50.230:18100/details.php?id=1004",
-      "now": 1794914738,
+      "now": 1794936956,
       "upstream": [
         {
           "body": "",
@@ -1098,9 +1100,9 @@
     "id": 375,
     "name": "corpus proporno"
   },
-  "inputs": "15d259c5ce76df5f5e194221b8c1f2045118b19e",
-  "inputs_l3": "0a94595d2fcf813484312249369df696ba432e3a",
-  "now": 1794913003,
+  "inputs": "5ce392977f1d70ff07182213c095cfa025533354",
+  "inputs_l3": "b009984c2dc221924dc30d767ea31dfc5fe9469f",
+  "now": 1794935192,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

@@ -197,8 +197,11 @@ target/release/dredgr --config dredgr.json   # the server; only inside the rig (
 cargo xt corpus           # every upstream definition through Prowlarr and dredgr, links rewritten
                              # to the mock: L0, L1 (caps), L2 (requests, D-104, D-105), L3 (D-106 JSON,
                              # D-107 HTML: a generated page, items compared). Reuses each committed
-                             # record whose `inputs` digests match and asks Prowlarr only the rest
-                             # (D-131): nothing to ask ~8 s, a few definitions 1 to 3 min (a login one
+                             # record whose `inputs` digests match and whose requests the mock, sent
+                             # them again, still answers byte-identically (`answers`, D-216; a mock
+                             # change re-asks only the definitions it changes; bump the mock's
+                             # LOG_FORMAT for a change its log does not show) and asks Prowlarr only
+                             # the rest (D-131): nothing to ask ~12 s, a few definitions 1 to 3 min (a login one
                              # ~7 s per case); then also re-asks 8 reused ones and fails, writing
                              # nothing, if they differ (CORPUS_SPOT=n). CORPUS_FRESH=1: reuse nothing
                              # (~29 min; every 10th corpus step, "State"); CORPUS_REASK=a,b: ask those

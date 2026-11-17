@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"no\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n      <subcat id=\"3040\" name=\"Audio/Lossless\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n    </category>\n    <category id=\"7000\" name=\"Books\">\n      <subcat id=\"7030\" name=\"Books/Comics\" />\n    </category>\n    <category id=\"141745\" name=\"Anime\" />\n    <category id=\"116412\" name=\"Manga\" />\n    <category id=\"100314\" name=\"Music\" />\n    <category id=\"105582\" name=\"Raw\" />\n    <category id=\"123980\" name=\"Stage\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "anibt",
   "file": "v11/anibt.yml",
-  "inputs": "36d9305caf9fb0e3cb50e52d0e8df9bbf65f6a8b",
+  "inputs": "7f4b2e7d43a3c9bb00ecef7f236f53d0d0997b82",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

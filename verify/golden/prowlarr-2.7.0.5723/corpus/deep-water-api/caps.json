@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"1000\" name=\"Console\">\n      <subcat id=\"1010\" name=\"Console/NDS\" />\n      <subcat id=\"1180\" name=\"Console/PS4\" />\n    </category>\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4050\" name=\"PC/Games\" />\n    </category>\n    <category id=\"5000\" name=\"TV\" />\n    <category id=\"6000\" name=\"XXX\" />\n    <category id=\"100007\" name=\"Games-Nintendo\" />\n    <category id=\"100006\" name=\"Games-PC\" />\n    <category id=\"100008\" name=\"Games-Playstation\" />\n    <category id=\"100001\" name=\"Movies\" />\n    <category id=\"100004\" name=\"TV-Episoden\" />\n    <category id=\"100005\" name=\"TV-Film\" />\n    <category id=\"100002\" name=\"TV-Staffelpack\" />\n    <category id=\"100003\" name=\"XXX\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "deep-water-api",
   "file": "v11/deep-water-api.yml",
-  "inputs": "f76a31ba5d4ce2c443fc0e784df117cd83a329a3",
+  "inputs": "d6ed964c60d8c4f746bd026f8d9147bf38034fcb",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"3000\" name=\"Audio\" />\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5050\" name=\"TV/Other\" />\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n    </category>\n    <category id=\"7000\" name=\"Books\">\n      <subcat id=\"7030\" name=\"Books/Comics\" />\n    </category>\n    <category id=\"117370\" name=\"Raw\" />\n    <category id=\"123593\" name=\"其它 (Other)\" />\n    <category id=\"124339\" name=\"动画 (Animation Series and Movies)\" />\n    <category id=\"101195\" name=\"周边 (Live Action)\" />\n    <category id=\"102922\" name=\"漫画 (Comics and Manga)\" />\n    <category id=\"145999\" name=\"音乐 (Music OST and Singles)\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "miobt",
   "file": "v11/miobt.yml",
-  "inputs": "09a3d5fd139723bfcf09cb419c12b73b161f1f0c",
+  "inputs": "87ce1465e7e125eddc5d75b883bf8007ea267f8f",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

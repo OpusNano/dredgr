@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"no\" supportedParams=\"q\" />\n    <movie-search available=\"no\" supportedParams=\"q\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q,title,author\" />\n  </searching>\n  <categories>\n    <category id=\"7000\" name=\"Books\">\n      <subcat id=\"7010\" name=\"Books/Mags\" />\n      <subcat id=\"7020\" name=\"Books/EBook\" />\n      <subcat id=\"7030\" name=\"Books/Comics\" />\n      <subcat id=\"7050\" name=\"Books/Other\" />\n    </category>\n    <category id=\"107000\" name=\"Books\" />\n    <category id=\"107030\" name=\"Books/Comics\" />\n    <category id=\"107020\" name=\"Books/EBook\" />\n    <category id=\"107010\" name=\"Books/Mags\" />\n    <category id=\"107040\" name=\"Books/Other\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "periodical",
   "file": "v11/periodical.yml",
-  "inputs": "ac90e1384e6a1bb8f3cf55b2215dd06db6d3aa38",
+  "inputs": "e6c9abbc550f23856dce61e8b1ed93663f27ad6b",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

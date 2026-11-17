@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"no\" supportedParams=\"q\" />\n    <movie-search available=\"no\" supportedParams=\"q\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4050\" name=\"PC/Games\" />\n    </category>\n    <category id=\"6000\" name=\"XXX\">\n      <subcat id=\"6060\" name=\"XXX/ImageSet\" />\n      <subcat id=\"6070\" name=\"XXX/Other\" />\n    </category>\n    <category id=\"100403\" name=\"SM\" />\n    <category id=\"100408\" name=\"其他\" />\n    <category id=\"100401\" name=\"写真\" />\n    <category id=\"100409\" name=\"动漫/二次元\" />\n    <category id=\"100404\" name=\"国产\" />\n    <category id=\"100410\" name=\"影视\" />\n    <category id=\"100402\" name=\"日韩\" />\n    <category id=\"100405\" name=\"欧美\" />\n    <category id=\"100411\" name=\"游戏\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "kelu",
   "file": "v11/kelu.yml",
-  "inputs": "8b9822dbe494954036f0759ccba90dbcdc059e32",
+  "inputs": "bdc02d74e09efa9a53288c2b63690718148eba95",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

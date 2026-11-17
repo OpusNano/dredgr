@@ -7307,7 +7307,7 @@
       "privacy": "private",
       "search_flow": true,
       "sha1": "f28683ede56d5f7e3672ec2a3ffa3c8a65d43458",
-      "stopped_by": "Prowlarr failed: rss (429): Indexer is disabled till 11/17/2026 12:22:13 due to recent failures."
+      "stopped_by": "Prowlarr failed: rss (429): Indexer is disabled till 11/17/2026 18:32:29 due to recent failures."
     },
     {
       "declared": [

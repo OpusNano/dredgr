@@ -1,4 +1,6 @@
 {
+  "answers": "87b37edfec71e247161e571d18be56cdbe865c11",
+  "answers_l3": "6b0257007ea4c76f6d55dbad650220aa6cde5632",
   "cases": [
     {
       "case": "rss",
@@ -3325,7 +3327,7 @@
       ]
     },
     {
-      "asked": 1794914724,
+      "asked": 1794936942,
       "case": "l3-rss",
       "error": null,
       "feed": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n  </channel>\n</rss>",
@@ -3335,7 +3337,7 @@
         "rows_read_by_dredgr": 0
       },
       "items": 0,
-      "now": 1794914725,
+      "now": 1794936942,
       "page": {
         "body": "<!DOCTYPE html>\n<html><head><title>Torrents</title></head><body><div class=\"selection_wrap\"><div class=\"kat_cat_pic_name\">32</div><div class=\"kat_cat_pic_name_b\">32</div><a class=\"selection_a\" href=\"details.php?id=1001\">The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</a><div id=\"details1001\"><img src=\"http://127.0.0.1:9/posters/1001.jpg\"></div><div class=\"selection_unter_ad\">1288490189</div><div class=\"selection_unter_ae\">9999</div><div class=\"selection_unter_ab\">2026-07-15T22:30:05.000000Z</div><div class=\"selection_unter_aa\">12</div><div class=\"selection_unter_aaa\">0</div></div>\n<div class=\"selection_wrap\"><div class=\"kat_cat_pic_name\">208</div><div class=\"kat_cat_pic_name_b\">208</div><a class=\"selection_a\" href=\"http://127.10.202.212:18100/details.php?id=1002\">A Movie (1999) 2160p UHD BluRay x265 HDR</a><div id=\"details1001\"><img src=\"http://127.0.0.1:9/posters/1002.jpg\"></div><div class=\"selection_unter_ad\">734003200</div><div class=\"selection_unter_ae\">5</div><div class=\"selection_unter_ab\">03.01.2026 08:05:09</div><div class=\"selection_unter_aa\">0</div><div class=\"selection_unter_aaa\">345</div></div>\n<div class=\"selection_wrap\"><div class=\"kat_cat_pic_name\">196</div><div class=\"kat_cat_pic_name_b\">196</div><a class=\"selection_a\" href=\"http://127.10.202.212:18100/details.php?id=1003\">Artist Name - Album Title (2024) [FLAC 24-96]</a><div id=\"details1001\"><img src=\"http://127.0.0.1:9/posters/1003.jpg\"></div><div class=\"selection_unter_ad\">52428800000</div><div class=\"selection_unter_ae\">12</div><div class=\"selection_unter_ab\">2026-11-10T23:59:59.000000Z</div><div class=\"selection_unter_aa\">345</div><div class=\"selection_unter_aaa\">3</div></div>\n<div class=\"selection_wrap\"><div class=\"kat_cat_pic_name\">217</div><div class=\"kat_cat_pic_name_b\">217</div><a class=\"selection_a\" href=\"http://127.10.202.212:18100/details.php?id=1004\">Ünïcode &amp; Co's Show S03 Complete 720p</a><div id=\"details1001\"><img src=\"http://127.0.0.1:9/posters/1004.jpg\"></div><div class=\"selection_unter_ad\">1048576</div><div class=\"selection_unter_ae\">0</div><div class=\"selection_unter_aa\">3</div><div class=\"selection_unter_aaa\">1</div></div>\n<a href=\"logout.php\"></a></body></html>\n",
         "content_type": "text/html; charset=utf-8"
@@ -3382,9 +3384,9 @@
     "id": 181,
     "name": "corpus goldengate"
   },
-  "inputs": "b5aba4eccb40b8d755fcd0f3d219417aa98a7a51",
-  "inputs_l3": "de21a42d4be786b7fbe93e6202eb58391d2bacb9",
-  "now": 1794913003,
+  "inputs": "709d3900668f7602d91c7e80663010ac8814b281",
+  "inputs_l3": "9d27888fd05877dd132d499d2c96d7a04bda3dff",
+  "now": 1794935192,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

@@ -51,6 +51,13 @@ use serde::{Deserialize, Serialize};
 const MAX_REQUEST_BODY: usize = 1 << 20;
 const MAX_LOG_ENTRIES: usize = 200_000;
 
+/// What a log entry says, as a number the corpus run keys its records on (RH-a3, D-216): it
+/// reuses a record when the mock logs the record's requests as recorded and gives them answers
+/// that log byte-identical (status, every header, body). Bump it when the mock answers a site
+/// differently in a way its log does not show (framing, connection handling, delays) for a
+/// configuration that does not ask for it, or when an entry stops showing all of an answer.
+const LOG_FORMAT: u32 = 1;
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 enum Kind {
@@ -549,6 +556,7 @@ async fn control(state: &State, method: &Method, path: &str, query: &str, body: 
                 "requests": state.seq.load(Ordering::Relaxed),
                 "handshakes": state.handshake_seq.load(Ordering::Relaxed),
                 "proxy_entries": state.proxy_seq.load(Ordering::Relaxed),
+                "log_format": LOG_FORMAT,
             }),
         ),
         (&Method::GET, "log") => {

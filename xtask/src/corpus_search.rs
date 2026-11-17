@@ -339,6 +339,8 @@ pub(crate) struct Answer {
     pub status: u16,
     pub body: String,
     pub upstream: Vec<Value>,
+    /// The digest of each of `upstream`'s answers in full (`answer_digest`, RH-a3).
+    pub answers: Vec<String>,
 }
 
 /// Runs every job's cases through Prowlarr, `threads` definitions at a time, each definition's
@@ -428,20 +430,22 @@ pub(crate) fn ask_at(base: &str, site: &str, prowlarr_id: u64, key: &str, case: 
         *seen = site_log(site).len();
         reply = http::get(&url, 180).unwrap_or_else(|e| panic!("{site} {case}: feed at {base}: {e}"));
     }
-    let upstream = upstream_since(site, seen, Some(&page));
-    Answer { case, params, status: reply.status, body: reply.body.replace(key, "{APIKEY}"), upstream }
+    let (upstream, answers) = upstream_since(site, seen, Some(&page));
+    Answer { case, params, status: reply.status, body: reply.body.replace(key, "{APIKEY}"), upstream, answers }
 }
 
 /// The requests a site logged since `seen` (the log entries already taken, moved on), as a
 /// golden keeps them: answers other than `page` (every answer, without one) with their body and
-/// the headers a client acts on.
-pub(crate) fn upstream_since(site: &str, seen: &mut usize, page: Option<&Value>) -> Vec<Value> {
+/// the headers a client acts on; and the digest of each of those answers in full
+/// (`answer_digest`).
+pub(crate) fn upstream_since(site: &str, seen: &mut usize, page: Option<&Value>) -> (Vec<Value>, Vec<String>) {
     let log = site_log(site);
-    let upstream: Vec<Value> = log[(*seen).min(log.len())..]
+    let new = &log[(*seen).min(log.len())..];
+    let upstream: Vec<Value> = new
         .iter()
         .map(|e| {
-            let headers: Vec<Value> = e["headers"].as_array().map(|h| h.iter().filter(|kv| !matches!(kv[0].as_str(), Some("traceparent" | "host"))).cloned().collect()).unwrap_or_default();
-            let mut entry = json!({"method": e["method"], "uri": e["uri"], "body": crate::compare::logged_body(e, "body"), "headers": headers, "status": e["status"]});
+            let mut entry = request_of(e);
+            entry["status"] = e["status"].clone();
             // Answers other than the page (logged out, the login's pages) are kept, with the
             // headers a client acts on.
             if e["status"] != 200 || page.is_none_or(|p| crate::compare::logged_body(e, "resp_body") != *p) {
@@ -455,8 +459,23 @@ pub(crate) fn upstream_since(site: &str, seen: &mut usize, page: Option<&Value>)
             entry
         })
         .collect();
+    let answers = new.iter().map(answer_digest).collect();
     *seen = log.len();
-    upstream
+    (upstream, answers)
+}
+
+/// A logged request as a golden keeps it: method, URI, body and headers, without the two that
+/// change on every run of the same request (`host` follows the site, `traceparent` is random).
+pub(crate) fn request_of(e: &Value) -> Value {
+    let headers: Vec<Value> = e["headers"].as_array().map(|h| h.iter().filter(|kv| !matches!(kv[0].as_str(), Some("traceparent" | "host"))).cloned().collect()).unwrap_or_default();
+    json!({"method": e["method"], "uri": e["uri"], "body": crate::compare::logged_body(e, "body"), "headers": headers})
+}
+
+/// The digest of a logged answer in full, as a recording site logs it: status, every header
+/// (the mock's sequence number aside, added after logging) and the body (RH-a3, D-216).
+pub(crate) fn answer_digest(e: &Value) -> String {
+    let answer = json!([e["status"], e["resp_headers"], e["resp_body"], e["resp_body_latin1"]]);
+    crate::corpus::hex(&dredgr_engine::sha1::sha1(answer.to_string().as_bytes()))
 }
 
 pub(crate) fn site_log(site: &str) -> Vec<Value> {

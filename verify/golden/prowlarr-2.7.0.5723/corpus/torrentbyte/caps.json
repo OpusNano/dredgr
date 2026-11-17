@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"3000\" name=\"Audio\" />\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4010\" name=\"PC/0day\" />\n      <subcat id=\"4050\" name=\"PC/Games\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n    </category>\n    <category id=\"6000\" name=\"XXX\" />\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"146065\" name=\"Anime\" />\n    <category id=\"136409\" name=\"Games\" />\n    <category id=\"100467\" name=\"Movies\" />\n    <category id=\"104627\" name=\"Music\" />\n    <category id=\"127246\" name=\"Other\" />\n    <category id=\"153402\" name=\"Software\" />\n    <category id=\"143862\" name=\"TV\" />\n    <category id=\"126537\" name=\"XXX\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "torrentbyte",
   "file": "v11/torrentbyte.yml",
-  "inputs": "22bccf6777a31f91de1d61de19f38efce455d2fb",
+  "inputs": "297a995c36ecb2d451eb24518772a601adb48870",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

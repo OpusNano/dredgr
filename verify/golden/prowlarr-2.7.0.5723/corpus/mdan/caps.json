@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2020\" name=\"Movies/Other\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\" />\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n    </category>\n    <category id=\"7000\" name=\"Books\">\n      <subcat id=\"7030\" name=\"Books/Comics\" />\n    </category>\n    <category id=\"100005\" name=\"Animes Completo\" />\n    <category id=\"100001\" name=\"Animes EpisÃ³dios\" />\n    <category id=\"100002\" name=\"Animes OVAs\" />\n    <category id=\"100003\" name=\"Filmes\" />\n    <category id=\"100006\" name=\"Live\" />\n    <category id=\"100007\" name=\"MangÃ¡\" />\n    <category id=\"100004\" name=\"OST\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "mdan",
   "file": "v11/mdan.yml",
-  "inputs": "8f2bc6744b0d72a4846ddac7fe820fe35dc9c784",
+  "inputs": "a879639acef4a9f178fb015beeec6645a87edd5f",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

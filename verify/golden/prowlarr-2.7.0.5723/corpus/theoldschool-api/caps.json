@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"1000\" name=\"Console\" />\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"4000\" name=\"PC\" />\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5060\" name=\"TV/Sport\" />\n    </category>\n    <category id=\"7000\" name=\"Books\" />\n    <category id=\"100003\" name=\"Ebooks\" />\n    <category id=\"100001\" name=\"Films\" />\n    <category id=\"100006\" name=\"Films VOSTFR\" />\n    <category id=\"100004\" name=\"Jeux\" />\n    <category id=\"100005\" name=\"Logiciel\" />\n    <category id=\"100002\" name=\"Series\" />\n    <category id=\"100008\" name=\"Series Pack\" />\n    <category id=\"100009\" name=\"Series Pack VOSTFR\" />\n    <category id=\"100007\" name=\"Series VOSTFR\" />\n    <category id=\"100010\" name=\"Sports\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "theoldschool-api",
   "file": "v11/theoldschool-api.yml",
-  "inputs": "56646d44a3d0e957645e99160387466bf96c820e",
+  "inputs": "5524c53732e3db4a09a7276322b80d950e8695ff",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"no\" supportedParams=\"q\" />\n    <movie-search available=\"no\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n    </category>\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4010\" name=\"PC/0day\" />\n      <subcat id=\"4050\" name=\"PC/Games\" />\n    </category>\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100401\" name=\"专辑 - Albums\" />\n    <category id=\"100408\" name=\"其他 - Other\" />\n    <category id=\"100404\" name=\"单曲 - Singles\" />\n    <category id=\"100405\" name=\"图片 - Images\" />\n    <category id=\"100403\" name=\"声库 - Voicebanks\" />\n    <category id=\"100407\" name=\"游戏 - Games\" />\n    <category id=\"100402\" name=\"视频 - Videos\" />\n    <category id=\"100406\" name=\"编辑器 - Editors\" />\n    <category id=\"100409\" name=\"软件 - Software\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "vc-lib-api",
   "file": "v11/vc-lib-api.yml",
-  "inputs": "a545c2d3426a9821fc1de3dc1c374bdd9aba3964",
+  "inputs": "38f57f48c1f3a7c18d42c1e93163a6da9dbb3065",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

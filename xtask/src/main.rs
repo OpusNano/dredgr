@@ -25,6 +25,7 @@ mod compare_grabfail;
 mod compare_proxy;
 mod compare_test;
 mod corpus;
+mod corpus_answers;
 mod corpus_grab;
 mod corpus_html;
 mod corpus_login;

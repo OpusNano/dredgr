@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2020\" name=\"Movies/Other\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\" />\n    <category id=\"4000\" name=\"PC\" />\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n    </category>\n    <category id=\"100005\" name=\"Action Live\" />\n    <category id=\"100011\" name=\"Airing Anime TV\" />\n    <category id=\"100007\" name=\"Anime Live\" />\n    <category id=\"100006\" name=\"Anime Movie\" />\n    <category id=\"100008\" name=\"Anime TV\" />\n    <category id=\"100004\" name=\"Game\" />\n    <category id=\"100001\" name=\"Movie\" />\n    <category id=\"100003\" name=\"Music of Movie\" />\n    <category id=\"100009\" name=\"Music of TV\" />\n    <category id=\"100002\" name=\"TV\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "monikadesign-api",
   "file": "v11/monikadesign-api.yml",
-  "inputs": "a418bd3b125f0825f856f8cc86cd79889347840c",
+  "inputs": "5b6319ca1ea2537df85b22b5cf2d4c7856899a04",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",
