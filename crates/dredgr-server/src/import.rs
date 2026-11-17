@@ -21,7 +21,7 @@ use serde_json::Value;
 /// What the importer does with a table or setting.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Use {
-    /// Taken into dredgr (IM-b; the proxies from PX-c on).
+    /// Taken into dredgr (IM-b; the proxies PX-c1, D-225).
     Imported,
     /// Not taken; the import report lists it when it holds anything.
     Reported,
@@ -36,7 +36,7 @@ pub const TABLES: &[(&str, Use, &str)] = &[
     ("ApplicationIndexerMapping", Use::Imported, "which app entry is which indexer's: the sync's known pairs"),
     ("AppSyncProfiles", Use::Imported, "sync profiles, with their ids"),
     ("Tags", Use::Imported, "tags, with their ids"),
-    ("IndexerProxies", Use::Imported, "indexer proxies and FlareSolverr (PX-c; reported until then)"),
+    ("IndexerProxies", Use::Imported, "indexer proxies and FlareSolverr, with their ids and tags (PX-c1)"),
     ("Config", Use::Imported, "the global proxy and certificate validation; the rest is Prowlarr's own"),
     ("History", Use::Imported, "the last day's queries and grabs, counted against the indexers' limits (D-186)"),
     ("DownloadClients", Use::Reported, "download clients: dredgr hands grabs to the apps only"),

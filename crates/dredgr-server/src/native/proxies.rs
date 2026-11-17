@@ -230,7 +230,7 @@ pub(super) fn kept_password(given: Option<String>, username: &str, current: Opti
 }
 
 /// A proxy's host as given, trimmed; an IPv6 address may come in brackets, as in a URL.
-pub(super) fn bare_host(host: &str) -> &str {
+pub(crate) fn bare_host(host: &str) -> &str {
     let host = host.trim();
     host.strip_prefix('[').and_then(|h| h.strip_suffix(']')).filter(|h| h.parse::<std::net::Ipv6Addr>().is_ok()).unwrap_or(host)
 }
@@ -240,7 +240,7 @@ fn bad(detail: impl Into<String>) -> Problem {
 }
 
 /// The proxy `input` describes, checked; `current` is the one it changes.
-fn configure(input: ProxyInput, current: Option<&Configured>) -> Result<Configured, Problem> {
+pub(crate) fn configure(input: ProxyInput, current: Option<&Configured>) -> Result<Configured, Problem> {
     let name = input.name.trim();
     if name.is_empty() || name.chars().any(char::is_control) {
         return Err(bad("name: give the proxy a name, without control characters."));

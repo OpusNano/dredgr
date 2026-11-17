@@ -32,7 +32,7 @@ pub(crate) mod apps;
 pub(crate) mod health;
 mod import;
 pub(crate) mod indexers;
-mod proxies;
+pub(crate) mod proxies;
 mod settings;
 mod tags;
 
@@ -2694,9 +2694,10 @@ mod tests {
         let r = &got.body;
         let entries: usize = plan.entries.iter().map(|(_, e)| e.len()).sum();
         assert_eq!(
-            [&r["indexers"], &r["apps"], &r["appEntries"], &r["tags"], &r["syncProfiles"], &r["uses"], &r["apiKey"]],
-            [&json!(plan.indexers.len()), &json!(plan.apps.len()), &json!(entries), &json!(plan.tags.len()), &json!(plan.profiles.len()), &json!(plan.uses.len()), &json!(true)]
+            [&r["indexers"], &r["apps"], &r["appEntries"], &r["tags"], &r["syncProfiles"], &r["proxies"], &r["uses"], &r["apiKey"]],
+            [&json!(plan.indexers.len()), &json!(plan.apps.len()), &json!(entries), &json!(plan.tags.len()), &json!(plan.profiles.len()), &json!(plan.proxies.len()), &json!(plan.uses.len()), &json!(true)]
         );
+        assert!(!plan.proxies.is_empty(), "the recorded backup brings proxies");
         assert!(!plan.indexers.is_empty() && !plan.apps.is_empty() && !plan.uses.is_empty() && entries > 0, "the recorded backup brings each kind");
         let mut want: Vec<Value> = plan.notes.iter().map(|n| json!({ "subject": n.subject, "outcome": if n.outcome == crate::import::plan::Outcome::Changed { "changed" } else { "notImported" }, "why": n.why })).collect();
         let key_note = r["notes"].as_array().expect("notes").last().cloned().expect("a note");
@@ -2704,9 +2705,12 @@ mod tests {
         want.push(key_note);
         assert_eq!(r["notes"], Value::Array(want));
         let settings: Vec<(String, String, bool)> = plan.settings.iter().map(|(n, v)| (n.key().to_string(), v.clone(), n.live())).collect();
-        assert_eq!(r["settings"], json!(settings.iter().map(|(n, v, l)| json!({ "name": n, "value": v, "inUse": l })).collect::<Vec<_>>()));
+        let shown = |n: &str, v: &str| crate::settings::Name::from_key(n).expect("a setting").shown(v);
+        assert_eq!(r["settings"], json!(settings.iter().map(|(n, v, l)| json!({ "name": n, "value": shown(n, v), "inUse": l })).collect::<Vec<_>>()));
         assert!(settings.iter().any(|s| s.2) && settings.iter().any(|s| !s.2), "{settings:?}");
         assert!(!r.to_string().contains(plan.api_key.as_deref().expect("key")), "the key is never shown");
+        let global = plan.settings.iter().find(|(n, _)| *n == crate::settings::Name::GlobalProxy).map(|(_, v)| crate::proxy::Global::from_text(v).expect("a proxy")).expect("the recorded backup's global proxy");
+        assert!(!global.proxy.password.is_empty() && !r.to_string().contains(&global.proxy.password), "the global proxy's password is never shown");
 
         // Served as a start reads the store: every indexer, its uses counted.
         assert_eq!(fx.stored().await, plan.indexers);
@@ -2735,13 +2739,28 @@ mod tests {
         assert_eq!(ids(&ask(s, "GET", "/dredgr/v1/syncprofiles", Some("k/y+1")).await.body), profiles);
         // The live settings in use, the others at the next start, all from the API's source.
         let set = ask(s, "GET", "/dredgr/v1/settings", Some("k/y+1")).await.body;
-        for (name, value, live) in &settings {
+        for (name, value, live) in settings.iter().filter(|s| s.0 != "globalProxy") {
             assert_eq!((set[name.as_str()].as_str(), set["sources"][name.as_str()].as_str()), (Some(value.as_str()), Some("api")), "{name}: {set}");
             if !live {
                 assert_ne!(set[format!("{name}InUse")].as_str(), Some(value.as_str()), "{name}: {set}");
             }
         }
         assert_eq!(s.system.validation.get().word(), set["certificateValidation"].as_str().expect("validation"));
+        // The global proxy and the proxies in use; each indexer carried as they say.
+        assert_eq!((set["globalProxy"]["host"].as_str(), set["globalProxy"]["passwordSet"].as_bool(), set["sources"]["globalProxy"].as_str()), (Some(global.proxy.host.as_str()), Some(true), Some("api")), "{set}");
+        assert_eq!(s.system.global_proxy.get().as_deref(), Some(&global));
+        let listed = ask(s, "GET", "/dredgr/v1/proxies", Some("k/y+1")).await.body;
+        assert_eq!(ids(&listed), plan.proxies.iter().map(|p| u64::from(p.id)).collect::<Vec<_>>());
+        assert_eq!(s.system.proxies.lock().expect("proxies").all(), &plan.proxies[..]);
+        let mut carried = 0;
+        s.config.with(|c| {
+            for ix in c.indexers.values() {
+                let want = crate::proxy::Proxies::new(plan.proxies.clone()).carriage(ix.id, &ix.cfg.tags);
+                carried += usize::from(want != crate::proxy::Carriage::default());
+                assert_eq!((ix.proxy(), ix.solver()), (want.proxy.as_ref(), want.solver.as_ref()), "indexer {}", ix.id);
+            }
+        });
+        assert!(carried > 0, "the recorded backup's proxies carry indexers");
         // Afterwards the API changes what was imported as its own.
         let id = plan.indexers[0].id;
         assert_eq!(send(s, "DELETE", &format!("/dredgr/v1/indexers/{id}"), Some("k/y+1"), None).await.status, StatusCode::NO_CONTENT);

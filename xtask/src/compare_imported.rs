@@ -6,8 +6,9 @@
 //!
 //! Both sides are given one backup derived from the recorded one: its indexer proxies deleted, the
 //! global proxy switched off, TorrentLeech (disabled in the recording) switched on and the URL
-//! base emptied. The proxies are PX-c's (dredgr imports an indexer behind one switched off,
-//! D-191 (4), so it would compare nothing); a disabled indexer answers 410 on both sides
+//! base emptied. The proxies point at addresses the rig does not serve (PX-c2 runs the indexers
+//! through the mock's proxies; the importer's proxies: `compare_backup::plan_replay`, D-225); a
+//! disabled indexer answers 410 on both sides
 //! (D-184) and its login would go unchecked. Everything else is the recording's.
 //!
 //! The mock serves the recording's Generic sites (`compare_backup::generic_sites`) and, for each

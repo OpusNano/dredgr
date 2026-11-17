@@ -10,10 +10,13 @@
 //!   `native::apps::configure`): an import holds nothing the API would refuse.
 //! - A definition's select is kept by Prowlarr as the option's place in Prowlarr's own order of
 //!   the option keys, not the file's ([`prowlarr_order`]).
+//! - Proxies, FlareSolverrs and the global proxy are imported (PX-c1, D-225), each through the
+//!   API's own checks, the proxies with Prowlarr's ids (the one of lowest id sharing a tag
+//!   carries an indexer, in both). An indexer whose requests would then go another way than
+//!   Prowlarr sent them (its proxy or the global proxy not imported) is imported switched off,
+//!   so it does not reach the site from the user's own address.
 //! - What dredgr cannot do yet is reported, not guessed: native trackers until their NT step,
-//!   proxies until PX-c (an indexer Prowlarr reached through a proxy is imported switched off,
-//!   so it does not reach the site from the user's own address), apps other than Sonarr and
-//!   Radarr.
+//!   apps other than Sonarr and Radarr.
 
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::sync::Arc;
@@ -50,6 +53,8 @@ pub struct Plan {
     /// The last day's queries and grabs of imported indexers, oldest first, as the limits count
     /// them (`store::uses`).
     pub uses: Vec<(u32, Use, i64)>,
+    /// Proxies and FlareSolverrs with their ids, made by the API's checks.
+    pub proxies: Vec<crate::proxy::Configured>,
     /// What is not imported, or imported changed, and why.
     pub notes: Vec<Note>,
 }
@@ -108,8 +113,8 @@ pub fn prowlarr_order(options: &[(String, String)]) -> Option<Vec<usize>> {
 /// The implementations Prowlarr runs through a definition or the generic protocols.
 const CARDIGANN: &str = "Cardigann";
 
-/// Proxy implementations that carry every request (FlareSolverr only solves challenges).
-const PROXIES: [&str; 3] = ["Http", "Socks4", "Socks5"];
+/// Prowlarr's FlareSolverr: it solves challenges; every other implementation carries requests.
+const SOLVER: &str = "FlareSolverr";
 
 /// Turn `backup` into dredgr's rows. `definition` finds a definition by its id (the catalogue);
 /// `now` (unix seconds) bounds the history kept for the limits.
@@ -189,12 +194,18 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
     }
     let global_proxy = config("proxyenabled").is_some_and(|v| v.eq_ignore_ascii_case("true"));
     let bypass: Vec<String> = config("proxybypassfilter").unwrap_or("").split([',', ';']).map(|p| p.trim().to_ascii_lowercase()).filter(|p| !p.is_empty()).collect();
+    // Whether the global proxy is dredgr's too: when it is not, the indexers it carried are
+    // switched off.
+    let mut global_imported = false;
     if global_proxy {
-        note(
-            "the global proxy".into(),
-            Outcome::NotImported,
-            format!("{} {}:{}: dredgr's proxies come with PX-c; indexers Prowlarr reached through it are imported switched off", config("proxytype").unwrap_or("?"), config("proxyhostname").unwrap_or("?"), config("proxyport").unwrap_or("?")),
-        );
+        let subject = "the global proxy".to_string();
+        match global_of(&backup.config, &bypass).and_then(|text| values.set(Name::GlobalProxy, &text)) {
+            Ok(()) => {
+                settings.push((Name::GlobalProxy, values.text(Name::GlobalProxy)));
+                global_imported = true;
+            }
+            Err(why) => note(subject, Outcome::NotImported, format!("{why}; the indexers Prowlarr reached through it are imported switched off")),
+        }
     }
 
     // Tags.
@@ -222,15 +233,41 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
         profiles.push(SyncProfile { id: p.id, name: name.to_string(), profile: crate::sync::Profile { rss: p.enable_rss, automatic: p.enable_automatic_search, interactive: p.enable_interactive_search, minimum_seeders }, indexers: Vec::new() });
     }
 
-    // Proxies: which tags send an indexer through one.
-    let mut proxied: Vec<(u32, String)> = Vec::new();
+    // Proxies and FlareSolverrs, with their ids. `lost`: those Prowlarr sent requests through
+    // that are not imported (the indexers they carried are switched off).
+    let mut proxies: Vec<crate::proxy::Configured> = Vec::new();
+    let mut lost: Vec<u32> = Vec::new();
     for p in &backup.proxies {
-        let what = if PROXIES.contains(&p.implementation.as_str()) { "dredgr's proxies come with PX-c; the indexers sharing its tags are imported switched off" } else { "FlareSolverr comes with PX-b and PX-c; its indexers are imported and asked directly" };
-        note(format!("proxy {} ({})", p.id, p.name), Outcome::NotImported, format!("{}: {what}", p.implementation));
-        if PROXIES.contains(&p.implementation.as_str()) {
-            proxied.extend(p.tags.iter().map(|t| (*t, p.name.clone())));
+        let subject = format!("proxy {} ({})", p.id, p.name);
+        let carrier = p.implementation != SOLVER;
+        let after = if carrier { "; the indexers Prowlarr reached through it are imported switched off" } else { "; the indexers it served are imported and reach their sites without one" };
+        let mut changes = Vec::new();
+        let made = proxy_input(p, &known_tags, &mut changes).and_then(|input| {
+            if proxies.iter().any(|o| o.name.to_lowercase() == input.name.trim().to_lowercase()) {
+                return Err("another proxy has its name (letter case aside)".to_string());
+            }
+            crate::native::proxies::configure(input, None).map_err(|p| p.detail.trim_end_matches('.').to_string())
+        });
+        match made {
+            Ok(mut c) => {
+                c.id = p.id;
+                if c.tags.len() < p.tags.len() {
+                    changes.push("it held a tag that is not imported".into());
+                }
+                for why in changes {
+                    note(subject.clone(), Outcome::Changed, why);
+                }
+                proxies.push(c);
+            }
+            Err(why) => {
+                note(subject, Outcome::NotImported, format!("{why}{after}"));
+                if carrier {
+                    lost.push(p.id);
+                }
+            }
         }
     }
+    let carriage = crate::proxy::Proxies::new(proxies.clone());
 
     // Indexers.
     let profile_ids: Vec<u32> = profiles.iter().map(|p| p.id).collect();
@@ -265,11 +302,18 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
             input.sync_profile_id = Some(DEFAULT_PROFILE);
         }
         if ix.enable {
-            let through = proxied.iter().find(|(t, _)| ix.tags.contains(t)).map(|(_, n)| format!("the proxy {n}"));
-            let through = through.or_else(|| (global_proxy && !bypassed(host_of(input.base_url.as_deref().or(summary.as_ref().and_then(|s| s.links.first().map(String::as_str))).unwrap_or("")), &bypass)).then(|| "the global proxy".to_string()));
+            // The proxy Prowlarr sent its requests through: of those sharing a tag, the one of
+            // lowest id (FlareSolverr only solves challenges); none: the global proxy, unless
+            // its bypass list names the host (local addresses not assumed bypassed).
+            let prowlarrs = backup.proxies.iter().filter(|p| p.implementation != SOLVER && p.tags.iter().any(|t| ix.tags.contains(t))).min_by_key(|p| p.id);
+            let through = match prowlarrs {
+                Some(p) if !carriage.carries(p.id, ix.id, input.tags.as_deref().unwrap_or(&[])) => Some(format!("the proxy {}, which {}", p.name, if lost.contains(&p.id) { "is not imported" } else { "does not carry it in dredgr (a tag not imported)" })),
+                Some(_) => None,
+                None => (global_proxy && !global_imported && !bypassed(host_of(input.base_url.as_deref().or(summary.as_ref().and_then(|s| s.links.first().map(String::as_str))).unwrap_or("")), &bypass)).then(|| "the global proxy, which is not imported".to_string()),
+            };
             if let Some(through) = through {
                 input.enable = Some(false);
-                changes.push(format!("Prowlarr reached it through {through}; switched off until dredgr has proxies (PX-c), so it does not reach the site from this machine's own address"));
+                changes.push(format!("Prowlarr reached it through {through}; switched off so it does not reach the site from this machine's own address"));
             }
         }
         if ix.download_client_id != 0 {
@@ -381,12 +425,72 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
     }
 
     out.api_key = api_key;
+    out.proxies = proxies;
     out.settings = settings;
     out.tags = tags;
     out.profiles = profiles;
     out.indexers = indexers;
     out.apps = apps;
     out
+}
+
+/// The global proxy of Prowlarr's Config table as the `globalProxy` setting's text, or why not.
+/// `bypass`: its bypass list, split.
+fn global_of(table: &[(String, String)], bypass: &[String]) -> Result<String, String> {
+    use crate::proxy::{Global, Kind, Proxy};
+    let config = |k: &str| table.iter().find(|(n, _)| n == k).map(|(_, v)| v.trim());
+    let kind = match config("proxytype").unwrap_or("").to_ascii_lowercase().as_str() {
+        "http" => Kind::Http,
+        "socks4" => Kind::Socks4,
+        "socks5" => Kind::Socks5,
+        other => return Err(format!("its type {other:?} is not one dredgr speaks")),
+    };
+    let port_text = config("proxyport").unwrap_or("");
+    let port = port_text.parse::<u16>().map_err(|_| format!("its port {port_text:?} is not a port"))?;
+    let text = |k: &str| config(k).unwrap_or("").to_string();
+    let host = crate::native::proxies::bare_host(config("proxyhostname").unwrap_or("")).to_string();
+    let bypass_local = config("proxybypasslocaladdresses").is_none_or(|v| !v.eq_ignore_ascii_case("false"));
+    let g = Global { proxy: std::sync::Arc::new(Proxy { kind, host, port, username: text("proxyusername"), password: text("proxypassword") }), bypass: bypass.to_vec(), bypass_local };
+    g.check()?;
+    Ok(g.text())
+}
+
+/// A row of `IndexerProxies` as the API's input, or why not.
+fn proxy_input(p: &super::Proxy, known_tags: &dyn Fn(&[u32]) -> Vec<u32>, changes: &mut Vec<String>) -> Result<crate::native::proxies::ProxyInput, String> {
+    use crate::native::proxies::ProxyOrSolverKind as K;
+    let s = &p.settings;
+    let text = |k: &str| s.get(k).and_then(Value::as_str).map(str::to_string);
+    let number = |k: &str| s.get(k).and_then(|v| v.as_u64().or_else(|| v.as_str().and_then(|t| t.trim().parse().ok())));
+    let kind = match p.implementation.as_str() {
+        "Http" => K::Http,
+        "Socks4" => K::Socks4,
+        "Socks5" => K::Socks5,
+        SOLVER => K::Flaresolverr,
+        other => return Err(format!("{other}: a kind of proxy this importer does not know")),
+    };
+    let mut input = crate::native::proxies::ProxyInput { name: p.name.clone(), kind, host: None, port: None, url: None, timeout_seconds: None, username: None, password: None, tags: Some(known_tags(&p.tags)) };
+    if kind == K::Flaresolverr {
+        input.url = text("host");
+        input.timeout_seconds = match number("requestTimeout") {
+            None => None,
+            Some(t) => Some(u32::try_from(t).map_err(|_| format!("its request timeout {t} s is not one dredgr takes (1 to 600 s)"))?),
+        };
+    } else {
+        input.host = text("host");
+        input.port = match number("port") {
+            None => None,
+            Some(n) => Some(u16::try_from(n).map_err(|_| format!("its port {n} is not a port"))?),
+        };
+        input.username = text("username").filter(|u| !u.is_empty());
+        let password = text("password").unwrap_or_default();
+        if kind == K::Socks4 && !password.is_empty() {
+            changes.push("its password is left out: SOCKS4 has none (only the user name, sent as the user id)".into());
+            input.password = Some(String::new());
+        } else {
+            input.password = Some(password);
+        }
+    }
+    Ok(input)
 }
 
 /// `DisabledForLocalAddresses` as dredgr writes it: `disabledForLocalAddresses`.
@@ -694,23 +798,102 @@ mod tests {
         assert_eq!(p.uses, [(1, Use::Query, 98_000), (1, Use::Grab, 99_000)]);
     }
 
+    fn proxy(id: u32, name: &str, implementation: &str, settings: Value, tags: Vec<u32>) -> super::super::Proxy {
+        super::super::Proxy { id, name: name.into(), implementation: implementation.into(), settings, tags }
+    }
+
+    fn on(p: &Plan) -> Vec<(u32, bool)> {
+        p.indexers.iter().map(|i| (i.id, i.options.enable)).collect()
+    }
+
+    /// PX-c1 (D-225): proxies, FlareSolverrs and the global proxy are imported with their ids,
+    /// and the indexers they carry stay on; an indexer whose requests would go another way than
+    /// Prowlarr's (its proxy or the global proxy not imported, or another proxy carrying it) is
+    /// switched off and says why.
     #[test]
-    fn proxied_indexers_are_switched_off() {
-        let mut b = backup();
-        b.config = vec![("proxyenabled".into(), "True".into()), ("proxytype".into(), "Socks5".into()), ("proxybypassfilter".into(), "feed.example".into()), ("certificatevalidation".into(), "Disabled".into())];
-        b.proxies = vec![super::super::Proxy { id: 1, name: "P".into(), implementation: "Http".into(), settings: json!({}), tags: vec![1] }, super::super::Proxy { id: 2, name: "F".into(), implementation: "FlareSolverr".into(), settings: json!({}), tags: vec![5] }];
-        b.indexers[3].tags = vec![5];
+    fn proxies_imported_and_indexers_carried_as_in_prowlarr() {
+        use crate::proxy::{Kind, Via};
         let def = summary();
-        let p = plan(&b, |id| (id == "site").then(|| Arc::clone(&def)), 100_000);
-        let on: Vec<(u32, bool)> = p.indexers.iter().map(|i| (i.id, i.options.enable)).collect();
-        // The site (global proxy, its link not bypassed) and the newznab site (global proxy;
-        // FlareSolverr only solves challenges) off; the feed bypassed but holding the proxy's tag.
-        assert_eq!(on, [(1, false), (4, false), (6, false)]);
-        assert!(notes_of(&p, "indexer 6 (Feed)").iter().any(|(_, w)| w.contains("the proxy P")));
-        assert!(notes_of(&p, "indexer 1 (Site)").iter().any(|(_, w)| w.contains("the global proxy")));
+        let planned = |b: &Backup| plan(b, |id| (id == "site").then(|| Arc::clone(&def)), 100_000);
+        let mut b = backup();
+        b.config = vec![
+            ("proxyenabled".into(), "True".into()),
+            ("proxytype".into(), "Socks5".into()),
+            ("proxyhostname".into(), "10.0.0.9".into()),
+            ("proxyport".into(), "1080".into()),
+            ("proxyusername".into(), "gu".into()),
+            ("proxypassword".into(), "gp".into()),
+            ("proxybypassfilter".into(), "feed.example; *.lan".into()),
+            ("certificatevalidation".into(), "Disabled".into()),
+        ];
+        b.proxies = vec![
+            proxy(1, "P", "Http", json!({"host": "proxy.lan", "port": 3128, "username": "u", "password": "p"}), vec![1]),
+            proxy(2, "F", "FlareSolverr", json!({"host": "http://solver:8191/", "requestTimeout": 45}), vec![5]),
+            proxy(4, "S4", "Socks4", json!({"host": "10.0.0.4", "port": "1081", "username": "id", "password": "nope"}), vec![]),
+        ];
+        b.indexers[3].tags = vec![5];
+        let p = planned(&b);
+        assert_eq!(on(&p), [(1, true), (4, true), (6, true)], "{:#?}", p.notes);
+        let global = p.settings.iter().find(|(n, _)| *n == Name::GlobalProxy).map(|(_, v)| crate::proxy::Global::from_text(v).expect("a proxy"));
+        let global = global.expect("the global proxy imported");
+        assert_eq!((global.proxy.kind, global.proxy.host.as_str(), global.proxy.port, global.proxy.username.as_str(), global.proxy.password.as_str()), (Kind::Socks5, "10.0.0.9", 1080, "gu", "gp"));
+        assert_eq!((global.bypass.clone(), global.bypass_local), (vec!["feed.example".to_string(), "*.lan".into()], true));
         assert!(p.settings.contains(&(Name::CertificateValidation, "disabled".into())));
-        b.indexers[5].tags = vec![];
-        let p = plan(&b, |id| (id == "site").then(|| Arc::clone(&def)), 100_000);
-        assert_eq!(p.indexers.iter().map(|i| (i.id, i.options.enable)).collect::<Vec<_>>(), [(1, false), (4, false), (6, true)]);
+        let ids: Vec<(u32, &str, Vec<u32>)> = p.proxies.iter().map(|c| (c.id, c.via.word(), c.tags.clone())).collect();
+        assert_eq!(ids, [(1, "http", vec![1]), (2, "flaresolverr", vec![]), (4, "socks4", vec![])], "tag 5 is not imported");
+        let http = p.proxies[0].via.proxy().expect("a proxy");
+        assert_eq!((http.host.as_str(), http.port, http.username.as_str(), http.password.as_str()), ("proxy.lan", 3128, "u", "p"));
+        let solver = p.proxies[1].via.solver().expect("a solver");
+        assert_eq!((solver.url.as_str(), solver.timeout.as_secs()), ("http://solver:8191/", 45));
+        assert_eq!(p.proxies[2].via, Via::Proxy(crate::proxy::Proxy { kind: Kind::Socks4, host: "10.0.0.4".into(), port: 1081, username: "id".into(), password: String::new() }));
+        assert!(notes_of(&p, "proxy 4 (S4)").iter().any(|(o, w)| *o == Outcome::Changed && w.contains("SOCKS4 has none")));
+        assert!(notes_of(&p, "proxy 2 (F)").iter().any(|(o, w)| *o == Outcome::Changed && w.contains("tag that is not imported")));
+        assert!(!p.notes.iter().any(|n| n.subject.starts_with("the global proxy")));
+        // Disabled for local addresses unless Prowlarr's setting says otherwise.
+        b.config.push(("proxybypasslocaladdresses".into(), "False".into()));
+        let g = planned(&b).settings.into_iter().find(|(n, _)| *n == Name::GlobalProxy).expect("global").1;
+        assert!(!crate::proxy::Global::from_text(&g).expect("a proxy").bypass_local);
+
+        // The global proxy not dredgr's (no host): the site and the newznab site it carried are
+        // off; the feed, carried by P, stays on.
+        let mut no_global = b.clone();
+        no_global.config.retain(|(k, _)| k != "proxyhostname");
+        let p = planned(&no_global);
+        assert_eq!(on(&p), [(1, false), (4, false), (6, true)]);
+        assert!(notes_of(&p, "the global proxy")[0].1.contains("switched off"));
+        assert!(notes_of(&p, "indexer 1 (Site)").iter().any(|(_, w)| w.contains("the global proxy, which is not imported")));
+        // ... unless its bypass list names the host.
+        no_global.config.iter_mut().filter(|(k, _)| k == "proxybypassfilter").for_each(|(_, v)| *v = "site.example,nzb.example".into());
+        assert_eq!(on(&planned(&no_global)), [(1, true), (4, true), (6, true)]);
+
+        // P not importable (a URL for a host): the feed it carried is off; FlareSolverr's
+        // indexer stays on.
+        let mut bad = b.clone();
+        bad.proxies[0].settings = json!({"host": "http://proxy.lan", "port": 3128});
+        let p = planned(&bad);
+        assert_eq!(on(&p), [(1, true), (4, true), (6, false)]);
+        assert!(notes_of(&p, "indexer 6 (Feed)").iter().any(|(_, w)| w.contains("the proxy P, which is not imported")));
+        assert!(notes_of(&p, "proxy 1 (P)")[0].1.ends_with("imported switched off"));
+        // A FlareSolverr not importable: its indexer is on, asked without it.
+        bad.proxies[1].settings = json!({"host": "solver:8191", "requestTimeout": 45});
+        let p = planned(&bad);
+        assert_eq!(on(&p)[1], (4, true));
+        assert_eq!(notes_of(&p, "proxy 2 (F)")[0].0, Outcome::NotImported);
+        // A kind this importer does not know carries what it shares a tag with: off.
+        bad.proxies = vec![proxy(1, "X", "Shadowsocks", json!({}), vec![1])];
+        assert_eq!(on(&planned(&bad))[2], (6, false));
+
+        // A proxy of lower id that Prowlarr chose by a tag dredgr does not import: P would carry
+        // the feed in dredgr instead, so it is off.
+        let mut other = b.clone();
+        other.proxies[0].id = 5;
+        other.proxies.push(proxy(3, "Q", "Socks5", json!({"host": "q.lan", "port": 1080}), vec![2]));
+        let p = planned(&other);
+        assert_eq!(on(&p)[2], (6, false));
+        assert!(notes_of(&p, "indexer 6 (Feed)").iter().any(|(_, w)| w.contains("the proxy Q, which does not carry it in dredgr")));
+        // Two proxies of one name (letter case aside): the second is not imported.
+        let mut twice = b.clone();
+        twice.proxies[2].name = "p".into();
+        assert_eq!(planned(&twice).proxies.len(), 2);
     }
 }

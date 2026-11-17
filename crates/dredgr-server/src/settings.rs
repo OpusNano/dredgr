@@ -58,6 +58,23 @@ impl Name {
     pub fn live(self) -> bool {
         matches!(self, Name::DeadlineSeconds | Name::CertificateValidation | Name::GlobalProxy)
     }
+
+    /// `value` (this setting's text) as a report may show it: the global proxy's password
+    /// replaced by `********` (an import's report is printed and answered, D-225).
+    pub fn shown(self, value: &str) -> String {
+        match self {
+            Name::GlobalProxy if !value.is_empty() => match crate::proxy::Global::from_text(value) {
+                Ok(mut g) => {
+                    if !g.proxy.password.is_empty() {
+                        std::sync::Arc::make_mut(&mut g.proxy).password = "********".into();
+                    }
+                    g.text()
+                }
+                Err(_) => "(not shown: it is not a proxy dredgr reads)".into(),
+            },
+            _ => value.to_string(),
+        }
+    }
 }
 
 crate::openapi::api_enum! {

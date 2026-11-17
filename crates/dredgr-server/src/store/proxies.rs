@@ -191,6 +191,18 @@ pub fn add(conn: &mut Connection, p: &Configured) -> Result<Configured, Error> {
     Ok(stored)
 }
 
+/// Add an imported proxy (PX-c1, D-225) with the id it has (Prowlarr's: the one of lowest id
+/// carries an indexer) as the API's, inside the caller's transaction. AUTOINCREMENT's counter
+/// moves past it, so a proxy added later gets a higher id.
+pub(crate) fn import(conn: &Connection, p: &Configured) -> Result<(), Error> {
+    if let Some(other) = named(conn, &p.name, p.id)? {
+        return Err(Error::NameTaken(other));
+    }
+    let row = Configured { source: Source::Api, ..p.clone() };
+    write(conn, "INSERT INTO proxy (id, name, kind, host, port, username, password, indexers, url, timeout, source) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 'api')", &row)?;
+    write_tags(conn, p.id, &p.tags)
+}
+
 /// Change the API's proxy `p.id`; None when there is none.
 pub fn update(conn: &mut Connection, p: &Configured) -> Result<Option<Configured>, Error> {
     let tx = conn.transaction()?;

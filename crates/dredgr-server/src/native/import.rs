@@ -3,8 +3,9 @@
 //!
 //! Under the edit lock from the read to the swap, so no indexer, app, tag or profile is added
 //! between the store's check that it holds none and the snapshot taking the imported indexers.
-//! The running service then takes what a start would read from the store: the indexers (with
-//! the last day's uses counted against their limits), the live settings (deadline, certificate
+//! The running service then takes what a start would read from the store: the proxies (D-225),
+//! the indexers (with the last day's uses counted against their limits, each carried as its
+//! proxies say), the live settings (the global proxy among them) (deadline, certificate
 //! validation) where the config file does not set them. Apps, tags and profiles are read from the
 //! store when used. The address, the URL base and the API key are read at start only (D-192
 //! (3)): the answer's settings and notes say so. No app is synced by the import (D-187 (3)).
@@ -39,9 +40,13 @@ api_object! {
         pub tags: u32,
         /// How many sync profiles were imported (Prowlarr's profile 1 replaced dredgr's default).
         pub sync_profiles: u32,
+        /// How many proxies and FlareSolverrs were imported (`/proxies` lists them, with
+        /// Prowlarr's ids).
+        pub proxies: u32,
         /// How many queries and grabs of the last day count against the indexers' limits.
         pub uses: u32,
-        /// The settings the backup set, as stored.
+        /// The settings the backup set, as stored (the global proxy's password shown as
+        /// `********`).
         pub settings: Vec<ImportedSetting>,
         /// Whether Prowlarr's API key was stored. dredgr takes it at its next start, unless the
         /// config file sets `api_key`: until then the key in use stays.
@@ -120,7 +125,7 @@ pub(super) async fn import_backup(call: Call) -> Result<ImportReport, Problem> {
             if let Err(refused) = apply::apply(c, &plan, now) {
                 return Ok(Err(refused));
             }
-            Ok(Ok((crate::store::indexers::load(c)?, crate::store::uses::load(c, now)?, crate::store::status::load(c)?)))
+            Ok(Ok((crate::store::indexers::load(c)?, crate::store::uses::load(c, now)?, crate::store::status::load(c)?, crate::store::proxies::load(c)?)))
         })
         .await
         .map_err(failed)?
@@ -133,7 +138,7 @@ pub(super) async fn import_backup(call: Call) -> Result<ImportReport, Problem> {
         })?;
     let made = serve(&call, loaded, &settings, &apps);
     drop(edit);
-    eprintln!("dredgr: Prowlarr backup imported through the API: {} indexer(s), {} app(s), {} tag(s), {} sync profile(s)", report.indexers, report.apps, report.tags, report.sync_profiles);
+    eprintln!("dredgr: Prowlarr backup imported through the API: {} indexer(s), {} app(s), {} tag(s), {} sync profile(s), {} prox{}", report.indexers, report.apps, report.tags, report.sync_profiles, report.proxies, if report.proxies == 1 { "y" } else { "ies" });
     // Compiled now, as an indexer added through the API is, so its first search does not wait.
     for ix in &made {
         compile(ix).await;
@@ -141,7 +146,7 @@ pub(super) async fn import_backup(call: Call) -> Result<ImportReport, Problem> {
     Ok(report)
 }
 
-type Loaded = (Vec<crate::config::IndexerConfig>, std::collections::HashMap<u32, crate::limits::Uses>, std::collections::HashMap<u32, crate::indexer::Backoff>);
+type Loaded = (Vec<crate::config::IndexerConfig>, std::collections::HashMap<u32, crate::limits::Uses>, std::collections::HashMap<u32, crate::indexer::Backoff>, Vec<crate::proxy::Configured>);
 
 /// Put what the import wrote in use, as a start reads it from the store: the indexers (returned,
 /// to be compiled), the live settings, the apps' health. Under the edit lock. Kept out of
@@ -149,7 +154,9 @@ type Loaded = (Vec<crate::config::IndexerConfig>, std::collections::HashMap<u32,
 #[inline(never)]
 fn serve(call: &Call, loaded: Loaded, settings: &[(crate::settings::Name, String)], apps: &[u32]) -> Vec<Arc<crate::indexer::Indexer>> {
     let sys = &call.state.system;
-    let (configs, mut uses, mut statuses) = loaded;
+    let (configs, mut uses, mut statuses, proxies) = loaded;
+    // The proxies first: each indexer is built carried as they say.
+    *sys.proxies.lock().expect("proxies lock") = crate::proxy::Proxies::new(proxies);
 
     // The indexers as a start builds them from the store.
     let mut indexers = call.state.config.with(|c| c.indexers.clone());
@@ -183,6 +190,7 @@ fn serve(call: &Call, loaded: Loaded, settings: &[(crate::settings::Name, String
         sys.validation.set(s.values.certificate_validation);
         sys.global_proxy.set(s.values.global_proxy.clone());
     }
+    super::proxies::forget_unused(sys);
     // An imported app starts afresh, whatever an app of its id did before.
     {
         let mut health = crate::sync::run::health(&call.state);
@@ -227,8 +235,9 @@ fn report(call: &Call, plan: &Plan, notes: Vec<Note>) -> ImportReport {
         app_entries: count(plan.entries.iter().map(|(_, e)| e.len()).sum()),
         tags: count(plan.tags.len()),
         sync_profiles: count(plan.profiles.len()),
+        proxies: count(plan.proxies.len()),
         uses: count(plan.uses.len()),
-        settings: plan.settings.iter().map(|(n, v)| ImportedSetting { name: n.key().into(), value: v.clone(), in_use: n.live() && s.source(*n) != Source::File }).collect(),
+        settings: plan.settings.iter().map(|(n, v)| ImportedSetting { name: n.key().into(), value: n.shown(v), in_use: n.live() && s.source(*n) != Source::File }).collect(),
         api_key: plan.api_key.is_some(),
         notes: notes.into_iter().map(note_of).collect(),
     }

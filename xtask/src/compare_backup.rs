@@ -694,12 +694,11 @@ pub(crate) mod plan_replay {
         let (b, doc, p, _catalogue) = planned();
         let api = &doc["api"];
         let mut diffs = Vec::new();
-        // Indexers: all but the two native trackers; those Prowlarr reached through a proxy are
-        // switched off (1337x and 0DayFiles: the global proxy, their hosts not in its bypass
-        // list; 13City and Usenet: a proxy's tag).
+        // Indexers: all but the two native trackers, each on or off as in Prowlarr: the proxies
+        // that carried them are imported (PX-c1, D-225).
         let ids: Vec<u32> = p.indexers.iter().map(|i| i.id).collect();
         assert_eq!(ids, [1, 2, 3, 4, 5, 6, 9, 10, 11]);
-        let switched_off = [1, 3, 4, 6];
+        let switched_off: [u32; 0] = [];
         for got in &p.indexers {
             let want = api["indexers"].as_array().unwrap().iter().find(|i| i["id"] == got.id).expect("in the API view");
             let raw = &b.indexers.iter().find(|i| i.id == got.id).unwrap().settings;
@@ -800,10 +799,51 @@ pub(crate) mod plan_replay {
         queries.sort_unstable();
         assert_eq!((counted(true), queries), (vec![11], vec![5, 5, 9, 10, 11, 11]));
         assert!(p.uses.windows(2).all(|w| w[0].2 <= w[1].2), "oldest first");
+        // Proxies and FlareSolverr: every value Prowlarr's API shows (the passwords it masks
+        // the backup's), with its id and tags.
+        let shown_proxies = api["indexerProxies"].as_array().expect("proxies");
+        assert_eq!(p.proxies.len(), shown_proxies.len());
+        for want in shown_proxies {
+            let got = p.proxies.iter().find(|c| u64::from(c.id) == want["id"].as_u64().expect("id")).expect("imported");
+            let raw = &b.proxies.iter().find(|r| r.id == got.id).expect("in the backup").settings;
+            let what = format!("proxy {}", got.id);
+            let tags: Vec<u32> = want["tags"].as_array().expect("tags").iter().map(|t| t.as_u64().expect("tag") as u32).collect();
+            let kind = want["implementation"].as_str().expect("implementation").to_lowercase();
+            let mut checks = vec![("name", want["name"] == got.name.as_str()), ("kind", kind == got.via.word()), ("tags", tags == got.tags)];
+            match (got.via.proxy(), got.via.solver()) {
+                (Some(x), None) => checks.extend([
+                    ("host", value(want, "host") == x.host.as_str()),
+                    ("port", value(want, "port").as_u64() == Some(u64::from(x.port))),
+                    ("username", value(want, "username") == x.username.as_str()),
+                    ("password", shown(value(want, "password"), &raw["password"]) == x.password.as_str()),
+                ]),
+                (None, Some(s)) => checks.extend([("host", value(want, "host") == s.url.as_str()), ("requestTimeout", value(want, "requestTimeout").as_u64() == Some(s.timeout.as_secs()))]),
+                _ => panic!("{what}: neither kind"),
+            }
+            diffs.extend(checks.into_iter().filter(|(_, ok)| !ok).map(|(n, _)| format!("{what}: {n}: API {want}")));
+        }
+        // The global proxy: Prowlarr's host settings.
+        let host = &api["host"];
+        let global = p.settings.iter().find(|(n, _)| *n == dredgr_server::settings::Name::GlobalProxy).map(|(_, v)| dredgr_server::proxy::Global::from_text(v).expect("a proxy")).expect("the global proxy imported");
+        let g = &*global.proxy;
+        let bypass: Vec<String> = host["proxyBypassFilter"].as_str().expect("bypass").split(',').map(str::to_string).collect();
+        let checks = [
+            ("proxyEnabled", host["proxyEnabled"] == true),
+            ("proxyType", host["proxyType"] == g.kind.word()),
+            ("proxyHostname", host["proxyHostname"] == g.host.as_str()),
+            ("proxyPort", host["proxyPort"].as_u64() == Some(u64::from(g.port))),
+            ("proxyUsername", host["proxyUsername"] == g.username.as_str()),
+            ("proxyPassword", host["proxyPassword"] == g.password.as_str()),
+            ("proxyBypassFilter", bypass == global.bypass),
+            ("proxyBypassLocalAddresses", host["proxyBypassLocalAddresses"] == global.bypass_local),
+        ];
+        diffs.extend(checks.into_iter().filter(|(_, ok)| !ok).map(|(n, _)| format!("the global proxy: {n}: API {}", host[n])));
         // Settings, tags, profiles.
         assert_eq!(p.api_key.as_deref(), Some(super::KEY));
-        let settings: Vec<(&str, &str)> = p.settings.iter().map(|(n, v)| (n.key(), v.as_str())).collect();
-        assert_eq!(settings, [("listen", "0.0.0.0:9696"), ("urlBase", "/prowlarr"), ("certificateValidation", "disabledForLocalAddresses")]);
+        let settings: Vec<&str> = p.settings.iter().map(|(n, _)| n.key()).collect();
+        assert_eq!(settings, ["listen", "urlBase", "certificateValidation", "globalProxy"]);
+        let values: Vec<&str> = p.settings.iter().take(3).map(|(_, v)| v.as_str()).collect();
+        assert_eq!(values, ["0.0.0.0:9696", "/prowlarr", "disabledForLocalAddresses"]);
         assert_eq!(p.tags, b.tags);
         assert_eq!(p.profiles.iter().map(|q| (q.id, q.name.as_str(), q.profile.rss, q.profile.automatic, q.profile.interactive, q.profile.minimum_seeders)).collect::<Vec<_>>(), [(1, "Standard", true, true, true, 1), (2, "Interactive", false, false, true, 7), (3, "RSS only", true, false, false, 1)]);
         assert!(diffs.is_empty(), "the import differs from Prowlarr's view:\n{}", diffs.join("\n"));
@@ -817,21 +857,12 @@ pub(crate) mod plan_replay {
             ("config.xml AuthenticationMethod", not),
             ("config.xml BindAddress", changed),
             ("config.xml LogLevel", not),
-            ("indexer 1 (1337x)", changed),
-            ("indexer 3 (13City)", changed),
             ("indexer 4 (0DayFiles)", changed),
-            ("indexer 4 (0DayFiles)", changed),
-            ("indexer 6 (Usenet)", changed),
             ("indexer 7 (FileList)", not),
             ("indexer 8 (PassThePopcorn)", not),
-            ("proxy 1 (Http proxy)", not),
-            ("proxy 2 (Socks5 proxy)", not),
-            ("proxy 3 (Socks4 proxy)", not),
-            ("proxy 4 (FlareSolverr)", not),
             ("table DownloadClients", not),
             ("table Notifications", not),
             ("table Users", not),
-            ("the global proxy", not),
         ];
         let got: Vec<(&str, Outcome)> = report.iter().map(|(s, o)| (s.as_str(), *o)).collect();
         assert_eq!(got, want, "the report:\n{:#?}", p.notes);
@@ -921,11 +952,16 @@ mod apply_replay {
         let read = rt
             .block_on(st.call(move |c| {
                 let entries = apps.iter().map(|a| Ok((a.id, store::apps::entries(c, a.id)?))).collect::<store::rusqlite::Result<Vec<_>>>()?;
-                Ok((store::indexers::load(c)?, store::apps::apps(c)?, store::tags::list(c)?, store::apps::profiles(c)?, entries, store::uses::load(c, now)?, store::settings::load(c)?, store::settings::api_key(c)?))
+                Ok((store::indexers::load(c)?, store::apps::apps(c)?, store::tags::list(c)?, store::apps::profiles(c)?, entries, store::uses::load(c, now)?, store::settings::load(c)?, store::settings::api_key(c)?, store::proxies::load(c)?))
             }))
             .expect("read back");
-        let (indexers, apps, tags, profiles, entries, uses, settings, key) = read;
+        let (indexers, apps, tags, profiles, entries, uses, settings, key, proxies) = read;
         assert_eq!(indexers, plan.indexers);
+        assert!(!plan.proxies.is_empty());
+        assert_eq!(proxies, plan.proxies);
+        for secret in ["proxypass1", "globalpass1"] {
+            assert!(!report.contains(secret), "the report shows a proxy's password");
+        }
         assert_eq!(apps, plan.apps);
         assert_eq!(tags.iter().map(|t| (t.id, t.label.clone())).collect::<Vec<_>>(), plan.tags);
         let mut want_profiles = plan.profiles.clone();

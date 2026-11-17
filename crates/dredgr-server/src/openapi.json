@@ -784,8 +784,14 @@
             },
             "type": "array"
           },
+          "proxies": {
+            "description": "How many proxies and FlareSolverrs were imported (`/proxies` lists them, with Prowlarr's ids).",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
           "settings": {
-            "description": "The settings the backup set, as stored.",
+            "description": "The settings the backup set, as stored (the global proxy's password shown as `********`).",
             "items": {
               "$ref": "#/components/schemas/ImportedSetting"
             },
@@ -816,6 +822,7 @@
           "appEntries",
           "tags",
           "syncProfiles",
+          "proxies",
           "uses",
           "settings",
           "apiKey",

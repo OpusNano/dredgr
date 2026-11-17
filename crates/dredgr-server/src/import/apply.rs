@@ -1,10 +1,10 @@
 //! Applying an import's [`Plan`] to the store (IM-b2, D-192): everything in one transaction, or
 //! nothing.
 //!
-//! - Only into a store without indexers, apps, tags or profiles of its own (the default profile
-//!   aside, which Prowlarr's profile 1 replaces): an import makes dredgr what Prowlarr was, and
-//!   Prowlarr's ids (which the apps' feed URLs and entries hold) cannot share a store with
-//!   others. A store holding any is refused with what it holds; nothing is deleted.
+//! - Only into a store without indexers, apps, tags, profiles or proxies of its own (the default
+//!   profile aside, which Prowlarr's profile 1 replaces): an import makes dredgr what Prowlarr
+//!   was, and Prowlarr's ids (which the apps' feed URLs and entries hold, and which choose the
+//!   proxy that carries an indexer) cannot share a store with others. A store holding any is refused with what it holds; nothing is deleted.
 //! - Every row keeps Prowlarr's id; indexers are the API's (`source` `api`), so the API can
 //!   change them; the tables' AUTOINCREMENT counters move past the ids, so later additions get
 //!   higher ones.
@@ -47,6 +47,7 @@ pub fn held(conn: &Connection) -> rusqlite::Result<Option<String>> {
         ("apps", "SELECT id, name FROM app ORDER BY id"),
         ("tags", "SELECT id, label FROM tag ORDER BY id"),
         ("sync profiles", "SELECT id, name FROM sync_profile WHERE id <> 1 ORDER BY id"),
+        ("proxies", "SELECT id, name FROM proxy ORDER BY id"),
     ] {
         let found = names(sql)?;
         if !found.is_empty() {
@@ -57,8 +58,8 @@ pub fn held(conn: &Connection) -> rusqlite::Result<Option<String>> {
 }
 
 /// Write `plan` into the store, in one transaction; `now` (unix seconds) bounds the uses kept.
-/// Refused, with nothing written, when the store already holds indexers, apps, tags or profiles
-/// of its own, or when a row is refused.
+/// Refused, with nothing written, when the store already holds indexers, apps, tags, profiles or
+/// proxies of its own, or when a row is refused.
 pub fn apply(conn: &mut Connection, plan: &Plan, now: i64) -> Result<(), Refused> {
     let sqlite = |what: &str, e: &dyn std::fmt::Display| Refused::Store(format!("{what}: {e}"));
     let tx = conn.transaction().map_err(|e| sqlite("opening a transaction", &e))?;
@@ -70,6 +71,9 @@ pub fn apply(conn: &mut Connection, plan: &Plan, now: i64) -> Result<(), Refused
     }
     for p in &plan.profiles {
         crate::store::apps::import_profile(&tx, p).map_err(|e| sqlite(&format!("sync profile {} ({})", p.id, p.name), &e))?;
+    }
+    for p in &plan.proxies {
+        crate::store::proxies::import(&tx, p).map_err(|e| sqlite(&format!("proxy {} ({})", p.id, p.name), &e))?;
     }
     for ix in &plan.indexers {
         crate::store::indexers::import(&tx, ix).map_err(|e| sqlite(&format!("indexer {} ({})", ix.id, ix.name), &e))?;
@@ -95,6 +99,7 @@ pub fn file_wins(plan: &Plan, file: &[(Name, String)], file_key: Option<&str>) -
     let mut out = Vec::new();
     for (name, value) in &plan.settings {
         if let Some((_, theirs)) = file.iter().find(|(n, _)| n == name).filter(|(_, v)| v != value) {
+            let (value, theirs) = (name.shown(value), name.shown(theirs));
             out.push(Note { subject: format!("setting {}", name.key()), outcome: Outcome::Changed, why: format!("Prowlarr's {value:?} is stored, but the config file's {} {theirs:?} wins over it while the file sets it", name.file_key()) });
         }
     }
@@ -110,19 +115,21 @@ pub fn file_wins(plan: &Plan, file: &[(Name, String)], file_key: Option<&str>) -
 pub fn report(plan: &Plan, notes: &[Note]) -> String {
     let entries: usize = plan.entries.iter().map(|(_, e)| e.len()).sum();
     let mut out = format!(
-        "Imported: {} indexer(s), {} app(s) with {entries} indexer entr{} in them, {} tag(s), {} sync profile(s), {} query and grab use(s) of the last day, {} setting(s){}.\n",
+        "Imported: {} indexer(s), {} app(s) with {entries} indexer entr{} in them, {} tag(s), {} sync profile(s), {} prox{} (a FlareSolverr counts as one), {} query and grab use(s) of the last day, {} setting(s){}.\n",
         plan.indexers.len(),
         plan.apps.len(),
         if entries == 1 { "y" } else { "ies" },
         plan.tags.len(),
         plan.profiles.len(),
+        plan.proxies.len(),
+        if plan.proxies.len() == 1 { "y" } else { "ies" },
         plan.uses.len(),
         plan.settings.len(),
         if plan.api_key.is_some() { " and Prowlarr's API key" } else { "" },
     );
     for (name, value) in &plan.settings {
         let later = if name.live() { "" } else { " (from dredgr's next start)" };
-        out.push_str(&format!("  {} = {value}{later}\n", name.key()));
+        out.push_str(&format!("  {} = {}{later}\n", name.key(), name.shown(value)));
     }
     let mut lines = |outcome: Outcome, head: &str| {
         let of: Vec<&Note> = notes.iter().filter(|n| n.outcome == outcome).collect();
@@ -142,8 +149,9 @@ pub fn report(plan: &Plan, notes: &[Note]) -> String {
 /// definitions `config` offers, write it into the store of `config`'s data directory (dredgr
 /// stopped: a running one holds the store) and give the report. `now`: unix seconds.
 pub async fn command(config: &crate::config::ServiceConfig, backup: &std::path::Path, now: i64) -> Result<String, String> {
-    if !config.indexers.is_empty() {
-        return Err("the config file lists indexers; an import goes into a dredgr without any: remove them from the file (or use another config file), then import again. Nothing was imported.".into());
+    if !config.indexers.is_empty() || !config.proxies.is_empty() {
+        let what = if config.indexers.is_empty() { "proxies" } else { "indexers" };
+        return Err(format!("the config file lists {what}; an import goes into a dredgr without any: remove them from the file (or use another config file), then import again. Nothing was imported."));
     }
     let bytes = std::fs::read(backup).map_err(|e| format!("{}: {e}", backup.display()))?;
     std::fs::create_dir_all(&config.data_dir).map_err(|e| format!("{}: {e}", config.data_dir.display()))?;
@@ -196,10 +204,18 @@ mod tests {
         SyncProfile { id, name: name.into(), profile: crate::sync::Profile { rss: true, automatic: id.is_multiple_of(2), interactive: true, minimum_seeders: id }, indexers: Vec::new() }
     }
 
+    const GLOBAL: &str = r#"{"kind":"socks5","host":"10.0.0.9","port":1080,"username":"gu","password":"globalsecret","bypass":["*.lan"],"bypass_local":true}"#;
+
+    fn http_proxy(id: u32, name: &str, tags: Vec<u32>) -> crate::proxy::Configured {
+        let via = crate::proxy::Via::Proxy(crate::proxy::Proxy { kind: crate::proxy::Kind::Http, host: "proxy.lan".into(), port: 3128, username: "u".into(), password: "proxysecret".into() });
+        crate::proxy::Configured { id, name: name.into(), via, tags, indexers: Vec::new(), source: Source::Api }
+    }
+
     fn plan() -> Plan {
         Plan {
             api_key: Some("prowlarrkey".into()),
-            settings: vec![(Name::Listen, "0.0.0.0:9797".into()), (Name::CertificateValidation, "disabled".into())],
+            settings: vec![(Name::Listen, "0.0.0.0:9797".into()), (Name::CertificateValidation, "disabled".into()), (Name::GlobalProxy, GLOBAL.into())],
+            proxies: vec![http_proxy(6, "P", vec![3])],
             tags: vec![(3, "tv".into()), (7, "movies".into())],
             profiles: vec![profile(1, "Standard"), profile(4, "Interactive")],
             indexers: vec![torznab(2, "a", vec![3], 4), torznab(9, "b", vec![], 1)],
@@ -218,12 +234,13 @@ mod tests {
         let rt = rt();
         let q = p.clone();
         rt.block_on(store.call(move |c| Ok(apply(c, &q, 100_000)))).expect("call").expect("applied");
-        let (indexers, tags, profiles, apps, entries, uses, settings, key, later) = rt
+        let (indexers, tags, profiles, apps, entries, uses, settings, key, later, proxies) = rt
             .block_on(store.call(|c| {
                 let later = crate::store::indexers::insert(c, &torznab(0, "c", vec![], 1)).map_err(|e| rusqlite::Error::ToSqlConversionFailure(e.to_string().into()))?;
                 let later_tag = crate::store::tags::add(c, "anime")?.id;
                 let later_app = crate::store::apps::add_app(c, &app(0, "Other", vec![])).map_err(|e| rusqlite::Error::ToSqlConversionFailure(e.to_string().into()))?.id;
                 let later_profile = crate::store::apps::add_profile(c, &profile(0, "More")).map_err(|e| rusqlite::Error::ToSqlConversionFailure(e.to_string().into()))?.id;
+                let later_proxy = crate::store::proxies::add(c, &http_proxy(0, "Q", vec![])).map_err(|e| rusqlite::Error::ToSqlConversionFailure(e.to_string().into()))?.id;
                 Ok((
                     crate::store::indexers::load(c)?,
                     crate::store::tags::list(c)?,
@@ -233,26 +250,28 @@ mod tests {
                     crate::store::uses::load(c, 100_000)?,
                     crate::store::settings::load(c)?,
                     crate::store::settings::api_key(c)?,
-                    (later, later_tag, later_app, later_profile),
+                    (later, later_tag, later_app, later_profile, later_proxy),
+                    crate::store::proxies::load(c)?,
                 ))
             }))
             .expect("read back");
         // Every row with Prowlarr's id; what is added afterwards gets an id past them.
         assert_eq!(indexers[..2], p.indexers[..]);
-        assert_eq!(later, (10, 8, 6, 5));
+        assert_eq!(later, (10, 8, 6, 5, 7));
+        assert_eq!(proxies[..1], p.proxies[..]);
         assert_eq!(tags.iter().map(|t| (t.id, t.label.as_str(), t.indexers.clone(), t.apps.clone())).take(2).collect::<Vec<_>>(), [(3, "tv", vec![2], vec![]), (7, "movies", vec![], vec![5])]);
         // Profile 1 replaced the default; the indexers hold theirs.
         assert_eq!(profiles.iter().map(|p| (p.id, p.name.as_str(), p.profile, p.indexers.clone())).take(2).collect::<Vec<_>>(), [(1, "Standard", plan().profiles[0].profile, vec![9, 10]), (4, "Interactive", plan().profiles[1].profile, vec![2])]);
         assert_eq!(apps[0], p.apps[0]);
         assert_eq!(entries, p.entries[0].1);
         assert_eq!((uses.get(&2).map(|u| (u.queries.clone(), u.grabs.len())), uses.get(&9).map(|u| (u.queries.len(), u.grabs.clone()))), (Some(([99_000].into(), 0)), Some((0, [99_500].into()))));
-        assert_eq!(settings, [("certificateValidation".to_string(), "disabled".to_string()), ("listen".into(), "0.0.0.0:9797".into())]);
+        assert_eq!(settings, [("certificateValidation".to_string(), "disabled".to_string()), ("globalProxy".into(), GLOBAL.into()), ("listen".into(), "0.0.0.0:9797".into())]);
         assert_eq!(key.as_deref(), Some("prowlarrkey"));
         // A second import is refused: the store holds the first's rows; nothing changes.
         let q = p.clone();
         let again = rt.block_on(store.call(move |c| Ok(apply(c, &q, 100_000)))).expect("call");
         let Err(Refused::NotEmpty(held)) = again else { panic!("{again:?}") };
-        assert!(held.starts_with("indexers 2 (a), 9 (b), 10 (c); apps 5 (Sonarr), 6 (Other); tags 3 (tv), 7 (movies), 8 (anime); sync profiles 4 (Interactive), 5 (More)"), "{held}");
+        assert!(held.starts_with("indexers 2 (a), 9 (b), 10 (c); apps 5 (Sonarr), 6 (Other); tags 3 (tv), 7 (movies), 8 (anime); sync profiles 4 (Interactive), 5 (More); proxies 6 (P), 7 (Q)"), "{held}");
         rt.block_on(store.close());
         let _ = std::fs::remove_dir_all(&d);
     }
@@ -279,11 +298,15 @@ mod tests {
     #[test]
     fn the_file_wins_and_the_report_says_so() {
         let p = plan();
-        let notes = file_wins(&p, &[(Name::Listen, "127.0.0.1:9696".into()), (Name::CertificateValidation, "disabled".into())], Some("mine"));
-        assert_eq!(notes.iter().map(|n| n.subject.as_str()).collect::<Vec<_>>(), ["setting listen", "API key"]);
+        let file_global = r#"{"kind":"http","host":"p","port":8080,"username":"f","password":"filesecret"}"#;
+        let notes = file_wins(&p, &[(Name::Listen, "127.0.0.1:9696".into()), (Name::CertificateValidation, "disabled".into()), (Name::GlobalProxy, file_global.into())], Some("mine"));
+        assert_eq!(notes.iter().map(|n| n.subject.as_str()).collect::<Vec<_>>(), ["setting listen", "setting globalProxy", "API key"]);
         assert!(file_wins(&p, &[], Some("prowlarrkey")).is_empty());
         let text = report(&p, &notes);
-        assert!(text.starts_with("Imported: 2 indexer(s), 1 app(s) with 1 indexer entry in them, 2 tag(s), 2 sync profile(s), 2 query and grab use(s) of the last day, 2 setting(s) and Prowlarr's API key.\n  listen = 0.0.0.0:9797 (from dredgr's next start)\n  certificateValidation = disabled\nImported with a difference:\n  setting listen: "), "{text}");
-        assert!(!text.contains("prowlarrkey"));
+        assert!(text.starts_with("Imported: 2 indexer(s), 1 app(s) with 1 indexer entry in them, 2 tag(s), 2 sync profile(s), 1 proxy (a FlareSolverr counts as one), 2 query and grab use(s) of the last day, 3 setting(s) and Prowlarr's API key.\n  listen = 0.0.0.0:9797 (from dredgr's next start)\n  certificateValidation = disabled\n  globalProxy = {\"kind\":\"socks5\",\"host\":\"10.0.0.9\",\"port\":1080,\"username\":\"gu\",\"password\":\"********\",\"bypass\":[\"*.lan\"],\"bypass_local\":true}\nImported with a difference:\n  setting listen: "), "{text}");
+        // No password or key in the report.
+        for secret in ["prowlarrkey", "globalsecret", "filesecret", "proxysecret"] {
+            assert!(!text.contains(secret), "{secret} in {text}");
+        }
     }
 }
