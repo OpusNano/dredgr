@@ -116,6 +116,30 @@ const CARDIGANN: &str = "Cardigann";
 /// Prowlarr's FlareSolverr: it solves challenges; every other implementation carries requests.
 const SOLVER: &str = "FlareSolverr";
 
+/// A backup's indexer that runs on a definition dredgr does not have (DF-a2c, D-232).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Lacking {
+    pub indexer: u32,
+    pub name: String,
+    /// Prowlarr's `definitionFile`: the definition's id.
+    pub definition: String,
+}
+
+/// The backup's definition indexers whose definition `has` does not find, in the backup's order.
+pub fn lacking(backup: &Backup, has: &dyn Fn(&str) -> bool) -> Vec<Lacking> {
+    backup
+        .indexers
+        .iter()
+        .filter(|ix| ix.implementation == CARDIGANN)
+        .map(|ix| Lacking { indexer: ix.id, name: ix.name.clone(), definition: definition_file(ix).to_string() })
+        .filter(|l| !has(&l.definition))
+        .collect()
+}
+
+fn definition_file(ix: &super::Indexer) -> &str {
+    ix.settings.get("definitionFile").and_then(Value::as_str).unwrap_or("")
+}
+
 /// Turn `backup` into dredgr's rows. `definition` finds a definition by its id (the catalogue);
 /// `now` (unix seconds) bounds the history kept for the limits.
 pub fn plan(backup: &Backup, definition: impl Fn(&str) -> Option<Arc<Summary>>, now: i64) -> Plan {
@@ -275,7 +299,7 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
         let subject = format!("indexer {} ({})", ix.id, ix.name);
         let mut changes = Vec::new();
         let summary = if ix.implementation == CARDIGANN {
-            let id = ix.settings.get("definitionFile").and_then(Value::as_str).unwrap_or("");
+            let id = definition_file(ix);
             match definition(id) {
                 Some(s) => Some(s),
                 None => {

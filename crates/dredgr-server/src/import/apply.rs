@@ -10,10 +10,12 @@
 //!   higher ones.
 //! - Settings and the API key go into the store's `setting` table: the config file wins over
 //!   them where it sets the same ([`file_wins`] says so in the report).
+//! - Indexers whose definition dredgr lacks (none downloaded yet) have the definitions source
+//!   asked first; a failed ask refuses the import ([`lacking_outcome`], DF-a2c, D-232).
 
 use rusqlite::Connection;
 
-use super::plan::{Note, Outcome, Plan};
+use super::plan::{Lacking, Note, Outcome, Plan};
 use crate::settings::Name;
 
 /// Why a plan was not applied; nothing was written.
@@ -145,9 +147,55 @@ pub fn report(plan: &Plan, notes: &[Note]) -> String {
     out
 }
 
+/// Where an import's indexers that lack their definition send it for them (DF-a2c, D-232): the
+/// source (`definitionsUrl`; empty: none) and the transport, as [`values_after`] says.
+pub fn source_for(current: &crate::settings::Settings, plan: &Plan) -> (String, crate::transport::Transport) {
+    let v = values_after(current, plan);
+    let via = crate::transport::Transport::default().validating(v.certificate_validation).globally(crate::proxy::Shared::from(v.global_proxy));
+    (v.definitions_url, via)
+}
+
+/// The settings dredgr runs with once `plan` is in: the config file's where it sets them, else
+/// the backup's, else `current`'s.
+pub fn values_after(current: &crate::settings::Settings, plan: &Plan) -> crate::settings::Values {
+    let mut s = current.clone();
+    for (name, value) in &plan.settings {
+        if s.source(*name) != crate::settings::Source::File {
+            // The plan's values passed the same checks: one that does not leaves `current`'s.
+            let _ = s.set(*name, value, crate::settings::Source::Api);
+        }
+    }
+    s.values
+}
+
+/// What the import does about the backup's indexers that lacked their definition (`before`) once
+/// the source was asked: `asked` the download's outcome (None: no source set), `still` those
+/// lacking after it, `setting` how the user names the source, `custom` the custom folder. A failed
+/// download refuses the whole import (Err, saying which indexers and how to go on): imported
+/// without them, they could not be imported later, as an import goes only into an empty dredgr.
+/// Else the report's note on those still lacking, if any (the plan notes each).
+pub fn lacking_outcome(before: &[Lacking], still: &[Lacking], url: &str, asked: Option<Result<(), String>>, setting: &str, custom: &std::path::Path) -> Result<Option<Note>, String> {
+    let add = format!("put their files into {} and add those indexers through the API", custom.display());
+    let why = match asked {
+        Some(Err(why)) => {
+            let list: Vec<String> = before.iter().map(|l| format!("indexer {} ({}): {}", l.indexer, l.name, l.definition)).collect();
+            return Err(format!(
+                "{} indexer(s) of the backup run on definitions dredgr does not have yet ({}), and downloading the definitions from {url} failed: {why}. Nothing was imported: import again once the source answers, or set {setting} to \"\" to import without those indexers.",
+                before.len(),
+                list.join(", ")
+            ));
+        }
+        _ if still.is_empty() => return Ok(None),
+        None => format!("no source of definitions is set ({setting} is empty), so none were downloaded for the {} indexer(s) that lack theirs: {add}, or set a source before importing", still.len()),
+        Some(Ok(())) => format!("{url}, asked just now, holds none for the {} indexer(s) that lack theirs (Prowlarr ran a definition its source has since dropped, or one of its own): {add}", still.len()),
+    };
+    Ok(Some(Note { subject: "definitions".into(), outcome: Outcome::NotImported, why }))
+}
+
 /// `dredgr import <backup.zip> --config <file>`: read the backup, plan it against the
-/// definitions `config` offers, write it into the store of `config`'s data directory (dredgr
-/// stopped: a running one holds the store) and give the report. `now`: unix seconds.
+/// definitions `config` offers (downloaded first when its indexers lack some and a source is set,
+/// DF-a2c), write it into the store of `config`'s data directory (dredgr stopped: a running one
+/// holds the store) and give the report. `now`: unix seconds.
 pub async fn command(config: &crate::config::ServiceConfig, backup: &std::path::Path, now: i64) -> Result<String, String> {
     if !config.indexers.is_empty() || !config.proxies.is_empty() {
         let what = if config.indexers.is_empty() { "proxies" } else { "indexers" };
@@ -156,15 +204,49 @@ pub async fn command(config: &crate::config::ServiceConfig, backup: &std::path::
     let bytes = std::fs::read(backup).map_err(|e| format!("{}: {e}", backup.display()))?;
     std::fs::create_dir_all(&config.data_dir).map_err(|e| format!("{}: {e}", config.data_dir.display()))?;
     let read = super::read(&bytes, &config.data_dir.join("prowlarr-import.db")).map_err(|e| format!("{}: {e}", backup.display()))?;
+    drop(bytes);
     let store = crate::store::Store::open(&config.data_dir).map_err(|e| e.to_string())?;
+    let done = imported(config, &read, &store, now).await;
+    store.close().await;
+    done
+}
+
+async fn imported(config: &crate::config::ServiceConfig, read: &super::Backup, store: &crate::store::Store, now: i64) -> Result<String, String> {
+    // Refused before anything is downloaded when the store holds anything (`apply` checks again).
+    let (held, stored) = store.call(|c| Ok((held(c)?, crate::store::settings::load(c)?))).await.map_err(|e| e.to_string())?;
+    if let Some(held) = held {
+        return Err(Refused::NotEmpty(held).to_string());
+    }
     let catalogue = crate::catalogue::Catalogue::new(config.definition_dirs());
-    let plan = super::plan::plan(&read, |id| catalogue.find(id), now);
+    let has = |id: &str| catalogue.find(id).is_some();
+    let mut plan = super::plan::plan(read, |id| catalogue.find(id), now);
+    let before = super::plan::lacking(read, &has);
+    let mut lacking = None;
+    if !before.is_empty() {
+        let current = crate::settings::Settings::resolve(&config.settings(), &stored)?;
+        let (url, via) = source_for(&current, &plan);
+        let asked = if url.is_empty() {
+            None
+        } else {
+            let got = crate::upstream::refresh_stopped(&via, &config.data_dir, &url, now).await;
+            if let Ok(crate::upstream::Done::Installed(i)) = &got {
+                eprintln!("dredgr: definitions: {} from {url} ({} written, {} removed)", i.files, i.written, i.removed);
+            }
+            Some(got.map(|_| ()))
+        };
+        let still = if matches!(asked, Some(Ok(()))) {
+            plan = super::plan::plan(read, |id| catalogue.find(id), now);
+            super::plan::lacking(read, &has)
+        } else {
+            before.clone()
+        };
+        lacking = lacking_outcome(&before, &still, &url, asked, "definitions_url", &crate::config::custom_dir(&config.data_dir))?;
+    }
     let mut notes = plan.notes.clone();
+    notes.extend(lacking);
     notes.extend(file_wins(&plan, &config.settings(), config.api_key.as_deref()));
     let text = report(&plan, &notes);
-    let applied = store.call(move |c| Ok(apply(c, &plan, now))).await;
-    store.close().await;
-    applied.map_err(|e| e.to_string())?.map_err(|e| e.to_string())?;
+    store.call(move |c| Ok(apply(c, &plan, now))).await.map_err(|e| e.to_string())?.map_err(|e| e.to_string())?;
     Ok(text)
 }
 
@@ -308,5 +390,101 @@ mod tests {
         for secret in ["prowlarrkey", "globalsecret", "filesecret", "proxysecret"] {
             assert!(!text.contains(secret), "{secret} in {text}");
         }
+    }
+
+    fn golden_backup() -> std::path::PathBuf {
+        let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+        let pins = std::fs::read_to_string(format!("{root}/rig/pins.env")).expect("pins");
+        let version = pins.lines().find_map(|l| l.strip_prefix("PROWLARR_VERSION=")).expect("pinned").trim().trim_matches('"').to_string();
+        format!("{root}/verify/golden/prowlarr-{version}/import/backup.zip").into()
+    }
+
+    fn config_in(d: &std::path::Path, name: &str, extra: serde_json::Value) -> crate::config::ServiceConfig {
+        let mut v = serde_json::json!({ "data_dir": d.join(name) });
+        v.as_object_mut().expect("object").extend(extra.as_object().expect("object").clone());
+        let file = d.join(format!("{name}.json"));
+        std::fs::write(&file, v.to_string()).expect("config");
+        crate::config::ServiceConfig::load(&file).expect("config loads")
+    }
+
+    fn stored_ids(data: &std::path::Path, rt: &tokio::runtime::Runtime) -> Vec<u32> {
+        let st = Store::open(data).expect("open");
+        let ids = rt.block_on(st.call(|c| crate::store::indexers::load(c))).expect("load").iter().map(|c| c.id).collect();
+        rt.block_on(st.close());
+        ids
+    }
+
+    /// DF-a2c (D-232): `dredgr import` into a new data directory asks the source for the
+    /// definitions its indexers lack first, through the config file's global proxy: a failing
+    /// source refuses the import with nothing written, naming the indexers; a source serving
+    /// them has them imported. With no source set, those indexers are not imported and the
+    /// report says why.
+    #[test]
+    fn the_command_downloads_the_definitions_it_lacks_first() {
+        use crate::upstream::tests::{DAY1, ok, source, status};
+        let (d, rt) = (dir("lacking"), rt());
+        let def = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchhtml.yml")).expect("rig definition");
+        let package = crate::import::zip::tests::archive(&[("1337x.yml", &def), ("torrentleech.yml", &def), ("13city.yml", &def), ("0dayfiles-api.yml", &def)]);
+        let src = rt.block_on(source(move |n, _| if n == 0 { status("500 Internal Server Error", "") } else { ok(DAY1, &package) }));
+        let port: u16 = src.url.trim_start_matches("http://127.0.0.1:").split('/').next().and_then(|p| p.parse().ok()).expect("port");
+        let config = config_in(&d, "data", serde_json::json!({ "definitions_url": src.url, "global_proxy": { "kind": "http", "host": "127.0.0.1", "port": port, "bypass_local": false } }));
+        let (backup, now) = (golden_backup(), 1_790_000_000);
+
+        let refused = rt.block_on(command(&config, &backup, now)).expect_err("refused");
+        assert!(refused.starts_with("4 indexer(s) of the backup run on definitions dredgr does not have yet (indexer 1 (1337x): 1337x, indexer 2 (TorrentLeech): torrentleech, indexer 3 (13City): 13city, indexer 4 (0DayFiles): 0dayfiles-api), and downloading the definitions from "), "{refused}");
+        assert!(refused.ends_with(": answered 500. Nothing was imported: import again once the source answers, or set definitions_url to \"\" to import without those indexers."), "{refused}");
+        assert_eq!(stored_ids(&config.data_dir, &rt), Vec::<u32>::new());
+
+        let report = rt.block_on(command(&config, &backup, now)).expect("imported");
+        assert!(!report.contains("is not among dredgr's definitions") && !report.contains("  definitions: "), "{report}");
+        let ids = stored_ids(&config.data_dir, &rt);
+        assert!(ids.starts_with(&[1, 2, 3, 4]), "{ids:?}");
+        let heads = src.heads.lock().expect("heads").clone();
+        assert_eq!(heads.len(), 2, "{heads:?}");
+        assert!(heads.iter().all(|h| h.starts_with(&format!("GET {} HTTP/1.1\r\n", src.url))), "through the proxy: {heads:?}");
+        assert_eq!(crate::upstream::read_meta(&config.data_dir).map(|m| m.files), Some(4));
+
+        let none = config_in(&d, "none", serde_json::json!({ "definitions_url": "" }));
+        let report = rt.block_on(command(&none, &backup, now)).expect("imported");
+        let custom = crate::config::custom_dir(&none.data_dir);
+        assert!(report.contains(&format!("  definitions: no source of definitions is set (definitions_url is empty), so none were downloaded for the 4 indexer(s) that lack theirs: put their files into {} and add those indexers through the API, or set a source before importing\n", custom.display())), "{report}");
+        assert!(report.contains("  indexer 1 (1337x): Prowlarr's definition \"1337x\" is not among dredgr's definitions\n"), "{report}");
+        assert!(!stored_ids(&none.data_dir, &rt).contains(&1));
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// The download an import asks for goes the way dredgr runs once the import is in: the
+    /// backup's global proxy and certificate validation unless the config file sets its own.
+    #[test]
+    fn the_download_goes_as_after_the_import() {
+        use crate::settings::{Name, Settings};
+        let p = plan();
+        let plain = Settings::resolve(&[], &[]).expect("defaults");
+        let v = values_after(&plain, &p);
+        assert_eq!(v.definitions_url, crate::upstream::DEFAULT_URL);
+        assert_eq!(v.global_proxy, Some(crate::proxy::Global::from_text(GLOBAL).expect("global")));
+        assert_eq!(v.certificate_validation, crate::tls::Validation::Disabled);
+        let file_global = r#"{"kind":"http","host":"p","port":8080}"#;
+        let file = Settings::resolve(&[(Name::GlobalProxy, file_global.into()), (Name::CertificateValidation, "enabled".into()), (Name::DefinitionsUrl, "http://mirror/p.zip".into())], &[]).expect("file");
+        let v = values_after(&file, &p);
+        assert_eq!(v.definitions_url, "http://mirror/p.zip");
+        assert_eq!(v.global_proxy, Some(crate::proxy::Global::from_text(file_global).expect("global")));
+        assert_eq!(v.certificate_validation, crate::tls::Validation::Enabled);
+    }
+
+    /// What is said about the indexers that lack their definition, by what the source did.
+    #[test]
+    fn lacking_definitions_reported_by_what_the_source_did() {
+        let l = |id: u32, def: &str| Lacking { indexer: id, name: format!("n{id}"), definition: def.into() };
+        let (before, custom) = (vec![l(1, "a"), l(2, "b")], std::path::Path::new("/d/definitions/custom"));
+        assert_eq!(lacking_outcome(&[], &[], "u", None, "s", custom), Ok(None));
+        assert_eq!(lacking_outcome(&before, &[], "u", Some(Ok(())), "s", custom), Ok(None), "the source had them");
+        let still = lacking_outcome(&before, &before[1..], "http://src/p.zip", Some(Ok(())), "s", custom).expect("a note").expect("noted");
+        assert_eq!((still.subject.as_str(), still.outcome), ("definitions", Outcome::NotImported));
+        assert!(still.why.starts_with("http://src/p.zip, asked just now, holds none for the 1 indexer(s) that lack theirs "), "{}", still.why);
+        let failed = lacking_outcome(&before, &before, "http://src/p.zip", Some(Err("answered 502".into())), "s", custom).expect_err("refused");
+        assert_eq!(failed, "2 indexer(s) of the backup run on definitions dredgr does not have yet (indexer 1 (n1): a, indexer 2 (n2): b), and downloading the definitions from http://src/p.zip failed: answered 502. Nothing was imported: import again once the source answers, or set s to \"\" to import without those indexers.");
+        let none = lacking_outcome(&before, &before, "", None, "s", custom).expect("a note").expect("noted");
+        assert!(none.why.starts_with("no source of definitions is set (s is empty), so none were downloaded for the 2 indexer(s) "), "{}", none.why);
     }
 }

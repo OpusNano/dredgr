@@ -99,12 +99,12 @@ fn follows_absolute_and_path_redirects() {
 }
 
 /// A local source: each request's head is kept, and answered with `answer(n, head)`'s bytes.
-struct Source {
-    url: String,
-    heads: Arc<Mutex<Vec<String>>>,
+pub(crate) struct Source {
+    pub(crate) url: String,
+    pub(crate) heads: Arc<Mutex<Vec<String>>>,
 }
 
-async fn source(answer: impl Fn(usize, &str) -> Vec<u8> + Send + Sync + 'static) -> Source {
+pub(crate) async fn source(answer: impl Fn(usize, &str) -> Vec<u8> + Send + Sync + 'static) -> Source {
     use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
     let addr = listener.local_addr().expect("addr");
@@ -133,13 +133,13 @@ async fn source(answer: impl Fn(usize, &str) -> Vec<u8> + Send + Sync + 'static)
     Source { url: format!("http://{addr}/master/12/package.zip"), heads }
 }
 
-fn ok(last_modified: &str, body: &[u8]) -> Vec<u8> {
+pub(crate) fn ok(last_modified: &str, body: &[u8]) -> Vec<u8> {
     let mut r = format!("HTTP/1.1 200 OK\r\nContent-Type: application/zip\r\nLast-Modified: {last_modified}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len()).into_bytes();
     r.extend_from_slice(body);
     r
 }
 
-fn status(line: &str, extra: &str) -> Vec<u8> {
+pub(crate) fn status(line: &str, extra: &str) -> Vec<u8> {
     format!("HTTP/1.1 {line}\r\n{extra}Content-Length: 0\r\nConnection: close\r\n\r\n").into_bytes()
 }
 
@@ -147,7 +147,7 @@ fn header<'h>(head: &'h str, name: &str) -> Option<&'h str> {
     head.lines().find_map(|l| l.split_once(':').filter(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.trim()))
 }
 
-const DAY1: &str = "Mon, 16 Nov 2026 04:34:31 GMT";
+pub(crate) const DAY1: &str = "Mon, 16 Nov 2026 04:34:31 GMT";
 const DAY2: &str = "Tue, 17 Nov 2026 04:34:31 GMT";
 
 /// The first download takes the archive; the next asks `If-Modified-Since` its `Last-Modified`
@@ -169,7 +169,7 @@ async fn downloads_then_asks_whether_it_changed() {
     .await;
     let data = scratch("download");
     let st = state(&data, &src.url);
-    let done = refresh(&st, &src.url, None, 100).await.expect("downloaded");
+    let done = refresh(&st, &st.system.apps, &src.url, None, 100).await.expect("downloaded");
     assert_eq!(done, Done::Installed(Installed { files: 2, written: 2, removed: 0, kept: 0, skipped: 0 }));
     let meta = read_meta(&data).expect("recorded");
     assert_eq!(meta, Meta { url: src.url.clone(), last_modified: Some(DAY1.into()), checked: 100, files: 2 });
@@ -183,11 +183,11 @@ async fn downloads_then_asks_whether_it_changed() {
     assert_eq!(offered, [("dredgrbenchhtml".to_string(), dir(&data).join("dredgrbenchhtml.yml")), ("dredgrbenchjson".to_string(), custom.join("dredgrbenchjson.yml"))]);
 
     let html_time = modified(&dir(&data).join("dredgrbenchhtml.yml"));
-    assert_eq!(refresh(&st, &src.url, Some(&meta), 200).await, Ok(Done::Unchanged));
+    assert_eq!(refresh(&st, &st.system.apps, &src.url, Some(&meta), 200).await, Ok(Done::Unchanged));
     let meta = read_meta(&data).expect("recorded");
     assert_eq!((meta.checked, meta.last_modified.as_deref(), meta.files), (200, Some(DAY1), 2));
 
-    let done = refresh(&st, &src.url, Some(&meta), 300).await.expect("changed");
+    let done = refresh(&st, &st.system.apps, &src.url, Some(&meta), 300).await.expect("changed");
     assert_eq!(done, Done::Installed(Installed { files: 2, written: 1, removed: 1, kept: 0, skipped: 0 }));
     assert_eq!(names(&dir(&data)), ["dredgrbenchhtml.yml", "dredgrbenchlogin.yml"]);
     assert_eq!(modified(&dir(&data).join("dredgrbenchhtml.yml")), html_time);
@@ -197,7 +197,7 @@ async fn downloads_then_asks_whether_it_changed() {
     let ids: Vec<String> = catalogue.list().iter().map(|s| s.id.clone()).collect();
     assert_eq!(ids, ["dredgrbenchhtml", "dredgrbenchjson", "dredgrbenchlogin"]);
 
-    assert_eq!(refresh(&st, &src.url, Some(&meta), 400).await, Err("answered 503".into()));
+    assert_eq!(refresh(&st, &st.system.apps, &src.url, Some(&meta), 400).await, Err("answered 503".into()));
     assert_eq!(read_meta(&data), Some(meta));
     assert_eq!(names(&dir(&data)), ["dredgrbenchhtml.yml", "dredgrbenchlogin.yml"]);
 }

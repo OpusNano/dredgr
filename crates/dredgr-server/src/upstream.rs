@@ -35,6 +35,7 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use crate::import::zip;
+use crate::transport::Transport;
 
 /// Prowlarr's source (2.7.0.5723: `https://indexers.prowlarr.com/` `master` `/` 12
 /// `/package.zip`, read from its binary, D-229).
@@ -199,10 +200,16 @@ pub fn next(state: &crate::api::State, url: &str) -> i64 {
 /// Boxed: its two callers (the schedule, the API) share one copy of its code (inlined, each
 /// carried its own).
 pub fn once<'a>(state: &'a std::sync::Arc<crate::api::State>, url: &'a str, when_due: bool) -> std::pin::Pin<Box<dyn std::future::Future<Output = Status> + Send + 'a>> {
-    Box::pin(once_now(state, url, when_due))
+    Box::pin(once_now(state, &state.system.apps, url, when_due))
 }
 
-async fn once_now(state: &std::sync::Arc<crate::api::State>, url: &str, when_due: bool) -> Status {
+/// [`once`] at once (not only when due), through `via` rather than the apps' transport: an
+/// import asks with the certificate validation and global proxy it brings (DF-a2c, D-232).
+pub fn once_via<'a>(state: &'a std::sync::Arc<crate::api::State>, via: &'a Transport, url: &'a str) -> std::pin::Pin<Box<dyn std::future::Future<Output = Status> + Send + 'a>> {
+    Box::pin(once_now(state, via, url, false))
+}
+
+async fn once_now(state: &std::sync::Arc<crate::api::State>, via: &Transport, url: &str, when_due: bool) -> Status {
     let sys = &state.system;
     let running = sys.definitions.running.lock().await;
     if when_due && next(state, url) > state.now() {
@@ -211,7 +218,7 @@ async fn once_now(state: &std::sync::Arc<crate::api::State>, url: &str, when_due
     let meta = read_meta(&sys.data_dir);
     let folder = dir(&sys.data_dir).is_dir();
     let now = state.now();
-    let done = refresh(state, url, meta.as_ref(), now).await;
+    let done = refresh(state, via, url, meta.as_ref(), now).await;
     let after = {
         let mut status = sys.definitions.status.lock().expect("refresh status");
         if status.url != url {
@@ -280,11 +287,39 @@ async fn take_changed_now(state: &std::sync::Arc<crate::api::State>) -> usize {
     renewed.len()
 }
 
-/// Ask `url` for the archive (`If-Modified-Since` the one the folder holds, when it holds this
-/// source's) and mirror a new one into the folder, keeping the dropped files an indexer uses;
-/// then record it. Through the apps' transport (validation, global proxy).
-pub async fn refresh(state: &std::sync::Arc<crate::api::State>, url: &str, meta: Option<&Meta>, now: i64) -> Result<Done, String> {
-    let (transport, data_dir) = (&state.system.apps, &state.system.data_dir);
+/// Ask `url` through `via` for the archive (`If-Modified-Since` the one the folder holds, when it
+/// holds this source's) and mirror a new one into the folder, keeping the dropped files an indexer
+/// uses; then record it.
+pub async fn refresh(state: &std::sync::Arc<crate::api::State>, via: &Transport, url: &str, meta: Option<&Meta>, now: i64) -> Result<Done, String> {
+    let st = std::sync::Arc::clone(state);
+    let settle: Settle = Box::new(move |folder, holds| {
+        // Under the edit lock: no indexer is made on a file between the look at what is used and
+        // its removal (an API change checks its file is there under the lock).
+        let _edit = st.system.edit.blocking_lock();
+        let used = used_in(&st, folder);
+        settle_dropped(folder, holds, &|name| used.contains(name))
+    });
+    fetch(via, &state.system.data_dir, url, meta, now, settle).await
+}
+
+/// [`refresh`] for a dredgr that is not running (`dredgr import`, DF-a2c): no indexer runs, so
+/// every file the source dropped is removed.
+pub async fn refresh_stopped(via: &Transport, data_dir: &Path, url: &str, now: i64) -> Result<Done, String> {
+    let meta = read_meta(data_dir);
+    fetch(via, data_dir, url, meta.as_ref(), now, Box::new(|folder, holds| settle_dropped(folder, holds, &|_| false))).await
+}
+
+/// What becomes of the files the source no longer holds: given the folder and the archive's names
+/// (none: unchanged), how many were removed and kept.
+type Settle = Box<dyn FnOnce(&Path, Option<&std::collections::HashSet<String>>) -> Result<(usize, usize), String> + Send>;
+
+/// Boxed: its two callers (a running dredgr's refresh, `dredgr import`'s) share one copy of its
+/// code (inlined, each carried its own: D-232).
+fn fetch<'a>(transport: &'a Transport, data_dir: &'a Path, url: &'a str, meta: Option<&'a Meta>, now: i64, settle: Settle) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<Done, String>> + Send + 'a>> {
+    Box::pin(fetch_now(transport, data_dir, url, meta, now, settle))
+}
+
+async fn fetch_now(transport: &Transport, data_dir: &Path, url: &str, meta: Option<&Meta>, now: i64, settle: Settle) -> Result<Done, String> {
     let folder = dir(data_dir);
     let since = meta.filter(|m| m.url == url && folder.is_dir()).and_then(|m| m.last_modified.clone());
     let mut at = url.to_string();
@@ -308,19 +343,11 @@ pub async fn refresh(state: &std::sync::Arc<crate::api::State>, url: &str, meta:
         }
         s => return Err(format!("answered {s}")),
     };
-    let (state, url, files) = (std::sync::Arc::clone(state), url.to_string(), meta.map_or(0, |m| m.files));
+    let (data_dir, url, files) = (data_dir.to_path_buf(), url.to_string(), meta.map_or(0, |m| m.files));
     // One blocking task for the folder and the record (another task type cost ~4 KB of binary).
     tokio::task::spawn_blocking(move || {
-        let data_dir = &state.system.data_dir;
-        let folder = dir(data_dir);
         let staged = body.map(|zip| stage(&folder, &zip)).transpose()?;
-        let (removed, kept) = {
-            // Under the edit lock: no indexer is made on a file between the look at what is
-            // used and its removal (an API change checks its file is there under the lock).
-            let _edit = state.system.edit.blocking_lock();
-            let used = used_in(&state, &folder);
-            settle_dropped(&folder, staged.as_ref().map(|s| &s.names), &|name| used.contains(name))?
-        };
+        let (removed, kept) = settle(&folder, staged.as_ref().map(|s| &s.names))?;
         let done = match staged {
             Some(s) => Done::Installed(Installed { files: s.names.len(), written: s.written, removed, kept, skipped: s.skipped }),
             None => {
@@ -334,7 +361,7 @@ pub async fn refresh(state: &std::sync::Arc<crate::api::State>, url: &str, meta:
         // The archive and the files read freed: given back now, not kept at the peak until a
         // quiet spell's trim (measured: RssAnon +1.7 MB after a download without this, D-229).
         crate::alloc::trim();
-        write_meta(data_dir, &Meta { url, last_modified, checked: now, files }).map_err(|e| format!("cannot record the download: {e}"))?;
+        write_meta(&data_dir, &Meta { url, last_modified, checked: now, files }).map_err(|e| format!("cannot record the download: {e}"))?;
         Ok(done)
     })
     .await
@@ -491,4 +518,4 @@ fn listed(dir: &Path) -> Result<Vec<PathBuf>, String> {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

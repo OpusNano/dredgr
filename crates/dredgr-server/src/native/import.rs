@@ -9,6 +9,7 @@
 //! validation) where the config file does not set them. Apps, tags and profiles are read from the
 //! store when used. The address, the URL base and the API key are read at start only (D-192
 //! (3)): the answer's settings and notes say so. No app is synced by the import (D-187 (3)).
+//! Indexers whose definition dredgr lacks have the definitions source asked first (D-232).
 
 use std::sync::Arc;
 
@@ -100,10 +101,12 @@ fn count(n: usize) -> u32 {
     u32::try_from(n).unwrap_or(u32::MAX)
 }
 
-/// Read, plan and apply the posted backup, then serve what it brought.
+/// Read, plan and apply the posted backup, then serve what it brought. When its indexers lack
+/// definitions and a source is set, the source is asked first (DF-a2c, D-232), outside the edit
+/// lock (a refresh takes it to settle the files the source dropped).
 pub(super) async fn import_backup(call: Call) -> Result<ImportReport, Problem> {
     let store = super::indexers::store_of(&call)?;
-    let edit = call.state.system.edit.lock().await;
+    let mut edit = call.state.system.edit.lock().await;
     let now = call.state.now();
     let sys = &call.state.system;
     // Refused before the backup is read when dredgr holds anything (`apply` checks again in its
@@ -113,10 +116,43 @@ pub(super) async fn import_backup(call: Call) -> Result<ImportReport, Problem> {
         return Err(Problem::new(StatusCode::CONFLICT, Refused::NotEmpty(held).to_string()));
     }
     let (body, catalogue, scratch) = (call.body.clone(), Arc::clone(&sys.catalogue), sys.data_dir.join("prowlarr-import.db"));
-    let plan = blocking(move || crate::import::read(&body, &scratch).map(|read| crate::import::plan::plan(&read, |id| catalogue.find(id), now)))
-        .await?
-        .map_err(|e| Problem::new(StatusCode::BAD_REQUEST, format!("The backup could not be read: {e}. Nothing was imported.")))?;
-    let notes = notes(&call, &plan);
+    let (read, mut plan, before) = blocking(move || {
+        crate::import::read(&body, &scratch).map(|read| {
+            let plan = crate::import::plan::plan(&read, |id| catalogue.find(id), now);
+            let before = crate::import::plan::lacking(&read, &|id| catalogue.find(id).is_some());
+            (read, plan, before)
+        })
+    })
+    .await?
+    .map_err(|e| Problem::new(StatusCode::BAD_REQUEST, format!("The backup could not be read: {e}. Nothing was imported.")))?;
+    let mut lacking = None;
+    if !before.is_empty() {
+        let (url, via) = apply::source_for(&sys.settings.lock().expect("settings lock"), &plan);
+        let asked = if url.is_empty() {
+            None
+        } else {
+            drop(edit);
+            let status = crate::upstream::once_via(&call.state, &via, &url).await;
+            edit = sys.edit.lock().await;
+            Some(status.error.map_or(Ok(()), Err))
+        };
+        let still = if matches!(asked, Some(Ok(()))) {
+            let catalogue = Arc::clone(&sys.catalogue);
+            let (again, still) = blocking(move || {
+                let plan = crate::import::plan::plan(&read, |id| catalogue.find(id), now);
+                (plan, crate::import::plan::lacking(&read, &|id| catalogue.find(id).is_some()))
+            })
+            .await?;
+            plan = again;
+            still
+        } else {
+            before.clone()
+        };
+        lacking = apply::lacking_outcome(&before, &still, &url, asked, "definitionsUrl", &crate::config::custom_dir(&sys.data_dir)).map_err(|why| Problem::new(StatusCode::BAD_GATEWAY, why))?;
+    }
+    let mut notes = notes(&call, &plan);
+    // After the plan's own notes, before what the file and the key add.
+    notes.splice(plan.notes.len()..plan.notes.len(), lacking);
     let report = report(&call, &plan, notes);
     // What is put in use after the write; the plan itself goes into the store's thread.
     let (settings, apps): (Vec<(crate::settings::Name, String)>, Vec<u32>) = (plan.settings.clone(), plan.apps.iter().map(|a| a.id).collect());

@@ -514,8 +514,13 @@ impl ServiceConfig {
     /// directory first (FEATURES: "Custom definitions folder"), then the downloaded ones
     /// (`crate::upstream`, D-229), then the configured ones.
     pub fn definition_dirs(&self) -> Vec<PathBuf> {
-        [self.data_dir.join("definitions").join("custom"), crate::upstream::dir(&self.data_dir)].into_iter().chain(self.definitions.iter().cloned()).collect()
+        [custom_dir(&self.data_dir), crate::upstream::dir(&self.data_dir)].into_iter().chain(self.definitions.iter().cloned()).collect()
     }
+}
+
+/// The folder of the user's own definitions in `data_dir`, offered before every other.
+pub fn custom_dir(data_dir: &std::path::Path) -> PathBuf {
+    data_dir.join("definitions").join("custom")
 }
 
 #[cfg(test)]
