@@ -500,3 +500,17 @@ prowlarr = "backs off for the ladder's step (60 s at first) when the indexer is 
 dredgr = "an hour either way, as Prowlarr without a solver: a site's 429 without `Retry-After` is its rate limit, and the back-off is the same whether or not a solver is bound"
 reason = "The solver plays no part in the answer (not called for a 429): the site said too many requests, and asking again after a minute instead of an hour only because a solver is configured spends the site's patience and risks the account. D-224."
 compared = "xtask compare_flare::tests::a_sites_429_backs_off_by_whether_a_solver_is_bound; compare_flare::replay::the_generic_cases_through_the_server_by_the_rule (`v-cf429`, `v-plain429` answered as Prowlarr answered `t429cf`)"
+
+[[difference]]
+what = "definitions-asked-when-due: when and how the upstream definitions package is asked"
+prowlarr = "downloads `package.zip` whole at every start, on the `IndexerDefinitionUpdate` command and on its 24 h schedule, never conditionally (no `If-Modified-Since` though the source sends `Last-Modified`), through the global proxy; a failed download changes nothing (verify/golden/.../upstream/upstream.json: `start`, `version 2, update command`, `the clock past 24 h`, `source failing, update command`, `restart`)"
+dredgr = "asks at start only when nothing was downloaded yet, the source changed or the folder is gone, else 24 h after the last check, with `If-Modified-Since` the source's last `Last-Modified` (a 304 changes nothing); through the global proxy; a failure keeps the folder and is tried again after 5 min, doubling to 24 h"
+reason = "A start sends nothing and does nothing before it serves (DESIGN 3.8); a fix upstream still arrives within the day, as with Prowlarr's schedule, and the refresh-now action (DF-a2b) gets it at once. An unchanged package is 1.2 MB a day for nothing; a source that ignores the condition costs what Prowlarr's way costs. D-229, D-230."
+compared = "dredgr-server upstream::tests::asks_on_the_schedule_and_backs_off, downloads_then_asks_whether_it_changed; xtask compare_upstream::tests::the_package_is_asked_whole_at_start_on_command_and_daily"
+
+[[difference]]
+what = "definitions-list-from-the-package: where the list of definitions comes from"
+prowlarr = "lists what the index (`https://indexers.prowlarr.com/master/12`, one entry a definition with its file's git blob SHA-1) offers, asked again at each listing, add and start, and the folder when the index fails; a definition the index lists and the folder lacks is fetched alone when used (`/master/12/<file>`), not written to the folder (verify/golden/.../upstream/upstream.json: `list`, `add dfa, dfb, dfd`, `source failing, update command`)"
+dredgr = "lists the folder the package was mirrored into (with the custom folder before it); the index is never asked"
+reason = "The real index and package hold the same 585 definitions with the same contents (both downloaded 2026-11-17, every SHA-1 equal, D-230 (3)), so the lists agree; dredgr's needs no request to a third party each time the user opens it and works offline. D-230."
+compared = "xtask compare_upstream::tests::the_list_is_the_index_or_the_folder (Prowlarr's rule), dredgr_installs_the_recorded_packages_as_prowlarr (the folder's files)"

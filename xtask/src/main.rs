@@ -19,6 +19,7 @@ mod compare_imported;
 mod compare_arrversion;
 mod compare_sync;
 mod compare_tags;
+mod compare_upstream;
 mod compare_options;
 mod compare_limits;
 mod compare_redirect;
@@ -114,6 +115,7 @@ fn main() -> std::process::ExitCode {
                 Some("grabfail") => compare_grabfail::run(),
                 Some("proxy") => compare_proxy::run(),
                 Some("flare") => compare_flare::run(),
+                Some("upstream") => compare_upstream::run(),
                 _ => compare::run(),
             };
             if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }

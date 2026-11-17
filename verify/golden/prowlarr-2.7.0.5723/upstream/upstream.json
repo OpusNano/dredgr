@@ -1,0 +1,1322 @@
+{
+  "about": "Prowlarr's definition refresh: the mock plays indexers.prowlarr.com behind the global proxy (see xtask/src/compare_upstream.rs)",
+  "index_only": "dfd",
+  "last_modified": {
+    "v1": "Tue, 17 Nov 2026 04:34:25 GMT",
+    "v2": "Wed, 18 Nov 2026 04:34:25 GMT"
+  },
+  "package": {
+    "v1": [
+      {
+        "file": "dfa",
+        "sha": "c5c634d140f72deb24ad9c336393ba2df43dee1f"
+      },
+      {
+        "file": "dfb",
+        "sha": "1c6dd9470444da81eefbf43643b765199e529003"
+      },
+      {
+        "file": "dfc",
+        "sha": "59096c44fd3379f3c920241332550eabfda5f247"
+      }
+    ],
+    "v2": [
+      {
+        "file": "dfa",
+        "sha": "b77300519e35f2814ec83f21a0b0974f3c20225b"
+      },
+      {
+        "file": "dfc",
+        "sha": "5c34f1606b8eb75256e7d595cb5a54aab7478811"
+      },
+      {
+        "file": "dfe",
+        "sha": "bb55c124614af5298e77fde8bc2f38d5cf169e79"
+      }
+    ]
+  },
+  "prowlarr": "2.7.0.5723",
+  "steps": [
+    {
+      "files": {
+        "dfa.yml": {
+          "mtime": 1794886464,
+          "sha": "c5c634d140f72deb24ad9c336393ba2df43dee1f",
+          "version": 1
+        },
+        "dfb.yml": {
+          "mtime": 1794886464,
+          "sha": "1c6dd9470444da81eefbf43643b765199e529003",
+          "version": 1
+        },
+        "dfc.yml": {
+          "mtime": 1794886464,
+          "sha": "59096c44fd3379f3c920241332550eabfda5f247",
+          "version": 1
+        }
+      },
+      "step": "start",
+      "t_s": 7,
+      "upstream": [
+        {
+          "headers": [
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "tls": true,
+          "uri": "/master/12/package.zip",
+          "via": "127.0.21.1"
+        },
+        {
+          "headers": [
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "tls": true,
+          "uri": "/master/12",
+          "via": "127.0.21.1"
+        }
+      ]
+    },
+    {
+      "did": null,
+      "files": {
+        "dfa.yml": {
+          "mtime": 1794886464,
+          "sha": "c5c634d140f72deb24ad9c336393ba2df43dee1f",
+          "version": 1
+        },
+        "dfb.yml": {
+          "mtime": 1794886464,
+          "sha": "1c6dd9470444da81eefbf43643b765199e529003",
+          "version": 1
+        },
+        "dfc.yml": {
+          "mtime": 1794886464,
+          "sha": "59096c44fd3379f3c920241332550eabfda5f247",
+          "version": 1
+        }
+      },
+      "listed": [
+        "dfa",
+        "dfb",
+        "dfc",
+        "dfd"
+      ],
+      "sites": [],
+      "step": "list",
+      "t_s": 12,
+      "upstream": [
+        {
+          "headers": [
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "tls": true,
+          "uri": "/master/12",
+          "via": "127.0.21.1"
+        }
+      ]
+    },
+    {
+      "did": [
+        "dfa",
+        "dfb",
+        "dfc",
+        "dfd"
+      ],
+      "files": {
+        "dfa.yml": {
+          "mtime": 1794886464,
+          "sha": "c5c634d140f72deb24ad9c336393ba2df43dee1f",
+          "version": 1
+        },
+        "dfb.yml": {
+          "mtime": 1794886464,
+          "sha": "1c6dd9470444da81eefbf43643b765199e529003",
+          "version": 1
+        },
+        "dfc.yml": {
+          "mtime": 1794886464,
+          "sha": "59096c44fd3379f3c920241332550eabfda5f247",
+          "version": 1
+        }
+      },
+      "sites": [],
+      "step": "list again",
+      "t_s": 16,
+      "upstream": [
+        {
+          "headers": [
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "tls": true,
+          "uri": "/master/12",
+          "via": "127.0.21.1"
+        }
+      ]
+    },
+    {
+      "did": [
+        {
+          "definition": "dfa",
+          "id": 1,
+          "status": 201
+        },
+        {
+          "definition": "dfb",
+          "id": 2,
+          "status": 201
+        },
+        {
+          "definition": "dfd",
+          "id": 3,
+          "status": 201
+        }
+      ],
+      "files": {
+        "dfa.yml": {
+          "mtime": 1794886464,
+          "sha": "c5c634d140f72deb24ad9c336393ba2df43dee1f",
+          "version": 1
+        },
+        "dfb.yml": {
+          "mtime": 1794886464,
+          "sha": "1c6dd9470444da81eefbf43643b765199e529003",
+          "version": 1
+        },
+        "dfc.yml": {
+          "mtime": 1794886464,
+          "sha": "59096c44fd3379f3c920241332550eabfda5f247",
+          "version": 1
+        }
+      },
+      "sites": [
+        {
+          "method": "GET",
+          "site": "dfa",
+          "status": 200,
+          "uri": "/site/dfa/api/torrents?v=1"
+        },
+        {
+          "method": "GET",
+          "site": "dfb",
+          "status": 200,
+          "uri": "/site/dfb/api/torrents"
+        },
+        {
+          "method": "GET",
+          "site": "dfd",
+          "status": 200,
+          "uri": "/site/dfd/api/torrents"
+        }
+      ],
+      "step": "add dfa, dfb, dfd",
+      "t_s": 24,
+      "upstream": [
+        {
+          "headers": [
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "tls": true,
+          "uri": "/master/12",
+          "via": "127.0.21.1"
+        },
+        {
+          "headers": [
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "tls": true,
+          "uri": "/master/12",
+          "via": "127.0.21.1"
+        },
+        {
+          "headers": [
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "tls": true,
+          "uri": "/master/12/dfd",
+          "via": "127.0.21.1"
+        }
+      ]
+    },
+    {
+      "did": [
+        {
+          "definition": "dfa",
+          "items": 100,
+          "status": 200
+        },
+        {
+          "definition": "dfb",
+          "items": 100,
+          "status": 200
+        },
+        {
+          "definition": "dfd",
+          "items": 100,
+          "status": 200
+        }
+      ],
+      "files": {
+        "dfa.yml": {
+          "mtime": 1794886464,
+          "sha": "c5c634d140f72deb24ad9c336393ba2df43dee1f",
+          "version": 1
+        },
+        "dfb.yml": {
+          "mtime": 1794886464,
+          "sha": "1c6dd9470444da81eefbf43643b765199e529003",
+          "version": 1
+        },
+        "dfc.yml": {
+          "mtime": 1794886464,
+          "sha": "59096c44fd3379f3c920241332550eabfda5f247",
+          "version": 1
+        }
+      },
+      "sites": [
+        {
+          "method": "GET",
+          "site": "dfa",
+          "status": 200,
+          "uri": "/site/dfa/api/torrents?q=one&v=1"
+        },
+        {
+          "method": "GET",
+          "site": "dfb",
+          "status": 200,
+          "uri": "/site/dfb/api/torrents?q=one"
+        },
+        {
+          "method": "GET",
+          "site": "dfd",
+          "status": 200,
+          "uri": "/site/dfd/api/torrents?q=one"
+        }
+      ],
+      "step": "search",
+      "t_s": 32,
+      "upstream": []
+    },
+    {
+      "did": {
+        "command": "IndexerDefinitionUpdate",
+        "message": null,
+        "status": "completed"
+      },
+      "files": {
+        "dfa.yml": {
+          "mtime": 1794886464,
+          "sha": "b77300519e35f2814ec83f21a0b0974f3c20225b",
+          "version": 2
+        },
+        "dfb.yml": {
+          "mtime": 1794886464,
+          "sha": "1c6dd9470444da81eefbf43643b765199e529003",
+          "version": 1
+        },
+        "dfc.yml": {
+          "mtime": 1794886464,
+          "sha": "5c34f1606b8eb75256e7d595cb5a54aab7478811",
+          "version": 2
+        },
+        "dfe.yml": {
+          "mtime": 1794886464,
+          "sha": "bb55c124614af5298e77fde8bc2f38d5cf169e79",
+          "version": 2
+        }
+      },
+      "listed": [
+        "dfa",
+        "dfc",
+        "dfd",
+        "dfe"
+      ],
+      "sites": [],
+      "step": "version 2, update command",
+      "t_s": 36,
+      "upstream": [
+        {
+          "headers": [
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "tls": true,
+          "uri": "/master/12/package.zip",
+          "via": "127.0.21.1"
+        },
+        {
+          "headers": [
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "tls": true,
+          "uri": "/master/12",
+          "via": "127.0.21.1"
+        }
+      ]
+    },
+    {
+      "did": [
+        {
+          "definition": "dfa",
+          "items": 100,
+          "status": 200
+        },
+        {
+          "definition": "dfb",
+          "items": 100,
+          "status": 200
+        },
+        {
+          "definition": "dfd",
+          "items": 100,
+          "status": 200
+        }
+      ],
+      "files": {
+        "dfa.yml": {
+          "mtime": 1794886464,
+          "sha": "b77300519e35f2814ec83f21a0b0974f3c20225b",
+          "version": 2
+        },
+        "dfb.yml": {
+          "mtime": 1794886464,
+          "sha": "1c6dd9470444da81eefbf43643b765199e529003",
+          "version": 1
+        },
+        "dfc.yml": {
+          "mtime": 1794886464,
+          "sha": "5c34f1606b8eb75256e7d595cb5a54aab7478811",
+          "version": 2
+        },
+        "dfe.yml": {
+          "mtime": 1794886464,
+          "sha": "bb55c124614af5298e77fde8bc2f38d5cf169e79",
+          "version": 2
+        }
+      },
+      "sites": [
+        {
+          "method": "GET",
+          "site": "dfa",
+          "status": 200,
+          "uri": "/site/dfa/api/torrents?q=two&v=1"
+        },
+        {
+          "method": "GET",
+          "site": "dfb",
+          "status": 200,
+          "uri": "/site/dfb/api/torrents?q=two"
+        },
+        {
+          "method": "GET",
+          "site": "dfd",
+          "status": 200,
+          "uri": "/site/dfd/api/torrents?q=two"
+        }
+      ],
+      "step": "search after the update",
+      "t_s": 44,
+      "upstream": [
+        {
+          "headers": [
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "tls": true,
+          "uri": "/master/12",
+          "via": "127.0.21.1"
+        },
+        {
+          "headers": [
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "tls": true,
+          "uri": "/master/12/dfd",
+          "via": "127.0.21.1"
+        }
+      ]
+    },
+    {
+      "did": [
+        {
+          "definition": "dfa",
+          "items": 100,
+          "status": 200
+        },
+        {
+          "definition": "dfb",
+          "items": 100,
+          "status": 200
+        },
+        {
+          "definition": "dfd",
+          "items": 100,
+          "status": 200
+        }
+      ],
+      "files": {
+        "dfa.yml": {
+          "mtime": 1794886464,
+          "sha": "b77300519e35f2814ec83f21a0b0974f3c20225b",
+          "version": 2
+        },
+        "dfb.yml": {
+          "mtime": 1794886464,
+          "sha": "1c6dd9470444da81eefbf43643b765199e529003",
+          "version": 1
+        },
+        "dfc.yml": {
+          "mtime": 1794886464,
+          "sha": "5c34f1606b8eb75256e7d595cb5a54aab7478811",
+          "version": 2
+        },
+        "dfe.yml": {
+          "mtime": 1794886464,
+          "sha": "bb55c124614af5298e77fde8bc2f38d5cf169e79",
+          "version": 2
+        }
+      },
+      "sites": [
+        {
+          "method": "GET",
+          "site": "dfa",
+          "status": 200,
+          "uri": "/site/dfa/api/torrents?q=m1&v=1"
+        },
+        {
+          "method": "GET",
+          "site": "dfb",
+          "status": 200,
+          "uri": "/site/dfb/api/torrents?q=m1"
+        },
+        {
+          "method": "GET",
+          "site": "dfd",
+          "status": 200,
+          "uri": "/site/dfd/api/torrents?q=m1"
+        }
+      ],
+      "step": "search 1 min after the update",
+      "t_s": 113,
+      "upstream": []
+    },
+    {
+      "did": [
+        {
+          "definition": "dfa",
+          "items": 100,
+          "status": 200
+        },
+        {
+          "definition": "dfb",
+          "items": 100,
+          "status": 200
+        },
+        {
+          "definition": "dfd",
+          "items": 100,
+          "status": 200
+        }
+      ],
+      "files": {
+        "dfa.yml": {
+          "mtime": 1794886464,
+          "sha": "b77300519e35f2814ec83f21a0b0974f3c20225b",
+          "version": 2
+        },
+        "dfb.yml": {
+          "mtime": 1794886464,
+          "sha": "1c6dd9470444da81eefbf43643b765199e529003",
+          "version": 1
+        },
+        "dfc.yml": {
+          "mtime": 1794886464,
+          "sha": "5c34f1606b8eb75256e7d595cb5a54aab7478811",
+          "version": 2
+        },
+        "dfe.yml": {
+          "mtime": 1794886464,
+          "sha": "bb55c124614af5298e77fde8bc2f38d5cf169e79",
+          "version": 2
+        }
+      },
+      "sites": [
+        {
+          "method": "GET",
+          "site": "dfa",
+          "status": 200,
+          "uri": "/site/dfa/api/torrents?q=m3&v=1"
+        },
+        {
+          "method": "GET",
+          "site": "dfb",
+          "status": 200,
+          "uri": "/site/dfb/api/torrents?q=m3"
+        },
+        {
+          "method": "GET",
+          "site": "dfd",
+          "status": 200,
+          "uri": "/site/dfd/api/torrents?q=m3"
+        }
+      ],
+      "step": "search 3 min after the update",
+      "t_s": 232,
+      "upstream": []
+    },
+    {
+      "did": [
+        {
+          "definition": "dfa",
+          "items": 100,
+          "status": 200
+        },
+        {
+          "definition": "dfb",
+          "items": 100,
+          "status": 200
+        },
+        {
+          "definition": "dfd",
+          "items": 100,
+          "status": 200
+        }
+      ],
+      "files": {
+        "dfa.yml": {
+          "mtime": 1794886464,
+          "sha": "b77300519e35f2814ec83f21a0b0974f3c20225b",
+          "version": 2
+        },
+        "dfb.yml": {
+          "mtime": 1794886464,
+          "sha": "1c6dd9470444da81eefbf43643b765199e529003",
+          "version": 1
+        },
+        "dfc.yml": {
+          "mtime": 1794886464,
+          "sha": "5c34f1606b8eb75256e7d595cb5a54aab7478811",
+          "version": 2
+        },
+        "dfe.yml": {
+          "mtime": 1794886464,
+          "sha": "bb55c124614af5298e77fde8bc2f38d5cf169e79",
+          "version": 2
+        }
+      },
+      "sites": [
+        {
+          "method": "GET",
+          "site": "dfa",
+          "status": 200,
+          "uri": "/site/dfa/api/torrents?q=m5&v=1"
+        },
+        {
+          "method": "GET",
+          "site": "dfb",
+          "status": 200,
+          "uri": "/site/dfb/api/torrents?q=m5"
+        },
+        {
+          "method": "GET",
+          "site": "dfd",
+          "status": 200,
+          "uri": "/site/dfd/api/torrents?q=m5"
+        }
+      ],
+      "step": "search 5 min after the update",
+      "t_s": 352,
+      "upstream": []
+    },
+    {
+      "did": [
+        {
+          "definition": "dfa",
+          "items": 100,
+          "status": 200
+        },
+        {
+          "definition": "dfb",
+          "items": 100,
+          "status": 200
+        },
+        {
+          "definition": "dfd",
+          "items": 100,
+          "status": 200
+        }
+      ],
+      "files": {
+        "dfa.yml": {
+          "mtime": 1794886464,
+          "sha": "b77300519e35f2814ec83f21a0b0974f3c20225b",
+          "version": 2
+        },
+        "dfb.yml": {
+          "mtime": 1794886464,
+          "sha": "1c6dd9470444da81eefbf43643b765199e529003",
+          "version": 1
+        },
+        "dfc.yml": {
+          "mtime": 1794886464,
+          "sha": "5c34f1606b8eb75256e7d595cb5a54aab7478811",
+          "version": 2
+        },
+        "dfe.yml": {
+          "mtime": 1794886464,
+          "sha": "bb55c124614af5298e77fde8bc2f38d5cf169e79",
+          "version": 2
+        }
+      },
+      "sites": [
+        {
+          "method": "GET",
+          "site": "dfa",
+          "status": 200,
+          "uri": "/site/dfa/api/torrents?q=m7&v=1"
+        },
+        {
+          "method": "GET",
+          "site": "dfb",
+          "status": 200,
+          "uri": "/site/dfb/api/torrents?q=m7"
+        },
+        {
+          "method": "GET",
+          "site": "dfd",
+          "status": 200,
+          "uri": "/site/dfd/api/torrents?q=m7"
+        }
+      ],
+      "step": "search 7 min after the update",
+      "t_s": 472,
+      "upstream": []
+    },
+    {
+      "did": [
+        {
+          "definition": "dfa",
+          "items": 100,
+          "status": 200
+        },
+        {
+          "definition": "dfb",
+          "items": 100,
+          "status": 200
+        },
+        {
+          "definition": "dfd",
+          "items": 100,
+          "status": 200
+        }
+      ],
+      "files": {
+        "dfa.yml": {
+          "mtime": 1794886464,
+          "sha": "b77300519e35f2814ec83f21a0b0974f3c20225b",
+          "version": 2
+        },
+        "dfb.yml": {
+          "mtime": 1794886464,
+          "sha": "1c6dd9470444da81eefbf43643b765199e529003",
+          "version": 1
+        },
+        "dfc.yml": {
+          "mtime": 1794886464,
+          "sha": "5c34f1606b8eb75256e7d595cb5a54aab7478811",
+          "version": 2
+        },
+        "dfe.yml": {
+          "mtime": 1794886464,
+          "sha": "bb55c124614af5298e77fde8bc2f38d5cf169e79",
+          "version": 2
+        }
+      },
+      "sites": [
+        {
+          "method": "GET",
+          "site": "dfa",
+          "status": 200,
+          "uri": "/site/dfa/api/torrents?q=m10&v=1"
+        },
+        {
+          "method": "GET",
+          "site": "dfb",
+          "status": 200,
+          "uri": "/site/dfb/api/torrents?q=m10"
+        },
+        {
+          "method": "GET",
+          "site": "dfd",
+          "status": 200,
+          "uri": "/site/dfd/api/torrents?q=m10"
+        }
+      ],
+      "step": "search 10 min after the update",
+      "t_s": 653,
+      "upstream": []
+    },
+    {
+      "did": [
+        {
+          "definition": "dfa",
+          "items": 100,
+          "status": 200
+        },
+        {
+          "definition": "dfb",
+          "items": 100,
+          "status": 200
+        },
+        {
+          "definition": "dfd",
+          "items": 100,
+          "status": 200
+        }
+      ],
+      "files": {
+        "dfa.yml": {
+          "mtime": 1794886464,
+          "sha": "b77300519e35f2814ec83f21a0b0974f3c20225b",
+          "version": 2
+        },
+        "dfb.yml": {
+          "mtime": 1794886464,
+          "sha": "1c6dd9470444da81eefbf43643b765199e529003",
+          "version": 1
+        },
+        "dfc.yml": {
+          "mtime": 1794886464,
+          "sha": "5c34f1606b8eb75256e7d595cb5a54aab7478811",
+          "version": 2
+        },
+        "dfe.yml": {
+          "mtime": 1794886464,
+          "sha": "bb55c124614af5298e77fde8bc2f38d5cf169e79",
+          "version": 2
+        }
+      },
+      "sites": [
+        {
+          "method": "GET",
+          "site": "dfa",
+          "status": 200,
+          "uri": "/site/dfa/api/torrents?q=four&v=2"
+        },
+        {
+          "method": "GET",
+          "site": "dfb",
+          "status": 200,
+          "uri": "/site/dfb/api/torrents?q=four"
+        },
+        {
+          "method": "GET",
+          "site": "dfd",
+          "status": 200,
+          "uri": "/site/dfd/api/torrents?q=four"
+        }
+      ],
+      "step": "search 2 h later",
+      "t_s": 7861,
+      "upstream": [
+        {
+          "headers": [
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "tls": true,
+          "uri": "/master/12",
+          "via": "127.0.21.1"
+        }
+      ]
+    },
+    {
+      "did": {
+        "scheduled_refresh_seen": true
+      },
+      "files": {
+        "dfa.yml": {
+          "mtime": 1794886464,
+          "sha": "b77300519e35f2814ec83f21a0b0974f3c20225b",
+          "version": 2
+        },
+        "dfb.yml": {
+          "mtime": 1794886464,
+          "sha": "1c6dd9470444da81eefbf43643b765199e529003",
+          "version": 1
+        },
+        "dfc.yml": {
+          "mtime": 1794886464,
+          "sha": "5c34f1606b8eb75256e7d595cb5a54aab7478811",
+          "version": 2
+        },
+        "dfe.yml": {
+          "mtime": 1794886464,
+          "sha": "bb55c124614af5298e77fde8bc2f38d5cf169e79",
+          "version": 2
+        }
+      },
+      "sites": [],
+      "step": "the clock past 24 h",
+      "t_s": 86470,
+      "upstream": [
+        {
+          "headers": [
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "tls": true,
+          "uri": "/master/12/package.zip",
+          "via": "127.0.21.1"
+        }
+      ]
+    },
+    {
+      "did": [
+        {
+          "definition": "dfa",
+          "items": 100,
+          "status": 200
+        },
+        {
+          "definition": "dfb",
+          "items": 100,
+          "status": 200
+        },
+        {
+          "definition": "dfd",
+          "items": 100,
+          "status": 200
+        }
+      ],
+      "files": {
+        "dfa.yml": {
+          "mtime": 1794886464,
+          "sha": "b77300519e35f2814ec83f21a0b0974f3c20225b",
+          "version": 2
+        },
+        "dfb.yml": {
+          "mtime": 1794886464,
+          "sha": "1c6dd9470444da81eefbf43643b765199e529003",
+          "version": 1
+        },
+        "dfc.yml": {
+          "mtime": 1794886464,
+          "sha": "5c34f1606b8eb75256e7d595cb5a54aab7478811",
+          "version": 2
+        },
+        "dfe.yml": {
+          "mtime": 1794886464,
+          "sha": "bb55c124614af5298e77fde8bc2f38d5cf169e79",
+          "version": 2
+        }
+      },
+      "sites": [
+        {
+          "method": "GET",
+          "site": "dfa",
+          "status": 200,
+          "uri": "/site/dfa/api/torrents?q=five&v=2"
+        },
+        {
+          "method": "GET",
+          "site": "dfb",
+          "status": 200,
+          "uri": "/site/dfb/api/torrents?q=five"
+        },
+        {
+          "method": "GET",
+          "site": "dfd",
+          "status": 200,
+          "uri": "/site/dfd/api/torrents?q=five"
+        }
+      ],
+      "step": "search after the scheduled refresh",
+      "t_s": 86478,
+      "upstream": [
+        {
+          "headers": [
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "tls": true,
+          "uri": "/master/12",
+          "via": "127.0.21.1"
+        },
+        {
+          "headers": [
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "tls": true,
+          "uri": "/master/12/dfd",
+          "via": "127.0.21.1"
+        }
+      ]
+    },
+    {
+      "did": {
+        "command": "IndexerDefinitionUpdate",
+        "message": null,
+        "status": "completed"
+      },
+      "files": {
+        "dfa.yml": {
+          "mtime": 1794886464,
+          "sha": "b77300519e35f2814ec83f21a0b0974f3c20225b",
+          "version": 2
+        },
+        "dfb.yml": {
+          "mtime": 1794886464,
+          "sha": "1c6dd9470444da81eefbf43643b765199e529003",
+          "version": 1
+        },
+        "dfc.yml": {
+          "mtime": 1794886464,
+          "sha": "5c34f1606b8eb75256e7d595cb5a54aab7478811",
+          "version": 2
+        },
+        "dfe.yml": {
+          "mtime": 1794886464,
+          "sha": "bb55c124614af5298e77fde8bc2f38d5cf169e79",
+          "version": 2
+        }
+      },
+      "listed": [
+        "dfa",
+        "dfb",
+        "dfc",
+        "dfe"
+      ],
+      "sites": [],
+      "step": "source failing, update command",
+      "t_s": 86482,
+      "upstream": [
+        {
+          "headers": [
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 500,
+          "tls": true,
+          "uri": "/master/12/package.zip",
+          "via": "127.0.21.1"
+        },
+        {
+          "headers": [
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 500,
+          "tls": true,
+          "uri": "/master/12",
+          "via": "127.0.21.1"
+        }
+      ]
+    },
+    {
+      "did": [
+        {
+          "definition": "dfa",
+          "items": 100,
+          "status": 200
+        },
+        {
+          "definition": "dfb",
+          "items": 100,
+          "status": 200
+        },
+        {
+          "definition": "dfd",
+          "items": 100,
+          "status": 200
+        }
+      ],
+      "files": {
+        "dfa.yml": {
+          "mtime": 1794886464,
+          "sha": "b77300519e35f2814ec83f21a0b0974f3c20225b",
+          "version": 2
+        },
+        "dfb.yml": {
+          "mtime": 1794886464,
+          "sha": "1c6dd9470444da81eefbf43643b765199e529003",
+          "version": 1
+        },
+        "dfc.yml": {
+          "mtime": 1794886464,
+          "sha": "5c34f1606b8eb75256e7d595cb5a54aab7478811",
+          "version": 2
+        },
+        "dfe.yml": {
+          "mtime": 1794886464,
+          "sha": "bb55c124614af5298e77fde8bc2f38d5cf169e79",
+          "version": 2
+        }
+      },
+      "sites": [
+        {
+          "method": "GET",
+          "site": "dfa",
+          "status": 200,
+          "uri": "/site/dfa/api/torrents?q=six&v=2"
+        },
+        {
+          "method": "GET",
+          "site": "dfb",
+          "status": 200,
+          "uri": "/site/dfb/api/torrents?q=six"
+        },
+        {
+          "method": "GET",
+          "site": "dfd",
+          "status": 200,
+          "uri": "/site/dfd/api/torrents?q=six"
+        }
+      ],
+      "step": "search with the source failing",
+      "t_s": 86490,
+      "upstream": []
+    },
+    {
+      "did": null,
+      "files": {
+        "dfa.yml": {
+          "mtime": 1794886464,
+          "sha": "b77300519e35f2814ec83f21a0b0974f3c20225b",
+          "version": 2
+        },
+        "dfb.yml": {
+          "mtime": 1794886464,
+          "sha": "1c6dd9470444da81eefbf43643b765199e529003",
+          "version": 1
+        },
+        "dfc.yml": {
+          "mtime": 1794886464,
+          "sha": "5c34f1606b8eb75256e7d595cb5a54aab7478811",
+          "version": 2
+        },
+        "dfe.yml": {
+          "mtime": 1794886464,
+          "sha": "bb55c124614af5298e77fde8bc2f38d5cf169e79",
+          "version": 2
+        }
+      },
+      "listed": [
+        "dfa",
+        "dfc",
+        "dfd",
+        "dfe"
+      ],
+      "sites": [],
+      "step": "restart",
+      "t_s": 86498,
+      "upstream": [
+        {
+          "headers": [
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "tls": true,
+          "uri": "/master/12",
+          "via": "127.0.21.1"
+        },
+        {
+          "headers": [
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "tls": true,
+          "uri": "/master/12/package.zip",
+          "via": "127.0.21.1"
+        },
+        {
+          "headers": [
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "tls": true,
+          "uri": "/master/12",
+          "via": "127.0.21.1"
+        },
+        {
+          "headers": [
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "tls": true,
+          "uri": "/master/12/dfd",
+          "via": "127.0.21.1"
+        },
+        {
+          "headers": [
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "tls": true,
+          "uri": "/master/12",
+          "via": "127.0.21.1"
+        }
+      ]
+    },
+    {
+      "did": [
+        {
+          "definition": "dfa",
+          "items": 100,
+          "status": 200
+        },
+        {
+          "definition": "dfb",
+          "items": 100,
+          "status": 200
+        },
+        {
+          "definition": "dfd",
+          "items": 100,
+          "status": 200
+        }
+      ],
+      "files": {
+        "dfa.yml": {
+          "mtime": 1794886464,
+          "sha": "b77300519e35f2814ec83f21a0b0974f3c20225b",
+          "version": 2
+        },
+        "dfb.yml": {
+          "mtime": 1794886464,
+          "sha": "1c6dd9470444da81eefbf43643b765199e529003",
+          "version": 1
+        },
+        "dfc.yml": {
+          "mtime": 1794886464,
+          "sha": "5c34f1606b8eb75256e7d595cb5a54aab7478811",
+          "version": 2
+        },
+        "dfe.yml": {
+          "mtime": 1794886464,
+          "sha": "bb55c124614af5298e77fde8bc2f38d5cf169e79",
+          "version": 2
+        }
+      },
+      "sites": [
+        {
+          "method": "GET",
+          "site": "dfa",
+          "status": 200,
+          "uri": "/site/dfa/api/torrents?q=seven&v=2"
+        },
+        {
+          "method": "GET",
+          "site": "dfb",
+          "status": 200,
+          "uri": "/site/dfb/api/torrents?q=seven"
+        },
+        {
+          "method": "GET",
+          "site": "dfd",
+          "status": 200,
+          "uri": "/site/dfd/api/torrents?q=seven"
+        }
+      ],
+      "step": "search after the restart",
+      "t_s": 86506,
+      "upstream": []
+    }
+  ],
+  "zip_entry_time": "2026-11-17 04:34:24 local"
+}

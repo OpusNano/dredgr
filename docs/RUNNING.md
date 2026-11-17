@@ -266,6 +266,13 @@ cargo xt compare flare    # Prowlarr's FlareSolverr proxies, played by the mock 
                              # a solver (cases side by side, ~6 min; D-220, D-223, D-224); to verify/golden/.../flare/flare.json, the rule
                              # checked by `cargo test -p xtask compare_flare` (and replayed through
                              # dredgr's server and API in process, `compare_flare::replay`)
+cargo xt compare upstream # Prowlarr's definition refresh: the mock plays indexers.prowlarr.com
+                             # behind its global proxy (index, package, single files; two package
+                             # versions, a failing source), on the stepped clock: what it asks at
+                             # start, on the update command and daily, its folder, its list, when
+                             # a running indexer takes a changed file (~5 min; D-230); to
+                             # verify/golden/.../upstream/upstream.json, the rule checked by
+                             # `cargo test -p xtask compare_upstream`
 cargo xt arr grabfail        # real Sonarr 4 and Radarr 6 straight on mock Torznab sites: which grab
                              # answers (404, 410, 5xx, 429, not a torrent) count as the indexer's
                              # failure (~2 min; D-205); to verify/golden/.../grab/apps.json, checked
