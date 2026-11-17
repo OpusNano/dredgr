@@ -3091,17 +3091,17 @@
       ]
     },
     {
-      "asked": 1794776762,
+      "asked": 1794914741,
       "case": "l3-rss",
       "error": null,
-      "feed": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</title>\n      <description />\n      <guid>http://127.10.51.31:18100/details.php?id=1001</guid>\n      <prowlarrindexer id=\"490\" type=\"private\">corpus torrent-heaven</prowlarrindexer>\n      <comments>http://127.10.51.31:18100/details.php?id=1001</comments>\n      <pubDate>Wed, 15 Jul 2026 23:30:05 +0200</pubDate>\n      <size>1288490189</size>\n      <link>http://127.0.0.1:9696/490/download?apikey={APIKEY}&amp;link=MWdTaVJPZ3VURW51azlzZ3QrUFI5WWJBQXlKSjBQb210WFFwb3JBN0U1RFdnL0pTUmUxdGZNRDhackg4WHVYN3R6d0RpZys5bWZMY3pwNkVucEx2cEE9PQ&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</link>\n      <category>2040</category>\n      <category>100129</category>\n      <enclosure url=\"http://127.0.0.1:9696/490/download?apikey={APIKEY}&amp;link=MWdTaVJPZ3VURW51azlzZ3QrUFI5WWJBQXlKSjBQb210WFFwb3JBN0U1RFdnL0pTUmUxdGZNRDhackg4WHVYN3R6d0RpZys5bWZMY3pwNkVucEx2cEE9PQ&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP\" length=\"1288490189\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2040\" />\n      <torznab:attr name=\"category\" value=\"100129\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"345\" />\n      <torznab:attr name=\"files\" value=\"12\" />\n      <torznab:attr name=\"grabs\" value=\"12\" />\n      <torznab:attr name=\"peers\" value=\"348\" />\n      <torznab:attr name=\"minimumratio\" value=\"1\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1001.jpg\" />\n    </item>\n    <item>\n      <title>A Movie (1999) 2160p UHD BluRay x265 HDR</title>\n      <description />\n      <guid>http://127.10.51.31:18100/details.php?id=1002</guid>\n      <prowlarrindexer id=\"490\" type=\"private\">corpus torrent-heaven</prowlarrindexer>\n      <comments>http://127.10.51.31:18100/details.php?id=1002</comments>\n      <pubDate>Sat, 03 Jan 2026 08:05:09 +0100</pubDate>\n      <size>734003200</size>\n      <link>http://127.0.0.1:9696/490/download?apikey={APIKEY}&amp;link=RjFIbzBsWmp3eU55NGxLMFVqZ2ozbVBxaWxxaFMzcEZXZzVjTEhOaUJ3WHRMY0JGNllWWFJia1VOTk9hU01iQjRFZnNkVDZPaVlGWmo0NGhzVGUzTkE9PQ&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR</link>\n      <category>2040</category>\n      <category>100123</category>\n      <enclosure url=\"http://127.0.0.1:9696/490/download?apikey={APIKEY}&amp;link=RjFIbzBsWmp3eU55NGxLMFVqZ2ozbVBxaWxxaFMzcEZXZzVjTEhOaUJ3WHRMY0JGNllWWFJia1VOTk9hU01iQjRFZnNkVDZPaVlGWmo0NGhzVGUzTkE9PQ&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR\" length=\"734003200\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2040\" />\n      <torznab:attr name=\"category\" value=\"100123\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"3\" />\n      <torznab:attr name=\"files\" value=\"0\" />\n      <torznab:attr name=\"grabs\" value=\"0\" />\n      <torznab:attr name=\"peers\" value=\"4\" />\n      <torznab:attr name=\"minimumratio\" value=\"1\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1002.jpg\" />\n    </item>\n    <item>\n      <title>Artist Name - Album Title (2024) [FLAC 24-96]</title>\n      <description />\n      <guid>http://127.10.51.31:18100/details.php?id=1003</guid>\n      <prowlarrindexer id=\"490\" type=\"private\">corpus torrent-heaven</prowlarrindexer>\n      <comments>http://127.10.51.31:18100/details.php?id=1003</comments>\n      <pubDate>Tue, 10 Nov 2026 23:59:59 +0100</pubDate>\n      <size>52428800000</size>\n      <link>http://127.0.0.1:9696/490/download?apikey={APIKEY}&amp;link=cG5QeisvWm9QV2JzaW5XRW82TUFLL21hTWF1SFlmNlM5aU1Rclg3Tm5GZ1RnTnhiSkp3MTczRVdpNEVBM0NLbDdmUEs4ZkFLQkk0MDdadEh0NzEvS1E9PQ&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D</link>\n      <category>2045</category>\n      <category>100130</category>\n      <enclosure url=\"http://127.0.0.1:9696/490/download?apikey={APIKEY}&amp;link=cG5QeisvWm9QV2JzaW5XRW82TUFLL21hTWF1SFlmNlM5aU1Rclg3Tm5GZ1RnTnhiSkp3MTczRVdpNEVBM0NLbDdmUEs4ZkFLQkk0MDdadEh0NzEvS1E9PQ&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D\" length=\"52428800000\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2045\" />\n      <torznab:attr name=\"category\" value=\"100130\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"files\" value=\"345\" />\n      <torznab:attr name=\"grabs\" value=\"345\" />\n      <torznab:attr name=\"peers\" value=\"28\" />\n      <torznab:attr name=\"minimumratio\" value=\"1\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1003.jpg\" />\n    </item>\n    <item>\n      <title>Ünïcode &amp; Co's Show S03 Complete 720p</title>\n      <description />\n      <guid>http://127.10.51.31:18100/details.php?id=1004</guid>\n      <prowlarrindexer id=\"490\" type=\"private\">corpus torrent-heaven</prowlarrindexer>\n      <comments>http://127.10.51.31:18100/details.php?id=1004</comments>\n      <pubDate>Sun, 29 Mar 2026 01:30:00 +0100</pubDate>\n      <size>1048576</size>\n      <link>http://127.0.0.1:9696/490/download?apikey={APIKEY}&amp;link=aWtyUm5aWmlhYXd1azFuY3ZrWFArQ08raFV2cTViRU1ncGtUc0U1VFBlcHFhVlZSOE03OWRneW94WHpVVGlqUnlCNFF6SmExakxHRmc4amkrbU1mR0E9PQ&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p</link>\n      <category>2070</category>\n      <category>100010</category>\n      <enclosure url=\"http://127.0.0.1:9696/490/download?apikey={APIKEY}&amp;link=aWtyUm5aWmlhYXd1azFuY3ZrWFArQ08raFV2cTViRU1ncGtUc0U1VFBlcHFhVlZSOE03OWRneW94WHpVVGlqUnlCNFF6SmExakxHRmc4amkrbU1mR0E9PQ&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p\" length=\"1048576\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2070\" />\n      <torznab:attr name=\"category\" value=\"100010\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"27\" />\n      <torznab:attr name=\"files\" value=\"3\" />\n      <torznab:attr name=\"grabs\" value=\"3\" />\n      <torznab:attr name=\"peers\" value=\"10026\" />\n      <torznab:attr name=\"minimumratio\" value=\"1\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1004.jpg\" />\n    </item>\n  </channel>\n</rss>",
+      "feed": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</title>\n      <description />\n      <guid>http://127.10.51.31:18100/details.php?id=1001</guid>\n      <prowlarrindexer id=\"490\" type=\"private\">corpus torrent-heaven</prowlarrindexer>\n      <comments>http://127.10.51.31:18100/details.php?id=1001</comments>\n      <pubDate>Wed, 15 Jul 2026 23:30:05 +0200</pubDate>\n      <size>1288490189</size>\n      <link>http://127.0.0.1:9696/490/download?apikey={APIKEY}&amp;link=K3lLcjA2RW1ieXN1a0dtRU9jWlcwZHFYMzdQbERELy9lT25FeUFtd2JraXYrd3F1RjNFZlJMbk8vbUd0Ty93a2gzeVcvdFJsRTFBNDdGdnFLN0pkVXc9PQ&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</link>\n      <category>2040</category>\n      <category>100129</category>\n      <enclosure url=\"http://127.0.0.1:9696/490/download?apikey={APIKEY}&amp;link=K3lLcjA2RW1ieXN1a0dtRU9jWlcwZHFYMzdQbERELy9lT25FeUFtd2JraXYrd3F1RjNFZlJMbk8vbUd0Ty93a2gzeVcvdFJsRTFBNDdGdnFLN0pkVXc9PQ&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP\" length=\"1288490189\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2040\" />\n      <torznab:attr name=\"category\" value=\"100129\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"345\" />\n      <torznab:attr name=\"files\" value=\"12\" />\n      <torznab:attr name=\"grabs\" value=\"12\" />\n      <torznab:attr name=\"peers\" value=\"348\" />\n      <torznab:attr name=\"minimumratio\" value=\"1\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1001.jpg\" />\n    </item>\n    <item>\n      <title>A Movie (1999) 2160p UHD BluRay x265 HDR</title>\n      <description />\n      <guid>http://127.10.51.31:18100/details.php?id=1002</guid>\n      <prowlarrindexer id=\"490\" type=\"private\">corpus torrent-heaven</prowlarrindexer>\n      <comments>http://127.10.51.31:18100/details.php?id=1002</comments>\n      <pubDate>Sat, 03 Jan 2026 08:05:09 +0100</pubDate>\n      <size>734003200</size>\n      <link>http://127.0.0.1:9696/490/download?apikey={APIKEY}&amp;link=ejBtemp6ODRYRXFoMEw2RExVUk5kUElEWTZqcHpFRndhQ2dyeWxrRmk4blhqNjZPdkE2Ymx1QnVtMTd3dXNBOXBtUE15MDYrUUMzR25oRk9QNHVSWnc9PQ&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR</link>\n      <category>2040</category>\n      <category>100123</category>\n      <enclosure url=\"http://127.0.0.1:9696/490/download?apikey={APIKEY}&amp;link=ejBtemp6ODRYRXFoMEw2RExVUk5kUElEWTZqcHpFRndhQ2dyeWxrRmk4blhqNjZPdkE2Ymx1QnVtMTd3dXNBOXBtUE15MDYrUUMzR25oRk9QNHVSWnc9PQ&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR\" length=\"734003200\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2040\" />\n      <torznab:attr name=\"category\" value=\"100123\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"3\" />\n      <torznab:attr name=\"files\" value=\"0\" />\n      <torznab:attr name=\"grabs\" value=\"0\" />\n      <torznab:attr name=\"peers\" value=\"4\" />\n      <torznab:attr name=\"minimumratio\" value=\"1\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1002.jpg\" />\n    </item>\n    <item>\n      <title>Artist Name - Album Title (2024) [FLAC 24-96]</title>\n      <description />\n      <guid>http://127.10.51.31:18100/details.php?id=1003</guid>\n      <prowlarrindexer id=\"490\" type=\"private\">corpus torrent-heaven</prowlarrindexer>\n      <comments>http://127.10.51.31:18100/details.php?id=1003</comments>\n      <pubDate>Tue, 10 Nov 2026 23:59:59 +0100</pubDate>\n      <size>52428800000</size>\n      <link>http://127.0.0.1:9696/490/download?apikey={APIKEY}&amp;link=eWlLcTBjVWhaNXYxZXVWTmdsV1UwK2hlT3A2VVR0NFViMUNFb052L2tFQ2J4Zk1BaDBBNVM2UzBMbjV1dTR1OHI4WW4vcTZTMDFNdnZpNHR1VWswQlE9PQ&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D</link>\n      <category>2045</category>\n      <category>100130</category>\n      <enclosure url=\"http://127.0.0.1:9696/490/download?apikey={APIKEY}&amp;link=eWlLcTBjVWhaNXYxZXVWTmdsV1UwK2hlT3A2VVR0NFViMUNFb052L2tFQ2J4Zk1BaDBBNVM2UzBMbjV1dTR1OHI4WW4vcTZTMDFNdnZpNHR1VWswQlE9PQ&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D\" length=\"52428800000\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2045\" />\n      <torznab:attr name=\"category\" value=\"100130\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"files\" value=\"345\" />\n      <torznab:attr name=\"grabs\" value=\"345\" />\n      <torznab:attr name=\"peers\" value=\"28\" />\n      <torznab:attr name=\"minimumratio\" value=\"1\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1003.jpg\" />\n    </item>\n    <item>\n      <title>Ünïcode &amp; Co's Show S03 Complete 720p</title>\n      <description />\n      <guid>http://127.10.51.31:18100/details.php?id=1004</guid>\n      <prowlarrindexer id=\"490\" type=\"private\">corpus torrent-heaven</prowlarrindexer>\n      <comments>http://127.10.51.31:18100/details.php?id=1004</comments>\n      <pubDate>Sun, 29 Mar 2026 01:30:00 +0100</pubDate>\n      <size>1048576</size>\n      <link>http://127.0.0.1:9696/490/download?apikey={APIKEY}&amp;link=SWgwcmRHam5Ta2FIclliZXd0VGZBbVFHVUVIVUM1dTJTdWlrUU5oMzNVdWR6R05pekJPT1JhTzFEY0xVR3cwZVV3TTJ1L0toQkJGUHczYUdISTI4QUE9PQ&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p</link>\n      <category>2070</category>\n      <category>100010</category>\n      <enclosure url=\"http://127.0.0.1:9696/490/download?apikey={APIKEY}&amp;link=SWgwcmRHam5Ta2FIclliZXd0VGZBbVFHVUVIVUM1dTJTdWlrUU5oMzNVdWR6R05pekJPT1JhTzFEY0xVR3cwZVV3TTJ1L0toQkJGUHczYUdISTI4QUE9PQ&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p\" length=\"1048576\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2070\" />\n      <torznab:attr name=\"category\" value=\"100010\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"27\" />\n      <torznab:attr name=\"files\" value=\"3\" />\n      <torznab:attr name=\"grabs\" value=\"3\" />\n      <torznab:attr name=\"peers\" value=\"10026\" />\n      <torznab:attr name=\"minimumratio\" value=\"1\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1004.jpg\" />\n    </item>\n  </channel>\n</rss>",
       "generated": {
         "pages_tried": 2,
         "rows_on_page": 4,
         "rows_read_by_dredgr": 4
       },
       "items": 4,
-      "now": 1794776763,
+      "now": 1794914742,
       "page": {
         "body": "<!DOCTYPE html>\n<html><head><title>Torrents</title></head><body><table class=\"mainouter\"><tbody><tr><td></td><td></td><td></td><td></td><td><table><tbody><tr></tr><tr><td>12</td><td>15 juli 2026 22:30:05</td></tr><tr><td><font><b>345</b><b>3</b></font></td><td></td><td></td></tr></tbody></table></td></tr></tbody><tbody><tr><td><a href=\"browse.php?cat=129\"></a></td></tr></tbody><tbody><tr><td><a href=\"details.php?id=1001\">The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</a></td></tr></tbody><tbody><tr><td><div id=\"Style1001\"><img src=\"http://127.0.0.1:9/posters/1001.jpg\"></div></td></tr></tbody><tbody><tr><td><a href=\"details_bestanden.php?1001\">1288490189 in in 12 bestan</a></td></tr></tbody></table>\n<table class=\"mainouter\"><tbody><tr><td></td><td></td><td></td><td></td><td><table><tbody><tr></tr><tr><td>0</td><td>3 januari 2026 08:05:09</td></tr><tr><td><font><b>3</b><b>1</b></font></td><td></td><td></td></tr></tbody></table></td></tr></tbody><tbody><tr><td><a href=\"browse.php?cat=123\"></a></td></tr></tbody><tbody><tr><td><a href=\"details.php?id=1002\">A Movie (1999) 2160p UHD BluRay x265 HDR</a></td></tr></tbody><tbody><tr><td><div id=\"Style1001\"><img src=\"http://127.0.0.1:9/posters/1002.jpg\"></div></td></tr></tbody><tbody><tr><td><a href=\"details_bestanden.php?1001\">734003200 in in 0 bestan</a></td></tr></tbody></table>\n<table class=\"mainouter\"><tbody><tr><td></td><td></td><td></td><td></td><td><table><tbody><tr></tr><tr><td>345</td><td>10 november 2026 23:59:59</td></tr><tr><td><font><b>1</b><b>27</b></font></td><td></td><td></td></tr></tbody></table></td></tr></tbody><tbody><tr><td><a href=\"browse.php?cat=130\"></a></td></tr></tbody><tbody><tr><td><a href=\"details.php?id=1003\">Artist Name - Album Title (2024) [FLAC 24-96]</a></td></tr></tbody><tbody><tr><td><div id=\"Style1001\"><img src=\"http://127.0.0.1:9/posters/1003.jpg\"></div></td></tr></tbody><tbody><tr><td><a href=\"details_bestanden.php?1001\">52428800000 in in 345 bestan</a></td></tr></tbody></table>\n<table class=\"mainouter\"><tbody><tr><td></td><td></td><td></td><td></td><td><table><tbody><tr></tr><tr><td>3</td><td>29 maart 2026 01:30:00</td></tr><tr><td><font><b>27</b><b>9999</b></font></td><td></td><td></td></tr></tbody></table></td></tr></tbody><tbody><tr><td><a href=\"browse.php?cat=10\"></a></td></tr></tbody><tbody><tr><td><a href=\"details.php?id=1004\">Ünïcode &amp; Co's Show S03 Complete 720p</a></td></tr></tbody><tbody><tr><td><div id=\"Style1001\"><img src=\"http://127.0.0.1:9/posters/1004.jpg\"></div></td></tr></tbody><tbody><tr><td><a href=\"details_bestanden.php?1001\">1048576 in in 3 bestan</a></td></tr></tbody></table>\n<a href=\"logout.php\"></a></body></html>\n",
         "content_type": "text/html; charset=utf-8"
@@ -3139,18 +3139,171 @@
           "uri": "/browse.php?incldead=1"
         }
       ]
+    },
+    {
+      "answer": {
+        "body": "",
+        "bytes": 145,
+        "content_type": "application/x-bittorrent",
+        "location": "",
+        "status": 200,
+        "torrent": true
+      },
+      "case": "grab",
+      "dredgr": "file",
+      "item": 0,
+      "link": "http://127.10.51.31:18100/details.php?id=1001",
+      "now": 1794914750,
+      "upstream": [
+        {
+          "body": "action=add&tid=1001&text=dredgr&submit=Opslaan",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "referer",
+              "http://127.10.51.31:18100/details.php?id=1001"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "46"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "<!DOCTYPE html>\n<html><head></head><body><a href=\"download.php?id=1001\"></a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ]
+          ],
+          "status": 200,
+          "uri": "/comment.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head></head><body><a href=\"download.php?id=1001\"></a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ]
+          ],
+          "status": 200,
+          "uri": "/details.php?id=1001"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "d8:announce35:http://tracker.example.org/announce4:infod6:lengthi1001e4:name11:corpus.grab12:piece lengthi16384e6:pieces20:00000000000000000000ee",
+          "resp_headers": [
+            [
+              "content-type",
+              "application/x-bittorrent"
+            ]
+          ],
+          "status": 200,
+          "uri": "/download.php?id=1001"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "d8:announce35:http://tracker.example.org/announce4:infod6:lengthi1001e4:name11:corpus.grab12:piece lengthi16384e6:pieces20:00000000000000000000ee",
+          "resp_headers": [
+            [
+              "content-type",
+              "application/x-bittorrent"
+            ]
+          ],
+          "status": 200,
+          "uri": "/download.php?id=1001"
+        }
+      ]
     }
   ],
-  "cases_planned": 26,
+  "cases_planned": 27,
   "definition": "torrent-heaven",
   "file": "v11/torrent-heaven.yml",
   "indexer": {
     "id": 490,
     "name": "corpus torrent-heaven"
   },
-  "inputs": "e8e2e179d64f678e804c35afc3af9c1de2ffbc8d",
-  "inputs_l3": "ccf7ae9208a08cda8086b25ce3b173538a5763ee",
-  "now": 1794775074,
+  "inputs": "ff058fa81b6ca99c65be7f077c0f0c4564f6aaf2",
+  "inputs_l3": "0401ce5084d2b911f2607e54620182e39f2088cb",
+  "now": 1794913003,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

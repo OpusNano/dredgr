@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"3000\" name=\"Audio\" />\n    <category id=\"4000\" name=\"PC\" />\n    <category id=\"5000\" name=\"TV\" />\n    <category id=\"7000\" name=\"Books\" />\n    <category id=\"8000\" name=\"Other\">\n      <subcat id=\"8010\" name=\"Other/Misc\" />\n    </category>\n    <category id=\"108394\" name=\"account\" />\n    <category id=\"127296\" name=\"audio\" />\n    <category id=\"114112\" name=\"collection\" />\n    <category id=\"131905\" name=\"data\" />\n    <category id=\"154563\" name=\"etree\" />\n    <category id=\"130222\" name=\"image\" />\n    <category id=\"112696\" name=\"movies\" />\n    <category id=\"112696\" name=\"movies\" />\n    <category id=\"138096\" name=\"other\" />\n    <category id=\"133225\" name=\"software\" />\n    <category id=\"130440\" name=\"texts\" />\n    <category id=\"133994\" name=\"web\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "internetarchive",
   "file": "v11/internetarchive.yml",
-  "inputs": "472410a3b82a5d07a1d06dca729871f030e15696",
+  "inputs": "65f9a40bd92df57e5e715db200ab3d64720c8db5",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"no\" supportedParams=\"q\" />\n    <movie-search available=\"no\" supportedParams=\"q\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5080\" name=\"TV/Documentary\" />\n    </category>\n    <category id=\"100025\" name=\"BMX\" />\n    <category id=\"100028\" name=\"Cross\" />\n    <category id=\"100021\" name=\"Documentary\" />\n    <category id=\"100024\" name=\"MTB\" />\n    <category id=\"100026\" name=\"Real Life Video\" />\n    <category id=\"100022\" name=\"Road\" />\n    <category id=\"100023\" name=\"Track\" />\n    <category id=\"100027\" name=\"Triathlon\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "cyclingarchiveclub",
   "file": "v11/cyclingarchiveclub.yml",
-  "inputs": "75c13ffa8fb175fce1949c46424cb7748409c08f",
+  "inputs": "2b337063a87e3da40131cb9a9248df789f0df603",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

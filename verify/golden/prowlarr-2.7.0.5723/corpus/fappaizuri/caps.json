@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"no\" supportedParams=\"q\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"1000\" name=\"Console\" />\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n    </category>\n    <category id=\"6000\" name=\"XXX\" />\n    <category id=\"7000\" name=\"Books\" />\n    <category id=\"100007\" name=\"H-games\" />\n    <category id=\"100008\" name=\"Hentai\" />\n    <category id=\"100005\" name=\"JAV\" />\n    <category id=\"100006\" name=\"Manga\" />\n    <category id=\"100009\" name=\"OFFS\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "fappaizuri",
   "file": "v11/fappaizuri.yml",
-  "inputs": "2490bfa03d2764adc8673bfc1e938a42004849f5",
+  "inputs": "4f000cf8fb30af5c3bc508f42ba62a0489d774f0",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5060\" name=\"TV/Sport\" />\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n      <subcat id=\"5080\" name=\"TV/Documentary\" />\n    </category>\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100405\" name=\"Animations\" />\n    <category id=\"100404\" name=\"Documentaries\" />\n    <category id=\"100408\" name=\"HQ Audio\" />\n    <category id=\"100409\" name=\"Misc\" />\n    <category id=\"100401\" name=\"Movies\" />\n    <category id=\"100406\" name=\"Music Videos\" />\n    <category id=\"100407\" name=\"Sports\" />\n    <category id=\"100402\" name=\"TV Series\" />\n    <category id=\"100403\" name=\"TV Shows\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "chdbits",
   "file": "v11/chdbits.yml",
-  "inputs": "5ae8d051d4ff539b9ec0772d863ed95048fe0198",
+  "inputs": "0040ae23e8b399b3ce2913ca3ded1a4f8d9c82b9",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

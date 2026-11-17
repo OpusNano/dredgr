@@ -1248,13 +1248,13 @@ pub fn run() -> bool {
 }
 
 /// The download links of a feed (`<enclosure url="...">`), unescaped.
-fn enclosures(body: &str) -> Vec<String> {
+pub(crate) fn enclosures(body: &str) -> Vec<String> {
     body.split("<enclosure url=\"").skip(1).filter_map(|s| s.split('"').next()).map(|l| l.replace("&amp;", "&")).collect()
 }
 
 /// What a grab answered, as kept in a golden: whether it is the torrent file (the mock's start
 /// with `d8:announce`), else its start.
-fn grab_answer(r: &http::Reply, body: &[u8]) -> Value {
+pub(crate) fn grab_answer(r: &http::Reply, body: &[u8]) -> Value {
     let torrent = body.starts_with(b"d8:announce") && body.ends_with(b"e");
     json!({
         "status": r.status,
@@ -1395,7 +1395,7 @@ pub(crate) fn replay(g: &Value) -> Vec<String> {
 /// the replay stops at that login: the requests up to it and the decision are compared, the rest
 /// has no recording. A grab Prowlarr answered from its back-off, unasked, is skipped.
 #[allow(clippy::too_many_arguments)]
-fn replay_grab(label: &str, compiled: &CompiledDefinition, config: &Config, clock: Clock<'_>, session: &mut Session, link: Option<&str>, upstream: &[Value], answer: &Value, diffs: &mut Vec<String>) {
+pub(crate) fn replay_grab(label: &str, compiled: &CompiledDefinition, config: &Config, clock: Clock<'_>, session: &mut Session, link: Option<&str>, upstream: &[Value], answer: &Value, diffs: &mut Vec<String>) {
     if upstream.is_empty() && answer["status"] == 429 {
         return;
     }
@@ -1525,7 +1525,7 @@ fn send_as_recorded(label: &str, upstream: &[Value], sent: &mut usize, diffs: &m
 }
 
 /// Standard base64 with padding, as Prowlarr writes a captcha image.
-fn base64(data: &[u8]) -> String {
+pub(crate) fn base64(data: &[u8]) -> String {
     const A: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::new();
     for chunk in data.chunks(3) {

@@ -428,6 +428,14 @@ pub(crate) fn ask_at(base: &str, site: &str, prowlarr_id: u64, key: &str, case: 
         *seen = site_log(site).len();
         reply = http::get(&url, 180).unwrap_or_else(|e| panic!("{site} {case}: feed at {base}: {e}"));
     }
+    let upstream = upstream_since(site, seen, Some(&page));
+    Answer { case, params, status: reply.status, body: reply.body.replace(key, "{APIKEY}"), upstream }
+}
+
+/// The requests a site logged since `seen` (the log entries already taken, moved on), as a
+/// golden keeps them: answers other than `page` (every answer, without one) with their body and
+/// the headers a client acts on.
+pub(crate) fn upstream_since(site: &str, seen: &mut usize, page: Option<&Value>) -> Vec<Value> {
     let log = site_log(site);
     let upstream: Vec<Value> = log[(*seen).min(log.len())..]
         .iter()
@@ -436,7 +444,7 @@ pub(crate) fn ask_at(base: &str, site: &str, prowlarr_id: u64, key: &str, case: 
             let mut entry = json!({"method": e["method"], "uri": e["uri"], "body": crate::compare::logged_body(e, "body"), "headers": headers, "status": e["status"]});
             // Answers other than the page (logged out, the login's pages) are kept, with the
             // headers a client acts on.
-            if e["status"] != 200 || crate::compare::logged_body(e, "resp_body") != page {
+            if e["status"] != 200 || page.is_none_or(|p| crate::compare::logged_body(e, "resp_body") != *p) {
                 let kept: Vec<Value> = e["resp_headers"]
                     .as_array()
                     .map(|h| h.iter().filter(|kv| kv[0].as_str().is_some_and(|k| matches!(k.to_ascii_lowercase().as_str(), "content-type" | "location" | "set-cookie"))).cloned().collect())
@@ -448,7 +456,7 @@ pub(crate) fn ask_at(base: &str, site: &str, prowlarr_id: u64, key: &str, case: 
         })
         .collect();
     *seen = log.len();
-    Answer { case, params, status: reply.status, body: reply.body.replace(key, "{APIKEY}"), upstream }
+    upstream
 }
 
 pub(crate) fn site_log(site: &str) -> Vec<Value> {
@@ -497,6 +505,23 @@ pub(crate) fn first_case_on(g: &Value, compiled: &CompiledDefinition, page: &Pag
     let upstream = first["upstream"].as_array().expect("upstream");
     let now = g["now"].as_i64().expect("now");
     dredgr_case(compiled, g["url"].as_str().expect("url"), &pairs(&g["settings"]), &pairs(&first["params"]), page, now, zone, &mut Session::new(), upstream).1
+}
+
+/// dredgr's engine through a golden document's cases in order, one session (as `replay` keeps
+/// it), then the first case's parameters on `page` (an L3 page): the session it leaves and how
+/// that search ends. How a grab on the L3 page starts (`corpus_grab::plan`).
+pub(crate) fn l3_search(g: &Value, compiled: &CompiledDefinition, page: &Page, now: i64, zone: &dyn Zone) -> (Session, Result<Outcome, SearchError>) {
+    let url = g["url"].as_str().expect("url");
+    let settings = pairs(&g["settings"]);
+    let empty = Page::from_json(&g["page"]);
+    let mut session = Session::new();
+    for c in g["cases"].as_array().expect("cases") {
+        let case_now = c["now"].as_i64().unwrap_or_else(|| g["now"].as_i64().expect("now"));
+        let case_page = c.get("page").map(Page::from_json);
+        let _ = dredgr_case(compiled, url, &settings, &pairs(&c["params"]), case_page.as_ref().unwrap_or(&empty), case_now, zone, &mut session, c["upstream"].as_array().expect("upstream"));
+    }
+    let outcome = dredgr_case(compiled, url, &settings, &pairs(&g["cases"][0]["params"]), page, now, zone, &mut session, &[]).1;
+    (session, outcome)
 }
 
 /// The indexer's settings as a golden document records them.
@@ -552,13 +577,24 @@ pub(crate) fn replay(g: &Value, compiled: &CompiledDefinition, zone: &dyn Zone) 
     let mut failures = Vec::new();
     let cases = g["cases"].as_array().expect("cases");
     let mut session = Session::new();
+    // The last search's releases, for a grab case (DL-b2: Prowlarr's item `item` is dredgr's
+    // release of that place, as L3 compares them in order).
+    let mut last: Option<Outcome> = None;
     for c in cases {
         let case = c["case"].as_str().expect("case");
         let upstream = c["upstream"].as_array().expect("upstream");
+        if case == "grab" {
+            let item = c["item"].as_u64().expect("item") as usize;
+            let link = last.as_ref().and_then(|o| o.releases.get(item)).and_then(|r| r.download()).map(str::to_string);
+            let clock = Clock { now: Timestamp(c["now"].as_i64().unwrap_or(now)), zone };
+            crate::login::replay_grab("grab", compiled, &config_of(g, compiled), clock, &mut session, link.as_deref(), upstream, &c["answer"], &mut failures);
+            continue;
+        }
         // An L3 case carries its own page and clock, and Prowlarr's feed.
         let case_page = c.get("page").map(Page::from_json);
         let case_now = c["now"].as_i64().unwrap_or(now);
         let (sent, outcome) = dredgr_case(compiled, url, &settings, &pairs(&c["params"]), case_page.as_ref().unwrap_or(&page), case_now, zone, &mut session, upstream);
+        last = outcome.as_ref().ok().cloned();
         for d in diff_requests(upstream, &sent) {
             failures.push(format!("{case}: {d}"));
         }

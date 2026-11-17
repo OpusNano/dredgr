@@ -33,6 +33,7 @@ use dredgr_server::torznab;
 use serde_json::{Value, json};
 
 use crate::compare::{SystemZone, api, mock};
+use crate::corpus_grab;
 use crate::corpus_html;
 use crate::corpus_login;
 use crate::corpus_pages;
@@ -270,6 +271,9 @@ struct Entry {
     l3_page: Option<Result<corpus_pages::Generated, String>>,
     /// The whole record replayed with the L3 case: equal, or the differences.
     l3: Option<Result<bool, Vec<String>>>,
+    /// A definition with a download block: the grab on its L3 page (DL-b2, `corpus_grab`), or
+    /// why there is none. Its case follows L3's in the record.
+    grab: Option<Result<corpus_grab::Plan, String>>,
     /// Prowlarr's schema entry the indexer item was made of (kept with the caps, so that the
     /// item can be made again without Prowlarr, D-129).
     schema: Option<Value>,
@@ -443,7 +447,7 @@ pub fn run() -> bool {
             let host = hosts.remove(&src.id).expect("a host per definition");
             let url = format!("http://{host}:{}/", rig::MOCK_PORT);
             #[rustfmt::skip]
-            let e = Entry { src, host, url, load_error: None, compiled: None, rewritten: None, prowlarr_id: None, prowlarr_error: None, caps: None, l1: None, page: None, settings: Vec::new(), login_site: None, l2_golden: None, l2: None, l3_page: None, l3: None, schema: None, sent: Vec::new(), inputs_caps: None, inputs_l2: None, inputs_l3: None, now, recorded: None, ask: Ask::Nothing, spot: false };
+            let e = Entry { src, host, url, load_error: None, compiled: None, rewritten: None, prowlarr_id: None, prowlarr_error: None, caps: None, l1: None, page: None, settings: Vec::new(), login_site: None, l2_golden: None, l2: None, l3_page: None, l3: None, grab: None, schema: None, sent: Vec::new(), inputs_caps: None, inputs_l2: None, inputs_l3: None, now, recorded: None, ask: Ask::Nothing, spot: false };
             e
         })
         .collect();
@@ -538,6 +542,16 @@ pub fn run() -> bool {
     println!("    requests equal, but Prowlarr failed a search and the rest was not run: {}", entries.iter().filter(|e| matches!(e.l2, Some(Ok(false)))).count());
     println!("  L3 run (requests equal): {}; page generated: {}", entries.iter().filter(|e| e.l3_page.is_some()).count(), entries.iter().filter(|e| matches!(e.l3_page, Some(Ok(_)))).count());
     println!("  L3 (items equal): {}", entries.iter().filter(|e| matches!(e.l3, Some(Ok(true)))).count());
+    println!(
+        "  grabs through a download block (DL-b2): {} planned, {} asked, {} equal; not planned: {}",
+        entries.iter().filter(|e| matches!(e.grab, Some(Ok(_)))).count(),
+        entries.iter().filter(|e| has_grab_case(e)).count(),
+        entries.iter().filter(|e| has_grab_case(e) && matches!(e.l3, Some(Ok(_)))).count(),
+        entries.iter().filter_map(|e| match &e.grab {
+            Some(Err(why)) => Some(format!("{} ({why:.60})", e.src.id)),
+            _ => None,
+        }).collect::<Vec<_>>().join(", ")
+    );
     for e in &entries {
         if let Some(why) = e.load_error.as_ref().or(e.prowlarr_error.as_ref()) {
             println!("  {}: {why}", e.src.id);
@@ -631,7 +645,7 @@ fn reuse(e: &mut Entry, run_inputs: &str, now: i64, zone: &dyn Zone) {
         generate_l3(e, zone);
         if matches!(e.l3_page, Some(Ok(_))) {
             match l3 {
-                Some((case, indexer, inputs)) if inputs.as_str() == e.inputs_l3.as_deref() => add_l3_case(e, case, indexer, zone),
+                Some((cases, indexer, inputs)) if inputs.as_str() == e.inputs_l3.as_deref() => add_l3_cases(e, cases, indexer, zone),
                 _ => {
                     // A login's L3 follows its L2 cases in one session (D-130 (4)).
                     let login = login_of(&e.compiled.as_ref().unwrap().definition);
@@ -644,19 +658,17 @@ fn reuse(e: &mut Entry, run_inputs: &str, now: i64, zone: &dyn Zone) {
     e.ask = Ask::Nothing;
 }
 
-/// A recorded L2 golden without its L3 case, as the L2 cases left it; and that case, the
-/// indexer it names and its `inputs_l3`.
-fn without_l3(mut g: Value) -> (Value, Option<(Value, Value, Value)>) {
+/// A recorded L2 golden without its L3 cases (`l3-rss` and the grab that may follow it), as the
+/// L2 cases left it; and those cases, the indexer they name and their `inputs_l3`.
+fn without_l3(mut g: Value) -> (Value, Option<(Vec<Value>, Value, Value)>) {
     let cases = g["cases"].as_array_mut().expect("cases");
-    if cases.last().is_none_or(|c| c["case"] != "l3-rss") {
-        return (g, None);
-    }
-    let case = cases.pop().expect("the L3 case");
-    g["cases_planned"] = json!(g["cases_planned"].as_u64().expect("cases_planned") - 1);
+    let Some(at) = cases.iter().position(|c| c["case"] == "l3-rss") else { return (g, None) };
+    let taken: Vec<Value> = cases.drain(at..).collect();
+    g["cases_planned"] = json!(g["cases_planned"].as_u64().expect("cases_planned") - taken.len() as u64);
     let map = g.as_object_mut().expect("an object");
     let indexer = map.remove("indexer").unwrap_or_default();
     let inputs = map.remove("inputs_l3").unwrap_or_default();
-    (g, Some((case, indexer, inputs)))
+    (g, Some((taken, indexer, inputs)))
 }
 
 /// Everything the records did not answer, through Prowlarr: `Whole` definitions from the caps
@@ -665,7 +677,7 @@ fn ask_prowlarr(entries: &mut [Entry], version: &str, run_inputs: &str, now: i64
     let _mock = rig::start_mock();
     for e in entries.iter_mut().filter(|e| e.ask != Ask::Nothing) {
         if e.ask == Ask::Whole {
-            (e.caps, e.l1, e.login_site, e.l2_golden, e.l2, e.l3_page, e.l3) = (None, None, None, None, None, None, None);
+            (e.caps, e.l1, e.login_site, e.l2_golden, e.l2, e.l3_page, e.l3, e.grab) = (None, None, None, None, None, None, None, None);
             (e.schema, e.inputs_caps, e.inputs_l2, e.inputs_l3) = (None, None, None, None);
             e.settings.clear();
             e.sent.truncate(1);
@@ -784,10 +796,15 @@ fn ask_prowlarr(entries: &mut [Entry], version: &str, run_inputs: &str, now: i64
         // The clock when the answer came: `now` and `2 hours ago` on the page are read then (an
         // ask can first wait out Prowlarr's spacing of requests, seconds before it reads them);
         // Prowlarr read them at some time since `start`.
-        (start, http::now_us() as i64 / 1_000_000, answer)
+        let at = http::now_us() as i64 / 1_000_000;
+        let grab = match &e.grab {
+            Some(Ok(plan)) if answer.status == 200 => Some(grab_case(plan, &answer.body, &site, &prowlarr.key, &mut seen)),
+            _ => None,
+        };
+        (start, at, answer, grab)
     });
     phases.done("L3 asks");
-    for (&i, (start, now, answer)) in asked.iter().zip(answers) {
+    for (&i, (start, now, answer, grab)) in asked.iter().zip(answers) {
         let e = &mut entries[i];
         let generated = e.l3_page.as_ref().unwrap().as_ref().unwrap();
         let mut case = corpus_search::case_json(&answer);
@@ -799,9 +816,26 @@ fn ask_prowlarr(entries: &mut [Entry], version: &str, run_inputs: &str, now: i64
             case["feed"] = json!(answer.body);
         }
         let indexer = json!({"id": e.prowlarr_id, "name": format!("corpus {}", e.src.id)});
-        add_l3_case(e, case, indexer, zone);
+        add_l3_cases(e, std::iter::once(case).chain(grab).collect(), indexer, zone);
     }
     phases.done("L3 replay");
+}
+
+/// Prowlarr's grab of a planned release (DL-b2): item `plan.item` of its L3 feed, through its own
+/// download link, as an app sends it; the case with the site's requests meanwhile.
+fn grab_case(plan: &corpus_grab::Plan, feed: &str, site: &str, key: &str, seen: &mut usize) -> Value {
+    let links = crate::login::enclosures(feed);
+    let mut case = json!({"case": "grab", "item": plan.item, "link": plan.link, "dredgr": plan.expect});
+    let Some(link) = links.get(plan.item) else {
+        case["answer"] = json!({"status": 0, "body": format!("Prowlarr's feed has {} items", links.len())});
+        case["upstream"] = json!([]);
+        return case;
+    };
+    let (r, body) = http::request_bytes("GET", &link.replace("{APIKEY}", key), &[], None, 120).unwrap_or_else(|err| panic!("{site} grab: {err}"));
+    case["now"] = json!(http::now_us() as i64 / 1_000_000);
+    case["answer"] = crate::login::grab_answer(&r, &body);
+    case["upstream"] = json!(corpus_search::upstream_since(site, seen, None));
+    case
 }
 
 /// Prowlarr's indexer item for a definition, made of its schema entry, as POSTed; also sets the
@@ -886,7 +920,16 @@ fn generate_l3(e: &mut Entry, zone: &dyn Zone) {
     };
     if let Ok(p) = &generated {
         let login = e.login_site.as_ref().and_then(|l| l.as_ref().ok());
-        let sent = site_config(e, &p.page, login);
+        // The grab's answers go with the L3 site, so its digest covers them.
+        e.grab = c.definition.download.is_some().then(|| plan_grab(g, c, &p.page, e.now, zone));
+        let routes = match &e.grab {
+            Some(Ok(plan)) => plan.routes.clone(),
+            _ => Vec::new(),
+        };
+        let mut sent = site_config(e, &p.page, login);
+        if !routes.is_empty() {
+            sent = with_routes(&sent, routes);
+        }
         // L3's ask follows the L2 cases in the same session of Prowlarr's (a login's cookie
         // is kept), so its digest covers L2's (D-129).
         let mut inputs = Inputs::new();
@@ -898,11 +941,20 @@ fn generate_l3(e: &mut Entry, zone: &dyn Zone) {
     e.l3_page = Some(generated);
 }
 
-/// The L3 case (asked now or reused) added to the L2 golden, and the whole record replayed.
-fn add_l3_case(e: &mut Entry, case: Value, indexer: Value, zone: &dyn Zone) {
+/// The grab of a definition's L3 page (DL-b2, `corpus_grab`): planned on its L2 golden (the
+/// cases before L3) and the L3 page, with the session dredgr's engine has after them.
+pub(crate) fn plan_grab(g: &Value, c: &CompiledDefinition, page: &Page, now: i64, zone: &dyn Zone) -> Result<corpus_grab::Plan, String> {
+    let (session, outcome) = corpus_search::l3_search(g, c, page, now, zone);
+    let outcome = outcome.map_err(|e| format!("the L3 search failed: {e}"))?;
+    corpus_grab::plan(c, &corpus_search::config_of(g, c), g["url"].as_str().expect("url"), &outcome, &session, now, zone)
+}
+
+/// The L3 cases (asked now or reused: `l3-rss` and a grab) added to the L2 golden, and the
+/// whole record replayed.
+fn add_l3_cases(e: &mut Entry, cases: Vec<Value>, indexer: Value, zone: &dyn Zone) {
     let mut g = e.l2_golden.take().expect("an L2 golden");
-    g["cases"].as_array_mut().unwrap().push(case);
-    g["cases_planned"] = json!(g["cases_planned"].as_u64().unwrap_or(0) + 1);
+    g["cases_planned"] = json!(g["cases_planned"].as_u64().unwrap_or(0) + cases.len() as u64);
+    g["cases"].as_array_mut().unwrap().extend(cases);
     g["indexer"] = indexer;
     g["inputs_l3"] = json!(e.inputs_l3);
     e.l3 = Some(corpus_search::replay(&g, e.compiled.as_ref().unwrap(), zone));
@@ -1074,6 +1126,18 @@ fn coverage(entries: &[Entry], version: &str) -> Value {
                 "privacy": def.and_then(|d| d.privacy).map(|p| format!("{p:?}").to_lowercase()),
                 "search_flow": e.compiled.as_ref().map(|c| c.unsupported().map_or(json!(true), |why| json!(why))),
                 "stopped_by": stopped,
+                // A download block's grab on the L3 page (DL-b2): `equal` when the record's grab
+                // case replays without a difference (the differences stop L3), else why none.
+                "grab": match &e.grab {
+                    None if def.is_some_and(|d| d.download.is_some()) => json!("no L3 page to grab from"),
+                    None => Value::Null,
+                    Some(Err(why)) => json!(format!("not planned: {why}")),
+                    Some(Ok(_)) if !has_grab_case(e) => json!("not asked"),
+                    Some(Ok(_)) => match &e.l3 {
+                        Some(Ok(_)) => json!("equal"),
+                        _ => json!("differs or not run (see stopped_by)"),
+                    },
+                },
                 "declared": match &e.l1 {
                     Some(Ok(Some(what))) => json!([what]),
                     _ => json!([]),
@@ -1082,6 +1146,11 @@ fn coverage(entries: &[Entry], version: &str) -> Value {
         })
         .collect();
     json!({"prowlarr": version, "levels": "L0 loads in dredgr; L1 caps equal Prowlarr's; L2 the requests of the query matrix equal Prowlarr's; L3 the feed items of a generated page equal Prowlarr's (docs/VERIFICATION.md 2.1)", "definitions": defs})
+}
+
+/// Whether a definition's record holds a grab case.
+fn has_grab_case(e: &Entry) -> bool {
+    e.l2_golden.as_ref().and_then(|g| g["cases"].as_array()).is_some_and(|c| c.iter().any(|c| c["case"] == "grab"))
 }
 
 /// `docs/COVERAGE.md` from the coverage record.
@@ -1102,7 +1171,12 @@ fn render(record: &Value) -> String {
     out.push_str(&format!("| L0, search flow runs it | {} |\n", count(&|d| d["search_flow"] == true)));
     out.push_str(&format!("| L1 caps equal Prowlarr's | {} |\n", count(&|d| matches!(d["level"].as_str(), Some("L1" | "L2" | "L3")))));
     out.push_str(&format!("| L2 requests equal Prowlarr's | {} |\n", count(&|d| d["level"] == "L2" || d["level"] == "L3")));
-    out.push_str(&format!("| L3 feed items of a generated page equal Prowlarr's | {} |\n\n", count(&|d| d["level"] == "L3")));
+    out.push_str(&format!("| L3 feed items of a generated page equal Prowlarr's | {} |\n", count(&|d| d["level"] == "L3")));
+    out.push_str(&format!(
+        "| with a download block: its grab on that page equals Prowlarr's | {} of {} |\n\n",
+        count(&|d| d["level"] == "L3" && d["grab"] == "equal"),
+        count(&|d| !d["grab"].is_null())
+    ));
     out.push_str("## Not at the top level, and why\n\n| Definition | Level | Kind | Login | Stopped by |\n|---|---|---|---|---|\n");
     for d in defs.iter().filter(|d| !d["stopped_by"].is_null()) {
         out.push_str(&format!(
@@ -1113,6 +1187,10 @@ fn render(record: &Value) -> String {
             d["login"].as_str().unwrap_or("-"),
             d["stopped_by"].as_str().unwrap_or("").replace('|', "\\|"),
         ));
+    }
+    out.push_str("\n## Download blocks without a compared grab\n\n| Definition | Level | Grab |\n|---|---|---|\n");
+    for d in defs.iter().filter(|d| d["grab"].is_string() && !(d["level"] == "L3" && d["grab"] == "equal")) {
+        out.push_str(&format!("| {} | {} | {} |\n", d["id"].as_str().unwrap_or("?"), d["level"].as_str().unwrap_or("?"), d["grab"].as_str().unwrap_or("").replace('|', "\\|")));
     }
     out.push_str("\n## Search flow not yet able to run\n\n| Needs | Definitions |\n|---|---|\n");
     let mut needs: BTreeMap<&str, usize> = BTreeMap::new();
@@ -1152,6 +1230,16 @@ fn site_config(e: &Entry, page: &Page, login: Option<&Value>) -> String {
         cfg["routes"] = extra["routes"].clone();
     }
     format!("PUT /__mock/sites/corpus-{}\n{cfg}", e.src.id)
+}
+
+/// A site configuration of `site_config` with more routes after its own.
+fn with_routes(sent: &str, routes: Vec<Value>) -> String {
+    let (line, body) = sent.split_once('\n').expect("a site configuration");
+    let mut cfg: Value = serde_json::from_str(body).expect("site json");
+    let mut all = cfg["routes"].as_array().cloned().unwrap_or_default();
+    all.extend(routes);
+    cfg["routes"] = json!(all);
+    format!("{line}\n{cfg}")
 }
 
 /// A mock site configuration of `site_config` sent to the mock.
@@ -1393,6 +1481,78 @@ mod replay {
         println!("generated: {ok}; not: {}", failed.len());
         for f in &failed {
             println!("  {f}");
+        }
+    }
+
+    /// The grab page of every definition with a download block whose record has an L3 case,
+    /// generated and grabbed by dredgr's engine locally (`corpus_grab`), no rig:
+    /// `cargo test -p xtask grab_pages_dry_run -- --ignored --nocapture` (`CORPUS_ONLY=a,b`: those,
+    /// with their routes).
+    #[test]
+    #[ignore]
+    fn grab_pages_dry_run() {
+        let sources: BTreeMap<String, Source> = sources().into_iter().map(|s| (s.id.clone(), s)).collect();
+        let only: Option<Vec<String>> = std::env::var("CORPUS_ONLY").ok().map(|v| v.split(',').map(str::to_string).collect());
+        let (mut ok, mut failed) = (0, Vec::new());
+        for (id, src) in &sources {
+            if only.as_ref().is_some_and(|o| !o.contains(id)) {
+                continue;
+            }
+            let Some((_, Some(g))) = read_record(&golden_dir(), id) else { continue };
+            let url = g["url"].as_str().expect("url").to_string();
+            let compiled = CompiledDefinition::compile(&rewrite_hosts(&src.text, &url)).expect("loads");
+            if compiled.definition.download.is_none() {
+                continue;
+            }
+            let (g, l3) = without_l3(g);
+            let Some(case) = l3.and_then(|(cases, _, _)| cases.into_iter().next()) else {
+                failed.push(format!("{id}: no L3 case"));
+                continue;
+            };
+            let page = corpus_search::Page::from_json(&case["page"]);
+            match plan_grab(&g, &compiled, &page, case["now"].as_i64().expect("now"), &crate::compare::CentralEurope) {
+                Ok(p) => {
+                    ok += 1;
+                    println!("{id}: item {} {} -> {}", p.item, p.link, p.expect);
+                    if only.is_some() {
+                        for r in &p.routes {
+                            println!("  {} {}?{}\n{:.2000}", r["method"], r["path"], r["query"], r["body"].as_str().unwrap_or(""));
+                        }
+                    }
+                }
+                Err(why) => failed.push(format!("{id}: {why}")),
+            }
+        }
+        println!("planned: {ok}; not: {}", failed.len());
+        for f in &failed {
+            println!("  {f}");
+        }
+    }
+
+    /// A grab case (DL-b2) is compared, not only replayed: a recorded magnet or file that dredgr
+    /// does not get, or a request Prowlarr never sent, is a difference.
+    #[test]
+    fn grab_cases_catch_a_different_grab() {
+        let sources: BTreeMap<String, Source> = sources().into_iter().map(|s| (s.id.clone(), s)).collect();
+        let zone = crate::compare::CentralEurope;
+        for (id, change) in [("0magnet", "magnet"), ("dimeadozen", "file"), ("dimeadozen", "request")] {
+            let (_, g) = read_record(&golden_dir(), id).expect("a record");
+            let mut g = g.expect("search.json");
+            let url = g["url"].as_str().expect("url").to_string();
+            let compiled = CompiledDefinition::compile(&rewrite_hosts(&sources[id].text, &url)).expect("loads");
+            assert_eq!(corpus_search::replay(&g, &compiled, &zone), Ok(true), "{id} as recorded");
+            let grab = g["cases"].as_array_mut().unwrap().iter_mut().find(|c| c["case"] == "grab").expect("a grab case");
+            match change {
+                "magnet" => grab["answer"]["location"] = json!(grab["answer"]["location"].as_str().expect("a magnet").replace("&tr=", "&x=1&tr=")),
+                "file" => grab["answer"]["torrent"] = json!(false),
+                _ => {
+                    let up = grab["upstream"].as_array_mut().unwrap();
+                    assert!(up.len() >= 2, "{id}: page and file");
+                    up.remove(0);
+                }
+            }
+            let r = corpus_search::replay(&g, &compiled, &zone);
+            assert!(matches!(&r, Err(d) if d.iter().any(|l| l.starts_with("grab"))), "{id} {change}: {r:?}");
         }
     }
 

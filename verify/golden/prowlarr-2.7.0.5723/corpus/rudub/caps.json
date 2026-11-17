@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" searchEngine=\"raw\" />\n    <movie-search available=\"no\" supportedParams=\"q\" searchEngine=\"raw\" />\n    <music-search available=\"no\" supportedParams=\"q\" searchEngine=\"raw\" />\n    <audio-search available=\"no\" supportedParams=\"q\" searchEngine=\"raw\" />\n    <book-search available=\"no\" supportedParams=\"q\" searchEngine=\"raw\" />\n  </searching>\n  <categories>\n    <category id=\"5000\" name=\"TV\" />\n    <category id=\"100001\" name=\"TV\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "rudub",
   "file": "v11/rudub.yml",
-  "inputs": "25f15e61be769e415397955c989b09100cc564c7",
+  "inputs": "30f7e9e2caf03135630181a5b18e16d8f15abc79",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

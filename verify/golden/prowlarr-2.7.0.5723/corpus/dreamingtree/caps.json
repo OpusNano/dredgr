@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"no\" supportedParams=\"q\" />\n    <movie-search available=\"no\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q,year,genre\" />\n    <audio-search available=\"yes\" supportedParams=\"q,year,genre\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"3000\" name=\"Audio\" />\n    <category id=\"100001\" name=\"Music\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "dreamingtree",
   "file": "v11/dreamingtree.yml",
-  "inputs": "024fdca8a6abbf5d304b7da5f368199c1b1a44f2",
+  "inputs": "2363eac4a9add861c942cd99dd7ea2e98480fc51",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

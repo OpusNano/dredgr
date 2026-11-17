@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"no\" supportedParams=\"q\" />\n    <movie-search available=\"no\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q,artist\" />\n    <audio-search available=\"yes\" supportedParams=\"q,artist\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3040\" name=\"Audio/Lossless\" />\n    </category>\n  </categories>\n  <tags />\n</caps>",
   "definition": "losslessclub",
   "file": "v11/losslessclub.yml",
-  "inputs": "8653ef7808f9133191c2c9979607077552245ee0",
+  "inputs": "3b140b293397887180888a3110c9e8d7dea13419",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

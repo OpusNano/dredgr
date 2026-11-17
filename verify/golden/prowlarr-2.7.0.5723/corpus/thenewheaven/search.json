@@ -3307,8 +3307,8 @@
   "cases_planned": 24,
   "definition": "thenewheaven",
   "file": "v11/thenewheaven.yml",
-  "inputs": "4959ecb19c8b7a96cef8d927193325cb8248316f",
-  "now": 1794775074,
+  "inputs": "f34c459256fd2c150c718a08af817d7f6349cd93",
+  "now": 1794913003,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=ISO-8859-1"

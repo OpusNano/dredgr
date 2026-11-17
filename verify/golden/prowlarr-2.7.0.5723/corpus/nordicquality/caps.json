@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"1000\" name=\"Console\" />\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3030\" name=\"Audio/Audiobook\" />\n      <subcat id=\"3050\" name=\"Audio/Other\" />\n    </category>\n    <category id=\"4000\" name=\"PC\" />\n    <category id=\"5000\" name=\"TV\" />\n    <category id=\"6000\" name=\"XXX\" />\n    <category id=\"7000\" name=\"Books\" />\n    <category id=\"100008\" name=\"Audiobooks\" />\n    <category id=\"100007\" name=\"Books\" />\n    <category id=\"100004\" name=\"Games\" />\n    <category id=\"100001\" name=\"Movies\" />\n    <category id=\"100003\" name=\"Music\" />\n    <category id=\"100009\" name=\"Podcasts\" />\n    <category id=\"100005\" name=\"Software\" />\n    <category id=\"100002\" name=\"TV\" />\n    <category id=\"100012\" name=\"XXX\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "nordicquality",
   "file": "v11/nordicquality.yml",
-  "inputs": "3b3a40621a56745ceb225112a6d2c0ee9231a960",
+  "inputs": "5770e34a158fa801780d14442ad951d7154bae54",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

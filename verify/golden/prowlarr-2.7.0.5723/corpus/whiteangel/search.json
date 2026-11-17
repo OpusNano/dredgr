@@ -2619,8 +2619,8 @@
   "cases_planned": 24,
   "definition": "whiteangel",
   "file": "v11/whiteangel.yml",
-  "inputs": "15fe5d10e8ed76277b7f24a0813582c4b3c7efc2",
-  "now": 1794775074,
+  "inputs": "1c4872f7c84501c34a6fbe5a40a8903c6330c758",
+  "now": 1794913003,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=ISO-8859-2"

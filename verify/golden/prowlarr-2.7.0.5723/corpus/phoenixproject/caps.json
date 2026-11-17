@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"no\" supportedParams=\"q\" />\n    <movie-search available=\"no\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"3000\" name=\"Audio\" />\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4030\" name=\"PC/Mac\" />\n      <subcat id=\"4050\" name=\"PC/Games\" />\n      <subcat id=\"4060\" name=\"PC/Mobile-iOS\" />\n    </category>\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100001\" name=\"Applications\" />\n    <category id=\"100006\" name=\"Audio\" />\n    <category id=\"100002\" name=\"Games\" />\n    <category id=\"100005\" name=\"Graphics\" />\n    <category id=\"100003\" name=\"IOS Applications\" />\n    <category id=\"100004\" name=\"IOS Games\" />\n    <category id=\"100008\" name=\"Other\" />\n    <category id=\"100007\" name=\"Tutorials\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "phoenixproject",
   "file": "v11/phoenixproject.yml",
-  "inputs": "fd4b165a436c007878f24198ec0a5e5a40c23e3d",
+  "inputs": "64e3cb4d6da9106edc29237b09190b57fa366311",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

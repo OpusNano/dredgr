@@ -1778,17 +1778,17 @@
       ]
     },
     {
-      "asked": 1794776757,
+      "asked": 1794914737,
       "case": "l3-rss",
       "error": null,
-      "feed": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</title>\n      <description>A generated description, row 0</description>\n      <guid>http://127.10.104.234:18100/download.php/1001/The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP.torrent</guid>\n      <prowlarrindexer id=\"417\" type=\"private\">corpus romanianmetaltorrents</prowlarrindexer>\n      <comments>http://127.10.104.234:18100/details.php?id=1001</comments>\n      <pubDate>Sun, 15 Nov 2026 21:05:59 +0000</pubDate>\n      <size>1</size>\n      <link>http://127.0.0.1:9696/417/download?apikey={APIKEY}&amp;link=SCtTRi9oWWZNUHhnQzQrZFk5NlBONEVsS3dYd1dkdkpsSWJRcndDTUw3b3pmNXYwQnNPakJNWGY4QUpjTWM2L0VkeE5vSzdacWhISHdFV2xFZzR0NEU4ZDZycElBdW5zeW1hNHJIclV3VW5SdjVCMjFONmI1ekVyOUcxZ3plRnBDVjY2NXlPUTU2dXl5RFo1OWpwamhTQVZkOWJDbXdrci91SlE0bmFMcC9NPQ&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</link>\n      <category>3020</category>\n      <category>100086</category>\n      <enclosure url=\"http://127.0.0.1:9696/417/download?apikey={APIKEY}&amp;link=SCtTRi9oWWZNUHhnQzQrZFk5NlBONEVsS3dYd1dkdkpsSWJRcndDTUw3b3pmNXYwQnNPakJNWGY4QUpjTWM2L0VkeE5vSzdacWhISHdFV2xFZzR0NEU4ZDZycElBdW5zeW1hNHJIclV3VW5SdjVCMjFONmI1ekVyOUcxZ3plRnBDVjY2NXlPUTU2dXl5RFo1OWpwamhTQVZkOWJDbXdrci91SlE0bmFMcC9NPQ&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP\" length=\"1\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"3020\" />\n      <torznab:attr name=\"category\" value=\"100086\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"345\" />\n      <torznab:attr name=\"grabs\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"690\" />\n      <torznab:attr name=\"artist\" value=\"value 1\" />\n      <torznab:attr name=\"minimumratio\" value=\"1\" />\n      <torznab:attr name=\"minimumseedtime\" value=\"172800\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1.5\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1001.jpg\" />\n    </item>\n    <item>\n      <title>A Movie (1999) 2160p UHD BluRay x265 HDR</title>\n      <description>A generated description, row 1</description>\n      <guid>http://127.10.104.234:18100/download.php/1002/A%20Movie%20(1999)%202160p%20UHD%20BluRay%20x265%20HDR.torrent</guid>\n      <prowlarrindexer id=\"417\" type=\"private\">corpus romanianmetaltorrents</prowlarrindexer>\n      <comments>http://127.10.104.234:18100/details.php?id=1002</comments>\n      <pubDate>Sun, 15 Nov 2026 21:05:59 +0000</pubDate>\n      <size>1</size>\n      <link>http://127.0.0.1:9696/417/download?apikey={APIKEY}&amp;link=d0dWZ0hmUnFvYnZiSGRORmxPQXdTMCtIbDdwampud0FkZWhKODJlVFJYYzNOMS94M3JIWDRYQzcxb2VReEdRTUNDZ0NnQlJIbm1JMVhoaEcxOUswM0s0ZnJvNlZUOVkyc1BkS1dGNnNCQkRTUEkzUWx2RDJhTmpDSjBuclVyMUc0VFBYa1lqQXRKTFhaZStmTXN4Tnd3PT0&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR</link>\n      <category>3020</category>\n      <category>100084</category>\n      <enclosure url=\"http://127.0.0.1:9696/417/download?apikey={APIKEY}&amp;link=d0dWZ0hmUnFvYnZiSGRORmxPQXdTMCtIbDdwampud0FkZWhKODJlVFJYYzNOMS94M3JIWDRYQzcxb2VReEdRTUNDZ0NnQlJIbm1JMVhoaEcxOUswM0s0ZnJvNlZUOVkyc1BkS1dGNnNCQkRTUEkzUWx2RDJhTmpDSjBuclVyMUc0VFBYa1lqQXRKTFhaZStmTXN4Tnd3PT0&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR\" length=\"1\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"3020\" />\n      <torznab:attr name=\"category\" value=\"100084\" />\n      <torznab:attr name=\"tag\" value=\"halfleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"3\" />\n      <torznab:attr name=\"grabs\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"6\" />\n      <torznab:attr name=\"artist\" value=\"value 2\" />\n      <torznab:attr name=\"minimumratio\" value=\"1\" />\n      <torznab:attr name=\"minimumseedtime\" value=\"172800\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0.5\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1002.jpg\" />\n    </item>\n    <item>\n      <title>Artist Name - Album Title (2024) [FLAC 24-96]</title>\n      <description>A generated description, row 2</description>\n      <guid>http://127.10.104.234:18100/download.php/1003/Artist%20Name%20-%20Album%20Title%20(2024)%20[FLAC%2024-96].torrent</guid>\n      <prowlarrindexer id=\"417\" type=\"private\">corpus romanianmetaltorrents</prowlarrindexer>\n      <comments>http://127.10.104.234:18100/details.php?id=1003</comments>\n      <pubDate>Sun, 15 Nov 2026 21:05:59 +0000</pubDate>\n      <size>1</size>\n      <link>http://127.0.0.1:9696/417/download?apikey={APIKEY}&amp;link=dzdxRThEMnJtMmxZMXNmZStCemJlUTJKVjBFR0hXa3g2TnFoRXpWenRFUUhldzB0Tk53amVOSkRVRnc5c1BCcE1SS1dwb0liNWJBd2hXR1lGTFZtbFlIZGMwUWVzTlpoT3kwU0ZsbFFGUmZFcWxXMGxJRHlKQ2dSK2VQTExGTk1xT1JqbytiRFFmejZJRk9XeXdaTzZrTys3Z0dQdEZJWUtSZzBhMWMwellNPQ&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D</link>\n      <category>3020</category>\n      <category>100020</category>\n      <enclosure url=\"http://127.0.0.1:9696/417/download?apikey={APIKEY}&amp;link=dzdxRThEMnJtMmxZMXNmZStCemJlUTJKVjBFR0hXa3g2TnFoRXpWenRFUUhldzB0Tk53amVOSkRVRnc5c1BCcE1SS1dwb0liNWJBd2hXR1lGTFZtbFlIZGMwUWVzTlpoT3kwU0ZsbFFGUmZFcWxXMGxJRHlKQ2dSK2VQTExGTk1xT1JqbytiRFFmejZJRk9XeXdaTzZrTys3Z0dQdEZJWUtSZzBhMWMwellNPQ&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D\" length=\"1\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"3020\" />\n      <torznab:attr name=\"category\" value=\"100020\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"grabs\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"2\" />\n      <torznab:attr name=\"artist\" value=\"value 3\" />\n      <torznab:attr name=\"minimumratio\" value=\"1\" />\n      <torznab:attr name=\"minimumseedtime\" value=\"172800\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1.5\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1003.jpg\" />\n    </item>\n    <item>\n      <title>Ünïcode &amp; Co's Show S03 Complete 720p</title>\n      <description>A generated description, row 3</description>\n      <guid>http://127.10.104.234:18100/download.php/1004/%C3%9Cn%C3%AFcode%20&amp;%20Co's%20Show%20S03%20Complete%20720p.torrent</guid>\n      <prowlarrindexer id=\"417\" type=\"private\">corpus romanianmetaltorrents</prowlarrindexer>\n      <comments>http://127.10.104.234:18100/details.php?id=1004</comments>\n      <pubDate>Sun, 15 Nov 2026 21:05:59 +0000</pubDate>\n      <size>1</size>\n      <link>http://127.0.0.1:9696/417/download?apikey={APIKEY}&amp;link=V1BvQWM5RjYzTE56MlRYZEtnZU14aVNkT2FaU3FLZkJ0VHJVWHFFaTYwSWo2VFp5UHdOZlZyeUo4UmhkNlFtQVVDSEdIWFZIc1grMzJkNWp0cWtwNmlHbVZPZjJpVXBVUkczR21xeC9sK1JWak95MUJaQ3Z5Y1g3RDI5by9LUzhWa1JabW1YRCtJZ1pqNUFOaXphUFdnPT0&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p</link>\n      <category>3020</category>\n      <category>100036</category>\n      <enclosure url=\"http://127.0.0.1:9696/417/download?apikey={APIKEY}&amp;link=V1BvQWM5RjYzTE56MlRYZEtnZU14aVNkT2FaU3FLZkJ0VHJVWHFFaTYwSWo2VFp5UHdOZlZyeUo4UmhkNlFtQVVDSEdIWFZIc1grMzJkNWp0cWtwNmlHbVZPZjJpVXBVUkczR21xeC9sK1JWak95MUJaQ3Z5Y1g3RDI5by9LUzhWa1JabW1YRCtJZ1pqNUFOaXphUFdnPT0&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p\" length=\"1\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"3020\" />\n      <torznab:attr name=\"category\" value=\"100036\" />\n      <torznab:attr name=\"tag\" value=\"halfleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"27\" />\n      <torznab:attr name=\"grabs\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"54\" />\n      <torznab:attr name=\"minimumratio\" value=\"1\" />\n      <torznab:attr name=\"minimumseedtime\" value=\"172800\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0.5\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1.5\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1004.jpg\" />\n    </item>\n  </channel>\n</rss>",
+      "feed": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</title>\n      <description>A generated description, row 0</description>\n      <guid>http://127.10.104.234:18100/download.php/1001/The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP.torrent</guid>\n      <prowlarrindexer id=\"417\" type=\"private\">corpus romanianmetaltorrents</prowlarrindexer>\n      <comments>http://127.10.104.234:18100/details.php?id=1001</comments>\n      <pubDate>Tue, 17 Nov 2026 11:25:38 +0000</pubDate>\n      <size>1</size>\n      <link>http://127.0.0.1:9696/417/download?apikey={APIKEY}&amp;link=MTIyekI2SkJrQmhseGJjVzhjdzNGM052QmdxclRSMS9KMmtIb2pPSm9PMldjeWN2OG1KSXR0UHNQdHFib1paeHk4aWNWeEMwSks2OTlwYzZ2enNnVXVhbGRtOUh4OGFQT2RYdnkwU25JOUdiVGhsZE1Ca2kxdmJWbGVsQm1JaUdJTHQxYUdjU0tTWTJ6RkpsajZXdjF0eSsvM2cwME11VWxrblRrUGRVU2VrPQ&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</link>\n      <category>3020</category>\n      <category>100086</category>\n      <enclosure url=\"http://127.0.0.1:9696/417/download?apikey={APIKEY}&amp;link=MTIyekI2SkJrQmhseGJjVzhjdzNGM052QmdxclRSMS9KMmtIb2pPSm9PMldjeWN2OG1KSXR0UHNQdHFib1paeHk4aWNWeEMwSks2OTlwYzZ2enNnVXVhbGRtOUh4OGFQT2RYdnkwU25JOUdiVGhsZE1Ca2kxdmJWbGVsQm1JaUdJTHQxYUdjU0tTWTJ6RkpsajZXdjF0eSsvM2cwME11VWxrblRrUGRVU2VrPQ&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP\" length=\"1\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"3020\" />\n      <torznab:attr name=\"category\" value=\"100086\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"345\" />\n      <torznab:attr name=\"grabs\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"690\" />\n      <torznab:attr name=\"artist\" value=\"value 1\" />\n      <torznab:attr name=\"minimumratio\" value=\"1\" />\n      <torznab:attr name=\"minimumseedtime\" value=\"172800\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1.5\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1001.jpg\" />\n    </item>\n    <item>\n      <title>A Movie (1999) 2160p UHD BluRay x265 HDR</title>\n      <description>A generated description, row 1</description>\n      <guid>http://127.10.104.234:18100/download.php/1002/A%20Movie%20(1999)%202160p%20UHD%20BluRay%20x265%20HDR.torrent</guid>\n      <prowlarrindexer id=\"417\" type=\"private\">corpus romanianmetaltorrents</prowlarrindexer>\n      <comments>http://127.10.104.234:18100/details.php?id=1002</comments>\n      <pubDate>Tue, 17 Nov 2026 11:25:38 +0000</pubDate>\n      <size>1</size>\n      <link>http://127.0.0.1:9696/417/download?apikey={APIKEY}&amp;link=K1psWUhtWk1McVRmeCtOb3hRU0Q3dXlHSjk4TEFEeC9QL0E4TVVFM2FRQWVHVkRKd0tsbFU1OVZBWld1Y1had3FmWWVjZmFPRmYxdjFZOHNxbEsvYXlpcjA4R0hDTS9oWTJtd3g5cFF5NGJUV1RQVzlieG9hcVhwUG9ZeXdGRHJRQXY0V3Z4VWV2U2kwWmdYRW41MVhRPT0&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR</link>\n      <category>3020</category>\n      <category>100084</category>\n      <enclosure url=\"http://127.0.0.1:9696/417/download?apikey={APIKEY}&amp;link=K1psWUhtWk1McVRmeCtOb3hRU0Q3dXlHSjk4TEFEeC9QL0E4TVVFM2FRQWVHVkRKd0tsbFU1OVZBWld1Y1had3FmWWVjZmFPRmYxdjFZOHNxbEsvYXlpcjA4R0hDTS9oWTJtd3g5cFF5NGJUV1RQVzlieG9hcVhwUG9ZeXdGRHJRQXY0V3Z4VWV2U2kwWmdYRW41MVhRPT0&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR\" length=\"1\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"3020\" />\n      <torznab:attr name=\"category\" value=\"100084\" />\n      <torznab:attr name=\"tag\" value=\"halfleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"3\" />\n      <torznab:attr name=\"grabs\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"6\" />\n      <torznab:attr name=\"artist\" value=\"value 2\" />\n      <torznab:attr name=\"minimumratio\" value=\"1\" />\n      <torznab:attr name=\"minimumseedtime\" value=\"172800\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0.5\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1002.jpg\" />\n    </item>\n    <item>\n      <title>Artist Name - Album Title (2024) [FLAC 24-96]</title>\n      <description>A generated description, row 2</description>\n      <guid>http://127.10.104.234:18100/download.php/1003/Artist%20Name%20-%20Album%20Title%20(2024)%20[FLAC%2024-96].torrent</guid>\n      <prowlarrindexer id=\"417\" type=\"private\">corpus romanianmetaltorrents</prowlarrindexer>\n      <comments>http://127.10.104.234:18100/details.php?id=1003</comments>\n      <pubDate>Tue, 17 Nov 2026 11:25:38 +0000</pubDate>\n      <size>1</size>\n      <link>http://127.0.0.1:9696/417/download?apikey={APIKEY}&amp;link=S1hLditkK0hJYlk3aSs0MEdtZnowVFhzUnkwWENLejJrbzV6WlpybGpKQmZXWVA3c1ZFVk5QRG1yN0szMlNDek1CTTYxaENOVFhpV3lOUEIvUExDdUhGdTlZNHR5UU0yQVoxRlRIWXZoZGMydXo2ZmFIZ1Q2dHhNQ2NGQUFRVVlLVVhqL2lKWTVPTURvRCtVWk51djd5bm9scG9MeVVYRzZTWEVtVUlMbE53PQ&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D</link>\n      <category>3020</category>\n      <category>100020</category>\n      <enclosure url=\"http://127.0.0.1:9696/417/download?apikey={APIKEY}&amp;link=S1hLditkK0hJYlk3aSs0MEdtZnowVFhzUnkwWENLejJrbzV6WlpybGpKQmZXWVA3c1ZFVk5QRG1yN0szMlNDek1CTTYxaENOVFhpV3lOUEIvUExDdUhGdTlZNHR5UU0yQVoxRlRIWXZoZGMydXo2ZmFIZ1Q2dHhNQ2NGQUFRVVlLVVhqL2lKWTVPTURvRCtVWk51djd5bm9scG9MeVVYRzZTWEVtVUlMbE53PQ&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D\" length=\"1\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"3020\" />\n      <torznab:attr name=\"category\" value=\"100020\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"grabs\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"2\" />\n      <torznab:attr name=\"artist\" value=\"value 3\" />\n      <torznab:attr name=\"minimumratio\" value=\"1\" />\n      <torznab:attr name=\"minimumseedtime\" value=\"172800\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1.5\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1003.jpg\" />\n    </item>\n    <item>\n      <title>Ünïcode &amp; Co's Show S03 Complete 720p</title>\n      <description>A generated description, row 3</description>\n      <guid>http://127.10.104.234:18100/download.php/1004/%C3%9Cn%C3%AFcode%20&amp;%20Co's%20Show%20S03%20Complete%20720p.torrent</guid>\n      <prowlarrindexer id=\"417\" type=\"private\">corpus romanianmetaltorrents</prowlarrindexer>\n      <comments>http://127.10.104.234:18100/details.php?id=1004</comments>\n      <pubDate>Tue, 17 Nov 2026 11:25:38 +0000</pubDate>\n      <size>1</size>\n      <link>http://127.0.0.1:9696/417/download?apikey={APIKEY}&amp;link=ZndKNXFtcjFpc09PT3N4Yk5YaXlOa0E3cDRXdUdzVVpmV1lUTkpJcm5QcFAwK3ZPeFZSWDRMazR3WCtNOVZpUkl4NGJuaGlZRE1mOS84VWNYL2JHZllWUkRMQnhPODhJVlhnZGxrL0F0Q3hJU2xLK2ZpWHlrTDVmOHplaDNVVTROV0VJUTlKRWxUQ2liQkNIcUY0OWtnPT0&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p</link>\n      <category>3020</category>\n      <category>100036</category>\n      <enclosure url=\"http://127.0.0.1:9696/417/download?apikey={APIKEY}&amp;link=ZndKNXFtcjFpc09PT3N4Yk5YaXlOa0E3cDRXdUdzVVpmV1lUTkpJcm5QcFAwK3ZPeFZSWDRMazR3WCtNOVZpUkl4NGJuaGlZRE1mOS84VWNYL2JHZllWUkRMQnhPODhJVlhnZGxrL0F0Q3hJU2xLK2ZpWHlrTDVmOHplaDNVVTROV0VJUTlKRWxUQ2liQkNIcUY0OWtnPT0&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p\" length=\"1\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"3020\" />\n      <torznab:attr name=\"category\" value=\"100036\" />\n      <torznab:attr name=\"tag\" value=\"halfleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"27\" />\n      <torznab:attr name=\"grabs\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"54\" />\n      <torznab:attr name=\"minimumratio\" value=\"1\" />\n      <torznab:attr name=\"minimumseedtime\" value=\"172800\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0.5\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1.5\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1004.jpg\" />\n    </item>\n  </channel>\n</rss>",
       "generated": {
         "pages_tried": 2,
         "rows_on_page": 4,
         "rows_read_by_dredgr": 4
       },
       "items": 4,
-      "now": 1794776760,
+      "now": 1794914738,
       "page": {
         "body": "<!DOCTYPE html>\n<html><head><title>Torrents</title></head><body><table class=\"torrents_table\"><tbody><tr><td><a href=\"download2.php?id=1001\"></a></td><td><a onmouseover=\"img src=http://127.0.0.1:9/posters/1001.jpg >\"></a></td><td><a href=\"browse.php?cat=86\"></a></td><td><a href=\"details.php?id=1001\">The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</a></td><td><span class=\"bandpropaganda\"><a><font>value 1</font></a>A generated description, row 0</span></td><td>1 times</td><td>345 seeders 345 leechers</td><td><img src=\"pic/freedownload.gif\"></td><td><img src=\"pic/sticky2.gif\"></td></tr>\n<tr><td><a href=\"download2.php?id=1002\"></a></td><td><a onmouseover=\"img src=http://127.0.0.1:9/posters/1002.jpg >\"></a></td><td><a href=\"browse.php?cat=84\"></a></td><td><a href=\"details.php?id=1002\">A Movie (1999) 2160p UHD BluRay x265 HDR</a></td><td><span class=\"bandpropaganda\"><a><font>value 2</font></a>A generated description, row 1</span></td><td>1 times</td><td>3 seeders 3 leechers</td><td><img src=\"pic/half.gif\"></td></tr>\n<tr><td><a href=\"download2.php?id=1003\"></a></td><td><a onmouseover=\"img src=http://127.0.0.1:9/posters/1003.jpg >\"></a></td><td><a href=\"browse.php?cat=20\"></a></td><td><a href=\"details.php?id=1003\">Artist Name - Album Title (2024) [FLAC 24-96]</a></td><td><span class=\"bandpropaganda\"><a><font>value 3</font></a>A generated description, row 2</span></td><td>1 times</td><td>1 seeders 1 leechers</td><td><img src=\"pic/sticky2.gif\"></td></tr>\n<tr><td><a href=\"download2.php?id=1004\"></a></td><td><a onmouseover=\"img src=http://127.0.0.1:9/posters/1004.jpg >\"></a></td><td><a href=\"browse.php?cat=36\"></a></td><td><a href=\"details.php?id=1004\">Ünïcode &amp; Co's Show S03 Complete 720p</a></td><td><span class=\"bandpropaganda\">A generated description, row 3</span></td><td>1 times</td><td>27 seeders 27 leechers</td><td><img src=\"pic/half.gif\"></td><td><img src=\"pic/sticky2.gif\"></td></tr>\n</tbody></table><a href=\"logout.php\"></a></body></html>\n",
         "content_type": "text/html; charset=utf-8"
@@ -1826,18 +1826,109 @@
           "uri": "/browse.php?tlt=50&incldead=2&type=desc"
         }
       ]
+    },
+    {
+      "answer": {
+        "body": "",
+        "bytes": 145,
+        "content_type": "application/x-bittorrent",
+        "location": "",
+        "status": 200,
+        "torrent": true
+      },
+      "case": "grab",
+      "dredgr": "file",
+      "item": 0,
+      "link": "http://127.10.104.234:18100/download.php/1001/The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP.torrent",
+      "now": 1794914742,
+      "upstream": [
+        {
+          "body": "username=dredgr&password=dredgr",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "referer",
+              "http://127.10.104.234:18100/download.php/1001/The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP.torrent"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "31"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "<!DOCTYPE html>\n<html><head></head><body></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ]
+          ],
+          "status": 200,
+          "uri": "/login.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrpre=1; dredgrsess=s3ss10n"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "d8:announce35:http://tracker.example.org/announce4:infod6:lengthi1001e4:name11:corpus.grab12:piece lengthi16384e6:pieces20:00000000000000000000ee",
+          "resp_headers": [
+            [
+              "content-type",
+              "application/x-bittorrent"
+            ]
+          ],
+          "status": 200,
+          "uri": "/download.php/1001/The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP.torrent"
+        }
+      ]
     }
   ],
-  "cases_planned": 13,
+  "cases_planned": 14,
   "definition": "romanianmetaltorrents",
   "file": "v11/romanianmetaltorrents.yml",
   "indexer": {
     "id": 417,
     "name": "corpus romanianmetaltorrents"
   },
-  "inputs": "20fbe8ce7e396d0125602e68bf5037013cbd69dc",
-  "inputs_l3": "b368e7ba0da2eb2b83d82a821e1b8614ea3b9145",
-  "now": 1794775074,
+  "inputs": "ed0c7a6a16dce4a7af4c9c1785a12b5b67923995",
+  "inputs_l3": "ba6ecc019e1afce21763584208fa1c313e2cfae2",
+  "now": 1794913003,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"

@@ -3,6 +3,7 @@
     {
       "declared": [],
       "file": "v11/0dayfiles-api.yml",
+      "grab": null,
       "id": "0dayfiles-api",
       "kind": "json",
       "level": "L3",
@@ -15,6 +16,7 @@
     {
       "declared": [],
       "file": "v11/0daykiev.yml",
+      "grab": null,
       "id": "0daykiev",
       "kind": "html",
       "level": "L3",
@@ -27,6 +29,7 @@
     {
       "declared": [],
       "file": "v11/0magnet.yml",
+      "grab": "equal",
       "id": "0magnet",
       "kind": "html",
       "level": "L3",
@@ -39,6 +42,7 @@
     {
       "declared": [],
       "file": "v11/1337x.yml",
+      "grab": "equal",
       "id": "1337x",
       "kind": "html",
       "level": "L3",
@@ -51,6 +55,7 @@
     {
       "declared": [],
       "file": "v11/13city.yml",
+      "grab": null,
       "id": "13city",
       "kind": "html",
       "level": "L3",
@@ -63,6 +68,7 @@
     {
       "declared": [],
       "file": "v11/13city-api.yml",
+      "grab": null,
       "id": "13city-api",
       "kind": "json",
       "level": "L3",
@@ -75,6 +81,7 @@
     {
       "declared": [],
       "file": "v11/1ptbar.yml",
+      "grab": null,
       "id": "1ptbar",
       "kind": "html",
       "level": "L3",
@@ -87,6 +94,7 @@
     {
       "declared": [],
       "file": "v11/1ptbar-api.yml",
+      "grab": null,
       "id": "1ptbar-api",
       "kind": "json",
       "level": "L3",
@@ -99,6 +107,7 @@
     {
       "declared": [],
       "file": "v11/3dtorrents.yml",
+      "grab": null,
       "id": "3dtorrents",
       "kind": "html",
       "level": "L3",
@@ -111,6 +120,7 @@
     {
       "declared": [],
       "file": "v11/3dvault-api.yml",
+      "grab": null,
       "id": "3dvault-api",
       "kind": "json",
       "level": "L3",
@@ -123,6 +133,7 @@
     {
       "declared": [],
       "file": "v11/4thd.yml",
+      "grab": null,
       "id": "4thd",
       "kind": "html",
       "level": "L3",
@@ -135,6 +146,7 @@
     {
       "declared": [],
       "file": "v11/52bt.yml",
+      "grab": null,
       "id": "52bt",
       "kind": "html",
       "level": "L3",
@@ -147,6 +159,7 @@
     {
       "declared": [],
       "file": "v11/52pt.yml",
+      "grab": null,
       "id": "52pt",
       "kind": "html",
       "level": "L3",
@@ -159,6 +172,7 @@
     {
       "declared": [],
       "file": "v11/Bittorrentfiles.yml",
+      "grab": null,
       "id": "Bittorrentfiles",
       "kind": "html",
       "level": "L3",
@@ -171,6 +185,7 @@
     {
       "declared": [],
       "file": "v11/abnormal-api.yml",
+      "grab": null,
       "id": "abnormal-api",
       "kind": "json",
       "level": "L3",
@@ -183,6 +198,7 @@
     {
       "declared": [],
       "file": "v11/abtorrents.yml",
+      "grab": null,
       "id": "abtorrents",
       "kind": "html",
       "level": "L3",
@@ -195,6 +211,7 @@
     {
       "declared": [],
       "file": "v11/acgrip.yml",
+      "grab": null,
       "id": "acgrip",
       "kind": "html",
       "level": "L3",
@@ -207,6 +224,7 @@
     {
       "declared": [],
       "file": "v11/acrossthetasman.yml",
+      "grab": null,
       "id": "acrossthetasman",
       "kind": "html",
       "level": "L3",
@@ -221,6 +239,7 @@
         "custom category order"
       ],
       "file": "v11/aftershock.yml",
+      "grab": null,
       "id": "aftershock",
       "kind": "html",
       "level": "L3",
@@ -233,6 +252,7 @@
     {
       "declared": [],
       "file": "v11/agsvpt.yml",
+      "grab": null,
       "id": "agsvpt",
       "kind": "html",
       "level": "L3",
@@ -245,6 +265,7 @@
     {
       "declared": [],
       "file": "v11/aidoruonline.yml",
+      "grab": null,
       "id": "aidoruonline",
       "kind": "html",
       "level": "L3",
@@ -257,6 +278,7 @@
     {
       "declared": [],
       "file": "v11/aither-api.yml",
+      "grab": null,
       "id": "aither-api",
       "kind": "json",
       "level": "L3",
@@ -269,6 +291,7 @@
     {
       "declared": [],
       "file": "v11/alabala-api.yml",
+      "grab": null,
       "id": "alabala-api",
       "kind": "json",
       "level": "L3",
@@ -281,6 +304,7 @@
     {
       "declared": [],
       "file": "v11/alingpt.yml",
+      "grab": null,
       "id": "alingpt",
       "kind": "html",
       "level": "L3",
@@ -293,6 +317,7 @@
     {
       "declared": [],
       "file": "v11/alingpt-api.yml",
+      "grab": null,
       "id": "alingpt-api",
       "kind": "json",
       "level": "L3",
@@ -307,6 +332,7 @@
         "custom category order"
       ],
       "file": "v11/amigosshare.yml",
+      "grab": null,
       "id": "amigosshare",
       "kind": "html",
       "level": "L2",
@@ -319,6 +345,7 @@
     {
       "declared": [],
       "file": "v11/anibt.yml",
+      "grab": null,
       "id": "anibt",
       "kind": "xml",
       "level": "L3",
@@ -331,6 +358,7 @@
     {
       "declared": [],
       "file": "v11/animebybelka.yml",
+      "grab": null,
       "id": "animebybelka",
       "kind": "html",
       "level": "L3",
@@ -343,6 +371,7 @@
     {
       "declared": [],
       "file": "v11/animelayer.yml",
+      "grab": null,
       "id": "animelayer",
       "kind": "html",
       "level": "L3",
@@ -355,6 +384,7 @@
     {
       "declared": [],
       "file": "v11/animetorrentsro.yml",
+      "grab": null,
       "id": "animetorrentsro",
       "kind": "html",
       "level": "L3",
@@ -367,6 +397,7 @@
     {
       "declared": [],
       "file": "v11/animetosho-xyz.yml",
+      "grab": null,
       "id": "animetosho-xyz",
       "kind": "xml",
       "level": "L3",
@@ -379,6 +410,7 @@
     {
       "declared": [],
       "file": "v11/animeworld-api.yml",
+      "grab": null,
       "id": "animeworld-api",
       "kind": "json",
       "level": "L3",
@@ -391,6 +423,7 @@
     {
       "declared": [],
       "file": "v11/anisource.yml",
+      "grab": null,
       "id": "anisource",
       "kind": "html",
       "level": "L3",
@@ -403,6 +436,7 @@
     {
       "declared": [],
       "file": "v11/anthelion-api.yml",
+      "grab": null,
       "id": "anthelion-api",
       "kind": "json",
       "level": "L3",
@@ -417,6 +451,7 @@
         "custom category order"
       ],
       "file": "v11/arabafenice.yml",
+      "grab": "equal",
       "id": "arabafenice",
       "kind": "html",
       "level": "L3",
@@ -429,6 +464,7 @@
     {
       "declared": [],
       "file": "v11/arabicsource-api.yml",
+      "grab": null,
       "id": "arabicsource-api",
       "kind": "json",
       "level": "L3",
@@ -441,6 +477,7 @@
     {
       "declared": [],
       "file": "v11/arabp2p.yml",
+      "grab": null,
       "id": "arabp2p",
       "kind": "html",
       "level": "L3",
@@ -453,6 +490,7 @@
     {
       "declared": [],
       "file": "v11/arabscene.yml",
+      "grab": "equal",
       "id": "arabscene",
       "kind": "html",
       "level": "L3",
@@ -465,6 +503,7 @@
     {
       "declared": [],
       "file": "v11/arabtorrents.yml",
+      "grab": "equal",
       "id": "arabtorrents",
       "kind": "html",
       "level": "L3",
@@ -477,6 +516,7 @@
     {
       "declared": [],
       "file": "v11/asiancinema.yml",
+      "grab": null,
       "id": "asiancinema",
       "kind": "json",
       "level": "L3",
@@ -489,6 +529,7 @@
     {
       "declared": [],
       "file": "v11/asiandvdclub.yml",
+      "grab": null,
       "id": "asiandvdclub",
       "kind": "html",
       "level": "L3",
@@ -501,6 +542,7 @@
     {
       "declared": [],
       "file": "v11/astratorrent.yml",
+      "grab": null,
       "id": "astratorrent",
       "kind": "xml",
       "level": "L3",
@@ -513,6 +555,7 @@
     {
       "declared": [],
       "file": "v11/audiences.yml",
+      "grab": null,
       "id": "audiences",
       "kind": "html",
       "level": "L3",
@@ -525,6 +568,7 @@
     {
       "declared": [],
       "file": "v11/audionews.yml",
+      "grab": null,
       "id": "audionews",
       "kind": "html",
       "level": "L3",
@@ -537,6 +581,7 @@
     {
       "declared": [],
       "file": "v11/aussierules.yml",
+      "grab": null,
       "id": "aussierules",
       "kind": "html",
       "level": "L3",
@@ -549,6 +594,7 @@
     {
       "declared": [],
       "file": "v11/azusa.yml",
+      "grab": null,
       "id": "azusa",
       "kind": "html",
       "level": "L3",
@@ -561,6 +607,7 @@
     {
       "declared": [],
       "file": "v11/backups.yml",
+      "grab": null,
       "id": "backups",
       "kind": "html",
       "level": "L3",
@@ -573,6 +620,7 @@
     {
       "declared": [],
       "file": "v11/bangumi-moe.yml",
+      "grab": null,
       "id": "bangumi-moe",
       "kind": "json",
       "level": "L3",
@@ -585,6 +633,7 @@
     {
       "declared": [],
       "file": "v11/baozipt.yml",
+      "grab": null,
       "id": "baozipt",
       "kind": "html",
       "level": "L3",
@@ -597,6 +646,7 @@
     {
       "declared": [],
       "file": "v11/baozipt-api.yml",
+      "grab": null,
       "id": "baozipt-api",
       "kind": "json",
       "level": "L3",
@@ -609,6 +659,7 @@
     {
       "declared": [],
       "file": "v11/beload.yml",
+      "grab": null,
       "id": "beload",
       "kind": "html",
       "level": "L3",
@@ -621,6 +672,7 @@
     {
       "declared": [],
       "file": "v11/best-torrents.yml",
+      "grab": null,
       "id": "best-torrents",
       "kind": "html",
       "level": "L3",
@@ -635,6 +687,7 @@
         "custom category order"
       ],
       "file": "v11/bestcore.yml",
+      "grab": null,
       "id": "bestcore",
       "kind": "html",
       "level": "L2",
@@ -647,6 +700,7 @@
     {
       "declared": [],
       "file": "v11/bibliotik.yml",
+      "grab": null,
       "id": "bibliotik",
       "kind": "html",
       "level": "L3",
@@ -659,6 +713,7 @@
     {
       "declared": [],
       "file": "v11/bigcore.yml",
+      "grab": null,
       "id": "bigcore",
       "kind": "html",
       "level": "L3",
@@ -671,6 +726,7 @@
     {
       "declared": [],
       "file": "v11/bigfangroup.yml",
+      "grab": null,
       "id": "bigfangroup",
       "kind": "html",
       "level": "L3",
@@ -683,6 +739,7 @@
     {
       "declared": [],
       "file": "v11/binarybay.yml",
+      "grab": null,
       "id": "binarybay",
       "kind": "xml",
       "level": "L3",
@@ -695,6 +752,7 @@
     {
       "declared": [],
       "file": "v11/bitagent.yml",
+      "grab": null,
       "id": "bitagent",
       "kind": "xml",
       "level": "L3",
@@ -707,6 +765,7 @@
     {
       "declared": [],
       "file": "v11/bitbazis.yml",
+      "grab": null,
       "id": "bitbazis",
       "kind": "json",
       "level": "L3",
@@ -721,6 +780,7 @@
         "custom category order"
       ],
       "file": "v11/bitded.yml",
+      "grab": null,
       "id": "bitded",
       "kind": "html",
       "level": "L3",
@@ -733,6 +793,7 @@
     {
       "declared": [],
       "file": "v11/bitgamer.yml",
+      "grab": null,
       "id": "bitgamer",
       "kind": "html",
       "level": "L3",
@@ -745,6 +806,7 @@
     {
       "declared": [],
       "file": "v11/bithumen.yml",
+      "grab": null,
       "id": "bithumen",
       "kind": "html",
       "level": "L3",
@@ -757,6 +819,7 @@
     {
       "declared": [],
       "file": "v11/bitmagnet.yml",
+      "grab": null,
       "id": "bitmagnet",
       "kind": "xml",
       "level": "L3",
@@ -769,6 +832,7 @@
     {
       "declared": [],
       "file": "v11/bitporn.yml",
+      "grab": null,
       "id": "bitporn",
       "kind": "json",
       "level": "L3",
@@ -783,6 +847,7 @@
         "custom category order"
       ],
       "file": "v11/bitturk.yml",
+      "grab": null,
       "id": "bitturk",
       "kind": "html",
       "level": "L3",
@@ -795,6 +860,7 @@
     {
       "declared": [],
       "file": "v11/bjshare.yml",
+      "grab": null,
       "id": "bjshare",
       "kind": "html",
       "level": "L3",
@@ -807,6 +873,7 @@
     {
       "declared": [],
       "file": "v12/blueroms.yml",
+      "grab": "equal",
       "id": "blueroms",
       "kind": "html",
       "level": "L3",
@@ -819,6 +886,7 @@
     {
       "declared": [],
       "file": "v11/bluetorrents.yml",
+      "grab": null,
       "id": "bluetorrents",
       "kind": "xml",
       "level": "L3",
@@ -831,6 +899,7 @@
     {
       "declared": [],
       "file": "v11/bluraytracker.yml",
+      "grab": null,
       "id": "bluraytracker",
       "kind": "html",
       "level": "L3",
@@ -843,6 +912,7 @@
     {
       "declared": [],
       "file": "v11/blutopia-api.yml",
+      "grab": null,
       "id": "blutopia-api",
       "kind": "json",
       "level": "L3",
@@ -855,6 +925,7 @@
     {
       "declared": [],
       "file": "v11/booktracker.yml",
+      "grab": null,
       "id": "booktracker",
       "kind": "html",
       "level": "L3",
@@ -867,6 +938,7 @@
     {
       "declared": [],
       "file": "v11/bootytape.yml",
+      "grab": null,
       "id": "bootytape",
       "kind": "html",
       "level": "L3",
@@ -879,6 +951,7 @@
     {
       "declared": [],
       "file": "v11/borgzelle.yml",
+      "grab": null,
       "id": "borgzelle",
       "kind": "html",
       "level": "L3",
@@ -891,6 +964,7 @@
     {
       "declared": [],
       "file": "v11/boxingtorrents.yml",
+      "grab": "equal",
       "id": "boxingtorrents",
       "kind": "html",
       "level": "L3",
@@ -905,6 +979,7 @@
         "custom category order"
       ],
       "file": "v11/brasiltracker.yml",
+      "grab": null,
       "id": "brasiltracker",
       "kind": "html",
       "level": "L3",
@@ -917,6 +992,7 @@
     {
       "declared": [],
       "file": "v11/btarg.yml",
+      "grab": null,
       "id": "btarg",
       "kind": "html",
       "level": "L3",
@@ -929,6 +1005,7 @@
     {
       "declared": [],
       "file": "v11/btdirectory.yml",
+      "grab": null,
       "id": "btdirectory",
       "kind": "html",
       "level": "L3",
@@ -941,6 +1018,7 @@
     {
       "declared": [],
       "file": "v11/btetree.yml",
+      "grab": null,
       "id": "btetree",
       "kind": "html",
       "level": "L3",
@@ -953,6 +1031,7 @@
     {
       "declared": [],
       "file": "v11/btnext.yml",
+      "grab": null,
       "id": "btnext",
       "kind": "html",
       "level": "L3",
@@ -965,6 +1044,7 @@
     {
       "declared": [],
       "file": "v11/btschool.yml",
+      "grab": null,
       "id": "btschool",
       "kind": "html",
       "level": "L3",
@@ -977,6 +1057,7 @@
     {
       "declared": [],
       "file": "v11/bwtorrents.yml",
+      "grab": null,
       "id": "bwtorrents",
       "kind": "html",
       "level": "L3",
@@ -989,6 +1070,7 @@
     {
       "declared": [],
       "file": "v11/byrbt.yml",
+      "grab": null,
       "id": "byrbt",
       "kind": "html",
       "level": "L3",
@@ -1003,6 +1085,7 @@
         "custom category order"
       ],
       "file": "v11/byrutor.yml",
+      "grab": "equal",
       "id": "byrutor",
       "kind": "html",
       "level": "L3",
@@ -1017,6 +1100,7 @@
         "custom category order"
       ],
       "file": "v11/c411.yml",
+      "grab": null,
       "id": "c411",
       "kind": "xml",
       "level": "L3",
@@ -1029,6 +1113,7 @@
     {
       "declared": [],
       "file": "v11/cangbaoge.yml",
+      "grab": null,
       "id": "cangbaoge",
       "kind": "html",
       "level": "L3",
@@ -1041,6 +1126,7 @@
     {
       "declared": [],
       "file": "v11/capybarabr.yml",
+      "grab": null,
       "id": "capybarabr",
       "kind": "json",
       "level": "L3",
@@ -1053,6 +1139,7 @@
     {
       "declared": [],
       "file": "v11/carpathians.yml",
+      "grab": null,
       "id": "carpathians",
       "kind": "html",
       "level": "L3",
@@ -1065,6 +1152,7 @@
     {
       "declared": [],
       "file": "v11/carpt.yml",
+      "grab": null,
       "id": "carpt",
       "kind": "html",
       "level": "L3",
@@ -1077,6 +1165,7 @@
     {
       "declared": [],
       "file": "v11/cathoderaytube.yml",
+      "grab": null,
       "id": "cathoderaytube",
       "kind": "html",
       "level": "L3",
@@ -1089,6 +1178,7 @@
     {
       "declared": [],
       "file": "v11/catorrent.yml",
+      "grab": "equal",
       "id": "catorrent",
       "kind": "html",
       "level": "L3",
@@ -1101,6 +1191,7 @@
     {
       "declared": [],
       "file": "v11/ceskeforum.yml",
+      "grab": null,
       "id": "ceskeforum",
       "kind": "html",
       "level": "L3",
@@ -1113,6 +1204,7 @@
     {
       "declared": [],
       "file": "v11/cgpeers.yml",
+      "grab": null,
       "id": "cgpeers",
       "kind": "html",
       "level": "L3",
@@ -1125,6 +1217,7 @@
     {
       "declared": [],
       "file": "v11/chdbits.yml",
+      "grab": "equal",
       "id": "chdbits",
       "kind": "html",
       "level": "L3",
@@ -1137,6 +1230,7 @@
     {
       "declared": [],
       "file": "v11/cinemageddon.yml",
+      "grab": null,
       "id": "cinemageddon",
       "kind": "html",
       "level": "L3",
@@ -1149,6 +1243,7 @@
     {
       "declared": [],
       "file": "v11/cinemamovies.yml",
+      "grab": null,
       "id": "cinemamovies",
       "kind": "html",
       "level": "L3",
@@ -1161,6 +1256,7 @@
     {
       "declared": [],
       "file": "v11/cinematik.yml",
+      "grab": null,
       "id": "cinematik",
       "kind": "json",
       "level": "L3",
@@ -1173,6 +1269,7 @@
     {
       "declared": [],
       "file": "v11/clearjav-api.yml",
+      "grab": null,
       "id": "clearjav-api",
       "kind": "json",
       "level": "L3",
@@ -1185,6 +1282,7 @@
     {
       "declared": [],
       "file": "v11/coastalcrew.yml",
+      "grab": null,
       "id": "coastalcrew",
       "kind": "html",
       "level": "L2",
@@ -1197,6 +1295,7 @@
     {
       "declared": [],
       "file": "v11/comicat.yml",
+      "grab": null,
       "id": "comicat",
       "kind": "html",
       "level": "L3",
@@ -1209,6 +1308,7 @@
     {
       "declared": [],
       "file": "v11/concertos.yml",
+      "grab": null,
       "id": "concertos",
       "kind": "json",
       "level": "L3",
@@ -1221,6 +1321,7 @@
     {
       "declared": [],
       "file": "v11/crabpt.yml",
+      "grab": null,
       "id": "crabpt",
       "kind": "html",
       "level": "L3",
@@ -1233,6 +1334,7 @@
     {
       "declared": [],
       "file": "v11/crabpt-api.yml",
+      "grab": null,
       "id": "crabpt-api",
       "kind": "json",
       "level": "L3",
@@ -1245,6 +1347,7 @@
     {
       "declared": [],
       "file": "v11/crackingpatching.yml",
+      "grab": "equal",
       "id": "crackingpatching",
       "kind": "html",
       "level": "L3",
@@ -1257,6 +1360,7 @@
     {
       "declared": [],
       "file": "v11/crazyspirits-api.yml",
+      "grab": null,
       "id": "crazyspirits-api",
       "kind": "xml",
       "level": "L3",
@@ -1269,6 +1373,7 @@
     {
       "declared": [],
       "file": "v11/crnaberza.yml",
+      "grab": null,
       "id": "crnaberza",
       "kind": "html",
       "level": "L3",
@@ -1281,6 +1386,7 @@
     {
       "declared": [],
       "file": "v11/crnaberza2fa.yml",
+      "grab": null,
       "id": "crnaberza2fa",
       "kind": "html",
       "level": "L3",
@@ -1293,6 +1399,7 @@
     {
       "declared": [],
       "file": "v11/crt2fa.yml",
+      "grab": null,
       "id": "crt2fa",
       "kind": "html",
       "level": "L3",
@@ -1305,6 +1412,7 @@
     {
       "declared": [],
       "file": "v11/cspt.yml",
+      "grab": null,
       "id": "cspt",
       "kind": "html",
       "level": "L3",
@@ -1317,6 +1425,7 @@
     {
       "declared": [],
       "file": "v11/cyanbug.yml",
+      "grab": null,
       "id": "cyanbug",
       "kind": "html",
       "level": "L3",
@@ -1329,6 +1438,7 @@
     {
       "declared": [],
       "file": "v11/cyclingarchiveclub.yml",
+      "grab": "equal",
       "id": "cyclingarchiveclub",
       "kind": "html",
       "level": "L3",
@@ -1341,6 +1451,7 @@
     {
       "declared": [],
       "file": "v11/czteam-api.yml",
+      "grab": null,
       "id": "czteam-api",
       "kind": "json",
       "level": "L3",
@@ -1353,6 +1464,7 @@
     {
       "declared": [],
       "file": "v11/damagnet.yml",
+      "grab": "equal",
       "id": "damagnet",
       "kind": "html",
       "level": "L3",
@@ -1365,6 +1477,7 @@
     {
       "declared": [],
       "file": "v11/danishbits-api.yml",
+      "grab": null,
       "id": "danishbits-api",
       "kind": "json",
       "level": "L3",
@@ -1377,6 +1490,7 @@
     {
       "declared": [],
       "file": "v11/darkpeers.yml",
+      "grab": null,
       "id": "darkpeers",
       "kind": "json",
       "level": "L3",
@@ -1389,6 +1503,7 @@
     {
       "declared": [],
       "file": "v11/dasunerwartete.yml",
+      "grab": null,
       "id": "dasunerwartete",
       "kind": "json",
       "level": "L3",
@@ -1401,6 +1516,7 @@
     {
       "declared": [],
       "file": "v11/dasunerwartete-api.yml",
+      "grab": null,
       "id": "dasunerwartete-api",
       "kind": "xml",
       "level": "L3",
@@ -1413,6 +1529,7 @@
     {
       "declared": [],
       "file": "v11/datascene-api.yml",
+      "grab": null,
       "id": "datascene-api",
       "kind": "json",
       "level": "L3",
@@ -1425,6 +1542,7 @@
     {
       "declared": [],
       "file": "v11/daxiangjiao.yml",
+      "grab": null,
       "id": "daxiangjiao",
       "kind": "html",
       "level": "L3",
@@ -1437,6 +1555,7 @@
     {
       "declared": [],
       "file": "v11/daxiangjiao-api.yml",
+      "grab": null,
       "id": "daxiangjiao-api",
       "kind": "json",
       "level": "L3",
@@ -1449,6 +1568,7 @@
     {
       "declared": [],
       "file": "v11/deep-water-api.yml",
+      "grab": null,
       "id": "deep-water-api",
       "kind": "json",
       "level": "L3",
@@ -1461,6 +1581,7 @@
     {
       "declared": [],
       "file": "v11/deildu.yml",
+      "grab": null,
       "id": "deildu",
       "kind": "html",
       "level": "L3",
@@ -1473,6 +1594,7 @@
     {
       "declared": [],
       "file": "v11/depthstudio.yml",
+      "grab": null,
       "id": "depthstudio",
       "kind": "html",
       "level": "L3",
@@ -1485,6 +1607,7 @@
     {
       "declared": [],
       "file": "v11/depthstudio-api.yml",
+      "grab": null,
       "id": "depthstudio-api",
       "kind": "json",
       "level": "L3",
@@ -1497,6 +1620,7 @@
     {
       "declared": [],
       "file": "v11/desitorrents-api.yml",
+      "grab": null,
       "id": "desitorrents-api",
       "kind": "json",
       "level": "L3",
@@ -1509,6 +1633,7 @@
     {
       "declared": [],
       "file": "v11/devil-torrents.yml",
+      "grab": null,
       "id": "devil-torrents",
       "kind": "html",
       "level": "L3",
@@ -1521,6 +1646,7 @@
     {
       "declared": [],
       "file": "v11/diablotorrent.yml",
+      "grab": null,
       "id": "diablotorrent",
       "kind": "html",
       "level": "L3",
@@ -1533,6 +1659,7 @@
     {
       "declared": [],
       "file": "v11/digitalcore-api.yml",
+      "grab": null,
       "id": "digitalcore-api",
       "kind": "json",
       "level": "L3",
@@ -1545,6 +1672,7 @@
     {
       "declared": [],
       "file": "v11/dimeadozen.yml",
+      "grab": "equal",
       "id": "dimeadozen",
       "kind": "html",
       "level": "L3",
@@ -1557,6 +1685,7 @@
     {
       "declared": [],
       "file": "v11/dirtybytes-api.yml",
+      "grab": null,
       "id": "dirtybytes-api",
       "kind": "json",
       "level": "L3",
@@ -1569,6 +1698,7 @@
     {
       "declared": [],
       "file": "v11/discfan.yml",
+      "grab": null,
       "id": "discfan",
       "kind": "html",
       "level": "L3",
@@ -1581,6 +1711,7 @@
     {
       "declared": [],
       "file": "v11/discfan-api.yml",
+      "grab": null,
       "id": "discfan-api",
       "kind": "json",
       "level": "L3",
@@ -1595,6 +1726,7 @@
         "custom category order"
       ],
       "file": "v11/dmhy.yml",
+      "grab": null,
       "id": "dmhy",
       "kind": "html",
       "level": "L3",
@@ -1607,6 +1739,7 @@
     {
       "declared": [],
       "file": "v11/docspedia.yml",
+      "grab": null,
       "id": "docspedia",
       "kind": "html",
       "level": "L3",
@@ -1621,6 +1754,7 @@
         "custom category order"
       ],
       "file": "v11/draupnirr.yml",
+      "grab": null,
       "id": "draupnirr",
       "kind": "xml",
       "level": "L3",
@@ -1633,6 +1767,7 @@
     {
       "declared": [],
       "file": "v11/dreadvault-api.yml",
+      "grab": null,
       "id": "dreadvault-api",
       "kind": "json",
       "level": "L3",
@@ -1645,6 +1780,7 @@
     {
       "declared": [],
       "file": "v11/dreamingtree.yml",
+      "grab": null,
       "id": "dreamingtree",
       "kind": "html",
       "level": "L3",
@@ -1657,6 +1793,7 @@
     {
       "declared": [],
       "file": "v11/drugari.yml",
+      "grab": "equal",
       "id": "drugari",
       "kind": "html",
       "level": "L3",
@@ -1669,6 +1806,7 @@
     {
       "declared": [],
       "file": "v11/ds-reloaded.yml",
+      "grab": null,
       "id": "ds-reloaded",
       "kind": "json",
       "level": "L3",
@@ -1681,6 +1819,7 @@
     {
       "declared": [],
       "file": "v11/dubhe.yml",
+      "grab": null,
       "id": "dubhe",
       "kind": "html",
       "level": "L3",
@@ -1693,6 +1832,7 @@
     {
       "declared": [],
       "file": "v11/dxp.yml",
+      "grab": "equal",
       "id": "dxp",
       "kind": "html",
       "level": "L3",
@@ -1705,6 +1845,7 @@
     {
       "declared": [],
       "file": "v11/ebookbay.yml",
+      "grab": "equal",
       "id": "ebookbay",
       "kind": "html",
       "level": "L3",
@@ -1717,6 +1858,7 @@
     {
       "declared": [],
       "file": "v11/ehentai.yml",
+      "grab": "equal",
       "id": "ehentai",
       "kind": "html",
       "level": "L3",
@@ -1729,6 +1871,7 @@
     {
       "declared": [],
       "file": "v11/electro-torrent.yml",
+      "grab": null,
       "id": "electro-torrent",
       "kind": "html",
       "level": "L3",
@@ -1741,6 +1884,7 @@
     {
       "declared": [],
       "file": "v11/empornium.yml",
+      "grab": null,
       "id": "empornium",
       "kind": "html",
       "level": "L3",
@@ -1753,6 +1897,7 @@
     {
       "declared": [],
       "file": "v11/empornium2fa.yml",
+      "grab": null,
       "id": "empornium2fa",
       "kind": "html",
       "level": "L3",
@@ -1765,6 +1910,7 @@
     {
       "declared": [],
       "file": "v11/emuwarez.yml",
+      "grab": null,
       "id": "emuwarez",
       "kind": "json",
       "level": "L3",
@@ -1779,6 +1925,7 @@
         "custom category order"
       ],
       "file": "v11/estone.yml",
+      "grab": null,
       "id": "estone",
       "kind": "html",
       "level": "L3",
@@ -1791,6 +1938,7 @@
     {
       "declared": [],
       "file": "v11/ex-torrenty.yml",
+      "grab": null,
       "id": "ex-torrenty",
       "kind": "html",
       "level": "L3",
@@ -1803,6 +1951,7 @@
     {
       "declared": [],
       "file": "v11/exitorrent-org.yml",
+      "grab": null,
       "id": "exitorrent-org",
       "kind": "html",
       "level": "L3",
@@ -1815,6 +1964,7 @@
     {
       "declared": [],
       "file": "v11/exkinoray.yml",
+      "grab": null,
       "id": "exkinoray",
       "kind": "html",
       "level": "L3",
@@ -1827,6 +1977,7 @@
     {
       "declared": [],
       "file": "v11/explosiv-world.yml",
+      "grab": null,
       "id": "explosiv-world",
       "kind": "json",
       "level": "L3",
@@ -1839,6 +1990,7 @@
     {
       "declared": [],
       "file": "v11/extratorrent-st.yml",
+      "grab": null,
       "id": "extratorrent-st",
       "kind": "html",
       "level": "L3",
@@ -1851,6 +2003,7 @@
     {
       "declared": [],
       "file": "v11/extremebits.yml",
+      "grab": null,
       "id": "extremebits",
       "kind": "html",
       "level": "L3",
@@ -1863,6 +2016,7 @@
     {
       "declared": [],
       "file": "v11/eztv.yml",
+      "grab": null,
       "id": "eztv",
       "kind": "html",
       "level": "L3",
@@ -1875,6 +2029,7 @@
     {
       "declared": [],
       "file": "v11/eztvl.yml",
+      "grab": null,
       "id": "eztvl",
       "kind": "html",
       "level": "L3",
@@ -1887,6 +2042,7 @@
     {
       "declared": [],
       "file": "v11/f1carreras-api.yml",
+      "grab": null,
       "id": "f1carreras-api",
       "kind": "json",
       "level": "L3",
@@ -1899,6 +2055,7 @@
     {
       "declared": [],
       "file": "v11/fanoin.yml",
+      "grab": null,
       "id": "fanoin",
       "kind": "html",
       "level": "L3",
@@ -1911,6 +2068,7 @@
     {
       "declared": [],
       "file": "v11/fappaizuri.yml",
+      "grab": "equal",
       "id": "fappaizuri",
       "kind": "html",
       "level": "L3",
@@ -1923,6 +2081,7 @@
     {
       "declared": [],
       "file": "v11/fappaizuri2fa.yml",
+      "grab": "equal",
       "id": "fappaizuri2fa",
       "kind": "html",
       "level": "L3",
@@ -1935,6 +2094,7 @@
     {
       "declared": [],
       "file": "v11/femdomcult.yml",
+      "grab": null,
       "id": "femdomcult",
       "kind": "html",
       "level": "L3",
@@ -1947,6 +2107,7 @@
     {
       "declared": [],
       "file": "v11/fenyarnyek-tracker.yml",
+      "grab": null,
       "id": "fenyarnyek-tracker",
       "kind": "html",
       "level": "L3",
@@ -1961,6 +2122,7 @@
         "custom category order"
       ],
       "file": "v11/file-tracker.yml",
+      "grab": null,
       "id": "file-tracker",
       "kind": "html",
       "level": "L3",
@@ -1973,6 +2135,7 @@
     {
       "declared": [],
       "file": "v11/fileiplay.yml",
+      "grab": null,
       "id": "fileiplay",
       "kind": "xml",
       "level": "L3",
@@ -1985,6 +2148,7 @@
     {
       "declared": [],
       "file": "v11/filemood.yml",
+      "grab": null,
       "id": "filemood",
       "kind": "html",
       "level": "L3",
@@ -1997,6 +2161,7 @@
     {
       "declared": [],
       "file": "v11/finelite.yml",
+      "grab": null,
       "id": "finelite",
       "kind": "html",
       "level": "L3",
@@ -2009,6 +2174,7 @@
     {
       "declared": [],
       "file": "v11/flood.yml",
+      "grab": null,
       "id": "flood",
       "kind": "json",
       "level": "L3",
@@ -2021,6 +2187,7 @@
     {
       "declared": [],
       "file": "v11/freefarm.yml",
+      "grab": null,
       "id": "freefarm",
       "kind": "html",
       "level": "L3",
@@ -2033,6 +2200,7 @@
     {
       "declared": [],
       "file": "v11/freefarm-api.yml",
+      "grab": null,
       "id": "freefarm-api",
       "kind": "json",
       "level": "L3",
@@ -2045,6 +2213,7 @@
     {
       "declared": [],
       "file": "v11/freejavtorrent.yml",
+      "grab": "equal",
       "id": "freejavtorrent",
       "kind": "html",
       "level": "L3",
@@ -2057,6 +2226,7 @@
     {
       "declared": [],
       "file": "v11/funfile.yml",
+      "grab": null,
       "id": "funfile",
       "kind": "html",
       "level": "L3",
@@ -2069,6 +2239,7 @@
     {
       "declared": [],
       "file": "v11/funzone-api.yml",
+      "grab": null,
       "id": "funzone-api",
       "kind": "json",
       "level": "L3",
@@ -2081,6 +2252,7 @@
     {
       "declared": [],
       "file": "v11/futuretorrent.yml",
+      "grab": null,
       "id": "futuretorrent",
       "kind": "html",
       "level": "L3",
@@ -2093,6 +2265,7 @@
     {
       "declared": [],
       "file": "v11/fuzer.yml",
+      "grab": null,
       "id": "fuzer",
       "kind": "html",
       "level": "L3",
@@ -2107,6 +2280,7 @@
         "custom category order"
       ],
       "file": "v11/g3minitr4ck3r-api.yml",
+      "grab": null,
       "id": "g3minitr4ck3r-api",
       "kind": "json",
       "level": "L3",
@@ -2119,6 +2293,7 @@
     {
       "declared": [],
       "file": "v11/gay-torrents.yml",
+      "grab": null,
       "id": "gay-torrents",
       "kind": "html",
       "level": "L3",
@@ -2131,6 +2306,7 @@
     {
       "declared": [],
       "file": "v11/gaytorrentru.yml",
+      "grab": null,
       "id": "gaytorrentru",
       "kind": "html",
       "level": "L3",
@@ -2145,6 +2321,7 @@
         "custom category order"
       ],
       "file": "v11/generationfree-api.yml",
+      "grab": null,
       "id": "generationfree-api",
       "kind": "json",
       "level": "L3",
@@ -2157,6 +2334,7 @@
     {
       "declared": [],
       "file": "v11/ggpt.yml",
+      "grab": null,
       "id": "ggpt",
       "kind": "html",
       "level": "L3",
@@ -2171,6 +2349,7 @@
         "custom category order"
       ],
       "file": "v11/gigatorrents.yml",
+      "grab": null,
       "id": "gigatorrents",
       "kind": "html",
       "level": "L3",
@@ -2183,6 +2362,7 @@
     {
       "declared": [],
       "file": "v11/girotorrent.yml",
+      "grab": "equal",
       "id": "girotorrent",
       "kind": "html",
       "level": "L3",
@@ -2195,6 +2375,7 @@
     {
       "declared": [],
       "file": "v11/goldengate.yml",
+      "grab": "not planned: no release on the L3 page links to the site",
       "id": "goldengate",
       "kind": "html",
       "level": "L2",
@@ -2207,6 +2388,7 @@
     {
       "declared": [],
       "file": "v11/haidan.yml",
+      "grab": null,
       "id": "haidan",
       "kind": "html",
       "level": "L3",
@@ -2219,6 +2401,7 @@
     {
       "declared": [],
       "file": "v11/haitang.yml",
+      "grab": null,
       "id": "haitang",
       "kind": "html",
       "level": "L3",
@@ -2231,6 +2414,7 @@
     {
       "declared": [],
       "file": "v11/happyfappy.yml",
+      "grab": null,
       "id": "happyfappy",
       "kind": "html",
       "level": "L3",
@@ -2243,6 +2427,7 @@
     {
       "declared": [],
       "file": "v11/happyfappy2fa.yml",
+      "grab": null,
       "id": "happyfappy2fa",
       "kind": "html",
       "level": "L3",
@@ -2255,6 +2440,7 @@
     {
       "declared": [],
       "file": "v11/hawke-uno.yml",
+      "grab": null,
       "id": "hawke-uno",
       "kind": null,
       "level": "none",
@@ -2269,6 +2455,7 @@
         "custom category order"
       ],
       "file": "v11/hd-club.yml",
+      "grab": null,
       "id": "hd-club",
       "kind": "html",
       "level": "L3",
@@ -2281,6 +2468,7 @@
     {
       "declared": [],
       "file": "v11/hd-unit3d-api.yml",
+      "grab": null,
       "id": "hd-unit3d-api",
       "kind": "json",
       "level": "L3",
@@ -2293,6 +2481,7 @@
     {
       "declared": [],
       "file": "v11/hdarea.yml",
+      "grab": "equal",
       "id": "hdarea",
       "kind": "html",
       "level": "L3",
@@ -2305,6 +2494,7 @@
     {
       "declared": [],
       "file": "v11/hdbao.yml",
+      "grab": null,
       "id": "hdbao",
       "kind": "html",
       "level": "L3",
@@ -2317,6 +2507,7 @@
     {
       "declared": [],
       "file": "v11/hdbao-api.yml",
+      "grab": null,
       "id": "hdbao-api",
       "kind": "json",
       "level": "L3",
@@ -2329,6 +2520,7 @@
     {
       "declared": [],
       "file": "v11/hdc.yml",
+      "grab": null,
       "id": "hdc",
       "kind": "html",
       "level": "L3",
@@ -2341,6 +2533,7 @@
     {
       "declared": [],
       "file": "v11/hdchina.yml",
+      "grab": null,
       "id": "hdchina",
       "kind": "html",
       "level": "L3",
@@ -2353,6 +2546,7 @@
     {
       "declared": [],
       "file": "v11/hdclone.yml",
+      "grab": null,
       "id": "hdclone",
       "kind": "html",
       "level": "L3",
@@ -2365,6 +2559,7 @@
     {
       "declared": [],
       "file": "v11/hddolby.yml",
+      "grab": null,
       "id": "hddolby",
       "kind": "html",
       "level": "L3",
@@ -2377,6 +2572,7 @@
     {
       "declared": [],
       "file": "v11/hdfans.yml",
+      "grab": null,
       "id": "hdfans",
       "kind": "html",
       "level": "L3",
@@ -2391,6 +2587,7 @@
         "custom category order"
       ],
       "file": "v11/hdforever-api.yml",
+      "grab": null,
       "id": "hdforever-api",
       "kind": "json",
       "level": "L3",
@@ -2403,6 +2600,7 @@
     {
       "declared": [],
       "file": "v11/hdgalaktik.yml",
+      "grab": null,
       "id": "hdgalaktik",
       "kind": "html",
       "level": "L3",
@@ -2415,6 +2613,7 @@
     {
       "declared": [],
       "file": "v11/hdhome.yml",
+      "grab": null,
       "id": "hdhome",
       "kind": "html",
       "level": "L3",
@@ -2427,6 +2626,7 @@
     {
       "declared": [],
       "file": "v11/hdkylin.yml",
+      "grab": null,
       "id": "hdkylin",
       "kind": "html",
       "level": "L3",
@@ -2439,6 +2639,7 @@
     {
       "declared": [],
       "file": "v11/hdolimpo-api.yml",
+      "grab": null,
       "id": "hdolimpo-api",
       "kind": "json",
       "level": "L3",
@@ -2453,6 +2654,7 @@
         "custom category order"
       ],
       "file": "v11/hdonly-api.yml",
+      "grab": null,
       "id": "hdonly-api",
       "kind": "json",
       "level": "L3",
@@ -2465,6 +2667,7 @@
     {
       "declared": [],
       "file": "v11/hdroute.yml",
+      "grab": null,
       "id": "hdroute",
       "kind": "html",
       "level": "L3",
@@ -2477,6 +2680,7 @@
     {
       "declared": [],
       "file": "v11/hdsky.yml",
+      "grab": "equal",
       "id": "hdsky",
       "kind": "html",
       "level": "L3",
@@ -2489,6 +2693,7 @@
     {
       "declared": [],
       "file": "v11/hdspace.yml",
+      "grab": null,
       "id": "hdspace",
       "kind": "html",
       "level": "L3",
@@ -2501,6 +2706,7 @@
     {
       "declared": [],
       "file": "v11/hdspacecookie.yml",
+      "grab": null,
       "id": "hdspacecookie",
       "kind": "html",
       "level": "L3",
@@ -2513,6 +2719,7 @@
     {
       "declared": [],
       "file": "v11/hdtime.yml",
+      "grab": null,
       "id": "hdtime",
       "kind": "html",
       "level": "L3",
@@ -2525,6 +2732,7 @@
     {
       "declared": [],
       "file": "v11/hdtorrents.yml",
+      "grab": null,
       "id": "hdtorrents",
       "kind": "html",
       "level": "L3",
@@ -2537,6 +2745,7 @@
     {
       "declared": [],
       "file": "v11/hdtorrentsit.yml",
+      "grab": null,
       "id": "hdtorrentsit",
       "kind": "json",
       "level": "L3",
@@ -2551,6 +2760,7 @@
         "custom category order"
       ],
       "file": "v11/hdturk.yml",
+      "grab": "equal",
       "id": "hdturk",
       "kind": "html",
       "level": "L3",
@@ -2563,6 +2773,7 @@
     {
       "declared": [],
       "file": "v11/hdu.yml",
+      "grab": null,
       "id": "hdu",
       "kind": "html",
       "level": "L3",
@@ -2575,6 +2786,7 @@
     {
       "declared": [],
       "file": "v11/hdvideo.yml",
+      "grab": null,
       "id": "hdvideo",
       "kind": "html",
       "level": "L3",
@@ -2587,6 +2799,7 @@
     {
       "declared": [],
       "file": "v11/hdvideo-api.yml",
+      "grab": null,
       "id": "hdvideo-api",
       "kind": "json",
       "level": "L3",
@@ -2599,6 +2812,7 @@
     {
       "declared": [],
       "file": "v11/hdzero.yml",
+      "grab": null,
       "id": "hdzero",
       "kind": "json",
       "level": "L3",
@@ -2611,6 +2825,7 @@
     {
       "declared": [],
       "file": "v11/hebits.yml",
+      "grab": null,
       "id": "hebits",
       "kind": "json",
       "level": "L3",
@@ -2623,6 +2838,7 @@
     {
       "declared": [],
       "file": "v11/hellashut.yml",
+      "grab": "equal",
       "id": "hellashut",
       "kind": "html",
       "level": "L3",
@@ -2635,6 +2851,7 @@
     {
       "declared": [],
       "file": "v11/hellashut-api.yml",
+      "grab": null,
       "id": "hellashut-api",
       "kind": "json",
       "level": "L3",
@@ -2647,6 +2864,7 @@
     {
       "declared": [],
       "file": "v11/hellenic-hd-api.yml",
+      "grab": null,
       "id": "hellenic-hd-api",
       "kind": "json",
       "level": "L3",
@@ -2661,6 +2879,7 @@
         "custom category order"
       ],
       "file": "v11/helltorrents.yml",
+      "grab": null,
       "id": "helltorrents",
       "kind": "html",
       "level": "L3",
@@ -2673,6 +2892,7 @@
     {
       "declared": [],
       "file": "v11/herobit.yml",
+      "grab": null,
       "id": "herobit",
       "kind": "html",
       "level": "L3",
@@ -2685,6 +2905,7 @@
     {
       "declared": [],
       "file": "v11/hhanclub.yml",
+      "grab": null,
       "id": "hhanclub",
       "kind": "html",
       "level": "L3",
@@ -2697,6 +2918,7 @@
     {
       "declared": [],
       "file": "v11/hhd-api.yml",
+      "grab": null,
       "id": "hhd-api",
       "kind": "json",
       "level": "L3",
@@ -2709,6 +2931,7 @@
     {
       "declared": [],
       "file": "v11/houseofdevil.yml",
+      "grab": null,
       "id": "houseofdevil",
       "kind": "html",
       "level": "L3",
@@ -2721,6 +2944,7 @@
     {
       "declared": [],
       "file": "v11/hqmusic.yml",
+      "grab": null,
       "id": "hqmusic",
       "kind": "html",
       "level": "L3",
@@ -2733,6 +2957,7 @@
     {
       "declared": [],
       "file": "v11/hudbt.yml",
+      "grab": null,
       "id": "hudbt",
       "kind": "html",
       "level": "L3",
@@ -2747,6 +2972,7 @@
         "custom category order"
       ],
       "file": "v11/huntorrent.yml",
+      "grab": null,
       "id": "huntorrent",
       "kind": "html",
       "level": "L3",
@@ -2759,6 +2985,7 @@
     {
       "declared": [],
       "file": "v11/ilcorsaroblu.yml",
+      "grab": null,
       "id": "ilcorsaroblu",
       "kind": "html",
       "level": "L3",
@@ -2771,6 +2998,7 @@
     {
       "declared": [],
       "file": "v11/immortuos.yml",
+      "grab": null,
       "id": "immortuos",
       "kind": "html",
       "level": "L3",
@@ -2783,6 +3011,7 @@
     {
       "declared": [],
       "file": "v11/indietorrents.yml",
+      "grab": null,
       "id": "indietorrents",
       "kind": "html",
       "level": "L3",
@@ -2795,6 +3024,7 @@
     {
       "declared": [],
       "file": "v11/infinityhd-api.yml",
+      "grab": null,
       "id": "infinityhd-api",
       "kind": "json",
       "level": "L3",
@@ -2807,6 +3037,7 @@
     {
       "declared": [],
       "file": "v11/infire.yml",
+      "grab": "equal",
       "id": "infire",
       "kind": "html",
       "level": "L3",
@@ -2819,6 +3050,7 @@
     {
       "declared": [],
       "file": "v11/insanetracker.yml",
+      "grab": null,
       "id": "insanetracker",
       "kind": "html",
       "level": "L3",
@@ -2831,6 +3063,7 @@
     {
       "declared": [],
       "file": "v11/internetarchive.yml",
+      "grab": null,
       "id": "internetarchive",
       "kind": "json",
       "level": "L3",
@@ -2843,6 +3076,7 @@
     {
       "declared": [],
       "file": "v11/itatorrents.yml",
+      "grab": null,
       "id": "itatorrents",
       "kind": "json",
       "level": "L3",
@@ -2855,6 +3089,7 @@
     {
       "declared": [],
       "file": "v11/jme-reunit3d-api.yml",
+      "grab": null,
       "id": "jme-reunit3d-api",
       "kind": "json",
       "level": "L3",
@@ -2867,6 +3102,7 @@
     {
       "declared": [],
       "file": "v11/jpopsuki.yml",
+      "grab": null,
       "id": "jpopsuki",
       "kind": "html",
       "level": "L3",
@@ -2879,6 +3115,7 @@
     {
       "declared": [],
       "file": "v11/jptv4us-api.yml",
+      "grab": null,
       "id": "jptv4us-api",
       "kind": "json",
       "level": "L3",
@@ -2891,6 +3128,7 @@
     {
       "declared": [],
       "file": "v11/kamept.yml",
+      "grab": null,
       "id": "kamept",
       "kind": "html",
       "level": "L3",
@@ -2903,6 +3141,7 @@
     {
       "declared": [],
       "file": "v11/karagarga.yml",
+      "grab": null,
       "id": "karagarga",
       "kind": "html",
       "level": "L3",
@@ -2915,6 +3154,7 @@
     {
       "declared": [],
       "file": "v11/keepfriends.yml",
+      "grab": null,
       "id": "keepfriends",
       "kind": "html",
       "level": "L3",
@@ -2927,6 +3167,7 @@
     {
       "declared": [],
       "file": "v11/kelu.yml",
+      "grab": null,
       "id": "kelu",
       "kind": "html",
       "level": "L3",
@@ -2939,6 +3180,7 @@
     {
       "declared": [],
       "file": "v11/kickasstorrents-to.yml",
+      "grab": null,
       "id": "kickasstorrents-to",
       "kind": "html",
       "level": "L3",
@@ -2951,6 +3193,7 @@
     {
       "declared": [],
       "file": "v11/kickasstorrents-ws.yml",
+      "grab": null,
       "id": "kickasstorrents-ws",
       "kind": "html",
       "level": "L3",
@@ -2963,6 +3206,7 @@
     {
       "declared": [],
       "file": "v11/kinorun.yml",
+      "grab": null,
       "id": "kinorun",
       "kind": "html",
       "level": "L3",
@@ -2975,6 +3219,7 @@
     {
       "declared": [],
       "file": "v11/kinozal.yml",
+      "grab": null,
       "id": "kinozal",
       "kind": "html",
       "level": "L3",
@@ -2987,6 +3232,7 @@
     {
       "declared": [],
       "file": "v11/kinozal-magnet.yml",
+      "grab": "equal",
       "id": "kinozal-magnet",
       "kind": "html",
       "level": "L3",
@@ -2999,6 +3245,7 @@
     {
       "declared": [],
       "file": "v11/korsar.yml",
+      "grab": null,
       "id": "korsar",
       "kind": "html",
       "level": "L3",
@@ -3011,6 +3258,7 @@
     {
       "declared": [],
       "file": "v11/krazyzone.yml",
+      "grab": null,
       "id": "krazyzone",
       "kind": "html",
       "level": "L3",
@@ -3023,6 +3271,7 @@
     {
       "declared": [],
       "file": "v11/kufei.yml",
+      "grab": null,
       "id": "kufei",
       "kind": "html",
       "level": "L3",
@@ -3035,6 +3284,7 @@
     {
       "declared": [],
       "file": "v11/kufei-api.yml",
+      "grab": null,
       "id": "kufei-api",
       "kind": "json",
       "level": "L3",
@@ -3047,6 +3297,7 @@
     {
       "declared": [],
       "file": "v11/kufirc.yml",
+      "grab": null,
       "id": "kufirc",
       "kind": "html",
       "level": "L3",
@@ -3059,6 +3310,7 @@
     {
       "declared": [],
       "file": "v11/kufirc2fa.yml",
+      "grab": null,
       "id": "kufirc2fa",
       "kind": "html",
       "level": "L3",
@@ -3071,6 +3323,7 @@
     {
       "declared": [],
       "file": "v11/lajidui.yml",
+      "grab": null,
       "id": "lajidui",
       "kind": "html",
       "level": "L3",
@@ -3083,6 +3336,7 @@
     {
       "declared": [],
       "file": "v11/lajidui-api.yml",
+      "grab": null,
       "id": "lajidui-api",
       "kind": "json",
       "level": "L3",
@@ -3097,6 +3351,7 @@
         "custom category order"
       ],
       "file": "v11/lastdigitalunderground.yml",
+      "grab": null,
       "id": "lastdigitalunderground",
       "kind": "json",
       "level": "L3",
@@ -3109,6 +3364,7 @@
     {
       "declared": [],
       "file": "v11/lastfiles.yml",
+      "grab": null,
       "id": "lastfiles",
       "kind": "html",
       "level": "L3",
@@ -3121,6 +3377,7 @@
     {
       "declared": [],
       "file": "v11/lat-team-api.yml",
+      "grab": null,
       "id": "lat-team-api",
       "kind": "json",
       "level": "L3",
@@ -3133,6 +3390,7 @@
     {
       "declared": [],
       "file": "v11/learnflakes.yml",
+      "grab": null,
       "id": "learnflakes",
       "kind": "html",
       "level": "L3",
@@ -3145,6 +3403,7 @@
     {
       "declared": [],
       "file": "v11/leech24.yml",
+      "grab": null,
       "id": "leech24",
       "kind": "html",
       "level": "L3",
@@ -3157,6 +3416,7 @@
     {
       "declared": [],
       "file": "v11/lemonhd-net.yml",
+      "grab": null,
       "id": "lemonhd-net",
       "kind": "html",
       "level": "L3",
@@ -3169,6 +3429,7 @@
     {
       "declared": [],
       "file": "v11/lemonhd-net-api.yml",
+      "grab": null,
       "id": "lemonhd-net-api",
       "kind": "json",
       "level": "L3",
@@ -3183,6 +3444,7 @@
         "custom category order"
       ],
       "file": "v11/lesaloon.yml",
+      "grab": null,
       "id": "lesaloon",
       "kind": "html",
       "level": "L3",
@@ -3197,6 +3459,7 @@
         "custom category order"
       ],
       "file": "v11/letseed.yml",
+      "grab": "equal",
       "id": "letseed",
       "kind": "html",
       "level": "L3",
@@ -3209,6 +3472,7 @@
     {
       "declared": [],
       "file": "v11/libranet.yml",
+      "grab": null,
       "id": "libranet",
       "kind": "html",
       "level": "L3",
@@ -3221,6 +3485,7 @@
     {
       "declared": [],
       "file": "v11/limetorrents.yml",
+      "grab": "equal",
       "id": "limetorrents",
       "kind": "html",
       "level": "L3",
@@ -3233,6 +3498,7 @@
     {
       "declared": [],
       "file": "v11/linkomanija.yml",
+      "grab": null,
       "id": "linkomanija",
       "kind": "html",
       "level": "L3",
@@ -3245,6 +3511,7 @@
     {
       "declared": [],
       "file": "v11/linuxtracker.yml",
+      "grab": null,
       "id": "linuxtracker",
       "kind": "html",
       "level": "L3",
@@ -3257,6 +3524,7 @@
     {
       "declared": [],
       "file": "v11/locadora.yml",
+      "grab": null,
       "id": "locadora",
       "kind": "json",
       "level": "L3",
@@ -3269,6 +3537,7 @@
     {
       "declared": [],
       "file": "v11/longpt.yml",
+      "grab": null,
       "id": "longpt",
       "kind": "html",
       "level": "L3",
@@ -3281,6 +3550,7 @@
     {
       "declared": [],
       "file": "v11/longpt-api.yml",
+      "grab": null,
       "id": "longpt-api",
       "kind": "json",
       "level": "L3",
@@ -3293,6 +3563,7 @@
     {
       "declared": [],
       "file": "v11/losslessclub.yml",
+      "grab": null,
       "id": "losslessclub",
       "kind": "html",
       "level": "L3",
@@ -3305,6 +3576,7 @@
     {
       "declared": [],
       "file": "v11/lp-bits.yml",
+      "grab": null,
       "id": "lp-bits",
       "kind": "html",
       "level": "L3",
@@ -3317,6 +3589,7 @@
     {
       "declared": [],
       "file": "v11/lst.yml",
+      "grab": null,
       "id": "lst",
       "kind": "json",
       "level": "L3",
@@ -3329,6 +3602,7 @@
     {
       "declared": [],
       "file": "v11/luckpt.yml",
+      "grab": null,
       "id": "luckpt",
       "kind": "html",
       "level": "L3",
@@ -3341,6 +3615,7 @@
     {
       "declared": [],
       "file": "v11/luminarr-api.yml",
+      "grab": null,
       "id": "luminarr-api",
       "kind": "json",
       "level": "L3",
@@ -3353,6 +3628,7 @@
     {
       "declared": [],
       "file": "v11/mactorrentsdownload.yml",
+      "grab": "equal",
       "id": "mactorrentsdownload",
       "kind": "html",
       "level": "L3",
@@ -3365,6 +3641,7 @@
     {
       "declared": [],
       "file": "v11/madsrevolution.yml",
+      "grab": null,
       "id": "madsrevolution",
       "kind": "html",
       "level": "L3",
@@ -3377,6 +3654,7 @@
     {
       "declared": [],
       "file": "v11/magico.yml",
+      "grab": null,
       "id": "magico",
       "kind": "html",
       "level": "L3",
@@ -3389,6 +3667,7 @@
     {
       "declared": [],
       "file": "v11/magnetcat.yml",
+      "grab": null,
       "id": "magnetcat",
       "kind": "html",
       "level": "L3",
@@ -3401,6 +3680,7 @@
     {
       "declared": [],
       "file": "v11/magnetdownload.yml",
+      "grab": "equal",
       "id": "magnetdownload",
       "kind": "html",
       "level": "L3",
@@ -3413,6 +3693,7 @@
     {
       "declared": [],
       "file": "v11/majomparade.yml",
+      "grab": null,
       "id": "majomparade",
       "kind": "html",
       "level": "L3",
@@ -3425,6 +3706,7 @@
     {
       "declared": [],
       "file": "v11/malayabits-api.yml",
+      "grab": null,
       "id": "malayabits-api",
       "kind": "json",
       "level": "L3",
@@ -3437,6 +3719,7 @@
     {
       "declared": [],
       "file": "v11/march.yml",
+      "grab": null,
       "id": "march",
       "kind": "html",
       "level": "L3",
@@ -3451,6 +3734,7 @@
         "custom category order"
       ],
       "file": "v11/marinetracker.yml",
+      "grab": null,
       "id": "marinetracker",
       "kind": "html",
       "level": "L3",
@@ -3463,6 +3747,7 @@
     {
       "declared": [],
       "file": "v11/matrix.yml",
+      "grab": null,
       "id": "matrix",
       "kind": "html",
       "level": "L3",
@@ -3477,6 +3762,7 @@
         "custom category order"
       ],
       "file": "v11/mazepa.yml",
+      "grab": null,
       "id": "mazepa",
       "kind": "html",
       "level": "L3",
@@ -3489,6 +3775,7 @@
     {
       "declared": [],
       "file": "v11/mdan.yml",
+      "grab": null,
       "id": "mdan",
       "kind": "html",
       "level": "L3",
@@ -3501,6 +3788,7 @@
     {
       "declared": [],
       "file": "v11/megapeer.yml",
+      "grab": null,
       "id": "megapeer",
       "kind": "html",
       "level": "L3",
@@ -3513,6 +3801,7 @@
     {
       "declared": [],
       "file": "v11/memphis.yml",
+      "grab": null,
       "id": "memphis",
       "kind": "xml",
       "level": "L3",
@@ -3525,6 +3814,7 @@
     {
       "declared": [],
       "file": "v11/mesevilag.yml",
+      "grab": null,
       "id": "mesevilag",
       "kind": "html",
       "level": "L3",
@@ -3537,6 +3827,7 @@
     {
       "declared": [],
       "file": "v11/metalguru.yml",
+      "grab": null,
       "id": "metalguru",
       "kind": "html",
       "level": "L3",
@@ -3549,6 +3840,7 @@
     {
       "declared": [],
       "file": "v11/metaltracker.yml",
+      "grab": null,
       "id": "metaltracker",
       "kind": "html",
       "level": "L3",
@@ -3561,6 +3853,7 @@
     {
       "declared": [],
       "file": "v11/midnightscene.yml",
+      "grab": null,
       "id": "midnightscene",
       "kind": "json",
       "level": "L3",
@@ -3573,6 +3866,7 @@
     {
       "declared": [],
       "file": "v11/mikan.yml",
+      "grab": null,
       "id": "mikan",
       "kind": "html",
       "level": "L3",
@@ -3585,6 +3879,7 @@
     {
       "declared": [],
       "file": "v11/milkie.yml",
+      "grab": null,
       "id": "milkie",
       "kind": "json",
       "level": "L3",
@@ -3597,6 +3892,7 @@
     {
       "declared": [],
       "file": "v11/milnueve-api.yml",
+      "grab": null,
       "id": "milnueve-api",
       "kind": "json",
       "level": "L3",
@@ -3609,6 +3905,7 @@
     {
       "declared": [],
       "file": "v11/miobt.yml",
+      "grab": null,
       "id": "miobt",
       "kind": "html",
       "level": "L3",
@@ -3621,6 +3918,7 @@
     {
       "declared": [],
       "file": "v11/mixtapetorrent.yml",
+      "grab": "equal",
       "id": "mixtapetorrent",
       "kind": "html",
       "level": "L3",
@@ -3633,6 +3931,7 @@
     {
       "declared": [],
       "file": "v11/mma-torrents.yml",
+      "grab": null,
       "id": "mma-torrents",
       "kind": "html",
       "level": "L3",
@@ -3645,6 +3944,7 @@
     {
       "declared": [],
       "file": "v11/mnv.yml",
+      "grab": null,
       "id": "mnv",
       "kind": "html",
       "level": "L3",
@@ -3657,6 +3957,7 @@
     {
       "declared": [],
       "file": "v11/mojblink.yml",
+      "grab": null,
       "id": "mojblink",
       "kind": "html",
       "level": "L3",
@@ -3669,6 +3970,7 @@
     {
       "declared": [],
       "file": "v11/momentpt.yml",
+      "grab": null,
       "id": "momentpt",
       "kind": "html",
       "level": "L3",
@@ -3681,6 +3983,7 @@
     {
       "declared": [],
       "file": "v11/monikadesign-api.yml",
+      "grab": null,
       "id": "monikadesign-api",
       "kind": "json",
       "level": "L3",
@@ -3693,6 +3996,7 @@
     {
       "declared": [],
       "file": "v11/mousebits.yml",
+      "grab": null,
       "id": "mousebits",
       "kind": "html",
       "level": "L3",
@@ -3705,6 +4009,7 @@
     {
       "declared": [],
       "file": "v11/musebootlegs.yml",
+      "grab": null,
       "id": "musebootlegs",
       "kind": "html",
       "level": "L3",
@@ -3717,6 +4022,7 @@
     {
       "declared": [],
       "file": "v11/musopia.yml",
+      "grab": null,
       "id": "musopia",
       "kind": "html",
       "level": "L3",
@@ -3729,6 +4035,7 @@
     {
       "declared": [],
       "file": "v11/musopia-api.yml",
+      "grab": null,
       "id": "musopia-api",
       "kind": "json",
       "level": "L3",
@@ -3741,6 +4048,7 @@
     {
       "declared": [],
       "file": "v11/muxuege.yml",
+      "grab": null,
       "id": "muxuege",
       "kind": "html",
       "level": "L3",
@@ -3753,6 +4061,7 @@
     {
       "declared": [],
       "file": "v11/mvgroupforum.yml",
+      "grab": null,
       "id": "mvgroupforum",
       "kind": "html",
       "level": "L3",
@@ -3765,6 +4074,7 @@
     {
       "declared": [],
       "file": "v11/mvgroupmain.yml",
+      "grab": null,
       "id": "mvgroupmain",
       "kind": "html",
       "level": "L3",
@@ -3777,6 +4087,7 @@
     {
       "declared": [],
       "file": "v11/mypornclub.yml",
+      "grab": "equal",
       "id": "mypornclub",
       "kind": "html",
       "level": "L3",
@@ -3789,6 +4100,7 @@
     {
       "declared": [],
       "file": "v11/myspleen.yml",
+      "grab": null,
       "id": "myspleen",
       "kind": "html",
       "level": "L3",
@@ -3801,6 +4113,7 @@
     {
       "declared": [],
       "file": "v11/nanyangpt.yml",
+      "grab": null,
       "id": "nanyangpt",
       "kind": "html",
       "level": "L3",
@@ -3813,6 +4126,7 @@
     {
       "declared": [],
       "file": "v11/ncore.yml",
+      "grab": "equal",
       "id": "ncore",
       "kind": "html",
       "level": "L3",
@@ -3825,6 +4139,7 @@
     {
       "declared": [],
       "file": "v11/nekobt.yml",
+      "grab": null,
       "id": "nekobt",
       "kind": "xml",
       "level": "L3",
@@ -3837,6 +4152,7 @@
     {
       "declared": [],
       "file": "v11/nethd.yml",
+      "grab": null,
       "id": "nethd",
       "kind": "html",
       "level": "L3",
@@ -3849,6 +4165,7 @@
     {
       "declared": [],
       "file": "v11/new-team.yml",
+      "grab": null,
       "id": "new-team",
       "kind": "html",
       "level": "L3",
@@ -3861,6 +4178,7 @@
     {
       "declared": [],
       "file": "v11/newheaven.yml",
+      "grab": null,
       "id": "newheaven",
       "kind": "html",
       "level": "L3",
@@ -3873,6 +4191,7 @@
     {
       "declared": [],
       "file": "v11/newretro.yml",
+      "grab": null,
       "id": "newretro",
       "kind": "html",
       "level": "L3",
@@ -3885,6 +4204,7 @@
     {
       "declared": [],
       "file": "v11/newstudio.yml",
+      "grab": null,
       "id": "newstudio",
       "kind": "html",
       "level": "L3",
@@ -3897,6 +4217,7 @@
     {
       "declared": [],
       "file": "v11/newstudiol.yml",
+      "grab": null,
       "id": "newstudiol",
       "kind": "html",
       "level": "L3",
@@ -3909,6 +4230,7 @@
     {
       "declared": [],
       "file": "v11/nicept.yml",
+      "grab": null,
       "id": "nicept",
       "kind": "html",
       "level": "L3",
@@ -3921,6 +4243,7 @@
     {
       "declared": [],
       "file": "v11/nicept-api.yml",
+      "grab": null,
       "id": "nicept-api",
       "kind": "json",
       "level": "L3",
@@ -3933,6 +4256,7 @@
     {
       "declared": [],
       "file": "v11/nipponsei.yml",
+      "grab": null,
       "id": "nipponsei",
       "kind": "html",
       "level": "L3",
@@ -3945,6 +4269,7 @@
     {
       "declared": [],
       "file": "v11/nirvana.yml",
+      "grab": null,
       "id": "nirvana",
       "kind": "json",
       "level": "L3",
@@ -3957,6 +4282,7 @@
     {
       "declared": [],
       "file": "v11/njtupt.yml",
+      "grab": null,
       "id": "njtupt",
       "kind": "html",
       "level": "L3",
@@ -3969,6 +4295,7 @@
     {
       "declared": [],
       "file": "v11/nobs.yml",
+      "grab": null,
       "id": "nobs",
       "kind": "json",
       "level": "L3",
@@ -3983,6 +4310,7 @@
         "custom category order"
       ],
       "file": "v11/noname-club.yml",
+      "grab": null,
       "id": "noname-club",
       "kind": "html",
       "level": "L3",
@@ -3997,6 +4325,7 @@
         "custom category order"
       ],
       "file": "v11/noname-clubl.yml",
+      "grab": null,
       "id": "noname-clubl",
       "kind": "html",
       "level": "L3",
@@ -4009,6 +4338,7 @@
     {
       "declared": [],
       "file": "v11/nordicbytes.yml",
+      "grab": null,
       "id": "nordicbytes",
       "kind": "json",
       "level": "L3",
@@ -4021,6 +4351,7 @@
     {
       "declared": [],
       "file": "v11/nordicquality.yml",
+      "grab": null,
       "id": "nordicquality",
       "kind": "json",
       "level": "L3",
@@ -4033,6 +4364,7 @@
     {
       "declared": [],
       "file": "v11/nostradamus.yml",
+      "grab": null,
       "id": "nostradamus",
       "kind": "xml",
       "level": "L3",
@@ -4045,6 +4377,7 @@
     {
       "declared": [],
       "file": "v11/novahd.yml",
+      "grab": null,
       "id": "novahd",
       "kind": "html",
       "level": "L3",
@@ -4057,6 +4390,7 @@
     {
       "declared": [],
       "file": "v11/nyaasi.yml",
+      "grab": null,
       "id": "nyaasi",
       "kind": "html",
       "level": "L3",
@@ -4069,6 +4403,7 @@
     {
       "declared": [],
       "file": "v11/okpt.yml",
+      "grab": null,
       "id": "okpt",
       "kind": "html",
       "level": "L3",
@@ -4081,6 +4416,7 @@
     {
       "declared": [],
       "file": "v11/oldgreektracker.yml",
+      "grab": "equal",
       "id": "oldgreektracker",
       "kind": "html",
       "level": "L3",
@@ -4093,6 +4429,7 @@
     {
       "declared": [],
       "file": "v11/oldtoonsworld.yml",
+      "grab": null,
       "id": "oldtoonsworld",
       "kind": "json",
       "level": "L3",
@@ -4105,6 +4442,7 @@
     {
       "declared": [],
       "file": "v11/onejav.yml",
+      "grab": null,
       "id": "onejav",
       "kind": "html",
       "level": "L3",
@@ -4117,6 +4455,7 @@
     {
       "declared": [],
       "file": "v11/onlyencodes-api.yml",
+      "grab": null,
       "id": "onlyencodes-api",
       "kind": "json",
       "level": "L3",
@@ -4131,6 +4470,7 @@
         "custom category order"
       ],
       "file": "v11/opencd.yml",
+      "grab": null,
       "id": "opencd",
       "kind": "html",
       "level": "L3",
@@ -4143,6 +4483,7 @@
     {
       "declared": [],
       "file": "v11/opensharing.yml",
+      "grab": null,
       "id": "opensharing",
       "kind": "html",
       "level": "L3",
@@ -4155,6 +4496,7 @@
     {
       "declared": [],
       "file": "v11/order66.yml",
+      "grab": null,
       "id": "order66",
       "kind": "html",
       "level": "L3",
@@ -4167,6 +4509,7 @@
     {
       "declared": [],
       "file": "v11/oshenpt.yml",
+      "grab": null,
       "id": "oshenpt",
       "kind": "html",
       "level": "L3",
@@ -4179,6 +4522,7 @@
     {
       "declared": [],
       "file": "v11/oshenpt-api.yml",
+      "grab": null,
       "id": "oshenpt-api",
       "kind": "json",
       "level": "L3",
@@ -4191,6 +4535,7 @@
     {
       "declared": [],
       "file": "v11/ourbits.yml",
+      "grab": null,
       "id": "ourbits",
       "kind": "html",
       "level": "L3",
@@ -4203,6 +4548,7 @@
     {
       "declared": [],
       "file": "v11/p2pbg.yml",
+      "grab": null,
       "id": "p2pbg",
       "kind": "html",
       "level": "L3",
@@ -4215,6 +4561,7 @@
     {
       "declared": [],
       "file": "v11/panda.yml",
+      "grab": null,
       "id": "panda",
       "kind": "html",
       "level": "L3",
@@ -4227,6 +4574,7 @@
     {
       "declared": [],
       "file": "v11/pandacd.yml",
+      "grab": null,
       "id": "pandacd",
       "kind": "xml",
       "level": "L3",
@@ -4239,6 +4587,7 @@
     {
       "declared": [],
       "file": "v11/parabellumhd-api.yml",
+      "grab": null,
       "id": "parabellumhd-api",
       "kind": "json",
       "level": "L3",
@@ -4253,6 +4602,7 @@
         "custom category order"
       ],
       "file": "v11/party-tracker.yml",
+      "grab": null,
       "id": "party-tracker",
       "kind": "html",
       "level": "L3",
@@ -4265,6 +4615,7 @@
     {
       "declared": [],
       "file": "v11/pctorrent.yml",
+      "grab": "equal",
       "id": "pctorrent",
       "kind": "html",
       "level": "L3",
@@ -4277,6 +4628,7 @@
     {
       "declared": [],
       "file": "v11/peeratiko.yml",
+      "grab": null,
       "id": "peeratiko",
       "kind": "html",
       "level": "L3",
@@ -4289,6 +4641,7 @@
     {
       "declared": [],
       "file": "v11/peergarden.yml",
+      "grab": null,
       "id": "peergarden",
       "kind": "json",
       "level": "L3",
@@ -4301,6 +4654,7 @@
     {
       "declared": [],
       "file": "v11/peersfm.yml",
+      "grab": null,
       "id": "peersfm",
       "kind": "html",
       "level": "L3",
@@ -4313,6 +4667,7 @@
     {
       "declared": [],
       "file": "v11/periodical.yml",
+      "grab": null,
       "id": "periodical",
       "kind": "xml",
       "level": "L3",
@@ -4325,6 +4680,7 @@
     {
       "declared": [],
       "file": "v11/phoenixproject.yml",
+      "grab": null,
       "id": "phoenixproject",
       "kind": "html",
       "level": "L3",
@@ -4337,6 +4693,7 @@
     {
       "declared": [],
       "file": "v11/phoenixpt.yml",
+      "grab": null,
       "id": "phoenixpt",
       "kind": "html",
       "level": "L3",
@@ -4349,6 +4706,7 @@
     {
       "declared": [],
       "file": "v11/phoenixpt-api.yml",
+      "grab": null,
       "id": "phoenixpt-api",
       "kind": "json",
       "level": "L3",
@@ -4361,6 +4719,7 @@
     {
       "declared": [],
       "file": "v11/pier720.yml",
+      "grab": "equal",
       "id": "pier720",
       "kind": "html",
       "level": "L3",
@@ -4373,6 +4732,7 @@
     {
       "declared": [],
       "file": "v11/pixelcove.yml",
+      "grab": null,
       "id": "pixelcove",
       "kind": "html",
       "level": "L3",
@@ -4385,6 +4745,7 @@
     {
       "declared": [],
       "file": "v11/pixelcove2fa.yml",
+      "grab": null,
       "id": "pixelcove2fa",
       "kind": "html",
       "level": "L3",
@@ -4397,6 +4758,7 @@
     {
       "declared": [],
       "file": "v11/playletpt.yml",
+      "grab": null,
       "id": "playletpt",
       "kind": "html",
       "level": "L3",
@@ -4409,6 +4771,7 @@
     {
       "declared": [],
       "file": "v11/plugintorrent.yml",
+      "grab": "equal",
       "id": "plugintorrent",
       "kind": "html",
       "level": "L3",
@@ -4421,6 +4784,7 @@
     {
       "declared": [],
       "file": "v11/podzemlje.yml",
+      "grab": null,
       "id": "podzemlje",
       "kind": "json",
       "level": "L3",
@@ -4433,6 +4797,7 @@
     {
       "declared": [],
       "file": "v11/polishtorrent.yml",
+      "grab": null,
       "id": "polishtorrent",
       "kind": "json",
       "level": "L3",
@@ -4445,6 +4810,7 @@
     {
       "declared": [],
       "file": "v11/polishtracker-api.yml",
+      "grab": null,
       "id": "polishtracker-api",
       "kind": "json",
       "level": "L3",
@@ -4459,6 +4825,7 @@
         "custom category order"
       ],
       "file": "v11/pornolab.yml",
+      "grab": null,
       "id": "pornolab",
       "kind": "html",
       "level": "L3",
@@ -4471,6 +4838,7 @@
     {
       "declared": [],
       "file": "v11/pornorip.yml",
+      "grab": null,
       "id": "pornorip",
       "kind": "html",
       "level": "L3",
@@ -4483,6 +4851,7 @@
     {
       "declared": [],
       "file": "v11/pornotorrent.yml",
+      "grab": null,
       "id": "pornotorrent",
       "kind": "xml",
       "level": "L3",
@@ -4495,6 +4864,7 @@
     {
       "declared": [],
       "file": "v11/pornrips.yml",
+      "grab": "equal",
       "id": "pornrips",
       "kind": "html",
       "level": "L3",
@@ -4507,6 +4877,7 @@
     {
       "declared": [],
       "file": "v11/pornxlab.yml",
+      "grab": "equal",
       "id": "pornxlab",
       "kind": "html",
       "level": "L3",
@@ -4519,6 +4890,7 @@
     {
       "declared": [],
       "file": "v11/portugas-api.yml",
+      "grab": null,
       "id": "portugas-api",
       "kind": "json",
       "level": "L3",
@@ -4531,6 +4903,7 @@
     {
       "declared": [],
       "file": "v11/postman.yml",
+      "grab": null,
       "id": "postman",
       "kind": "html",
       "level": "L1",
@@ -4543,6 +4916,7 @@
     {
       "declared": [],
       "file": "v11/postman-api.yml",
+      "grab": null,
       "id": "postman-api",
       "kind": "json",
       "level": "L3",
@@ -4555,6 +4929,7 @@
     {
       "declared": [],
       "file": "v11/proaudiotorrents.yml",
+      "grab": null,
       "id": "proaudiotorrents",
       "kind": "html",
       "level": "L3",
@@ -4567,6 +4942,7 @@
     {
       "declared": [],
       "file": "v11/proporno.yml",
+      "grab": "equal",
       "id": "proporno",
       "kind": "html",
       "level": "L3",
@@ -4579,6 +4955,7 @@
     {
       "declared": [],
       "file": "v11/ptcafe.yml",
+      "grab": null,
       "id": "ptcafe",
       "kind": "html",
       "level": "L3",
@@ -4591,6 +4968,7 @@
     {
       "declared": [],
       "file": "v11/ptcafe-api.yml",
+      "grab": null,
       "id": "ptcafe-api",
       "kind": "json",
       "level": "L3",
@@ -4603,6 +4981,7 @@
     {
       "declared": [],
       "file": "v11/ptcc.yml",
+      "grab": null,
       "id": "ptcc",
       "kind": "html",
       "level": "L3",
@@ -4615,6 +4994,7 @@
     {
       "declared": [],
       "file": "v11/pterclub.yml",
+      "grab": null,
       "id": "pterclub",
       "kind": "html",
       "level": "L3",
@@ -4627,6 +5007,7 @@
     {
       "declared": [],
       "file": "v11/ptfans.yml",
+      "grab": null,
       "id": "ptfans",
       "kind": "html",
       "level": "L3",
@@ -4639,6 +5020,7 @@
     {
       "declared": [],
       "file": "v11/ptfiles.yml",
+      "grab": null,
       "id": "ptfiles",
       "kind": "html",
       "level": "L3",
@@ -4651,6 +5033,7 @@
     {
       "declared": [],
       "file": "v11/ptgtk.yml",
+      "grab": null,
       "id": "ptgtk",
       "kind": "html",
       "level": "L3",
@@ -4663,6 +5046,7 @@
     {
       "declared": [],
       "file": "v11/ptgtk-api.yml",
+      "grab": null,
       "id": "ptgtk-api",
       "kind": "json",
       "level": "L3",
@@ -4675,6 +5059,7 @@
     {
       "declared": [],
       "file": "v11/pthome.yml",
+      "grab": null,
       "id": "pthome",
       "kind": "html",
       "level": "L3",
@@ -4687,6 +5072,7 @@
     {
       "declared": [],
       "file": "v11/ptitzmx.yml",
+      "grab": null,
       "id": "ptitzmx",
       "kind": "html",
       "level": "L3",
@@ -4699,6 +5085,7 @@
     {
       "declared": [],
       "file": "v11/ptlgs.yml",
+      "grab": null,
       "id": "ptlgs",
       "kind": "html",
       "level": "L3",
@@ -4711,6 +5098,7 @@
     {
       "declared": [],
       "file": "v11/ptsbao.yml",
+      "grab": null,
       "id": "ptsbao",
       "kind": "html",
       "level": "L3",
@@ -4723,6 +5111,7 @@
     {
       "declared": [],
       "file": "v11/ptskit.yml",
+      "grab": null,
       "id": "ptskit",
       "kind": "html",
       "level": "L3",
@@ -4735,6 +5124,7 @@
     {
       "declared": [],
       "file": "v11/ptskit-api.yml",
+      "grab": null,
       "id": "ptskit-api",
       "kind": "json",
       "level": "L3",
@@ -4747,6 +5137,7 @@
     {
       "declared": [],
       "file": "v11/pttey.yml",
+      "grab": null,
       "id": "pttey",
       "kind": "html",
       "level": "L3",
@@ -4759,6 +5150,7 @@
     {
       "declared": [],
       "file": "v11/pttime.yml",
+      "grab": null,
       "id": "pttime",
       "kind": "html",
       "level": "L3",
@@ -4771,6 +5163,7 @@
     {
       "declared": [],
       "file": "v11/ptzone.yml",
+      "grab": null,
       "id": "ptzone",
       "kind": "html",
       "level": "L3",
@@ -4783,6 +5176,7 @@
     {
       "declared": [],
       "file": "v11/ptzone-api.yml",
+      "grab": null,
       "id": "ptzone-api",
       "kind": "json",
       "level": "L3",
@@ -4795,6 +5189,7 @@
     {
       "declared": [],
       "file": "v11/punkshorror.yml",
+      "grab": null,
       "id": "punkshorror",
       "kind": "html",
       "level": "L3",
@@ -4807,6 +5202,7 @@
     {
       "declared": [],
       "file": "v11/puntotorrent.yml",
+      "grab": null,
       "id": "puntotorrent",
       "kind": null,
       "level": "none",
@@ -4819,6 +5215,7 @@
     {
       "declared": [],
       "file": "v11/pussytorrents.yml",
+      "grab": null,
       "id": "pussytorrents",
       "kind": "html",
       "level": "L3",
@@ -4831,6 +5228,7 @@
     {
       "declared": [],
       "file": "v11/putao.yml",
+      "grab": null,
       "id": "putao",
       "kind": "html",
       "level": "L3",
@@ -4843,6 +5241,7 @@
     {
       "declared": [],
       "file": "v11/pwtorrents.yml",
+      "grab": null,
       "id": "pwtorrents",
       "kind": "html",
       "level": "L3",
@@ -4855,6 +5254,7 @@
     {
       "declared": [],
       "file": "v11/pwtorrents2fa.yml",
+      "grab": null,
       "id": "pwtorrents2fa",
       "kind": "html",
       "level": "L3",
@@ -4867,6 +5267,7 @@
     {
       "declared": [],
       "file": "v11/qingwa.yml",
+      "grab": null,
       "id": "qingwa",
       "kind": "html",
       "level": "L3",
@@ -4879,6 +5280,7 @@
     {
       "declared": [],
       "file": "v11/r3vwtf.yml",
+      "grab": null,
       "id": "r3vwtf",
       "kind": "html",
       "level": "L3",
@@ -4891,6 +5293,7 @@
     {
       "declared": [],
       "file": "v11/racing4everyone-api.yml",
+      "grab": null,
       "id": "racing4everyone-api",
       "kind": "json",
       "level": "L3",
@@ -4903,6 +5306,7 @@
     {
       "declared": [],
       "file": "v11/racing4us.yml",
+      "grab": null,
       "id": "racing4us",
       "kind": "html",
       "level": "L3",
@@ -4915,6 +5319,7 @@
     {
       "declared": [],
       "file": "v11/racingforme.yml",
+      "grab": null,
       "id": "racingforme",
       "kind": "html",
       "level": "L3",
@@ -4927,6 +5332,7 @@
     {
       "declared": [],
       "file": "v11/railgunpt.yml",
+      "grab": null,
       "id": "railgunpt",
       "kind": "html",
       "level": "L3",
@@ -4939,6 +5345,7 @@
     {
       "declared": [],
       "file": "v11/rainbowtracker.yml",
+      "grab": null,
       "id": "rainbowtracker",
       "kind": "html",
       "level": "L1",
@@ -4951,6 +5358,7 @@
     {
       "declared": [],
       "file": "v11/rastastugan-api.yml",
+      "grab": null,
       "id": "rastastugan-api",
       "kind": "json",
       "level": "L3",
@@ -4963,6 +5371,7 @@
     {
       "declared": [],
       "file": "v11/redangel.yml",
+      "grab": null,
       "id": "redangel",
       "kind": "html",
       "level": "L3",
@@ -4975,6 +5384,7 @@
     {
       "declared": [],
       "file": "v11/redstartorrent.yml",
+      "grab": null,
       "id": "redstartorrent",
       "kind": "html",
       "level": "L2",
@@ -4987,6 +5397,7 @@
     {
       "declared": [],
       "file": "v11/reelflix-api.yml",
+      "grab": null,
       "id": "reelflix-api",
       "kind": "json",
       "level": "L3",
@@ -4999,6 +5410,7 @@
     {
       "declared": [],
       "file": "v11/retromoviesclub-api.yml",
+      "grab": null,
       "id": "retromoviesclub-api",
       "kind": "json",
       "level": "L3",
@@ -5011,6 +5423,7 @@
     {
       "declared": [],
       "file": "v11/retrotoon.yml",
+      "grab": null,
       "id": "retrotoon",
       "kind": "xml",
       "level": "L3",
@@ -5025,6 +5438,7 @@
         "custom category order"
       ],
       "file": "v11/rgfootball.yml",
+      "grab": null,
       "id": "rgfootball",
       "kind": "html",
       "level": "L3",
@@ -5039,6 +5453,7 @@
         "custom category order"
       ],
       "file": "v11/rintor.yml",
+      "grab": null,
       "id": "rintor",
       "kind": "html",
       "level": "L3",
@@ -5051,6 +5466,7 @@
     {
       "declared": [],
       "file": "v11/rintornet.yml",
+      "grab": "equal",
       "id": "rintornet",
       "kind": "html",
       "level": "L3",
@@ -5065,6 +5481,7 @@
         "custom category order"
       ],
       "file": "v11/riperam.yml",
+      "grab": null,
       "id": "riperam",
       "kind": "html",
       "level": "L3",
@@ -5077,6 +5494,7 @@
     {
       "declared": [],
       "file": "v11/rockethd.yml",
+      "grab": null,
       "id": "rockethd",
       "kind": "json",
       "level": "L3",
@@ -5089,6 +5507,7 @@
     {
       "declared": [],
       "file": "v11/romanianmetaltorrents.yml",
+      "grab": "equal",
       "id": "romanianmetaltorrents",
       "kind": "html",
       "level": "L3",
@@ -5101,6 +5520,7 @@
     {
       "declared": [],
       "file": "v11/rousi-pro.yml",
+      "grab": null,
       "id": "rousi-pro",
       "kind": "json",
       "level": "L3",
@@ -5113,6 +5533,7 @@
     {
       "declared": [],
       "file": "v11/rudub.yml",
+      "grab": null,
       "id": "rudub",
       "kind": "html",
       "level": "L3",
@@ -5125,6 +5546,7 @@
     {
       "declared": [],
       "file": "v11/rustorka.yml",
+      "grab": null,
       "id": "rustorka",
       "kind": "html",
       "level": "L3",
@@ -5137,6 +5559,7 @@
     {
       "declared": [],
       "file": "v11/rutor.yml",
+      "grab": null,
       "id": "rutor",
       "kind": "html",
       "level": "L3",
@@ -5149,6 +5572,7 @@
     {
       "declared": [],
       "file": "v11/sagmire.yml",
+      "grab": null,
       "id": "sagmire",
       "kind": "json",
       "level": "L3",
@@ -5161,6 +5585,7 @@
     {
       "declared": [],
       "file": "v11/samaritano.yml",
+      "grab": null,
       "id": "samaritano",
       "kind": "json",
       "level": "L3",
@@ -5173,6 +5598,7 @@
     {
       "declared": [],
       "file": "v11/sapibr.yml",
+      "grab": null,
       "id": "sapibr",
       "kind": "json",
       "level": "L3",
@@ -5185,6 +5611,7 @@
     {
       "declared": [],
       "file": "v11/sbpt.yml",
+      "grab": null,
       "id": "sbpt",
       "kind": "html",
       "level": "L3",
@@ -5197,6 +5624,7 @@
     {
       "declared": [],
       "file": "v11/scenerush.yml",
+      "grab": null,
       "id": "scenerush",
       "kind": "html",
       "level": "L3",
@@ -5209,6 +5637,7 @@
     {
       "declared": [],
       "file": "v11/scenetime-api.yml",
+      "grab": null,
       "id": "scenetime-api",
       "kind": "xml",
       "level": "L3",
@@ -5221,6 +5650,7 @@
     {
       "declared": [],
       "file": "v11/seedcore-api.yml",
+      "grab": null,
       "id": "seedcore-api",
       "kind": "json",
       "level": "L3",
@@ -5233,6 +5663,7 @@
     {
       "declared": [],
       "file": "v11/seedfile.yml",
+      "grab": null,
       "id": "seedfile",
       "kind": "html",
       "level": "L3",
@@ -5245,6 +5676,7 @@
     {
       "declared": [],
       "file": "v11/seedpool-api.yml",
+      "grab": null,
       "id": "seedpool-api",
       "kind": "json",
       "level": "L3",
@@ -5257,6 +5689,7 @@
     {
       "declared": [],
       "file": "v11/selezen.yml",
+      "grab": "equal",
       "id": "selezen",
       "kind": "html",
       "level": "L3",
@@ -5269,6 +5702,7 @@
     {
       "declared": [],
       "file": "v11/sewerpt.yml",
+      "grab": null,
       "id": "sewerpt",
       "kind": "html",
       "level": "L3",
@@ -5281,6 +5715,7 @@
     {
       "declared": [],
       "file": "v11/sextorrent-api.yml",
+      "grab": null,
       "id": "sextorrent-api",
       "kind": "json",
       "level": "L3",
@@ -5293,6 +5728,7 @@
     {
       "declared": [],
       "file": "v11/sexypics.yml",
+      "grab": null,
       "id": "sexypics",
       "kind": "html",
       "level": "L3",
@@ -5305,6 +5741,7 @@
     {
       "declared": [],
       "file": "v11/shadow-api.yml",
+      "grab": null,
       "id": "shadow-api",
       "kind": "json",
       "level": "L3",
@@ -5317,6 +5754,7 @@
     {
       "declared": [],
       "file": "v11/shadowbit.yml",
+      "grab": null,
       "id": "shadowbit",
       "kind": "xml",
       "level": "L3",
@@ -5329,6 +5767,7 @@
     {
       "declared": [],
       "file": "v11/shakaw.yml",
+      "grab": null,
       "id": "shakaw",
       "kind": "html",
       "level": "L3",
@@ -5341,6 +5780,7 @@
     {
       "declared": [],
       "file": "v11/shanaproject.yml",
+      "grab": null,
       "id": "shanaproject",
       "kind": "html",
       "level": "L3",
@@ -5353,6 +5793,7 @@
     {
       "declared": [],
       "file": "v11/shareisland-api.yml",
+      "grab": null,
       "id": "shareisland-api",
       "kind": "json",
       "level": "L3",
@@ -5365,6 +5806,7 @@
     {
       "declared": [],
       "file": "v11/showrss.yml",
+      "grab": null,
       "id": "showrss",
       "kind": "xml",
       "level": "L3",
@@ -5379,6 +5821,7 @@
         "custom category order"
       ],
       "file": "v11/siambit.yml",
+      "grab": "equal",
       "id": "siambit",
       "kind": "html",
       "level": "L3",
@@ -5391,6 +5834,7 @@
     {
       "declared": [],
       "file": "v11/siqi.yml",
+      "grab": null,
       "id": "siqi",
       "kind": "html",
       "level": "L3",
@@ -5403,6 +5847,7 @@
     {
       "declared": [],
       "file": "v11/skidrowrepack.yml",
+      "grab": "equal",
       "id": "skidrowrepack",
       "kind": "html",
       "level": "L3",
@@ -5415,6 +5860,7 @@
     {
       "declared": [],
       "file": "v11/skipthecommercials-api.yml",
+      "grab": null,
       "id": "skipthecommercials-api",
       "kind": "json",
       "level": "L3",
@@ -5427,6 +5873,7 @@
     {
       "declared": [],
       "file": "v11/sktorrent.yml",
+      "grab": null,
       "id": "sktorrent",
       "kind": "html",
       "level": "L3",
@@ -5439,6 +5886,7 @@
     {
       "declared": [],
       "file": "v11/sktorrent-org.yml",
+      "grab": null,
       "id": "sktorrent-org",
       "kind": "html",
       "level": "L3",
@@ -5451,6 +5899,7 @@
     {
       "declared": [],
       "file": "v11/snowpt.yml",
+      "grab": null,
       "id": "snowpt",
       "kind": "html",
       "level": "L3",
@@ -5463,6 +5912,7 @@
     {
       "declared": [],
       "file": "v11/sosulki.yml",
+      "grab": "equal",
       "id": "sosulki",
       "kind": "html",
       "level": "L3",
@@ -5475,6 +5925,7 @@
     {
       "declared": [],
       "file": "v11/soulvoice.yml",
+      "grab": null,
       "id": "soulvoice",
       "kind": "html",
       "level": "L3",
@@ -5487,6 +5938,7 @@
     {
       "declared": [],
       "file": "v11/soulvoice-api.yml",
+      "grab": null,
       "id": "soulvoice-api",
       "kind": "json",
       "level": "L3",
@@ -5499,6 +5951,7 @@
     {
       "declared": [],
       "file": "v11/speedmasterhd.yml",
+      "grab": null,
       "id": "speedmasterhd",
       "kind": "html",
       "level": "L3",
@@ -5511,6 +5964,7 @@
     {
       "declared": [],
       "file": "v11/spiritofrevolution.yml",
+      "grab": null,
       "id": "spiritofrevolution",
       "kind": "html",
       "level": "L3",
@@ -5523,6 +5977,7 @@
     {
       "declared": [],
       "file": "v11/sportscora.yml",
+      "grab": null,
       "id": "sportscora",
       "kind": "json",
       "level": "L3",
@@ -5535,6 +5990,7 @@
     {
       "declared": [],
       "file": "v11/sportscult.yml",
+      "grab": null,
       "id": "sportscult",
       "kind": "html",
       "level": "L3",
@@ -5547,6 +6003,7 @@
     {
       "declared": [],
       "file": "v11/springsunday.yml",
+      "grab": null,
       "id": "springsunday",
       "kind": "html",
       "level": "L3",
@@ -5559,6 +6016,7 @@
     {
       "declared": [],
       "file": "v11/stellarwinds.yml",
+      "grab": null,
       "id": "stellarwinds",
       "kind": "xml",
       "level": "L3",
@@ -5571,6 +6029,7 @@
     {
       "declared": [],
       "file": "v11/sukebeinyaasi.yml",
+      "grab": null,
       "id": "sukebeinyaasi",
       "kind": "html",
       "level": "L3",
@@ -5585,6 +6044,7 @@
         "custom category order"
       ],
       "file": "v11/superbits.yml",
+      "grab": null,
       "id": "superbits",
       "kind": "json",
       "level": "L3",
@@ -5597,6 +6057,7 @@
     {
       "declared": [],
       "file": "v11/swarmazon-api.yml",
+      "grab": null,
       "id": "swarmazon-api",
       "kind": "json",
       "level": "L3",
@@ -5609,6 +6070,7 @@
     {
       "declared": [],
       "file": "v11/tangpt.yml",
+      "grab": null,
       "id": "tangpt",
       "kind": "html",
       "level": "L3",
@@ -5623,6 +6085,7 @@
         "custom category order"
       ],
       "file": "v11/tapochek.yml",
+      "grab": null,
       "id": "tapochek",
       "kind": "html",
       "level": "L1",
@@ -5635,6 +6098,7 @@
     {
       "declared": [],
       "file": "v11/tasmanit.yml",
+      "grab": null,
       "id": "tasmanit",
       "kind": "html",
       "level": "L3",
@@ -5647,6 +6111,7 @@
     {
       "declared": [],
       "file": "v11/teamctgame.yml",
+      "grab": null,
       "id": "teamctgame",
       "kind": "html",
       "level": "L3",
@@ -5659,6 +6124,7 @@
     {
       "declared": [],
       "file": "v11/teamflix.yml",
+      "grab": null,
       "id": "teamflix",
       "kind": "json",
       "level": "L3",
@@ -5671,6 +6137,7 @@
     {
       "declared": [],
       "file": "v11/teamhd.yml",
+      "grab": null,
       "id": "teamhd",
       "kind": "html",
       "level": "L3",
@@ -5683,6 +6150,7 @@
     {
       "declared": [],
       "file": "v11/teamos.yml",
+      "grab": null,
       "id": "teamos",
       "kind": "html",
       "level": "L3",
@@ -5695,6 +6163,7 @@
     {
       "declared": [],
       "file": "v11/thecrazyones.yml",
+      "grab": "not planned: no release on the L3 page links to the site",
       "id": "thecrazyones",
       "kind": "html",
       "level": "L2",
@@ -5707,6 +6176,7 @@
     {
       "declared": [],
       "file": "v11/theempire.yml",
+      "grab": null,
       "id": "theempire",
       "kind": "html",
       "level": "L3",
@@ -5719,6 +6189,7 @@
     {
       "declared": [],
       "file": "v11/thefallingangels.yml",
+      "grab": null,
       "id": "thefallingangels",
       "kind": "html",
       "level": "L2",
@@ -5731,6 +6202,7 @@
     {
       "declared": [],
       "file": "v11/thegeeks.yml",
+      "grab": null,
       "id": "thegeeks",
       "kind": "html",
       "level": "L3",
@@ -5743,6 +6215,7 @@
     {
       "declared": [],
       "file": "v11/thekitchen.yml",
+      "grab": null,
       "id": "thekitchen",
       "kind": "html",
       "level": "L3",
@@ -5755,6 +6228,7 @@
     {
       "declared": [],
       "file": "v11/theleachzone-api.yml",
+      "grab": null,
       "id": "theleachzone-api",
       "kind": "json",
       "level": "L3",
@@ -5767,6 +6241,7 @@
     {
       "declared": [],
       "file": "v11/themixingbowl.yml",
+      "grab": null,
       "id": "themixingbowl",
       "kind": "html",
       "level": "L3",
@@ -5779,6 +6254,7 @@
     {
       "declared": [],
       "file": "v11/thenewfun.yml",
+      "grab": null,
       "id": "thenewfun",
       "kind": "html",
       "level": "L3",
@@ -5791,6 +6267,7 @@
     {
       "declared": [],
       "file": "v11/thenewheaven.yml",
+      "grab": null,
       "id": "thenewheaven",
       "kind": "html",
       "level": "L2",
@@ -5803,6 +6280,7 @@
     {
       "declared": [],
       "file": "v11/theoccult.yml",
+      "grab": null,
       "id": "theoccult",
       "kind": "html",
       "level": "L3",
@@ -5815,6 +6293,7 @@
     {
       "declared": [],
       "file": "v11/theoldschool-api.yml",
+      "grab": null,
       "id": "theoldschool-api",
       "kind": "json",
       "level": "L3",
@@ -5827,6 +6306,7 @@
     {
       "declared": [],
       "file": "v11/thepiratebay.yml",
+      "grab": null,
       "id": "thepiratebay",
       "kind": "json",
       "level": "L3",
@@ -5839,6 +6319,7 @@
     {
       "declared": [],
       "file": "v11/theplace.yml",
+      "grab": null,
       "id": "theplace",
       "kind": "html",
       "level": "L3",
@@ -5851,6 +6332,7 @@
     {
       "declared": [],
       "file": "v11/theshow.yml",
+      "grab": null,
       "id": "theshow",
       "kind": "html",
       "level": "L3",
@@ -5863,6 +6345,7 @@
     {
       "declared": [],
       "file": "v11/thevault.yml",
+      "grab": null,
       "id": "thevault",
       "kind": "html",
       "level": "L3",
@@ -5875,6 +6358,7 @@
     {
       "declared": [],
       "file": "v11/thewordmusic.yml",
+      "grab": null,
       "id": "thewordmusic",
       "kind": "html",
       "level": "L3",
@@ -5887,6 +6371,7 @@
     {
       "declared": [],
       "file": "v11/thorhub-api.yml",
+      "grab": null,
       "id": "thorhub-api",
       "kind": "json",
       "level": "L3",
@@ -5899,6 +6384,7 @@
     {
       "declared": [],
       "file": "v11/tjupt.yml",
+      "grab": null,
       "id": "tjupt",
       "kind": "html",
       "level": "L3",
@@ -5911,6 +6397,7 @@
     {
       "declared": [],
       "file": "v11/tlfbits.yml",
+      "grab": null,
       "id": "tlfbits",
       "kind": "html",
       "level": "L3",
@@ -5923,6 +6410,7 @@
     {
       "declared": [],
       "file": "v11/tmghub.yml",
+      "grab": "equal",
       "id": "tmghub",
       "kind": "html",
       "level": "L3",
@@ -5935,6 +6423,7 @@
     {
       "declared": [],
       "file": "v11/tokyotosho.yml",
+      "grab": null,
       "id": "tokyotosho",
       "kind": "html",
       "level": "L3",
@@ -5949,6 +6438,7 @@
         "custom category order"
       ],
       "file": "v11/tormac.yml",
+      "grab": null,
       "id": "tormac",
       "kind": "html",
       "level": "L3",
@@ -5961,6 +6451,7 @@
     {
       "declared": [],
       "file": "v11/tornado.yml",
+      "grab": null,
       "id": "tornado",
       "kind": "html",
       "level": "L3",
@@ -5973,6 +6464,7 @@
     {
       "declared": [],
       "file": "v11/torrent-heaven.yml",
+      "grab": "equal",
       "id": "torrent-heaven",
       "kind": "html",
       "level": "L3",
@@ -5985,6 +6477,7 @@
     {
       "declared": [],
       "file": "v11/torrent-pirat.yml",
+      "grab": null,
       "id": "torrent-pirat",
       "kind": "html",
       "level": "L3",
@@ -5997,6 +6490,7 @@
     {
       "declared": [],
       "file": "v11/torrent-turk.yml",
+      "grab": null,
       "id": "torrent-turk",
       "kind": "html",
       "level": "L3",
@@ -6009,6 +6503,7 @@
     {
       "declared": [],
       "file": "v11/torrent9.yml",
+      "grab": "equal",
       "id": "torrent9",
       "kind": "html",
       "level": "L3",
@@ -6021,6 +6516,7 @@
     {
       "declared": [],
       "file": "v11/torrentbd.yml",
+      "grab": null,
       "id": "torrentbd",
       "kind": "html",
       "level": "L3",
@@ -6033,6 +6529,7 @@
     {
       "declared": [],
       "file": "v11/torrentby.yml",
+      "grab": null,
       "id": "torrentby",
       "kind": "html",
       "level": "L3",
@@ -6045,6 +6542,7 @@
     {
       "declared": [],
       "file": "v11/torrentbyte.yml",
+      "grab": null,
       "id": "torrentbyte",
       "kind": "html",
       "level": "L3",
@@ -6057,6 +6555,7 @@
     {
       "declared": [],
       "file": "v11/torrentccf.yml",
+      "grab": null,
       "id": "torrentccf",
       "kind": "html",
       "level": "L3",
@@ -6069,6 +6568,7 @@
     {
       "declared": [],
       "file": "v11/torrentclaw.yml",
+      "grab": null,
       "id": "torrentclaw",
       "kind": "xml",
       "level": "L3",
@@ -6081,6 +6581,7 @@
     {
       "declared": [],
       "file": "v11/torrentcore.yml",
+      "grab": "equal",
       "id": "torrentcore",
       "kind": "html",
       "level": "L3",
@@ -6095,6 +6596,7 @@
         "custom category order"
       ],
       "file": "v11/torrentdd.yml",
+      "grab": "equal",
       "id": "torrentdd",
       "kind": "html",
       "level": "L3",
@@ -6107,6 +6609,7 @@
     {
       "declared": [],
       "file": "v11/torrentdownload.yml",
+      "grab": "equal",
       "id": "torrentdownload",
       "kind": "html",
       "level": "L3",
@@ -6119,6 +6622,7 @@
     {
       "declared": [],
       "file": "v11/torrentdownloads.yml",
+      "grab": "equal",
       "id": "torrentdownloads",
       "kind": "html",
       "level": "L3",
@@ -6131,6 +6635,7 @@
     {
       "declared": [],
       "file": "v11/torrenteros-api.yml",
+      "grab": null,
       "id": "torrenteros-api",
       "kind": "json",
       "level": "L3",
@@ -6143,6 +6648,7 @@
     {
       "declared": [],
       "file": "v11/torrenthaven-api.yml",
+      "grab": null,
       "id": "torrenthaven-api",
       "kind": "json",
       "level": "L3",
@@ -6155,6 +6661,7 @@
     {
       "declared": [],
       "file": "v11/torrenthr-api.yml",
+      "grab": null,
       "id": "torrenthr-api",
       "kind": "json",
       "level": "L3",
@@ -6167,6 +6674,7 @@
     {
       "declared": [],
       "file": "v11/torrenting.yml",
+      "grab": null,
       "id": "torrenting",
       "kind": "html",
       "level": "L3",
@@ -6179,6 +6687,7 @@
     {
       "declared": [],
       "file": "v11/torrentkitty.yml",
+      "grab": null,
       "id": "torrentkitty",
       "kind": "html",
       "level": "L3",
@@ -6191,6 +6700,7 @@
     {
       "declared": [],
       "file": "v11/torrentleech.yml",
+      "grab": null,
       "id": "torrentleech",
       "kind": "json",
       "level": "L3",
@@ -6203,6 +6713,7 @@
     {
       "declared": [],
       "file": "v11/torrentlt.yml",
+      "grab": null,
       "id": "torrentlt",
       "kind": "html",
       "level": "L3",
@@ -6215,6 +6726,7 @@
     {
       "declared": [],
       "file": "v11/torrentmasters.yml",
+      "grab": null,
       "id": "torrentmasters",
       "kind": "html",
       "level": "L3",
@@ -6227,6 +6739,7 @@
     {
       "declared": [],
       "file": "v11/torrentproject2.yml",
+      "grab": "equal",
       "id": "torrentproject2",
       "kind": "html",
       "level": "L3",
@@ -6239,6 +6752,7 @@
     {
       "declared": [],
       "file": "v11/torrentsome.yml",
+      "grab": "equal",
       "id": "torrentsome",
       "kind": "html",
       "level": "L3",
@@ -6251,6 +6765,7 @@
     {
       "declared": [],
       "file": "v11/torrenttip.yml",
+      "grab": "equal",
       "id": "torrenttip",
       "kind": "html",
       "level": "L3",
@@ -6263,6 +6778,7 @@
     {
       "declared": [],
       "file": "v11/torrenttrader.yml",
+      "grab": null,
       "id": "torrenttrader",
       "kind": "html",
       "level": "L3",
@@ -6275,6 +6791,7 @@
     {
       "declared": [],
       "file": "v11/totheglory.yml",
+      "grab": null,
       "id": "totheglory",
       "kind": "html",
       "level": "L3",
@@ -6287,6 +6804,7 @@
     {
       "declared": [],
       "file": "v11/totheglory2fa.yml",
+      "grab": null,
       "id": "totheglory2fa",
       "kind": "html",
       "level": "L3",
@@ -6299,6 +6817,7 @@
     {
       "declared": [],
       "file": "v11/tr4ker.yml",
+      "grab": null,
       "id": "tr4ker",
       "kind": "xml",
       "level": "L3",
@@ -6313,6 +6832,7 @@
         "custom category order"
       ],
       "file": "v11/trackermk.yml",
+      "grab": null,
       "id": "trackermk",
       "kind": "html",
       "level": "L3",
@@ -6325,6 +6845,7 @@
     {
       "declared": [],
       "file": "v11/trackerzero.yml",
+      "grab": null,
       "id": "trackerzero",
       "kind": "json",
       "level": "L3",
@@ -6337,6 +6858,7 @@
     {
       "declared": [],
       "file": "v11/traht.yml",
+      "grab": null,
       "id": "traht",
       "kind": "html",
       "level": "L3",
@@ -6349,6 +6871,7 @@
     {
       "declared": [],
       "file": "v11/trancetraffic.yml",
+      "grab": null,
       "id": "trancetraffic",
       "kind": "html",
       "level": "L3",
@@ -6361,6 +6884,7 @@
     {
       "declared": [],
       "file": "v11/trezzor.yml",
+      "grab": null,
       "id": "trezzor",
       "kind": "html",
       "level": "L3",
@@ -6373,6 +6897,7 @@
     {
       "declared": [],
       "file": "v11/trezzorcookie.yml",
+      "grab": null,
       "id": "trezzorcookie",
       "kind": "html",
       "level": "L3",
@@ -6385,6 +6910,7 @@
     {
       "declared": [],
       "file": "v11/tribalmixes.yml",
+      "grab": null,
       "id": "tribalmixes",
       "kind": "html",
       "level": "L3",
@@ -6397,6 +6923,7 @@
     {
       "declared": [],
       "file": "v11/turkseed-api.yml",
+      "grab": null,
       "id": "turkseed-api",
       "kind": "json",
       "level": "L3",
@@ -6411,6 +6938,7 @@
         "custom category order"
       ],
       "file": "v11/turktorrent.yml",
+      "grab": null,
       "id": "turktorrent",
       "kind": "html",
       "level": "L3",
@@ -6423,6 +6951,7 @@
     {
       "declared": [],
       "file": "v11/u2.yml",
+      "grab": "equal",
       "id": "u2",
       "kind": "html",
       "level": "L3",
@@ -6435,6 +6964,7 @@
     {
       "declared": [],
       "file": "v11/u3c3.yml",
+      "grab": null,
       "id": "u3c3",
       "kind": "html",
       "level": "L3",
@@ -6447,6 +6977,7 @@
     {
       "declared": [],
       "file": "v11/uatorrent.yml",
+      "grab": null,
       "id": "uatorrent",
       "kind": "html",
       "level": "L3",
@@ -6459,6 +6990,7 @@
     {
       "declared": [],
       "file": "v11/ubits.yml",
+      "grab": null,
       "id": "ubits",
       "kind": "html",
       "level": "L3",
@@ -6471,6 +7003,7 @@
     {
       "declared": [],
       "file": "v11/uindex.yml",
+      "grab": null,
       "id": "uindex",
       "kind": "html",
       "level": "L3",
@@ -6483,6 +7016,7 @@
     {
       "declared": [],
       "file": "v11/ultrabits-api.yml",
+      "grab": null,
       "id": "ultrabits-api",
       "kind": "json",
       "level": "L3",
@@ -6495,6 +7029,7 @@
     {
       "declared": [],
       "file": "v11/ultrahd.yml",
+      "grab": null,
       "id": "ultrahd",
       "kind": "html",
       "level": "L3",
@@ -6507,6 +7042,7 @@
     {
       "declared": [],
       "file": "v11/ultrahd-api.yml",
+      "grab": null,
       "id": "ultrahd-api",
       "kind": "json",
       "level": "L3",
@@ -6519,6 +7055,7 @@
     {
       "declared": [],
       "file": "v11/unbreakable.yml",
+      "grab": null,
       "id": "unbreakable",
       "kind": "html",
       "level": "L3",
@@ -6531,6 +7068,7 @@
     {
       "declared": [],
       "file": "v11/unionfansub.yml",
+      "grab": null,
       "id": "unionfansub",
       "kind": "html",
       "level": "L3",
@@ -6545,6 +7083,7 @@
         "custom category order"
       ],
       "file": "v11/unlimitz.yml",
+      "grab": "equal",
       "id": "unlimitz",
       "kind": "html",
       "level": "L3",
@@ -6557,6 +7096,7 @@
     {
       "declared": [],
       "file": "v11/uploadcx.yml",
+      "grab": null,
       "id": "uploadcx",
       "kind": "json",
       "level": "L3",
@@ -6569,6 +7109,7 @@
     {
       "declared": [],
       "file": "v11/upscalevault.yml",
+      "grab": null,
       "id": "upscalevault",
       "kind": "json",
       "level": "L3",
@@ -6581,6 +7122,7 @@
     {
       "declared": [],
       "file": "v11/utopia.yml",
+      "grab": null,
       "id": "utopia",
       "kind": "json",
       "level": "L3",
@@ -6595,6 +7137,7 @@
         "custom category order"
       ],
       "file": "v11/uztracker.yml",
+      "grab": null,
       "id": "uztracker",
       "kind": "html",
       "level": "L3",
@@ -6607,6 +7150,7 @@
     {
       "declared": [],
       "file": "v11/v3x.yml",
+      "grab": null,
       "id": "v3x",
       "kind": "json",
       "level": "L3",
@@ -6619,6 +7163,7 @@
     {
       "declared": [],
       "file": "v11/vault-network.yml",
+      "grab": "equal",
       "id": "vault-network",
       "kind": "html",
       "level": "L3",
@@ -6633,6 +7178,7 @@
         "custom category order"
       ],
       "file": "v11/vc-lib.yml",
+      "grab": null,
       "id": "vc-lib",
       "kind": "html",
       "level": "L3",
@@ -6647,6 +7193,7 @@
         "custom category order"
       ],
       "file": "v11/vc-lib-api.yml",
+      "grab": null,
       "id": "vc-lib-api",
       "kind": "json",
       "level": "L3",
@@ -6659,6 +7206,7 @@
     {
       "declared": [],
       "file": "v11/vietmediaf.yml",
+      "grab": null,
       "id": "vietmediaf",
       "kind": "json",
       "level": "L3",
@@ -6671,6 +7219,7 @@
     {
       "declared": [],
       "file": "v11/vsthouse.yml",
+      "grab": "equal",
       "id": "vsthouse",
       "kind": "html",
       "level": "L3",
@@ -6683,6 +7232,7 @@
     {
       "declared": [],
       "file": "v11/vstorrent.yml",
+      "grab": "equal",
       "id": "vstorrent",
       "kind": "html",
       "level": "L3",
@@ -6695,6 +7245,7 @@
     {
       "declared": [],
       "file": "v11/vsttorrents.yml",
+      "grab": "equal",
       "id": "vsttorrents",
       "kind": "html",
       "level": "L3",
@@ -6709,6 +7260,7 @@
         "custom category order"
       ],
       "file": "v11/whiteangel.yml",
+      "grab": null,
       "id": "whiteangel",
       "kind": "html",
       "level": "L2",
@@ -6721,6 +7273,7 @@
     {
       "declared": [],
       "file": "v11/wihd.yml",
+      "grab": null,
       "id": "wihd",
       "kind": "html",
       "level": "L3",
@@ -6733,6 +7286,7 @@
     {
       "declared": [],
       "file": "v11/wintersakura.yml",
+      "grab": null,
       "id": "wintersakura",
       "kind": "html",
       "level": "L3",
@@ -6745,6 +7299,7 @@
     {
       "declared": [],
       "file": "v11/world-of-tomorrow-api.yml",
+      "grab": null,
       "id": "world-of-tomorrow-api",
       "kind": "xml",
       "level": "L1",
@@ -6752,13 +7307,14 @@
       "privacy": "private",
       "search_flow": true,
       "sha1": "f28683ede56d5f7e3672ec2a3ffa3c8a65d43458",
-      "stopped_by": "Prowlarr failed: rss (429): Indexer is disabled till 11/15/2026 22:02:34 due to recent failures."
+      "stopped_by": "Prowlarr failed: rss (429): Indexer is disabled till 11/17/2026 12:22:13 due to recent failures."
     },
     {
       "declared": [
         "custom category order"
       ],
       "file": "v11/world-torrent.yml",
+      "grab": "equal",
       "id": "world-torrent",
       "kind": "html",
       "level": "L3",
@@ -6773,6 +7329,7 @@
         "custom category order"
       ],
       "file": "v11/xdy.yml",
+      "grab": null,
       "id": "xdy",
       "kind": "html",
       "level": "L3",
@@ -6787,6 +7344,7 @@
         "custom category order"
       ],
       "file": "v11/xdy-api.yml",
+      "grab": null,
       "id": "xdy-api",
       "kind": "json",
       "level": "L3",
@@ -6799,6 +7357,7 @@
     {
       "declared": [],
       "file": "v11/xingtan.yml",
+      "grab": null,
       "id": "xingtan",
       "kind": "html",
       "level": "L3",
@@ -6811,6 +7370,7 @@
     {
       "declared": [],
       "file": "v11/xingwan.yml",
+      "grab": null,
       "id": "xingwan",
       "kind": "html",
       "level": "L3",
@@ -6823,6 +7383,7 @@
     {
       "declared": [],
       "file": "v11/xingyung.yml",
+      "grab": null,
       "id": "xingyung",
       "kind": "html",
       "level": "L3",
@@ -6835,6 +7396,7 @@
     {
       "declared": [],
       "file": "v11/xloli.yml",
+      "grab": null,
       "id": "xloli",
       "kind": "html",
       "level": "L3",
@@ -6847,6 +7409,7 @@
     {
       "declared": [],
       "file": "v11/xloli-api.yml",
+      "grab": null,
       "id": "xloli-api",
       "kind": "json",
       "level": "L3",
@@ -6859,6 +7422,7 @@
     {
       "declared": [],
       "file": "v11/xtremebytes.yml",
+      "grab": null,
       "id": "xtremebytes",
       "kind": "html",
       "level": "L3",
@@ -6871,6 +7435,7 @@
     {
       "declared": [],
       "file": "v11/xwtclassics.yml",
+      "grab": null,
       "id": "xwtclassics",
       "kind": "html",
       "level": "L3",
@@ -6883,6 +7448,7 @@
     {
       "declared": [],
       "file": "v11/xwtclassics2fa.yml",
+      "grab": null,
       "id": "xwtclassics2fa",
       "kind": "html",
       "level": "L3",
@@ -6895,6 +7461,7 @@
     {
       "declared": [],
       "file": "v11/xwtorrents.yml",
+      "grab": null,
       "id": "xwtorrents",
       "kind": "html",
       "level": "L3",
@@ -6907,6 +7474,7 @@
     {
       "declared": [],
       "file": "v11/xwtorrents2fa.yml",
+      "grab": null,
       "id": "xwtorrents2fa",
       "kind": "html",
       "level": "L3",
@@ -6919,6 +7487,7 @@
     {
       "declared": [],
       "file": "v11/xxxclub.yml",
+      "grab": "equal",
       "id": "xxxclub",
       "kind": "html",
       "level": "L3",
@@ -6931,6 +7500,7 @@
     {
       "declared": [],
       "file": "v11/xxxtor.yml",
+      "grab": null,
       "id": "xxxtor",
       "kind": "html",
       "level": "L3",
@@ -6945,6 +7515,7 @@
         "custom category order"
       ],
       "file": "v11/yggreborn-api.yml",
+      "grab": null,
       "id": "yggreborn-api",
       "kind": "xml",
       "level": "L3",
@@ -6957,6 +7528,7 @@
     {
       "declared": [],
       "file": "v11/yts.yml",
+      "grab": null,
       "id": "yts",
       "kind": "json",
       "level": "L3",
@@ -6969,6 +7541,7 @@
     {
       "declared": [],
       "file": "v11/yuscene-api.yml",
+      "grab": null,
       "id": "yuscene-api",
       "kind": "json",
       "level": "L3",
@@ -6981,6 +7554,7 @@
     {
       "declared": [],
       "file": "v11/zamundalife.yml",
+      "grab": null,
       "id": "zamundalife",
       "kind": "json",
       "level": "L3",
@@ -6993,6 +7567,7 @@
     {
       "declared": [],
       "file": "v11/zappateers.yml",
+      "grab": null,
       "id": "zappateers",
       "kind": "html",
       "level": "L3",
@@ -7005,6 +7580,7 @@
     {
       "declared": [],
       "file": "v11/zenith.yml",
+      "grab": null,
       "id": "zenith",
       "kind": "json",
       "level": "L3",
@@ -7017,6 +7593,7 @@
     {
       "declared": [],
       "file": "v11/zmpt.yml",
+      "grab": null,
       "id": "zmpt",
       "kind": "html",
       "level": "L3",
@@ -7029,6 +7606,7 @@
     {
       "declared": [],
       "file": "v11/zmpt-api.yml",
+      "grab": null,
       "id": "zmpt-api",
       "kind": "json",
       "level": "L3",
@@ -7041,6 +7619,7 @@
     {
       "declared": [],
       "file": "v11/zootoons.yml",
+      "grab": null,
       "id": "zootoons",
       "kind": "json",
       "level": "L3",
@@ -7053,6 +7632,7 @@
     {
       "declared": [],
       "file": "v11/zrpt.yml",
+      "grab": null,
       "id": "zrpt",
       "kind": "html",
       "level": "L3",
@@ -7067,6 +7647,7 @@
         "custom category order"
       ],
       "file": "v11/ztracker.yml",
+      "grab": null,
       "id": "ztracker",
       "kind": "html",
       "level": "L3",

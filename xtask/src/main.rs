@@ -22,6 +22,7 @@ mod compare_limits;
 mod compare_redirect;
 mod compare_test;
 mod corpus;
+mod corpus_grab;
 mod corpus_html;
 mod corpus_login;
 mod corpus_pages;

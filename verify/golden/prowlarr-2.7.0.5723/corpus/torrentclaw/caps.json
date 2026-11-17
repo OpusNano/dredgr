@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,tmdbid\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2030\" name=\"Movies/SD\" />\n      <subcat id=\"2040\" name=\"Movies/HD\" />\n      <subcat id=\"2045\" name=\"Movies/UHD\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5030\" name=\"TV/SD\" />\n      <subcat id=\"5040\" name=\"TV/HD\" />\n      <subcat id=\"5045\" name=\"TV/UHD\" />\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n    </category>\n    <category id=\"102000\" name=\"Movies\" />\n    <category id=\"102040\" name=\"Movies/HD\" />\n    <category id=\"102030\" name=\"Movies/SD\" />\n    <category id=\"102045\" name=\"Movies/UHD\" />\n    <category id=\"105000\" name=\"TV\" />\n    <category id=\"105070\" name=\"TV/Anime\" />\n    <category id=\"105040\" name=\"TV/HD\" />\n    <category id=\"105030\" name=\"TV/SD\" />\n    <category id=\"105045\" name=\"TV/UHD\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "torrentclaw",
   "file": "v11/torrentclaw.yml",
-  "inputs": "35af96026992a580ca91cd5df000442154f852af",
+  "inputs": "6c549eab257f3788c17ff1d954643b16844af3fa",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

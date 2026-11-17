@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,genre\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,genre\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4050\" name=\"PC/Games\" />\n    </category>\n    <category id=\"5000\" name=\"TV\" />\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100013\" name=\"Games\" />\n    <category id=\"100004\" name=\"Misc\" />\n    <category id=\"100001\" name=\"Movies\" />\n    <category id=\"100002\" name=\"TV\" />\n    <category id=\"100003\" name=\"WOC\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "cathoderaytube",
   "file": "v11/cathoderaytube.yml",
-  "inputs": "3ab7e3bdfe0fc1ea83aedd5f62f72a1537e38fe8",
+  "inputs": "0747e658f6cc7b318bdd4f25c1196776d3d40979",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

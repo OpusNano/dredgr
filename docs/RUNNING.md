@@ -198,6 +198,7 @@ cargo xt corpus           # every upstream definition through Prowlarr and dredg
                              # `cargo test -p xtask login_sites_dry_run -- --ignored --nocapture`:
                              # every login site generated locally, no rig;
                              # `... json_pages_dry_run ...` (`html_pages_dry_run`) every L3 page;
+                             # `... grab_pages_dry_run ...` every download block's grab page (D-203);
                              # CORPUS_FROM=<dump dir>: on a CORPUS_DUMP run's records instead
 cargo xt compare restart  # Prowlarr's back-off and status across a restart: four Generic
                              # Torznab sites, a stop and start at ~17 min (~23 min; D-169);

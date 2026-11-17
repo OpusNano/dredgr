@@ -61,7 +61,7 @@ const MAX_TRIES: usize = 60;
 /// The attribute that ties a rendered element to its node while the page is being built.
 const MARK: &str = "data-dredgr-node";
 
-const VOID: [&str; 14] = ["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"];
+pub(crate) const VOID: [&str; 14] = ["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"];
 
 #[derive(Clone, Debug)]
 enum AttrVal {
@@ -398,7 +398,7 @@ impl Model {
     }
 }
 
-fn attr_out(out: &mut String, name: &str, value: &str) {
+pub(crate) fn attr_out(out: &mut String, name: &str, value: &str) {
     out.push(' ');
     out.push_str(name);
     out.push_str("=\"");
@@ -414,7 +414,7 @@ fn attr_out(out: &mut String, name: &str, value: &str) {
     out.push('"');
 }
 
-fn text_out(out: &mut String, text: &str) {
+pub(crate) fn text_out(out: &mut String, text: &str) {
     for c in text.chars() {
         match c {
             '&' => out.push_str("&amp;"),
@@ -426,7 +426,7 @@ fn text_out(out: &mut String, text: &str) {
 }
 
 /// A value made to pass an element's operators on one attribute.
-fn fit<'a>(value: &str, ops: impl Iterator<Item = (AttrOp, &'a str)>) -> String {
+pub(crate) fn fit<'a>(value: &str, ops: impl Iterator<Item = (AttrOp, &'a str)>) -> String {
     let mut s = value.to_string();
     let digits = |s: &str| -> String {
         let d: String = s.chars().rev().take_while(char::is_ascii_digit).collect::<Vec<_>>().into_iter().rev().collect();
@@ -607,7 +607,7 @@ fn wrappers(parent: &str, child: &str) -> Vec<&'static str> {
 
 /// Every wrapper between `parent` and `child`, also those a wrapper itself needs (a `tr` in a
 /// `tr` needs a cell, then a table in it).
-fn wrapper_chain(parent: &str, child: &str) -> Vec<&'static str> {
+pub(crate) fn wrapper_chain(parent: &str, child: &str) -> Vec<&'static str> {
     let mut out: Vec<&'static str> = Vec::new();
     let mut p = parent.to_string();
     for _ in 0..4 {
@@ -1942,7 +1942,7 @@ fn put_back(pattern: &str, fill: &str, removed: &[&str]) -> Option<(String, bool
 /// does not match.
 /// The bool says whether `fill` is what the pattern's first group (or the whole match, without
 /// groups) takes from the text.
-fn sample(pattern: &str, fill: &str) -> Option<(String, bool)> {
+pub(crate) fn sample(pattern: &str, fill: &str) -> Option<(String, bool)> {
     let re = dredgr_engine::regex::Regex::new(pattern).ok()?;
     // Whether the pattern's first group (or the whole match) takes `want` from `text`.
     let takes = |text: &str, want: &str| -> bool { re.captures(text).ok().flatten().is_some_and(|c| c.get(if re.group_count() > 0 { 1 } else { 0 }) == Some(want)) };

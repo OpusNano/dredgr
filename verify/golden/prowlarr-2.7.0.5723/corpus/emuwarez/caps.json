@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"1000\" name=\"Console\" />\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"3000\" name=\"Audio\" />\n    <category id=\"4000\" name=\"PC\" />\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5080\" name=\"TV/Documentary\" />\n    </category>\n    <category id=\"100004\" name=\"Documentales\" />\n    <category id=\"100006\" name=\"Juegos\" />\n    <category id=\"100005\" name=\"Musica\" />\n    <category id=\"100001\" name=\"Películas\" />\n    <category id=\"100002\" name=\"Series\" />\n    <category id=\"100007\" name=\"Software\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "emuwarez",
   "file": "v11/emuwarez.yml",
-  "inputs": "b4a0c5afe5583bb82cea9c97a1dda119cad951b6",
+  "inputs": "2a81183bb401246f6fae2c6b9a9e1634fcde28b1",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",
