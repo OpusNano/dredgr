@@ -113,6 +113,8 @@ cargo xtask bench e-prowlarr # only E1, E1-hang: one search over 50 indexers thr
                              # target: rows printed, not appended (for trying a new scenario)
 cargo xtask bench h1         # only H1, grabs of a 50 kB torrent, on a start with 30 JSON indexers
                              # (about 21 s; `h1-prowlarr`: Prowlarr, 31 s; D-118)
+cargo xtask bench h1dl       # only H1-dl, grabs through a download block (before, page, selector,
+                             # file), 30 indexers (about 85 s; `h1dl-prowlarr`: Prowlarr, 115 s; D-204)
 cargo xtask bench b          # dredgr's G1 and B rows only (about 90 s), with stage medians and B0
 cargo xtask ab A B [b|d1]    # two dredgr binaries at once, every scenario alternating (about 4 min;
                              # `b`: G1 and B rows, 90 s; `d1`: G1 and D1 alone, AB_BURSTS bursts each,

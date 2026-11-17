@@ -604,7 +604,7 @@ fn page_key(name: &str, cfg: &SiteConfig, origin: &str, rest: &str, query: &str)
     // The UNIT3D JSON page holds absolute links, so it depends on the scheme and host too.
     let origin = if cfg.style == Style::Unit3d && cfg.kind == Kind::Json { origin } else { "" };
     let listing = match cfg.kind {
-        Kind::Json => !rest.starts_with("download/"),
+        Kind::Json => !rest.starts_with("download/") && rest != "details.php",
         Kind::Html => !rest.starts_with("download.php"),
         Kind::Xml => false,
     };
@@ -625,6 +625,13 @@ fn site_page(name: &str, cfg: &SiteConfig, origin: &str, rest: &str, query: &str
         Kind::Json => {
             if let Some(file) = rest.strip_prefix("download/") {
                 return torrent(file.trim_end_matches(".torrent").parse().ok());
+            }
+            // A release's details page (row H1-dl: what a `download` block's selectors read).
+            if rest == "details.php" {
+                return match query_param(query, "id").and_then(|v| v.parse::<u64>().ok()) {
+                    Some(id) if id >= 1 && id as usize <= cfg.total => (StatusCode::OK, "text/html; charset=utf-8", Bytes::from(sites::details_page(name, id))),
+                    _ => (StatusCode::NOT_FOUND, "text/plain", Bytes::from_static(b"no such torrent")),
+                };
             }
             let range = sites::page_range(cfg.total, cfg.page_size, page);
             let body = match cfg.style {

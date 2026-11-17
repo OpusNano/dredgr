@@ -179,6 +179,12 @@ pub fn start_mock() -> Proc {
 /// Start this mock binary with its output in `log` and wait until it answers.
 pub fn start_mock_with(bin: &Path, log: &Path) -> Proc {
     assert!(bin.exists(), "build the mock first: cargo build --release -p dredgr-mock");
+    // A mock left by an earlier run (its parent killed) keeps the port: the new one could not
+    // listen, and the run would measure the old binary's pages without a word (session 133).
+    assert!(
+        http::get(&mock_url("/__mock/health"), 1).is_err(),
+        "a mock already answers on port {MOCK_PORT} in this namespace, likely left by an earlier run: `rig/in.sh pgrep -af dredgr-mock`, then stop it"
+    );
     let tls_dir = tls_dir();
     let proc = spawn(
         "dredgr-mock",

@@ -213,6 +213,100 @@ pub fn html_page(site: &str, total: usize, range: std::ops::Range<usize>) -> Str
     out
 }
 
+/// The details page of release `id` (1-based) in the style of a classic PHP tracker, about
+/// 25 kB: navigation, a details table whose "Download" row links the file at
+/// `download/<id>.torrent` (`a.index`, the link a definition's `download` selector picks; row
+/// H1-dl), a description with a MediaInfo block, a file list and comments. Other links of class
+/// `index` (the file list's) do not lead to the file.
+pub fn details_page(site: &str, id: u64) -> String {
+    let r = release(site, id.saturating_sub(1) as usize);
+    let mut out = String::with_capacity(24 * 1024);
+    out.push_str(
+        "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Mock Tracker :: Details</title>\n\
+         <link rel=\"stylesheet\" href=\"styles/main.css\"><script src=\"js/jquery.js\"></script>\n\
+         <script>var userdata = {\"id\": 1, \"class\": 2}; function toggle(id){var e=document.getElementById(id);e.style.display=e.style.display=='none'?'':'none';}</script>\n\
+         </head><body>\n<div id=\"header\"><a href=\"index.php\"><img src=\"pic/logo.png\" alt=\"Mock Tracker\"></a>\n<ul id=\"nav\">",
+    );
+    for item in ["Home", "Browse", "Upload", "Forums", "Top 10", "Rules", "FAQ", "Staff", "Logout"] {
+        let _ = write!(out, "<li><a href=\"{}.php\">{item}</a></li>", item.to_lowercase().replace(' ', ""));
+    }
+    let cat_name = if r.cat == 1 { "Movies" } else { "TV" };
+    let _ = write!(
+        out,
+        "</ul></div>\n<div id=\"info\">Welcome back, <a href=\"userdetails.php?id=1\">mockuser</a> <span class=\"ratio\">Ratio: 4.21</span></div>\n\
+         <h1 id=\"top\">{title}</h1>\n<table class=\"details\" width=\"100%\" cellspacing=\"0\" cellpadding=\"5\">\n\
+         <tr><td class=\"rowhead\">Download</td><td class=\"heading\"><a class=\"index\" href=\"download/{id}.torrent\">{title}.torrent</a> \
+         <a class=\"bookmark\" href=\"bookmarks.php?op=add&amp;id={id}\">Bookmark</a></td></tr>\n\
+         <tr><td class=\"rowhead\">Info hash</td><td><tt>{hash}</tt></td></tr>\n\
+         <tr><td class=\"rowhead\">Type</td><td><a href=\"browse.php?cat={cat}\">{cat_name}</a></td></tr>\n\
+         <tr><td class=\"rowhead\">Size</td><td>{size} ({bytes} bytes)</td></tr>\n\
+         <tr><td class=\"rowhead\">Added</td><td>{date}</td></tr>\n\
+         <tr><td class=\"rowhead\">Peers</td><td>{seeders} seeder(s), {leechers} leecher(s) = {peers} peer(s) total</td></tr>\n\
+         <tr><td class=\"rowhead\">Snatched</td><td><a href=\"viewsnatches.php?id={id}\">{grabs} time(s)</a></td></tr>\n\
+         <tr><td class=\"rowhead\">Uploader</td><td><a href=\"userdetails.php?id={up}\">mockuser{up}</a></td></tr>\n\
+         <tr><td class=\"rowhead\">Files</td><td><a class=\"index\" href=\"details.php?id={id}&amp;filelist=1#filelist\">[See full list]</a></td></tr>\n\
+         </table>\n<div class=\"description\"><h2>Description</h2>\n<p>Mock description of release {id}: an episode of a mock series, \
+         encoded from the web source without changes to picture or sound. Subtitles in English, French, German and Spanish.</p>\n<pre class=\"mediainfo\">",
+        title = r.title,
+        id = r.id,
+        hash = r.infohash,
+        cat = r.cat,
+        size = fmt_size(r.size),
+        bytes = r.size,
+        date = fmt_datetime(r.unix),
+        seeders = r.seeders,
+        leechers = r.leechers,
+        peers = r.seeders + r.leechers,
+        grabs = r.grabs,
+        up = r.id % 17,
+    );
+    for (k, v) in [
+        ("Format", "Matroska"),
+        ("Format version", "Version 4"),
+        ("Overall bit rate mode", "Variable"),
+        ("Overall bit rate", "5 712 kb/s"),
+        ("Frame rate", "23.976 (24000/1001) FPS"),
+        ("Writing application", "mkvmerge v80.0 ('Roundabout') 64-bit"),
+        ("Video format", "AVC"),
+        ("Format profile", "High@L4"),
+        ("Width", "1 920 pixels"),
+        ("Height", "1 080 pixels"),
+        ("Display aspect ratio", "16:9"),
+        ("Color space", "YUV"),
+        ("Chroma subsampling", "4:2:0"),
+        ("Bit depth", "8 bits"),
+        ("Audio format", "E-AC-3"),
+        ("Channel(s)", "6 channels"),
+        ("Channel layout", "L R C LFE Ls Rs"),
+        ("Sampling rate", "48.0 kHz"),
+        ("Compression mode", "Lossy"),
+        ("Text", "UTF-8 / SubRip (en, fr, de, es)"),
+    ] {
+        let _ = writeln!(out, "{k:<40}: {v}");
+    }
+    out.push_str("</pre></div>\n<h2 id=\"filelist\">Files</h2>\n<table class=\"filelist\"><tr><td class=\"colhead\">Path</td><td class=\"colhead\">Size</td></tr>\n");
+    for f in 1..=30 {
+        let _ = writeln!(out, "<tr><td>{}/{}.part{f:02}.rar</td><td>{}</td></tr>", r.title, r.title, fmt_size(r.size / 30));
+    }
+    out.push_str("</table>\n<h2>Comments</h2>\n");
+    for c in 1..=25u64 {
+        let _ = write!(
+            out,
+            "<div class=\"comment\" id=\"c{c}\"><table class=\"main\" width=\"100%\"><tr><td class=\"colhead\">\
+             <a href=\"userdetails.php?id={u}\">mockuser{u}</a> <span class=\"date\">{date}</span> \
+             <a href=\"comment.php?action=quote&amp;cid={c}\">Quote</a> <a href=\"report.php?type=comment&amp;id={c}\">Report</a></td></tr>\n\
+             <tr><td class=\"text\"><img class=\"avatar\" src=\"pic/default_avatar.png\" alt=\"avatar\" width=\"100\"> \
+             Thanks for the upload! Picture and sound are fine here, the subtitles are in sync. Seeding for a while; \
+             comment {c} of release {id}, padded to the length of a typical comment on such a page.</td></tr></table></div>\n",
+            u = (r.id + c) % 23,
+            date = fmt_datetime(r.unix + c * 600),
+            id = r.id,
+        );
+    }
+    out.push_str("<div id=\"footer\">Powered by MockTracker &copy; 2026 &mdash; page generated in 0.006 s</div>\n</body></html>\n");
+    out
+}
+
 /// Titles of the UNIT3D-style pages: spaced, accented, Cyrillic, Japanese and entity-bearing
 /// ones in turn (`{id}` is the release id), as real sites mix them.
 const UNIT3D_TITLES: [&str; 6] = [
@@ -614,6 +708,16 @@ mod tests {
         assert_eq!(html.matches("<tr class=\"torrent-search--list__row").count(), 100);
         assert_eq!(ago(3 * 3600), "3 hours ago");
         assert_eq!(ago(86_400), "1 day ago");
+    }
+
+    /// The details page links its own release's file once, under `a.index`, and is about 25 kB.
+    #[test]
+    fn details_page_links_the_file() {
+        let page = details_page("s", 7);
+        assert_eq!(page.matches("href=\"download/").count(), 1);
+        assert!(page.contains("<a class=\"index\" href=\"download/7.torrent\">"));
+        assert!(page.contains(&release("s", 6).infohash));
+        assert!((20_000..30_000).contains(&page.len()), "{} bytes", page.len());
     }
 
     #[test]
