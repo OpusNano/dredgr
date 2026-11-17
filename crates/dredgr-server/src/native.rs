@@ -1466,7 +1466,7 @@ mod tests {
                 ],
                 "generic": null, "requestTimeoutSeconds": null, "tags": [], "syncProfileId": 1,
                 "enable": true, "priority": 25, "torrent": { "minimumSeeders": null, "seedRatio": null, "seedTimeMinutes": null, "packSeedTimeMinutes": null, "preferMagnetUrl": false },
-                "queryLimit": null, "grabLimit": null, "limitsUnit": "day",
+                "queryLimit": null, "grabLimit": null, "limitsUnit": "day", "redirect": false, "supportsRedirect": false,
                 "source": "file",
                 "status": { "disabledUntil": null, "failingSince": null, "lastFailure": null, "lastFailureReason": null },
             })
@@ -1544,7 +1544,7 @@ mod tests {
                 ],
                 "generic": null, "requestTimeoutSeconds": null, "tags": [], "syncProfileId": 1,
                 "enable": true, "priority": 25, "torrent": { "minimumSeeders": null, "seedRatio": null, "seedTimeMinutes": null, "packSeedTimeMinutes": null, "preferMagnetUrl": false },
-                "queryLimit": null, "grabLimit": null, "limitsUnit": "day",
+                "queryLimit": null, "grabLimit": null, "limitsUnit": "day", "redirect": false, "supportsRedirect": false,
                 "source": "api",
                 "status": { "disabledUntil": null, "failingSince": null, "lastFailure": null, "lastFailureReason": null },
             })
@@ -1618,15 +1618,16 @@ mod tests {
         let now = crate::indexer::unix_now();
         s.indexer(id).expect("served").record(&Err(crate::indexer::Failure { message: "down".into(), upstream_429: None, unsupported: false, local: false }), now);
         assert_eq!((&made.body["queryLimit"], &made.body["grabLimit"], &made.body["limitsUnit"]), (&Value::Null, &Value::Null, &json!("day")), "no limits, a day");
-        let set = json!({ "enable": false, "priority": 1, "torrent": { "minimumSeeders": 0, "seedRatio": 2.5, "seedTimeMinutes": 60, "packSeedTimeMinutes": 2147483647, "preferMagnetUrl": true }, "queryLimit": 3, "grabLimit": 2147483647, "limitsUnit": "hour" });
+        assert_eq!((&made.body["redirect"], &made.body["supportsRedirect"]), (&json!(false), &json!(true)), "redirect off, honoured");
+        let set = json!({ "enable": false, "priority": 1, "torrent": { "minimumSeeders": 0, "seedRatio": 2.5, "seedTimeMinutes": 60, "packSeedTimeMinutes": 2147483647, "preferMagnetUrl": true }, "queryLimit": 3, "grabLimit": 2147483647, "limitsUnit": "hour", "redirect": true });
         let changed = send_json(s, "PUT", &path, tz(set.clone())).await;
         assert_eq!(changed.status, StatusCode::OK, "{}", changed.body);
         assert_valid(&doc, &json!({ "$ref": "#/components/schemas/Indexer" }), &changed.body, "changed");
-        for k in ["enable", "priority", "torrent", "queryLimit", "grabLimit", "limitsUnit"] {
+        for k in ["enable", "priority", "torrent", "queryLimit", "grabLimit", "limitsUnit", "redirect"] {
             assert_eq!(changed.body[k], set[k], "{k}");
         }
         let now = s.indexer(id).expect("served");
-        let want = crate::config::IndexerOptions { enable: false, priority: 1, minimum_seeders: Some(0), seed_ratio: Some(2.5), seed_time_minutes: Some(60), pack_seed_time_minutes: Some(2_147_483_647), prefer_magnet_url: true, query_limit: Some(3), grab_limit: Some(2_147_483_647), limits_unit: crate::config::LimitsUnit::Hour };
+        let want = crate::config::IndexerOptions { enable: false, priority: 1, minimum_seeders: Some(0), seed_ratio: Some(2.5), seed_time_minutes: Some(60), pack_seed_time_minutes: Some(2_147_483_647), prefer_magnet_url: true, query_limit: Some(3), grab_limit: Some(2_147_483_647), limits_unit: crate::config::LimitsUnit::Hour, redirect: Some(true) };
         assert_eq!(now.cfg.options, want);
         assert_eq!(fx.stored().await.last().map(|c| c.options.clone()), Some(want));
         assert!(now.status(crate::indexer::unix_now()).disabled_until.is_some(), "the back-off is kept");
@@ -1658,6 +1659,17 @@ mod tests {
         let got = send_json(s, "POST", "/dredgr/v1/indexers", nz.clone()).await;
         assert_eq!(got.status, StatusCode::CREATED, "an empty set is no option: {}", got.body);
         assert_eq!((&got.body["torrent"], &got.body["priority"]), (&Value::Null, &json!(25)), "a newznab indexer has none");
+        assert_eq!((&got.body["redirect"], &got.body["supportsRedirect"]), (&json!(true), &json!(true)), "a newznab indexer redirects");
+        // A Usenet indexer cannot have redirect off (Prowlarr's rule, D-189).
+        let mut off = nz.clone();
+        (off["name"], off["redirect"]) = (json!("nz off"), json!(false));
+        let got = send_json(s, "POST", "/dredgr/v1/indexers", off).await;
+        assert_problem(&doc, &got, StatusCode::BAD_REQUEST, "newznab redirect off");
+        assert!(got.body["detail"].as_str().expect("detail").starts_with("redirect: redirect must be enabled for Usenet indexers"), "{}", got.body);
+        // A definition keeps the option without effect.
+        let def = send_json(s, "POST", "/dredgr/v1/indexers", json!({ "name": "def redirect", "kind": "definition", "definition": "dredgrprobejson", "redirect": true })).await;
+        assert_eq!(def.status, StatusCode::CREATED, "{}", def.body);
+        assert_eq!((&def.body["redirect"], &def.body["supportsRedirect"]), (&json!(true), &json!(false)), "kept, not honoured");
         let mut seeded = nz;
         seeded["name"] = json!("nz seeded");
         seeded["torrent"] = json!({ "seedRatio": 1 });

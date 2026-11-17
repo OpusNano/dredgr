@@ -212,7 +212,7 @@ what = "Generic Newznab: `attr` elements in the Torznab namespace inside a Newzn
 prowlarr = "ignored: the item's category is in one, so the item is dropped (`nzitems` 10)"
 dredgr = "read like Newznab's (`attr` elements of other namespaces are still ignored)"
 reason = "The same attributes under the other namespace; the release is real. As the reverse case (D-138). D-140."
-compared = "replay::generic_goldens_replay (DIFFERENT)"
+compared = "replay::generic_goldens_replay (DIFFERENT); compare_redirect::replay (DIFFERENT)"
 
 [[difference]]
 what = "Generic Torznab and Newznab: a feed that starts with a byte order mark"

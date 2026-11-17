@@ -430,3 +430,284 @@ mod tests {
         }
     }
 }
+
+/// Replays `verify/golden/<prowlarr>/redirect/redirect.json` through dredgr's server, in process
+/// (RD-a2, D-190): the same indexers on a local site serving the same pages (the Cardigann sites
+/// a JSON page of the recorded titles; the login site its files only with the session cookie),
+/// the option set and changed as Prowlarr's was; every search's site requests and items, every
+/// grab's status, `Location`, file and site requests (with the cookie or without), the Usenet
+/// refusal and the grab limit, against Prowlarr's.
+#[cfg(test)]
+mod replay {
+    use std::collections::{BTreeMap, BTreeSet};
+    use std::sync::{Arc, Mutex};
+
+    use dredgr_server::api::{Snapshot, State};
+    use dredgr_server::config::{IndexerConfig, IndexerOptions, LimitsUnit, TorznabConfig};
+    use dredgr_server::indexer::Indexer;
+    use serde_json::Value;
+
+    use super::{COOKIE, GRAB_LIMIT, NZB, USENET_NEEDS_REDIRECT, nz_page};
+    use crate::compare::feed_items;
+    use crate::compare_newznab::page;
+    use crate::compare_options::replay::{ask, limits};
+    use crate::compare_options::{CAPS, TORRENT, item_links, site_page};
+    use crate::compare_sync::SITE_KEY;
+    use crate::rig;
+
+    fn golden() -> Value {
+        let version = rig::pin("PROWLARR_VERSION");
+        let path = rig::root().join(format!("verify/golden/prowlarr-{version}/redirect/redirect.json"));
+        serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare redirect`", path.display()))).expect("json")
+    }
+
+    /// The sites: what each asked for (URI, with the session cookie), and the Cardigann sites'
+    /// titles (from the recording's feed).
+    #[derive(Default)]
+    struct Sites {
+        asked: Mutex<Vec<(String, String, bool)>>,
+        titles: Mutex<BTreeMap<String, Vec<String>>>,
+    }
+
+    impl Sites {
+        /// The site's requests since the last look, without caps (fetched when needed by both,
+        /// not at the same moments).
+        fn asked(&self, site: &str) -> Vec<(String, bool)> {
+            let mut all = self.asked.lock().unwrap();
+            let mine = all.iter().filter(|a| a.0 == site && !a.1.contains("t=caps")).map(|a| (a.1.clone(), a.2)).collect();
+            all.retain(|a| a.0 != site);
+            mine
+        }
+
+        fn answer(&self, base: &str, site: &str, target: &str, cookie: bool) -> (u16, Vec<(&'static str, String)>, Vec<u8>) {
+            let rest = target.strip_prefix(&format!("/site/{site}/")).unwrap_or("");
+            let base = format!("{base}/site/{site}/");
+            let ok = |ct: &'static str, body: Vec<u8>| (200, vec![("content-type", ct.to_string())], body);
+            match site {
+                "rdtz" | "rdlim" if rest.starts_with("api?t=caps") => ok("application/xml", page(CAPS).into_bytes()),
+                "rdtz" | "rdlim" if rest.starts_with("dl/") => ok("application/x-bittorrent", TORRENT.as_bytes().to_vec()),
+                "rdtz" | "rdlim" => ok("application/rss+xml", site_page(&base).into_bytes()),
+                "rdnz" if rest.starts_with("api?t=caps") => ok("application/xml", page("nzcaps-main.xml").into_bytes()),
+                "rdnz" if rest.starts_with("getnzb/") && rest.contains(".nzb") => ok("application/x-nzb", NZB.as_bytes().to_vec()),
+                "rdnz" => ok("application/rss+xml", nz_page(&base).into_bytes()),
+                _ if site == "rdlogin" && !cookie => (302, vec![("location", "login.php?returnto=%2Findex.php".to_string())], Vec::new()),
+                _ if rest == "index.php" => ok("text/html", b"<a href=\"logout.php\">Logout</a>".to_vec()),
+                _ if rest.starts_with("download/") => ok("application/x-bittorrent", TORRENT.as_bytes().to_vec()),
+                _ if rest.starts_with("api/torrents") => {
+                    let titles = self.titles.lock().unwrap().get(site).cloned().unwrap_or_default();
+                    let rows: Vec<String> = titles.iter().enumerate().map(|(i, t)| format!("{{\"id\":{},\"name\":\"{t}\",\"size\":1500000000,\"seeders\":11,\"leechers\":3,\"completed\":7,\"created_unix\":1762464000,\"category_id\":2,\"info_hash\":\"{:040x}\",\"freeleech\":0}}", i + 1, i + 1)).collect();
+                    ok("application/json", format!("{{\"data\":[{}],\"total\":{}}}", rows.join(","), rows.len()).into_bytes())
+                }
+                _ => (404, Vec::new(), Vec::new()),
+            }
+        }
+    }
+
+    async fn serve(sites: Arc<Sites>) -> String {
+        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
+        let base = format!("http://{}", listener.local_addr().expect("addr"));
+        let served = base.clone();
+        tokio::spawn(async move {
+            loop {
+                let (mut s, _) = listener.accept().await.expect("accept");
+                let (sites, base) = (Arc::clone(&sites), served.clone());
+                tokio::spawn(async move {
+                    let mut buf = Vec::new();
+                    let mut chunk = [0u8; 4096];
+                    loop {
+                        while let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
+                            let head = String::from_utf8_lossy(&buf[..end]).to_string();
+                            buf.drain(..end + 4);
+                            let target = head.split(' ').nth(1).unwrap_or("").to_string();
+                            let cookie = head.lines().any(|l| l.to_ascii_lowercase().starts_with("cookie:") && l.contains(COOKIE));
+                            let site = target.strip_prefix("/site/").and_then(|r| r.split('/').next()).unwrap_or("").to_string();
+                            let answer = sites.answer(&base, &site, &target, cookie);
+                            sites.asked.lock().unwrap().push((site, target, cookie));
+                            let mut out = format!("HTTP/1.1 {} X\r\ncontent-length: {}\r\n", answer.0, answer.2.len());
+                            for (k, v) in &answer.1 {
+                                out.push_str(&format!("{k}: {v}\r\n"));
+                            }
+                            out.push_str("\r\n");
+                            let mut bytes = out.into_bytes();
+                            bytes.extend_from_slice(&answer.2);
+                            if s.write_all(&bytes).await.is_err() {
+                                return;
+                            }
+                        }
+                        match s.read(&mut chunk).await {
+                            Ok(0) | Err(_) => return,
+                            Ok(n) => buf.extend_from_slice(&chunk[..n]),
+                        }
+                    }
+                });
+            }
+        });
+        base
+    }
+
+    /// The indexer a recorded `add` step made, on the local site.
+    fn indexer(id: u32, site: &str, kind: &str, base: &str) -> IndexerConfig {
+        let url = format!("{base}/site/{site}/");
+        let generic = |key: Option<&str>| TorznabConfig { api_path: "/api".into(), api_key: key.map(str::to_string), additional_parameters: None };
+        let defs = rig::root().join("rig/defs");
+        let mut cfg = IndexerConfig { id, name: site.into(), definition: None, torznab: None, newznab: None, base_url: url, settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: IndexerOptions::default(), source: Default::default() };
+        match (site, kind) {
+            (_, "newznab") => cfg.newznab = Some(generic(Some(SITE_KEY))),
+            ("rdpub", _) => cfg.definition = Some(defs.join("dredgrbenchjson.yml")),
+            ("rdlogin", _) => {
+                cfg.definition = Some(defs.join("dredgrlogincookie.yml"));
+                cfg.settings = vec![("cookie".into(), COOKIE.into())];
+            }
+            _ => cfg.torznab = Some(generic(None)),
+        }
+        cfg
+    }
+
+    /// What dredgr does on purpose otherwise than Prowlarr here, each in `verify/EXPLAINED.toml`:
+    /// a Newznab item whose attributes are Torznab's is read (D-140).
+    const DIFFERENT: &[&str] = &["rdnz: search, redirect off: only dredgr: 10 Torznab attributes in a Newznab feed", "rdnz: search, redirect on: only dredgr: 10 Torznab attributes in a Newznab feed"];
+
+    #[tokio::test]
+    async fn redirect_as_prowlarr() {
+        let g = golden();
+        let sites = Arc::new(Sites::default());
+        let base = serve(Arc::clone(&sites)).await;
+        let s = Arc::new(State {
+            api_key: "k".into(),
+            url_base: String::new(),
+            deadline: std::time::Duration::from_secs(20).into(),
+            config: dredgr_server::store::Current::new(Snapshot { indexers: Default::default() }),
+            hosts: Default::default(),
+            zone: dredgr_server::tz::LocalZone::utc(),
+            links: dredgr_server::links::LinkKey::from_bytes([7; dredgr_server::links::KEY_LEN]),
+            system: Default::default(),
+        });
+        let mut cfgs: BTreeMap<u32, IndexerConfig> = BTreeMap::new();
+        // As the API's change does (`native::indexers::build`): the new indexer continues the
+        // old one (its uses counted against the limits).
+        let put = |cfgs: &BTreeMap<u32, IndexerConfig>| {
+            let indexers = cfgs
+                .iter()
+                .map(|(&id, cfg)| {
+                    let ix = Indexer::with_limits(cfg.clone(), limits());
+                    let ix = match s.indexer(id) {
+                        Some(old) => ix.continuing(&old),
+                        None => ix,
+                    };
+                    (id, Arc::new(ix))
+                })
+                .collect();
+            s.config.replace(Snapshot { indexers });
+        };
+        let (mut found, mut grabs, mut changes) = (BTreeSet::new(), 0, 0);
+        let mut current: Option<u32> = None;
+        // Whether the indexer searched next was built since its last search.
+        let mut rebuilt = true;
+        for step in &g["steps"].as_array().expect("steps")[1..] {
+            let label = step["step"].as_str().expect("step");
+            if label.starts_with("add") {
+                let id = step["id"].as_u64().expect("id") as u32;
+                let site = step["site"].as_str().expect("site");
+                let mut cfg = indexer(id, site, step["kind"].as_str().unwrap_or("torznab"), &base);
+                if label == "add limited" {
+                    (cfg.options.redirect, cfg.options.grab_limit, cfg.options.limits_unit) = (Some(true), Some(GRAB_LIMIT as u32), LimitsUnit::Hour);
+                }
+                cfgs.insert(id, cfg);
+                put(&cfgs);
+                rebuilt = true;
+                let ix = s.indexer(id).expect("indexer");
+                assert_eq!(ix.cfg.options.redirect_on(ix.is_usenet()), step["redirect"].as_bool().expect("redirect"), "{label}: the default");
+                if let Some(supports) = step["supportsRedirect"].as_bool() {
+                    assert_eq!(ix.supports_redirect(), supports, "{label}: supportsRedirect");
+                }
+                current = Some(id);
+                continue;
+            }
+            let id = current.expect("an indexer");
+            if step.get("answer").is_none() {
+                // A change of the option, refused for Usenet off as Prowlarr refuses it.
+                let mut cfg = cfgs[&id].clone();
+                cfg.options.redirect = Some(label.ends_with("redirect on") || label.ends_with("redirect and prefer magnet on"));
+                cfg.options.prefer_magnet_url |= label.contains("prefer magnet on");
+                match cfg.options.problem(cfg.newznab.is_some()) {
+                    Some(p) => {
+                        assert_eq!(step["status"], 400, "{label}: refused, Prowlarr did not");
+                        assert_eq!(p.api, "redirect", "{label}");
+                        assert!(p.why.to_lowercase().contains(&USENET_NEEDS_REDIRECT.to_lowercase()), "{label}: {}", p.why);
+                    }
+                    None => {
+                        assert_eq!(step["status"], 202, "{label}: accepted, Prowlarr refused");
+                        cfgs.insert(id, cfg);
+                        put(&cfgs);
+                        rebuilt = true;
+                    }
+                }
+                let ix = s.indexer(id).expect("indexer");
+                assert_eq!(ix.cfg.options.redirect_on(ix.is_usenet()), step["redirect"].as_bool().expect("redirect"), "{label}: kept");
+                changes += 1;
+                continue;
+            }
+            // A search, then grabs of its releases.
+            let site = step["site"].as_str().expect("site");
+            let answer = &step["answer"];
+            let their_items = answer["feed_items"].as_array().expect("feed_items");
+            sites.titles.lock().unwrap().insert(site.to_string(), their_items.iter().map(|i| i["title"].as_str().expect("title").to_string()).collect());
+            sites.asked(site);
+            // The recording waited `SETTLE` between steps: an equal search on an indexer that did
+            // not change since is past the time it would share the one before (D-022).
+            if !rebuilt {
+                tokio::time::sleep(dredgr_server::transport::HOST_SPACING + std::time::Duration::from_millis(100)).await;
+            }
+            rebuilt = false;
+            let path = step["path"].as_str().expect("path");
+            let got = ask(&s, &format!("{path}&apikey=k")).await;
+            assert_eq!(got.status as u64, answer["status"].as_u64().expect("status"), "{label}: {}", got.body);
+            let ours_asked: Vec<String> = sites.asked(site).into_iter().map(|a| a.0).collect();
+            let their_asked: Vec<String> = answer["upstream"].as_array().expect("upstream").iter().filter_map(|u| u["uri"].as_str()).filter(|u| !u.contains("t=caps")).map(str::to_string).collect();
+            if ours_asked != their_asked {
+                found.insert(format!("{label}: requests: prowlarr {their_asked:?} | dredgr {ours_asked:?}"));
+            }
+            let ours: Vec<String> = feed_items(&got.body).iter().map(|i| i["title"].to_string()).collect();
+            let theirs_titles: Vec<String> = their_items.iter().map(|i| i["title"].as_str().expect("title").to_string()).collect();
+            for t in ours.iter().filter(|t| !theirs_titles.contains(t)) {
+                found.insert(format!("{label}: only dredgr: {t}"));
+            }
+            for t in theirs_titles.iter().filter(|t| !ours.contains(t)) {
+                found.insert(format!("{label}: only prowlarr: {t}"));
+            }
+            let links = item_links(&got.body);
+            let site_base = format!("{base}/site/{site}/");
+            for grab in answer["grabs"].as_array().expect("grabs") {
+                let n = grab["item"].as_u64().expect("item") as usize;
+                let theirs = &grab["grab"];
+                // The release Prowlarr's n-th item is, in dredgr's feed.
+                let at = ours.iter().position(|t| *t == theirs_titles[n]).unwrap_or_else(|| panic!("{label}: release {n} missing"));
+                let link = links[at].as_deref().expect("a link");
+                let got = ask(&s, link.strip_prefix("http://localhost:9696").expect("dredgr's link")).await;
+                let what = format!("{label}: release {n}");
+                assert_eq!(got.status as u64, theirs["status"].as_u64().expect("status"), "{what}: {}", got.body);
+                assert_eq!(got.location.as_deref().map(|l| l.replace(&site_base, "{SITE}/")).as_deref(), theirs["location"].as_str(), "{what}: Location");
+                let their_fetch: Vec<(String, bool)> = theirs["upstream"].as_array().expect("upstream").iter().map(|u| (u["uri"].as_str().expect("uri").to_string(), u["cookie"].as_bool().expect("cookie"))).collect();
+                assert_eq!(sites.asked(site), their_fetch, "{what}: the site's requests");
+                match got.status {
+                    200 => {
+                        assert_eq!(theirs["body"], "torrent", "{what}");
+                        assert_eq!(got.body, TORRENT, "{what}");
+                        assert_eq!(got.content_type.as_deref(), theirs["content_type"].as_str(), "{what}");
+                    }
+                    301 => assert_eq!((got.content_type.as_deref(), got.body.as_str()), (None, ""), "{what}: no body"),
+                    429 => {
+                        assert_eq!(got.body, theirs["body"].as_str().expect("body"), "{what}");
+                        assert_eq!(got.content_type.as_deref(), Some("application/rss+xml"), "{what}");
+                    }
+                    other => panic!("{what}: {other}"),
+                }
+                grabs += 1;
+            }
+        }
+        assert_eq!((grabs, changes), (34, 8), "recorded grabs and option changes");
+        let expected: BTreeSet<String> = DIFFERENT.iter().map(|d| d.to_string()).collect();
+        assert_eq!(found, expected, "differences other than the declared ones");
+    }
+}

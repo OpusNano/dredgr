@@ -189,7 +189,8 @@ cargo xt compare redirect # Prowlarr's per-indexer redirect: Generic Torznab, Ne
                              # a login Cardigann indexer, off and on, every grab's answer, Location
                              # and site requests, the schema's defaults, a grab limit (~2 min,
                              # D-189); to verify/golden/.../redirect/redirect.json, its rule
-                             # replayed by `cargo test -p xtask compare_redirect`
+                             # and dredgr's server (in process, D-190) replayed by `cargo test
+                             # -p xtask compare_redirect`
 cargo xt compare test     # Prowlarr's test action on a Generic Torznab site and its indexer id 0,
                              # to verify/golden/.../test/ (~1 min; D-166); replayed by `cargo test -p xtask compare_test`
 cargo xt login [names]    # login scenarios through Prowlarr, then through dredgr (all 103: about 40 min, estimated;

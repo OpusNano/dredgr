@@ -184,6 +184,9 @@ pub const MIGRATIONS: &[&str] = &[
     ) STRICT;
     CREATE INDEX indexer_use_by_at ON indexer_use (at);
     CREATE INDEX indexer_use_by_indexer ON indexer_use (indexer);",
+    // 9 (D-190): an indexer's redirect option (`IndexerOptions::redirect`); NULL: the kind's
+    // default. A Newznab indexer cannot have it off (Prowlarr's rule, D-189).
+    "ALTER TABLE indexer ADD COLUMN redirect INTEGER CHECK (redirect IS NULL OR (redirect IN (0, 1) AND (redirect = 1 OR kind <> 'newznab')));",
 ];
 
 /// Work queued for the writer thread before senders wait (each job is small; the API awaits its

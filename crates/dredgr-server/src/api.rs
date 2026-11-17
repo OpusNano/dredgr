@@ -526,8 +526,8 @@ fn failure_answer(state: &State, ix: &Indexer, f: &crate::indexer::Failure) -> A
     }
 }
 
-/// A grab: the site's torrent or nzb file through dredgr, or a redirect to the magnet link. The
-/// token is the authorisation (`crate::links`). Definitions with a `download` block are not run
+/// A grab: the site's torrent or nzb file through dredgr, or a redirect to the magnet link or,
+/// with the indexer's redirect on, to the site's link. The token is the authorisation (`crate::links`). Definitions with a `download` block are not run
 /// yet.
 async fn download(state: &Arc<State>, id: u32, p: &HashMap<String, String>) -> Answer {
     let Some(ix) = state.indexer(id) else { return answer(StatusCode::NOT_FOUND, None, "") };
@@ -556,7 +556,7 @@ async fn grab(state: &Arc<State>, ix: &Indexer, link: SiteLink) -> (Answer, bool
     if let SiteLink::Whole(magnet) = &link
         && magnet.starts_with("magnet:")
     {
-        return (magnet_redirect(magnet), true);
+        return (redirect(magnet), true);
     }
     let usenet = ix.is_usenet();
     let file = |body: Vec<u8>| answer(StatusCode::OK, Some(if usenet { "application/x-nzb" } else { "application/x-bittorrent" }), body);
@@ -564,10 +564,15 @@ async fn grab(state: &Arc<State>, ix: &Indexer, link: SiteLink) -> (Answer, bool
     // for it.
     if ix.is_generic() {
         let link = link.with_base(&ix.torznab_sitelink());
+        // Redirect on: the app is sent to the site's link, the site not asked; counted as a
+        // grab (Prowlarr's, D-189).
+        if ix.redirects() {
+            return (redirect(&link), true);
+        }
         let req = EngineRequest { method: Method::Get, url: link, headers: Vec::new(), body: None };
         let answer = match ix.fetch(state, &req, Instant::now() + state.deadline.get(), ix.spacing()).await {
-            // An nzb is answered as one (assumed from Prowlarr's documented grab answer; no nzb
-            // grab through Prowlarr is recorded yet).
+            // An nzb would be answered as one; a Newznab indexer always redirects (D-190), so
+            // only a Torznab site's file comes here today.
             Ok(resp) if resp.status == 200 => file(resp.body),
             Ok(resp) => error_doc(StatusCode::BAD_GATEWAY, 900, &format!("the site answered HTTP {}", resp.status)),
             Err(e) => error_doc(StatusCode::BAD_GATEWAY, 900, &ix.redact(&e.to_string())),
@@ -588,7 +593,7 @@ async fn grab(state: &Arc<State>, ix: &Indexer, link: SiteLink) -> (Answer, bool
     let link = link.with_base(&ready.sitelink);
     match ix.grab(state, &ready, &link, Instant::now() + state.deadline.get()).await {
         Ok(Grabbed::File(resp)) => (file(resp.body), true),
-        Ok(Grabbed::Magnet(magnet)) => (magnet_redirect(&magnet), true),
+        Ok(Grabbed::Magnet(magnet)) => (redirect(&magnet), true),
         Err(f) if f.unsupported => (error_doc(StatusCode::NOT_IMPLEMENTED, 900, &ix.redact(&f.message)), false),
         Err(f) => {
             let message = ix.redact(&f.message);
@@ -598,13 +603,31 @@ async fn grab(state: &Arc<State>, ix: &Indexer, link: SiteLink) -> (Answer, bool
     }
 }
 
-/// The app is sent on to a magnet link.
-fn magnet_redirect(magnet: &str) -> Answer {
+/// The app is sent on to a link (a magnet, or the site's own with redirect on): 301, the link in
+/// `Location`, no body (Prowlarr's answer, D-189). Bytes a header cannot carry as text (spaces,
+/// control characters, anything past ASCII) are percent-encoded, so the header is always there.
+fn redirect(link: &str) -> Answer {
     let mut r = answer(StatusCode::MOVED_PERMANENTLY, None, "");
-    if let Ok(v) = HeaderValue::from_str(magnet) {
-        r.headers_mut().insert(LOCATION, v);
-    }
+    r.headers_mut().insert(LOCATION, location(link));
     r
+}
+
+/// `link` as a `Location` value: visible ASCII kept, every other byte as `%XX`.
+fn location(link: &str) -> HeaderValue {
+    if let Ok(v) = HeaderValue::from_str(link)
+        && link.bytes().all(|b| b.is_ascii_graphic())
+    {
+        return v;
+    }
+    let mut out = String::with_capacity(link.len() + 16);
+    for b in link.bytes() {
+        if b.is_ascii_graphic() {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    HeaderValue::from_str(&out).expect("visible ASCII is a header value")
 }
 
 #[cfg(test)]
@@ -1367,9 +1390,13 @@ mod tests {
     }
 
     fn torznab_indexer_spaced(base: String, usenet: bool, spacing: Duration) -> Arc<State> {
+        torznab_indexer_with(base, usenet, spacing, Default::default())
+    }
+
+    fn torznab_indexer_with(base: String, usenet: bool, spacing: Duration, options: crate::config::IndexerOptions) -> Arc<State> {
         let tz = crate::config::TorznabConfig { api_path: "/api".into(), ..Default::default() };
         let (torznab, newznab) = if usenet { (None, Some(tz)) } else { (Some(tz), None) };
-        let cfg = crate::config::IndexerConfig { id: 1, name: "tz".into(), definition: None, torznab, newznab, base_url: base, settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
+        let cfg = crate::config::IndexerConfig { id: 1, name: "tz".into(), definition: None, torznab, newznab, base_url: base, settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options, source: Default::default() };
         let limits = crate::transport::Limits { spacing, ..crate::transport::Limits::default() };
         Arc::new(State {
             api_key: "k".into(),
@@ -1415,6 +1442,33 @@ mod tests {
         assert_eq!(counts[2].load(SeqCst), 1, "the grab reached the site");
     }
 
+    /// Redirect on (D-190): a Generic Torznab grab answers 301 to the site's link, no body, the
+    /// site not asked; the same link a grab with it off fetches. Counted as a grab.
+    #[tokio::test]
+    async fn a_torznab_grab_with_redirect_on_sends_the_app_to_the_site() {
+        use std::sync::atomic::Ordering::SeqCst;
+        let (base, counts) = torznab_site(200, false).await;
+        let options = crate::config::IndexerOptions { redirect: Some(true), grab_limit: Some(1), ..Default::default() };
+        let state = torznab_indexer_with(base.clone(), false, Duration::from_millis(20), options);
+        let (_, feed) = get(&state, "/1/api?t=search&q=x&apikey=k").await;
+        let token = feed.split("?link=").nth(1).and_then(|r| r.split("&amp;").next()).expect("download link");
+        let link = HashMap::from([("link".to_string(), token.to_string())]);
+        let r = download(&state, 1, &link).await;
+        assert_eq!(r.status(), StatusCode::MOVED_PERMANENTLY);
+        assert_eq!(r.headers()[LOCATION], format!("{base}/download/1.torrent").as_str());
+        assert_eq!(r.headers().get(CONTENT_TYPE), None);
+        assert_eq!(counts[2].load(SeqCst), 0, "the site is not asked");
+        assert_eq!(download(&state, 1, &link).await.status(), StatusCode::TOO_MANY_REQUESTS, "counted against the grab limit");
+    }
+
+    /// A `Location` carries every link: bytes a header cannot hold as text are percent-encoded,
+    /// the rest kept as written.
+    #[test]
+    fn a_location_keeps_the_link_and_encodes_what_a_header_cannot_hold() {
+        assert_eq!(location("magnet:?xt=urn:btih:a&dn=b%20c"), "magnet:?xt=urn:btih:a&dn=b%20c");
+        assert_eq!(location("http://s/dl/a b\u{e9}.torrent?x=1\t"), "http://s/dl/a%20b%C3%A9.torrent?x=1%09");
+    }
+
     /// The first search of a Generic Torznab indexer goes right after the caps fetch it needed, as
     /// Prowlarr sends the two (D-141); the search after it waits out the host's spacing again.
     #[tokio::test]
@@ -1436,12 +1490,12 @@ mod tests {
 
     /// A Generic Newznab indexer (D-140): its feed is Newznab's (namespace, `newznab:attr`, nzb
     /// enclosures, no torrent attributes even where the site states seeders; dated by
-    /// `usenetdate`), and a grab answers the site's nzb as one.
+    /// `usenetdate`), and a grab redirects to the site's nzb.
     #[tokio::test]
     async fn a_newznab_site_answers_newznab_items_and_nzb_grabs() {
         use std::sync::atomic::Ordering::SeqCst;
         let (base, counts) = torznab_site(200, true).await;
-        let state = torznab_indexer(base, true);
+        let state = torznab_indexer(base.clone(), true);
         let (status, feed) = get(&state, "/1/api?t=search&q=x&apikey=k").await;
         assert_eq!(status, StatusCode::OK, "{feed}");
         assert!(feed.contains("xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">") && !feed.contains("torznab"), "{feed}");
@@ -1452,9 +1506,10 @@ mod tests {
         }
         let token = feed.split("?link=").nth(1).and_then(|r| r.split("&amp;").next()).expect("download link");
         let r = download(&state, 1, &HashMap::from([("link".to_string(), token.to_string())])).await;
-        assert_eq!(r.status(), StatusCode::OK);
-        assert_eq!(r.headers().get(CONTENT_TYPE).and_then(|v| v.to_str().ok()), Some("application/x-nzb"));
-        assert_eq!((counts[0].load(SeqCst), counts[1].load(SeqCst), counts[2].load(SeqCst)), (1, 1, 1), "caps, search, grab");
+        // A Usenet grab always redirects to the site's nzb (Prowlarr's, D-189).
+        assert_eq!(r.status(), StatusCode::MOVED_PERMANENTLY);
+        assert_eq!(r.headers()[LOCATION], format!("{base}/download/1.nzb").as_str());
+        assert_eq!((counts[0].load(SeqCst), counts[1].load(SeqCst), counts[2].load(SeqCst)), (1, 1, 0), "caps, search; the nzb not fetched");
     }
 
     /// A caps fetch that fails is a site failure: back-off (Prowlarr's 429 answer), nothing sent

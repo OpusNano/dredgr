@@ -417,6 +417,19 @@ impl Indexer {
         self.cfg.newznab.is_some()
     }
 
+    /// Whether the indexer's kind honours the redirect option: Generic Torznab and Newznab, as
+    /// Prowlarr's `supportsRedirect` (D-189); a definition's grabs go through dredgr whatever it
+    /// says.
+    pub fn supports_redirect(&self) -> bool {
+        self.is_generic()
+    }
+
+    /// Whether a grab answers with a redirect to the site's link instead of fetching it
+    /// (RD-a2, D-190).
+    pub fn redirects(&self) -> bool {
+        self.supports_redirect() && self.cfg.options.redirect_on(self.is_usenet())
+    }
+
     /// What runs the indexer's searches: the compiled definition, or for Torznab the caps,
     /// fetched from the site the first time (one fetch at a time; nothing is sent while the
     /// indexer is in back-off, unless `heed` is false: the test action, which asks the site

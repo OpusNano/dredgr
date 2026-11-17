@@ -271,6 +271,14 @@ api_object! {
         pub grab_limit: Option<u32>,
         /// The window both limits count back over from now.
         pub limits_unit: LimitsUnit,
+        /// Whether a grab sends the app straight to the site's own link (301) instead of
+        /// fetching the file through dredgr; the site is not asked, the grab still counts
+        /// against `grabLimit`. Always true for `newznab`. Kept but without effect where
+        /// `supportsRedirect` is false.
+        pub redirect: bool,
+        /// Whether the indexer's kind honours `redirect`: true for `torznab` and `newznab`, false
+        /// for `definition` (its grabs go through dredgr), as in Prowlarr.
+        pub supports_redirect: bool,
         pub source: IndexerSource,
         pub status: IndexerStatus,
     }
@@ -440,6 +448,8 @@ fn indexer_of(ix: &crate::indexer::Indexer, summary: Option<&Summary>) -> Indexe
         query_limit: c.options.query_limit,
         grab_limit: c.options.grab_limit,
         limits_unit: c.options.limits_unit.into(),
+        redirect: c.options.redirect_on(ix.is_usenet()),
+        supports_redirect: ix.supports_redirect(),
         source: match c.source {
             crate::config::Source::File => IndexerSource::File,
             crate::config::Source::Api => IndexerSource::Api,
@@ -565,6 +575,10 @@ api_input! {
         pub grab_limit: Option<u32>,
         /// The window both limits count back over; left out: `day`.
         pub limits_unit: Option<LimitsUnit>,
+        /// Whether a grab sends the app straight to the site's link; left out: true for
+        /// `newznab` (which cannot have it false), false for the rest. Kept but without effect
+        /// for `definition`.
+        pub redirect: Option<bool>,
     }
 }
 
@@ -667,6 +681,7 @@ fn configure(input: &IndexerInput, current: Option<&IndexerConfig>, summary: Opt
         query_limit: input.query_limit,
         grab_limit: input.grab_limit,
         limits_unit: input.limits_unit.map_or_else(Default::default, Into::into),
+        redirect: input.redirect,
     };
     if let Some(p) = cfg.options.problem(input.kind == IndexerKind::Newznab) {
         return Err(bad(format!("{}: {}.", p.api, p.why)));

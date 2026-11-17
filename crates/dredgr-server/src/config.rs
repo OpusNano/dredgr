@@ -132,6 +132,13 @@ pub struct IndexerOptions {
     /// The window both limits count back over from now: an hour or a day (Prowlarr's default).
     #[serde(default)]
     pub limits_unit: LimitsUnit,
+    /// Whether a grab answers the app with a redirect to the site's own link instead of
+    /// fetching the file through dredgr (Prowlarr's `redirect`, RD-a2, D-190). Unset: the kind's
+    /// default, on for Newznab (and it cannot be off there: Prowlarr refuses it), off for the
+    /// rest. Honoured where Prowlarr honours it (Generic Torznab and Newznab); a definition keeps
+    /// it without effect, as Prowlarr's do (D-189).
+    #[serde(default)]
+    pub redirect: Option<bool>,
 }
 
 /// The window an indexer's query and grab limits count back over from now (rolling, not the
@@ -175,7 +182,7 @@ fn default_priority() -> u32 {
 
 impl Default for IndexerOptions {
     fn default() -> IndexerOptions {
-        IndexerOptions { enable: true, priority: DEFAULT_PRIORITY, minimum_seeders: None, seed_ratio: None, seed_time_minutes: None, pack_seed_time_minutes: None, prefer_magnet_url: false, query_limit: None, grab_limit: None, limits_unit: LimitsUnit::Day }
+        IndexerOptions { enable: true, priority: DEFAULT_PRIORITY, minimum_seeders: None, seed_ratio: None, seed_time_minutes: None, pack_seed_time_minutes: None, prefer_magnet_url: false, query_limit: None, grab_limit: None, limits_unit: LimitsUnit::Day, redirect: None }
     }
 }
 
@@ -184,6 +191,12 @@ impl Default for IndexerOptions {
 const APP_INT_MAX: u32 = i32::MAX as u32;
 
 impl IndexerOptions {
+    /// Whether a grab is redirected to the site's link, for an indexer of the protocol given, if
+    /// its kind honours the option: as set, else the kind's default (on for Usenet only).
+    pub fn redirect_on(&self, usenet: bool) -> bool {
+        self.redirect.unwrap_or(usenet)
+    }
+
     /// Whether any torrent option is set.
     pub fn has_torrent_options(&self) -> bool {
         self.minimum_seeders.is_some() || self.seed_ratio.is_some() || self.seed_time_minutes.is_some() || self.pack_seed_time_minutes.is_some() || self.prefer_magnet_url
@@ -219,6 +232,10 @@ impl IndexerOptions {
         }
         if self.grab_limit.is_some_and(|n| n == 0 || n > APP_INT_MAX) {
             return p("grab_limit", "grabLimit", "should be greater than zero (at most 2147483647); leave it out for no limit");
+        }
+        // Prowlarr's rule and text (D-189): "Redirect must be enabled for Usenet indexers".
+        if usenet && self.redirect == Some(false) {
+            return p("redirect", "redirect", "redirect must be enabled for Usenet indexers (a Newznab grab goes to the site's own link); give true or leave it out");
         }
         None
     }
@@ -430,7 +447,16 @@ mod tests {
         assert_eq!((c.indexers[0].options.query_limit, c.indexers[0].options.grab_limit, c.indexers[0].options.limits_unit), (None, None, LimitsUnit::Day), "no limits, a day");
         let c = load(r#"{"id": 1, "name": "a", "base_url": "http://x/", "newznab": {}, "options": {"query_limit": 1, "grab_limit": 2147483647, "limits_unit": "hour"}}"#).expect("loads");
         assert_eq!((c.indexers[0].options.query_limit, c.indexers[0].options.grab_limit, c.indexers[0].options.limits_unit), (Some(1), Some(2_147_483_647), LimitsUnit::Hour));
+        // Redirect (D-190): unset is the kind's default (on for Usenet only); set as written, but
+        // a Newznab indexer cannot have it off.
+        assert_eq!(c.indexers[0].options.redirect, None);
+        assert!(c.indexers[0].options.redirect_on(true) && !c.indexers[0].options.redirect_on(false));
+        let c = load(r#"{"id": 1, "name": "a", "base_url": "http://x/", "newznab": {}, "options": {"redirect": true}}, {"id": 2, "name": "b", "base_url": "http://y/", "torznab": {}, "options": {"redirect": true}}, {"id": 3, "name": "c", "base_url": "http://z/", "definition": "c.yml", "options": {"redirect": false}}"#).expect("loads");
+        assert_eq!(c.indexers.iter().map(|i| i.options.redirect).collect::<Vec<_>>(), [Some(true), Some(true), Some(false)]);
+        assert!(c.indexers[1].options.redirect_on(false) && !c.indexers[2].options.redirect_on(false));
         for bad in [
+            r#""newznab": {}, "options": {"redirect": false}"#,
+            r#""torznab": {}, "options": {"redirect": 1}"#,
             r#""torznab": {}, "options": {"priority": 0}"#,
             r#""torznab": {}, "options": {"priority": 51}"#,
             r#""torznab": {}, "options": {"seed_ratio": 0}"#,
