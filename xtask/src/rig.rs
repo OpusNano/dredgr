@@ -296,12 +296,18 @@ pub fn start_prowlarr_at(data: &Path) -> Prowlarr {
 pub fn start_prowlarr_for_cases(data: &Path) -> Prowlarr {
     let mut first = start_prowlarr_at(data);
     first.proc.stop();
+    write_download_key(data);
+    start_prowlarr_at(data)
+}
+
+/// Prowlarr's download-link key (`downloadprotectionkey`) written into its stopped database,
+/// so that first searches at once do not race to save it (D-213 (3)).
+pub fn write_download_key(data: &Path) {
     let seed = format!("{:?}{}", Instant::now(), std::process::id());
     let key: String = dredgr_engine::sha1::sha1(seed.as_bytes())[..16].iter().map(|b| format!("{b:02x}")).collect();
     let sql = format!("INSERT OR IGNORE INTO Config (Key, Value) VALUES ('downloadprotectionkey', '{key}');");
     let out = Command::new("sqlite3").arg(data.join("prowlarr.db")).arg(&sql).output().expect("sqlite3");
     assert!(out.status.success(), "writing Prowlarr's download key: {}", String::from_utf8_lossy(&out.stderr));
-    start_prowlarr_at(data)
 }
 
 /// libfaketime as Ubuntu installs it (`apt install faketime`, 0.9.10): it replaces the C

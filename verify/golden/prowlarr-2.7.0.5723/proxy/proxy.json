@@ -792,84 +792,7 @@
       "step": "add tdirect",
       "tags": [],
       "traffic": {
-        "proxies": [
-          {
-            "kind": "connect",
-            "outcome": "ok",
-            "proxy": "127.0.21.1:18200",
-            "target": "prowlarr.servarr.com:443",
-            "tls": true
-          },
-          {
-            "kind": "connect",
-            "outcome": "auth required",
-            "proxy": "127.0.21.2:18200",
-            "target": "prowlarr.servarr.com:443"
-          },
-          {
-            "kind": "connect",
-            "outcome": "ok",
-            "password": "pp",
-            "proxy": "127.0.21.2:18200",
-            "target": "prowlarr.servarr.com:443",
-            "tls": true,
-            "username": "pu"
-          },
-          {
-            "kind": "socks5",
-            "methods": [
-              0
-            ],
-            "outcome": "ok",
-            "proxy": "127.0.21.5:18200",
-            "target": "name prowlarr.servarr.com:443",
-            "tls": true
-          },
-          {
-            "kind": "socks5",
-            "methods": [
-              0,
-              2
-            ],
-            "outcome": "ok",
-            "password": "pp",
-            "proxy": "127.0.21.6:18200",
-            "target": "name prowlarr.servarr.com:443",
-            "tls": true,
-            "username": "pu"
-          },
-          {
-            "kind": "connect",
-            "outcome": "ok",
-            "proxy": "127.0.21.7:18200",
-            "target": "prowlarr.servarr.com:443",
-            "tls": true
-          },
-          {
-            "kind": "socks5",
-            "methods": [
-              0
-            ],
-            "outcome": "ok",
-            "proxy": "127.0.21.8:18200",
-            "target": "name prowlarr.servarr.com:443",
-            "tls": true
-          },
-          {
-            "kind": "connect",
-            "outcome": "ok",
-            "proxy": "127.0.21.9:18200",
-            "target": "prowlarr.servarr.com:443",
-            "tls": true
-          },
-          {
-            "kind": "connect",
-            "outcome": "ok",
-            "proxy": "127.0.21.13:18200",
-            "target": "prowlarr.servarr.com:443",
-            "tls": true
-          }
-        ],
+        "proxies": [],
         "sites": [
           {
             "absolute": false,
@@ -896,110 +819,6 @@
             "status": 200,
             "tls": false,
             "via": null
-          },
-          {
-            "absolute": false,
-            "host": "prowlarr.servarr.com",
-            "method": "GET",
-            "new_conn": true,
-            "path": "/v1/ping",
-            "proxy_authorization": null,
-            "proxy_connection": null,
-            "site": "ping",
-            "status": 200,
-            "tls": true,
-            "via": "127.0.21.1"
-          },
-          {
-            "absolute": false,
-            "host": "prowlarr.servarr.com",
-            "method": "GET",
-            "new_conn": true,
-            "path": "/v1/ping",
-            "proxy_authorization": null,
-            "proxy_connection": null,
-            "site": "ping",
-            "status": 200,
-            "tls": true,
-            "via": "127.0.21.2"
-          },
-          {
-            "absolute": false,
-            "host": "prowlarr.servarr.com",
-            "method": "GET",
-            "new_conn": true,
-            "path": "/v1/ping",
-            "proxy_authorization": null,
-            "proxy_connection": null,
-            "site": "ping",
-            "status": 200,
-            "tls": true,
-            "via": "127.0.21.5"
-          },
-          {
-            "absolute": false,
-            "host": "prowlarr.servarr.com",
-            "method": "GET",
-            "new_conn": true,
-            "path": "/v1/ping",
-            "proxy_authorization": null,
-            "proxy_connection": null,
-            "site": "ping",
-            "status": 200,
-            "tls": true,
-            "via": "127.0.21.6"
-          },
-          {
-            "absolute": false,
-            "host": "prowlarr.servarr.com",
-            "method": "GET",
-            "new_conn": true,
-            "path": "/v1/ping",
-            "proxy_authorization": null,
-            "proxy_connection": null,
-            "site": "ping",
-            "status": 200,
-            "tls": true,
-            "via": "127.0.21.7"
-          },
-          {
-            "absolute": false,
-            "host": "prowlarr.servarr.com",
-            "method": "GET",
-            "new_conn": true,
-            "path": "/v1/ping",
-            "proxy_authorization": null,
-            "proxy_connection": null,
-            "site": "ping",
-            "status": 200,
-            "tls": true,
-            "via": "127.0.21.8"
-          },
-          {
-            "absolute": false,
-            "host": "prowlarr.servarr.com",
-            "method": "GET",
-            "new_conn": true,
-            "path": "/v1/ping",
-            "proxy_authorization": null,
-            "proxy_connection": null,
-            "site": "ping",
-            "status": 200,
-            "tls": true,
-            "via": "127.0.21.9"
-          },
-          {
-            "absolute": false,
-            "host": "prowlarr.servarr.com",
-            "method": "GET",
-            "new_conn": true,
-            "path": "/v1/ping",
-            "proxy_authorization": null,
-            "proxy_connection": null,
-            "site": "ping",
-            "status": 200,
-            "tls": true,
-            "via": "127.0.21.13"
           }
         ]
       }
@@ -1257,7 +1076,7 @@
             "absolute": true,
             "host": "127.0.20.10:18100",
             "method": "GET",
-            "new_conn": false,
+            "new_conn": true,
             "path": "/site/tphttp/api?t=search&extended=1&q=x",
             "proxy_authorization": null,
             "proxy_connection": null,
@@ -2338,7 +2157,7 @@
             "absolute": true,
             "host": "127.0.20.3:18100",
             "method": "GET",
-            "new_conn": true,
+            "new_conn": false,
             "path": "/site/ttwo/api?t=caps",
             "proxy_authorization": null,
             "proxy_connection": null,
@@ -2401,7 +2220,7 @@
             "absolute": true,
             "host": "127.0.20.3:18100",
             "method": "GET",
-            "new_conn": false,
+            "new_conn": true,
             "path": "/site/ttwo/api?t=search&extended=1&q=x",
             "proxy_authorization": null,
             "proxy_connection": null,
@@ -3252,7 +3071,7 @@
             "absolute": true,
             "host": "localhost:18100",
             "method": "GET",
-            "new_conn": true,
+            "new_conn": false,
             "path": "/site/tnamephttp/api?t=caps",
             "proxy_authorization": null,
             "proxy_connection": null,
@@ -3582,68 +3401,9 @@
       }
     },
     {
-      "body": "{\n  \"onHealthIssue\": false,\n  \"supportsOnHealthIssue\": false,\n  \"includeHealthWarnings\": false,\n  \"name\": \"pdown\",\n  \"fields\": [\n    {\n      \"order\": 0,\n      \"name\": \"host\",\n      \"label\": \"Host\",\n      \"value\": \"127.0.21.7\",\n      \"type\": \"textbox\",\n      \"advanced\": false,\n      \"privacy\": \"normal\",\n      \"isFloat\": false\n    },\n    {\n      \"order\": 1,\n      \"name\": \"port\",\n      \"label\": \"Port\",\n      \"value\": 18201,\n      \"type\": \"textbox\",\n      \"advanced\": false,\n      \"privacy\": \"normal\",\n      \"isFloat\": false\n    },\n    {\n      \"order\": 2,\n      \"name\": \"username\",\n      \"label\": \"Us",
-      "status": 202,
-      "step": "pdown moved to a port nothing listens on",
-      "traffic": {
-        "proxies": [],
-        "sites": []
-      }
-    },
-    {
-      "body": "{}",
-      "proxy": "phttp",
-      "status": 200,
-      "step": "test proxy phttp",
+      "step": "indexers: background",
       "traffic": {
         "proxies": [
-          {
-            "kind": "connect",
-            "outcome": "ok",
-            "proxy": "127.0.21.1:18200",
-            "target": "prowlarr.servarr.com:443",
-            "tls": true
-          }
-        ],
-        "sites": [
-          {
-            "absolute": false,
-            "host": "prowlarr.servarr.com",
-            "method": "GET",
-            "new_conn": true,
-            "path": "/v1/ping",
-            "proxy_authorization": null,
-            "proxy_connection": null,
-            "site": "ping",
-            "status": 200,
-            "tls": true,
-            "via": "127.0.21.1"
-          }
-        ]
-      }
-    },
-    {
-      "body": "{}",
-      "proxy": "phttpauth",
-      "status": 200,
-      "step": "test proxy phttpauth",
-      "traffic": {
-        "proxies": [
-          {
-            "kind": "connect",
-            "outcome": "auth required",
-            "proxy": "127.0.21.2:18200",
-            "target": "prowlarr.servarr.com:443"
-          },
-          {
-            "kind": "connect",
-            "outcome": "ok",
-            "password": "pp",
-            "proxy": "127.0.21.2:18200",
-            "target": "prowlarr.servarr.com:443",
-            "tls": true,
-            "username": "pu"
-          },
           {
             "kind": "connect",
             "outcome": "ok",
@@ -3690,27 +3450,28 @@
             "username": "pu"
           },
           {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.7:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          },
+          {
             "kind": "socks5",
             "methods": [
               0
             ],
-            "outcome": "refused",
+            "outcome": "ok",
             "proxy": "127.0.21.8:18200",
-            "target": "name prowlarr.servarr.com:443"
+            "target": "name prowlarr.servarr.com:443",
+            "tls": true
           },
           {
             "kind": "connect",
-            "outcome": "auth required",
-            "proxy": "127.0.21.9:18200",
-            "target": "prowlarr.servarr.com:443"
-          },
-          {
-            "kind": "connect",
-            "outcome": "auth refused",
-            "password": "wrong",
+            "outcome": "ok",
             "proxy": "127.0.21.9:18200",
             "target": "prowlarr.servarr.com:443",
-            "username": "pu"
+            "tls": true
           },
           {
             "kind": "connect",
@@ -3721,19 +3482,6 @@
           }
         ],
         "sites": [
-          {
-            "absolute": false,
-            "host": "prowlarr.servarr.com",
-            "method": "GET",
-            "new_conn": true,
-            "path": "/v1/ping",
-            "proxy_authorization": null,
-            "proxy_connection": null,
-            "site": "ping",
-            "status": 200,
-            "tls": true,
-            "via": "127.0.21.2"
-          },
           {
             "absolute": false,
             "host": "prowlarr.servarr.com",
@@ -3797,7 +3545,127 @@
             "site": "ping",
             "status": 200,
             "tls": true,
+            "via": "127.0.21.7"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.8"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.9"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
             "via": "127.0.21.13"
+          }
+        ]
+      }
+    },
+    {
+      "body": "{\n  \"onHealthIssue\": false,\n  \"supportsOnHealthIssue\": false,\n  \"includeHealthWarnings\": false,\n  \"name\": \"pdown\",\n  \"fields\": [\n    {\n      \"order\": 0,\n      \"name\": \"host\",\n      \"label\": \"Host\",\n      \"value\": \"127.0.21.7\",\n      \"type\": \"textbox\",\n      \"advanced\": false,\n      \"privacy\": \"normal\",\n      \"isFloat\": false\n    },\n    {\n      \"order\": 1,\n      \"name\": \"port\",\n      \"label\": \"Port\",\n      \"value\": 18201,\n      \"type\": \"textbox\",\n      \"advanced\": false,\n      \"privacy\": \"normal\",\n      \"isFloat\": false\n    },\n    {\n      \"order\": 2,\n      \"name\": \"username\",\n      \"label\": \"Us",
+      "status": 202,
+      "step": "pdown moved to a port nothing listens on",
+      "traffic": {
+        "proxies": [],
+        "sites": []
+      }
+    },
+    {
+      "body": "{}",
+      "proxy": "phttp",
+      "status": 200,
+      "step": "test proxy phttp",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.1:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.1"
+          }
+        ]
+      }
+    },
+    {
+      "body": "{}",
+      "proxy": "phttpauth",
+      "status": 200,
+      "step": "test proxy phttpauth",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "connect",
+            "outcome": "auth required",
+            "proxy": "127.0.21.2:18200",
+            "target": "prowlarr.servarr.com:443"
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.2:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true,
+            "username": "pu"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.2"
           }
         ]
       }
@@ -3983,7 +3851,7 @@
       }
     },
     {
-      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 14:44:51 due to recent failures.\" />",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 17:53:51 due to recent failures.\" />",
       "id": 9,
       "items": 0,
       "retry_after": "60",
@@ -3995,7 +3863,7 @@
       }
     },
     {
-      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 14:44:51 due to recent failures.\" />",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 17:53:51 due to recent failures.\" />",
       "id": 9,
       "items": 0,
       "retry_after": "58",
@@ -4007,7 +3875,7 @@
       }
     },
     {
-      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 14:44:56 due to recent failures.\" />",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 17:53:51 due to recent failures.\" />",
       "id": 10,
       "items": 0,
       "retry_after": "60",
@@ -4029,7 +3897,7 @@
       }
     },
     {
-      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 14:44:56 due to recent failures.\" />",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 17:53:51 due to recent failures.\" />",
       "id": 10,
       "items": 0,
       "retry_after": "58",
@@ -4041,7 +3909,7 @@
       }
     },
     {
-      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 14:45:00 due to recent failures.\" />",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 17:53:51 due to recent failures.\" />",
       "id": 11,
       "items": 0,
       "retry_after": "60",
@@ -4068,7 +3936,7 @@
       }
     },
     {
-      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 14:45:00 due to recent failures.\" />",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 17:53:51 due to recent failures.\" />",
       "id": 11,
       "items": 0,
       "retry_after": "58",
@@ -4080,9 +3948,158 @@
       }
     },
     {
+      "step": "failing proxies: background",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.1:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          },
+          {
+            "kind": "connect",
+            "outcome": "auth required",
+            "proxy": "127.0.21.2:18200",
+            "target": "prowlarr.servarr.com:443"
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.2:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true,
+            "username": "pu"
+          },
+          {
+            "kind": "socks5",
+            "methods": [
+              0
+            ],
+            "outcome": "ok",
+            "proxy": "127.0.21.5:18200",
+            "target": "name prowlarr.servarr.com:443",
+            "tls": true
+          },
+          {
+            "kind": "socks5",
+            "methods": [
+              0,
+              2
+            ],
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.6:18200",
+            "target": "name prowlarr.servarr.com:443",
+            "tls": true,
+            "username": "pu"
+          },
+          {
+            "kind": "socks5",
+            "methods": [
+              0
+            ],
+            "outcome": "refused",
+            "proxy": "127.0.21.8:18200",
+            "target": "name prowlarr.servarr.com:443"
+          },
+          {
+            "kind": "connect",
+            "outcome": "auth required",
+            "proxy": "127.0.21.9:18200",
+            "target": "prowlarr.servarr.com:443"
+          },
+          {
+            "kind": "connect",
+            "outcome": "auth refused",
+            "password": "wrong",
+            "proxy": "127.0.21.9:18200",
+            "target": "prowlarr.servarr.com:443",
+            "username": "pu"
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.13:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.1"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.2"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.5"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.6"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.13"
+          }
+        ]
+      }
+    },
+    {
       "health": [
         {
-          "message": "Indexers unavailable due to failures: tpdown, tprefuse",
+          "message": "Indexers unavailable due to failures: tpdown, tprefuse, tpbadauth",
           "source": "IndexerStatusCheck",
           "type": "warning"
         },
@@ -4575,81 +4592,6 @@
             "proxy": "127.0.21.5:18200",
             "target": "127.0.20.14:18100",
             "tls": false
-          },
-          {
-            "kind": "connect",
-            "outcome": "ok",
-            "proxy": "127.0.21.1:18200",
-            "target": "prowlarr.servarr.com:443",
-            "tls": true
-          },
-          {
-            "kind": "connect",
-            "outcome": "auth required",
-            "proxy": "127.0.21.2:18200",
-            "target": "prowlarr.servarr.com:443"
-          },
-          {
-            "kind": "connect",
-            "outcome": "ok",
-            "password": "pp",
-            "proxy": "127.0.21.2:18200",
-            "target": "prowlarr.servarr.com:443",
-            "tls": true,
-            "username": "pu"
-          },
-          {
-            "kind": "socks5",
-            "methods": [
-              0
-            ],
-            "outcome": "ok",
-            "proxy": "127.0.21.5:18200",
-            "target": "name prowlarr.servarr.com:443",
-            "tls": true
-          },
-          {
-            "kind": "socks5",
-            "methods": [
-              0,
-              2
-            ],
-            "outcome": "ok",
-            "password": "pp",
-            "proxy": "127.0.21.6:18200",
-            "target": "name prowlarr.servarr.com:443",
-            "tls": true,
-            "username": "pu"
-          },
-          {
-            "kind": "socks5",
-            "methods": [
-              0
-            ],
-            "outcome": "refused",
-            "proxy": "127.0.21.8:18200",
-            "target": "name prowlarr.servarr.com:443"
-          },
-          {
-            "kind": "connect",
-            "outcome": "auth required",
-            "proxy": "127.0.21.9:18200",
-            "target": "prowlarr.servarr.com:443"
-          },
-          {
-            "kind": "connect",
-            "outcome": "auth refused",
-            "password": "wrong",
-            "proxy": "127.0.21.9:18200",
-            "target": "prowlarr.servarr.com:443",
-            "username": "pu"
-          },
-          {
-            "kind": "connect",
-            "outcome": "ok",
-            "proxy": "127.0.21.13:18200",
-            "target": "prowlarr.servarr.com:443",
-            "tls": true
           }
         ],
         "sites": [
@@ -4665,71 +4607,6 @@
             "status": 200,
             "tls": false,
             "via": "127.0.21.5"
-          },
-          {
-            "absolute": false,
-            "host": "prowlarr.servarr.com",
-            "method": "GET",
-            "new_conn": true,
-            "path": "/v1/ping",
-            "proxy_authorization": null,
-            "proxy_connection": null,
-            "site": "ping",
-            "status": 200,
-            "tls": true,
-            "via": "127.0.21.1"
-          },
-          {
-            "absolute": false,
-            "host": "prowlarr.servarr.com",
-            "method": "GET",
-            "new_conn": true,
-            "path": "/v1/ping",
-            "proxy_authorization": null,
-            "proxy_connection": null,
-            "site": "ping",
-            "status": 200,
-            "tls": true,
-            "via": "127.0.21.2"
-          },
-          {
-            "absolute": false,
-            "host": "prowlarr.servarr.com",
-            "method": "GET",
-            "new_conn": true,
-            "path": "/v1/ping",
-            "proxy_authorization": null,
-            "proxy_connection": null,
-            "site": "ping",
-            "status": 200,
-            "tls": true,
-            "via": "127.0.21.5"
-          },
-          {
-            "absolute": false,
-            "host": "prowlarr.servarr.com",
-            "method": "GET",
-            "new_conn": true,
-            "path": "/v1/ping",
-            "proxy_authorization": null,
-            "proxy_connection": null,
-            "site": "ping",
-            "status": 200,
-            "tls": true,
-            "via": "127.0.21.6"
-          },
-          {
-            "absolute": false,
-            "host": "prowlarr.servarr.com",
-            "method": "GET",
-            "new_conn": true,
-            "path": "/v1/ping",
-            "proxy_authorization": null,
-            "proxy_connection": null,
-            "site": "ping",
-            "status": 200,
-            "tls": true,
-            "via": "127.0.21.13"
           }
         ]
       }
@@ -4747,54 +4624,7 @@
       "status": 202,
       "step": "global: http, local not bypassed",
       "traffic": {
-        "proxies": [],
-        "sites": []
-      }
-    },
-    {
-      "id": 1,
-      "items": 6,
-      "status": 200,
-      "step": "tdirect, global http: search",
-      "traffic": {
         "proxies": [
-          {
-            "kind": "http",
-            "outcome": "ok",
-            "proxy": "127.0.21.11:18200",
-            "target": "GET http://127.0.20.1:18100/site/tdirect/api?t=search&extended=1&q=x"
-          }
-        ],
-        "sites": [
-          {
-            "absolute": true,
-            "host": "127.0.20.1:18100",
-            "method": "GET",
-            "new_conn": true,
-            "path": "/site/tdirect/api?t=search&extended=1&q=x",
-            "proxy_authorization": null,
-            "proxy_connection": null,
-            "site": "tdirect",
-            "status": 200,
-            "tls": false,
-            "via": "127.0.21.11"
-          }
-        ]
-      }
-    },
-    {
-      "id": 2,
-      "items": 6,
-      "status": 200,
-      "step": "tdirect2, global http: search",
-      "traffic": {
-        "proxies": [
-          {
-            "kind": "http",
-            "outcome": "ok",
-            "proxy": "127.0.21.11:18200",
-            "target": "GET http://127.0.20.2:18100/site/tdirect2/api?t=search&extended=1&q=x"
-          },
           {
             "kind": "connect",
             "outcome": "ok",
@@ -4886,19 +4716,6 @@
           }
         ],
         "sites": [
-          {
-            "absolute": true,
-            "host": "127.0.20.2:18100",
-            "method": "GET",
-            "new_conn": false,
-            "path": "/site/tdirect2/api?t=search&extended=1&q=x",
-            "proxy_authorization": null,
-            "proxy_connection": null,
-            "site": "tdirect2",
-            "status": 200,
-            "tls": false,
-            "via": "127.0.21.11"
-          },
           {
             "absolute": false,
             "host": "prowlarr.servarr.com",
@@ -4994,6 +4811,68 @@
       }
     },
     {
+      "id": 1,
+      "items": 6,
+      "status": 200,
+      "step": "tdirect, global http: search",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.11:18200",
+            "target": "GET http://127.0.20.1:18100/site/tdirect/api?t=search&extended=1&q=x"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": true,
+            "host": "127.0.20.1:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/tdirect/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tdirect",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.11"
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "items": 6,
+      "status": 200,
+      "step": "tdirect2, global http: search",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.11:18200",
+            "target": "GET http://127.0.20.2:18100/site/tdirect2/api?t=search&extended=1&q=x"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": true,
+            "host": "127.0.20.2:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/tdirect2/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tdirect2",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.11"
+          }
+        ]
+      }
+    },
+    {
       "id": 17,
       "items": 6,
       "status": 200,
@@ -5012,7 +4891,7 @@
             "absolute": true,
             "host": "localhost:18100",
             "method": "GET",
-            "new_conn": false,
+            "new_conn": true,
             "path": "/site/tnamedirect/api?t=search&extended=1&q=x",
             "proxy_authorization": null,
             "proxy_connection": null,
@@ -5246,6 +5125,11 @@
     {
       "health": [
         {
+          "message": "Indexers unavailable due to failures: tpdown, tprefuse, tpbadauth",
+          "source": "IndexerStatusCheck",
+          "type": "warning"
+        },
+        {
           "message": "System time is off by more than 1 day. Scheduled tasks may not run correctly until the time is corrected",
           "source": "SystemTimeCheck",
           "type": "error"
@@ -5256,7 +5140,23 @@
           "type": "warning"
         }
       ],
-      "indexerstatus": [],
+      "indexerstatus": [
+        {
+          "disabled": true,
+          "indexerId": 9,
+          "mostRecentFailure": true
+        },
+        {
+          "disabled": true,
+          "indexerId": 10,
+          "mostRecentFailure": true
+        },
+        {
+          "disabled": true,
+          "indexerId": 11,
+          "mostRecentFailure": true
+        }
+      ],
       "step": "global http: status",
       "traffic": {
         "proxies": [
@@ -5525,7 +5425,39 @@
             "outcome": "ok",
             "proxy": "127.0.21.11:18200",
             "target": "GET http://127.0.20.2:18100/site/tdirect2/api?t=search&extended=1&q=x"
-          },
+          }
+        ],
+        "sites": [
+          {
+            "absolute": true,
+            "host": "127.0.20.2:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/tdirect2/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tdirect2",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.11"
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "kept": {
+        "proxyBypassFilter": "127.0.20.*",
+        "proxyBypassLocalAddresses": false,
+        "proxyEnabled": true,
+        "proxyHostname": "127.0.21.11",
+        "proxyPort": 18200,
+        "proxyType": "http"
+      },
+      "status": 202,
+      "step": "global: http, bypass 127.0.20.*",
+      "traffic": {
+        "proxies": [
           {
             "kind": "connect",
             "outcome": "ok",
@@ -5542,19 +5474,6 @@
           }
         ],
         "sites": [
-          {
-            "absolute": true,
-            "host": "127.0.20.2:18100",
-            "method": "GET",
-            "new_conn": true,
-            "path": "/site/tdirect2/api?t=search&extended=1&q=x",
-            "proxy_authorization": null,
-            "proxy_connection": null,
-            "site": "tdirect2",
-            "status": 200,
-            "tls": false,
-            "via": "127.0.21.11"
-          },
           {
             "absolute": false,
             "host": "prowlarr.servarr.com",
@@ -5582,23 +5501,6 @@
             "via": "127.0.21.11"
           }
         ]
-      }
-    },
-    {
-      "body": "",
-      "kept": {
-        "proxyBypassFilter": "127.0.20.*",
-        "proxyBypassLocalAddresses": false,
-        "proxyEnabled": true,
-        "proxyHostname": "127.0.21.11",
-        "proxyPort": 18200,
-        "proxyType": "http"
-      },
-      "status": 202,
-      "step": "global: http, bypass 127.0.20.*",
-      "traffic": {
-        "proxies": [],
-        "sites": []
       }
     },
     {
@@ -5631,22 +5533,7 @@
       "status": 200,
       "step": "tdirect2, bypass 127.0.20.*: search",
       "traffic": {
-        "proxies": [
-          {
-            "kind": "connect",
-            "outcome": "ok",
-            "proxy": "127.0.21.11:18200",
-            "target": "prowlarr.servarr.com:443",
-            "tls": true
-          },
-          {
-            "kind": "connect",
-            "outcome": "ok",
-            "proxy": "127.0.21.11:18200",
-            "target": "prowlarr.servarr.com:443",
-            "tls": true
-          }
-        ],
+        "proxies": [],
         "sites": [
           {
             "absolute": false,
@@ -5660,32 +5547,6 @@
             "status": 200,
             "tls": false,
             "via": null
-          },
-          {
-            "absolute": false,
-            "host": "prowlarr.servarr.com",
-            "method": "GET",
-            "new_conn": true,
-            "path": "/v1/update/master?version=2.7.0.5723&os=linux&arch=X64&runtime=netcore&runtimeVer=8.0.27&dbType=SQLite&includeMajorVersion=True&active=true",
-            "proxy_authorization": null,
-            "proxy_connection": null,
-            "site": "ping",
-            "status": 200,
-            "tls": true,
-            "via": "127.0.21.11"
-          },
-          {
-            "absolute": false,
-            "host": "prowlarr.servarr.com",
-            "method": "GET",
-            "new_conn": true,
-            "path": "/v1/ping",
-            "proxy_authorization": null,
-            "proxy_connection": null,
-            "site": "ping",
-            "status": 200,
-            "tls": true,
-            "via": "127.0.21.11"
           }
         ]
       }
@@ -5775,22 +5636,7 @@
       "status": 200,
       "step": "tdirect2, bypass *.0.20.2,localhost: search",
       "traffic": {
-        "proxies": [
-          {
-            "kind": "connect",
-            "outcome": "ok",
-            "proxy": "127.0.21.11:18200",
-            "target": "prowlarr.servarr.com:443",
-            "tls": true
-          },
-          {
-            "kind": "connect",
-            "outcome": "ok",
-            "proxy": "127.0.21.11:18200",
-            "target": "prowlarr.servarr.com:443",
-            "tls": true
-          }
-        ],
+        "proxies": [],
         "sites": [
           {
             "absolute": false,
@@ -5804,32 +5650,6 @@
             "status": 200,
             "tls": false,
             "via": null
-          },
-          {
-            "absolute": false,
-            "host": "prowlarr.servarr.com",
-            "method": "GET",
-            "new_conn": true,
-            "path": "/v1/update/master?version=2.7.0.5723&os=linux&arch=X64&runtime=netcore&runtimeVer=8.0.27&dbType=SQLite&includeMajorVersion=True&active=true",
-            "proxy_authorization": null,
-            "proxy_connection": null,
-            "site": "ping",
-            "status": 200,
-            "tls": true,
-            "via": "127.0.21.11"
-          },
-          {
-            "absolute": false,
-            "host": "prowlarr.servarr.com",
-            "method": "GET",
-            "new_conn": true,
-            "path": "/v1/ping",
-            "proxy_authorization": null,
-            "proxy_connection": null,
-            "site": "ping",
-            "status": 200,
-            "tls": true,
-            "via": "127.0.21.11"
           }
         ]
       }
@@ -5871,8 +5691,50 @@
       "status": 202,
       "step": "global: http, local bypassed",
       "traffic": {
-        "proxies": [],
-        "sites": []
+        "proxies": [
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.11:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.11:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/update/master?version=2.7.0.5723&os=linux&arch=X64&runtime=netcore&runtimeVer=8.0.27&dbType=SQLite&includeMajorVersion=True&active=true",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.11"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.11"
+          }
+        ]
       }
     },
     {
@@ -5905,22 +5767,7 @@
       "status": 200,
       "step": "tnamedirect, local bypassed: search",
       "traffic": {
-        "proxies": [
-          {
-            "kind": "connect",
-            "outcome": "ok",
-            "proxy": "127.0.21.11:18200",
-            "target": "prowlarr.servarr.com:443",
-            "tls": true
-          },
-          {
-            "kind": "connect",
-            "outcome": "ok",
-            "proxy": "127.0.21.11:18200",
-            "target": "prowlarr.servarr.com:443",
-            "tls": true
-          }
-        ],
+        "proxies": [],
         "sites": [
           {
             "absolute": false,
@@ -5934,32 +5781,6 @@
             "status": 200,
             "tls": false,
             "via": null
-          },
-          {
-            "absolute": false,
-            "host": "prowlarr.servarr.com",
-            "method": "GET",
-            "new_conn": true,
-            "path": "/v1/update/master?version=2.7.0.5723&os=linux&arch=X64&runtime=netcore&runtimeVer=8.0.27&dbType=SQLite&includeMajorVersion=True&active=true",
-            "proxy_authorization": null,
-            "proxy_connection": null,
-            "site": "ping",
-            "status": 200,
-            "tls": true,
-            "via": "127.0.21.11"
-          },
-          {
-            "absolute": false,
-            "host": "prowlarr.servarr.com",
-            "method": "GET",
-            "new_conn": true,
-            "path": "/v1/ping",
-            "proxy_authorization": null,
-            "proxy_connection": null,
-            "site": "ping",
-            "status": 200,
-            "tls": true,
-            "via": "127.0.21.11"
           }
         ]
       }
@@ -6038,32 +5859,6 @@
             "target": "name localhost:18100",
             "tls": false,
             "username": "gu"
-          },
-          {
-            "kind": "socks5",
-            "methods": [
-              0,
-              2
-            ],
-            "outcome": "ok",
-            "password": "gp",
-            "proxy": "127.0.21.12:18200",
-            "target": "name prowlarr.servarr.com:443",
-            "tls": true,
-            "username": "gu"
-          },
-          {
-            "kind": "socks5",
-            "methods": [
-              0,
-              2
-            ],
-            "outcome": "ok",
-            "password": "gp",
-            "proxy": "127.0.21.12:18200",
-            "target": "name prowlarr.servarr.com:443",
-            "tls": true,
-            "username": "gu"
           }
         ],
         "sites": [
@@ -6078,32 +5873,6 @@
             "site": "tnamedirect",
             "status": 200,
             "tls": false,
-            "via": "127.0.21.12"
-          },
-          {
-            "absolute": false,
-            "host": "prowlarr.servarr.com",
-            "method": "GET",
-            "new_conn": true,
-            "path": "/v1/update/master?version=2.7.0.5723&os=linux&arch=X64&runtime=netcore&runtimeVer=8.0.27&dbType=SQLite&includeMajorVersion=True&active=true",
-            "proxy_authorization": null,
-            "proxy_connection": null,
-            "site": "ping",
-            "status": 200,
-            "tls": true,
-            "via": "127.0.21.12"
-          },
-          {
-            "absolute": false,
-            "host": "prowlarr.servarr.com",
-            "method": "GET",
-            "new_conn": true,
-            "path": "/v1/ping",
-            "proxy_authorization": null,
-            "proxy_connection": null,
-            "site": "ping",
-            "status": 200,
-            "tls": true,
             "via": "127.0.21.12"
           }
         ]
@@ -6263,7 +6032,7 @@
       }
     },
     {
-      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 14:47:01 due to recent failures.\" />",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 17:55:10 due to recent failures.\" />",
       "id": 1,
       "items": 0,
       "retry_after": "60",
@@ -6308,6 +6077,11 @@
     {
       "health": [
         {
+          "message": "Indexers unavailable due to failures: tpdown, tprefuse, tpbadauth",
+          "source": "IndexerStatusCheck",
+          "type": "warning"
+        },
+        {
           "message": "System time is off by more than 1 day. Scheduled tasks may not run correctly until the time is corrected",
           "source": "SystemTimeCheck",
           "type": "error"
@@ -6327,154 +6101,17 @@
       ],
       "step": "global down: status",
       "traffic": {
-        "proxies": [
-          {
-            "kind": "connect",
-            "outcome": "ok",
-            "proxy": "127.0.21.1:18200",
-            "target": "prowlarr.servarr.com:443",
-            "tls": true
-          },
-          {
-            "kind": "connect",
-            "outcome": "auth required",
-            "proxy": "127.0.21.2:18200",
-            "target": "prowlarr.servarr.com:443"
-          },
-          {
-            "kind": "connect",
-            "outcome": "ok",
-            "password": "pp",
-            "proxy": "127.0.21.2:18200",
-            "target": "prowlarr.servarr.com:443",
-            "tls": true,
-            "username": "pu"
-          },
-          {
-            "kind": "socks5",
-            "methods": [
-              0
-            ],
-            "outcome": "ok",
-            "proxy": "127.0.21.5:18200",
-            "target": "name prowlarr.servarr.com:443",
-            "tls": true
-          },
-          {
-            "kind": "socks5",
-            "methods": [
-              0,
-              2
-            ],
-            "outcome": "ok",
-            "password": "pp",
-            "proxy": "127.0.21.6:18200",
-            "target": "name prowlarr.servarr.com:443",
-            "tls": true,
-            "username": "pu"
-          },
-          {
-            "kind": "socks5",
-            "methods": [
-              0
-            ],
-            "outcome": "refused",
-            "proxy": "127.0.21.8:18200",
-            "target": "name prowlarr.servarr.com:443"
-          },
-          {
-            "kind": "connect",
-            "outcome": "auth required",
-            "proxy": "127.0.21.9:18200",
-            "target": "prowlarr.servarr.com:443"
-          },
-          {
-            "kind": "connect",
-            "outcome": "auth refused",
-            "password": "wrong",
-            "proxy": "127.0.21.9:18200",
-            "target": "prowlarr.servarr.com:443",
-            "username": "pu"
-          },
-          {
-            "kind": "connect",
-            "outcome": "ok",
-            "proxy": "127.0.21.13:18200",
-            "target": "prowlarr.servarr.com:443",
-            "tls": true
-          }
-        ],
-        "sites": [
-          {
-            "absolute": false,
-            "host": "prowlarr.servarr.com",
-            "method": "GET",
-            "new_conn": true,
-            "path": "/v1/ping",
-            "proxy_authorization": null,
-            "proxy_connection": null,
-            "site": "ping",
-            "status": 200,
-            "tls": true,
-            "via": "127.0.21.1"
-          },
-          {
-            "absolute": false,
-            "host": "prowlarr.servarr.com",
-            "method": "GET",
-            "new_conn": true,
-            "path": "/v1/ping",
-            "proxy_authorization": null,
-            "proxy_connection": null,
-            "site": "ping",
-            "status": 200,
-            "tls": true,
-            "via": "127.0.21.2"
-          },
-          {
-            "absolute": false,
-            "host": "prowlarr.servarr.com",
-            "method": "GET",
-            "new_conn": true,
-            "path": "/v1/ping",
-            "proxy_authorization": null,
-            "proxy_connection": null,
-            "site": "ping",
-            "status": 200,
-            "tls": true,
-            "via": "127.0.21.5"
-          },
-          {
-            "absolute": false,
-            "host": "prowlarr.servarr.com",
-            "method": "GET",
-            "new_conn": true,
-            "path": "/v1/ping",
-            "proxy_authorization": null,
-            "proxy_connection": null,
-            "site": "ping",
-            "status": 200,
-            "tls": true,
-            "via": "127.0.21.6"
-          },
-          {
-            "absolute": false,
-            "host": "prowlarr.servarr.com",
-            "method": "GET",
-            "new_conn": true,
-            "path": "/v1/ping",
-            "proxy_authorization": null,
-            "proxy_connection": null,
-            "site": "ping",
-            "status": 200,
-            "tls": true,
-            "via": "127.0.21.13"
-          }
-        ]
+        "proxies": [],
+        "sites": []
       }
     },
     {
       "health": [
+        {
+          "message": "Indexers unavailable due to failures: tpdown, tprefuse, tpbadauth",
+          "source": "IndexerStatusCheck",
+          "type": "warning"
+        },
         {
           "message": "System time is off by more than 1 day. Scheduled tasks may not run correctly until the time is corrected",
           "source": "SystemTimeCheck",
@@ -6659,10 +6296,10 @@
       }
     },
     {
-      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 14:47:01 due to recent failures.\" />",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 17:55:10 due to recent failures.\" />",
       "id": 1,
       "items": 0,
-      "retry_after": "32",
+      "retry_after": "35",
       "status": 429,
       "step": "tdirect, global off: search",
       "traffic": {

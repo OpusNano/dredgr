@@ -548,6 +548,7 @@ async fn control(state: &State, method: &Method, path: &str, query: &str, body: 
                 "connections": state.connections.load(Ordering::Relaxed),
                 "requests": state.seq.load(Ordering::Relaxed),
                 "handshakes": state.handshake_seq.load(Ordering::Relaxed),
+                "proxy_entries": state.proxy_seq.load(Ordering::Relaxed),
             }),
         ),
         (&Method::GET, "log") => {

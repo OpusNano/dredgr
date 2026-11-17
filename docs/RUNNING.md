@@ -236,7 +236,8 @@ cargo xt compare proxy    # Prowlarr's indexer proxies (HTTP, SOCKS4, SOCKS5, cr
                              # local addresses, down), played by the mock (`--proxy-listen`, port
                              # 18200, one proxy per 127.0.21.n; `/__mock/proxylog`, `via` in the
                              # log): which proxy carried each request, the protocol on the wire,
-                             # adds, tests, back-off, health (~5 min; D-207); to
+                             # adds, tests, back-off, health (~3 min, steps side by
+                             # side, D-215; `SERIAL=1` ~5.5 min; D-207); to
                              # verify/golden/.../proxy/proxy.json, the rule checked by `cargo test
                              # -p xtask compare_proxy`
 cargo xt arr grabfail        # real Sonarr 4 and Radarr 6 straight on mock Torznab sites: which grab
