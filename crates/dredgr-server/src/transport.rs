@@ -1877,9 +1877,8 @@ pub(crate) mod tests {
                 other => panic!("{kind:?} {url}: {other:?}"),
             }
         }
-        let closed = tokio::net::TcpListener::bind("127.0.0.3:0").await.expect("bind");
+        let closed = crate::refusing_port();
         let closed_port = closed.local_addr().expect("addr").port();
-        drop(closed);
         assert!(matches!(Transport::default().through(Some(proxy(Kind::Socks5, closed_port, "", ""))).reach(&plain).await, Err(TransportError::Connection(_))));
         // The proxy alone: SOCKS5's credentials are checked, the others only reached.
         let limit = Duration::from_secs(5);
@@ -1975,9 +1974,8 @@ pub(crate) mod tests {
         }
         assert_eq!(site_accepted.load(std::sync::atomic::Ordering::SeqCst), 0, "no request reached the site");
         // Nothing listens: a broken connection, four attempts, the proxy named.
-        let closed = tokio::net::TcpListener::bind("127.0.0.3:0").await.expect("bind");
+        let closed = crate::refusing_port();
         let port = closed.local_addr().expect("addr").port();
-        drop(closed);
         let shared = crate::proxy::Shared::default();
         let t = Transport::default().globally(shared.clone()).through(Some(proxy(Kind::Socks5, port, "", "")));
         let mut times = SendTimes::default();

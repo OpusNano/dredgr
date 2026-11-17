@@ -29,3 +29,13 @@ pub mod tls;
 pub mod transport;
 pub mod store;
 pub mod tz;
+
+/// A port at 127.0.0.3 that refuses connections for as long as the socket is held: bound, never
+/// listening. A dropped listener's port is free again at once and another test's listener can
+/// be given it, so the "closed" port would answer (D-226).
+#[cfg(test)]
+pub(crate) fn refusing_port() -> tokio::net::TcpSocket {
+    let s = tokio::net::TcpSocket::new_v4().expect("socket");
+    s.bind("127.0.0.3:0".parse().expect("addr")).expect("bind");
+    s
+}

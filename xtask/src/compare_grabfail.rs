@@ -601,7 +601,11 @@ mod replay {
             url = url.replace(&format!("//{from}/"), &format!("//{to}/"));
             listeners.push(l);
         }
-        let closed = std::net::TcpListener::bind("127.0.0.1:0").expect("bind").local_addr().expect("addr").to_string();
+        // Bound for the whole case but never listening: refused, and no other case's listener
+        // can be given the port (a dropped listener's port was, D-226).
+        let refusing = tokio::net::TcpSocket::new_v4().expect("socket");
+        refusing.bind("127.0.0.1:0".parse().expect("addr")).expect("bind");
+        let closed = refusing.local_addr().expect("addr").to_string();
         text = text.replace("//127.0.18.252:1/", &format!("//{closed}/"));
         configs[0].1 = serde_json::from_str(&text).expect("config");
         for ((name, config), l) in configs.into_iter().zip(listeners) {
