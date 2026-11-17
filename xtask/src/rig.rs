@@ -452,6 +452,104 @@ pub fn cpu_us(pid: u32) -> u64 {
     if ok { ts.tv_sec as u64 * 1_000_000 + ts.tv_nsec as u64 / 1000 } else { cpu_ms(pid) * 1000 }
 }
 
+/// The machine's busy CPU time so far in microseconds, every core summed: `/proc/stat`'s first
+/// line without idle and iowait.
+pub fn machine_busy_us() -> u64 {
+    let stat = std::fs::read_to_string("/proc/stat").unwrap_or_default();
+    let line = stat.lines().next().unwrap_or("");
+    let fields: Vec<u64> = line.split_whitespace().skip(1).filter_map(|v| v.parse().ok()).collect();
+    // user nice system idle iowait irq softirq steal (guest time is inside user and nice).
+    let busy: u64 = fields.iter().take(8).enumerate().filter(|&(i, _)| i != 3 && i != 4).map(|(_, v)| v).sum();
+    // SAFETY: sysconf only reads a constant.
+    let hz = unsafe { libc::sysconf(libc::_SC_CLK_TCK) }.max(1) as u64;
+    busy * 1_000_000 / hz
+}
+
+/// CPU in cores over a span (RH-a4): for each watched process and the machine, the mean and the
+/// most over any window of `WINDOW_S` seconds.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CpuUse {
+    pub secs: f64,
+    /// Name, mean cores, most cores in a window.
+    pub rows: Vec<(String, f64, f64)>,
+}
+
+impl CpuUse {
+    pub const WINDOW_S: f64 = 10.0;
+
+    /// From samples `(seconds since the start, CPU microseconds of each name)` in time order.
+    pub fn from_samples(names: &[&str], samples: &[(f64, Vec<u64>)]) -> CpuUse {
+        let cores = |a: &(f64, Vec<u64>), b: &(f64, Vec<u64>), k: usize| {
+            let secs = b.0 - a.0;
+            if secs <= 0.0 { 0.0 } else { b.1[k].saturating_sub(a.1[k]) as f64 / 1e6 / secs }
+        };
+        let (Some(first), Some(last)) = (samples.first(), samples.last()) else {
+            return CpuUse { secs: 0.0, rows: names.iter().map(|n| (n.to_string(), 0.0, 0.0)).collect() };
+        };
+        let rows = names
+            .iter()
+            .enumerate()
+            .map(|(k, name)| {
+                let mean = cores(first, last, k);
+                // Each window from a sample to the first one at least WINDOW_S later; a span
+                // shorter than a window counts as one.
+                let mut most = 0.0f64;
+                let mut j = 0;
+                for i in 0..samples.len() {
+                    j = j.max(i);
+                    while j < samples.len() - 1 && samples[j].0 - samples[i].0 < Self::WINDOW_S {
+                        j += 1;
+                    }
+                    if samples[j].0 - samples[i].0 >= Self::WINDOW_S || i == 0 {
+                        most = most.max(cores(&samples[i], &samples[j], k));
+                    }
+                }
+                (name.to_string(), (mean * 100.0).round() / 100.0, (most * 100.0).round() / 100.0)
+            })
+            .collect();
+        CpuUse { secs: last.0 - first.0, rows }
+    }
+
+    pub fn line(&self) -> String {
+        let rows: Vec<String> = self.rows.iter().map(|(n, mean, most)| format!("{n} {mean:.2} (most {most:.2})")).collect();
+        format!("cores over {:.0} s, mean (most in {:.0} s): {}", self.secs, Self::WINDOW_S, rows.join(", "))
+    }
+}
+
+/// Runs `f` while sampling the CPU of `procs` (name, pid) and of the machine (`machine`) once a
+/// second (RH-a4).
+pub fn watch_cpu<R>(procs: &[(&str, u32)], f: impl FnOnce() -> R) -> (R, CpuUse) {
+    let stop = std::sync::atomic::AtomicBool::new(false);
+    let start = Instant::now();
+    let sample = || {
+        let mut v: Vec<u64> = procs.iter().map(|&(_, pid)| cpu_us(pid)).collect();
+        v.push(machine_busy_us());
+        (start.elapsed().as_secs_f64(), v)
+    };
+    let (r, samples) = std::thread::scope(|scope| {
+        let sampler = scope.spawn(|| {
+            let mut samples = vec![sample()];
+            let mut next = Instant::now() + Duration::from_secs(1);
+            while !stop.load(std::sync::atomic::Ordering::Relaxed) {
+                std::thread::sleep(Duration::from_millis(50));
+                if Instant::now() >= next {
+                    samples.push(sample());
+                    next += Duration::from_secs(1);
+                }
+            }
+            samples
+        });
+        let r = f();
+        stop.store(true, std::sync::atomic::Ordering::Relaxed);
+        let mut samples = sampler.join().expect("the CPU sampler");
+        samples.push(sample());
+        (r, samples)
+    });
+    let mut names: Vec<&str> = procs.iter().map(|&(n, _)| n).collect();
+    names.push("machine");
+    (r, CpuUse::from_samples(&names, &samples))
+}
+
 /// Minor page faults of a process so far (pages the kernel mapped on first touch).
 pub fn minor_faults(pid: u32) -> u64 {
     let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).unwrap_or_default();
@@ -814,5 +912,33 @@ mod tests {
         clock.advance_to(target - 600);
         assert_eq!(clock.offset(), offset, "never back");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Mean cores over the whole span; the most over any 10 s window, so a burst a mean hides
+    /// still shows.
+    #[test]
+    fn cpu_use_finds_the_mean_and_the_busiest_window() {
+        // One process: 1 core for 20 s, then 3 cores for 10 s, then idle for 30 s.
+        let mut samples = Vec::new();
+        let mut used = 0u64;
+        for s in 0..=60u64 {
+            samples.push((s as f64, vec![used]));
+            used += match s {
+                0..20 => 1_000_000,
+                20..30 => 3_000_000,
+                _ => 0,
+            };
+        }
+        let u = CpuUse::from_samples(&["p"], &samples);
+        assert_eq!(u.secs, 60.0);
+        assert_eq!(u.rows, vec![("p".to_string(), 0.83, 3.0)]);
+        // A span shorter than a window: its one window is the whole span.
+        let short = CpuUse::from_samples(&["p"], &[(0.0, vec![0]), (2.0, vec![3_000_000])]);
+        assert_eq!(short.rows, vec![("p".to_string(), 1.5, 1.5)]);
+    }
+
+    #[test]
+    fn the_machine_has_been_busy() {
+        assert!(machine_busy_us() > 0);
     }
 }

@@ -204,10 +204,12 @@ cargo xt corpus           # every upstream definition through Prowlarr and dredg
                              # the rest (D-131): nothing to ask ~12 s, a few definitions 1 to 3 min (a login one
                              # ~7 s per case); then also re-asks 8 reused ones and fails, writing
                              # nothing, if they differ (CORPUS_SPOT=n). CORPUS_FRESH=1: reuse nothing
-                             # (~29 min; every 10th corpus step, "State"); CORPUS_REASK=a,b: ask those
-                             # again. CORPUS_THREADS=n definitions at a time in L2 (32). Rewrites
+                             # (~14 min; every 10th corpus step, "State"); CORPUS_REASK=a,b: ask those
+                             # again. CORPUS_THREADS=n definitions at a time in L2 and L3 (96,
+                             # longest recorded chains first; D-217: Prowlarr's CPU bounds it). Rewrites
                              # verify/golden/.../corpus, coverage/definitions.json, docs/COVERAGE.md
-                             # (D-103); prints seconds per phase and the slowest L2 definitions.
+                             # (D-103); prints seconds per phase, the slowest L2 definitions and the
+                             # cores Prowlarr, the mock, xtask and the machine used in L2 and L3.
                              # CORPUS_ONLY=a,b: those only, nothing written; CORPUS_DUMP=<dir>:
                              # both caps documents and each L2 golden (<id>.search.json);
                              # `cargo test -p xtask login_sites_dry_run -- --ignored --nocapture`:

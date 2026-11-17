@@ -217,6 +217,8 @@ fn run_inputs() -> String {
 struct Phases {
     last: Instant,
     done: Vec<(&'static str, f64)>,
+    /// CPU during the phases that ask Prowlarr many definitions at once (RH-a4).
+    cpu: Vec<(&'static str, rig::CpuUse)>,
 }
 
 impl Phases {
@@ -430,9 +432,9 @@ pub fn run() -> bool {
     let fresh = std::env::var("CORPUS_FRESH").is_ok_and(|v| v == "1");
     let reask: Vec<String> = std::env::var("CORPUS_REASK").ok().map(|v| v.split(',').filter(|s| !s.is_empty()).map(str::to_string).collect()).unwrap_or_default();
     let spot_count: usize = std::env::var("CORPUS_SPOT").ok().map(|v| v.parse().expect("CORPUS_SPOT is a number")).unwrap_or(8);
-    let mut phases = Phases { last: Instant::now(), done: Vec::new() };
+    let mut phases = Phases { last: Instant::now(), done: Vec::new(), cpu: Vec::new() };
     // The mock runs from the start: the records are checked against its answers (D-216).
-    let _mock = rig::start_mock();
+    let mock = rig::start_mock();
     let run_inputs = run_inputs();
     let golden = golden_dir();
     let zone = SystemZone::new();
@@ -504,7 +506,7 @@ pub fn run() -> bool {
         }
         let spot: Vec<&str> = entries.iter().filter(|e| e.spot).map(|e| e.src.id.as_str()).collect();
         eprintln!("corpus: asked again to check the records: {}", spot.join(", "));
-        ask_prowlarr(&mut entries, &version, &run_inputs, now, &zone, &mut phases);
+        ask_prowlarr(&mut entries, &version, &run_inputs, now, &zone, mock.pid(), &mut phases);
         for e in entries.iter().filter(|e| e.spot) {
             spot_failures.extend(spot_check(e, &version).into_iter().map(|d| format!("{}: {d}", e.src.id)));
         }
@@ -524,6 +526,9 @@ pub fn run() -> bool {
     }
     println!("corpus: {} definitions against Prowlarr {version} in {:.0} s", entries.len(), started.elapsed().as_secs_f64());
     println!("  phases (s): {}", phases.done.iter().map(|(name, s)| format!("{name} {s:.1}")).collect::<Vec<_>>().join(", "));
+    for (phase, cpu) in &phases.cpu {
+        println!("  {phase}: {}", cpu.line());
+    }
     println!(
         "  records reused: {} whole, {} but for L3; asked whole: {}; asked again to check: {}{}",
         entries.iter().filter(|e| e.ask == Ask::Nothing && e.caps.is_some()).count(),
@@ -703,7 +708,8 @@ fn without_l3(mut g: Value) -> (Value, Option<RecordedL3>) {
 
 /// Everything the records did not answer, through Prowlarr: `Whole` definitions from the caps
 /// on, `L3` ones their L3 case alone.
-fn ask_prowlarr(entries: &mut [Entry], version: &str, run_inputs: &str, now: i64, zone: &dyn Zone, phases: &mut Phases) {
+#[allow(clippy::too_many_arguments)]
+fn ask_prowlarr(entries: &mut [Entry], version: &str, run_inputs: &str, now: i64, zone: &dyn Zone, mock_pid: u32, phases: &mut Phases) {
     // Each asked site's log from here on must be the record's requests, none other (D-216).
     let mut logged_before: BTreeMap<String, usize> = BTreeMap::new();
     for e in entries.iter_mut().filter(|e| e.ask != Ask::Nothing) {
@@ -727,7 +733,10 @@ fn ask_prowlarr(entries: &mut [Entry], version: &str, run_inputs: &str, now: i64
         let name = Path::new(&e.src.file).file_name().expect("file name");
         std::fs::write(custom.join(name), e.rewritten.as_deref().unwrap()).expect("write definition");
     }
-    let prowlarr = rig::start_prowlarr_at(&data);
+    // Its download-link key written first (D-213 (3)): the first feeds with releases (the L3
+    // asks, many at once) race to save it; an ask answered 500 is asked again, and the request
+    // its site got the first time keeps the record from being reused (D-217).
+    let prowlarr = rig::start_prowlarr_for_cases(&data);
     eprintln!("Prowlarr {} is up after {:.1} s", prowlarr.version, prowlarr.ready_after.as_secs_f64());
     phases.done("Prowlarr start");
     let schema = api(&prowlarr.key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
@@ -778,7 +787,12 @@ fn ask_prowlarr(entries: &mut [Entry], version: &str, run_inputs: &str, now: i64
         }
     }
     phases.done("login sites");
-    let in_l2: Vec<usize> = (0..entries.len()).filter(|&i| entries[i].ask == Ask::Whole && l2_scope(&entries[i])).collect();
+    let mut in_l2: Vec<usize> = (0..entries.len()).filter(|&i| entries[i].ask == Ask::Whole && l2_scope(&entries[i])).collect();
+    // Longest chains first (RH-a4): the run ends when its longest definition does.
+    let golden = golden_dir();
+    let chains: Vec<usize> = in_l2.iter().map(|&i| l2_chain(&entries[i], &golden)).collect();
+    let order = longest_first(&chains);
+    in_l2 = order.iter().map(|&k| in_l2[k]).collect();
     let jobs: Vec<Job<'_>> = in_l2
         .iter()
         .map(|&i| {
@@ -787,9 +801,12 @@ fn ask_prowlarr(entries: &mut [Entry], version: &str, run_inputs: &str, now: i64
             Job { site: format!("corpus-{}", e.src.id), prowlarr_id: e.prowlarr_id.unwrap(), definition: &c.definition, categories: &c.categories, page: e.page.as_ref().unwrap() }
         })
         .collect();
-    let threads = std::env::var("CORPUS_THREADS").ok().and_then(|v| v.parse().ok()).unwrap_or(32);
+    let threads = std::env::var("CORPUS_THREADS").ok().and_then(|v| v.parse().ok()).unwrap_or(THREADS);
     eprintln!("corpus L2: {} definitions, {threads} at a time", jobs.len());
-    let answers = corpus_search::run_prowlarr(&jobs, &prowlarr.key, threads);
+    let watched = [("Prowlarr", prowlarr.proc.pid()), ("mock", mock_pid), ("xtask", std::process::id())];
+    let (answers, cpu) = rig::watch_cpu(&watched, || corpus_search::run_prowlarr(&jobs, &prowlarr.key, threads));
+    eprintln!("corpus L2: {}", cpu.line());
+    phases.cpu.push(("L2", cpu));
     drop(jobs);
     phases.done("L2");
     for (&i, answers) in in_l2.iter().zip(&answers) {
@@ -817,7 +834,7 @@ fn ask_prowlarr(entries: &mut [Entry], version: &str, run_inputs: &str, now: i64
     }
     // Prowlarr's spacing of requests to one indexer, since its last L2 case.
     std::thread::sleep(std::time::Duration::from_millis(2100));
-    let answers = corpus_search::par_map(&asked, threads, |&i| {
+    let (answers, cpu) = rig::watch_cpu(&watched, || corpus_search::par_map(&asked, threads, |&i| {
         let e = &entries[i];
         let site = format!("corpus-{}", e.src.id);
         let mut seen = corpus_search::site_log(&site).len();
@@ -835,7 +852,8 @@ fn ask_prowlarr(entries: &mut [Entry], version: &str, run_inputs: &str, now: i64
             _ => None,
         };
         (start, at, answer, grab)
-    });
+    }));
+    phases.cpu.push(("L3 asks", cpu));
     phases.done("L3 asks");
     for (&i, (start, now, answer, grab)) in asked.iter().zip(answers) {
         let mut parts: Vec<(&str, &[String])> = vec![("l3-rss", &answer.answers[..])];
@@ -1264,6 +1282,44 @@ fn render(record: &Value) -> String {
     out
 }
 
+/// Definitions asked at once in L2 and L3 (`CORPUS_THREADS` to change it; RH-a4, D-217): each
+/// definition's chain is bound by Prowlarr's 2 s spacing of requests to one indexer, not by its
+/// CPU: at 96, the 96 longest took 181 to 187 s (their spacing alone ~170 s) with Prowlarr at
+/// 0.44 cores, at most 1.34 in a 10 s window, of the rig's 4.
+const THREADS: usize = 96;
+
+/// How long a definition holds a thread in L2, in requests to its site (each one spaced 2 s by
+/// Prowlarr): what its L2 cases sent in its record (read even when not reused), else its
+/// cases times `UNRECORDED_PER_CASE`, so one without a record starts early.
+fn l2_chain(e: &Entry, golden: &Path) -> usize {
+    let recorded = match &e.recorded {
+        Some((_, search)) => search.clone(),
+        None => read_record(golden, &e.src.id).and_then(|(_, search)| search),
+    };
+    recorded.as_ref().and_then(recorded_chain).unwrap_or_else(|| {
+        let c = e.compiled.as_ref().expect("compiled");
+        corpus_search::cases(&c.definition, &c.categories).len() * UNRECORDED_PER_CASE
+    })
+}
+
+/// Requests per case assumed for a definition without a record: more than any recorded one sent
+/// on average (`unrecorded_definitions_rank_above_recorded_ones`).
+const UNRECORDED_PER_CASE: usize = 5;
+
+/// The requests a record's L2 cases sent (L3 and grab cases left out); none if it sent none.
+fn recorded_chain(search: &Value) -> Option<usize> {
+    let cases = search["cases"].as_array()?;
+    let n: usize = cases.iter().filter(|c| !matches!(c["case"].as_str(), Some("l3-rss" | "grab"))).map(|c| c["upstream"].as_array().map_or(0, Vec::len)).sum();
+    (n > 0).then_some(n)
+}
+
+/// The order to run chains in: longest first, ties in the given order.
+fn longest_first(chains: &[usize]) -> Vec<usize> {
+    let mut order: Vec<usize> = (0..chains.len()).collect();
+    order.sort_by_key(|&k| std::cmp::Reverse(chains[k]));
+    order
+}
+
 /// Whether L2 runs a definition: in Prowlarr with equal caps, runnable by the search flow, and
 /// with no login, a cookie one, or a `get`, `post` or `form` one whose site could be set up.
 fn l2_scope(e: &Entry) -> bool {
@@ -1376,6 +1432,38 @@ mod replay {
         };
         assert_eq!(as_slot(&pair[&a]), slot(&a));
         assert_eq!(as_slot(&pair[&b]), (slot(&a) + 1) % HOST_SLOTS);
+    }
+
+    /// L2 runs the longest chains first (RH-a4): a record's chain is its L2 cases' requests,
+    /// and the order keeps ties as given.
+    #[test]
+    fn longest_chains_run_first() {
+        let g = json!({"cases": [
+            {"case": "rss", "upstream": [{}, {}, {}]},
+            {"case": "keyword", "upstream": [{}]},
+            {"case": "l3-rss", "upstream": [{}, {}]},
+            {"case": "grab", "upstream": [{}]},
+        ]});
+        assert_eq!(recorded_chain(&g), Some(4));
+        assert_eq!(recorded_chain(&json!({"cases": [{"case": "rss", "upstream": []}]})), None);
+        assert_eq!(recorded_chain(&json!({})), None);
+        assert_eq!(longest_first(&[3, 9, 1, 9, 4]), vec![1, 3, 4, 0, 2]);
+    }
+
+    /// A definition without a record is put at `UNRECORDED_PER_CASE` requests a case, more
+    /// than any committed record sent a case on average, so it never waits behind shorter ones.
+    #[test]
+    fn unrecorded_definitions_rank_above_recorded_ones() {
+        let golden = golden_dir();
+        let mut checked = 0;
+        for src in sources() {
+            let Some((_, Some(search))) = read_record(&golden, &src.id) else { continue };
+            let Some(chain) = recorded_chain(&search) else { continue };
+            let cases = search["cases"].as_array().unwrap().iter().filter(|c| !matches!(c["case"].as_str(), Some("l3-rss" | "grab"))).count();
+            assert!(chain < cases * UNRECORDED_PER_CASE, "{}: {chain} requests in {cases} cases", src.id);
+            checked += 1;
+        }
+        assert!(checked > 500, "only {checked} records read");
     }
 
     /// The spot check (D-131) passes what two asks of the same inputs may differ in, and finds
