@@ -183,9 +183,10 @@ pub const SOLVER_WORD: &str = "flaresolverr";
 /// the lowest id that shares a tag with the indexer (Prowlarr's rule, recorded: D-207 (3),
 /// `compare_proxy::tests`; a proxy without tags carries nothing) or, for the config file's
 /// proxies, names the indexer (the file's indexers hold no tags, D-172). A FlareSolverr is one
-/// of them (D-222): bound the same way, one per indexer, so an indexer whose proxy of lowest id
-/// is a solver reaches its site without a proxy of its own (the global one's way), its bot
-/// check passed by the solver; one whose proxy of lowest id is a proxy has no solver.
+/// of them (D-222), bound the same way but chosen apart from the proxies (D-223, recorded:
+/// `compare_flare::tests::a_proxy_and_a_solver_carry_an_indexer_together`): an indexer has
+/// the proxy of lowest id binding it and the FlareSolverr of lowest id binding it, either,
+/// both or neither ([`Carriage`]).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Configured {
     pub id: u32,
@@ -219,11 +220,39 @@ impl Proxies {
         &self.0
     }
 
-    /// The proxy that carries the indexer `id` holding `tags`: of those binding it, the one of
-    /// lowest id; none, straight to the site.
-    pub fn carrying(&self, id: u32, tags: &[u32]) -> Option<&Configured> {
-        self.0.iter().filter(|p| p.binds(id, tags)).min_by_key(|p| p.id)
+    /// What carries the indexer `id` holding `tags`: of the proxies binding it the one of
+    /// lowest id, then of the FlareSolverrs binding it the one of lowest id; none, straight to
+    /// the site, no solver.
+    fn carrying(&self, id: u32, tags: &[u32]) -> impl Iterator<Item = &Configured> {
+        let lowest = |solver: bool| self.0.iter().filter(|p| p.via.solver().is_some() == solver && p.binds(id, tags)).min_by_key(|p| p.id);
+        lowest(false).into_iter().chain(lowest(true))
     }
+
+    /// Whether the proxy or FlareSolverr `proxy` (by id) carries the indexer `id` holding `tags`.
+    pub fn carries(&self, proxy: u32, id: u32, tags: &[u32]) -> bool {
+        self.carrying(id, tags).any(|p| p.id == proxy)
+    }
+
+    /// The indexer's [`Carriage`].
+    pub fn carriage(&self, id: u32, tags: &[u32]) -> Carriage {
+        let mut c = Carriage::default();
+        for p in self.carrying(id, tags) {
+            match &p.via {
+                Via::Proxy(x) => c.proxy = Some(x.clone()),
+                Via::Solver(s) => c.solver = Some(s.clone()),
+            }
+        }
+        c
+    }
+}
+
+/// What carries an indexer (D-223): the proxy its requests go through (none: straight, or the
+/// global proxy's way) and the FlareSolverr that gets them past a site's bot check (none: not
+/// passed); the call to the solver does not go through the indexer's proxy (recorded).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Carriage {
+    pub proxy: Option<Proxy>,
+    pub solver: Option<crate::solver::Solver>,
 }
 
 /// The global proxy (PX-a3a, D-218): it carries the request of every indexer that no proxy of

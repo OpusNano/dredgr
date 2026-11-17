@@ -2028,11 +2028,10 @@ mod tests {
     }
 
     /// FlareSolverr among the proxies (PX-b2b, D-222): kind `flaresolverr` with its URL and
-    /// timeout (60 s when left out), no host or credentials; bound by tags as a proxy, one per
-    /// indexer, the lowest id whatever its kind: an indexer it carries passes the site's check
-    /// (its test action too, as its searches will run), without a proxy of its own; one a proxy
-    /// of lower id carries has no solver; values of the other kind refused; its test not there
-    /// yet (501).
+    /// timeout (60 s when left out), no host or credentials; bound by tags as a proxy, the
+    /// lowest id of its kind (D-223): an indexer it carries passes the site's check (its test
+    /// action too, as its searches will run), through the proxy that carries it too, if any;
+    /// values of the other kind refused; its test not there yet (501).
     #[tokio::test]
     async fn a_flaresolverr_carries_the_indexers_sharing_its_tags() {
         let fx = Stored::empty("solvers").await;
@@ -2064,21 +2063,32 @@ mod tests {
         assert_eq!((calls[0]["cmd"].as_str(), calls[0]["maxTimeout"].as_u64()), (Some("request.get"), Some(60_000)));
         assert!(site_log.lock().expect("log").iter().any(|l| l.ends_with(" Solver/1")));
 
-        // A proxy of higher id sharing the tag carries nothing; the solver's tag changed away,
-        // the proxy carries the indexer, without a solver.
+        // A proxy of higher id sharing the tag carries the indexer too: its requests through
+        // the proxy, past the check with the solver (D-223); a second proxy of higher id
+        // carries nothing. The solver's tag changed away, the proxy alone.
         let p2 = send_json(s, "POST", "/dredgr/v1/proxies?forceSave=true", json!({ "name": "web", "kind": "http", "host": "127.0.0.3", "port": 3128, "tags": [1] })).await;
-        assert_eq!((p2.status, &p2.body["id"], &p2.body["indexerIds"], &p2.body["url"]), (StatusCode::CREATED, &json!(2), &json!([]), &Value::Null), "{}", p2.body);
-        assert!(s.indexer(ix).expect("indexer").solver().is_some());
+        assert_eq!((p2.status, &p2.body["id"], &p2.body["indexerIds"], &p2.body["url"]), (StatusCode::CREATED, &json!(2), &json!([ix]), &Value::Null), "{}", p2.body);
+        let carried = s.indexer(ix).expect("indexer");
+        assert_eq!((carried.solver().map(|x| x.url.as_str()), carried.proxy().map(|p| p.port)), (Some(solver.as_str()), Some(3128)));
+        let p3 = send_json(s, "POST", "/dredgr/v1/proxies?forceSave=true", json!({ "name": "web2", "kind": "socks5", "host": "127.0.0.4", "port": 1080, "tags": [1] })).await;
+        assert_eq!((p3.status, &p3.body["id"], &p3.body["indexerIds"]), (StatusCode::CREATED, &json!(3), &json!([])), "{}", p3.body);
         let moved = send_json(s, "PUT", "/dredgr/v1/proxies/1", json!({ "name": "fs", "kind": "flaresolverr", "url": solver, "timeoutSeconds": 5, "tags": [2] })).await;
         assert_eq!((moved.status, &moved.body["timeoutSeconds"], &moved.body["indexerIds"]), (StatusCode::OK, &json!(5), &json!([])), "{}", moved.body);
         let carried = s.indexer(ix).expect("indexer");
         assert_eq!((carried.solver(), carried.proxy().map(|p| p.port)), (None, Some(3128)));
-        // Proxy 2 made a FlareSolverr: it carries the indexer as one (kept in the store as one).
+        // Proxy 2 made a FlareSolverr (kept in the store as one): it is the indexer's solver,
+        // proxy 3 its proxy. With solver 1 back on the tag, of two solvers the lower id.
         let changed = send_json(s, "PUT", "/dredgr/v1/proxies/2", json!({ "name": "web", "kind": "flaresolverr", "url": solver, "tags": [1] })).await;
         assert_eq!((changed.status, &changed.body["host"], &changed.body["indexerIds"]), (StatusCode::OK, &Value::Null, &json!([ix])), "{}", changed.body);
-        assert!(s.indexer(ix).expect("indexer").solver().is_some() && s.indexer(ix).expect("indexer").proxy().is_none());
+        let carried = s.indexer(ix).expect("indexer");
+        assert_eq!((carried.solver().is_some(), carried.proxy().map(|p| p.port)), (true, Some(1080)));
+        let back = send_json(s, "PUT", "/dredgr/v1/proxies/1", json!({ "name": "fs", "kind": "flaresolverr", "url": solver, "timeoutSeconds": 5, "tags": [1] })).await;
+        assert_eq!((back.status, &back.body["indexerIds"]), (StatusCode::OK, &json!([ix])), "{}", back.body);
+        let all = send_json(s, "GET", "/dredgr/v1/proxies", Value::Null).await;
+        assert_eq!(all.body.as_array().expect("proxies").iter().map(|p| (p["id"].as_u64(), p["indexerIds"].clone())).collect::<Vec<_>>(), [(Some(1), json!([ix])), (Some(2), json!([])), (Some(3), json!([ix]))], "{}", all.body);
+        assert_eq!(s.indexer(ix).expect("indexer").solver().map(|x| x.timeout.as_secs()), Some(5));
         let stored = fx.store.call(|c| crate::store::proxies::load(c)).await.expect("load");
-        assert_eq!(stored.iter().map(|p| p.via.word()).collect::<Vec<_>>(), ["flaresolverr", "flaresolverr"]);
+        assert_eq!(stored.iter().map(|p| p.via.word()).collect::<Vec<_>>(), ["flaresolverr", "flaresolverr", "socks5"]);
 
         // Refused: what the other kind takes, a URL that is not one, a timeout out of range.
         for body in [
@@ -2098,11 +2108,11 @@ mod tests {
         assert_problem(&doc, &ask(s, "POST", "/dredgr/v1/proxies/1/test", Some("k/y+1")).await, StatusCode::NOT_IMPLEMENTED, "a solver's test");
         let listed = ask(s, "GET", "/dredgr/v1/proxies", Some("k/y+1")).await;
         assert_valid(&doc, &json!({ "type": "array", "items": { "$ref": "#/components/schemas/Proxy" } }), &listed.body, "list");
-        assert_eq!(listed.body.as_array().map(Vec::len), Some(2));
-        for id in [2, 1] {
+        assert_eq!(listed.body.as_array().map(Vec::len), Some(3));
+        for id in [3, 2, 1] {
             assert_eq!(ask(s, "DELETE", &format!("/dredgr/v1/proxies/{id}"), Some("k/y+1")).await.status, StatusCode::NO_CONTENT);
         }
-        assert!(s.indexer(ix).expect("indexer").solver().is_none());
+        assert!(s.indexer(ix).expect("indexer").solver().is_none() && s.indexer(ix).expect("indexer").proxy().is_none());
         fx.done().await;
     }
 

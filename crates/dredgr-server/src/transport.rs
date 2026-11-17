@@ -826,7 +826,11 @@ impl Transport {
         }
         let fail = |why: String| TransportError::Solver(format!("the site's bot check stopped the request and FlareSolverr at {} {why}", without_query(&solver.url)));
         let limit = (solver.timeout + crate::solver::SLACK).min(deadline.saturating_duration_since(Instant::now()));
-        let answer = self.call("POST", &solver.endpoint(), &[], Some(&crate::solver::command(req, solver.timeout)), limit).await.map_err(|e| match e {
+        // Not through the indexer's proxy: the global proxy's way (recorded, D-223).
+        let endpoint = solver.endpoint();
+        let site = Site::of(&endpoint).map_err(|e| fail(format!("could not be asked: {e}")))?;
+        let via = self.global.route(site.host, site.tls);
+        let answer = self.call_via(via, "POST", &endpoint, &[], Some(&crate::solver::command(req, solver.timeout)), limit).await.map_err(|e| match e {
             TransportError::Timeout(_) => fail(format!("did not answer within {} s", limit.as_secs())),
             e => fail(format!("could not be asked: {e}")),
         })?;
@@ -842,8 +846,12 @@ impl Transport {
     /// whole exchange within `limit` (connection included), no retries or spacing: the caller
     /// decides what a failure means. Shares the pool, TLS and decoding of the engine's requests.
     pub async fn call(&self, method: &str, url: &str, headers: &[(&str, &str)], json: Option<&[u8]>, limit: Duration) -> Result<Response, TransportError> {
+        self.call_via(self.route(&Site::of(url)?), method, url, headers, json, limit).await
+    }
+
+    /// [`Transport::call`] through `via` (none: straight).
+    async fn call_via(&self, via: Option<Arc<Proxy>>, method: &str, url: &str, headers: &[(&str, &str)], json: Option<&[u8]>, limit: Duration) -> Result<Response, TransportError> {
         let site = Site::of(url)?;
-        let via = self.route(&site);
         let request = self.build_parts(method, url, headers.iter().copied(), json.map(|b| ("application/json", b)), &site, via.as_deref())?;
         let mut times = SendTimes::default();
         tokio::time::timeout(limit, self.exchange(&site, via.as_ref(), &request, &mut times, limit)).await.map_err(|_| TransportError::Timeout(Cut::Fixed(limit)))?
@@ -2205,6 +2213,25 @@ pub(crate) mod tests {
         let sent = drain(&site_log);
         assert!(sent.len() == 1 && sent[0].contains("| dredgr/"), "{sent:?}");
         assert!(drain(&solver_log).is_empty());
+    }
+
+    /// D-223 (recorded: `compare_flare` `mixA`, `mixB`): an indexer with a proxy and a solver
+    /// sends every request to the site through the proxy, the one sent again with the solver's
+    /// agent and cookie too; the call to the solver goes straight, not through the proxy.
+    #[tokio::test]
+    async fn a_proxy_and_a_solver_carry_an_indexer_together() {
+        let (site, solver, _, site_log, solver_log) = checked_site(false, Duration::ZERO).await;
+        let (port, log, _) = crate::proxy::testing::start(Default::default()).await;
+        let t = Transport::new(short(1000, 1000, 10_000)).through(Some(proxy(Kind::Http, port, "", ""))).solving(Some(solver_at(&solver)));
+        let r = get(&t, &format!("{site}api?q=1"), Duration::from_secs(5)).await.expect("answered");
+        assert_eq!((r.status, &r.body[..]), (200, &b"ok"[..]));
+        let sent = std::mem::take(&mut *site_log.lock().unwrap());
+        assert_eq!(sent.len(), 2, "{sent:?}");
+        assert_eq!(sent[1], "GET /api?q=1 HTTP/1.1 | Solver/1 | cf_clearance=one");
+        assert_eq!(solver_log.lock().unwrap().len(), 1);
+        let asked = proxy_log(&log);
+        assert_eq!(asked.len(), 2, "both the site's requests through the proxy, the call not: {asked:?}");
+        assert!(asked.iter().all(|a| a.starts_with(&format!("http GET {site}api?q=1"))), "{asked:?}");
     }
 
     /// D-221: an indexer's requests challenged at once share one call; a POST is asked as

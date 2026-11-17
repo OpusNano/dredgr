@@ -167,10 +167,9 @@ pub struct System {
 }
 
 impl System {
-    /// The proxy or FlareSolverr that carries the indexer `cfg` now (D-209, D-222); none: its
-    /// requests go straight (or the global proxy's way).
-    pub fn via_for(&self, cfg: &crate::config::IndexerConfig) -> Option<crate::proxy::Via> {
-        self.proxies.lock().expect("proxies lock").carrying(cfg.id, &cfg.tags).map(|p| p.via.clone())
+    /// The proxy and FlareSolverr that carry the indexer `cfg` now (D-209, D-223).
+    pub fn carriage_for(&self, cfg: &crate::config::IndexerConfig) -> crate::proxy::Carriage {
+        self.proxies.lock().expect("proxies lock").carriage(cfg.id, &cfg.tags)
     }
 }
 

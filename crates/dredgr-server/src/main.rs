@@ -135,8 +135,8 @@ async fn serve(mut config: ServiceConfig, workers: usize, started: std::time::Sy
         .into_iter()
         .map(|c| {
             let id = c.id;
-            let via = proxies.carrying(id, &c.tags).map(|p| p.via.clone());
-            (id, Arc::new(Indexer::new(c).validating(validation.clone()).globally(global_proxy.clone()).by(via).saving(&saver, kept.remove(&id), statuses.remove(&id), uses.remove(&id))))
+            let by = proxies.carriage(id, &c.tags);
+            (id, Arc::new(Indexer::new(c).validating(validation.clone()).globally(global_proxy.clone()).by(by).saving(&saver, kept.remove(&id), statuses.remove(&id), uses.remove(&id))))
         })
         .collect();
     let system = System { started, data_dir: config.data_dir.clone(), store: Some(store.clone()), catalogue: Arc::new(Catalogue::new(definition_dirs)), saver: Some(Arc::clone(&saver)), apps: dredgr_server::transport::Transport::default().validating(validation.clone()).globally(global_proxy.clone()), validation, settings: std::sync::Mutex::new(settings), listen: values.listen, edit: Default::default(), sync: Default::default(), syncs: Default::default(), app_status: std::sync::Mutex::new(dredgr_server::sync::status::Apps::new(started.duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64))), clock: Default::default(), api_key_in_file: config.api_key.is_some(), proxies: std::sync::Mutex::new(proxies), global_proxy };

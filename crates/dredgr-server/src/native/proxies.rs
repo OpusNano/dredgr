@@ -8,8 +8,9 @@
 //! request says `forceSave` (PX-a2b2, D-210): not by Servarr's ping, as Prowlarr's test, but on
 //! the sites it is to carry ([`test`]).
 //! A FlareSolverr is one of them (kind `flaresolverr`, PX-b2b, D-222): bound by tags as a
-//! proxy, one per indexer (the lowest id, whatever its kind), it gets the indexer's requests
-//! past a site's bot check (`crate::solver`); its test comes with PX-b3, so it is saved untested.
+//! proxy but chosen apart from the proxies (the lowest id of its kind, D-223), it gets the
+//! indexer's requests past a site's bot check (`crate::solver`), whether or not a proxy carries
+//! them too; its test comes with PX-b3, so it is saved untested.
 
 use std::sync::Arc;
 
@@ -128,7 +129,8 @@ api_object! {
         /// The indexers the config file names for it (the file's indexers hold no tags); empty
         /// for the API's proxies.
         pub named_indexer_ids: Vec<u32>,
-        /// The indexers it carries now, by id: those it binds that no proxy of lower id binds.
+        /// The indexers it carries now, by id: those it binds that no other of its kind (proxy
+        /// or FlareSolverr) of lower id binds. An indexer can have one of each.
         pub indexer_ids: Vec<u32>,
         pub source: ProxySource,
     }
@@ -199,7 +201,7 @@ api_object! {
 
 fn proxy_of(p: &Configured, all: &Proxies, call: &Call) -> Proxy {
     let (proxy, solver) = (p.via.proxy(), p.via.solver());
-    let mut carried: Vec<u32> = call.state.config.with(|c| c.indexers.values().filter(|ix| all.carrying(ix.id, &ix.cfg.tags).is_some_and(|q| q.id == p.id)).map(|ix| ix.id).collect());
+    let mut carried: Vec<u32> = call.state.config.with(|c| c.indexers.values().filter(|ix| all.carries(p.id, ix.id, &ix.cfg.tags)).map(|ix| ix.id).collect());
     carried.sort_unstable();
     Proxy {
         id: p.id,
@@ -335,7 +337,7 @@ async fn rebind(call: &Call, all: Proxies) {
     let old = std::mem::replace(&mut *sys.proxies.lock().expect("proxies lock"), all);
     let changed: Vec<Arc<crate::indexer::Indexer>> = {
         let new = sys.proxies.lock().expect("proxies lock");
-        let route = |p: &Proxies, ix: &crate::indexer::Indexer| p.carrying(ix.id, &ix.cfg.tags).map(|c| c.via.clone());
+        let route = |p: &Proxies, ix: &crate::indexer::Indexer| p.carriage(ix.id, &ix.cfg.tags);
         call.state.config.with(|c| c.indexers.values().filter(|ix| route(&old, ix) != route(&new, ix)).cloned().collect())
     };
     let mut rebuilt = Vec::with_capacity(changed.len());
@@ -346,11 +348,14 @@ async fn rebind(call: &Call, all: Proxies) {
     }
     forget_unused(sys);
     for ix in rebuilt {
-        let how = match call.state.system.via_for(&ix.cfg) {
+        let by = call.state.system.carriage_for(&ix.cfg);
+        let mut how = match &by.proxy {
             None => "straight".to_string(),
-            Some(Via::Proxy(p)) => format!("through the {} proxy {}", p.kind.word(), p.address()),
-            Some(Via::Solver(s)) => format!("past bot checks with the FlareSolverr at {}", crate::transport::without_query(&s.url)),
+            Some(p) => format!("through the {} proxy {}", p.kind.word(), p.address()),
         };
+        if let Some(s) = &by.solver {
+            how.push_str(&format!(", past bot checks with the FlareSolverr at {}", crate::transport::without_query(&s.url)));
+        }
         eprintln!("dredgr: indexer {} ({}) now reaches its site {how}", ix.id, ix.name);
         super::indexers::compile(&ix).await;
     }
@@ -470,7 +475,7 @@ pub(super) async fn test(call: &Call, p: &Configured, all: &Proxies) -> ProxyTes
     };
     // By id (ids sorted, not indexers: one sort less in the binary).
     let carried: Vec<Arc<crate::indexer::Indexer>> = call.state.config.with(|c| {
-        let mut ids: Vec<u32> = c.indexers.values().filter(|ix| ix.cfg.options.enable && all.carrying(ix.id, &ix.cfg.tags).is_some_and(|q| q.id == p.id)).map(|ix| ix.id).collect();
+        let mut ids: Vec<u32> = c.indexers.values().filter(|ix| ix.cfg.options.enable && all.carries(p.id, ix.id, &ix.cfg.tags)).map(|ix| ix.id).collect();
         ids.sort_unstable();
         ids.iter().filter_map(|id| c.indexers.get(id).cloned()).collect()
     });

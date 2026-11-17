@@ -450,7 +450,7 @@ fn add_tag(key: &str, label: &str) -> u64 {
     r.json()["id"].as_u64().expect("tag id")
 }
 
-fn proxy_item(schema: &[Value], name: &str, implementation: &str, host: &str, port: u16, cred: (&str, &str), tags: &[u64]) -> Value {
+pub fn proxy_item(schema: &[Value], name: &str, implementation: &str, host: &str, port: u16, cred: (&str, &str), tags: &[u64]) -> Value {
     let mut item = schema.iter().find(|s| s["implementation"] == implementation).unwrap_or_else(|| panic!("{implementation} not in the proxy schema")).clone();
     item["name"] = json!(name);
     item["tags"] = json!(tags);
@@ -860,7 +860,7 @@ mod tests {
                 .map(|p| Configured { id: id(p.id), name: p.addr.clone(), via: dredgr_server::proxy::Via::Proxy(Wire { kind: Kind::Http, host: p.addr.clone(), port: 1, username: String::new(), password: String::new() }), tags: p.tags.iter().map(|&t| id(t)).collect(), indexers: Vec::new(), source: dredgr_server::config::Source::Api })
                 .collect(),
         );
-        let own = all.carrying(0, &tags.iter().map(|&t| id(t)).collect::<Vec<_>>()).and_then(|p| p.via.proxy().cloned());
+        let own = all.carriage(0, &tags.iter().map(|&t| id(t)).collect::<Vec<_>>()).proxy;
         let transport = dredgr_server::transport::Transport::default().globally(dredgr_global(global).into()).through(own);
         let url = format!("{}://{host}/", if tls { "https" } else { "http" });
         transport.route_of(&url).expect("a URL").map(|p| p.host.clone())

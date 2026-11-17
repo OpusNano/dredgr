@@ -6703,7 +6703,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 20:26:33 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:10 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -6824,7 +6824,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 20:26:40 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:10 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -6903,7 +6903,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 20:27:02 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:30 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -6982,7 +6982,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 20:27:05 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:10 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -7061,7 +7061,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 20:27:09 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:12 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -7346,7 +7346,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 20:27:20 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:10 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -8035,7 +8035,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 20:27:50 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:10 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -8085,7 +8085,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 20:27:53 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:10 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -8135,7 +8135,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 20:27:55 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:10 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -8185,7 +8185,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 20:27:57 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:10 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -8235,7 +8235,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 20:28:00 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:10 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -8285,7 +8285,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 20:28:02 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:10 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -8335,7 +8335,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 20:28:04 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:10 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -8614,7 +8614,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 20:28:13 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:10 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -8680,7 +8680,7 @@
             "traceparent"
           ],
           "method": "GET",
-          "new_conn": true,
+          "new_conn": false,
           "status": 403,
           "uri": "/api?t=caps",
           "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
@@ -8893,7 +8893,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 20:28:22 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:10 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -8911,7 +8911,7 @@
             "traceparent"
           ],
           "method": "GET",
-          "new_conn": true,
+          "new_conn": false,
           "status": 200,
           "uri": "/api?t=caps",
           "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)",
@@ -8959,7 +8959,7 @@
             "traceparent"
           ],
           "method": "GET",
-          "new_conn": true,
+          "new_conn": false,
           "status": 403,
           "uri": "/api?t=caps",
           "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
@@ -9188,7 +9188,7 @@
             "traceparent"
           ],
           "method": "GET",
-          "new_conn": true,
+          "new_conn": false,
           "status": 403,
           "uri": "/api?t=caps",
           "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
@@ -9401,7 +9401,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 20:28:38 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:10 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -9419,7 +9419,7 @@
             "traceparent"
           ],
           "method": "GET",
-          "new_conn": true,
+          "new_conn": false,
           "status": 403,
           "uri": "/api?t=caps",
           "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)",
@@ -9451,7 +9451,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 20:28:40 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:10 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -9469,7 +9469,7 @@
             "traceparent"
           ],
           "method": "GET",
-          "new_conn": true,
+          "new_conn": false,
           "status": 403,
           "uri": "/api?t=caps",
           "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)",
@@ -9501,7 +9501,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 20:28:43 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:10 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -9519,7 +9519,7 @@
             "traceparent"
           ],
           "method": "GET",
-          "new_conn": true,
+          "new_conn": false,
           "status": 403,
           "uri": "/api?t=caps",
           "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)",
@@ -9567,7 +9567,7 @@
             "traceparent"
           ],
           "method": "GET",
-          "new_conn": true,
+          "new_conn": false,
           "status": 503,
           "uri": "/api?t=caps",
           "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
@@ -9796,7 +9796,7 @@
             "traceparent"
           ],
           "method": "GET",
-          "new_conn": true,
+          "new_conn": false,
           "status": 503,
           "uri": "/api?t=caps",
           "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
@@ -10025,7 +10025,7 @@
             "traceparent"
           ],
           "method": "GET",
-          "new_conn": true,
+          "new_conn": false,
           "status": 403,
           "uri": "/api?t=caps",
           "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
@@ -10254,7 +10254,7 @@
             "traceparent"
           ],
           "method": "GET",
-          "new_conn": true,
+          "new_conn": false,
           "status": 403,
           "uri": "/api?t=caps",
           "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
@@ -10467,7 +10467,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 20:29:12 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:12 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -10485,7 +10485,7 @@
             "traceparent"
           ],
           "method": "GET",
-          "new_conn": true,
+          "new_conn": false,
           "status": 403,
           "uri": "/api?t=caps",
           "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)",
@@ -10517,7 +10517,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 20:29:14 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:12 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -10535,7 +10535,7 @@
             "traceparent"
           ],
           "method": "GET",
-          "new_conn": true,
+          "new_conn": false,
           "status": 403,
           "uri": "/api?t=caps",
           "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)",
@@ -10567,7 +10567,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 20:29:16 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 21:18:12 due to recent failures.\" />",
         "items": 0,
         "retry_after": "60",
         "status": 429
@@ -10585,7 +10585,7 @@
             "traceparent"
           ],
           "method": "GET",
-          "new_conn": true,
+          "new_conn": false,
           "status": 500,
           "uri": "/api?t=caps",
           "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)",
@@ -11021,9 +11021,1533 @@
     },
     {
       "answer": {
+        "id": 5,
+        "status": 201,
+        "tags": [
+          6,
+          7
+        ]
+      },
+      "label": "add fsmixb",
+      "site": [
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "user-agent",
+            "accept"
+          ],
+          "method": "GET",
+          "new_conn": true,
+          "status": 200,
+          "uri": "/v1/ping",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "solver 127.0.22.5"
+        }
+      ],
+      "solver": [
+        {
+          "content_type": "application/json",
+          "fetched": [
+            {
+              "cookie": null,
+              "method": "GET",
+              "status": 200,
+              "uri": "/v1/ping"
+            }
+          ],
+          "method": "POST",
+          "outcome": "Challenge not detected!",
+          "request": {
+            "cmd": "request.get",
+            "maxTimeout": 60000,
+            "proxy": {},
+            "url": "https://prowlarr.servarr.com/v1/ping"
+          },
+          "solver": "127.0.22.5",
+          "status": 200,
+          "uri": "/v1",
+          "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+        }
+      ]
+    },
+    {
+      "answer": {
+        "id": 6,
+        "status": 201,
+        "tags": [
+          5,
+          6
+        ]
+      },
+      "label": "add pmix",
+      "site": [
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "user-agent",
+            "connection",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": true,
+          "status": 200,
+          "uri": "/v1/ping",
+          "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)",
+          "via": "127.0.21.1"
+        }
+      ],
+      "solver": []
+    },
+    {
+      "answer": {
+        "id": 7,
+        "status": 201,
+        "tags": [
+          5,
+          7
+        ]
+      },
+      "label": "add fsmixa",
+      "site": [
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "user-agent",
+            "accept"
+          ],
+          "method": "GET",
+          "new_conn": true,
+          "status": 200,
+          "uri": "/v1/ping",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "solver 127.0.22.6"
+        },
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "user-agent",
+            "accept"
+          ],
+          "method": "GET",
+          "new_conn": true,
+          "status": 200,
+          "uri": "/v1/ping",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "solver 127.0.22.1"
+        }
+      ],
+      "solver": [
+        {
+          "content_type": "application/json",
+          "fetched": [
+            {
+              "cookie": null,
+              "method": "GET",
+              "status": 200,
+              "uri": "/v1/ping"
+            }
+          ],
+          "method": "POST",
+          "outcome": "Challenge not detected!",
+          "request": {
+            "cmd": "request.get",
+            "maxTimeout": 60000,
+            "proxy": {},
+            "url": "https://prowlarr.servarr.com/v1/ping"
+          },
+          "solver": "127.0.22.6",
+          "status": 200,
+          "uri": "/v1",
+          "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+        },
+        {
+          "content_type": "application/json",
+          "fetched": [
+            {
+              "cookie": null,
+              "method": "GET",
+              "status": 200,
+              "uri": "/v1/ping"
+            }
+          ],
+          "method": "POST",
+          "outcome": "Challenge not detected!",
+          "request": {
+            "cmd": "request.get",
+            "maxTimeout": 60000,
+            "proxy": {},
+            "url": "https://prowlarr.servarr.com/v1/ping"
+          },
+          "solver": "127.0.22.1",
+          "status": 200,
+          "uri": "/v1",
+          "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+        },
+        {
+          "content_type": "application/json",
+          "fetched": [],
+          "method": "POST",
+          "outcome": "Error: Error solving the challenge. Timeout after 60.0 seconds.",
+          "request": {
+            "cmd": "request.get",
+            "maxTimeout": 60000,
+            "proxy": {},
+            "url": "https://prowlarr.servarr.com/v1/ping"
+          },
+          "solver": "127.0.22.2",
+          "status": 500,
+          "uri": "/v1",
+          "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+        },
+        {
+          "content_type": "application/json",
+          "fetched": [],
+          "method": "POST",
+          "outcome": "hang",
+          "request": {
+            "cmd": "request.get",
+            "maxTimeout": 5000,
+            "proxy": {},
+            "url": "https://prowlarr.servarr.com/v1/ping"
+          },
+          "solver": "127.0.22.3",
+          "status": 0,
+          "uri": "/v1",
+          "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+        }
+      ]
+    },
+    {
+      "answer": {
+        "proxies": [
+          [
+            "fsmixb",
+            5
+          ],
+          [
+            "pmix",
+            6
+          ],
+          [
+            "fsmixa",
+            7
+          ]
+        ],
+        "tags": {
+          "mixA": 5,
+          "mixB": 6,
+          "mixC": 7
+        }
+      },
+      "label": "mixed ids"
+    },
+    {
+      "answer": {
+        "body": "",
+        "id": 38,
+        "status": 201
+      },
+      "label": "mixA: add",
+      "site": [
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "user-agent",
+            "accept",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": true,
+          "status": 403,
+          "uri": "http://127.0.23.61:18100/api?t=caps",
+          "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)",
+          "via": "127.0.21.1"
+        },
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "user-agent",
+            "accept"
+          ],
+          "method": "GET",
+          "new_conn": true,
+          "status": 403,
+          "uri": "/api?t=caps",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "solver 127.0.22.6"
+        },
+        {
+          "body": "",
+          "cookie": "cf_clearance=mock-clearance-1",
+          "headers": [
+            "host",
+            "user-agent",
+            "accept",
+            "cookie"
+          ],
+          "method": "GET",
+          "new_conn": true,
+          "status": 200,
+          "uri": "/api?t=caps",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "solver 127.0.22.6"
+        },
+        {
+          "body": "",
+          "cookie": "cf_clearance=mock-clearance-1",
+          "headers": [
+            "host",
+            "cookie",
+            "accept",
+            "user-agent",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": false,
+          "status": 200,
+          "uri": "http://127.0.23.61:18100/api?t=caps",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "127.0.21.1"
+        },
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "accept",
+            "user-agent",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": false,
+          "status": 403,
+          "uri": "http://127.0.23.61:18100/api?t=search&extended=1",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "127.0.21.1"
+        },
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "user-agent",
+            "accept"
+          ],
+          "method": "GET",
+          "new_conn": true,
+          "status": 403,
+          "uri": "/api?t=search&extended=1",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "solver 127.0.22.6"
+        },
+        {
+          "body": "",
+          "cookie": "cf_clearance=mock-clearance-1",
+          "headers": [
+            "host",
+            "user-agent",
+            "accept",
+            "cookie"
+          ],
+          "method": "GET",
+          "new_conn": true,
+          "status": 200,
+          "uri": "/api?t=search&extended=1",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "solver 127.0.22.6"
+        },
+        {
+          "body": "",
+          "cookie": "cf_clearance=mock-clearance-1",
+          "headers": [
+            "host",
+            "cookie",
+            "accept",
+            "user-agent",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": false,
+          "status": 200,
+          "uri": "http://127.0.23.61:18100/api?t=search&extended=1",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "127.0.21.1"
+        }
+      ],
+      "solver": [
+        {
+          "content_type": "application/json",
+          "fetched": [
+            {
+              "cookie": null,
+              "method": "GET",
+              "status": 403,
+              "uri": "/api?t=caps"
+            },
+            {
+              "cookie": "cf_clearance=mock-clearance-1",
+              "method": "GET",
+              "status": 200,
+              "uri": "/api?t=caps"
+            }
+          ],
+          "method": "POST",
+          "outcome": "Challenge solved!",
+          "request": {
+            "cmd": "request.get",
+            "maxTimeout": 60000,
+            "proxy": {},
+            "url": "http://127.0.23.61:18100/api?t=caps"
+          },
+          "solver": "127.0.22.6",
+          "status": 200,
+          "uri": "/v1",
+          "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+        },
+        {
+          "content_type": "application/json",
+          "fetched": [
+            {
+              "cookie": null,
+              "method": "GET",
+              "status": 403,
+              "uri": "/api?t=search&extended=1"
+            },
+            {
+              "cookie": "cf_clearance=mock-clearance-1",
+              "method": "GET",
+              "status": 200,
+              "uri": "/api?t=search&extended=1"
+            }
+          ],
+          "method": "POST",
+          "outcome": "Challenge solved!",
+          "request": {
+            "cmd": "request.get",
+            "maxTimeout": 60000,
+            "proxy": {},
+            "url": "http://127.0.23.61:18100/api?t=search&extended=1"
+          },
+          "solver": "127.0.22.6",
+          "status": 200,
+          "uri": "/v1",
+          "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+        }
+      ]
+    },
+    {
+      "answer": {
+        "items": 6,
+        "status": 200
+      },
+      "label": "mixA: search 1",
+      "site": [
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "accept",
+            "user-agent",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": false,
+          "status": 403,
+          "uri": "http://127.0.23.61:18100/api?t=caps",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "127.0.21.1"
+        },
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "user-agent",
+            "accept"
+          ],
+          "method": "GET",
+          "new_conn": true,
+          "status": 403,
+          "uri": "/api?t=caps",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "solver 127.0.22.6"
+        },
+        {
+          "body": "",
+          "cookie": "cf_clearance=mock-clearance-1",
+          "headers": [
+            "host",
+            "user-agent",
+            "accept",
+            "cookie"
+          ],
+          "method": "GET",
+          "new_conn": true,
+          "status": 200,
+          "uri": "/api?t=caps",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "solver 127.0.22.6"
+        },
+        {
+          "body": "",
+          "cookie": "cf_clearance=mock-clearance-1",
+          "headers": [
+            "host",
+            "cookie",
+            "accept",
+            "user-agent",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": false,
+          "status": 200,
+          "uri": "http://127.0.23.61:18100/api?t=caps",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "127.0.21.1"
+        },
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "accept",
+            "user-agent",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": false,
+          "status": 403,
+          "uri": "http://127.0.23.61:18100/api?t=search&extended=1&q=x",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "127.0.21.1"
+        },
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "user-agent",
+            "accept"
+          ],
+          "method": "GET",
+          "new_conn": true,
+          "status": 403,
+          "uri": "/api?t=search&extended=1&q=x",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "solver 127.0.22.6"
+        },
+        {
+          "body": "",
+          "cookie": "cf_clearance=mock-clearance-1",
+          "headers": [
+            "host",
+            "user-agent",
+            "accept",
+            "cookie"
+          ],
+          "method": "GET",
+          "new_conn": true,
+          "status": 200,
+          "uri": "/api?t=search&extended=1&q=x",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "solver 127.0.22.6"
+        },
+        {
+          "body": "",
+          "cookie": "cf_clearance=mock-clearance-1",
+          "headers": [
+            "host",
+            "cookie",
+            "accept",
+            "user-agent",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": false,
+          "status": 200,
+          "uri": "http://127.0.23.61:18100/api?t=search&extended=1&q=x",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "127.0.21.1"
+        }
+      ],
+      "solver": [
+        {
+          "content_type": "application/json",
+          "fetched": [
+            {
+              "cookie": null,
+              "method": "GET",
+              "status": 403,
+              "uri": "/api?t=caps"
+            },
+            {
+              "cookie": "cf_clearance=mock-clearance-1",
+              "method": "GET",
+              "status": 200,
+              "uri": "/api?t=caps"
+            }
+          ],
+          "method": "POST",
+          "outcome": "Challenge solved!",
+          "request": {
+            "cmd": "request.get",
+            "maxTimeout": 60000,
+            "proxy": {},
+            "url": "http://127.0.23.61:18100/api?t=caps"
+          },
+          "solver": "127.0.22.6",
+          "status": 200,
+          "uri": "/v1",
+          "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+        },
+        {
+          "content_type": "application/json",
+          "fetched": [
+            {
+              "cookie": null,
+              "method": "GET",
+              "status": 403,
+              "uri": "/api?t=search&extended=1&q=x"
+            },
+            {
+              "cookie": "cf_clearance=mock-clearance-1",
+              "method": "GET",
+              "status": 200,
+              "uri": "/api?t=search&extended=1&q=x"
+            }
+          ],
+          "method": "POST",
+          "outcome": "Challenge solved!",
+          "request": {
+            "cmd": "request.get",
+            "maxTimeout": 60000,
+            "proxy": {},
+            "url": "http://127.0.23.61:18100/api?t=search&extended=1&q=x"
+          },
+          "solver": "127.0.22.6",
+          "status": 200,
+          "uri": "/v1",
+          "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+        }
+      ]
+    },
+    {
+      "answer": {
+        "status": 200,
+        "torrent": true
+      },
+      "label": "mixA: grab",
+      "site": [
+        {
+          "body": "",
+          "cookie": "cf_clearance=mock-clearance-1",
+          "headers": [
+            "host",
+            "connection",
+            "cookie",
+            "user-agent",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": false,
+          "status": 200,
+          "uri": "http://127.0.23.61:18100/dl/1.torrent",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "127.0.21.1"
+        }
+      ],
+      "solver": []
+    },
+    {
+      "answer": {
+        "body": "",
+        "id": 39,
+        "status": 201
+      },
+      "label": "mixB: add",
+      "site": [
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "user-agent",
+            "accept",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": true,
+          "status": 403,
+          "uri": "http://127.0.23.62:18100/api?t=caps",
+          "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)",
+          "via": "127.0.21.1"
+        },
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "user-agent",
+            "accept"
+          ],
+          "method": "GET",
+          "new_conn": true,
+          "status": 403,
+          "uri": "/api?t=caps",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "solver 127.0.22.5"
+        },
+        {
+          "body": "",
+          "cookie": "cf_clearance=mock-clearance-1",
+          "headers": [
+            "host",
+            "user-agent",
+            "accept",
+            "cookie"
+          ],
+          "method": "GET",
+          "new_conn": true,
+          "status": 200,
+          "uri": "/api?t=caps",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "solver 127.0.22.5"
+        },
+        {
+          "body": "",
+          "cookie": "cf_clearance=mock-clearance-1",
+          "headers": [
+            "host",
+            "cookie",
+            "accept",
+            "user-agent",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": false,
+          "status": 200,
+          "uri": "http://127.0.23.62:18100/api?t=caps",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "127.0.21.1"
+        },
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "accept",
+            "user-agent",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": false,
+          "status": 403,
+          "uri": "http://127.0.23.62:18100/api?t=search&extended=1",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "127.0.21.1"
+        },
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "user-agent",
+            "accept"
+          ],
+          "method": "GET",
+          "new_conn": true,
+          "status": 403,
+          "uri": "/api?t=search&extended=1",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "solver 127.0.22.5"
+        },
+        {
+          "body": "",
+          "cookie": "cf_clearance=mock-clearance-1",
+          "headers": [
+            "host",
+            "user-agent",
+            "accept",
+            "cookie"
+          ],
+          "method": "GET",
+          "new_conn": true,
+          "status": 200,
+          "uri": "/api?t=search&extended=1",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "solver 127.0.22.5"
+        },
+        {
+          "body": "",
+          "cookie": "cf_clearance=mock-clearance-1",
+          "headers": [
+            "host",
+            "cookie",
+            "accept",
+            "user-agent",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": false,
+          "status": 200,
+          "uri": "http://127.0.23.62:18100/api?t=search&extended=1",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "127.0.21.1"
+        }
+      ],
+      "solver": [
+        {
+          "content_type": "application/json",
+          "fetched": [
+            {
+              "cookie": null,
+              "method": "GET",
+              "status": 403,
+              "uri": "/api?t=caps"
+            },
+            {
+              "cookie": "cf_clearance=mock-clearance-1",
+              "method": "GET",
+              "status": 200,
+              "uri": "/api?t=caps"
+            }
+          ],
+          "method": "POST",
+          "outcome": "Challenge solved!",
+          "request": {
+            "cmd": "request.get",
+            "maxTimeout": 60000,
+            "proxy": {},
+            "url": "http://127.0.23.62:18100/api?t=caps"
+          },
+          "solver": "127.0.22.5",
+          "status": 200,
+          "uri": "/v1",
+          "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+        },
+        {
+          "content_type": "application/json",
+          "fetched": [
+            {
+              "cookie": null,
+              "method": "GET",
+              "status": 403,
+              "uri": "/api?t=search&extended=1"
+            },
+            {
+              "cookie": "cf_clearance=mock-clearance-1",
+              "method": "GET",
+              "status": 200,
+              "uri": "/api?t=search&extended=1"
+            }
+          ],
+          "method": "POST",
+          "outcome": "Challenge solved!",
+          "request": {
+            "cmd": "request.get",
+            "maxTimeout": 60000,
+            "proxy": {},
+            "url": "http://127.0.23.62:18100/api?t=search&extended=1"
+          },
+          "solver": "127.0.22.5",
+          "status": 200,
+          "uri": "/v1",
+          "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+        }
+      ]
+    },
+    {
+      "answer": {
+        "items": 6,
+        "status": 200
+      },
+      "label": "mixB: search 1",
+      "site": [
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "accept",
+            "user-agent",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": false,
+          "status": 403,
+          "uri": "http://127.0.23.62:18100/api?t=caps",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "127.0.21.1"
+        },
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "user-agent",
+            "accept"
+          ],
+          "method": "GET",
+          "new_conn": true,
+          "status": 403,
+          "uri": "/api?t=caps",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "solver 127.0.22.5"
+        },
+        {
+          "body": "",
+          "cookie": "cf_clearance=mock-clearance-1",
+          "headers": [
+            "host",
+            "user-agent",
+            "accept",
+            "cookie"
+          ],
+          "method": "GET",
+          "new_conn": true,
+          "status": 200,
+          "uri": "/api?t=caps",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "solver 127.0.22.5"
+        },
+        {
+          "body": "",
+          "cookie": "cf_clearance=mock-clearance-1",
+          "headers": [
+            "host",
+            "cookie",
+            "accept",
+            "user-agent",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": false,
+          "status": 200,
+          "uri": "http://127.0.23.62:18100/api?t=caps",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "127.0.21.1"
+        },
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "accept",
+            "user-agent",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": false,
+          "status": 403,
+          "uri": "http://127.0.23.62:18100/api?t=search&extended=1&q=x",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "127.0.21.1"
+        },
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "user-agent",
+            "accept"
+          ],
+          "method": "GET",
+          "new_conn": true,
+          "status": 403,
+          "uri": "/api?t=search&extended=1&q=x",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "solver 127.0.22.5"
+        },
+        {
+          "body": "",
+          "cookie": "cf_clearance=mock-clearance-1",
+          "headers": [
+            "host",
+            "user-agent",
+            "accept",
+            "cookie"
+          ],
+          "method": "GET",
+          "new_conn": true,
+          "status": 200,
+          "uri": "/api?t=search&extended=1&q=x",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "solver 127.0.22.5"
+        },
+        {
+          "body": "",
+          "cookie": "cf_clearance=mock-clearance-1",
+          "headers": [
+            "host",
+            "cookie",
+            "accept",
+            "user-agent",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": false,
+          "status": 200,
+          "uri": "http://127.0.23.62:18100/api?t=search&extended=1&q=x",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "127.0.21.1"
+        }
+      ],
+      "solver": [
+        {
+          "content_type": "application/json",
+          "fetched": [
+            {
+              "cookie": null,
+              "method": "GET",
+              "status": 403,
+              "uri": "/api?t=caps"
+            },
+            {
+              "cookie": "cf_clearance=mock-clearance-1",
+              "method": "GET",
+              "status": 200,
+              "uri": "/api?t=caps"
+            }
+          ],
+          "method": "POST",
+          "outcome": "Challenge solved!",
+          "request": {
+            "cmd": "request.get",
+            "maxTimeout": 60000,
+            "proxy": {},
+            "url": "http://127.0.23.62:18100/api?t=caps"
+          },
+          "solver": "127.0.22.5",
+          "status": 200,
+          "uri": "/v1",
+          "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+        },
+        {
+          "content_type": "application/json",
+          "fetched": [
+            {
+              "cookie": null,
+              "method": "GET",
+              "status": 403,
+              "uri": "/api?t=search&extended=1&q=x"
+            },
+            {
+              "cookie": "cf_clearance=mock-clearance-1",
+              "method": "GET",
+              "status": 200,
+              "uri": "/api?t=search&extended=1&q=x"
+            }
+          ],
+          "method": "POST",
+          "outcome": "Challenge solved!",
+          "request": {
+            "cmd": "request.get",
+            "maxTimeout": 60000,
+            "proxy": {},
+            "url": "http://127.0.23.62:18100/api?t=search&extended=1&q=x"
+          },
+          "solver": "127.0.22.5",
+          "status": 200,
+          "uri": "/v1",
+          "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+        }
+      ]
+    },
+    {
+      "answer": {
+        "status": 200,
+        "torrent": true
+      },
+      "label": "mixB: grab",
+      "site": [
+        {
+          "body": "",
+          "cookie": "cf_clearance=mock-clearance-1",
+          "headers": [
+            "host",
+            "connection",
+            "cookie",
+            "user-agent",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": false,
+          "status": 200,
+          "uri": "http://127.0.23.62:18100/dl/1.torrent",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "127.0.21.1"
+        }
+      ],
+      "solver": []
+    },
+    {
+      "answer": {
+        "body": "",
+        "id": 40,
+        "status": 201
+      },
+      "label": "mixC: add",
+      "site": [
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "user-agent",
+            "accept",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": true,
+          "status": 403,
+          "uri": "/api?t=caps",
+          "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)",
+          "via": null
+        },
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "user-agent",
+            "accept"
+          ],
+          "method": "GET",
+          "new_conn": true,
+          "status": 403,
+          "uri": "/api?t=caps",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "solver 127.0.22.5"
+        },
+        {
+          "body": "",
+          "cookie": "cf_clearance=mock-clearance-1",
+          "headers": [
+            "host",
+            "user-agent",
+            "accept",
+            "cookie"
+          ],
+          "method": "GET",
+          "new_conn": true,
+          "status": 200,
+          "uri": "/api?t=caps",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "solver 127.0.22.5"
+        },
+        {
+          "body": "",
+          "cookie": "cf_clearance=mock-clearance-1",
+          "headers": [
+            "host",
+            "cookie",
+            "accept",
+            "user-agent",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": false,
+          "status": 200,
+          "uri": "/api?t=caps",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": null
+        },
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "accept",
+            "user-agent",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": false,
+          "status": 403,
+          "uri": "/api?t=search&extended=1",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": null
+        },
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "user-agent",
+            "accept"
+          ],
+          "method": "GET",
+          "new_conn": true,
+          "status": 403,
+          "uri": "/api?t=search&extended=1",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "solver 127.0.22.5"
+        },
+        {
+          "body": "",
+          "cookie": "cf_clearance=mock-clearance-1",
+          "headers": [
+            "host",
+            "user-agent",
+            "accept",
+            "cookie"
+          ],
+          "method": "GET",
+          "new_conn": true,
+          "status": 200,
+          "uri": "/api?t=search&extended=1",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "solver 127.0.22.5"
+        },
+        {
+          "body": "",
+          "cookie": "cf_clearance=mock-clearance-1",
+          "headers": [
+            "host",
+            "cookie",
+            "accept",
+            "user-agent",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": false,
+          "status": 200,
+          "uri": "/api?t=search&extended=1",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": null
+        }
+      ],
+      "solver": [
+        {
+          "content_type": "application/json",
+          "fetched": [
+            {
+              "cookie": null,
+              "method": "GET",
+              "status": 403,
+              "uri": "/api?t=caps"
+            },
+            {
+              "cookie": "cf_clearance=mock-clearance-1",
+              "method": "GET",
+              "status": 200,
+              "uri": "/api?t=caps"
+            }
+          ],
+          "method": "POST",
+          "outcome": "Challenge solved!",
+          "request": {
+            "cmd": "request.get",
+            "maxTimeout": 60000,
+            "proxy": {},
+            "url": "http://127.0.23.63:18100/api?t=caps"
+          },
+          "solver": "127.0.22.5",
+          "status": 200,
+          "uri": "/v1",
+          "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+        },
+        {
+          "content_type": "application/json",
+          "fetched": [
+            {
+              "cookie": null,
+              "method": "GET",
+              "status": 403,
+              "uri": "/api?t=search&extended=1"
+            },
+            {
+              "cookie": "cf_clearance=mock-clearance-1",
+              "method": "GET",
+              "status": 200,
+              "uri": "/api?t=search&extended=1"
+            }
+          ],
+          "method": "POST",
+          "outcome": "Challenge solved!",
+          "request": {
+            "cmd": "request.get",
+            "maxTimeout": 60000,
+            "proxy": {},
+            "url": "http://127.0.23.63:18100/api?t=search&extended=1"
+          },
+          "solver": "127.0.22.5",
+          "status": 200,
+          "uri": "/v1",
+          "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+        }
+      ]
+    },
+    {
+      "answer": {
+        "items": 6,
+        "status": 200
+      },
+      "label": "mixC: search 1",
+      "site": [
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "accept",
+            "user-agent",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": false,
+          "status": 403,
+          "uri": "/api?t=caps",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": null
+        },
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "user-agent",
+            "accept"
+          ],
+          "method": "GET",
+          "new_conn": true,
+          "status": 403,
+          "uri": "/api?t=caps",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "solver 127.0.22.5"
+        },
+        {
+          "body": "",
+          "cookie": "cf_clearance=mock-clearance-1",
+          "headers": [
+            "host",
+            "user-agent",
+            "accept",
+            "cookie"
+          ],
+          "method": "GET",
+          "new_conn": true,
+          "status": 200,
+          "uri": "/api?t=caps",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "solver 127.0.22.5"
+        },
+        {
+          "body": "",
+          "cookie": "cf_clearance=mock-clearance-1",
+          "headers": [
+            "host",
+            "cookie",
+            "accept",
+            "user-agent",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": false,
+          "status": 200,
+          "uri": "/api?t=caps",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": null
+        },
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "accept",
+            "user-agent",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": false,
+          "status": 403,
+          "uri": "/api?t=search&extended=1&q=x",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": null
+        },
+        {
+          "body": "",
+          "cookie": null,
+          "headers": [
+            "host",
+            "user-agent",
+            "accept"
+          ],
+          "method": "GET",
+          "new_conn": true,
+          "status": 403,
+          "uri": "/api?t=search&extended=1&q=x",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "solver 127.0.22.5"
+        },
+        {
+          "body": "",
+          "cookie": "cf_clearance=mock-clearance-1",
+          "headers": [
+            "host",
+            "user-agent",
+            "accept",
+            "cookie"
+          ],
+          "method": "GET",
+          "new_conn": true,
+          "status": 200,
+          "uri": "/api?t=search&extended=1&q=x",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": "solver 127.0.22.5"
+        },
+        {
+          "body": "",
+          "cookie": "cf_clearance=mock-clearance-1",
+          "headers": [
+            "host",
+            "cookie",
+            "accept",
+            "user-agent",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": false,
+          "status": 200,
+          "uri": "/api?t=search&extended=1&q=x",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": null
+        }
+      ],
+      "solver": [
+        {
+          "content_type": "application/json",
+          "fetched": [
+            {
+              "cookie": null,
+              "method": "GET",
+              "status": 403,
+              "uri": "/api?t=caps"
+            },
+            {
+              "cookie": "cf_clearance=mock-clearance-1",
+              "method": "GET",
+              "status": 200,
+              "uri": "/api?t=caps"
+            }
+          ],
+          "method": "POST",
+          "outcome": "Challenge solved!",
+          "request": {
+            "cmd": "request.get",
+            "maxTimeout": 60000,
+            "proxy": {},
+            "url": "http://127.0.23.63:18100/api?t=caps"
+          },
+          "solver": "127.0.22.5",
+          "status": 200,
+          "uri": "/v1",
+          "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+        },
+        {
+          "content_type": "application/json",
+          "fetched": [
+            {
+              "cookie": null,
+              "method": "GET",
+              "status": 403,
+              "uri": "/api?t=search&extended=1&q=x"
+            },
+            {
+              "cookie": "cf_clearance=mock-clearance-1",
+              "method": "GET",
+              "status": 200,
+              "uri": "/api?t=search&extended=1&q=x"
+            }
+          ],
+          "method": "POST",
+          "outcome": "Challenge solved!",
+          "request": {
+            "cmd": "request.get",
+            "maxTimeout": 60000,
+            "proxy": {},
+            "url": "http://127.0.23.63:18100/api?t=search&extended=1&q=x"
+          },
+          "solver": "127.0.22.5",
+          "status": 200,
+          "uri": "/v1",
+          "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+        }
+      ]
+    },
+    {
+      "answer": {
+        "status": 200,
+        "torrent": true
+      },
+      "label": "mixC: grab",
+      "site": [
+        {
+          "body": "",
+          "cookie": "cf_clearance=mock-clearance-1",
+          "headers": [
+            "host",
+            "connection",
+            "cookie",
+            "user-agent",
+            "accept-encoding",
+            "traceparent"
+          ],
+          "method": "GET",
+          "new_conn": false,
+          "status": 200,
+          "uri": "/dl/1.torrent",
+          "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+          "via": null
+        }
+      ],
+      "solver": []
+    },
+    {
+      "answer": {
         "health": [
           {
-            "message": "Indexers unavailable due to failures: v-ddos200, v-cf403h1, v-cf403cdn, v-cf403wait, v-ddos403text, v-mit403, v-cf500",
+            "message": "Indexers unavailable due to failures: tnone, terr, thang, tdown, tunsolv, cnone, v-cf429, v-cf200, v-plain403, v-plain503, v-cf403text, v-cf503text, v-mit403text, v-cfdenied, v-ddos200, v-cf403h1, v-cf403cdn, v-cf403wait, v-ddos403text, v-mit403, v-cf500",
             "source": "IndexerStatusCheck",
             "type": "warning"
           },
@@ -11033,38 +12557,7 @@
             "type": "warning"
           }
         ],
-        "indexerstatus": [
-          {
-            "disabled": true,
-            "indexerId": 26,
-            "mostRecentFailure": true
-          },
-          {
-            "disabled": true,
-            "indexerId": 27,
-            "mostRecentFailure": true
-          },
-          {
-            "disabled": true,
-            "indexerId": 28,
-            "mostRecentFailure": true
-          },
-          {
-            "disabled": true,
-            "indexerId": 33,
-            "mostRecentFailure": true
-          },
-          {
-            "disabled": true,
-            "indexerId": 34,
-            "mostRecentFailure": true
-          },
-          {
-            "disabled": true,
-            "indexerId": 35,
-            "mostRecentFailure": true
-          }
-        ]
+        "indexerstatus": []
       },
       "label": "status",
       "site": [
@@ -11213,6 +12706,68 @@
           },
           "solver": "127.0.22.4",
           "status": 0,
+          "uri": "/v1",
+          "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+        },
+        {
+          "content_type": "application/json",
+          "fetched": [],
+          "method": "POST",
+          "outcome": "closed",
+          "request": {
+            "cmd": "request.get",
+            "maxTimeout": 60000,
+            "proxy": {},
+            "url": "https://prowlarr.servarr.com/v1/ping"
+          },
+          "solver": "127.0.22.4",
+          "status": 0,
+          "uri": "/v1",
+          "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+        },
+        {
+          "content_type": "application/json",
+          "fetched": [
+            {
+              "cookie": null,
+              "method": "GET",
+              "status": 200,
+              "uri": "/v1/ping"
+            }
+          ],
+          "method": "POST",
+          "outcome": "Challenge not detected!",
+          "request": {
+            "cmd": "request.get",
+            "maxTimeout": 60000,
+            "proxy": {},
+            "url": "https://prowlarr.servarr.com/v1/ping"
+          },
+          "solver": "127.0.22.5",
+          "status": 200,
+          "uri": "/v1",
+          "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
+        },
+        {
+          "content_type": "application/json",
+          "fetched": [
+            {
+              "cookie": null,
+              "method": "GET",
+              "status": 200,
+              "uri": "/v1/ping"
+            }
+          ],
+          "method": "POST",
+          "outcome": "Challenge not detected!",
+          "request": {
+            "cmd": "request.get",
+            "maxTimeout": 60000,
+            "proxy": {},
+            "url": "https://prowlarr.servarr.com/v1/ping"
+          },
+          "solver": "127.0.22.6",
+          "status": 200,
           "uri": "/v1",
           "user_agent": "Prowlarr/2.7.0.5723 (ubuntu 26.04)"
         }

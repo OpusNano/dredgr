@@ -816,8 +816,8 @@ fn name_taken(call: &Call, id: Option<u32>, name: &str) -> bool {
 /// taking over from `old` when it replaces one.
 pub(super) fn build(call: &Call, cfg: IndexerConfig, old: Option<&crate::indexer::Indexer>) -> Arc<crate::indexer::Indexer> {
     let sys = &call.state.system;
-    let via = sys.via_for(&cfg);
-    let mut ix = crate::indexer::Indexer::new(cfg).validating(sys.validation.clone()).globally(sys.global_proxy.clone()).by(via);
+    let by = sys.carriage_for(&cfg);
+    let mut ix = crate::indexer::Indexer::new(cfg).validating(sys.validation.clone()).globally(sys.global_proxy.clone()).by(by);
     if let Some(saver) = &sys.saver {
         ix = ix.saving(saver, None, None, None);
     }

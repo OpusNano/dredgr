@@ -1342,7 +1342,7 @@
             "type": "integer"
           },
           "indexerIds": {
-            "description": "The indexers it carries now, by id: those it binds that no proxy of lower id binds.",
+            "description": "The indexers it carries now, by id: those it binds that no other of its kind (proxy or FlareSolverr) of lower id binds. An indexer can have one of each.",
             "items": {
               "maximum": 4294967295,
               "minimum": 0,
