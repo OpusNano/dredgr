@@ -642,18 +642,30 @@ fn overhead_probed(cs: &mut [Ctx], id: &str, label: &str, kind: &str, samples: u
 /// next search belongs to, before the round.
 type RowSite = fn(&Indexer, usize);
 
+/// How several interleaved rows differ.
+#[derive(Clone, Copy)]
+enum Interleave {
+    /// Each indexer's site is set for the row of its next search (`RowSite`).
+    Sites(RowSite),
+    /// The kind's indexers are one group a row, of equal size, in the rows' order: place i of a
+    /// round searches the i-th indexer of its row's group (row PX, where a row is the route the
+    /// system is configured to take to the site).
+    Groups,
+}
+
 /// B rows measured together (`overhead`'s rounds): with one row, every search belongs to it; with
 /// k rows, the search at place i of round r belongs to row (i + r) mod k, so the rows share every
 /// round, the machine's state and its drift over the run, and each takes the first place of a
 /// round in turn (D-155: one row after another, the later ones met an engine stage some 12%
-/// slower than the first). `site` sets each indexer's site for its row before every round. Each
-/// row gets `samples` searches. With more than one row the CPU per search comes from the probe,
-/// which must be on.
-fn overhead_rows(cs: &mut [Ctx], rows: &[(&str, &str)], kind: &str, samples: usize, probe: bool, site: Option<RowSite>) {
+/// slower than the first). `by` says how the rows differ (`Interleave`). Each row gets `samples`
+/// searches. With more than one row the CPU per search comes from the probe, which must be on.
+fn overhead_rows(cs: &mut [Ctx], rows: &[(&str, &str)], kind: &str, samples: usize, probe: bool, by: Option<Interleave>) {
     let k = rows.len();
     assert!(k == 1 || probe, "interleaved rows need the per-search probe for their CPU");
     let mark = log_mark();
-    let per_round = cs[0].of(kind).len();
+    let groups = matches!(by, Some(Interleave::Groups));
+    let per_round = if groups { cs[0].of(kind).len() / k } else { cs[0].of(kind).len() };
+    assert!(!groups || per_round * k == cs[0].of(kind).len(), "{kind}: {} indexers are not {k} groups of one size", cs[0].of(kind).len());
     let offset = HOST_SPACING / cs.len() as u32;
     let cpu_before: Vec<u64> = cs.iter().map(|c| rig::cpu_us(c.sut.proc.pid())).collect();
     // Per system and row: (token, reply, first of its round, probe).
@@ -664,7 +676,7 @@ fn overhead_rows(cs: &mut [Ctx], rows: &[(&str, &str)], kind: &str, samples: usi
     for round in 0..(samples * k).div_ceil(per_round) {
         for (k_sys, n) in turns(cs.len(), round).enumerate() {
             let (c, out) = (&mut cs[n], &mut taken[n]);
-            if let Some(set) = site {
+            if let Some(Interleave::Sites(set)) = by {
                 for (i, ix) in c.of(kind).iter().enumerate() {
                     set(ix, (i + round) % k);
                 }
@@ -676,7 +688,7 @@ fn overhead_rows(cs: &mut [Ctx], rows: &[(&str, &str)], kind: &str, samples: usi
                 if out[row].len() == samples {
                     continue;
                 }
-                let ix = c.of(kind)[i].clone();
+                let ix = c.of(kind)[if groups { row * per_round + i } else { i }].clone();
                 c.wait_turn(&ix);
                 let token = token("b");
                 let before = probe.then(|| read_probe(c.sut.proc.pid()));
@@ -1725,6 +1737,8 @@ const BENCH_NOTE: &str = "`cargo xtask bench`: the bench scenarios against `dred
 /// `certificates` exceptions, a start with one HTTPS site per case); `d8v` and `d8v-prowlarr`: only
 /// D8v (the certificate validation setting, per host kind; dredgr: the direct cases, a start per
 /// setting); `d9` and `d9-prowlarr`: only D9 (compressed answers, a start with one site per case); `h1` and `h1-prowlarr`: only H1 (a start with 30 JSON indexers); `h1dl` and `h1dl-prowlarr`: only H1-dl (a start with 30 download-block indexers);
+/// `px` and `px-prowlarr`: only the proxy rows (B1-px-direct, B1-px-http, B1-px-socks5; a start
+/// with 90 JSON indexers, 30 per route);
 /// `tls` and `tls-prowlarr`: only the HTTPS rows (B1-tls, B2-tls, B1-tls-resumed, B1-tls-full,
 /// C1-tls, C3-tls; a start with 60 HTTPS sites);
 /// `z` and `z-prowlarr`: only the compression rows (B1 and B2 plain, gzip and br, D1-z, G2-z; a
@@ -1741,7 +1755,7 @@ pub fn bench(which: &str) -> bool {
             b_only = true;
             &[System::Dredgr]
         }
-        "a2" | "a3" | "b3" | "c2" | "d5" | "d6" | "d7" | "d8" | "d8t" | "d8v" | "d9" | "f2" | "h1" | "h1dl" | "tls" | "z" => {
+        "a2" | "a3" | "b3" | "c2" | "d5" | "d6" | "d7" | "d8" | "d8t" | "d8v" | "d9" | "f2" | "h1" | "h1dl" | "px" | "tls" | "z" => {
             alone = Some(which);
             &[System::Dredgr]
         }
@@ -1750,14 +1764,14 @@ pub fn bench(which: &str) -> bool {
             eprintln!("dredgr has no aggregate search yet: row E's dredgr side comes with the native API (D-142); `e-prowlarr` measures Prowlarr's");
             return false;
         }
-        "a2-prowlarr" | "a3-prowlarr" | "b3-prowlarr" | "c2-prowlarr" | "d5-prowlarr" | "d6-prowlarr" | "d7-prowlarr" | "d8-prowlarr" | "d8t-prowlarr" | "d8v-prowlarr" | "d9-prowlarr" | "e-prowlarr" | "f2-prowlarr" | "h1-prowlarr" | "h1dl-prowlarr" | "tls-prowlarr" | "z-prowlarr" => {
+        "a2-prowlarr" | "a3-prowlarr" | "b3-prowlarr" | "c2-prowlarr" | "d5-prowlarr" | "d6-prowlarr" | "d7-prowlarr" | "d8-prowlarr" | "d8t-prowlarr" | "d8v-prowlarr" | "d9-prowlarr" | "e-prowlarr" | "f2-prowlarr" | "h1-prowlarr" | "h1dl-prowlarr" | "px-prowlarr" | "tls-prowlarr" | "z-prowlarr" => {
             alone = which.split('-').next();
             &[System::Prowlarr]
         }
         "prowlarr" => &[System::Prowlarr],
         "both" => &[System::Prowlarr, System::Dredgr],
         other => {
-            eprintln!("unknown bench target `{other}`: use dredgr (default), b (dredgr's B rows only), a2, a3, b3, c2, d5, d6, d7, d8, d8t, d8v, d9, f2, h1, h1dl, tls, z, prowlarr, both, a2-prowlarr, a3-prowlarr, b3-prowlarr, c2-prowlarr, d5-prowlarr, d6-prowlarr, d7-prowlarr, d8-prowlarr, d8t-prowlarr, d8v-prowlarr, d9-prowlarr, e-prowlarr, f2-prowlarr, h1-prowlarr, h1dl-prowlarr, tls-prowlarr, z or z-prowlarr");
+            eprintln!("unknown bench target `{other}`: use dredgr (default), b (dredgr's B rows only), a2, a3, b3, c2, d5, d6, d7, d8, d8t, d8v, d9, f2, h1, h1dl, px, tls, z, prowlarr, both, a2-prowlarr, a3-prowlarr, b3-prowlarr, c2-prowlarr, d5-prowlarr, d6-prowlarr, d7-prowlarr, d8-prowlarr, d8t-prowlarr, d8v-prowlarr, d9-prowlarr, e-prowlarr, f2-prowlarr, h1-prowlarr, h1dl-prowlarr, px-prowlarr, tls-prowlarr, z or z-prowlarr");
             return false;
         }
     };
@@ -1794,6 +1808,9 @@ pub fn bench(which: &str) -> bool {
         Some("h1dl") => format!(
             "{note} H1-dl and H1-dl-total only (`cargo xtask bench {which}`), on a start with 30 indexers of `dredgrbenchdl` (the bench JSON site, its links through a download block: before POST, the details page, a selector, the file), each grab of a round started 70 ms after the previous."
         ),
+        Some("px") => format!(
+            "{note} The proxy rows only (`cargo xtask bench {which}`: B1-px-direct, B1-px-http, B1-px-socks5, the three interleaved in every round), on a start with 90 indexers of the bench JSON site over plain HTTP, 30 straight, 30 through the mock's HTTP proxy and 30 through its SOCKS5 proxy, both asking a user name and password; per-search probe on."
+        ),
         Some("tls") => format!(
             "{note} The TLS rows only (`cargo xtask bench {which}`: B1-tls, B2-tls, B1-tls-resumed, B1-tls-full, C1-tls, C3-tls), on a start with the 30 JSON and 30 HTML indexers, every site over HTTPS on the mock's TLS listener (ECDSA P-256 certificates of the rig CA); per-search probe on."
         ),
@@ -1823,6 +1840,7 @@ pub fn bench(which: &str) -> bool {
                 "f2" => paging_only(&sut, &chrono_free_date()),
                 "h1" => grab_only(&sut, &chrono_free_date()),
                 "h1dl" => grab_dl_only(&sut, &chrono_free_date()),
+                "px" => proxy_speed(&sut, &chrono_free_date()),
                 "tls" => tls_speed(&sut, &chrono_free_date()),
                 "z" => compressed_speed(&sut, &chrono_free_date()),
                 _ => one_core(&sut, &chrono_free_date()),
@@ -3852,7 +3870,7 @@ fn compressed_speed(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run
         let ids: Vec<String> = Z_CODINGS.iter().map(|(_, suffix, _)| format!("{b}-{suffix}")).collect();
         let labels: Vec<String> = Z_CODINGS.iter().map(|(_, _, named)| format!("local overhead per search, {what}, pages sent {named}, the three codings interleaved")).collect();
         let rows: Vec<(&str, &str)> = ids.iter().zip(&labels).map(|(i, l)| (i.as_str(), l.as_str())).collect();
-        overhead_rows(&mut cs, &rows, kind, 500, true, Some(z_site));
+        overhead_rows(&mut cs, &rows, kind, 500, true, Some(Interleave::Sites(z_site)));
         for c in cs.iter_mut() {
             for id in &ids {
                 note_memory(c, id);
@@ -3877,6 +3895,155 @@ fn compressed_speed(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run
         c.run.value("G", "G2-z", "peak resident memory from start through the compression rows (B1 and B2 plain, gzip and br; D1-z)", "MB", peak as f64 / 1024.0, json!({"resident_at_end_mb": (rss as f64 / 102.4).round() / 10.0}));
     }
     eprintln!("  (compression rows with their start: {:.1} s)", started.elapsed().as_secs_f64());
+    cs.into_iter().map(|c| c.run).collect()
+}
+
+/// Row PX's indexers: 90 of the bench JSON site, three groups of 30 (direct, through the HTTP
+/// proxy, through the SOCKS5 proxy), over plain HTTP.
+const PX: Profile = Profile { json: 90, html: 0, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: false, dl: 0 };
+
+/// A route of row PX: the row id's suffix, how the label names it, and the proxy (address, Prowlarr's
+/// implementation, dredgr's file `kind`), none for straight to the site.
+type PxRoute = (&'static str, &'static str, Option<(&'static str, &'static str, &'static str)>);
+
+/// Row PX's routes, in the order of their groups of `PX`'s indexers: the row id's suffix, how the
+/// label names it, the mock proxy (`proxy.rs`: one listener, a proxy per loopback address) and its
+/// kind as the system's settings name it (Prowlarr's implementation, dredgr's file `kind`).
+const PX_ROUTES: [PxRoute; 3] = [
+    ("direct", "straight to the site (the control)", None),
+    ("http", "through an HTTP proxy with a user name and password", Some(("127.0.21.41", "Http", "http"))),
+    ("socks5", "through a SOCKS5 proxy with a user name and password", Some(("127.0.21.42", "Socks5", "socks5"))),
+];
+
+/// The credentials both of row PX's proxies require.
+const PX_CREDENTIALS: (&str, &str) = ("pxuser", "pxpass1");
+
+/// The group of 30 a PX indexer belongs to, by its place among the JSON indexers (0-based).
+fn px_group(place: usize) -> usize {
+    place / (PX.json / PX_ROUTES.len())
+}
+
+/// dredgr's file proxies of row PX, each naming the indexers of its group (file ids are the
+/// places, from 1).
+fn px_dredgr_proxies() -> Value {
+    let per = PX.json / PX_ROUTES.len();
+    let proxies: Vec<Value> = PX_ROUTES
+        .iter()
+        .enumerate()
+        .filter_map(|(g, (suffix, _, via))| via.map(|(addr, _, kind)| (g, suffix, addr, kind)))
+        .map(|(g, suffix, addr, kind)| {
+            json!({"id": g, "name": format!("px-{suffix}"), "kind": kind, "host": addr, "port": rig::MOCK_PROXY_PORT,
+                "username": PX_CREDENTIALS.0, "password": PX_CREDENTIALS.1, "indexers": (g * per + 1..=(g + 1) * per).collect::<Vec<_>>()})
+        })
+        .collect();
+    json!({"proxies": proxies})
+}
+
+/// Prowlarr's proxies of row PX: a tag and a proxy per proxied group (added as a user adds them:
+/// Prowlarr tests each through itself first, against the mock's ping page), then each indexer of
+/// the group given the tag.
+fn px_prowlarr_proxies(c: &Ctx) {
+    let ping = json!({"kind": "json", "host": crate::compare_proxy::PING.0, "record": true, "routes": [{"path": crate::compare_proxy::PING.1, "content_type": "application/json", "body": crate::compare_proxy::PING.2}]});
+    set_site("ping", ping);
+    let schema = api(&c.sut, "GET", "/api/v1/indexerproxy/schema", None).json().as_array().cloned().expect("proxy schema");
+    for (g, (suffix, _, via)) in PX_ROUTES.iter().enumerate() {
+        let Some((addr, implementation, _)) = via else { continue };
+        let name = format!("px-{suffix}");
+        let r = api(&c.sut, "POST", "/api/v1/tag", Some(&json!({"label": name}).to_string()));
+        assert_eq!(r.status, 201, "tag {name}: {} {:.300}", r.status, r.body);
+        let tag = r.json()["id"].as_u64().expect("tag id");
+        let item = crate::compare_proxy::proxy_item(&schema, &name, implementation, addr, rig::MOCK_PROXY_PORT, PX_CREDENTIALS, &[tag]);
+        let r = api(&c.sut, "POST", "/api/v1/indexerproxy", Some(&item.to_string()));
+        assert_eq!(r.status, 201, "proxy {name}: {} {:.400}", r.status, r.body);
+        for (_, ix) in c.json.iter().enumerate().filter(|(p, _)| px_group(*p) == g) {
+            let mut item = api(&c.sut, "GET", &format!("/api/v1/indexer/{}", ix.id), None).json();
+            item["tags"] = json!([tag]);
+            let r = api(&c.sut, "PUT", &format!("/api/v1/indexer/{}?forceSave=true", ix.id), Some(&item.to_string()));
+            assert_eq!(r.status / 100, 2, "tagging {}: {} {:.300}", ix.site, r.status, r.body);
+        }
+    }
+}
+
+/// The mock proxy log's entries from sequence number `since`.
+fn proxy_log_since(since: u64) -> Vec<Value> {
+    mock("GET", &format!("/__mock/proxylog?since={since}"), None).json().as_array().cloned().expect("proxy log is an array")
+}
+
+fn proxy_mark() -> u64 {
+    mock("GET", "/__mock/stats", None).json()["proxy_entries"].as_u64().expect("proxy entries")
+}
+
+/// What one PX group's searches cost since the marks: the site requests (all of them carried by
+/// the group's route, checked), how many came on a new connection to the site, and the proxy's
+/// log entries by kind and outcome (a tunnel per new connection; an HTTP proxy one per request,
+/// and one more per 407 asked).
+fn px_use(c: &Ctx, group: usize, lmark: u64, pmark: u64) -> Value {
+    let sites: std::collections::HashSet<&str> = c.json.iter().enumerate().filter(|(p, _)| px_group(*p) == group).map(|(_, ix)| ix.site.as_str()).collect();
+    let via = PX_ROUTES[group].2.map(|(addr, _, _)| addr);
+    let log = mock_log_since(lmark);
+    let requests: Vec<&Value> = log.iter().filter(|e| e["site"].as_str().is_some_and(|s| sites.contains(s))).collect();
+    for e in &requests {
+        assert_eq!(e["via"].as_str(), via, "{}: a request of group {} not carried as its row says: {e}", c.sut.name, PX_ROUTES[group].0);
+    }
+    let mut by_outcome: BTreeMap<String, u64> = BTreeMap::new();
+    if let Some(addr) = via {
+        for p in proxy_log_since(pmark).iter().filter(|p| p["proxy"].as_str().is_some_and(|a| a.split(':').next() == Some(addr))) {
+            *by_outcome.entry(format!("{} {}", p["kind"].as_str().unwrap_or("?"), p["outcome"].as_str().unwrap_or("?"))).or_default() += 1;
+        }
+    }
+    json!({
+        "requests": requests.len(),
+        "new_connections": requests.iter().filter(|e| e["conn_req"] == 0).count(),
+        "proxy_entries": by_outcome,
+    })
+}
+
+/// What a proxy costs a search (PX-c3, D-228): one system started with 90 indexers of the bench
+/// JSON site over plain HTTP, 30 reached straight, 30 through an HTTP proxy, 30 through a SOCKS5
+/// proxy, both proxies the mock's (`proxy.rs`, serving the sites itself: the hop costs the
+/// proxy's protocol, not a second connection) and both asking a user name and password:
+/// - `B1-px-direct`, `B1-px-http`, `B1-px-socks5`: B1 (local overhead, the site's service time
+///   taken off, so the proxy's hop counts as the system's) on each route, the three interleaved
+///   in every round (`Interleave::Groups`), after one unmeasured search per indexer; per-search
+///   probe on. Each row records its site requests (every one checked to have come by its route),
+///   their new connections and the proxy's log by kind and outcome.
+fn proxy_speed(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
+    assert_eq!(systems.len(), 1, "the proxy rows measure one system at a time");
+    let started = Instant::now();
+    for (_, _, via) in PX_ROUTES {
+        if let Some((addr, _, _)) = via {
+            let creds = json!({"username": PX_CREDENTIALS.0, "password": PX_CREDENTIALS.1});
+            assert_eq!(mock("PUT", &format!("/__mock/proxies/{addr}"), Some(&creds.to_string())).status, 200);
+        }
+    }
+    *DREDGR_SERVICE.lock().expect("service settings lock") = Some(px_dredgr_proxies());
+    let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, PX, b, date)).collect();
+    *DREDGR_SERVICE.lock().expect("service settings lock") = None;
+    if systems[0].0 == System::Prowlarr {
+        px_prowlarr_proxies(&cs[0]);
+    }
+    let (lmark, pmark) = (log_mark(), proxy_mark());
+    for c in cs.iter_mut() {
+        warm_up(c, "json");
+    }
+    let warm: Vec<Value> = (0..PX_ROUTES.len()).map(|g| px_use(&cs[0], g, lmark, pmark)).collect();
+    let ids: Vec<String> = PX_ROUTES.iter().map(|(suffix, _, _)| format!("B1-px-{suffix}")).collect();
+    let labels: Vec<String> = PX_ROUTES.iter().map(|(_, named, _)| format!("local overhead per search, JSON definition, 100 rows (46 kB), {named}, the three routes interleaved")).collect();
+    let rows: Vec<(&str, &str)> = ids.iter().zip(&labels).map(|(i, l)| (i.as_str(), l.as_str())).collect();
+    let (lmark, pmark) = (log_mark(), proxy_mark());
+    overhead_rows(&mut cs, &rows, "json", 500, true, Some(Interleave::Groups));
+    for c in cs.iter_mut() {
+        for (g, id) in ids.iter().enumerate() {
+            let used = px_use(c, g, lmark, pmark);
+            let row = c.run.rows.iter_mut().rev().find(|r| r.id == *id).expect("the row just written");
+            row.extra["connections"] = used;
+            row.extra["warm_up_connections"] = warm[g].clone();
+        }
+        for id in &ids {
+            note_memory(c, id);
+        }
+    }
+    eprintln!("  (proxy rows with their start: {:.1} s)", started.elapsed().as_secs_f64());
     cs.into_iter().map(|c| c.run).collect()
 }
 
@@ -4171,4 +4338,28 @@ fn du_mb(path: &std::path::Path) -> f64 {
 fn chrono_free_date() -> String {
     let out = std::process::Command::new("date").args(["-u", "+%Y-%m-%d %H:%M UTC"]).output().expect("date");
     String::from_utf8_lossy(&out.stdout).trim().to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Row PX's dredgr side: the file proxies are ones dredgr's configuration takes, and each
+    /// carries exactly the indexers of its group (file ids are places from 1), with the
+    /// credentials the mock's proxies ask; the direct group is named by none.
+    #[test]
+    fn px_file_proxies_carry_their_groups() {
+        let proxies: Vec<dredgr_server::config::ProxyConfig> = serde_json::from_value(px_dredgr_proxies()["proxies"].clone()).expect("proxies dredgr's file takes");
+        assert_eq!(proxies.len(), 2);
+        for p in &proxies {
+            let configured = p.configured();
+            let via = configured.via.proxy().expect("a proxy, not a solver");
+            let group = PX_ROUTES.iter().position(|r| r.2.is_some_and(|(addr, _, _)| addr == via.host)).expect("a PX route's proxy");
+            assert_eq!((via.port, via.username.as_str(), via.password.as_str()), (rig::MOCK_PROXY_PORT, PX_CREDENTIALS.0, PX_CREDENTIALS.1));
+            let expected: Vec<u32> = (0..PX.json).filter(|&place| px_group(place) == group).map(|place| place as u32 + 1).collect();
+            assert_eq!(configured.indexers, expected, "{}", p.name);
+            assert_eq!(format!("{:?}", via.kind).to_lowercase(), PX_ROUTES[group].2.expect("proxied").2);
+        }
+        assert_eq!((px_group(0), px_group(29), px_group(30), px_group(89)), (0, 0, 1, 2));
+    }
 }
