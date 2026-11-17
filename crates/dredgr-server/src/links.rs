@@ -144,23 +144,28 @@ pub struct FeedLinks<'a> {
     indexer: u32,
     /// The indexer's base URL, left out of the links that start with it.
     site_base: &'a str,
+    /// The indexer's `prefer_magnet_url` option: a release's magnet before its download link.
+    prefer_magnet: bool,
     sealer: Sealer,
 }
 
 impl<'a> FeedLinks<'a> {
     /// Links to `base` (`http://{host}{url base}/{id}/download`) for releases of `indexer`,
-    /// whose base URL is `site_base`.
-    pub fn new(key: &LinkKey, base: &str, indexer: u32, site_base: &'a str) -> FeedLinks<'a> {
+    /// whose base URL is `site_base`; to a release's magnet rather than its file when
+    /// `prefer_magnet` (the indexer's option; Prowlarr's, observed: `cargo xt compare options`).
+    pub fn new(key: &LinkKey, base: &str, indexer: u32, site_base: &'a str, prefer_magnet: bool) -> FeedLinks<'a> {
         let mut escaped = String::with_capacity(base.len() + 6);
         crate::torznab::push_attr(&mut escaped, base);
         escaped.push_str("?link=");
-        FeedLinks { base: escaped, indexer, site_base, sealer: key.sealer() }
+        FeedLinks { base: escaped, indexer, site_base, prefer_magnet, sealer: key.sealer() }
     }
 
     /// Append a release's link to `out`, escaped as XML text; nothing for a release with neither
-    /// a download nor a magnet link.
+    /// a download nor a magnet link. The download link first, or the magnet when the indexer
+    /// prefers magnets; the other when the release has only that.
     pub fn write(&mut self, r: &ReleaseRef<'_>, out: &mut String) {
-        if let Some(site_link) = r.download().or(r.magnet()) {
+        let site_link = if self.prefer_magnet { r.magnet().or(r.download()) } else { r.download().or(r.magnet()) };
+        if let Some(site_link) = site_link {
             out.push_str(&self.base);
             self.sealer.seal_into(self.indexer, self.site_base, site_link, out);
             out.push_str("&amp;file=");
@@ -335,7 +340,8 @@ mod tests {
     }
 
     /// A feed's link is the site link sealed into `/download?link=...&file=...`, escaped once so
-    /// it reads the same as element text and as an attribute value.
+    /// it reads the same as element text and as an attribute value; the magnet before the file
+    /// only when the indexer prefers magnets.
     #[test]
     fn feed_links_are_escaped_links() {
         use dredgr_engine::release::{Release, Releases};
@@ -344,28 +350,36 @@ mod tests {
         for (title, download, magnet) in [
             ("Show & Co <1080p> \"x\"", Some("https://tracker.invalid/dl.php?id=1&passkey=secret"), None),
             ("Magnet.Only", None, Some("magnet:?xt=urn:btih:a&dn=b")),
+            ("Both", Some("https://tracker.invalid/dl.php?id=2"), Some("magnet:?xt=urn:btih:c&dn=d")),
             ("No.Link", None, None),
         ] {
             releases.push(&Release { title: title.into(), download: download.map(Into::into), magnet: magnet.map(Into::into), ..Release::default() });
         }
         let base = "http://host:9696/a&b\"c/3/download";
         let site_base = "https://tracker.invalid/";
-        let mut links = FeedLinks::new(&key, base, 3, site_base);
-        for r in releases.iter() {
-            let mut written = String::new();
-            links.write(&r, &mut written);
-            let Some(site) = r.download().or(r.magnet()) else {
-                assert_eq!(written, "");
-                continue;
-            };
-            let raw = format!("{base}?link={}&file={}", key.seal(3, site_base, site), dredgr_engine::filter::url_encode(r.title()));
-            let mut attr = String::new();
-            crate::torznab::push_attr(&mut attr, &raw);
-            assert_eq!(written, attr);
-            let mut text = String::new();
-            crate::torznab::push_text(&mut text, &raw);
-            // Element text leaves `"` as it is; the only difference allowed is that one.
-            assert_eq!(written.replace("&quot;", "\""), text);
+        for prefer_magnet in [false, true] {
+            let mut links = FeedLinks::new(&key, base, 3, site_base, prefer_magnet);
+            for r in releases.iter() {
+                let mut written = String::new();
+                links.write(&r, &mut written);
+                let site = match (r.download(), r.magnet()) {
+                    (Some(_), Some(m)) if prefer_magnet => m,
+                    (Some(d), _) => d,
+                    (None, Some(m)) => m,
+                    (None, None) => {
+                        assert_eq!(written, "");
+                        continue;
+                    }
+                };
+                let raw = format!("{base}?link={}&file={}", key.seal(3, site_base, site), dredgr_engine::filter::url_encode(r.title()));
+                let mut attr = String::new();
+                crate::torznab::push_attr(&mut attr, &raw);
+                assert_eq!(written, attr, "{} (prefer magnet {prefer_magnet})", r.title());
+                let mut text = String::new();
+                crate::torznab::push_text(&mut text, &raw);
+                // Element text leaves `"` as it is; the only difference allowed is that one.
+                assert_eq!(written.replace("&quot;", "\""), text);
+            }
         }
     }
 }

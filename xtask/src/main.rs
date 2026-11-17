@@ -12,6 +12,7 @@ mod compare_appdown;
 mod compare_arrversion;
 mod compare_sync;
 mod compare_tags;
+mod compare_options;
 mod compare_test;
 mod corpus;
 mod corpus_html;
@@ -77,6 +78,7 @@ fn main() -> std::process::ExitCode {
             let ok = match std::env::args().nth(2).as_deref() {
                 Some("newznab") => compare_newznab::run(),
                 Some("test") => compare_test::run(),
+                Some("options") => compare_options::run(),
                 Some("ladder") => compare_ladder::run(),
                 Some("restart") => compare_restart::run(),
                 Some("tags") => compare_tags::run(),

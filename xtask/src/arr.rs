@@ -14,6 +14,10 @@
 //! searches interactively and grabs one release of each indexer (`POST /api/v3/release`, as its
 //! UI does); the file it wrote must be the mock's torrent for that release, byte for byte, and
 //! the mock must have seen exactly one request for it, at the release's own site.
+//!
+//! Then a magnet grab (SY-d2, D-184): both managers get a Generic Torznab indexer at a fixed page
+//! whose release has a file and a magnet, with prefer magnet on; the app (its blackhole saving
+//! magnet files) grabs it, and must write the magnet, the site not asked.
 
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -238,6 +242,8 @@ fn add_blackhole(app: &Arr, folder: &Path) {
         match field["name"].as_str() {
             Some("torrentFolder") => field["value"] = json!(folder),
             Some("watchFolder") => field["value"] = json!(watch),
+            Some("saveMagnetFiles") => field["value"] = json!(true),
+            Some("magnetFileExtension") => field["value"] = json!(".magnet"),
             _ => {}
         }
     }
@@ -345,6 +351,93 @@ fn grabs(app: &Arr, m: &Sut, sites: &[Site], app_ids: &[u64], folder: &Path) -> 
     out
 }
 
+/// The Generic Torznab site of the magnet grab: indexer 3 in both managers, prefer magnet on.
+fn magnet_site() -> Site {
+    let name = "arrmagnet".to_string();
+    Site { kind: "magnet", url: format!("http://127.0.12.3:{}/site/{name}/", rig::MOCK_PORT), name, id: 3 }
+}
+
+const MAGNET: &str = "magnet:?xt=urn:btih:0202020202020202020202020202020202020202&dn=Mock.Release.0002.S01E02";
+
+/// The magnet site's page: one release in the TV and the movie category, with a file (also
+/// served) and a magnet.
+fn magnet_page(url: &str) -> String {
+    format!(
+        r#"<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:torznab="http://torznab.com/schemas/2015/feed"><channel><title>magnet</title>
+<item><title>Mock.Release.0002.S01E02.Magnet.1080p.WEB.h264-GRP</title><guid>{url}details/2</guid><comments>{url}details/2</comments>
+<pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate><size>{GRAB_BYTES}</size>
+<enclosure url="{url}dl/2.torrent" length="{GRAB_BYTES}" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="5000"/><torznab:attr name="category" value="2000"/>
+<torznab:attr name="seeders" value="10"/><torznab:attr name="magneturl" value="{}"/></item>
+</channel></rss>"#,
+        MAGNET.replace('&', "&amp;")
+    )
+}
+
+/// Indexer 3 in both managers: the magnet site, prefer magnet on.
+fn add_magnet_indexer(dredgr: &Sut, prowlarr: &Sut, s: &Site) {
+    use crate::compare_newznab::{RSS, answer, page};
+    let routes = json!([{"path": "api", "query": "t=caps", "content_type": "application/xml", "body": page("tzcaps-all.xml")}, {"path": "dl/2.torrent", "content_type": "application/x-bittorrent", "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee"}]);
+    set_site(&s.name, json!({"kind": "xml", "total": 0, "record": true, "routes": routes, "fallback": answer(200, RSS, &magnet_page(&s.url))}));
+    let body = json!({"name": s.name, "kind": "torznab", "baseUrl": s.url, "torrent": {"preferMagnetUrl": true}});
+    let r = api(&dredgr.base, &dredgr.key, "POST", "/dredgr/v1/indexers", Some(&body.to_string()));
+    assert_eq!((r.status, r.json()["id"].as_u64()), (201, Some(s.id)), "dredgr: adding {}: {:.400}", s.name, r.body);
+    let base = rig::prowlarr_url("");
+    let schema = api(&base, &prowlarr.key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
+    let mut item = crate::compare_newznab::generic_item(&schema, "Torznab", &s.name, s.url.trim_end_matches('/'), None, None);
+    crate::compare_sync::set_field(&mut item, "torrentBaseSettings.preferMagnetUrl", json!(true));
+    let r = api(&base, &prowlarr.key, "POST", "/api/v1/indexer?forceSave=true", Some(&item.to_string()));
+    assert_eq!((r.status, r.json()["id"].as_u64()), (201, Some(s.id)), "Prowlarr: adding {}: {:.400}", s.name, r.body);
+}
+
+/// The magnet grab through one manager: the app's indexer for the magnet site added, its search,
+/// the release grabbed; the app must answer 200 and write the magnet into one `.magnet` file,
+/// and the site must not be asked for the file. The app's indexer is deleted again.
+fn magnet_grab(app: &Arr, m: &Sut, schema: &[Value], s: &Site, own: &[u32], folder: &Path) -> bool {
+    let a = add_to_app(app, schema, m, s, Some(own));
+    if a.status != 201 {
+        eprintln!("  magnet {:8}: FAILED, the app refused the indexer: {} {}", m.name, a.status, a.message);
+        return false;
+    }
+    let app_id = a.id.expect("the app's id");
+    let (target, query) = if app.name == "sonarr" { ("episodeId", 2) } else { ("movieId", 1) };
+    std::thread::sleep(Duration::from_millis(2100));
+    let r = http::request("GET", &app.url(&format!("/api/v3/release?{target}={query}")), &[("X-Api-Key", &app.key)], None, 120).unwrap_or_else(|e| panic!("{} search: {e}", app.name));
+    let pick = r.json().as_array().and_then(|l| l.iter().find(|r| r["indexerId"].as_u64() == Some(app_id)).cloned());
+    let mut problems = Vec::new();
+    if let Some(pick) = pick {
+        for e in std::fs::read_dir(folder).expect("blackhole folder") {
+            std::fs::remove_file(e.expect("entry").path()).expect("empty the blackhole folder");
+        }
+        let mark = log_mark();
+        let r = api(&app.url(""), &app.key, "POST", "/api/v3/release", Some(&json!({"guid": pick["guid"], "indexerId": app_id, target: query}).to_string()));
+        if r.status != 200 {
+            problems.push(format!("the app answered {} {:.300}", r.status, r.body));
+        }
+        let asked: Vec<Value> = mock_log_since(mark).into_iter().filter(|e| e["site"] == s.name.as_str()).collect();
+        if !asked.is_empty() {
+            problems.push(format!("the site was asked {} time(s)", asked.len()));
+        }
+        let files: Vec<PathBuf> = std::fs::read_dir(folder).expect("blackhole folder").map(|e| e.expect("entry").path()).collect();
+        match files.as_slice() {
+            [f] if f.extension().is_some_and(|e| e == "magnet") => {
+                let text = std::fs::read_to_string(f).expect("magnet file");
+                if text.trim() != MAGNET {
+                    problems.push(format!("the magnet file holds {text:?}"));
+                }
+            }
+            other => problems.push(format!("the blackhole folder holds {other:?}, due one .magnet file")),
+        }
+    } else {
+        problems.push("no release from the app's indexer for the magnet site".into());
+    }
+    eprintln!("  magnet {:8}: {}", m.name, if problems.is_empty() { "the app wrote the magnet; the site was not asked".to_string() } else { format!("FAILED: {}", problems.join("; ")) });
+    let r = api(&app.url(""), &app.key, "DELETE", &format!("/api/v3/indexer/{app_id}"), None);
+    assert_eq!(r.status, 200, "{}: delete indexer {app_id}: {} {:.200}", app.name, r.status, r.body);
+    problems.is_empty()
+}
+
 /// The size of every torrent the mock serves here (H1's "50 kB", D-118).
 const GRAB_BYTES: usize = 51_200;
 
@@ -359,6 +452,8 @@ pub fn run() -> bool {
     eprintln!("dredgr {} answered /ping after {:.3} s", dredgr.version, dredgr.ready_after.as_secs_f64());
     let prowlarr = start_prowlarr(&sites);
     eprintln!("Prowlarr {} up after {:.1} s; {} indexers added", prowlarr.version, prowlarr.ready_after.as_secs_f64(), sites.len());
+    let magnet = magnet_site();
+    add_magnet_indexer(&dredgr, &prowlarr, &magnet);
 
     let mut ok = true;
     for name in ["sonarr", "radarr"] {
@@ -423,6 +518,7 @@ pub fn run() -> bool {
             let g = grabs(&app, m, &sites, &ids, &rig::run_dir().join("arr").join(format!("{name}-blackhole")));
             ok &= g.len() == sites.len() && g.iter().all(|g| g.ok);
             grabbed.push(g);
+            ok &= magnet_grab(&app, m, &schema, &magnet, own, &rig::run_dir().join("arr").join(format!("{name}-blackhole")));
             let r = api(&app.url(""), &app.key, "GET", "/api/v3/indexerstatus", None);
             let failures: Value = serde_json::from_str(&r.body).unwrap_or(Value::Null);
             if failures.as_array().is_some_and(|a| !a.is_empty()) {
@@ -458,7 +554,7 @@ pub fn run() -> bool {
     eprintln!(
         "\narr: {}",
         if ok {
-            "every Test passed, every RSS sync completed, every grab wrote the mock's torrent, dredgr and Prowlarr gave each app the same"
+            "every Test passed, every RSS sync completed, every grab wrote the mock's torrent (the magnet grab its magnet), dredgr and Prowlarr gave each app the same"
         } else { "FAILED (see above)" }
     );
     ok

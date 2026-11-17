@@ -103,8 +103,9 @@ cargo xtask bench prowlarr   # Prowlarr again (only after a pin change, or for a
 cargo xtask baseline startup # startup rows only, on the last run's data directory
 rig/fetch.sh arr             # pinned Sonarr and Radarr into vendor/ (also in `all`)
 cargo xt arr                 # real Sonarr and Radarr against dredgr and Prowlarr: Test, RSS sync,
-                             # a grab per indexer into a Torrent Blackhole, compared (about 2 min;
-                             # D-112, D-119; needs `sqlite3`)
+                             # a grab per indexer into a Torrent Blackhole, and a magnet grab with
+                             # prefer magnet on, compared (about 2.5 min; D-112, D-119, D-184; needs
+                             # `sqlite3`)
 cargo xt arr sync            # dredgr's app sync with real Sonarr 4 and Radarr 6, SY-a's 26 steps
                              # through dredgr's API, the apps' entries after each compared with
                              # Prowlarr's golden; the apps' own test of every entry twice (~80 s;
@@ -163,6 +164,10 @@ cargo xt corpus           # every upstream definition through Prowlarr and dredg
 cargo xt compare restart  # Prowlarr's back-off and status across a restart: four Generic
                              # Torznab sites, a stop and start at ~17 min (~23 min; D-169);
                              # replayed by `cargo test -p xtask compare_restart`
+cargo xt compare options  # Prowlarr's feed for a Generic Torznab indexer as its options change: prefer
+                             # magnet off and on (guids, where each link leads), switched off (caps,
+                             # searches, grabs: 410), failing, health (~1.5 min; D-184); to
+                             # verify/golden/.../options/feed.json, replayed by `cargo test -p xtask compare_options`
 cargo xt compare test     # Prowlarr's test action on a Generic Torznab site and its indexer id 0,
                              # to verify/golden/.../test/ (~1 min; D-166); replayed by `cargo test -p xtask compare_test`
 cargo xt login [names]    # login scenarios through Prowlarr, then through dredgr (all 103: about 40 min, estimated;

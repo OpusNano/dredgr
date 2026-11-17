@@ -1366,7 +1366,8 @@ mod tests {
 
     /// The health checks: none while all is well; then an indexer whose definition is gone, one
     /// failing, one failing for over 6 hours, a refused definition file and a stopped store, most
-    /// severe first; every indexer failing is an error.
+    /// severe first; every indexer failing is an error; indexers switched off are left out, and
+    /// all of them off is an error of its own.
     #[tokio::test]
     async fn health_checks_name_what_does_not_work() {
         let doc = document("");
@@ -1410,11 +1411,35 @@ mod tests {
         assert!(!got.as_array().expect("array").iter().any(|i| i["check"] == "indexersFailing"), "{got}");
 
         // Every indexer failing: no search finds anything.
-        let s = state_with("", System { catalogue: Arc::new(crate::catalogue::Catalogue::new(vec![RIG_DEFS.into()])), ..System::default() }, healthy);
+        let s = state_with("", System { catalogue: Arc::new(crate::catalogue::Catalogue::new(vec![RIG_DEFS.into()])), ..System::default() }, healthy.clone());
         for id in [1, 2, 7] {
             s.indexer(id).expect("indexer").record(&Err(crate::indexer::Failure { message: "refused".into(), upstream_429: None, unsupported: false, local: false }), now);
         }
         assert_eq!(checks(s).await, json!([{ "check": "indexersFailing", "level": "error", "message": "Indexers failing: login, probe, tz; no indexer works.", "indexers": [1, 2, 7], "definitions": [], "apps": [] }]));
+
+        // A failing indexer switched off is left out (D-184): the others' failures are what
+        // the searches meet, and every one of those failing is still an error.
+        let off = |ids: &[u32]| -> Vec<IndexerConfig> {
+            healthy.iter().cloned().map(|mut c| {
+                c.options.enable = !ids.contains(&c.id);
+                c
+            }).collect()
+        };
+        let catalogue = || System { catalogue: Arc::new(crate::catalogue::Catalogue::new(vec![RIG_DEFS.into()])), ..System::default() };
+        let failing = |s: &Arc<State>, ids: &[u32]| {
+            for &id in ids {
+                s.indexer(id).expect("indexer").record(&Err(crate::indexer::Failure { message: "refused".into(), upstream_429: None, unsupported: false, local: false }), now);
+            }
+        };
+        let s = state_with("", catalogue(), off(&[1]));
+        failing(&s, &[1, 2]);
+        assert_eq!(checks(Arc::clone(&s)).await, json!([{ "check": "indexersFailing", "level": "warning", "message": "Indexers failing: probe.", "indexers": [2], "definitions": [], "apps": [] }]));
+        failing(&s, &[7]);
+        assert_eq!(checks(s).await, json!([{ "check": "indexersFailing", "level": "error", "message": "Indexers failing: probe, tz; no indexer works.", "indexers": [2, 7], "definitions": [], "apps": [] }]));
+        // Every indexer switched off: Prowlarr's "No indexers enabled" error, failures or not.
+        let s = state_with("", catalogue(), off(&[1, 2, 7]));
+        failing(&s, &[2]);
+        assert_eq!(checks(s).await, json!([{ "check": "noIndexersEnabled", "level": "error", "message": "No indexer is enabled: searches find nothing.", "indexers": [], "definitions": [], "apps": [] }]));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

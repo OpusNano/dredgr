@@ -207,6 +207,13 @@ fn disabled(state: &State, left: u64, until: i64) -> Answer {
     r
 }
 
+/// Prowlarr's answer for an indexer the user switched off (`enable` false), to every feed request
+/// and grab, without asking the site (observed: `cargo xt compare options`, D-184).
+#[cold]
+fn switched_off() -> Answer {
+    error_doc(StatusCode::GONE, 410, "Indexer is disabled")
+}
+
 /// Decode `application/x-www-form-urlencoded` text (`+` is a space).
 pub fn form_decode(s: &str) -> String {
     let b = s.as_bytes();
@@ -385,6 +392,9 @@ where
         Some("book") => Some(SearchType::Book),
         Some(other) => return error_doc(StatusCode::BAD_REQUEST, 202, &format!("No such function ({other})")),
     };
+    if !ix.cfg.options.enable {
+        return switched_off();
+    }
     if let Some((left, until)) = ix.disabled(unix_now()) {
         return disabled(&state, left, until);
     }
@@ -458,7 +468,7 @@ fn test_answer(state: &State, p: &HashMap<String, String>) -> Answer {
 fn feed_answer(state: &State, id: u32, ix: &Indexer, ready: &Ready, indexer: &torznab::FeedIndexer, link_base: &str, mut body: String, searched: &Searched) -> Answer {
     match &searched.result {
         Ok(releases) => {
-            let mut links = crate::links::FeedLinks::new(&state.links, link_base, id, &ready.sitelink);
+            let mut links = crate::links::FeedLinks::new(&state.links, link_base, id, &ready.sitelink, ix.cfg.options.prefer_magnet_url);
             torznab::write_feed(&mut body, indexer, releases, &mut |r, l| links.write(r, l), &state.zone);
             answer(StatusCode::OK, Some(RSS), body)
         }
@@ -488,6 +498,11 @@ async fn download(state: &Arc<State>, id: u32, p: &HashMap<String, String>) -> A
     let Some(link) = p.get("link").and_then(|t| state.links.open(id, t)) else {
         return answer(StatusCode::NOT_FOUND, None, "");
     };
+    // Its own link (the token checked first), but the indexer is switched off: not even a
+    // magnet is handed out (observed).
+    if !ix.cfg.options.enable {
+        return switched_off();
+    }
     if let SiteLink::Whole(magnet) = &link
         && magnet.starts_with("magnet:")
     {

@@ -24,8 +24,11 @@ api_enum! {
         /// Indexers whose definition file is missing or refused by dredgr's loader: they cannot
         /// search at all.
         IndexerDefinitionUnusable = "indexerDefinitionUnusable",
+        /// Every indexer is switched off (`enable` false): searches find nothing.
+        NoIndexersEnabled = "noIndexersEnabled",
         /// Indexers failing for 6 hours or more: their last request to the site failed, and none
-        /// has worked since.
+        /// has worked since. Indexers switched off are left out (their back-off is kept, and
+        /// still holds when they are switched on again).
         IndexersFailingLong = "indexersFailingLong",
         /// Indexers failing: their last request to the site failed, and none has worked since.
         /// While one is in back-off, its searches are answered at once with the back-off notice
@@ -105,9 +108,15 @@ pub(super) async fn health_checks(call: Call) -> Result<Vec<HealthIssue>, Proble
         let message = format!("Indexers that cannot search, their definition file missing or refused: {}.", names(&broken));
         issues.push(issue(HealthCheck::IndexerDefinitionUnusable, HealthLevel::Error, message, broken.iter().map(|b| b.0).collect(), Vec::new()));
     }
-    // Failing since when, for the indexers whose definition can be used (the others are above).
+    // Prowlarr's error when every indexer is switched off (observed with one, D-184).
+    let enabled = all.iter().filter(|ix| ix.cfg.options.enable).count();
+    if enabled == 0 && !all.is_empty() {
+        issues.push(issue(HealthCheck::NoIndexersEnabled, HealthLevel::Error, "No indexer is enabled: searches find nothing.".into(), Vec::new(), Vec::new()));
+    }
+    // Failing since when, for the indexers switched on whose definition can be used (the others
+    // are above).
     let now = crate::indexer::unix_now();
-    let since = |ix: &crate::indexer::Indexer| if unusable.contains(&ix.id) { None } else { ix.status(now).failing_since };
+    let since = |ix: &crate::indexer::Indexer| if unusable.contains(&ix.id) || !ix.cfg.options.enable { None } else { ix.status(now).failing_since };
     let long = named(&mut all.iter().filter(|ix| since(ix).is_some_and(|t| now - t >= FAILING_LONG_S)));
     let failing = named(&mut all.iter().filter(|ix| since(ix).is_some_and(|t| now - t < FAILING_LONG_S)));
     if !long.is_empty() {
@@ -115,8 +124,9 @@ pub(super) async fn health_checks(call: Call) -> Result<Vec<HealthIssue>, Proble
         issues.push(issue(HealthCheck::IndexersFailingLong, HealthLevel::Error, message, long.iter().map(|b| b.0).collect(), Vec::new()));
     }
     if !failing.is_empty() {
-        // Every indexer failing (or unusable): no search can find anything.
-        let every = failing.len() + long.len() + broken.len() == all.len();
+        // Every indexer switched on failing (or unusable): no search can find anything.
+        let broken_on = all.iter().filter(|ix| ix.cfg.options.enable && unusable.contains(&ix.id)).count();
+        let every = failing.len() + long.len() + broken_on == enabled;
         let (level, message) = if every { (HealthLevel::Error, format!("Indexers failing: {}; no indexer works.", names(&failing))) } else { (HealthLevel::Warning, format!("Indexers failing: {}.", names(&failing))) };
         issues.push(issue(HealthCheck::IndexersFailing, level, message, failing.iter().map(|b| b.0).collect(), Vec::new()));
     }

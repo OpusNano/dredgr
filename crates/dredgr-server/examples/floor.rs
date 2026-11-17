@@ -522,7 +522,7 @@ fn main() {
         let feed = |releases: &dredgr_engine::release::Releases| {
             let mut body = String::new();
             // As `api::handle` builds them.
-            let mut links = dredgr_server::links::FeedLinks::new(&key, "http://127.0.0.1:9696/1/download", 1, &config.sitelink);
+            let mut links = dredgr_server::links::FeedLinks::new(&key, "http://127.0.0.1:9696/1/download", 1, &config.sitelink, false);
             torznab::write_feed(&mut body, &indexer, releases, &mut |r, l| links.write(r, l), &zone);
             body
         };
@@ -971,7 +971,7 @@ fn corpus_floor(part: &str, iters: usize, key: &LinkKey) {
             for (_, c) in cases.iter() {
                 let releases = corpus_search(c, &zone);
                 let indexer = FeedIndexer { id: 1, name: "corpus", privacy: c.def.definition.privacy, protocol: Default::default() };
-                let mut links = dredgr_server::links::FeedLinks::new(key, "http://127.0.0.1:9696/1/download", 1, &c.config.sitelink);
+                let mut links = dredgr_server::links::FeedLinks::new(key, "http://127.0.0.1:9696/1/download", 1, &c.config.sitelink, false);
                 let mut body = String::new();
                 torznab::write_feed(&mut body, &indexer, &releases, &mut |r, l| links.write(r, l), &zone);
                 black_box(body);

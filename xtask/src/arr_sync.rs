@@ -37,16 +37,10 @@ const SETTLE_LIMIT: Duration = Duration::from_secs(120);
 /// dredgr's API key in this run (not a secret: loopback, a throwaway store).
 const KEY: &str = "syncdredgrkey0123456789ab";
 
-/// What dredgr cannot do yet, and the substep that removes each from this list.
-const PENDING: &[(&str, &str)] = &[(
-    "a disabled indexer's feed: dredgr's still answers searches, so Sonarr takes the user's own entry at indexer 8's feed URL (disabled), which it refuses with Prowlarr (its own test of the feed fails); that entry is not compared",
-    "SY-d2",
-)];
-
-/// Whether the app's entry at this feed URL is left out of the comparison (`PENDING`).
-fn pending_entry(feed: &str) -> bool {
-    feed == format!("{PROWLARR_URL}/8/")
-}
+/// What dredgr cannot do yet, and the substep that removes each from this list (none since
+/// SY-d2, D-184: Sonarr refuses the user's entry at the disabled indexer 8's feed as with
+/// Prowlarr).
+const PENDING: &[(&str, &str)] = &[];
 
 struct Run {
     sonarr: Arr,
@@ -142,7 +136,7 @@ fn compare(want: &[Value], got: &[Value], kept: &[(String, String)]) -> Vec<Stri
             out.push(format!("{feed}: {k}: dredgr {v}, not in Prowlarr's"));
         }
     }
-    for g in got.iter().filter(|g| !want.iter().any(|w| feed_of(w) == feed_of(g)) && !pending_entry(&feed_of(g))) {
+    for g in got.iter().filter(|g| !want.iter().any(|w| feed_of(w) == feed_of(g))) {
         out.push(format!("{}: dredgr's {:?} is not in Prowlarr's", feed_of(g), g["name"]));
     }
     out
@@ -482,15 +476,15 @@ mod tests {
         assert_eq!(compare(&[], &want, &[]).len(), 1, "an entry too many");
     }
 
-    /// Every value is compared (priority and seeds too, since D-183); only the entry `PENDING`
-    /// names may be one dredgr has and Prowlarr's lacks.
+    /// Every value is compared (priority and seeds too, since D-183), and no entry is left out
+    /// (since D-184): one at the disabled indexer 8's feed is one too many.
     #[test]
-    fn pending_entries_are_left_out_only_where_they_apply() {
+    fn every_entry_is_compared() {
         let three = format!("{PROWLARR_URL}/3/");
         let want = vec![entry("synctv (Prowlarr)", &three, json!([5000]), 5)];
         assert_eq!(compare(&want, &[entry("synctv (dredgr)", &three, json!([5000]), 25)], &[]).len(), 1, "priority compared");
         let eight = format!("{PROWLARR_URL}/8/");
-        assert!(compare(&[], &[entry("Disabled (Prowlarr)", &eight, json!([5000]), 25)], &[]).is_empty(), "pending: SY-d2");
-        assert_eq!(compare(&[entry("Disabled (Prowlarr)", &eight, json!([5000]), 25)], &[], &[]).len(), 1, "but never missing");
+        assert_eq!(compare(&[], &[entry("Disabled (Prowlarr)", &eight, json!([5000]), 25)], &[]).len(), 1, "one too many");
+        assert_eq!(compare(&[entry("Disabled (Prowlarr)", &eight, json!([5000]), 25)], &[], &[]).len(), 1, "and never missing");
     }
 }
