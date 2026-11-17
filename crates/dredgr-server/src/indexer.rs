@@ -395,6 +395,17 @@ impl Indexer {
         self
     }
 
+    /// The same, a site's bot check passed with `solver` (PX-b2a, D-221); none: not.
+    pub fn solving(mut self, solver: Option<crate::solver::Solver>) -> Indexer {
+        self.transport = self.transport.solving(solver);
+        self
+    }
+
+    /// The solver that gets its requests past a site's bot check.
+    pub fn solver(&self) -> Option<&crate::solver::Solver> {
+        self.transport.solver()
+    }
+
     /// Reach its site (the base URL) through `proxy` as its requests would, without sending
     /// one (the proxy test, D-210; [`Transport::reach`]): with an HTTP proxy and a plain site,
     /// the status of the proxy's answer to `HEAD`.

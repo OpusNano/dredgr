@@ -642,22 +642,22 @@ mod tests {
 
     use super::*;
 
-    fn golden() -> Value {
+    pub(super) fn golden() -> Value {
         let version = rig::pin("PROWLARR_VERSION");
         let path = rig::root().join(format!("verify/golden/prowlarr-{version}/flare/flare.json"));
         serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare flare`", path.display()))).expect("json")
     }
 
-    fn step<'a>(doc: &'a Value, label: &str) -> &'a Value {
+    pub(super) fn step<'a>(doc: &'a Value, label: &str) -> &'a Value {
         doc["steps"].as_array().expect("steps").iter().find(|s| s["label"] == label).unwrap_or_else(|| panic!("no step {label}"))
     }
 
-    fn list(v: &Value) -> &[Value] {
+    pub(super) fn list(v: &Value) -> &[Value] {
         v.as_array().map_or(&[], Vec::as_slice)
     }
 
     /// Prowlarr's own requests to the site in a step (not its solver's browser's).
-    fn own(s: &Value) -> Vec<&Value> {
+    pub(super) fn own(s: &Value) -> Vec<&Value> {
         list(&s["site"]).iter().filter(|e| e["via"].is_null()).collect()
     }
 
@@ -731,7 +731,7 @@ mod tests {
         }
     }
 
-    fn steps_labelled<'a>(doc: &'a Value, label: &str) -> Vec<&'a Value> {
+    pub(super) fn steps_labelled<'a>(doc: &'a Value, label: &str) -> Vec<&'a Value> {
         list(&doc["steps"]).iter().filter(|s| s["label"] == label).collect()
     }
 
@@ -905,5 +905,375 @@ mod tests {
             }
         }
         assert!(calls > 10, "only {calls} solver calls recorded");
+    }
+}
+
+/// PX-b2a (D-221): `flare.json`'s Generic Torznab cases through dredgr's server in process: the
+/// recorded site behind its check (the recorded challenge pages, the clearance cookie, the
+/// solver's agent) and a solver that hands out what the mock's did (or fails as the case's
+/// did), each case's steps as recorded; what dredgr sends the site and the solver held to the
+/// rule Prowlarr's record shows. The Cardigann cases (JSON, a POST search, a login) and the adds
+/// are replayed through the API in PX-b2b.
+#[cfg(test)]
+mod replay {
+    use std::sync::{Arc, Mutex};
+    use std::time::Duration;
+
+    use dredgr_server::api::{Snapshot, State};
+    use dredgr_server::config::{IndexerConfig, TorznabConfig};
+    use dredgr_server::indexer::Indexer;
+    use serde_json::{Value, json};
+
+    use super::tests::{golden, list, own, step, steps_labelled};
+    use super::{CLEARANCE, CLEARANCE_NEW, Case, HANG_TIMEOUT_S, SHARED_N, SOLVER_UA, SOLVERS, Shape, Step, VARIANTS, cases};
+    use crate::compare_options::replay::{ask, limits};
+    use crate::compare_options::{CAPS, TORRENT, item_links, site_page};
+    use crate::compare_newznab::page;
+
+    /// An answer: status, headers, body.
+    type Answer = (u16, Vec<(String, String)>, String);
+
+    /// What a local server answers each request's head and body with.
+    type Answering = Arc<dyn Fn(&str, &[u8]) -> Option<Answer> + Send + Sync>;
+
+    /// A request the site got: target, user agent, cookie, the status it answered.
+    #[derive(Clone, Debug)]
+    struct Hit {
+        target: String,
+        ua: String,
+        cookie: String,
+        status: u16,
+    }
+
+    /// The case's site: the Torznab answers (caps, the page, the files) behind the check.
+    struct Site {
+        base: Mutex<String>,
+        challenge: Option<&'static super::Variant>,
+        /// The check lifted (the shared host's adds).
+        open: Mutex<bool>,
+        clearance: Mutex<&'static str>,
+        unsolvable: bool,
+        hits: Mutex<Vec<Hit>>,
+    }
+
+    impl Site {
+        fn answer(&self, target: &str, ua: &str, cookie: &str) -> Answer {
+            let clearance = *self.clearance.lock().unwrap();
+            if let Some(v) = self.challenge.filter(|_| !*self.open.lock().unwrap())
+                && !(ua == SOLVER_UA && cookie.split("; ").any(|c| c == clearance))
+            {
+                return (v.1, v.2.iter().map(|(k, val)| (k.to_string(), val.to_string())).collect(), v.3.to_string());
+            }
+            if target.ends_with("api?t=caps") {
+                (200, Vec::new(), page(CAPS))
+            } else if target.contains("/dl/") {
+                (200, Vec::new(), TORRENT.to_string())
+            } else {
+                (200, Vec::new(), site_page(&self.base.lock().unwrap()))
+            }
+        }
+    }
+
+    /// The case's solver: the mock's answers (D-220 (2)), or its fault.
+    struct Solver {
+        fault: &'static str,
+        site: Arc<Site>,
+        calls: Mutex<Vec<Value>>,
+    }
+
+    impl Solver {
+        /// The answer, or None: no answer (closed, or hanging when `hang`).
+        fn answer(&self, body: &[u8]) -> Option<Answer> {
+            let cmd: Value = serde_json::from_slice(body).unwrap_or(Value::Null);
+            self.calls.lock().unwrap().push(cmd);
+            let error = || Some((500, Vec::new(), json!({"status": "error", "message": "Error: Error solving the challenge. Timeout after 60.0 seconds."}).to_string()));
+            if self.fault.contains("error") || self.site.unsolvable {
+                return error();
+            }
+            if self.fault.contains("hang") || self.fault.contains("close") {
+                return None;
+            }
+            let (name, value) = self.site.clearance.lock().unwrap().split_once('=').expect("a cookie");
+            let solution = json!({"url": "", "status": 200, "headers": {}, "response": "", "cookies": [{"name": name, "value": value}], "userAgent": SOLVER_UA});
+            Some((200, Vec::new(), json!({"status": "ok", "message": "Challenge solved!", "solution": solution}).to_string()))
+        }
+    }
+
+    fn header(head: &str, name: &str) -> String {
+        head.lines().find_map(|l| l.split_once(':').filter(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.trim().to_string())).unwrap_or_default()
+    }
+
+    /// Serve `answer` (head, body) on a port of its own; None closes the connection, or keeps
+    /// it silent when `hang`.
+    async fn serve(answer: Answering, hang: bool) -> std::net::SocketAddr {
+        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
+        let addr = listener.local_addr().expect("addr");
+        tokio::spawn(async move {
+            while let Ok((mut s, _)) = listener.accept().await {
+                let answer = Arc::clone(&answer);
+                tokio::spawn(async move {
+                    let mut buf = Vec::new();
+                    let mut chunk = [0u8; 4096];
+                    loop {
+                        let end = loop {
+                            if let Some(i) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
+                                break i + 4;
+                            }
+                            match s.read(&mut chunk).await {
+                                Ok(0) | Err(_) => return,
+                                Ok(n) => buf.extend_from_slice(&chunk[..n]),
+                            }
+                        };
+                        let head = String::from_utf8_lossy(&buf[..end]).into_owned();
+                        let len: usize = header(&head, "content-length").parse().unwrap_or(0);
+                        while buf.len() < end + len {
+                            match s.read(&mut chunk).await {
+                                Ok(0) | Err(_) => return,
+                                Ok(n) => buf.extend_from_slice(&chunk[..n]),
+                            }
+                        }
+                        let body: Vec<u8> = buf.drain(..end + len).skip(end).collect();
+                        let Some((status, headers, text)) = answer(&head, &body) else {
+                            if hang {
+                                std::future::pending::<()>().await;
+                            }
+                            return;
+                        };
+                        let mut out = format!("HTTP/1.1 {status} X\r\ncontent-length: {}\r\n", text.len());
+                        for (k, v) in headers {
+                            out.push_str(&format!("{k}: {v}\r\n"));
+                        }
+                        out.push_str("\r\n");
+                        out.push_str(&text);
+                        if s.write_all(out.as_bytes()).await.is_err() {
+                            return;
+                        }
+                    }
+                });
+            }
+        });
+        addr
+    }
+
+    async fn start_site(c: &Case) -> (Arc<Site>, String) {
+        let site = Arc::new(Site {
+            base: Mutex::default(),
+            challenge: c.challenge.map(|n| VARIANTS.iter().find(|v| v.0 == n).expect("variant")),
+            open: Mutex::new(false),
+            clearance: Mutex::new(CLEARANCE),
+            unsolvable: c.unsolvable,
+            hits: Mutex::default(),
+        });
+        let s = Arc::clone(&site);
+        let addr = serve(
+            Arc::new(move |head, _| {
+                let target = head.split(' ').nth(1).unwrap_or("").to_string();
+                let (ua, cookie) = (header(head, "user-agent"), header(head, "cookie"));
+                let (status, headers, body) = s.answer(&target, &ua, &cookie);
+                s.hits.lock().unwrap().push(Hit { target, ua, cookie, status });
+                Some((status, headers, body))
+            }),
+            false,
+        )
+        .await;
+        let base = format!("http://{addr}/");
+        *site.base.lock().unwrap() = base.clone();
+        (site, base)
+    }
+
+    /// The case's solver (none for a case without one) and its address.
+    async fn start_solver(c: &Case, site: &Arc<Site>) -> Option<(Arc<Solver>, dredgr_server::solver::Solver)> {
+        let tag = c.tag?;
+        let fault = SOLVERS.iter().find(|s| s.0 == tag).expect("solver").2;
+        let solver = Arc::new(Solver { fault, site: Arc::clone(site), calls: Mutex::default() });
+        let s = Arc::clone(&solver);
+        let addr = serve(Arc::new(move |_, body| s.answer(body)), fault.contains("hang")).await;
+        let timeout = Duration::from_secs(if tag == "fshang" { HANG_TIMEOUT_S } else { 60 });
+        Some((solver, dredgr_server::solver::Solver { url: format!("http://{addr}/"), timeout }))
+    }
+
+    fn indexer(id: u32, name: &str, base: &str, solver: Option<dredgr_server::solver::Solver>, shared: &dredgr_server::proxy::Shared) -> Arc<Indexer> {
+        let generic = TorznabConfig { api_path: "/api".into(), api_key: None, additional_parameters: None };
+        let cfg = IndexerConfig { id, name: name.into(), definition: None, torznab: Some(generic), newznab: None, base_url: base.trim_end_matches('/').to_string(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
+        Arc::new(Indexer::with_limits(cfg, limits()).globally(shared.clone()).solving(solver))
+    }
+
+    fn state(indexers: Vec<Arc<Indexer>>) -> Arc<State> {
+        Arc::new(State {
+            api_key: "k".into(),
+            url_base: String::new(),
+            deadline: Duration::from_secs(30).into(),
+            config: dredgr_server::store::Current::new(Snapshot { indexers: indexers.into_iter().map(|ix| (ix.id, ix)).collect() }),
+            hosts: Default::default(),
+            zone: dredgr_server::tz::LocalZone::utc(),
+            links: dredgr_server::links::LinkKey::from_bytes([7; dredgr_server::links::KEY_LEN]),
+            system: Default::default(),
+        })
+    }
+
+    /// The path and query of a URL.
+    fn path(url: &str) -> &str {
+        let rest = url.split_once("://").map_or(url, |(_, r)| r);
+        rest.find('/').map_or("/", |i| &rest[i..])
+    }
+
+    /// One step of dredgr's against Prowlarr's recorded `theirs`: what the solver was asked
+    /// and what the site was sent; the differences.
+    fn compare(label: &str, theirs: &Value, hits: &[Hit], calls: &[Value], timeout_ms: u64, first_agent: bool) -> Vec<String> {
+        let mut out = Vec::new();
+        let their_calls = list(&theirs["solver"]);
+        let their_paths: Vec<&str> = their_calls.iter().filter_map(|c| c["request"]["url"].as_str()).map(path).collect();
+        // Called where Prowlarr called, as often or less (its cookies kept, D-221), never more.
+        if their_calls.is_empty() != calls.is_empty() || calls.len() > their_calls.len() {
+            out.push(format!("{label}: solver calls: prowlarr {their_paths:?} | dredgr {:?}", calls.iter().map(|c| c["url"].as_str().map(path)).collect::<Vec<_>>()));
+        }
+        for c in calls {
+            let url = c["url"].as_str().unwrap_or("");
+            let want = json!({"cmd": "request.get", "url": url, "maxTimeout": timeout_ms, "proxy": {}});
+            if *c != want || !their_paths.contains(&path(url)) {
+                out.push(format!("{label}: the call {c}, Prowlarr's for {their_paths:?}"));
+            }
+        }
+        let theirs_own = own(theirs);
+        let solved = their_calls.iter().any(|c| c["outcome"] == "Challenge solved!");
+        // After a call that solved, the challenged request again with the agent and cookie; a
+        // failed call ends the request (every request the site answered with its check).
+        for (i, h) in hits.iter().enumerate() {
+            let challenged = h.status != 200 && h.status != 302;
+            if challenged && !calls.is_empty() {
+                match hits.get(i + 1) {
+                    Some(next) if solved && next.target == h.target && (next.ua != SOLVER_UA || !next.cookie.contains("cf_clearance=")) => out.push(format!("{label}: sent again without the solver's agent and cookie: {next:?}")),
+                    Some(next) if !solved && next.target == h.target => out.push(format!("{label}: sent again after a failed call: {next:?}")),
+                    _ => {}
+                }
+            }
+        }
+        if !solved && !their_calls.is_empty() && hits.iter().any(|h| h.status == 200) {
+            out.push(format!("{label}: a failing solver, yet the site answered: {hits:?}"));
+        }
+        // Where Prowlarr's last request carried a cookie, dredgr's did, the same.
+        let their_last = theirs_own.last().and_then(|e| e["cookie"].as_str());
+        let ours_last = hits.last().map(|h| h.cookie.as_str()).filter(|c| !c.is_empty());
+        if their_last != ours_last && theirs_own.last().is_some_and(|e| e["status"] == 200) {
+            out.push(format!("{label}: the last request's cookie: prowlarr {their_last:?} | dredgr {ours_last:?}"));
+        }
+        // The agent of the first request: the solver's where Prowlarr sent it (the host solved
+        // before for an indexer bound to a solver), else dredgr's own.
+        if first_agent {
+            let theirs_solver = theirs_own.first().is_some_and(|e| e["user_agent"] == SOLVER_UA);
+            let ours_solver = hits.first().is_some_and(|h| h.ua == SOLVER_UA);
+            if theirs_solver != ours_solver {
+                out.push(format!("{label}: the first request's agent: prowlarr solver's {theirs_solver} | dredgr solver's {ours_solver}"));
+            }
+        }
+        if !calls.is_empty() || !their_calls.is_empty() {
+            // Not an agent of the solver's before it was ever asked for this host.
+        } else if hits.iter().any(|h| h.ua == SOLVER_UA) && theirs_own.iter().all(|e| e["user_agent"] != SOLVER_UA) {
+            out.push(format!("{label}: the solver's agent sent where Prowlarr sent its own: {hits:?}"));
+        }
+        out
+    }
+
+    /// One case's steps through the server; its differences.
+    async fn case(doc: Arc<Value>, c: Case) -> Vec<String> {
+        let (site, base) = start_site(&c).await;
+        let solver = start_solver(&c, &site).await;
+        let shared = dredgr_server::proxy::Shared::default();
+        let timeout_ms = solver.as_ref().map_or(0, |s| u64::try_from(s.1.timeout.as_millis()).expect("ms"));
+        let s = state(vec![indexer(1, c.site, &base, solver.as_ref().map(|s| s.1.clone()), &shared)]);
+        let mut out = Vec::new();
+        let (mut searches, mut grabs) = (0, 0);
+        let mut links: Vec<Option<String>> = Vec::new();
+        for st in c.steps {
+            let (label, answer) = match st {
+                Step::Rotate => {
+                    *site.clearance.lock().unwrap() = CLEARANCE_NEW;
+                    continue;
+                }
+                Step::Search => {
+                    searches += 1;
+                    let got = ask(&s, "/1/api?t=search&q=x&apikey=k").await;
+                    links = item_links(&got.body);
+                    (format!("{}: search {searches}", c.site), (got.status, links.len()))
+                }
+                Step::Grab => {
+                    grabs += 1;
+                    let Some(Some(link)) = links.first() else {
+                        let theirs = steps_labelled(&doc, &format!("{}: grab", c.site))[grabs - 1];
+                        if theirs["answer"] != "no release to grab" {
+                            out.push(format!("{}: no release to grab, Prowlarr's {}", c.site, theirs["answer"]));
+                        }
+                        continue;
+                    };
+                    let got = ask(&s, link.strip_prefix("http://localhost:9696").expect("dredgr's link")).await;
+                    (format!("{}: grab", c.site), (got.status, usize::from(got.body == TORRENT)))
+                }
+            };
+            // As Prowlarr's run: the next step after the host's spacing, past the search's
+            // sharing of a finished run (2 s).
+            tokio::time::sleep(super::SETTLE).await;
+            let theirs = if *st == Step::Grab { steps_labelled(&doc, &label)[grabs - 1] } else { step(&doc, &label) };
+            let hits = std::mem::take(&mut *site.hits.lock().unwrap());
+            let calls = solver.as_ref().map(|s| std::mem::take(&mut *s.0.calls.lock().unwrap())).unwrap_or_default();
+            out.extend(compare(&label, theirs, &hits, &calls, timeout_ms, false));
+            // Where Prowlarr's answer was the site's, dredgr's is the same: searches with as
+            // many releases, grabs with the file. Failures: PX-b3.
+            let (status, n) = (theirs["answer"]["status"].as_u64(), theirs["answer"]["items"].as_u64().or_else(|| theirs["answer"]["torrent"].as_bool().map(u64::from)));
+            if status == Some(200) && (u64::from(answer.0), u64::try_from(answer.1).ok()) != (200, n) {
+                out.push(format!("{label}: prowlarr 200 with {n:?} | dredgr {answer:?}"));
+            }
+        }
+        out
+    }
+
+    /// The shared host: two indexers bound to the solver on one site, searched A, B, A.
+    async fn shared_host(doc: Arc<Value>) -> Vec<String> {
+        let c = super::case("shareA", SHARED_N, Shape::Torznab, Some("cf403"), Some("fs"), &[]);
+        let (site, base) = start_site(&c).await;
+        let (solver, config) = start_solver(&c, &site).await.expect("a solver");
+        let shared = dredgr_server::proxy::Shared::default();
+        let s = state(vec![indexer(1, "shareA", &base, Some(config.clone()), &shared), indexer(2, "shareB", &base, Some(config), &shared)]);
+        // Added while the site is open, as recorded: their caps fetched then.
+        *site.open.lock().unwrap() = true;
+        for id in [1, 2] {
+            let got = ask(&s, &format!("/{id}/api?t=search&q=open&apikey=k")).await;
+            assert_eq!(got.status, 200, "{}", got.body);
+        }
+        *site.open.lock().unwrap() = false;
+        site.hits.lock().unwrap().clear();
+        let mut out = Vec::new();
+        let theirs_a = steps_labelled(&doc, "shareA: search, the check up");
+        let theirs = [theirs_a[0], step(&doc, "shareB: search, the check up"), theirs_a[1]];
+        for (i, (id, name)) in [(1, "shareA"), (2, "shareB"), (1, "shareA")].into_iter().enumerate() {
+            let got = ask(&s, &format!("/{id}/api?t=search&q=x&apikey=k")).await;
+            tokio::time::sleep(super::SETTLE).await;
+            let label = format!("{name}: search {}", i + 1);
+            if got.status != 200 || item_links(&got.body).is_empty() {
+                out.push(format!("{label}: {} {:.200}", got.status, got.body));
+            }
+            let hits = std::mem::take(&mut *site.hits.lock().unwrap());
+            let calls = std::mem::take(&mut *solver.calls.lock().unwrap());
+            out.extend(compare(&label, theirs[i], &hits, &calls, 60_000, true));
+        }
+        out
+    }
+
+    /// The Generic Torznab cases and the shared host, all at once.
+    #[tokio::test]
+    async fn the_generic_cases_through_the_server_by_the_rule() {
+        let doc = Arc::new(golden());
+        let mut runs = Vec::new();
+        for c in cases().into_iter().filter(|c| c.shape == Shape::Torznab) {
+            runs.push(tokio::spawn(case(Arc::clone(&doc), c)));
+        }
+        runs.push(tokio::spawn(shared_host(Arc::clone(&doc))));
+        let n = runs.len();
+        let mut all = Vec::new();
+        for r in runs {
+            all.extend(r.await.expect("case"));
+        }
+        assert!(n >= 30, "{n} cases");
+        assert!(all.is_empty(), "{} differences:\n{}", all.len(), all.join("\n"));
     }
 }

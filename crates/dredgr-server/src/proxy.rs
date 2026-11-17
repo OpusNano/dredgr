@@ -293,6 +293,10 @@ struct SharedState {
     /// Few: one per proxy dredgr has connected through (kept to those in use by
     /// [`Shared::keep_seen`]).
     seen: std::sync::Mutex<Vec<(Proxy, Seen)>>,
+    /// The user agent a FlareSolverr last solved each host's challenge with (PX-b2a, D-221), by
+    /// host (bare, lower case): every indexer bound to a solver sends it there (recorded: the
+    /// agent stays with the host, `crate::solver`). Few: one per challenged host.
+    agents: std::sync::Mutex<Vec<(String, Arc<str>)>>,
 }
 
 impl Shared {
@@ -336,6 +340,23 @@ impl Shared {
     pub fn worked(&self, proxy: &Proxy) {
         if let Some((_, s)) = self.0.seen.lock().expect("seen lock").iter_mut().find(|(p, _)| p == proxy) {
             s.failing_since = None;
+        }
+    }
+
+    /// The agent a solver last solved `host`'s challenge with (as URLs give it: a port, brackets).
+    pub fn agent(&self, host: &str) -> Option<Arc<str>> {
+        let bare = split_host(host, false).0;
+        self.0.agents.lock().expect("agents lock").iter().find(|(h, _)| h.eq_ignore_ascii_case(bare)).map(|(_, a)| Arc::clone(a))
+    }
+
+    /// A solver solved `host`'s challenge with `agent`.
+    pub fn set_agent(&self, host: &str, agent: &str) {
+        let bare = split_host(host, false).0.to_ascii_lowercase();
+        let mut agents = self.0.agents.lock().expect("agents lock");
+        match agents.iter_mut().find(|(h, _)| *h == bare) {
+            Some((_, a)) if &**a == agent => {}
+            Some((_, a)) => *a = agent.into(),
+            None => agents.push((bare, agent.into())),
         }
     }
 

@@ -34,7 +34,9 @@
 //! An indexer may go through a proxy (`crate::proxy`, D-208): its connections are then made
 //! through it and kept apart from those made without it or through another (each idle
 //! connection says which proxy it went through), so a changed proxy never carries a request on
-//! the old one's connection. Not yet: cookies persisted across restarts.
+//! the old one's connection. An indexer may be bound to a FlareSolverr (`crate::solver`, D-221):
+//! a request a site's bot check stops is then solved once and sent again, and later requests
+//! carry what it solved. Not yet: cookies persisted across restarts.
 
 use std::collections::{HashMap, VecDeque};
 use std::net::IpAddr;
@@ -135,6 +137,10 @@ pub enum TransportError {
     /// it (or a SOCKS4 proxy cannot be given the site's address). The site's failure, not the
     /// proxy's (D-219). Not retried, as [`TransportError::Proxy`].
     Unreached(String),
+    /// The site's bot check stopped the request and the indexer's FlareSolverr gave no way past
+    /// it: it failed, gave up or did not answer (`crate::solver`, D-221). Not retried: the
+    /// request is not sent again (recorded, D-220 (3)).
+    Solver(String),
 }
 
 impl std::fmt::Display for TransportError {
@@ -157,7 +163,7 @@ impl std::fmt::Display for TransportError {
             TransportError::Unsupported(e) => write!(f, "{e}"),
             TransportError::NoTurn => f.write_str("not sent: too many requests are queued for this site; its next turn comes after this request's deadline"),
             TransportError::Stopped => f.write_str("not sent: the indexer went into back-off while this request waited for its turn"),
-            TransportError::Proxy(e) | TransportError::Unreached(e) => write!(f, "{e}"),
+            TransportError::Proxy(e) | TransportError::Unreached(e) | TransportError::Solver(e) => write!(f, "{e}"),
         }
     }
 }
@@ -312,6 +318,21 @@ pub struct Transport {
     /// The global proxy as it stands now (PX-a3a, D-218; shared, changed live through the
     /// API): it carries the requests when `proxy` is none, unless it bypasses the site's host.
     global: crate::proxy::Shared,
+    /// The FlareSolverr that gets the indexer's requests past a site's bot check (PX-b2a,
+    /// D-221); none: a challenge is the site's answer as any other.
+    solver: Option<Arc<crate::solver::Solver>>,
+    /// What the solver last solved for this indexer.
+    solved: Mutex<Solved>,
+    /// Held while the solver is asked: an indexer's challenges at once share one call.
+    solving: tokio::sync::Mutex<()>,
+}
+
+/// The cookies a solver last returned for an indexer, and how many times it has solved (a
+/// challenged request that finds the count moved on was solved meanwhile).
+#[derive(Default)]
+struct Solved {
+    cookies: Vec<(String, String)>,
+    round: u64,
 }
 
 /// How long an idle connection is kept.
@@ -421,6 +442,9 @@ impl Transport {
             validation: crate::tls::Shared::default(),
             proxy: None,
             global: crate::proxy::Shared::default(),
+            solver: None,
+            solved: Mutex::default(),
+            solving: tokio::sync::Mutex::new(()),
         }
     }
 
@@ -428,7 +452,7 @@ impl Transport {
     /// connections, history or a definition's accepted certificates (set again when the
     /// definition is compiled).
     pub fn fresh(&self) -> Transport {
-        Transport { roots: self.roots.clone(), validation: self.validation.clone(), proxy: self.proxy.clone(), global: self.global.clone(), ..Transport::new(self.limits) }
+        Transport { roots: self.roots.clone(), validation: self.validation.clone(), proxy: self.proxy.clone(), global: self.global.clone(), solver: self.solver.clone(), ..Transport::new(self.limits) }
     }
 
     /// A transport for trying `proxy` on this one's sites (the proxy test, D-210): [`fresh`]'s
@@ -436,7 +460,7 @@ impl Transport {
     ///
     /// [`fresh`]: Transport::fresh
     pub fn trying(&self, proxy: Proxy) -> Transport {
-        let t = self.fresh().through(Some(proxy));
+        let t = self.fresh().through(Some(proxy)).solving(None);
         if let Some(accepted) = self.accepted.get() {
             t.accept_certificates(accepted.clone());
         }
@@ -454,6 +478,18 @@ impl Transport {
     pub fn globally(mut self, global: crate::proxy::Shared) -> Transport {
         self.global = global;
         self
+    }
+
+    /// The same, a challenge of a site's bot check solved by `solver` (PX-b2a, D-221); none:
+    /// a challenge is an answer as any other.
+    pub fn solving(mut self, solver: Option<crate::solver::Solver>) -> Transport {
+        self.solver = solver.map(Arc::new);
+        self
+    }
+
+    /// The solver that gets its requests past a site's bot check.
+    pub fn solver(&self) -> Option<&crate::solver::Solver> {
+        self.solver.as_deref()
     }
 
     /// The proxy of its own its requests go through; none: the global proxy's way.
@@ -697,6 +733,8 @@ impl Transport {
         let host = Site::of(&req.url)?.host;
         let (mut answers_5xx, mut broken) = (0, 0);
         let mut wait = true;
+        // Whether the solver was asked for this request: once at most (D-221).
+        let mut solved = false;
         loop {
             let waited = Instant::now();
             if wait {
@@ -724,6 +762,7 @@ impl Transport {
                 Some((limit, cut)) if started + limit < deadline => (started + limit, cut),
                 _ => (deadline, Cut::Deadline),
             };
+            let round = self.solver.as_ref().map(|_| self.solved.lock().expect("solved lock").round);
             let attempt = tokio::time::timeout_at(until, self.send_once(req, times)).await;
             // The next turn counts from when this request really went out: after the timer
             // woke it, and after a new connection was ready.
@@ -738,6 +777,11 @@ impl Transport {
             }
             match attempt {
                 Err(_) => return Err(TransportError::Timeout(cut)),
+                Ok(Ok(resp)) if !solved && self.solver.is_some() && crate::solver::challenged(&resp) => {
+                    solved = true;
+                    self.solve(req, round.unwrap_or(0), deadline).await?;
+                    wait = true;
+                }
                 // A POST is not asked again after a 5xx (observed: `dl-before-500`,
                 // `dl-post-500`, `post-500`): the site may have acted on it.
                 Ok(Ok(resp)) if resp.status >= 500 && answers_5xx < retries_5xx && req.method == Method::Get => {
@@ -754,12 +798,44 @@ impl Transport {
         }
     }
 
-    /// One attempt, no retries, no spacing. Adds its head and body times to `times`.
+    /// One attempt, no retries, no spacing. Adds its head and body times to `times`. Bound to
+    /// a solver, the request carries what it last solved ([`crate::solver::dressed`]).
     pub async fn send_once(&self, req: &Request, times: &mut SendTimes) -> Result<Response, TransportError> {
         let site = Site::of(&req.url)?;
         let via = self.route(&site);
-        let request = self.build(req, &site, via.as_deref())?;
+        let request = match &self.solver {
+            None => self.build(req, &site, via.as_deref())?,
+            Some(_) => {
+                let agent = self.global.agent(site.host);
+                let dressed = crate::solver::dressed(req, agent.as_deref(), &self.solved.lock().expect("solved lock").cookies);
+                self.build(&dressed, &site, via.as_deref())?
+            }
+        };
         self.exchange(&site, via.as_ref(), &request, times, self.limits.stall).await
+    }
+
+    /// Ask the solver past the challenge `req` met, sent when it had solved `round` times
+    /// (D-221): unless another request's call has solved since, one call, within the solver's
+    /// timeout and [`crate::solver::SLACK`] (and the request's deadline); its agent kept for
+    /// the host, its cookies for the indexer.
+    async fn solve(&self, req: &Request, round: u64, deadline: Instant) -> Result<(), TransportError> {
+        let solver = self.solver.as_ref().expect("a solver");
+        let _one = self.solving.lock().await;
+        if self.solved.lock().expect("solved lock").round != round {
+            return Ok(());
+        }
+        let fail = |why: String| TransportError::Solver(format!("the site's bot check stopped the request and FlareSolverr at {} {why}", without_query(&solver.url)));
+        let limit = (solver.timeout + crate::solver::SLACK).min(deadline.saturating_duration_since(Instant::now()));
+        let answer = self.call("POST", &solver.endpoint(), &[], Some(&crate::solver::command(req, solver.timeout)), limit).await.map_err(|e| match e {
+            TransportError::Timeout(_) => fail(format!("did not answer within {} s", limit.as_secs())),
+            e => fail(format!("could not be asked: {e}")),
+        })?;
+        let solution = crate::solver::solution(&answer).map_err(fail)?;
+        self.global.set_agent(Site::of(&req.url)?.host, &solution.user_agent);
+        let mut solved = self.solved.lock().expect("solved lock");
+        solved.cookies = solution.cookies;
+        solved.round += 1;
+        Ok(())
     }
 
     /// One request outside the engine's (an app's API, SY-b2b): any method, a JSON body, the
@@ -1994,5 +2070,186 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// A local HTTP server: each request's head and body to `handle`, which gives the answer's
+    /// status, headers and body, after a delay. Bodies by their length only.
+    async fn server(handle: impl Fn(&str, &[u8]) -> (u16, Vec<(String, String)>, Vec<u8>, Duration) + Send + Sync + 'static) -> String {
+        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
+        let addr = listener.local_addr().expect("addr");
+        let handle = Arc::new(handle);
+        tokio::spawn(async move {
+            while let Ok((mut s, _)) = listener.accept().await {
+                let handle = Arc::clone(&handle);
+                tokio::spawn(async move {
+                    let mut buf = Vec::new();
+                    let mut chunk = [0u8; 4096];
+                    loop {
+                        let end = loop {
+                            if let Some(i) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
+                                break i + 4;
+                            }
+                            match s.read(&mut chunk).await {
+                                Ok(0) | Err(_) => return,
+                                Ok(n) => buf.extend_from_slice(&chunk[..n]),
+                            }
+                        };
+                        let head = String::from_utf8_lossy(&buf[..end]).into_owned();
+                        let len: usize = head.lines().find_map(|l| l.to_ascii_lowercase().strip_prefix("content-length:").map(|v| v.trim().parse().unwrap_or(0))).unwrap_or(0);
+                        while buf.len() < end + len {
+                            match s.read(&mut chunk).await {
+                                Ok(0) | Err(_) => return,
+                                Ok(n) => buf.extend_from_slice(&chunk[..n]),
+                            }
+                        }
+                        let body: Vec<u8> = buf.drain(..end + len).skip(end).collect();
+                        let (status, headers, answer, delay) = handle(&head, &body);
+                        tokio::time::sleep(delay).await;
+                        let mut out = format!("HTTP/1.1 {status} X\r\ncontent-length: {}\r\n", answer.len());
+                        for (k, v) in headers {
+                            out.push_str(&format!("{k}: {v}\r\n"));
+                        }
+                        out.push_str("\r\n");
+                        let mut bytes = out.into_bytes();
+                        bytes.extend_from_slice(&answer);
+                        if s.write_all(&bytes).await.is_err() {
+                            return;
+                        }
+                    }
+                });
+            }
+        });
+        format!("http://{addr}/")
+    }
+
+    fn head_value(head: &str, name: &str) -> String {
+        head.lines().find_map(|l| l.split_once(':').filter(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.trim().to_string())).unwrap_or_default()
+    }
+
+    /// A site behind a Cloudflare-style check (the cookie `cf_clearance` of `clearance` and the
+    /// solver's agent let through), and a solver that hands them out (or fails, with `fails`),
+    /// as the mock plays them (D-220 (2)); the site's log (request line, agent, cookie) and the
+    /// solver's (commands).
+    async fn checked_site(fails: bool, delay: Duration) -> (String, String, Arc<Mutex<String>>, Arc<Mutex<Vec<String>>>, Arc<Mutex<Vec<String>>>) {
+        let clearance = Arc::new(Mutex::new("one".to_string()));
+        let (site_log, solver_log) = (Arc::new(Mutex::new(Vec::new())), Arc::new(Mutex::new(Vec::new())));
+        let (c, log) = (Arc::clone(&clearance), Arc::clone(&site_log));
+        let site = server(move |head, _| {
+            let (ua, cookie) = (head_value(head, "user-agent"), head_value(head, "cookie"));
+            log.lock().unwrap().push(format!("{} | {ua} | {cookie}", head.lines().next().unwrap_or("")));
+            let want = format!("cf_clearance={}", c.lock().unwrap());
+            if ua == "Solver/1" && cookie.split("; ").any(|p| p == want) {
+                return (200, Vec::new(), b"ok".to_vec(), Duration::ZERO);
+            }
+            (403, vec![("Server".into(), "cloudflare".into())], b"<html><title>Just a moment...</title></html>".to_vec(), Duration::ZERO)
+        })
+        .await;
+        let (c, log) = (Arc::clone(&clearance), Arc::clone(&solver_log));
+        let solver = server(move |head, body| {
+            log.lock().unwrap().push(format!("{} {}", head.lines().next().unwrap_or(""), String::from_utf8_lossy(body)));
+            if fails {
+                return (500, Vec::new(), br#"{"status":"error","message":"Error: Error solving the challenge. Timeout after 60.0 seconds."}"#.to_vec(), delay);
+            }
+            let answer = serde_json::json!({"status": "ok", "message": "Challenge solved!", "solution": {"userAgent": "Solver/1", "cookies": [{"name": "cf_clearance", "value": *c.lock().unwrap()}]}});
+            (200, Vec::new(), answer.to_string().into_bytes(), delay)
+        })
+        .await;
+        (site, solver, clearance, site_log, solver_log)
+    }
+
+    fn solver_at(url: &str) -> crate::solver::Solver {
+        crate::solver::Solver { url: url.to_string(), timeout: Duration::from_secs(5) }
+    }
+
+    /// D-221: a challenged request calls the solver once and is sent again with its agent and
+    /// cookie; the next requests carry them and need no call; a changed cookie costs one call;
+    /// another indexer bound to a solver sends the host's agent but has no cookie of its own;
+    /// an indexer without a solver gets the challenge as its answer.
+    #[tokio::test]
+    async fn a_challenge_is_solved_once_and_kept() {
+        let (site, solver, clearance, site_log, solver_log) = checked_site(false, Duration::ZERO).await;
+        let shared = crate::proxy::Shared::default();
+        let t = Transport::new(short(1000, 1000, 10_000)).globally(shared.clone()).solving(Some(solver_at(&solver)));
+        let drain = |l: &Arc<Mutex<Vec<String>>>| std::mem::take(&mut *l.lock().unwrap());
+        let r = get(&t, &format!("{site}api?q=1"), Duration::from_secs(5)).await.expect("answered");
+        assert_eq!((r.status, &r.body[..]), (200, &b"ok"[..]));
+        let sent = drain(&site_log);
+        assert_eq!(sent.len(), 2, "{sent:?}");
+        assert!(sent[0].starts_with("GET /api?q=1 HTTP/1.1 | dredgr/") && sent[0].ends_with("| "), "{sent:?}");
+        assert_eq!(sent[1], "GET /api?q=1 HTTP/1.1 | Solver/1 | cf_clearance=one");
+        let calls = drain(&solver_log);
+        assert_eq!(calls.len(), 1, "{calls:?}");
+        assert!(calls[0].starts_with("POST /v1 HTTP/1.1 {"), "{calls:?}");
+        let cmd: serde_json::Value = serde_json::from_str(calls[0].split_once(' ').unwrap().1.split_once(" {").map(|(_, b)| format!("{{{b}")).unwrap().as_str()).expect("json");
+        assert_eq!(cmd, serde_json::json!({"cmd": "request.get", "url": format!("{site}api?q=1"), "maxTimeout": 5000, "proxy": {}}));
+        // Kept: no call.
+        let r = get(&t, &format!("{site}dl/1"), Duration::from_secs(5)).await.expect("answered");
+        assert_eq!(r.status, 200);
+        assert_eq!(drain(&site_log), ["GET /dl/1 HTTP/1.1 | Solver/1 | cf_clearance=one"]);
+        assert!(drain(&solver_log).is_empty());
+        // The site changes its cookie: one call, then the new one.
+        *clearance.lock().unwrap() = "two".into();
+        let r = get(&t, &format!("{site}api?q=2"), Duration::from_secs(5)).await.expect("answered");
+        assert_eq!(r.status, 200);
+        assert_eq!(drain(&site_log), ["GET /api?q=2 HTTP/1.1 | Solver/1 | cf_clearance=one", "GET /api?q=2 HTTP/1.1 | Solver/1 | cf_clearance=two"]);
+        assert_eq!(drain(&solver_log).len(), 1);
+        // Another indexer bound to a solver: the host's agent, its own (no) cookie.
+        let other = Transport::new(short(1000, 1000, 10_000)).globally(shared.clone()).solving(Some(solver_at(&solver)));
+        assert_eq!(get(&other, &format!("{site}api"), Duration::from_secs(5)).await.expect("answered").status, 200);
+        assert_eq!(drain(&site_log), ["GET /api HTTP/1.1 | Solver/1 | ", "GET /api HTTP/1.1 | Solver/1 | cf_clearance=two"]);
+        assert_eq!(drain(&solver_log).len(), 1);
+        // No solver: the challenge is the answer, the host's agent not sent.
+        let plain = Transport::new(short(1000, 1000, 10_000)).globally(shared);
+        assert_eq!(get(&plain, &format!("{site}api"), Duration::from_secs(5)).await.expect("answered").status, 403);
+        let sent = drain(&site_log);
+        assert!(sent.len() == 1 && sent[0].contains("| dredgr/"), "{sent:?}");
+        assert!(drain(&solver_log).is_empty());
+    }
+
+    /// D-221: an indexer's requests challenged at once share one call; a POST is asked as
+    /// `request.post` with its form; a failing solver fails the request, which is not sent
+    /// again; a request challenged again after a solved call is not solved twice.
+    #[tokio::test]
+    async fn challenges_at_once_share_a_call_and_failures_end_the_request() {
+        let (site, solver, _, site_log, solver_log) = checked_site(false, Duration::from_millis(200)).await;
+        let t = Transport::new(short(1000, 1000, 10_000)).solving(Some(solver_at(&solver)));
+        let (ua, ub) = (format!("{site}a"), format!("{site}b"));
+        let (a, b) = tokio::join!(get(&t, &ua, Duration::from_secs(5)), get(&t, &ub, Duration::from_secs(5)));
+        assert_eq!((a.expect("a").status, b.expect("b").status), (200, 200));
+        assert_eq!(solver_log.lock().unwrap().len(), 1, "{:?}", solver_log.lock().unwrap());
+        assert_eq!(site_log.lock().unwrap().len(), 4);
+
+        let (site, solver, _, site_log, solver_log) = checked_site(false, Duration::ZERO).await;
+        let t = Transport::new(short(1000, 1000, 10_000)).solving(Some(solver_at(&solver)));
+        let post = Request { method: Method::Post, url: format!("{site}login"), headers: Vec::new(), body: Some("u=a&p=b".into()) };
+        let r = t.send(&HostQueue::default(), Duration::ZERO, &post, Instant::now() + Duration::from_secs(5), None, &mut SendTimes::default()).await.expect("answered");
+        assert_eq!(r.status, 200);
+        let call = solver_log.lock().unwrap()[0].clone();
+        let cmd: serde_json::Value = serde_json::from_str(&call[call.find(" {").unwrap() + 1..]).expect("json");
+        assert_eq!((cmd["cmd"].as_str(), cmd["postData"].as_str(), cmd["headers"]["contentType"].as_str()), (Some("request.post"), Some("u=a&p=b"), Some("application/x-www-form-urlencoded")));
+        assert_eq!(site_log.lock().unwrap().len(), 2);
+
+        let (site, solver, _, site_log, solver_log) = checked_site(true, Duration::ZERO).await;
+        let t = Transport::new(short(1000, 1000, 10_000)).solving(Some(solver_at(&solver)));
+        let e = get(&t, &format!("{site}api"), Duration::from_secs(5)).await.expect_err("the solver failed");
+        assert!(matches!(&e, TransportError::Solver(m) if m.contains("Timeout after 60.0 seconds")), "{e}");
+        assert_eq!((site_log.lock().unwrap().len(), solver_log.lock().unwrap().len()), (1, 1));
+
+        // A solver whose cookie the site does not take: one call, the challenge answered.
+        let (site, _, _, site_log, _) = checked_site(false, Duration::ZERO).await;
+        let wrong = server(|_, _| (200, Vec::new(), br#"{"status":"ok","solution":{"userAgent":"Other/1","cookies":[]}}"#.to_vec(), Duration::ZERO)).await;
+        let t = Transport::new(short(1000, 1000, 10_000)).solving(Some(solver_at(&wrong)));
+        assert_eq!(get(&t, &format!("{site}api"), Duration::from_secs(5)).await.expect("answered").status, 403);
+        assert_eq!(site_log.lock().unwrap().len(), 2);
+
+        // A solver that does not answer within its timeout and the slack: the request's deadline
+        // ends the wait.
+        let (site, solver, _, _, _) = checked_site(false, Duration::from_secs(30)).await;
+        let t = Transport::new(short(1000, 1000, 10_000)).solving(Some(solver_at(&solver)));
+        let started = Instant::now();
+        let e = get(&t, &format!("{site}api"), Duration::from_millis(800)).await.expect_err("no answer");
+        assert!(matches!(&e, TransportError::Solver(m) if m.contains("did not answer within")), "{e}");
+        assert!(started.elapsed() < Duration::from_secs(3));
     }
 }

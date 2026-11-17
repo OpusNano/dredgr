@@ -21,6 +21,7 @@ pub mod links;
 pub mod proxy;
 pub mod native;
 pub mod settings;
+pub mod solver;
 pub mod sync;
 pub mod openapi;
 pub mod torznab;
