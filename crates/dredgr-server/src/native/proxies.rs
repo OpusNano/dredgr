@@ -30,6 +30,24 @@ api_enum! {
     }
 }
 
+impl ProxyKind {
+    pub(super) fn of(kind: Kind) -> ProxyKind {
+        match kind {
+            Kind::Http => ProxyKind::Http,
+            Kind::Socks4 => ProxyKind::Socks4,
+            Kind::Socks5 => ProxyKind::Socks5,
+        }
+    }
+
+    pub(super) fn kind(self) -> Kind {
+        match self {
+            ProxyKind::Http => Kind::Http,
+            ProxyKind::Socks4 => Kind::Socks4,
+            ProxyKind::Socks5 => Kind::Socks5,
+        }
+    }
+}
+
 api_enum! {
     /// Where the proxy was made, which decides where it is changed.
     pub enum ProxySource {
@@ -78,7 +96,8 @@ api_input! {
         pub port: u16,
         /// Left out or empty: none. An HTTP proxy's cannot hold `:`.
         pub username: Option<String>,
-        /// Left out or null keeps the one the proxy has (none for a new proxy); empty: none.
+        /// Left out or null keeps the one the proxy has while its user name stays the same
+        /// (none for a new proxy or another user name); empty: none.
         /// SOCKS4 takes none; SOCKS5 takes a user name and a password together.
         pub password: Option<String>,
         /// Tag ids (`/tags`); each must exist. Left out for none: a proxy without tags carries
@@ -126,11 +145,7 @@ fn proxy_of(p: &Configured, all: &Proxies, call: &Call) -> Proxy {
     Proxy {
         id: p.id,
         name: p.name.clone(),
-        kind: match p.proxy.kind {
-            Kind::Http => ProxyKind::Http,
-            Kind::Socks4 => ProxyKind::Socks4,
-            Kind::Socks5 => ProxyKind::Socks5,
-        },
+        kind: ProxyKind::of(p.proxy.kind),
         host: p.proxy.host.clone(),
         port: p.proxy.port,
         username: p.proxy.username.clone(),
@@ -140,6 +155,19 @@ fn proxy_of(p: &Configured, all: &Proxies, call: &Call) -> Proxy {
         indexer_ids: carried,
         source: if p.source == Source::File { ProxySource::File } else { ProxySource::Api },
     }
+}
+
+/// The password a changed proxy gets: the one `given`; left out, the one it has, while its
+/// user name stays `username` (a password is the user's: one kept for another user, or none,
+/// would only be refused or sent to the wrong account).
+pub(super) fn kept_password(given: Option<String>, username: &str, current: Option<&crate::proxy::Proxy>) -> String {
+    given.unwrap_or_else(|| current.filter(|c| !username.is_empty() && c.username == username).map(|c| c.password.clone()).unwrap_or_default())
+}
+
+/// A proxy's host as given, trimmed; an IPv6 address may come in brackets, as in a URL.
+pub(super) fn bare_host(host: &str) -> &str {
+    let host = host.trim();
+    host.strip_prefix('[').and_then(|h| h.strip_suffix(']')).filter(|h| h.parse::<std::net::Ipv6Addr>().is_ok()).unwrap_or(host)
 }
 
 fn bad(detail: impl Into<String>) -> Problem {
@@ -152,23 +180,16 @@ fn configure(input: ProxyInput, current: Option<&Configured>) -> Result<Configur
     if name.is_empty() || name.chars().any(char::is_control) {
         return Err(bad("name: give the proxy a name, without control characters."));
     }
-    let host = input.host.trim();
-    // An IPv6 address may come in brackets, as in a URL.
-    let host = host.strip_prefix('[').and_then(|h| h.strip_suffix(']')).filter(|h| h.parse::<std::net::Ipv6Addr>().is_ok()).unwrap_or(host);
+    let host = bare_host(&input.host);
     let proxy = crate::proxy::Proxy {
-        kind: match input.kind {
-            ProxyKind::Http => Kind::Http,
-            ProxyKind::Socks4 => Kind::Socks4,
-            ProxyKind::Socks5 => Kind::Socks5,
-        },
+        kind: input.kind.kind(),
         host: host.to_string(),
         port: input.port,
         username: input.username.unwrap_or_default(),
-        password: match input.password {
-            Some(p) => p,
-            None => current.map(|c| c.proxy.password.clone()).unwrap_or_default(),
-        },
+        password: String::new(),
     };
+    let password = kept_password(input.password, &proxy.username, current.map(|c| &c.proxy));
+    let proxy = crate::proxy::Proxy { password, ..proxy };
     if let Some(why) = proxy.problem() {
         return Err(bad(format!("{why}.")));
     }

@@ -130,15 +130,16 @@ async fn serve(mut config: ServiceConfig, workers: usize, started: std::time::Sy
     let links = LinkKey::load_or_create(&config.data_dir.join("link.key")).map_err(|e| format!("download-link key: {e}"))?;
     let definition_dirs = config.definition_dirs();
     let validation = dredgr_server::tls::Shared::from(values.certificate_validation);
+    let global_proxy = dredgr_server::proxy::Shared::from(values.global_proxy.clone());
     let indexers: HashMap<u32, Arc<Indexer>> = stored
         .into_iter()
         .map(|c| {
             let id = c.id;
             let proxy = proxies.carrying(id, &c.tags).map(|p| p.proxy.clone());
-            (id, Arc::new(Indexer::new(c).validating(validation.clone()).through(proxy).saving(&saver, kept.remove(&id), statuses.remove(&id), uses.remove(&id))))
+            (id, Arc::new(Indexer::new(c).validating(validation.clone()).globally(global_proxy.clone()).through(proxy).saving(&saver, kept.remove(&id), statuses.remove(&id), uses.remove(&id))))
         })
         .collect();
-    let system = System { started, data_dir: config.data_dir.clone(), store: Some(store.clone()), catalogue: Arc::new(Catalogue::new(definition_dirs)), saver: Some(Arc::clone(&saver)), apps: dredgr_server::transport::Transport::default().validating(validation.clone()), validation, settings: std::sync::Mutex::new(settings), listen: values.listen, edit: Default::default(), sync: Default::default(), syncs: Default::default(), app_status: std::sync::Mutex::new(dredgr_server::sync::status::Apps::new(started.duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64))), clock: Default::default(), api_key_in_file: config.api_key.is_some(), proxies: std::sync::Mutex::new(proxies) };
+    let system = System { started, data_dir: config.data_dir.clone(), store: Some(store.clone()), catalogue: Arc::new(Catalogue::new(definition_dirs)), saver: Some(Arc::clone(&saver)), apps: dredgr_server::transport::Transport::default().validating(validation.clone()), validation, settings: std::sync::Mutex::new(settings), listen: values.listen, edit: Default::default(), sync: Default::default(), syncs: Default::default(), app_status: std::sync::Mutex::new(dredgr_server::sync::status::Apps::new(started.duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64))), clock: Default::default(), api_key_in_file: config.api_key.is_some(), proxies: std::sync::Mutex::new(proxies), global_proxy };
     let state = Arc::new(State { api_key, deadline: values.deadline().into(), url_base: values.url_base, config: Current::new(Snapshot { indexers }), hosts: HostQueue::default(), zone, links, system });
     // The worker count follows the cores the process may use (its affinity mask), which the
     // one-core bench row checks here (D-115).

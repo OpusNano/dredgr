@@ -301,8 +301,12 @@ pub struct Transport {
     /// live through the API, D-173): which new connections skip the certificate checks
     /// ([`crate::tls::unchecked`]).
     validation: crate::tls::Shared,
-    /// The proxy the indexer's requests go through (PX-a2, D-208); none: straight to the site.
+    /// The proxy the indexer's requests go through (PX-a2, D-208); none: the global proxy's
+    /// way.
     proxy: Option<Arc<Proxy>>,
+    /// The global proxy as it stands now (PX-a3a, D-218; shared, changed live through the
+    /// API): it carries the requests when `proxy` is none, unless it bypasses the site's host.
+    global: crate::proxy::Shared,
 }
 
 /// How long an idle connection is kept.
@@ -411,14 +415,15 @@ impl Transport {
             tls: std::sync::OnceLock::new(),
             validation: crate::tls::Shared::default(),
             proxy: None,
+            global: crate::proxy::Shared::default(),
         }
     }
 
-    /// A transport of the same settings (limits, roots, validation, proxy) without this one's
+    /// A transport of the same settings (limits, roots, validation, proxies) without this one's
     /// connections, history or a definition's accepted certificates (set again when the
     /// definition is compiled).
     pub fn fresh(&self) -> Transport {
-        Transport { roots: self.roots.clone(), validation: self.validation.clone(), proxy: self.proxy.clone(), ..Transport::new(self.limits) }
+        Transport { roots: self.roots.clone(), validation: self.validation.clone(), proxy: self.proxy.clone(), global: self.global.clone(), ..Transport::new(self.limits) }
     }
 
     /// A transport for trying `proxy` on this one's sites (the proxy test, D-210): [`fresh`]'s
@@ -439,9 +444,21 @@ impl Transport {
         self
     }
 
-    /// The proxy its requests go through; none: straight to the sites.
+    /// The same, the global proxy (as it stands at each request) carrying its requests when it
+    /// has no proxy of its own.
+    pub fn globally(mut self, global: crate::proxy::Shared) -> Transport {
+        self.global = global;
+        self
+    }
+
+    /// The proxy of its own its requests go through; none: the global proxy's way.
     pub fn proxy(&self) -> Option<&Proxy> {
         self.proxy.as_deref()
+    }
+
+    /// The proxy a request to `url` would go through now; none: straight to the site.
+    pub fn route_of(&self, url: &str) -> Result<Option<Arc<Proxy>>, TransportError> {
+        Ok(self.route(&Site::of(url)?))
     }
 
     /// Reach the site of `url` as a request would, its proxy's handshake included, without
@@ -451,7 +468,7 @@ impl Transport {
     /// and its answer's status given (a 407 is the proxy's refusal, as for a request).
     pub async fn reach(&self, url: &str) -> Result<Option<u16>, TransportError> {
         let site = Site::of(url)?;
-        let via = self.route(&site).cloned();
+        let via = self.route(&site);
         let mut link = self.connect(&site, via.as_ref()).await?;
         let Some(p) = via.as_ref().filter(|p| p.kind == Kind::Http && !site.tls) else { return Ok(None) };
         let request = self.build_parts("HEAD", url, std::iter::empty(), None, &site, Some(p))?;
@@ -469,9 +486,13 @@ impl Transport {
         Ok(Some(head.status))
     }
 
-    /// The proxy a request to `site` goes through.
-    fn route(&self, _site: &Site<'_>) -> Option<&Arc<Proxy>> {
-        self.proxy.as_ref()
+    /// The proxy a request to `site` goes through: the indexer's own, else the global proxy
+    /// unless it bypasses the site (D-207 (3)); none: straight.
+    fn route(&self, site: &Site<'_>) -> Option<Arc<Proxy>> {
+        match &self.proxy {
+            Some(p) => Some(Arc::clone(p)),
+            None => self.global.route(site.host, site.tls),
+        }
     }
 
     /// The same, under this certificate validation setting (a shared one follows its changes).
@@ -704,8 +725,8 @@ impl Transport {
     pub async fn send_once(&self, req: &Request, times: &mut SendTimes) -> Result<Response, TransportError> {
         let site = Site::of(&req.url)?;
         let via = self.route(&site);
-        let request = self.build(req, &site, via.map(|p| &**p))?;
-        self.exchange(&site, via, &request, times, self.limits.stall).await
+        let request = self.build(req, &site, via.as_deref())?;
+        self.exchange(&site, via.as_ref(), &request, times, self.limits.stall).await
     }
 
     /// One request outside the engine's (an app's API, SY-b2b): any method, a JSON body, the
@@ -714,9 +735,9 @@ impl Transport {
     pub async fn call(&self, method: &str, url: &str, headers: &[(&str, &str)], json: Option<&[u8]>, limit: Duration) -> Result<Response, TransportError> {
         let site = Site::of(url)?;
         let via = self.route(&site);
-        let request = self.build_parts(method, url, headers.iter().copied(), json.map(|b| ("application/json", b)), &site, via.map(|p| &**p))?;
+        let request = self.build_parts(method, url, headers.iter().copied(), json.map(|b| ("application/json", b)), &site, via.as_deref())?;
         let mut times = SendTimes::default();
-        tokio::time::timeout(limit, self.exchange(&site, via, &request, &mut times, limit)).await.map_err(|_| TransportError::Timeout(Cut::Fixed(limit)))?
+        tokio::time::timeout(limit, self.exchange(&site, via.as_ref(), &request, &mut times, limit)).await.map_err(|_| TransportError::Timeout(Cut::Fixed(limit)))?
     }
 
     /// Write `request` on a connection to `site` (a kept one, or a new one) and read the answer;

@@ -158,6 +158,9 @@ pub struct System {
     /// The proxies as the store holds them (PX-a2b, D-209), which decide each indexer's
     /// (`Indexer::through`); changed under `edit`, with the indexers they carry rebuilt.
     pub proxies: std::sync::Mutex<crate::proxy::Proxies>,
+    /// The global proxy as the settings hold it (PX-a3a, D-218), shared with every indexer's
+    /// transport (`Indexer::globally`) and changed live with the setting.
+    pub global_proxy: crate::proxy::Shared,
 }
 
 impl System {
@@ -186,6 +189,7 @@ impl Default for System {
             clock: Default::default(),
             api_key_in_file: false,
             proxies: Default::default(),
+            global_proxy: Default::default(),
         }
     }
 }
@@ -1564,6 +1568,58 @@ mod tests {
         assert_eq!(again, StatusCode::TOO_MANY_REQUESTS, "{body}");
         assert_eq!(log.lock().expect("log").len(), 1, "the proxy asked once: {:?}", log.lock().expect("log"));
         assert_eq!((counts[0].load(SeqCst), counts[1].load(SeqCst)), (1, 1), "the site never reached through the refusing proxy");
+    }
+
+    /// The global proxy (PX-a3a, D-218) as `compare proxy` recorded Prowlarr's (D-207 (3)): it
+    /// carries an indexer without a proxy of its own (caps, search, grab), as it stands at each
+    /// request; a host on its bypass list, or a local one with that on, goes straight; an
+    /// indexer's own proxy wins; one that cannot be reached fails the search and backs the
+    /// indexer off (429, as Prowlarr's `global down`).
+    #[tokio::test]
+    async fn the_global_proxy_carries_indexers_without_their_own() {
+        use crate::proxy::{Global, Kind, Proxy, Shared, testing};
+        let (base, _) = torznab_site(200, false).await;
+        let site = base.trim_start_matches("http://").to_string();
+        let (port, log, _) = testing::start(testing::Rules::default()).await;
+        let global = |port: u16, bypass: &[&str], bypass_local: bool| Global { proxy: Arc::new(Proxy { kind: Kind::Http, host: "127.0.0.3".into(), port, username: String::new(), password: String::new() }), bypass: bypass.iter().map(|b| b.to_string()).collect(), bypass_local };
+        let shared = Shared::from(Some(global(port, &[], false)));
+        let cfg = torznab_indexer(base.clone(), false).indexer(1).expect("indexer").cfg.clone();
+        let limits = crate::transport::Limits { spacing: Duration::from_millis(20), ..crate::transport::Limits::default() };
+        let state = state_of(Indexer::with_limits(cfg.clone(), limits).globally(shared.clone()));
+        let (status, feed) = get(&state, "/1/api?t=search&q=a&apikey=k").await;
+        assert_eq!(status, StatusCode::OK, "{feed}");
+        let token = feed.split("?link=").nth(1).and_then(|r| r.split("&amp;").next()).expect("download link");
+        assert_eq!(download(&state, 1, &HashMap::from([("link".to_string(), token.to_string())])).await.status(), StatusCode::OK);
+        let seen = log.lock().expect("log").clone();
+        assert_eq!(seen.len(), 3, "caps, search and grab through it: {seen:?}");
+        assert!(seen[0].starts_with(&format!("http GET http://{site}/api?t=caps")) && seen[1].starts_with(&format!("http GET http://{site}/api?t=search")), "{seen:?}");
+        // Bypassed, live: by the list (a pattern, letter case aside) or as a local address.
+        for (i, g) in [global(port, &["127.0.0.*"], false), global(port, &["*.0.0.1"], false), global(port, &[], true)].into_iter().enumerate() {
+            shared.set(Some(g.clone()));
+            let (status, feed) = get(&state, &format!("/1/api?t=search&q=by{i}&apikey=k")).await;
+            assert_eq!(status, StatusCode::OK, "{g:?}: {feed}");
+            assert_eq!(log.lock().expect("log").len(), 3, "{g:?}: through the proxy");
+        }
+        shared.set(Some(global(port, &["127.0.0.2", "localhost"], false)));
+        assert_eq!(get(&state, "/1/api?t=search&q=b&apikey=k").await.0, StatusCode::OK);
+        assert_eq!(log.lock().expect("log").len(), 4, "not bypassed: through the proxy");
+        // The indexer's own proxy wins over the global one.
+        let (own_port, own_log, _) = testing::start(testing::Rules::default()).await;
+        let own = Proxy { kind: Kind::Http, host: "127.0.0.3".into(), port: own_port, username: String::new(), password: String::new() };
+        let owned = state_of(Indexer::with_limits(cfg.clone(), limits).globally(shared.clone()).through(Some(own)));
+        assert_eq!(get(&owned, "/1/api?t=search&q=c&apikey=k").await.0, StatusCode::OK);
+        assert_eq!((log.lock().expect("log").len(), own_log.lock().expect("log").len()), (4, 2), "caps and search through its own");
+        // Off: straight.
+        shared.set(None);
+        assert_eq!(get(&state, "/1/api?t=search&q=d&apikey=k").await.0, StatusCode::OK);
+        assert_eq!(log.lock().expect("log").len(), 4);
+        // Down: the search fails and the indexer backs off.
+        let closed = std::net::TcpListener::bind("127.0.0.3:0").expect("bind").local_addr().expect("addr").port();
+        shared.set(Some(global(closed, &[], false)));
+        let (status, body) = get(&state, "/1/api?t=search&q=e&apikey=k").await;
+        assert!(status == StatusCode::TOO_MANY_REQUESTS && body.contains("Indexer is disabled till"), "{status}: {body}");
+        let failed = state.indexer(1).expect("indexer").status(unix_now());
+        assert!(failed.last_failure.as_ref().is_some_and(|(_, why)| why.contains(&format!("cannot connect to the http proxy 127.0.0.3:{closed}"))), "{failed:?}");
     }
 
     /// A Generic Torznab indexer (D-139): its caps are fetched once, when first needed; the same

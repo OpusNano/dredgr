@@ -31,6 +31,54 @@ api_object! {
         pub listen_in_use: String,
         /// The path prefix of every route now.
         pub url_base_in_use: String,
+        /// The global proxy, in use as shown; null: none.
+        pub global_proxy: Option<GlobalProxy>,
+    }
+}
+
+api_object! {
+    /// The global proxy: it carries the requests (searches, logins, grabs, caps) of every
+    /// indexer that no proxy of `/proxies` carries, except to the hosts it bypasses, which are
+    /// reached straight. The apps' own traffic does not go through it.
+    pub struct GlobalProxy {
+        pub kind: super::proxies::ProxyKind,
+        /// A name or an IP address (an IPv6 one without brackets).
+        pub host: String,
+        pub port: u16,
+        /// The user name sent to the proxy; empty: none.
+        pub username: String,
+        /// Whether a password is set (it is never shown).
+        pub password_set: bool,
+        /// Hosts reached straight, not through it: names or addresses, `*` for any run of
+        /// characters (`*.example.org`, `192.168.1.*`), letter case aside.
+        pub bypass: Vec<String>,
+        /// Whether local addresses are reached straight too: loopback addresses and names
+        /// without a dot (`localhost`, `tracker`).
+        pub bypass_local: bool,
+    }
+}
+
+api_input! {
+    /// The global proxy as it should be, every value but the password, which is kept unless
+    /// given. Not tested before it is saved (as Prowlarr's). None: `DELETE
+    /// /settings/globalProxy`.
+    pub struct GlobalProxyInput {
+        pub kind: super::proxies::ProxyKind,
+        /// A name or an IP address, without a scheme, port or path.
+        pub host: String,
+        pub port: u16,
+        /// Left out or empty: none. An HTTP proxy's cannot hold `:`.
+        pub username: Option<String>,
+        /// Left out or null keeps the one set while the user name stays the same (none
+        /// otherwise); empty: none. SOCKS4 takes none; SOCKS5 takes a user name and a password
+        /// together.
+        pub password: Option<String>,
+        /// Hosts reached straight: names or addresses, `*` for any run of characters, no
+        /// scheme, port or path. Left out: none.
+        pub bypass: Option<Vec<String>>,
+        /// Whether local addresses (loopback, names without a dot) are reached straight. Left
+        /// out: true, Prowlarr's default.
+        pub bypass_local: Option<bool>,
     }
 }
 
@@ -41,6 +89,7 @@ api_object! {
         pub certificate_validation: Source,
         pub listen: Source,
         pub url_base: Source,
+        pub global_proxy: Source,
     }
 }
 
@@ -57,6 +106,9 @@ api_input! {
         /// Path segments of letters, digits and `-._~` (`/dredgr`; a missing first `/` is added,
         /// a last one dropped); empty for none. At the next start.
         pub url_base: Option<String>,
+        /// The global proxy; at once (connections already made through another way are not
+        /// used for a request that now goes this way).
+        pub global_proxy: Option<GlobalProxyInput>,
     }
 }
 
@@ -69,10 +121,30 @@ fn view(call: &Call) -> Settings {
         certificate_validation: v.certificate_validation,
         listen: v.listen.to_string(),
         url_base: v.url_base.clone(),
-        sources: SettingSources { deadline_seconds: s.source(Name::DeadlineSeconds), certificate_validation: s.source(Name::CertificateValidation), listen: s.source(Name::Listen), url_base: s.source(Name::UrlBase) },
+        sources: SettingSources { deadline_seconds: s.source(Name::DeadlineSeconds), certificate_validation: s.source(Name::CertificateValidation), listen: s.source(Name::Listen), url_base: s.source(Name::UrlBase), global_proxy: s.source(Name::GlobalProxy) },
         listen_in_use: sys.listen.to_string(),
         url_base_in_use: call.state.url_base.clone(),
+        global_proxy: v.global_proxy.as_ref().map(|g| {
+            let p = &*g.proxy;
+            GlobalProxy { kind: super::proxies::ProxyKind::of(p.kind), host: p.host.clone(), port: p.port, username: p.username.clone(), password_set: !p.password.is_empty(), bypass: g.bypass.clone(), bypass_local: g.bypass_local }
+        }),
     }
+}
+
+/// The global proxy `input` describes, as a setting's text; `current` the one set now, whose
+/// password is kept unless the input gives one. Checked by `Values::set`.
+fn global_text(input: GlobalProxyInput, current: Option<&crate::proxy::Global>) -> String {
+    let proxy = crate::proxy::Proxy {
+        kind: input.kind.kind(),
+        host: super::proxies::bare_host(&input.host).to_string(),
+        port: input.port,
+        username: input.username.unwrap_or_default(),
+        password: String::new(),
+    };
+    let password = super::proxies::kept_password(input.password, &proxy.username, current.map(|c| &*c.proxy));
+    let proxy = crate::proxy::Proxy { password, ..proxy };
+    let bypass = input.bypass.unwrap_or_default().into_iter().map(|b| b.trim().to_string()).collect();
+    crate::proxy::Global { proxy: std::sync::Arc::new(proxy), bypass, bypass_local: input.bypass_local.unwrap_or(true) }.text()
 }
 
 pub(super) async fn get_settings(call: Call) -> Result<Settings, Problem> {
@@ -101,6 +173,7 @@ async fn apply(call: &Call, changes: Vec<(Name, Option<String>)>) -> Result<(), 
     }
     call.state.deadline.set(s.values.deadline());
     sys.validation.set(s.values.certificate_validation);
+    sys.global_proxy.set(s.values.global_proxy.clone());
     Ok(())
 }
 
@@ -114,14 +187,16 @@ fn not_the_files(set: &crate::settings::Settings, names: &[Name]) -> Result<(), 
 }
 
 pub(super) async fn update_settings(call: Call, input: SettingsInput) -> Result<Settings, Problem> {
+    let _edit = call.state.system.edit.lock().await;
+    let global = input.global_proxy.map(|g| global_text(g, call.state.system.settings.lock().expect("settings lock").values.global_proxy.as_ref()));
     let given = [
         (Name::DeadlineSeconds, input.deadline_seconds.map(|s| s.to_string())),
         (Name::CertificateValidation, input.certificate_validation.map(|v| v.word().to_string())),
         (Name::Listen, input.listen),
         (Name::UrlBase, input.url_base),
+        (Name::GlobalProxy, global),
     ];
     let given: Vec<(Name, String)> = given.into_iter().filter_map(|(n, v)| v.map(|v| (n, v))).collect();
-    let _edit = call.state.system.edit.lock().await;
     let mut changes = Vec::with_capacity(given.len());
     {
         let mut check = call.state.system.settings.lock().expect("settings lock").clone();

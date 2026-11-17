@@ -46,6 +46,12 @@ pub struct ServiceConfig {
     /// carries; written to the store at each start like the indexers, and changed only here.
     #[serde(default)]
     pub proxies: Vec<ProxyConfig>,
+    /// The global proxy (PX-a3a, D-218), carrying the requests of indexers without a proxy of
+    /// their own: `{"kind": "http", "host": "proxy.lan", "port": 3128, "username": "",
+    /// "password": "", "bypass": ["*.example.org"], "bypass_local": true}` (`crate::proxy::Global`;
+    /// checked by `crate::settings`). Left out: none, or the one set through the API.
+    #[serde(default)]
+    pub global_proxy: Option<serde_json::Value>,
 }
 
 /// A proxy the config file lists. The API's proxies are bound by tags; the file's indexers
@@ -343,6 +349,7 @@ impl std::fmt::Debug for ServiceConfig {
             .field("definitions", &self.definitions)
             .field("indexers", &self.indexers)
             .field("proxies", &self.proxies)
+            .field("global_proxy", &self.global_proxy.as_ref().map(|_| SET))
             .finish()
     }
 }
@@ -448,6 +455,7 @@ impl ServiceConfig {
         out.extend(self.certificate_validation.map(|v| (Name::CertificateValidation, v.word().to_string())));
         out.extend(self.listen.map(|a| (Name::Listen, a.to_string())));
         out.extend(self.url_base.clone().map(|b| (Name::UrlBase, b)));
+        out.extend(self.global_proxy.as_ref().map(|g| (Name::GlobalProxy, g.to_string())));
         out
     }
 
@@ -480,9 +488,16 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("dredgr-config-{}-settings", std::process::id()));
         std::fs::create_dir_all(&dir).expect("dir");
         let path = dir.join("dredgr.json");
-        std::fs::write(&path, r#"{"api_key": "k", "data_dir": "/tmp", "url_base": "x/", "certificate_validation": "disabled"}"#).expect("write");
-        let set = ServiceConfig::load(&path).expect("loads").settings();
-        assert_eq!(set, vec![(Name::CertificateValidation, "disabled".to_string()), (Name::UrlBase, "x/".to_string())]);
+        std::fs::write(&path, r#"{"api_key": "k", "data_dir": "/tmp", "url_base": "x/", "certificate_validation": "disabled", "global_proxy": {"kind": "socks5", "host": "p", "port": 1080, "username": "u", "password": "pw"}}"#).expect("write");
+        let c = ServiceConfig::load(&path).expect("loads");
+        assert!(!format!("{c:?}").contains("pw"), "the global proxy's password in Debug");
+        let set = c.settings();
+        assert_eq!(set.iter().map(|s| s.0).collect::<Vec<_>>(), [Name::CertificateValidation, Name::UrlBase, Name::GlobalProxy]);
+        assert_eq!(set[..2], [(Name::CertificateValidation, "disabled".to_string()), (Name::UrlBase, "x/".to_string())]);
+        let s = crate::settings::Settings::resolve(&set, &[]).expect("resolves");
+        let g = s.values.global_proxy.as_ref().expect("the file's global proxy");
+        assert_eq!((g.proxy.address().as_str(), g.proxy.password.as_str(), g.bypass_local), ("p:1080", "pw", true));
+        assert!(!format!("{s:?}").contains("pw"), "the global proxy's password in Debug");
         std::fs::write(&path, r#"{"api_key": "k", "data_dir": "/tmp", "deadline_s": 0, "listen": "[::]:9696"}"#).expect("write");
         let set = ServiceConfig::load(&path).expect("loads").settings();
         assert_eq!(set, vec![(Name::DeadlineSeconds, "0".to_string()), (Name::Listen, "[::]:9696".to_string())]);

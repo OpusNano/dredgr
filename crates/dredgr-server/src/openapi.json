@@ -526,6 +526,107 @@
         ],
         "type": "object"
       },
+      "GlobalProxy": {
+        "description": "The global proxy: it carries the requests (searches, logins, grabs, caps) of every indexer that no proxy of `/proxies` carries, except to the hosts it bypasses, which are reached straight. The apps' own traffic does not go through it.",
+        "properties": {
+          "bypass": {
+            "description": "Hosts reached straight, not through it: names or addresses, `*` for any run of characters (`*.example.org`, `192.168.1.*`), letter case aside.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "bypassLocal": {
+            "description": "Whether local addresses are reached straight too: loopback addresses and names without a dot (`localhost`, `tracker`).",
+            "type": "boolean"
+          },
+          "host": {
+            "description": "A name or an IP address (an IPv6 one without brackets).",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ProxyKind"
+          },
+          "passwordSet": {
+            "description": "Whether a password is set (it is never shown).",
+            "type": "boolean"
+          },
+          "port": {
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "username": {
+            "description": "The user name sent to the proxy; empty: none.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "host",
+          "port",
+          "username",
+          "passwordSet",
+          "bypass",
+          "bypassLocal"
+        ],
+        "type": "object"
+      },
+      "GlobalProxyInput": {
+        "additionalProperties": false,
+        "description": "The global proxy as it should be, every value but the password, which is kept unless given. Not tested before it is saved (as Prowlarr's). None: `DELETE /settings/globalProxy`.",
+        "properties": {
+          "bypass": {
+            "description": "Hosts reached straight: names or addresses, `*` for any run of characters, no scheme, port or path. Left out: none.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "bypassLocal": {
+            "description": "Whether local addresses (loopback, names without a dot) are reached straight. Left out: true, Prowlarr's default.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "host": {
+            "description": "A name or an IP address, without a scheme, port or path.",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ProxyKind"
+          },
+          "password": {
+            "description": "Left out or null keeps the one set while the user name stays the same (none otherwise); empty: none. SOCKS4 takes none; SOCKS5 takes a user name and a password together.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "port": {
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "username": {
+            "description": "Left out or empty: none. An HTTP proxy's cannot hold `:`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "host",
+          "port"
+        ],
+        "type": "object"
+      },
       "Health": {
         "description": "dredgr serves and can save what changes.",
         "properties": {
@@ -1307,7 +1408,7 @@
             "type": "string"
           },
           "password": {
-            "description": "Left out or null keeps the one the proxy has (none for a new proxy); empty: none. SOCKS4 takes none; SOCKS5 takes a user name and a password together.",
+            "description": "Left out or null keeps the one the proxy has while its user name stays the same (none for a new proxy or another user name); empty: none. SOCKS4 takes none; SOCKS5 takes a user name and a password together.",
             "type": [
               "string",
               "null"
@@ -1473,6 +1574,9 @@
           "deadlineSeconds": {
             "$ref": "#/components/schemas/Source"
           },
+          "globalProxy": {
+            "$ref": "#/components/schemas/Source"
+          },
           "listen": {
             "$ref": "#/components/schemas/Source"
           },
@@ -1484,7 +1588,8 @@
           "deadlineSeconds",
           "certificateValidation",
           "listen",
-          "urlBase"
+          "urlBase",
+          "globalProxy"
         ],
         "type": "object"
       },
@@ -1499,6 +1604,17 @@
             "maximum": 18446744073709551615,
             "minimum": 0,
             "type": "integer"
+          },
+          "globalProxy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GlobalProxy"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The global proxy, in use as shown; null: none."
           },
           "listen": {
             "description": "The address and port dredgr listens on from its next start.",
@@ -1528,7 +1644,8 @@
           "urlBase",
           "sources",
           "listenInUse",
-          "urlBaseInUse"
+          "urlBaseInUse",
+          "globalProxy"
         ],
         "type": "object"
       },
@@ -1555,6 +1672,17 @@
               "integer",
               "null"
             ]
+          },
+          "globalProxy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GlobalProxyInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The global proxy; at once (connections already made through another way are not used for a request that now goes this way)."
           },
           "listen": {
             "description": "An IP address and a port other than 0 (`0.0.0.0:9696`, `[::]:9696`); at the next start.",

@@ -410,14 +410,7 @@ fn host_of(url: &str) -> String {
 /// Whether the global proxy's bypass list lets `host` go direct: an entry is a host, `*` any run
 /// of characters (`*.example.org`, `192.168.1.*`).
 fn bypassed(host: String, bypass: &[String]) -> bool {
-    fn matches(p: &[u8], h: &[u8]) -> bool {
-        match p.split_first() {
-            None => h.is_empty(),
-            Some((b'*', rest)) => (0..=h.len()).any(|i| matches(rest, &h[i..])),
-            Some((c, rest)) => h.first() == Some(c) && matches(rest, &h[1..]),
-        }
-    }
-    !host.is_empty() && bypass.iter().any(|p| matches(p.as_bytes(), host.as_bytes()))
+    bypass.iter().any(|p| crate::proxy::wildcard(p, &host))
 }
 
 /// A number as `u32`, or a change noted.

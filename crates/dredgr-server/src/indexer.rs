@@ -381,6 +381,13 @@ impl Indexer {
         self
     }
 
+    /// The same, the global proxy carrying its requests when no proxy of its own does (PX-a3a,
+    /// D-218).
+    pub fn globally(mut self, global: crate::proxy::Shared) -> Indexer {
+        self.transport = self.transport.globally(global);
+        self
+    }
+
     /// The same, its requests (searches, logins, grabs, caps) going through `proxy` (PX-a2,
     /// D-208); none: straight to the site.
     pub fn through(mut self, proxy: Option<crate::proxy::Proxy>) -> Indexer {

@@ -22,6 +22,7 @@
 //! connection is a broken connection, retried as a site's.
 
 use std::net::IpAddr;
+use std::sync::Arc;
 
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 use tokio::net::TcpStream;
@@ -29,7 +30,7 @@ use tokio::net::TcpStream;
 use crate::transport::TransportError;
 
 /// The protocols a proxy speaks (Prowlarr's `Http`, `Socks4`, `Socks5`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Kind {
     Http,
@@ -162,6 +163,127 @@ impl Proxies {
     /// lowest id; none, straight to the site.
     pub fn carrying(&self, id: u32, tags: &[u32]) -> Option<&Configured> {
         self.0.iter().filter(|p| p.binds(id, tags)).min_by_key(|p| p.id)
+    }
+}
+
+/// The global proxy (PX-a3a, D-218): it carries the request of every indexer that no proxy of
+/// its own carries (an indexer's proxy wins, D-207 (3)), unless the site's host is on its bypass
+/// list or, with `bypass_local`, a local address; those go straight. A service setting
+/// (`crate::settings`, `globalProxy`), live: [`Shared`] hands it to every indexer's transport.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Global {
+    pub proxy: Arc<Proxy>,
+    /// Hosts reached straight: each a name or an address, `*` any run of characters
+    /// (`*.example.org`, `192.168.1.*`), letter case aside; no port.
+    pub bypass: Vec<String>,
+    /// Whether local addresses are reached straight: loopback addresses and names without a
+    /// dot (`localhost`, `sonarr`), the two kinds recorded of Prowlarr's rule.
+    pub bypass_local: bool,
+}
+
+/// The global proxy as the config file and the store write it.
+#[derive(serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+struct GlobalText {
+    kind: Kind,
+    host: String,
+    port: u16,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    username: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    password: String,
+    #[serde(default)]
+    bypass: Vec<String>,
+    #[serde(default = "yes")]
+    bypass_local: bool,
+}
+
+fn yes() -> bool {
+    true
+}
+
+impl Global {
+    /// From the text the store keeps (JSON: `kind`, `host`, `port`, `username`, `password`,
+    /// `bypass`, `bypass_local`, true when left out, as Prowlarr's default), checked.
+    pub fn from_text(text: &str) -> Result<Global, String> {
+        let t: GlobalText = serde_json::from_str(text).map_err(|e| format!("not a proxy ({e})"))?;
+        let g = Global { proxy: Arc::new(Proxy { kind: t.kind, host: t.host, port: t.port, username: t.username, password: t.password }), bypass: t.bypass, bypass_local: t.bypass_local };
+        g.check()?;
+        Ok(g)
+    }
+
+    /// The text [`Global::from_text`] reads back.
+    pub fn text(&self) -> String {
+        let p = &*self.proxy;
+        let t = GlobalText { kind: p.kind, host: p.host.clone(), port: p.port, username: p.username.clone(), password: p.password.clone(), bypass: self.bypass.clone(), bypass_local: self.bypass_local };
+        serde_json::to_string(&t).expect("a proxy is JSON")
+    }
+
+    /// What is wrong with it, or nothing: the proxy's [`Proxy::problem`]; a bypass entry is a
+    /// host pattern, not empty, without a scheme, port, path or white space.
+    pub fn check(&self) -> Result<(), String> {
+        if let Some(why) = self.proxy.problem() {
+            return Err(why.into());
+        }
+        let bad = |b: &String| b.is_empty() || b.len() > 253 || !b.bytes().all(|c| c.is_ascii_alphanumeric() || b"-._*:".contains(&c)) || b.contains("://");
+        if let Some(b) = self.bypass.iter().find(|b| bad(b)) {
+            return Err(format!("the bypass entry {b:?} is not a host pattern (a name or an address, `*` for any run of characters)"));
+        }
+        Ok(())
+    }
+
+    /// Whether it carries a request to `host` (bare: no brackets, no port).
+    pub fn carries(&self, host: &str) -> bool {
+        !(self.bypass.iter().any(|b| wildcard(b, host)) || self.bypass_local && local(host))
+    }
+}
+
+/// Whether `pattern` matches all of `host`, `*` any run of characters, letter case aside.
+pub fn wildcard(pattern: &str, host: &str) -> bool {
+    fn matches(p: &[u8], h: &[u8]) -> bool {
+        match p.split_first() {
+            None => h.is_empty(),
+            Some((b'*', rest)) => (0..=h.len()).any(|i| matches(rest, &h[i..])),
+            Some((c, rest)) => h.first().is_some_and(|b| b.eq_ignore_ascii_case(c)) && matches(rest, &h[1..]),
+        }
+    }
+    !host.is_empty() && matches(pattern.as_bytes(), host.as_bytes())
+}
+
+/// A local address as the global proxy's `bypass_local` takes it: a loopback address, or a
+/// name without a dot (recorded: `127.0.20.1`, `localhost`; D-207 (3)).
+pub fn local(host: &str) -> bool {
+    host.parse::<IpAddr>().map_or(!host.contains('.'), |ip| ip.to_canonical().is_loopback())
+}
+
+/// The global proxy as it stands now, shared by every indexer's transport and changed live
+/// through the API (`settings`), as `tls::Shared` is for certificate validation.
+#[derive(Clone, Debug, Default)]
+pub struct Shared(Arc<std::sync::RwLock<Option<Arc<Global>>>>);
+
+impl Shared {
+    pub fn get(&self) -> Option<Arc<Global>> {
+        self.0.read().expect("global proxy lock").clone()
+    }
+
+    pub fn set(&self, global: Option<Global>) {
+        *self.0.write().expect("global proxy lock") = global.map(Arc::new);
+    }
+
+    /// The proxy that carries a request to `host` (as URLs give it: a port, brackets) when the
+    /// indexer has none of its own; none: straight.
+    pub fn route(&self, host: &str, tls: bool) -> Option<Arc<Proxy>> {
+        let g = self.0.read().expect("global proxy lock");
+        let g = g.as_ref()?;
+        g.carries(split_host(host, tls).0).then(|| Arc::clone(&g.proxy))
+    }
+}
+
+impl From<Option<Global>> for Shared {
+    fn from(g: Option<Global>) -> Shared {
+        let s = Shared::default();
+        s.set(g);
+        s
     }
 }
 
@@ -639,6 +761,39 @@ mod tests {
         assert_eq!(base64(b"\xfb\xff"), "+/8=");
         assert_eq!(Proxy { username: String::new(), ..p.clone() }.basic(), None);
         assert_eq!(Proxy { kind: Kind::Socks5, ..p }.basic(), None);
+    }
+
+    /// The global proxy's bypass (D-207 (3), the patterns `compare proxy` recorded): a pattern
+    /// matches the whole host, `*` any run, letter case aside; local addresses are loopback
+    /// ones and names without a dot; [`Shared::route`] takes hosts as URLs give them.
+    #[test]
+    fn the_global_proxy_bypasses_as_recorded() {
+        for (pattern, host, matches) in [
+            ("127.0.20.*", "127.0.20.2", true),
+            ("*.0.20.2", "127.0.20.2", true),
+            ("LOCALHOST", "localhost", true),
+            ("127.0.20.1", "127.0.20.10", false),
+            ("*.0.20.2", "127.0.20.1", false),
+            ("*", "anything.example", true),
+            ("a*b*c", "aXXbYYc", true),
+            ("a*b*c", "aXXcYYb", false),
+            ("x", "", false),
+        ] {
+            assert_eq!(wildcard(pattern, host), matches, "{pattern} {host}");
+        }
+        for (host, is) in [("127.0.20.1", true), ("::1", true), ("::ffff:127.0.0.1", true), ("localhost", true), ("sonarr", true), ("192.168.1.5", false), ("tracker.example", false), ("fe80::1", false)] {
+            assert_eq!(local(host), is, "{host}");
+        }
+        let http = |port| Arc::new(Proxy { kind: Kind::Http, host: "10.0.0.1".into(), port, username: String::new(), password: String::new() });
+        let shared = Shared::from(Some(Global { proxy: http(3128), bypass: vec!["*.lan".into()], bypass_local: true }));
+        assert_eq!(shared.route("tracker.example:8443", true).map(|p| p.port), Some(3128));
+        assert_eq!(shared.route("[::1]:9117", false), None);
+        assert_eq!(shared.route("nas.lan", false), None);
+        assert_eq!(shared.route("NAS.LAN:80", false), None);
+        shared.set(None);
+        assert_eq!(shared.route("tracker.example", true), None);
+        let g = Global { proxy: http(1), bypass: vec!["x".into()], bypass_local: false };
+        assert_eq!(Global::from_text(&g.text()), Ok(g));
     }
 
     #[test]

@@ -1313,8 +1313,8 @@ mod tests {
         let got = ask(s, "GET", "/dredgr/v1/settings", Some("k/y+1")).await;
         assert_eq!(got.body, json!({
             "deadlineSeconds": 95, "certificateValidation": "disabled", "listen": "127.0.0.1:9696", "urlBase": "",
-            "sources": { "deadlineSeconds": "default", "certificateValidation": "file", "listen": "default", "urlBase": "default" },
-            "listenInUse": "127.0.0.1:9696", "urlBaseInUse": "",
+            "sources": { "deadlineSeconds": "default", "certificateValidation": "file", "listen": "default", "urlBase": "default", "globalProxy": "default" },
+            "listenInUse": "127.0.0.1:9696", "urlBaseInUse": "", "globalProxy": null,
         }));
         assert!(!got.body.to_string().contains("k/y+1"));
 
@@ -1323,7 +1323,7 @@ mod tests {
         assert_eq!(got.status, StatusCode::OK, "{}", got.body);
         assert_eq!((got.body["deadlineSeconds"].clone(), got.body["listen"].clone(), got.body["urlBase"].clone()), (json!(30), json!("0.0.0.0:9697"), json!("/dredgr")));
         assert_eq!((got.body["listenInUse"].clone(), got.body["urlBaseInUse"].clone()), (json!("127.0.0.1:9696"), json!("")));
-        assert_eq!(got.body["sources"], json!({ "deadlineSeconds": "api", "certificateValidation": "file", "listen": "api", "urlBase": "api" }));
+        assert_eq!(got.body["sources"], json!({ "deadlineSeconds": "api", "certificateValidation": "file", "listen": "api", "urlBase": "api", "globalProxy": "default" }));
         assert_eq!(s.deadline.get(), Duration::from_secs(30), "in use at once");
         assert_eq!(s.url_base, "", "the URL base waits for the next start");
         let saved = vec![("deadlineSeconds".to_string(), "30".to_string()), ("listen".into(), "0.0.0.0:9697".into()), ("urlBase".into(), "/dredgr".into())];
@@ -1369,6 +1369,44 @@ mod tests {
         let got = send_json(s, "PATCH", "/dredgr/v1/settings", json!({ "certificateValidation": "disabledForLocalAddresses" })).await;
         assert_eq!((got.status, got.body["sources"]["certificateValidation"].clone()), (StatusCode::OK, json!("api")));
         assert_eq!(s.system.validation.get(), crate::tls::Validation::DisabledForLocalAddresses);
+
+        // The global proxy (PX-a3a, D-218): at once; its password never shown and kept unless
+        // given; checked whole; back to none by its DELETE.
+        let given = json!({ "globalProxy": { "kind": "socks5", "host": "[::1]", "port": 1080, "username": "gu", "password": "gp/9", "bypass": [" *.example.org ", "192.168.1.*"] } });
+        let got = send_json(s, "PATCH", "/dredgr/v1/settings", given).await;
+        assert_eq!(got.status, StatusCode::OK, "{}", got.body);
+        assert_eq!(got.body["globalProxy"], json!({ "kind": "socks5", "host": "::1", "port": 1080, "username": "gu", "passwordSet": true, "bypass": ["*.example.org", "192.168.1.*"], "bypassLocal": true }));
+        assert_eq!(got.body["sources"]["globalProxy"], "api");
+        assert!(!got.body.to_string().contains("gp/9"));
+        let live = s.system.global_proxy.get().expect("in use at once");
+        assert_eq!((live.proxy.address().as_str(), live.proxy.password.as_str()), ("[::1]:1080", "gp/9"));
+        assert!(!live.carries("a.example.org") && !live.carries("localhost") && live.carries("tracker.example"));
+        let kept = json!({ "globalProxy": { "kind": "socks5", "host": "::1", "port": 1081, "username": "gu", "bypassLocal": false } });
+        let got = send_json(s, "PATCH", "/dredgr/v1/settings", kept).await;
+        assert_eq!((got.status, got.body["globalProxy"]["bypass"].clone(), got.body["globalProxy"]["passwordSet"].clone()), (StatusCode::OK, json!([]), json!(true)));
+        let live = s.system.global_proxy.get().expect("in use");
+        assert_eq!((live.proxy.port, live.proxy.password.as_str(), live.carries("localhost")), (1081, "gp/9", true));
+        let stored = rows().await.into_iter().find(|r| r.0 == "globalProxy").expect("stored").1;
+        assert_eq!(Settings::resolve(&[], &[("globalProxy".into(), stored)]).expect("the next start").values.global_proxy.as_ref(), Some(&*live));
+        for (body, says) in [
+            (json!({ "globalProxy": { "kind": "socks5", "host": "p", "port": 1080, "username": "u", "password": "" } }), "globalProxy: SOCKS5 takes a user name and a password together"),
+            (json!({ "globalProxy": { "kind": "http", "host": "p", "port": 0 } }), "globalProxy: give the proxy's host and port"),
+            (json!({ "globalProxy": { "kind": "http", "host": "p", "port": 1, "bypass": ["http://x/"] } }), "globalProxy: the bypass entry"),
+            (json!({ "globalProxy": { "kind": "ftp", "host": "p", "port": 1 } }), "unknown variant"),
+        ] {
+            let got = send_json(s, "PATCH", "/dredgr/v1/settings", body.clone()).await;
+            assert_problem(&doc, &got, StatusCode::BAD_REQUEST, &body.to_string());
+            assert!(got.body["detail"].as_str().expect("detail").contains(says), "{body}: {}", got.body);
+        }
+        assert_eq!(s.system.global_proxy.get().map(|g| g.proxy.port), Some(1081), "nothing changed");
+        // Another user name, or none, does not keep the password.
+        let got = send_json(s, "PATCH", "/dredgr/v1/settings", json!({ "globalProxy": { "kind": "http", "host": "proxy.lan", "port": 3128 } })).await;
+        assert_eq!((got.status, got.body["globalProxy"]["passwordSet"].clone()), (StatusCode::OK, json!(false)), "{}", got.body);
+        assert_eq!(s.system.global_proxy.get().map(|g| g.proxy.password.clone()), Some(String::new()));
+        let got = ask(s, "DELETE", "/dredgr/v1/settings/globalProxy", Some("k/y+1")).await;
+        assert_eq!((got.status, got.body["globalProxy"].clone(), got.body["sources"]["globalProxy"].clone()), (StatusCode::OK, Value::Null, json!("default")));
+        assert!(s.system.global_proxy.get().is_none(), "off at once");
+        assert!(!rows().await.iter().any(|r| r.0 == "globalProxy"));
 
         // A stopped store changes nothing.
         fx.store.close().await;

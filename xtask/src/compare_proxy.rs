@@ -709,6 +709,8 @@ mod tests {
     /// The global proxy as the host settings hold it.
     #[derive(Clone, Debug, Default)]
     struct Global {
+        /// `http`, `socks4` or `socks5`.
+        kind: String,
         addr: String,
         bypass: Vec<String>,
         bypass_local: bool,
@@ -729,8 +731,10 @@ mod tests {
         /// without tags carries nothing), else the global proxy unless the host is bypassed
         /// (its list, `*` any run, or a local address when that is on), else direct.
         Prowlarr,
-        /// Prowlarr's, the indexer's proxy chosen by dredgr's own rule
-        /// (`dredgr_server::proxy::Proxies::carrying`; the global proxy: PX-a3).
+        /// dredgr's own: the indexer's proxy by `dredgr_server::proxy::Proxies::carrying`, the
+        /// global proxy as the recorded host settings become dredgr's `globalProxy` setting
+        /// (`settings::Values::set`), each request routed by the indexer's transport
+        /// (`Transport::route_of`), as the server builds it (PX-a3a, D-218).
         Dredgr,
         GlobalFirst,
         UntaggedForAll,
@@ -768,6 +772,29 @@ mod tests {
         host.parse::<std::net::IpAddr>().map_or(!host.contains('.'), |ip| ip.is_loopback())
     }
 
+    /// dredgr's route for a request to `host` (as logged: a port) of an indexer holding `tags`:
+    /// the proxy's address, without port; `None` is direct.
+    fn dredgr_route(tags: &[u64], proxies: &[Proxy], global: Option<&Global>, host: &str, tls: bool) -> Option<String> {
+        use dredgr_server::proxy::{Configured, Kind, Proxies, Proxy as Wire};
+        let id = |n: u64| u32::try_from(n).unwrap_or(u32::MAX);
+        let all = Proxies::new(
+            proxies
+                .iter()
+                .map(|p| Configured { id: id(p.id), name: p.addr.clone(), proxy: Wire { kind: Kind::Http, host: p.addr.clone(), port: 1, username: String::new(), password: String::new() }, tags: p.tags.iter().map(|&t| id(t)).collect(), indexers: Vec::new(), source: dredgr_server::config::Source::Api })
+                .collect(),
+        );
+        let own = all.carrying(0, &tags.iter().map(|&t| id(t)).collect::<Vec<_>>()).map(|p| p.proxy.clone());
+        let mut values = dredgr_server::settings::Values::default();
+        if let Some(g) = global {
+            let creds = if g.addr == GLOBAL_AUTH { ("gu", "gp") } else { ("", "") };
+            let text = serde_json::json!({"kind": g.kind, "host": g.addr, "port": 18200, "username": creds.0, "password": creds.1, "bypass": g.bypass, "bypass_local": g.bypass_local});
+            values.set(dredgr_server::settings::Name::GlobalProxy, &text.to_string()).expect("the recorded global proxy is a setting dredgr takes");
+        }
+        let transport = dredgr_server::transport::Transport::default().globally(values.global_proxy.into()).through(own);
+        let url = format!("{}://{host}/", if tls { "https" } else { "http" });
+        transport.route_of(&url).expect("a URL").map(|p| p.host.clone())
+    }
+
     /// Which proxy (its address, without port) carries a request of an indexer holding `tags`
     /// (in the indexer's order) to `host`; `None` is direct.
     fn route(rule: Rule, tags: &[u64], proxies: &[Proxy], global: Option<&Global>, host: &str) -> Option<String> {
@@ -779,19 +806,7 @@ mod tests {
             Rule::IndexerTagOrder => candidates.sort_by_key(|p| tags.iter().position(|t| p.tags.contains(t))),
             _ => candidates.sort_by_key(|p| p.id),
         }
-        let own = if rule == Rule::Dredgr {
-            use dredgr_server::proxy::{Configured, Kind, Proxies, Proxy as Wire};
-            let id = |n: u64| u32::try_from(n).unwrap_or(u32::MAX);
-            let all = Proxies::new(
-                proxies
-                    .iter()
-                    .map(|p| Configured { id: id(p.id), name: p.addr.clone(), proxy: Wire { kind: Kind::Http, host: p.addr.clone(), port: 1, username: String::new(), password: String::new() }, tags: p.tags.iter().map(|&t| id(t)).collect(), indexers: Vec::new(), source: dredgr_server::config::Source::Api })
-                    .collect(),
-            );
-            all.carrying(0, &tags.iter().map(|&t| id(t)).collect::<Vec<_>>()).map(|p| p.name.clone())
-        } else {
-            candidates.first().map(|p| p.addr.clone())
-        };
+        let own = candidates.first().map(|p| p.addr.clone());
         let global = global.filter(|g| {
             let listed = rule != Rule::NoBypassList && g.bypass.iter().any(|b| wildcard(b, host));
             let near = rule != Rule::NoLocalBypass && g.bypass_local && local(host);
@@ -825,6 +840,7 @@ mod tests {
             if label.starts_with("global: ") {
                 let k = &s["kept"];
                 global = (k["proxyEnabled"] == true).then(|| Global {
+                    kind: k["proxyType"].as_str().expect("type").to_string(),
                     addr: k["proxyHostname"].as_str().expect("host").to_string(),
                     bypass: k["proxyBypassFilter"].as_str().unwrap_or("").split([',', ';']).map(|b| b.trim().to_string()).filter(|b| !b.is_empty()).collect(),
                     bypass_local: k["proxyBypassLocalAddresses"] == true,
@@ -839,9 +855,9 @@ mod tests {
                     None if site == super::LOGIN_SITE => &[tag_of[super::LOGIN_TAG]][..],
                     None => continue,
                 };
-                let host = r["host"].as_str().unwrap_or("");
-                let host = host.rsplit_once(':').map_or(host, |(h, _)| h);
-                let want = route(rule, tags, &proxies, global.as_ref(), host);
+                let logged = r["host"].as_str().unwrap_or("");
+                let host = logged.rsplit_once(':').map_or(logged, |(h, _)| h);
+                let want = if rule == Rule::Dredgr { dredgr_route(tags, &proxies, global.as_ref(), logged, r["tls"] == true) } else { route(rule, tags, &proxies, global.as_ref(), host) };
                 let got = r["via"].as_str().map(str::to_string);
                 compared += 1;
                 if want != got {

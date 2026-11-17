@@ -22,10 +22,11 @@ pub enum Name {
     CertificateValidation,
     Listen,
     UrlBase,
+    GlobalProxy,
 }
 
 impl Name {
-    pub const ALL: [Name; 4] = [Name::DeadlineSeconds, Name::CertificateValidation, Name::Listen, Name::UrlBase];
+    pub const ALL: [Name; 5] = [Name::DeadlineSeconds, Name::CertificateValidation, Name::Listen, Name::UrlBase, Name::GlobalProxy];
 
     /// The name in the API and the store.
     pub fn key(self) -> &'static str {
@@ -34,6 +35,7 @@ impl Name {
             Name::CertificateValidation => "certificateValidation",
             Name::Listen => "listen",
             Name::UrlBase => "urlBase",
+            Name::GlobalProxy => "globalProxy",
         }
     }
 
@@ -44,6 +46,7 @@ impl Name {
             Name::CertificateValidation => "certificate_validation",
             Name::Listen => "listen",
             Name::UrlBase => "url_base",
+            Name::GlobalProxy => "global_proxy",
         }
     }
 
@@ -53,7 +56,7 @@ impl Name {
 
     /// Whether a change takes effect at once; otherwise at the next start.
     pub fn live(self) -> bool {
-        matches!(self, Name::DeadlineSeconds | Name::CertificateValidation)
+        matches!(self, Name::DeadlineSeconds | Name::CertificateValidation | Name::GlobalProxy)
     }
 }
 
@@ -86,11 +89,14 @@ pub struct Values {
     /// A path prefix when dredgr sits behind a reverse proxy under a sub-path (`/dredgr`):
     /// empty, or `/` and path segments, no `/` at the end.
     pub url_base: String,
+    /// The proxy carrying the requests of indexers without a proxy of their own (PX-a3a,
+    /// D-218); none by default. Its text is `crate::proxy::Global`'s, empty for none.
+    pub global_proxy: Option<crate::proxy::Global>,
 }
 
 impl Default for Values {
     fn default() -> Values {
-        Values { deadline_s: 95, certificate_validation: Validation::Enabled, listen: SocketAddr::from(([127, 0, 0, 1], 9696)), url_base: String::new() }
+        Values { deadline_s: 95, certificate_validation: Validation::Enabled, listen: SocketAddr::from(([127, 0, 0, 1], 9696)), url_base: String::new(), global_proxy: None }
     }
 }
 
@@ -117,6 +123,7 @@ impl Values {
                 self.listen = a;
             }
             Name::UrlBase => self.url_base = url_base(text)?,
+            Name::GlobalProxy => self.global_proxy = if text.is_empty() { None } else { Some(crate::proxy::Global::from_text(text)?) },
         }
         Ok(())
     }
@@ -128,6 +135,7 @@ impl Values {
             Name::CertificateValidation => self.certificate_validation.word().to_string(),
             Name::Listen => self.listen.to_string(),
             Name::UrlBase => self.url_base.clone(),
+            Name::GlobalProxy => self.global_proxy.as_ref().map_or_else(String::new, crate::proxy::Global::text),
         }
     }
 
@@ -164,12 +172,12 @@ pub fn api_key(file: Option<&str>, stored: Option<String>) -> Result<String, Str
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Settings {
     pub values: Values,
-    sources: [Source; 4],
+    sources: [Source; Name::ALL.len()],
 }
 
 impl Default for Settings {
     fn default() -> Settings {
-        Settings { values: Values::default(), sources: [Source::Default; 4] }
+        Settings { values: Values::default(), sources: [Source::Default; Name::ALL.len()] }
     }
 }
 
@@ -227,9 +235,9 @@ mod tests {
         let file = vec![(Name::DeadlineSeconds, "30".to_string())];
         let stored = texts(&[("deadlineSeconds", "60"), ("urlBase", "/x"), ("certificateValidation", "disabled")]);
         let s = Settings::resolve(&file, &stored).expect("resolves");
-        assert_eq!(s.values, Values { deadline_s: 30, certificate_validation: Validation::Disabled, listen: "127.0.0.1:9696".parse().unwrap(), url_base: "/x".into() });
+        assert_eq!(s.values, Values { deadline_s: 30, certificate_validation: Validation::Disabled, listen: "127.0.0.1:9696".parse().unwrap(), url_base: "/x".into(), global_proxy: None });
         let sources: Vec<Source> = Name::ALL.iter().map(|&n| s.source(n)).collect();
-        assert_eq!(sources, [Source::File, Source::Api, Source::Default, Source::Api]);
+        assert_eq!(sources, [Source::File, Source::Api, Source::Default, Source::Api, Source::Default]);
         // A stored value the file overrides is not even read.
         let s = Settings::resolve(&file, &texts(&[("deadlineSeconds", "nonsense")])).expect("the file's");
         assert_eq!(s.values.deadline_s, 30);
@@ -254,6 +262,9 @@ mod tests {
             (Name::UrlBase, "/a.b/c-d~_e//", "/a.b/c-d~_e"),
             (Name::UrlBase, "/", ""),
             (Name::UrlBase, "", ""),
+            (Name::GlobalProxy, r#"{"kind":"http","host":"proxy.lan","port":3128}"#, r#"{"kind":"http","host":"proxy.lan","port":3128,"bypass":[],"bypass_local":true}"#),
+            (Name::GlobalProxy, r#"{"kind":"socks5","host":"::1","port":1080,"username":"u","password":"p","bypass":["*.example.org","192.168.1.*"],"bypass_local":false}"#, r#"{"kind":"socks5","host":"::1","port":1080,"username":"u","password":"p","bypass":["*.example.org","192.168.1.*"],"bypass_local":false}"#),
+            (Name::GlobalProxy, "", ""),
         ] {
             v.set(name, text).unwrap_or_else(|e| panic!("{text}: {e}"));
             assert_eq!(v.text(name), read, "{text}");
@@ -279,6 +290,16 @@ mod tests {
             (Name::UrlBase, "/a//b"),
             (Name::UrlBase, "/a/../b"),
             (Name::UrlBase, "/ä"),
+            (Name::GlobalProxy, "http://proxy.lan:3128"),
+            (Name::GlobalProxy, r#"{"kind":"ftp","host":"p","port":1}"#),
+            (Name::GlobalProxy, r#"{"kind":"http","host":"p","port":0}"#),
+            (Name::GlobalProxy, r#"{"kind":"http","host":"http://p","port":8080}"#),
+            (Name::GlobalProxy, r#"{"kind":"socks5","host":"p","port":1080,"username":"u"}"#),
+            (Name::GlobalProxy, r#"{"kind":"socks4","host":"p","port":1080,"password":"x"}"#),
+            (Name::GlobalProxy, r#"{"kind":"http","host":"p","port":1,"bypass":["a b"]}"#),
+            (Name::GlobalProxy, r#"{"kind":"http","host":"p","port":1,"bypass":[""]}"#),
+            (Name::GlobalProxy, r#"{"kind":"http","host":"p","port":1,"bypass":["http://x"]}"#),
+            (Name::GlobalProxy, r#"{"kind":"http","host":"p","port":1,"colour":"red"}"#),
         ] {
             assert!(v.set(name, text).is_err(), "{name:?} {text:?} taken");
         }

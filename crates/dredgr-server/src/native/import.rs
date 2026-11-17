@@ -160,7 +160,7 @@ fn serve(call: &Call, loaded: Loaded, settings: &[(crate::settings::Name, String
             continue;
         }
         let proxy = sys.proxy_for(&cfg);
-        let mut ix = crate::indexer::Indexer::new(cfg).validating(sys.validation.clone()).through(proxy);
+        let mut ix = crate::indexer::Indexer::new(cfg).validating(sys.validation.clone()).globally(sys.global_proxy.clone()).through(proxy);
         if let Some(saver) = &sys.saver {
             ix = ix.saving(saver, None, statuses.remove(&id), uses.remove(&id));
         }
@@ -181,6 +181,7 @@ fn serve(call: &Call, loaded: Loaded, settings: &[(crate::settings::Name, String
         }
         call.state.deadline.set(s.values.deadline());
         sys.validation.set(s.values.certificate_validation);
+        sys.global_proxy.set(s.values.global_proxy.clone());
     }
     // An imported app starts afresh, whatever an app of its id did before.
     {
