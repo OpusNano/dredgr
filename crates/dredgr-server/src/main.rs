@@ -65,7 +65,7 @@ async fn serve(mut config: ServiceConfig, workers: usize, started: std::time::Sy
     let store = Store::open(&config.data_dir).map_err(|e| e.to_string())?;
     // The file's indexers into the store; the snapshot from everything the store holds.
     let file = std::mem::take(&mut config.indexers);
-    let (stored, done, sessions, mut statuses, settings) = store
+    let (stored, done, sessions, mut statuses, mut uses, settings) = store
         .call(move |c| {
             let (stored, done) = match dredgr_server::store::indexers::sync_file(c, &file) {
                 Ok(synced) => synced,
@@ -73,8 +73,9 @@ async fn serve(mut config: ServiceConfig, workers: usize, started: std::time::Sy
             };
             let loaded = sessions::load(c, &stored)?;
             let statuses = status::load(c)?;
+            let uses = dredgr_server::store::uses::load(c, dredgr_server::indexer::unix_now())?;
             let settings = dredgr_server::store::settings::load(c)?;
-            Ok(Ok((stored, done, loaded, statuses, settings)))
+            Ok(Ok((stored, done, loaded, statuses, uses, settings)))
         })
         .await
         .map_err(|e| e.to_string())?
@@ -104,10 +105,10 @@ async fn serve(mut config: ServiceConfig, workers: usize, started: std::time::Sy
         .into_iter()
         .map(|c| {
             let id = c.id;
-            (id, Arc::new(Indexer::new(c).validating(validation.clone()).saving(&saver, kept.remove(&id), statuses.remove(&id))))
+            (id, Arc::new(Indexer::new(c).validating(validation.clone()).saving(&saver, kept.remove(&id), statuses.remove(&id), uses.remove(&id))))
         })
         .collect();
-    let system = System { started, data_dir: config.data_dir.clone(), store: Some(store.clone()), catalogue: Arc::new(Catalogue::new(definition_dirs)), saver: Some(Arc::clone(&saver)), apps: dredgr_server::transport::Transport::default().validating(validation.clone()), validation, settings: std::sync::Mutex::new(settings), listen: values.listen, edit: Default::default(), sync: Default::default(), syncs: Default::default(), app_status: std::sync::Mutex::new(dredgr_server::sync::status::Apps::new(started.duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64))) };
+    let system = System { started, data_dir: config.data_dir.clone(), store: Some(store.clone()), catalogue: Arc::new(Catalogue::new(definition_dirs)), saver: Some(Arc::clone(&saver)), apps: dredgr_server::transport::Transport::default().validating(validation.clone()), validation, settings: std::sync::Mutex::new(settings), listen: values.listen, edit: Default::default(), sync: Default::default(), syncs: Default::default(), app_status: std::sync::Mutex::new(dredgr_server::sync::status::Apps::new(started.duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64))), clock: Default::default() };
     let state = Arc::new(State { api_key: config.api_key, deadline: values.deadline().into(), url_base: values.url_base, config: Current::new(Snapshot { indexers }), hosts: HostQueue::default(), zone, links, system });
     // The worker count follows the cores the process may use (its affinity mask), which the
     // one-core bench row checks here (D-115).
@@ -154,7 +155,8 @@ async fn serve(mut config: ServiceConfig, workers: usize, started: std::time::Sy
             for ix in bg.config.load().indexers.values() {
                 ix.close_idle(now);
             }
-            // Sessions and statuses whose save the store's full queue refused (D-161, D-169).
+            // Sessions and statuses whose save the store's full queue refused (D-161, D-169), and
+            // the uses counted against the indexers' limits since the last sweep (D-186).
             saver.queue();
             // The apps' schedule and the syncs they missed in back-off (D-182).
             dredgr_server::sync::run::tick(&bg);

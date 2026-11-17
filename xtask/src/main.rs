@@ -2,6 +2,7 @@
 
 mod arr;
 mod arr_bench;
+mod arr_limits;
 mod arr_sync;
 mod baseline;
 mod compare;
@@ -71,6 +72,7 @@ fn main() -> std::process::ExitCode {
             let ok = match std::env::args().nth(2).as_deref() {
                 Some("bench") => arr_bench::run(),
                 Some("sync") => arr_sync::run(),
+                Some("limits") => arr_limits::run(),
                 _ => arr::run(),
             };
             if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }

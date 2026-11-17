@@ -121,18 +121,18 @@ pub(crate) fn start_prowlarr(sites: &[Site]) -> Sut {
 }
 
 /// What one app made of one indexer.
-struct Added {
-    manager: &'static str,
-    status: u16,
+pub(crate) struct Added {
+    pub manager: &'static str,
+    pub status: u16,
     /// The app's id for the new indexer, when it was added.
-    id: Option<u64>,
-    took: Duration,
-    message: String,
+    pub id: Option<u64>,
+    pub took: Duration,
+    pub message: String,
 }
 
 /// Add a Torznab indexer to the app, pointing at this manager's indexer for the site. The app
 /// runs its Test on add; a 201 means it passed.
-fn add_to_app(app: &Arr, schema: &[Value], manager: &Sut, s: &Site, categories: Option<&[u32]>) -> Added {
+pub(crate) fn add_to_app(app: &Arr, schema: &[Value], manager: &Sut, s: &Site, categories: Option<&[u32]>) -> Added {
     let mut item = schema.iter().find(|i| i["implementation"] == "Torznab").expect("Torznab in the app's schema").clone();
     let label = if categories.is_some() { "" } else { " default-cats" };
     item["name"] = json!(format!("{} {}{label}", manager.name, s.kind));
@@ -184,7 +184,7 @@ pub(crate) fn command(app: &Arr, name: &str) -> (Duration, String) {
 }
 
 /// The app's debug log (its data directory's `logs/`) from byte `from` on.
-fn app_log(app: &Arr, from: u64) -> String {
+pub(crate) fn app_log(app: &Arr, from: u64) -> String {
     let text = std::fs::read(app_log_path(app)).unwrap_or_default();
     String::from_utf8_lossy(&text[(from as usize).min(text.len())..]).into_owned()
 }
@@ -193,7 +193,7 @@ fn app_log_path(app: &Arr) -> PathBuf {
     app.data.join(format!("logs/{}.debug.txt", app.name))
 }
 
-fn app_log_len(app: &Arr) -> u64 {
+pub(crate) fn app_log_len(app: &Arr) -> u64 {
     std::fs::metadata(app_log_path(app)).map_or(0, |m| m.len())
 }
 
@@ -224,7 +224,7 @@ fn rss_sync(app: &Arr) -> Sync {
 
 /// The app's Torrent Blackhole download client, writing grabbed torrents into `folder` (its watch
 /// folder, for finished downloads, stays empty). The app tests it on add.
-fn add_blackhole(app: &Arr, folder: &Path) {
+pub(crate) fn add_blackhole(app: &Arr, folder: &Path) {
     let watch = folder.with_extension("watch");
     for d in [folder, &watch] {
         let _ = std::fs::remove_dir_all(d);

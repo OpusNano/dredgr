@@ -86,11 +86,11 @@ pub fn sync_file(conn: &mut Connection, file: &[IndexerConfig]) -> Result<(Vec<I
             Some((source, other)) if source != "file" => return Err(SyncError::TakenByApi { id: ix.id, name: other.name }),
             Some((_, other)) if other == *ix => {}
             Some(_) => {
-                row.write(&tx, "UPDATE indexer SET name = ?2, kind = ?3, definition = ?4, base_url = ?5, settings = ?6, api_path = ?7, api_key = ?8, additional_parameters = ?9, request_timeout_s = ?10, sync_profile = ?11, enable = ?12, priority = ?13, minimum_seeders = ?14, seed_ratio = ?15, seed_time = ?16, pack_seed_time = ?17, prefer_magnet = ?18 WHERE id = ?1")?;
+                row.write(&tx, "UPDATE indexer SET name = ?2, kind = ?3, definition = ?4, base_url = ?5, settings = ?6, api_path = ?7, api_key = ?8, additional_parameters = ?9, request_timeout_s = ?10, sync_profile = ?11, enable = ?12, priority = ?13, minimum_seeders = ?14, seed_ratio = ?15, seed_time = ?16, pack_seed_time = ?17, prefer_magnet = ?18, query_limit = ?19, grab_limit = ?20, limits_unit = ?21 WHERE id = ?1")?;
                 done.changed += 1;
             }
             None => {
-                row.write(&tx, "INSERT INTO indexer (id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s, sync_profile, enable, priority, minimum_seeders, seed_ratio, seed_time, pack_seed_time, prefer_magnet, source) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, 'file')")?;
+                row.write(&tx, "INSERT INTO indexer (id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s, sync_profile, enable, priority, minimum_seeders, seed_ratio, seed_time, pack_seed_time, prefer_magnet, query_limit, grab_limit, limits_unit, source) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, 'file')")?;
                 done.added += 1;
             }
         }
@@ -117,7 +117,7 @@ pub fn insert(conn: &mut Connection, ix: &IndexerConfig) -> Result<u32, SyncErro
     let tx = conn.transaction()?;
     known_profile(&tx, ix.sync_profile)?;
     // The id is NULL in the statement (`?1` unused), so AUTOINCREMENT picks it.
-    row.write(&tx, "INSERT INTO indexer (id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s, sync_profile, enable, priority, minimum_seeders, seed_ratio, seed_time, pack_seed_time, prefer_magnet, source) VALUES (NULL, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, 'api')")?;
+    row.write(&tx, "INSERT INTO indexer (id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s, sync_profile, enable, priority, minimum_seeders, seed_ratio, seed_time, pack_seed_time, prefer_magnet, query_limit, grab_limit, limits_unit, source) VALUES (NULL, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, 'api')")?;
     // The table's CHECK keeps ids within u32; past the last one the insert fails instead.
     let id = u32::try_from(tx.last_insert_rowid()).map_err(|_| SyncError::Invalid { id: 0, why: "no indexer id is left" })?;
     write_tags(&tx, id, &ix.tags)?;
@@ -132,7 +132,7 @@ pub fn update(conn: &mut Connection, ix: &IndexerConfig) -> Result<bool, SyncErr
     let row = Stored::of(ix)?;
     let tx = conn.transaction()?;
     known_profile(&tx, ix.sync_profile)?;
-    let n = row.write(&tx, "UPDATE indexer SET name = ?2, kind = ?3, definition = ?4, base_url = ?5, settings = ?6, api_path = ?7, api_key = ?8, additional_parameters = ?9, request_timeout_s = ?10, sync_profile = ?11, enable = ?12, priority = ?13, minimum_seeders = ?14, seed_ratio = ?15, seed_time = ?16, pack_seed_time = ?17, prefer_magnet = ?18 WHERE id = ?1 AND source = 'api'")?;
+    let n = row.write(&tx, "UPDATE indexer SET name = ?2, kind = ?3, definition = ?4, base_url = ?5, settings = ?6, api_path = ?7, api_key = ?8, additional_parameters = ?9, request_timeout_s = ?10, sync_profile = ?11, enable = ?12, priority = ?13, minimum_seeders = ?14, seed_ratio = ?15, seed_time = ?16, pack_seed_time = ?17, prefer_magnet = ?18, query_limit = ?19, grab_limit = ?20, limits_unit = ?21 WHERE id = ?1 AND source = 'api'")?;
     if n != 1 {
         return Ok(false);
     }
@@ -180,7 +180,7 @@ pub fn load(conn: &Connection) -> rusqlite::Result<Vec<IndexerConfig>> {
     Ok(all)
 }
 
-const COLUMNS: &str = "id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s, source, sync_profile, enable, priority, minimum_seeders, seed_ratio, seed_time, pack_seed_time, prefer_magnet";
+const COLUMNS: &str = "id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s, source, sync_profile, enable, priority, minimum_seeders, seed_ratio, seed_time, pack_seed_time, prefer_magnet, query_limit, grab_limit, limits_unit";
 
 /// One indexer as its columns hold it.
 struct Stored<'a> {
@@ -234,7 +234,10 @@ impl<'a> Stored<'a> {
                 o.seed_ratio,
                 o.seed_time_minutes,
                 o.pack_seed_time_minutes,
-                o.prefer_magnet_url
+                o.prefer_magnet_url,
+                o.query_limit,
+                o.grab_limit,
+                o.limits_unit.word()
             ],
         )
     }
@@ -278,6 +281,13 @@ fn read(r: &Row<'_>, at: usize) -> rusqlite::Result<IndexerConfig> {
             seed_time_minutes: r.get(at + 16)?,
             pack_seed_time_minutes: r.get(at + 17)?,
             prefer_magnet_url: r.get(at + 18)?,
+            query_limit: r.get(at + 19)?,
+            grab_limit: r.get(at + 20)?,
+            limits_unit: match r.get::<_, String>(at + 21)?.as_str() {
+                "hour" => crate::config::LimitsUnit::Hour,
+                "day" => crate::config::LimitsUnit::Day,
+                _ => return Err(bad(21, "unknown limits unit")),
+            },
         },
         source,
     })
@@ -332,9 +342,10 @@ mod tests {
         let d = dir("roundtrip");
         let store = Store::open(&d).expect("open");
         let mut seeded = generic(3, false);
-        seeded.options = crate::config::IndexerOptions { enable: false, priority: 50, minimum_seeders: Some(0), seed_ratio: Some(0.75), seed_time_minutes: Some(1), pack_seed_time_minutes: Some(2_147_483_647), prefer_magnet_url: true };
+        seeded.options = crate::config::IndexerOptions { enable: false, priority: 50, minimum_seeders: Some(0), seed_ratio: Some(0.75), seed_time_minutes: Some(1), pack_seed_time_minutes: Some(2_147_483_647), prefer_magnet_url: true, query_limit: Some(1), grab_limit: Some(2_147_483_647), limits_unit: crate::config::LimitsUnit::Hour };
         let mut nzb = generic(12, true);
         nzb.options.priority = 1;
+        nzb.options.query_limit = Some(100);
         let file = vec![definition(7, "a", &[("username", "me"), ("password", "p\u{e4}ss \"x\""), ("sort", "seeders"), ("sort", "time")]), seeded, nzb];
         let (all, done) = sync(&store, file.clone()).expect("sync");
         assert_eq!(done, FileSync { added: 3, changed: 0, removed: 0 });
@@ -421,6 +432,9 @@ mod tests {
             "INSERT INTO indexer (name, kind, base_url, api_path, source, seed_ratio) VALUES ('nzb ratio', 'newznab', 'u', '/api', 'api', 1.0)",
             "INSERT INTO indexer (name, kind, base_url, api_path, source, pack_seed_time) VALUES ('nzb pack', 'newznab', 'u', '/api', 'api', 5)",
             "INSERT INTO indexer (name, kind, base_url, api_path, source, prefer_magnet) VALUES ('nzb magnet', 'newznab', 'u', '/api', 'api', 1)",
+            "INSERT INTO indexer (name, kind, definition, base_url, source, query_limit) VALUES ('query limit', 'definition', '/d.yml', 'u', 'api', 0)",
+            "INSERT INTO indexer (name, kind, definition, base_url, source, grab_limit) VALUES ('grab limit', 'definition', '/d.yml', 'u', 'api', 2147483648)",
+            "INSERT INTO indexer (name, kind, definition, base_url, source, limits_unit) VALUES ('unit', 'definition', '/d.yml', 'u', 'api', 'week')",
         ];
         for sql in bad {
             assert!(rt().block_on(store.call(move |c| c.execute(sql, []))).is_err(), "{sql}");
@@ -439,8 +453,8 @@ mod tests {
     }
 
     /// A store from before migration 7 (D-183): its indexers, Newznab ones too, come back with
-    /// the default options (enabled, priority 25, nothing set), and the new columns' rules hold
-    /// for the rows it had.
+    /// the default options (enabled, priority 25, nothing set, no limits, a day: migration 8
+    /// too), and the new columns' rules hold for the rows it had.
     #[test]
     fn indexers_from_before_have_the_default_options() {
         let d = dir("migrate7");

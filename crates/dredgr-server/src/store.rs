@@ -34,6 +34,7 @@ pub mod sessions;
 pub mod settings;
 pub mod status;
 pub mod tags;
+pub mod uses;
 
 pub use saver::Saver;
 
@@ -169,6 +170,20 @@ pub const MIGRATIONS: &[&str] = &[
     ALTER TABLE indexer ADD COLUMN seed_time INTEGER CHECK (seed_time IS NULL OR (seed_time BETWEEN 1 AND 2147483647 AND kind <> 'newznab'));
     ALTER TABLE indexer ADD COLUMN pack_seed_time INTEGER CHECK (pack_seed_time IS NULL OR (pack_seed_time BETWEEN 1 AND 2147483647 AND kind <> 'newznab'));
     ALTER TABLE indexer ADD COLUMN prefer_magnet INTEGER NOT NULL DEFAULT 0 CHECK (prefer_magnet IN (0, 1) AND (prefer_magnet = 0 OR kind <> 'newznab'));",
+    // 8 (D-186): an indexer's query and grab limits (NULL: none; Prowlarr's 1 or more, an
+    // `int`) and their window; and the uses counted against them (`crate::limits`), the last
+    // day's, kept whether a limit is set or not: `at` when the query or grab ended, Unix
+    // seconds; `grab` 0 for a query. Not unique: two uses may end in the same second.
+    "ALTER TABLE indexer ADD COLUMN query_limit INTEGER CHECK (query_limit IS NULL OR query_limit BETWEEN 1 AND 2147483647);
+    ALTER TABLE indexer ADD COLUMN grab_limit INTEGER CHECK (grab_limit IS NULL OR grab_limit BETWEEN 1 AND 2147483647);
+    ALTER TABLE indexer ADD COLUMN limits_unit TEXT NOT NULL DEFAULT 'day' CHECK (limits_unit IN ('hour', 'day'));
+    CREATE TABLE indexer_use (
+        indexer INTEGER NOT NULL REFERENCES indexer (id) ON DELETE CASCADE,
+        grab INTEGER NOT NULL CHECK (grab IN (0, 1)),
+        at INTEGER NOT NULL
+    ) STRICT;
+    CREATE INDEX indexer_use_by_at ON indexer_use (at);
+    CREATE INDEX indexer_use_by_indexer ON indexer_use (indexer);",
 ];
 
 /// Work queued for the writer thread before senders wait (each job is small; the API awaits its

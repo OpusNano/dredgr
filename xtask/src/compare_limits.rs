@@ -540,3 +540,250 @@ mod tests {
         assert_eq!(checked, 49, "requests in the recording");
     }
 }
+
+/// The recording replayed through dredgr's server in process (SY-e2, D-186): every request
+/// Prowlarr was sent, at the time Prowlarr's clock read, to a site that answers as the mock did
+/// and steps dredgr's clock to when Prowlarr's request ended; the restart through the store.
+#[cfg(test)]
+mod replay {
+    use std::collections::BTreeSet;
+    use std::sync::{Arc, Mutex};
+
+    use dredgr_server::api::{Snapshot, State, System};
+    use dredgr_server::config::{IndexerConfig, IndexerOptions, LimitsUnit, TorznabConfig};
+    use dredgr_server::indexer::Indexer;
+    use dredgr_server::limits::KEPT_S;
+    use serde_json::Value;
+
+    use super::{DAY, GRAB_LIMIT, HOUR, QUERY_LIMIT};
+    use crate::compare::feed_items;
+    use crate::compare_options::item_links;
+    use crate::compare_options::replay::{Got, Site, ask, asked, limits, serve, theirs};
+    use crate::rig;
+
+    fn golden() -> Value {
+        let version = rig::pin("PROWLARR_VERSION");
+        let path = rig::root().join(format!("verify/golden/prowlarr-{version}/limits/limits.json"));
+        serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare limits`", path.display()))).expect("json")
+    }
+
+    /// What dredgr does on purpose otherwise than Prowlarr here: none.
+    const DIFFERENT: &[&str] = &[];
+
+    fn header<'a>(answer: &'a Value, name: &str) -> Option<&'a str> {
+        answer["headers"].as_array().and_then(|h| h.iter().find(|h| h[0] == name)).and_then(|h| h[1].as_str())
+    }
+
+    /// One answer against Prowlarr's: the status; at a limit Prowlarr's document exactly, as a
+    /// feed, with its `Retry-After` (to 2 s: Prowlarr's clock read whole seconds after the
+    /// recorder's); the back-off's answer by its start (its date is the run's).
+    fn same_answer(label: &str, got: &Got, theirs_answer: &Value) {
+        let status = theirs_answer["status"].as_u64().expect("status") as u16;
+        assert_eq!(got.status, status, "{label}: {}", got.body);
+        if status != 429 {
+            return;
+        }
+        let their_body = theirs_answer["body"].as_str().expect("body");
+        let their_retry: i64 = header(theirs_answer, "retry-after").expect("Retry-After").parse().expect("seconds");
+        let retry: i64 = got.retry_after.as_deref().expect("Retry-After").parse().expect("seconds");
+        assert_eq!(got.content_type.as_deref(), Some("application/rss+xml"), "{label}");
+        if their_body.contains("User configurable") {
+            assert_eq!(got.body, their_body, "{label}");
+            assert!((retry - their_retry).abs() <= 2, "{label}: Retry-After {retry}, Prowlarr's {their_retry}");
+        } else {
+            assert!(their_body.contains("Indexer is disabled till ") && got.body.contains("<error code=\"429\" description=\"Indexer is disabled till "), "{label}: {}", got.body);
+            assert_eq!(retry, their_retry, "{label}: the back-off's Retry-After");
+        }
+    }
+
+    /// Every request of the recording as Prowlarr answered it: refused at the query and grab
+    /// limits with its text and `Retry-After`, the site not asked; counted as Prowlarr counts
+    /// (every query and grab let through, failed ones too, not caps, not the test); the rolling
+    /// window of an hour, then a day, over the uses made under the other unit; the count kept
+    /// through a restart (through the store) and through every change of the limits; the test
+    /// never refused; no health issue at the limits.
+    #[tokio::test]
+    async fn limits_as_prowlarr() {
+        let g = golden();
+        let site = Arc::new(Site::default());
+        let addr = serve(Arc::clone(&site)).await;
+        let base = format!("http://{addr}/site/tzlim/");
+        *site.base.lock().unwrap() = base.clone();
+        let generic = TorznabConfig { api_path: "/api".into(), api_key: None, additional_parameters: None };
+        let options = IndexerOptions { query_limit: Some(QUERY_LIMIT as u32), grab_limit: Some(GRAB_LIMIT as u32), limits_unit: LimitsUnit::Hour, ..IndexerOptions::default() };
+        let mut cfg = IndexerConfig { id: 1, name: "tzlim".into(), definition: None, torznab: Some(generic), newznab: None, base_url: format!("http://{addr}/site/tzlim"), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options, source: Default::default() };
+
+        let dir = std::env::temp_dir().join(format!("dredgr-xtask-limits-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("dir");
+        let store = dredgr_server::store::Store::open(&dir).expect("store");
+        let file = vec![cfg.clone()];
+        store.call(move |c| {
+            dredgr_server::store::indexers::sync_file(c, &file).expect("sync");
+            Ok(())
+        })
+        .await
+        .expect("store");
+        let saver = dredgr_server::store::Saver::new(store.clone());
+        let built = |cfg: &IndexerConfig, uses| Arc::new(Indexer::with_limits(cfg.clone(), limits()).saving(&saver, None, None, uses));
+        let s = Arc::new(State {
+            api_key: "k".into(),
+            url_base: String::new(),
+            deadline: std::time::Duration::from_secs(20).into(),
+            config: dredgr_server::store::Current::new(Snapshot { indexers: [(1, built(&cfg, None))].into_iter().collect() }),
+            hosts: Default::default(),
+            zone: dredgr_server::tz::LocalZone::utc(),
+            links: dredgr_server::links::LinkKey::from_bytes([7; dredgr_server::links::KEY_LEN]),
+            system: System { store: Some(store.clone()), saver: Some(Arc::clone(&saver)), ..System::default() },
+        });
+        // The recording's T0 is now: the saver drops what is a day older than the real time.
+        let t0 = dredgr_server::indexer::unix_now();
+        let ended: Arc<Mutex<Option<i64>>> = Arc::default();
+        {
+            let (s, ended) = (Arc::clone(&s), Arc::clone(&ended));
+            *site.answered.lock().unwrap() = Some(Box::new(move || {
+                if let Some(t) = *ended.lock().unwrap() {
+                    s.system.clock.set(t0 + t);
+                }
+            }));
+        }
+        // As the API's change does (`native::indexers::build`).
+        let change = |cfg: &IndexerConfig| {
+            let old = s.indexer(1).expect("indexer");
+            let ix = Arc::new(Indexer::with_limits(cfg.clone(), limits()).saving(&saver, None, None, None).continuing(&old));
+            s.config.replace(Snapshot { indexers: [(1, ix)].into_iter().collect() });
+        };
+        // The uses of the day before `at` (seconds after T0).
+        let counted = |at: i64| {
+            let u = s.indexer(1).expect("indexer").uses();
+            u.queries.iter().chain(&u.grabs).filter(|&&t| t > t0 + at - KEPT_S).count()
+        };
+
+        let mut found = BTreeSet::new();
+        let mut links: Vec<(String, String)> = Vec::new();
+        let mut paths_seen = BTreeSet::new();
+        let mut checked = 0;
+        for step in g["steps"].as_array().expect("steps") {
+            let label = step["step"].as_str().expect("step");
+            let at = step["at"].as_i64().expect("at");
+            s.system.clock.set(t0 + at);
+            *ended.lock().unwrap() = step["done"].as_i64();
+            asked(&site);
+            if let Some(l) = step.get("limits") {
+                cfg.options.query_limit = l["queryLimit"].as_u64().map(|n| n as u32);
+                cfg.options.grab_limit = l["grabLimit"].as_u64().map(|n| n as u32);
+                cfg.options.limits_unit = match l["limitsUnit"].as_u64() {
+                    Some(DAY) => LimitsUnit::Day,
+                    Some(HOUR) => LimitsUnit::Hour,
+                    other => panic!("{label}: unit {other:?}"),
+                };
+                change(&cfg);
+                continue;
+            }
+            if step["status"] == 400 {
+                // 0 is refused by dredgr's check (the API's and the file's); -1 does not fit
+                // the field (refused by the API's reading, `native::tests`).
+                let mut refused = cfg.options.clone();
+                refused.query_limit = Some(0);
+                assert_eq!(refused.problem(false).map(|p| p.api), Some("queryLimit"), "{label}");
+                refused.query_limit = None;
+                refused.grab_limit = Some(0);
+                assert_eq!(refused.problem(false).map(|p| p.api), Some("grabLimit"), "{label}");
+                continue;
+            }
+            match label {
+                "site up" | "site up again" | "site failing" => {
+                    *site.failing.lock().unwrap() = label == "site failing";
+                    continue;
+                }
+                // The clock stepped (set above).
+                _ if step.get("to").is_some() => continue,
+                "add" => continue,
+                "restarted" => {
+                    // As `main` starts: the uses as the store holds them after a clean stop.
+                    saver.flush().await;
+                    let now = s.now();
+                    let mut uses = store.call(move |c| dredgr_server::store::uses::load(c, now)).await.expect("load");
+                    let before = s.indexer(1).expect("indexer").uses();
+                    let ix = built(&cfg, uses.remove(&1));
+                    assert_eq!(ix.uses(), before, "{label}: the store gave back every use");
+                    s.config.replace(Snapshot { indexers: [(1, ix)].into_iter().collect() });
+                    continue;
+                }
+                _ => {}
+            }
+            if let Some(events) = step["history"].as_array() {
+                // Prowlarr's counted events of the last day against dredgr's uses.
+                let theirs_counted = events.iter().filter(|e| (e["event"] == "releaseGrabbed" || e["event"] == "indexerQuery" || e["event"] == "indexerRss") && e["at"].as_i64().is_some_and(|t| t > at - KEPT_S)).count();
+                assert_eq!(counted(at), theirs_counted, "{label}: counted");
+                continue;
+            }
+            if step.get("health").is_some() {
+                let got = ask(&s, "/dredgr/v1/health/checks?apikey=k").await;
+                assert_eq!((got.status, got.body.as_str()), (200, "[]"), "{label}: no health issue at a limit");
+                assert!(s.indexer(1).expect("indexer").status(s.now()).disabled_until.is_none(), "{label}: no back-off");
+                continue;
+            }
+            if let Some(grab) = step.get("grab") {
+                let their_link = step["link"].as_str().expect("link");
+                let file = their_link.split("&file=").nth(1).map(dredgr_server::api::form_decode).expect("file");
+                let ours = links.iter().find(|(title, _)| *title == file).map(|(_, l)| l.clone()).unwrap_or_else(|| panic!("{label}: no release {file}"));
+                let before = counted(at);
+                let got = ask(&s, ours.strip_prefix("http://localhost:9696").expect("dredgr's link")).await;
+                same_answer(label, &got, grab);
+                assert_eq!(got.location.as_deref(), grab["location"].as_str(), "{label}");
+                assert_eq!(asked(&site), theirs(&grab["upstream"]), "{label}: the site's requests");
+                let let_through = grab["status"] != 429;
+                assert_eq!(counted(at.max(step["done"].as_i64().expect("done"))), before + usize::from(let_through), "{label}: counted when let through");
+                checked += 1;
+                continue;
+            }
+            let Some(answer) = step.get("answer") else { panic!("{label}: an unknown step") };
+            let path = step["path"].as_str().expect("path");
+            let before = counted(at);
+            if path.starts_with("/api/v1/indexer/test") {
+                // The indexer's test is never refused and never counted.
+                let ix = s.indexer(1).expect("indexer");
+                assert!(ix.test(&s, tokio::time::Instant::now() + std::time::Duration::from_secs(10)).await.is_ok(), "{label}");
+                assert_eq!(counted(at), before, "{label}: not counted");
+                let (ours, their) = (asked(&site), theirs(&answer["upstream"]));
+                if ours != their {
+                    found.insert(format!("{label}: requests: prowlarr {their:?} | dredgr {ours:?}"));
+                }
+                checked += 1;
+                continue;
+            }
+            if path.starts_with("/api/v1/search") {
+                // The aggregate search (AG-a) is not built: it leaves the indexer out silently.
+                checked += 1;
+                continue;
+            }
+            // A finished search is shared with an identical one for the hosts' spacing (P6):
+            // Prowlarr asked the site again, so the replay waits as the recording did.
+            if !paths_seen.insert(path.to_string()) {
+                tokio::time::sleep(dredgr_server::transport::HOST_SPACING + std::time::Duration::from_millis(100)).await;
+            }
+            let got = ask(&s, &format!("{path}&apikey=k")).await;
+            same_answer(label, &got, answer);
+            let (ours, their) = (asked(&site), theirs(&answer["upstream"]));
+            if ours != their {
+                found.insert(format!("{label}: requests: prowlarr {their:?} | dredgr {ours:?}"));
+            }
+            if got.status == 200 {
+                assert_eq!(feed_items(&got.body).len() as u64, answer["items"].as_u64().expect("items"), "{label}: items");
+                if links.is_empty() {
+                    let titles = feed_items(&got.body).into_iter().map(|i| i.get("title").cloned().unwrap_or_default());
+                    links = titles.zip(item_links(&got.body)).filter_map(|(t, l)| Some((t, l?))).collect();
+                }
+            }
+            let let_through = !answer["body"].as_str().is_some_and(|b| b.contains("User configurable")) && !path.contains("t=caps");
+            assert_eq!(counted(at.max(step["done"].as_i64().expect("done"))), before + usize::from(let_through), "{label}: counted when let through");
+            checked += 1;
+        }
+        assert_eq!(checked, 49, "requests in the recording");
+        let expected: BTreeSet<String> = DIFFERENT.iter().map(|d| d.to_string()).collect();
+        assert_eq!(found, expected, "differences other than the declared ones");
+        store.close().await;
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

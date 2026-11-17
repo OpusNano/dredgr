@@ -222,7 +222,7 @@ pub fn run() -> bool {
 /// options changed as Prowlarr's were (the way the API's change does it: a new indexer taking
 /// over the old one's back-off).
 #[cfg(test)]
-mod replay {
+pub(crate) mod replay {
     use std::collections::BTreeSet;
     use std::sync::{Arc, Mutex};
 
@@ -243,36 +243,41 @@ mod replay {
         serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare options`", path.display()))).expect("json")
     }
 
-    fn limits() -> dredgr_server::transport::Limits {
+    pub(crate) fn limits() -> dredgr_server::transport::Limits {
         dredgr_server::transport::Limits { spacing: std::time::Duration::from_millis(20), ..Default::default() }
     }
 
-    struct Got {
-        status: u16,
-        content_type: Option<String>,
-        location: Option<String>,
-        body: String,
+    pub(crate) struct Got {
+        pub status: u16,
+        pub content_type: Option<String>,
+        pub location: Option<String>,
+        pub retry_after: Option<String>,
+        pub body: String,
     }
 
-    async fn ask(state: &Arc<State>, uri: &str) -> Got {
+    pub(crate) async fn ask(state: &Arc<State>, uri: &str) -> Got {
         let req = hyper::Request::builder().uri(uri).header("host", "localhost:9696").body(http_body_util::Empty::<hyper::body::Bytes>::new()).expect("request");
         let answer = api::handle(Arc::clone(state), req).await;
         let header = |name: hyper::header::HeaderName| answer.headers().get(name).and_then(|v| v.to_str().ok()).map(str::to_string);
-        let (content_type, location) = (header(hyper::header::CONTENT_TYPE), header(hyper::header::LOCATION));
+        let (content_type, location, retry_after) = (header(hyper::header::CONTENT_TYPE), header(hyper::header::LOCATION), header(hyper::header::RETRY_AFTER));
         let status = answer.status().as_u16();
         let body = String::from_utf8(answer.into_body().collect().await.expect("body").to_bytes().to_vec()).expect("UTF-8");
-        Got { status, content_type, location, body }
+        Got { status, content_type, location, retry_after, body }
     }
 
     /// The site: caps, the torrent files, and the page (or a 500 while failing) for the rest.
+    /// `answered` runs before each answer is written (the limits' replay steps dredgr's clock
+    /// there to when Prowlarr's request ended).
     #[derive(Default)]
-    struct Site {
-        base: Mutex<String>,
-        failing: Mutex<bool>,
-        asked: Mutex<Vec<String>>,
+    pub(crate) struct Site {
+        pub base: Mutex<String>,
+        pub failing: Mutex<bool>,
+        pub asked: Mutex<Vec<String>>,
+        #[allow(clippy::type_complexity)]
+        pub answered: Mutex<Option<Box<dyn Fn() + Send>>>,
     }
 
-    async fn serve(site: Arc<Site>) -> std::net::SocketAddr {
+    pub(crate) async fn serve(site: Arc<Site>) -> std::net::SocketAddr {
         use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
         let addr = listener.local_addr().expect("addr");
@@ -298,6 +303,9 @@ mod replay {
                             } else {
                                 (200, site_page(&site.base.lock().unwrap()))
                             };
+                            if let Some(f) = site.answered.lock().unwrap().as_ref() {
+                                f();
+                            }
                             let answer = format!("HTTP/1.1 {status} X\r\ncontent-length: {}\r\n\r\n{body}", body.len());
                             if s.write_all(answer.as_bytes()).await.is_err() {
                                 return;
@@ -316,13 +324,13 @@ mod replay {
 
     /// The site's requests since the last look, without its caps (Prowlarr fetches them again on
     /// each save and now and then; dredgr when an indexer changes: both when needed).
-    fn asked(site: &Site) -> Vec<String> {
+    pub(crate) fn asked(site: &Site) -> Vec<String> {
         site.asked.lock().unwrap().drain(..).filter(|t| !t.ends_with("api?t=caps")).collect()
     }
 
     /// The same request as Prowlarr's, the path made the site's (Prowlarr's mock site is
     /// `/site/tzopt`, so is this one).
-    fn theirs(v: &Value) -> Vec<String> {
+    pub(crate) fn theirs(v: &Value) -> Vec<String> {
         v.as_array().expect("upstream").iter().filter_map(|u| u["uri"].as_str()).filter(|u| !u.ends_with("api?t=caps")).map(str::to_string).collect()
     }
 

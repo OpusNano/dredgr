@@ -38,6 +38,7 @@ use tokio::sync::OnceCell;
 use tokio::time::Instant;
 
 use crate::config::IndexerConfig;
+use crate::limits::{Refused, Use, Uses};
 use crate::transport::{HOST_SPACING, Limits, SendTimes, Stop, Transport, TransportError, host_of};
 
 /// The back-off ladder in seconds: each failure (a search's, a caps fetch's or a test's) takes
@@ -245,10 +246,41 @@ pub struct Indexer {
     saver: Option<Arc<crate::store::Saver>>,
     /// The digest the session is bound to (D-161); none for Generic sites (no session).
     session_digest: Option<[u8; 32]>,
+    /// The queries and grabs counted against the limits (`crate::limits`): shared with the
+    /// indexer that replaces this one after an API change, so a search still running on this one
+    /// counts there too.
+    uses: Arc<Mutex<Uses>>,
 }
 
 pub fn unix_now() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64)
+}
+
+/// The clock the request path reads for the indexers' windows (back-off, limits) and the
+/// relative dates of a search: the system's, unless a test set it (the replays of Prowlarr's
+/// recordings on its stepped clock, SY-e2). One relaxed load a read.
+#[derive(Debug)]
+pub struct ServiceClock(std::sync::atomic::AtomicI64);
+
+impl Default for ServiceClock {
+    fn default() -> ServiceClock {
+        ServiceClock(std::sync::atomic::AtomicI64::new(i64::MIN))
+    }
+}
+
+impl ServiceClock {
+    /// Unix seconds now.
+    pub fn now(&self) -> i64 {
+        match self.0.load(std::sync::atomic::Ordering::Relaxed) {
+            i64::MIN => unix_now(),
+            t => t,
+        }
+    }
+
+    /// Hold the clock at `t` (tests).
+    pub fn set(&self, t: i64) {
+        self.0.store(t, std::sync::atomic::Ordering::Relaxed);
+    }
 }
 
 impl Indexer {
@@ -277,13 +309,14 @@ impl Indexer {
             secrets,
             saver: None,
             session_digest: None,
+            uses: Arc::default(),
         }
     }
 
     /// The same, starting with the session `cookies` (D-161; none for a Generic site) and the
     /// back-off and status `backoff` (D-169) saved before, when there are any, and saving both
     /// through `saver` from now on.
-    pub fn saving(mut self, saver: &Arc<crate::store::Saver>, cookies: Option<crate::store::sessions::Cookies>, backoff: Option<Backoff>) -> Indexer {
+    pub fn saving(mut self, saver: &Arc<crate::store::Saver>, cookies: Option<crate::store::sessions::Cookies>, backoff: Option<Backoff>, uses: Option<Uses>) -> Indexer {
         self.saver = Some(Arc::clone(saver));
         self.session_digest = crate::store::sessions::credentials(&self.cfg);
         if let Some(cookies) = cookies.filter(|_| self.session_digest.is_some()) {
@@ -291,6 +324,9 @@ impl Indexer {
         }
         if let Some(b) = backoff {
             *self.backoff.get_mut().expect("backoff lock") = b;
+        }
+        if let Some(u) = uses {
+            self.uses = Arc::new(Mutex::new(u));
         }
         self
     }
@@ -303,6 +339,7 @@ impl Indexer {
         {
             *self.backoff.get_mut().expect("backoff lock") = old.backoff.lock().expect("backoff lock").clone();
         }
+        self.uses = Arc::clone(&old.uses);
         let same = crate::store::sessions::credentials(&self.cfg);
         if same.is_some() && same == crate::store::sessions::credentials(&old.cfg) {
             let cookies = old.session.lock().expect("session lock").session.cookies().to_vec();
@@ -391,13 +428,13 @@ impl Indexer {
         let ready = self
             .ready
             .get_or_try_init(|| async {
-                if heed && self.disabled(unix_now()).is_some() {
+                if heed && self.disabled(ctx.now()).is_some() {
                     return Err(Failure { local: true, ..Failure::new("not sent: the indexer is in back-off") });
                 }
                 let settings = newznab::Settings { protocol, base_url: self.cfg.base_url.clone(), api_path: tz.api_path.clone(), api_key: tz.api_key.clone(), additional: tz.additional_parameters.clone() };
                 let req = settings.caps_request();
                 let host = host_of(&req.url).ok_or_else(|| Failure { unsupported: true, ..Failure::new(format!("base URL {} is not an absolute URL", self.cfg.base_url)) })?;
-                let stopped = || heed && self.disabled(unix_now()).is_some();
+                let stopped = || heed && self.disabled(ctx.now()).is_some();
                 let stop = Stop { wake: &self.failed, stopped: &stopped };
                 let gap = self.transport.spacing();
                 let mut times = SendTimes::default();
@@ -455,6 +492,34 @@ impl Indexer {
         b
     }
 
+    /// Whether the indexer's query or grab limit refuses a request at `now` (`crate::limits`);
+    /// nothing is locked when no limit is set.
+    pub fn over_limit(&self, kind: Use, now: i64) -> Option<Refused> {
+        let o = &self.cfg.options;
+        let set = match kind {
+            Use::Query => o.query_limit.is_some(),
+            Use::Grab => o.grab_limit.is_some(),
+        };
+        if !set {
+            return None;
+        }
+        self.uses.lock().expect("uses lock").refused(kind, now, o)
+    }
+
+    /// Count a query or grab that ended at `at` against the limits, whether one is set or not
+    /// (one set later counts the past); handed to the store for the next idle sweep to write.
+    pub fn count(&self, kind: Use, at: i64) {
+        self.uses.lock().expect("uses lock").note(kind, at);
+        if let Some(saver) = &self.saver {
+            saver.save_use(self.id, kind, at);
+        }
+    }
+
+    /// The uses counted now (tests, and the store's tests).
+    pub fn uses(&self) -> Uses {
+        self.uses.lock().expect("uses lock").clone()
+    }
+
     /// Record a search's (or a caps fetch's) outcome in the back-off.
     pub fn record(&self, result: &SearchResult, now: i64) {
         match result {
@@ -498,7 +563,7 @@ impl Indexer {
     pub async fn test(&self, ctx: &crate::api::State, deadline: Instant) -> SearchResult {
         let query = Query { kind: dredgr_engine::search::SearchType::Search, ..Query::default() };
         let result = self.run(ctx, &query, deadline, &mut SearchTimes::default(), false).await;
-        self.record_test(&result, unix_now());
+        self.record_test(&result, ctx.now());
         result
     }
 
@@ -563,7 +628,7 @@ impl Indexer {
                     let task = tokio::spawn(async move {
                         let mut times = SearchTimes { hop: asked.elapsed(), ..SearchTimes::default() };
                         let result = me.run(&ctx, &query, deadline, &mut times, true).await;
-                        me.record(&result, unix_now());
+                        me.record(&result, ctx.now());
                         *f.finished.lock().expect("flight lock") = Some(Instant::now());
                         Arc::new(Searched { result, times, done: std::time::Instant::now() })
                     });
@@ -592,7 +657,7 @@ impl Indexer {
         // other; a login during the search stores the new session at once (D-134).
         let (mut session, mut seen) = self.session_copy();
         let before = session.clone();
-        let clock = Clock { now: Timestamp(unix_now()), zone: &ctx.zone };
+        let clock = Clock { now: Timestamp(ctx.now()), zone: &ctx.zone };
         let outcome = {
             let t = std::time::Instant::now();
             let mut run = def.search(config, &mut session, query, clock);
@@ -613,7 +678,7 @@ impl Indexer {
         };
         let (mut session, mut seen) = self.session_copy();
         let before = session.clone();
-        let clock = Clock { now: Timestamp(unix_now()), zone: &ctx.zone };
+        let clock = Clock { now: Timestamp(ctx.now()), zone: &ctx.zone };
         let outcome = {
             let mut run = def.grab(config, &mut session, link, clock);
             self.drive(ctx, &mut run, ready.gap, deadline, &mut seen, &mut SearchTimes::default(), true).await
@@ -658,7 +723,7 @@ impl Indexer {
     async fn drive(&self, ctx: &crate::api::State, run: &mut SearchRun<'_>, gap: Duration, deadline: Instant, seen: &mut u64, times: &mut SearchTimes, heed: bool) -> Result<Outcome, Failure> {
         let mut login_turn: Option<tokio::sync::MutexGuard<'_, ()>> = None;
         let mut last_429: Option<Option<u64>> = None;
-        let stopped = || heed && self.disabled(unix_now()).is_some();
+        let stopped = || heed && self.disabled(ctx.now()).is_some();
         let stop = Stop { wake: &self.failed, stopped: &stopped };
         loop {
             if run.login_due() {
@@ -726,12 +791,12 @@ impl Indexer {
         let req = tz.request(query);
         times.engine += t.elapsed();
         let Some(req) = req else { return Ok(Releases::default()) };
-        let stopped = || heed && self.disabled(unix_now()).is_some();
+        let stopped = || heed && self.disabled(ctx.now()).is_some();
         let stop = Stop { wake: &self.failed, stopped: &stopped };
         let resp = self.transport.send(&ctx.hosts, gap, &req, deadline, Some(&stop), &mut times.send).await.map_err(Failure::transport)?;
         let retry = retry_of(&resp);
         let t = std::time::Instant::now();
-        let clock = Clock { now: Timestamp(unix_now()), zone: &ctx.zone };
+        let clock = Clock { now: Timestamp(ctx.now()), zone: &ctx.zone };
         let read = tz.read(query, &resp, &req.url, &clock);
         times.engine += t.elapsed();
         read.map_err(|e| Failure::feed(e, retry))

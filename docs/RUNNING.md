@@ -110,6 +110,9 @@ cargo xt arr sync            # dredgr's app sync with real Sonarr 4 and Radarr 6
                              # through dredgr's API, the apps' entries after each compared with
                              # Prowlarr's golden; the apps' own test of every entry twice (~80 s;
                              # D-179; DREDGR_BIN=$PWD/target/debug/dredgr; record in .rig/run/arr-sync.json)
+cargo xt arr limits          # real Sonarr 4 at an indexer's query limit (2) and grab limit (1) an
+                             # hour, through dredgr and Prowlarr, compared: its answers, files and
+                             # back-off (~1.5 min; D-186; DREDGR_BIN=$PWD/target/debug/dredgr; `sqlite3`)
 cargo xtask arr bench        # row F3: their searches and RSS syncs timed, both managers alternating,
                              # every answer checked per site (about 11 min; D-113; needs `sqlite3`);
                              # F3_NO_LOG=1: nothing appended, extras printed; F3_TURNS=n: shorter
@@ -171,7 +174,8 @@ cargo xt compare options  # Prowlarr's feed for a Generic Torznab indexer as its
 cargo xt compare limits   # Prowlarr at an indexer's query limit and grab limit on the stepped clock:
                              # what counts, the window (an hour, a day), the 429 and its Retry-After,
                              # a restart (~3.2 min; D-185); to verify/golden/.../limits/limits.json,
-                             # its rule replayed by `cargo test -p xtask compare_limits`
+                             # its rule and dredgr's server (in process, `compare_limits::replay`,
+                             # D-186) replayed by `cargo test -p xtask compare_limits`
 cargo xt compare test     # Prowlarr's test action on a Generic Torznab site and its indexer id 0,
                              # to verify/golden/.../test/ (~1 min; D-166); replayed by `cargo test -p xtask compare_test`
 cargo xt login [names]    # login scenarios through Prowlarr, then through dredgr (all 103: about 40 min, estimated;

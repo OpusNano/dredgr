@@ -1,5 +1,5 @@
-//! Writes from the request path to the store without anyone waiting: indexers' sessions (D-161)
-//! and their back-off and status (D-169).
+//! Writes from the request path to the store without anyone waiting: indexers' sessions (D-161),
+//! their back-off and status (D-169), and the uses counted against their limits (D-186).
 //!
 //! A search that changed either hands a copy to the [`Saver`] and goes on; the store's writer
 //! thread writes the newest copy of each, many changes in one transaction when they come
@@ -14,18 +14,25 @@ use rusqlite::Connection;
 
 use super::Store;
 use super::sessions::{self, Cookies};
-use super::status;
+use super::{status, uses};
 use crate::indexer::Backoff;
+use crate::limits::Use;
+
+/// The most uses kept waiting for the store (a store that cannot write must not grow them
+/// without end); past it the newest are not saved.
+const MOST_USES: usize = 1 << 16;
 
 #[derive(Default)]
 struct Pending {
     sessions: HashMap<u32, ([u8; 32], Cookies)>,
     statuses: HashMap<u32, Backoff>,
+    /// Uses counted since the last write, in the order counted.
+    uses: Vec<(u32, Use, i64)>,
 }
 
 impl Pending {
     fn is_empty(&self) -> bool {
-        self.sessions.is_empty() && self.statuses.is_empty()
+        self.sessions.is_empty() && self.statuses.is_empty() && self.uses.is_empty()
     }
 }
 
@@ -57,6 +64,15 @@ impl Saver {
     pub fn save_status(self: &Arc<Self>, id: u32, backoff: Backoff) {
         self.pending().statuses.insert(id, backoff);
         self.queue();
+    }
+
+    /// Save a use counted against an indexer's limits. Never waits for the store, and queues no
+    /// write of its own: it goes with the next job (the idle sweep's at the latest).
+    pub fn save_use(&self, id: u32, kind: Use, at: i64) {
+        let mut p = self.pending();
+        if p.uses.len() < MOST_USES {
+            p.uses.push((id, kind, at));
+        }
     }
 
     /// Queue a write job if none is queued and something is pending. Also called by the idle
@@ -103,6 +119,11 @@ impl Saver {
             if let Err(e) = status::write(conn, &statuses) {
                 eprintln!("dredgr: saving {} indexer status(es): {e}", statuses.len());
             }
+        }
+        if !batch.uses.is_empty()
+            && let Err(e) = uses::write(conn, &batch.uses, now)
+        {
+            eprintln!("dredgr: saving {} indexer use(s): {e}", batch.uses.len());
         }
     }
 }

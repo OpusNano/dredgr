@@ -121,6 +121,45 @@ pub struct IndexerOptions {
     /// file's download link (applied to the feed by SY-d2).
     #[serde(default)]
     pub prefer_magnet_url: bool,
+    /// At most this many queries (searches of any kind, RSS and paging, failed ones too; not
+    /// caps) in the last `limits_unit`; unset: no limit. Past it every feed request is answered
+    /// 429 without asking the site (Prowlarr's, D-185).
+    #[serde(default)]
+    pub query_limit: Option<u32>,
+    /// At most this many grabs (files and magnets) in the last `limits_unit`; unset: no limit.
+    #[serde(default)]
+    pub grab_limit: Option<u32>,
+    /// The window both limits count back over from now: an hour or a day (Prowlarr's default).
+    #[serde(default)]
+    pub limits_unit: LimitsUnit,
+}
+
+/// The window an indexer's query and grab limits count back over from now (rolling, not the
+/// calendar hour or day; observed, D-185).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum LimitsUnit {
+    Hour,
+    #[default]
+    Day,
+}
+
+impl LimitsUnit {
+    /// The window's length in seconds.
+    pub fn seconds(self) -> i64 {
+        match self {
+            LimitsUnit::Hour => 3600,
+            LimitsUnit::Day => 86_400,
+        }
+    }
+
+    /// The word the config file, the store and the API use.
+    pub fn word(self) -> &'static str {
+        match self {
+            LimitsUnit::Hour => "hour",
+            LimitsUnit::Day => "day",
+        }
+    }
 }
 
 fn yes() -> bool {
@@ -136,7 +175,7 @@ fn default_priority() -> u32 {
 
 impl Default for IndexerOptions {
     fn default() -> IndexerOptions {
-        IndexerOptions { enable: true, priority: DEFAULT_PRIORITY, minimum_seeders: None, seed_ratio: None, seed_time_minutes: None, pack_seed_time_minutes: None, prefer_magnet_url: false }
+        IndexerOptions { enable: true, priority: DEFAULT_PRIORITY, minimum_seeders: None, seed_ratio: None, seed_time_minutes: None, pack_seed_time_minutes: None, prefer_magnet_url: false, query_limit: None, grab_limit: None, limits_unit: LimitsUnit::Day }
     }
 }
 
@@ -172,6 +211,14 @@ impl IndexerOptions {
         }
         if self.pack_seed_time_minutes.is_some_and(|m| m == 0 || m > APP_INT_MAX) {
             return p("pack_seed_time_minutes", "torrent.packSeedTimeMinutes", "give 1 to 2147483647 minutes, or leave it out for the download client's default");
+        }
+        // Prowlarr refuses 0 and below ("Should be greater than zero", D-185); its field is an
+        // `int`.
+        if self.query_limit.is_some_and(|n| n == 0 || n > APP_INT_MAX) {
+            return p("query_limit", "queryLimit", "should be greater than zero (at most 2147483647); leave it out for no limit");
+        }
+        if self.grab_limit.is_some_and(|n| n == 0 || n > APP_INT_MAX) {
+            return p("grab_limit", "grabLimit", "should be greater than zero (at most 2147483647); leave it out for no limit");
         }
         None
     }
@@ -378,8 +425,11 @@ mod tests {
         assert_eq!(c.indexers[0].options, IndexerOptions::default());
         assert_eq!(c.indexers[0].options.priority, 25);
         assert!(c.indexers[0].options.enable);
-        assert_eq!(c.indexers[1].options, IndexerOptions { enable: false, priority: 1, minimum_seeders: Some(0), seed_ratio: Some(2.5), seed_time_minutes: Some(60), pack_seed_time_minutes: Some(2_147_483_647), prefer_magnet_url: true });
+        assert_eq!(c.indexers[1].options, IndexerOptions { enable: false, priority: 1, minimum_seeders: Some(0), seed_ratio: Some(2.5), seed_time_minutes: Some(60), pack_seed_time_minutes: Some(2_147_483_647), prefer_magnet_url: true, ..IndexerOptions::default() });
         assert_eq!(c.indexers[2].options.priority, 50);
+        assert_eq!((c.indexers[0].options.query_limit, c.indexers[0].options.grab_limit, c.indexers[0].options.limits_unit), (None, None, LimitsUnit::Day), "no limits, a day");
+        let c = load(r#"{"id": 1, "name": "a", "base_url": "http://x/", "newznab": {}, "options": {"query_limit": 1, "grab_limit": 2147483647, "limits_unit": "hour"}}"#).expect("loads");
+        assert_eq!((c.indexers[0].options.query_limit, c.indexers[0].options.grab_limit, c.indexers[0].options.limits_unit), (Some(1), Some(2_147_483_647), LimitsUnit::Hour));
         for bad in [
             r#""torznab": {}, "options": {"priority": 0}"#,
             r#""torznab": {}, "options": {"priority": 51}"#,
@@ -392,6 +442,12 @@ mod tests {
             r#""newznab": {}, "options": {"seed_ratio": 1}"#,
             r#""newznab": {}, "options": {"prefer_magnet_url": true}"#,
             r#""newznab": {}, "options": {"minimum_seeders": 1}"#,
+            r#""torznab": {}, "options": {"query_limit": 0}"#,
+            r#""torznab": {}, "options": {"grab_limit": 0}"#,
+            r#""torznab": {}, "options": {"grab_limit": -1}"#,
+            r#""newznab": {}, "options": {"query_limit": 2147483648}"#,
+            r#""torznab": {}, "options": {"limits_unit": "week"}"#,
+            r#""torznab": {}, "options": {"limits_unit": "Hour"}"#,
         ] {
             assert!(load(&format!(r#"{{"id": 1, "name": "a", "base_url": "http://x/", {bad}}}"#)).is_err(), "{bad}");
         }

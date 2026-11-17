@@ -30,6 +30,33 @@ api_enum! {
 }
 
 api_enum! {
+    /// The window an indexer's query and grab limits count back over from now (rolling, not the
+    /// calendar hour or day).
+    pub enum LimitsUnit {
+        Hour = "hour",
+        Day = "day",
+    }
+}
+
+impl From<crate::config::LimitsUnit> for LimitsUnit {
+    fn from(u: crate::config::LimitsUnit) -> LimitsUnit {
+        match u {
+            crate::config::LimitsUnit::Hour => LimitsUnit::Hour,
+            crate::config::LimitsUnit::Day => LimitsUnit::Day,
+        }
+    }
+}
+
+impl From<LimitsUnit> for crate::config::LimitsUnit {
+    fn from(u: LimitsUnit) -> crate::config::LimitsUnit {
+        match u {
+            LimitsUnit::Hour => crate::config::LimitsUnit::Hour,
+            LimitsUnit::Day => crate::config::LimitsUnit::Day,
+        }
+    }
+}
+
+api_enum! {
     /// Where the indexer was made, which decides where it is changed.
     pub enum IndexerSource {
         /// Listed in the config file: changed there (the file is written to dredgr's store at
@@ -235,6 +262,15 @@ api_object! {
         /// For torrent indexers (`definition`, `torznab`): what the apps are told about its
         /// releases; null for `newznab`.
         pub torrent: Option<TorrentOptions>,
+        /// At most this many queries (searches of every kind, RSS and paging, failed ones too;
+        /// not caps) in the last `limitsUnit`; past it every feed request is answered 429 with
+        /// a `Retry-After`, without asking the site. Null: no limit.
+        pub query_limit: Option<u32>,
+        /// At most this many grabs in the last `limitsUnit`, answered alike past it. Null: no
+        /// limit.
+        pub grab_limit: Option<u32>,
+        /// The window both limits count back over from now.
+        pub limits_unit: LimitsUnit,
         pub source: IndexerSource,
         pub status: IndexerStatus,
     }
@@ -401,6 +437,9 @@ fn indexer_of(ix: &crate::indexer::Indexer, summary: Option<&Summary>) -> Indexe
             let o = &c.options;
             TorrentOptions { minimum_seeders: o.minimum_seeders, seed_ratio: o.seed_ratio, seed_time_minutes: o.seed_time_minutes, pack_seed_time_minutes: o.pack_seed_time_minutes, prefer_magnet_url: o.prefer_magnet_url }
         }),
+        query_limit: c.options.query_limit,
+        grab_limit: c.options.grab_limit,
+        limits_unit: c.options.limits_unit.into(),
         source: match c.source {
             crate::config::Source::File => IndexerSource::File,
             crate::config::Source::Api => IndexerSource::Api,
@@ -518,6 +557,14 @@ api_input! {
         /// For torrent indexers (`definition`, `torznab`): what the apps are told about its
         /// releases; left out for none set. Null or left out for `newznab`.
         pub torrent: Option<TorrentOptionsInput>,
+        /// At most this many queries in the last `limitsUnit` (1 to 2147483647); left out: no
+        /// limit.
+        pub query_limit: Option<u32>,
+        /// At most this many grabs in the last `limitsUnit` (1 to 2147483647); left out: no
+        /// limit.
+        pub grab_limit: Option<u32>,
+        /// The window both limits count back over; left out: `day`.
+        pub limits_unit: Option<LimitsUnit>,
     }
 }
 
@@ -617,6 +664,9 @@ fn configure(input: &IndexerInput, current: Option<&IndexerConfig>, summary: Opt
         seed_time_minutes: t.and_then(|t| t.seed_time_minutes),
         pack_seed_time_minutes: t.and_then(|t| t.pack_seed_time_minutes),
         prefer_magnet_url: t.and_then(|t| t.prefer_magnet_url).unwrap_or(false),
+        query_limit: input.query_limit,
+        grab_limit: input.grab_limit,
+        limits_unit: input.limits_unit.map_or_else(Default::default, Into::into),
     };
     if let Some(p) = cfg.options.problem(input.kind == IndexerKind::Newznab) {
         return Err(bad(format!("{}: {}.", p.api, p.why)));
@@ -750,7 +800,7 @@ fn build(call: &Call, cfg: IndexerConfig, old: Option<&crate::indexer::Indexer>)
     let sys = &call.state.system;
     let mut ix = crate::indexer::Indexer::new(cfg).validating(sys.validation.clone());
     if let Some(saver) = &sys.saver {
-        ix = ix.saving(saver, None, None);
+        ix = ix.saving(saver, None, None, None);
     }
     if let Some(old) = old {
         ix = ix.continuing(old);

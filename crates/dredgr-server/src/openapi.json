@@ -647,6 +647,15 @@
             ],
             "description": "For `torznab` and `newznab`: the site's own settings; otherwise null."
           },
+          "grabLimit": {
+            "description": "At most this many grabs in the last `limitsUnit`, answered alike past it. Null: no limit.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "id": {
             "description": "The indexer's id, as in its feed's URL.",
             "maximum": 4294967295,
@@ -656,6 +665,10 @@
           "kind": {
             "$ref": "#/components/schemas/IndexerKind"
           },
+          "limitsUnit": {
+            "$ref": "#/components/schemas/LimitsUnit",
+            "description": "The window both limits count back over from now."
+          },
           "name": {
             "type": "string"
           },
@@ -664,6 +677,15 @@
             "maximum": 4294967295,
             "minimum": 0,
             "type": "integer"
+          },
+          "queryLimit": {
+            "description": "At most this many queries (searches of every kind, RSS and paging, failed ones too; not caps) in the last `limitsUnit`; past it every feed request is answered 429 with a `Retry-After`, without asking the site. Null: no limit.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "requestTimeoutSeconds": {
             "description": "A fixed limit on each request to the site, in seconds, instead of the one learned from its answers; null when not set.",
@@ -729,6 +751,9 @@
           "enable",
           "priority",
           "torrent",
+          "queryLimit",
+          "grabLimit",
+          "limitsUnit",
           "source",
           "status"
         ],
@@ -770,9 +795,29 @@
             ],
             "description": "For `torznab` and `newznab`: the site's own settings (left out: `/api`, no key, no additional parameters). Null for `definition`."
           },
+          "grabLimit": {
+            "description": "At most this many grabs in the last `limitsUnit` (1 to 2147483647); left out: no limit.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "kind": {
             "$ref": "#/components/schemas/IndexerKind",
             "description": "How dredgr searches the site; an indexer's kind cannot change."
+          },
+          "limitsUnit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LimitsUnit"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The window both limits count back over; left out: `day`."
           },
           "name": {
             "description": "What to call it; no other indexer may have the same name (letter case aside).",
@@ -780,6 +825,15 @@
           },
           "priority": {
             "description": "The priority the apps are given for it, 1 (the first choice) to 50; left out: 25.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "queryLimit": {
+            "description": "At most this many queries in the last `limitsUnit` (1 to 2147483647); left out: no limit.",
             "maximum": 4294967295,
             "minimum": 0,
             "type": [
@@ -972,6 +1026,14 @@
           "disabledUntil"
         ],
         "type": "object"
+      },
+      "LimitsUnit": {
+        "description": "The window an indexer's query and grab limits count back over from now (rolling, not the calendar hour or day).\n\n- `hour`\n- `day`",
+        "enum": [
+          "hour",
+          "day"
+        ],
+        "type": "string"
       },
       "Privacy": {
         "description": "Who may use the site, as the definition says.\n\n- `public`\n- `semiPrivate`\n- `private`",

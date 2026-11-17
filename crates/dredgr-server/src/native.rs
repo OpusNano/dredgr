@@ -1466,6 +1466,7 @@ mod tests {
                 ],
                 "generic": null, "requestTimeoutSeconds": null, "tags": [], "syncProfileId": 1,
                 "enable": true, "priority": 25, "torrent": { "minimumSeeders": null, "seedRatio": null, "seedTimeMinutes": null, "packSeedTimeMinutes": null, "preferMagnetUrl": false },
+                "queryLimit": null, "grabLimit": null, "limitsUnit": "day",
                 "source": "file",
                 "status": { "disabledUntil": null, "failingSince": null, "lastFailure": null, "lastFailureReason": null },
             })
@@ -1543,6 +1544,7 @@ mod tests {
                 ],
                 "generic": null, "requestTimeoutSeconds": null, "tags": [], "syncProfileId": 1,
                 "enable": true, "priority": 25, "torrent": { "minimumSeeders": null, "seedRatio": null, "seedTimeMinutes": null, "packSeedTimeMinutes": null, "preferMagnetUrl": false },
+                "queryLimit": null, "grabLimit": null, "limitsUnit": "day",
                 "source": "api",
                 "status": { "disabledUntil": null, "failingSince": null, "lastFailure": null, "lastFailureReason": null },
             })
@@ -1615,15 +1617,16 @@ mod tests {
         let path = format!("/dredgr/v1/indexers/{id}");
         let now = crate::indexer::unix_now();
         s.indexer(id).expect("served").record(&Err(crate::indexer::Failure { message: "down".into(), upstream_429: None, unsupported: false, local: false }), now);
-        let set = json!({ "enable": false, "priority": 1, "torrent": { "minimumSeeders": 0, "seedRatio": 2.5, "seedTimeMinutes": 60, "packSeedTimeMinutes": 2147483647, "preferMagnetUrl": true } });
+        assert_eq!((&made.body["queryLimit"], &made.body["grabLimit"], &made.body["limitsUnit"]), (&Value::Null, &Value::Null, &json!("day")), "no limits, a day");
+        let set = json!({ "enable": false, "priority": 1, "torrent": { "minimumSeeders": 0, "seedRatio": 2.5, "seedTimeMinutes": 60, "packSeedTimeMinutes": 2147483647, "preferMagnetUrl": true }, "queryLimit": 3, "grabLimit": 2147483647, "limitsUnit": "hour" });
         let changed = send_json(s, "PUT", &path, tz(set.clone())).await;
         assert_eq!(changed.status, StatusCode::OK, "{}", changed.body);
         assert_valid(&doc, &json!({ "$ref": "#/components/schemas/Indexer" }), &changed.body, "changed");
-        for k in ["enable", "priority", "torrent"] {
+        for k in ["enable", "priority", "torrent", "queryLimit", "grabLimit", "limitsUnit"] {
             assert_eq!(changed.body[k], set[k], "{k}");
         }
         let now = s.indexer(id).expect("served");
-        let want = crate::config::IndexerOptions { enable: false, priority: 1, minimum_seeders: Some(0), seed_ratio: Some(2.5), seed_time_minutes: Some(60), pack_seed_time_minutes: Some(2_147_483_647), prefer_magnet_url: true };
+        let want = crate::config::IndexerOptions { enable: false, priority: 1, minimum_seeders: Some(0), seed_ratio: Some(2.5), seed_time_minutes: Some(60), pack_seed_time_minutes: Some(2_147_483_647), prefer_magnet_url: true, query_limit: Some(3), grab_limit: Some(2_147_483_647), limits_unit: crate::config::LimitsUnit::Hour };
         assert_eq!(now.cfg.options, want);
         assert_eq!(fx.stored().await.last().map(|c| c.options.clone()), Some(want));
         assert!(now.status(crate::indexer::unix_now()).disabled_until.is_some(), "the back-off is kept");
@@ -1640,12 +1643,17 @@ mod tests {
             (json!({ "torrent": { "seedTimeMinutes": 0 } }), "torrent.seedTimeMinutes"),
             (json!({ "torrent": { "packSeedTimeMinutes": 2147483648u64 } }), "torrent.packSeedTimeMinutes"),
             (json!({ "torrent": { "minimumSeeders": 2147483648u64 } }), "torrent.minimumSeeders"),
+            (json!({ "queryLimit": 0 }), "queryLimit"),
+            (json!({ "grabLimit": 0 }), "grabLimit"),
+            (json!({ "grabLimit": 2147483648u64 }), "grabLimit"),
         ] {
             let got = send_json(s, "PUT", &path, tz(extra.clone())).await;
             assert_problem(&doc, &got, StatusCode::BAD_REQUEST, &extra.to_string());
             assert!(got.body["detail"].as_str().expect("detail").starts_with(field), "{extra}: {}", got.body);
         }
         assert_problem(&doc, &send_json(s, "PUT", &path, tz(json!({ "torrent": { "seeds": 1 } }))).await, StatusCode::BAD_REQUEST, "unknown field");
+        assert_problem(&doc, &send_json(s, "PUT", &path, tz(json!({ "limitsUnit": "week" }))).await, StatusCode::BAD_REQUEST, "unknown unit");
+        assert_problem(&doc, &send_json(s, "PUT", &path, tz(json!({ "queryLimit": -1 }))).await, StatusCode::BAD_REQUEST, "negative limit");
         let nz = json!({ "name": "nz opts", "kind": "newznab", "baseUrl": "http://127.0.0.1:9/nz/", "torrent": { "preferMagnetUrl": false } });
         let got = send_json(s, "POST", "/dredgr/v1/indexers", nz.clone()).await;
         assert_eq!(got.status, StatusCode::CREATED, "an empty set is no option: {}", got.body);

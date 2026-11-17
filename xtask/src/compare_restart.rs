@@ -252,7 +252,7 @@ mod replay {
             .await
             .expect("store");
         let saver = Saver::new(store.clone());
-        let indexers = stored.into_iter().map(|c| (c.name.clone(), Indexer::new(c.clone()).saving(&saver, None, statuses.remove(&c.id)))).collect();
+        let indexers = stored.into_iter().map(|c| (c.name.clone(), Indexer::new(c.clone()).saving(&saver, None, statuses.remove(&c.id), None))).collect();
         (store, saver, indexers)
     }
 

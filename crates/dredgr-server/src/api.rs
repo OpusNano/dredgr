@@ -20,7 +20,8 @@ use hyper::header::{CONTENT_TYPE, HeaderValue, LOCATION, RETRY_AFTER};
 use hyper::{Request, Response, StatusCode};
 use tokio::time::Instant;
 
-use crate::indexer::{Indexer, Ready, Searched, unix_now};
+use crate::indexer::{Indexer, Ready, Searched};
+use crate::limits::Use;
 use crate::links::{LinkKey, SiteLink};
 use crate::store::Current;
 use crate::torznab::{self, CONTENT_TYPE as RSS};
@@ -146,6 +147,8 @@ pub struct System {
     /// How dredgr reaches the apps (`sync::run`): its own pool, under the service's certificate
     /// validation setting.
     pub apps: crate::transport::Transport,
+    /// The clock the request path reads ([`State::now`]): the system's, unless a test set it.
+    pub clock: crate::indexer::ServiceClock,
 }
 
 impl Default for System {
@@ -164,6 +167,7 @@ impl Default for System {
             syncs: Default::default(),
             app_status: std::sync::Mutex::new(crate::sync::status::Apps::new(crate::indexer::unix_now())),
             apps: crate::transport::Transport::default(),
+            clock: Default::default(),
         }
     }
 }
@@ -179,6 +183,11 @@ impl State {
     /// The configured indexer `id`, as the configuration stands now.
     pub fn indexer(&self, id: u32) -> Option<Arc<Indexer>> {
         self.config.with(|c| c.indexers.get(&id).cloned())
+    }
+
+    /// Unix seconds now, as the request path reads them (`System::clock`).
+    pub fn now(&self) -> i64 {
+        self.system.clock.now()
     }
 }
 
@@ -204,6 +213,15 @@ fn disabled(state: &State, left: u64, until: i64) -> Answer {
     let text = format!("Indexer is disabled till {} due to recent failures.", torznab::short_local(dredgr_engine::date::Timestamp(until), &state.zone));
     let mut r = error_doc(StatusCode::TOO_MANY_REQUESTS, 429, &text);
     r.headers_mut().insert(RETRY_AFTER, HeaderValue::from(left.max(1)));
+    r
+}
+
+/// Prowlarr's answer at an indexer's query or grab limit (observed: `cargo xt compare limits`,
+/// D-185), to every feed request and grab, without asking the site.
+#[cold]
+fn over_limit(refused: &crate::limits::Refused) -> Answer {
+    let mut r = error_doc(StatusCode::TOO_MANY_REQUESTS, 429, &refused.text());
+    r.headers_mut().insert(RETRY_AFTER, HeaderValue::from(refused.retry_after));
     r
 }
 
@@ -395,7 +413,13 @@ where
     if !ix.cfg.options.enable {
         return switched_off();
     }
-    if let Some((left, until)) = ix.disabled(unix_now()) {
+    // The limit before the back-off (their order not observed, D-185 (4)); caps are refused at
+    // the limit too, but not counted.
+    let now = state.now();
+    if let Some(refused) = ix.over_limit(Use::Query, now) {
+        return over_limit(&refused);
+    }
+    if let Some((left, until)) = ix.disabled(now) {
         return disabled(&state, left, until);
     }
     let generic = ix.is_generic();
@@ -404,7 +428,12 @@ where
         match ix.ready_for(&state, Instant::now() + state.deadline.get(), true).await {
             Ok(r) => r,
             Err(f) => {
-                ix.record(&Err(f.clone()), unix_now());
+                ix.record(&Err(f.clone()), state.now());
+                // A search whose caps fetch failed is a failed query (assumed: Prowlarr fetches
+                // the caps as part of the search).
+                if kind.is_some() && !f.local && !f.unsupported {
+                    ix.count(Use::Query, state.now());
+                }
                 return failure_answer(&state, &ix, &f);
             }
         }
@@ -428,6 +457,8 @@ where
     // (D-133 (5)).
     if !generic && query.offset.is_some_and(|o| o > 0) {
         torznab::write_feed(&mut body, &indexer, &dredgr_engine::release::Releases::default(), &mut |_, _| {}, &state.zone);
+        // Counted as a query let through (assumed: Prowlarr's paging of a Generic site counted).
+        ix.count(Use::Query, state.now());
         return answer(StatusCode::OK, Some(RSS), body);
     }
     let deadline = Instant::now() + state.deadline.get();
@@ -436,6 +467,11 @@ where
     let key = if generic { query.clone() } else { flight_key(&query) };
     let t_pre = std::time::Instant::now();
     let (searched, led) = ix.search(&state, query, key, deadline).await;
+    // Every query let through counts, a failed one too, dated when it ended (D-185); not one
+    // dredgr's own queue never sent, nor one dredgr cannot run.
+    if searched.result.as_ref().is_ok() || searched.result.as_ref().is_err_and(|f| !f.local && !f.unsupported) {
+        ix.count(Use::Query, state.now());
+    }
     let t_back = std::time::Instant::now();
     let back = t_back.saturating_duration_since(searched.done);
     let mut r = feed_answer(&state, id, &ix, &ready, &indexer, &link_base, body, &searched);
@@ -454,7 +490,7 @@ fn test_answer(state: &State, p: &HashMap<String, String>) -> Answer {
     match p.get("t").map(String::as_str) {
         None | Some("") => return error_doc(StatusCode::BAD_REQUEST, 200, "Missing parameter (t)"),
         Some("caps") => torznab::write_test_caps(&mut body),
-        Some("search" | "tvsearch" | "movie" | "music" | "book") => torznab::write_test_feed(&mut body, dredgr_engine::date::Timestamp(unix_now()), &state.zone),
+        Some("search" | "tvsearch" | "movie" | "music" | "book") => torznab::write_test_feed(&mut body, dredgr_engine::date::Timestamp(state.now()), &state.zone),
         Some(_) => return answer(StatusCode::NOT_FOUND, Some("application/json"), "{\"message\":\"Indexer with ID 0 does not exist\"}".to_string()),
     }
     answer(StatusCode::OK, Some(RSS), body)
@@ -484,7 +520,7 @@ fn failure_answer(state: &State, ix: &Indexer, f: &crate::indexer::Failure) -> A
         return error_doc(StatusCode::OK, 900, &message);
     }
     eprintln!("dredgr: indexer {} ({}): search failed: {message} ({})", ix.id, ix.name, ix.redact(&ix.history()));
-    match ix.disabled(unix_now()) {
+    match ix.disabled(state.now()) {
         Some((left, until)) => disabled(state, left, until),
         None => error_doc(StatusCode::OK, 900, &message),
     }
@@ -503,10 +539,24 @@ async fn download(state: &Arc<State>, id: u32, p: &HashMap<String, String>) -> A
     if !ix.cfg.options.enable {
         return switched_off();
     }
+    if let Some(refused) = ix.over_limit(Use::Grab, state.now()) {
+        return over_limit(&refused);
+    }
+    let (answer, counted) = grab(state, &ix, link).await;
+    // Every grab let through counts, of a file or a magnet, a failed one too (assumed), dated
+    // when it ended; not one dredgr cannot run.
+    if counted {
+        ix.count(Use::Grab, state.now());
+    }
+    answer
+}
+
+/// The grab itself, and whether it counts against the grab limit.
+async fn grab(state: &Arc<State>, ix: &Indexer, link: SiteLink) -> (Answer, bool) {
     if let SiteLink::Whole(magnet) = &link
         && magnet.starts_with("magnet:")
     {
-        return magnet_redirect(magnet);
+        return (magnet_redirect(magnet), true);
     }
     let usenet = ix.is_usenet();
     let file = |body: Vec<u8>| answer(StatusCode::OK, Some(if usenet { "application/x-nzb" } else { "application/x-bittorrent" }), body);
@@ -515,34 +565,35 @@ async fn download(state: &Arc<State>, id: u32, p: &HashMap<String, String>) -> A
     if ix.is_generic() {
         let link = link.with_base(&ix.torznab_sitelink());
         let req = EngineRequest { method: Method::Get, url: link, headers: Vec::new(), body: None };
-        return match ix.fetch(state, &req, Instant::now() + state.deadline.get(), ix.spacing()).await {
+        let answer = match ix.fetch(state, &req, Instant::now() + state.deadline.get(), ix.spacing()).await {
             // An nzb is answered as one (assumed from Prowlarr's documented grab answer; no nzb
             // grab through Prowlarr is recorded yet).
             Ok(resp) if resp.status == 200 => file(resp.body),
             Ok(resp) => error_doc(StatusCode::BAD_GATEWAY, 900, &format!("the site answered HTTP {}", resp.status)),
             Err(e) => error_doc(StatusCode::BAD_GATEWAY, 900, &ix.redact(&e.to_string())),
         };
+        return (answer, true);
     }
     let ready = match ix.ready().await {
         Ok(r) => r,
-        Err(e) => return error_doc(StatusCode::INTERNAL_SERVER_ERROR, 900, &ix.redact(&e)),
+        Err(e) => return (error_doc(StatusCode::INTERNAL_SERVER_ERROR, 900, &ix.redact(&e)), false),
     };
     if let crate::indexer::Engine::Definition { def, .. } = &ready.engine
         && def.definition.download.is_some()
     {
-        return error_doc(StatusCode::NOT_IMPLEMENTED, 900, "dredgr cannot run this definition's download block yet");
+        return (error_doc(StatusCode::NOT_IMPLEMENTED, 900, "dredgr cannot run this definition's download block yet"), false);
     }
     // A link minted under the indexer's base URL goes to its base URL now (D-083). The grab
     // logs in when the site turned it away (D-145).
     let link = link.with_base(&ready.sitelink);
     match ix.grab(state, &ready, &link, Instant::now() + state.deadline.get()).await {
-        Ok(Grabbed::File(resp)) => file(resp.body),
-        Ok(Grabbed::Magnet(magnet)) => magnet_redirect(&magnet),
-        Err(f) if f.unsupported => error_doc(StatusCode::NOT_IMPLEMENTED, 900, &ix.redact(&f.message)),
+        Ok(Grabbed::File(resp)) => (file(resp.body), true),
+        Ok(Grabbed::Magnet(magnet)) => (magnet_redirect(&magnet), true),
+        Err(f) if f.unsupported => (error_doc(StatusCode::NOT_IMPLEMENTED, 900, &ix.redact(&f.message)), false),
         Err(f) => {
             let message = ix.redact(&f.message);
             eprintln!("dredgr: indexer {} ({}): grab failed: {message}", ix.id, ix.name);
-            error_doc(StatusCode::BAD_GATEWAY, 900, &format!("grab failed: {message}"))
+            (error_doc(StatusCode::BAD_GATEWAY, 900, &format!("grab failed: {message}")), true)
         }
     }
 }
@@ -559,6 +610,7 @@ fn magnet_redirect(magnet: &str) -> Answer {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::indexer::unix_now;
 
     /// Searches share a run (D-022) when they differ only in `limit` and `offset`; any other
     /// field, the kind included, keeps them apart.
@@ -1008,7 +1060,7 @@ mod tests {
                     .expect("store");
                 let saver = crate::store::Saver::new(store.clone());
                 let cfg = stored.into_iter().next().expect("indexer");
-                let state = login_state(login_indexer_with(cfg).saving(&saver, loaded.sessions.remove(&1), None));
+                let state = login_state(login_indexer_with(cfg).saving(&saver, loaded.sessions.remove(&1), None, None));
                 (store, saver, state, loaded.dropped)
             }
         };
@@ -1269,7 +1321,7 @@ mod tests {
                     .expect("store");
                 let saver = Saver::new(store.clone());
                 let cfg = stored.into_iter().next().expect("indexer");
-                let ix = Indexer::new(cfg).saving(&saver, None, statuses.remove(&1));
+                let ix = Indexer::new(cfg).saving(&saver, None, statuses.remove(&1), None);
                 let state = Arc::new(State { config: Current::new(Snapshot { indexers: HashMap::from([(1, Arc::new(ix))]) }), ..Arc::try_unwrap(torznab_indexer(String::new(), false)).ok().expect("state") });
                 (store, saver, state)
             }

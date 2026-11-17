@@ -15,6 +15,7 @@ pub mod coverage;
 pub mod decode;
 pub mod h1;
 pub mod indexer;
+pub mod limits;
 pub mod links;
 pub mod native;
 pub mod settings;
