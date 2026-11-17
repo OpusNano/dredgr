@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<caps>
+  <server version="1.0" title="Everything"/>
+  <limits max="50" default="25"/>
+  <searching>
+    <search available="yes" supportedParams="q" searchEngine="raw"/>
+    <tv-search available="yes" supportedParams="q,season,ep,imdbid,tvdbid,tmdbid,tvmazeid,rid,traktid,doubanid,year,genre"/>
+    <movie-search available="yes" supportedParams="q,imdbid,tmdbid,traktid,doubanid,genre,year"/>
+    <music-search available="yes" supportedParams="q,album,artist,label,year,genre,track"/>
+    <audio-search available="yes" supportedParams="q,album,artist,label,year,genre,track"/>
+    <book-search available="yes" supportedParams="q,title,author,publisher,genre,year"/>
+  </searching>
+  <categories>
+    <category id="2000" name="Movies"><subcat id="2040" name="HD"/></category>
+    <category id="3000" name="Audio"><subcat id="3010" name="MP3"/></category>
+    <category id="5000" name="TV"><subcat id="5040" name="HD"/></category>
+    <category id="7000" name="Books"><subcat id="7020" name="EBook"/></category>
+  </categories>
+</caps>

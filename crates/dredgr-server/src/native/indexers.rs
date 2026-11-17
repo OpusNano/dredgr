@@ -194,6 +194,46 @@ api_object! {
     }
 }
 
+api_object! {
+    /// A Generic Newznab or Torznab site dredgr knows by name (Prowlarr's presets): where an
+    /// indexer of it starts. Make one with `kind`, `baseUrl` and `generic.apiPath` as given here
+    /// and the site's API key; nothing of the preset is kept with it.
+    pub struct Preset {
+        /// dredgr's id for it: its name in lower case, other characters as `-`.
+        pub id: String,
+        pub name: String,
+        pub kind: IndexerKind,
+        pub base_url: String,
+        /// The API's path after the base URL.
+        pub api_path: String,
+        pub description: String,
+        /// The site's language (`en-US`).
+        pub language: String,
+        /// Who may use the site: an account is needed for every preset.
+        pub privacy: Privacy,
+        /// Whether an indexer of it is refused without an API key (as Prowlarr refuses it).
+        pub api_key_required: bool,
+    }
+}
+
+pub(super) async fn list_presets(_call: Call) -> Result<Vec<Preset>, Problem> {
+    use crate::presets::{Kind, PRESETS, needs_api_key};
+    Ok(PRESETS
+        .iter()
+        .map(|p| Preset {
+            id: p.id.into(),
+            name: p.name.into(),
+            kind: if p.kind == Kind::Newznab { IndexerKind::Newznab } else { IndexerKind::Torznab },
+            base_url: p.base_url.into(),
+            api_path: p.api_path.into(),
+            description: p.description.into(),
+            language: p.language.into(),
+            privacy: Privacy::Private,
+            api_key_required: needs_api_key(p.kind, p.base_url),
+        })
+        .collect())
+}
+
 fn verification_of(v: &crate::coverage::Verification) -> Verification {
     Verification {
         level: [VerificationLevel::L0, VerificationLevel::L1, VerificationLevel::L2, VerificationLevel::L3][v.level.min(3) as usize],
@@ -720,7 +760,7 @@ fn bad(detail: impl Into<String>) -> Problem {
 /// Whether `url` can be an indexer's base URL: `http` or `https`, a host, a port of digits if
 /// any; no user name or password (it would be shown and logged as part of the address), no
 /// query or fragment (paths are joined after it), no spaces or control characters.
-pub(super) fn base_url_problem(url: &str) -> Option<&'static str> {
+pub(crate) fn base_url_problem(url: &str) -> Option<&'static str> {
     if url.bytes().any(|b| b <= b' ' || b == 0x7f) {
         return Some("holds a space or a control character");
     }
@@ -832,6 +872,10 @@ pub(crate) fn configure(input: &IndexerInput, current: Option<&IndexerConfig>, s
         Some(k) => Some(k),
         None => current.and_then(|c| c.generic()).and_then(|(g, _)| g.api_key.clone()),
     };
+    let kind = if input.kind == IndexerKind::Torznab { crate::presets::Kind::Torznab } else { crate::presets::Kind::Newznab };
+    if api_key.is_none() && crate::presets::needs_api_key(kind, &cfg.base_url) {
+        return Err(bad(format!("generic.apiKey: the site at {:?} needs an API key: give the one its account shows.", cfg.base_url)));
+    }
     let generic = TorznabConfig { api_path, api_key, additional_parameters: g.additional_parameters.filter(|a| !a.is_empty()) };
     if input.kind == IndexerKind::Torznab {
         cfg.torznab = Some(generic);

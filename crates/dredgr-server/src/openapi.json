@@ -1393,6 +1393,55 @@
         ],
         "type": "string"
       },
+      "Preset": {
+        "description": "A Generic Newznab or Torznab site dredgr knows by name (Prowlarr's presets): where an indexer of it starts. Make one with `kind`, `baseUrl` and `generic.apiPath` as given here and the site's API key; nothing of the preset is kept with it.",
+        "properties": {
+          "apiKeyRequired": {
+            "description": "Whether an indexer of it is refused without an API key (as Prowlarr refuses it).",
+            "type": "boolean"
+          },
+          "apiPath": {
+            "description": "The API's path after the base URL.",
+            "type": "string"
+          },
+          "baseUrl": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "description": "dredgr's id for it: its name in lower case, other characters as `-`.",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/IndexerKind"
+          },
+          "language": {
+            "description": "The site's language (`en-US`).",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "privacy": {
+            "$ref": "#/components/schemas/Privacy",
+            "description": "Who may use the site: an account is needed for every preset."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "baseUrl",
+          "apiPath",
+          "description",
+          "language",
+          "privacy",
+          "apiKeyRequired"
+        ],
+        "type": "object"
+      },
       "Privacy": {
         "description": "Who may use the site, as the definition says.\n\n- `public`\n- `semiPrivate`\n- `private`",
         "enum": [
@@ -3966,6 +4015,51 @@
         "summary": "This API's description (no API key needed).",
         "tags": [
           "system"
+        ]
+      }
+    },
+    "/presets": {
+      "get": {
+        "description": "Prowlarr's presets: Usenet indexers (and two torrent sites) that answer the Newznab or Torznab API themselves, each with its base URL and API path. An indexer of one is a `newznab` or `torznab` indexer made with these values and the site's API key.",
+        "operationId": "listPresets",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Preset"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "The Generic Newznab and Torznab sites dredgr knows by name.",
+        "tags": [
+          "definitions"
         ]
       }
     },

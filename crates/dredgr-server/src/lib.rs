@@ -18,6 +18,7 @@ pub mod import;
 pub mod indexer;
 pub mod limits;
 pub mod links;
+pub mod presets;
 pub mod proxy;
 pub mod native;
 pub mod settings;

@@ -273,6 +273,11 @@ cargo xt compare upstream # Prowlarr's definition refresh: the mock plays indexe
                              # a running indexer takes a changed file (~5 min; D-230); to
                              # verify/golden/.../upstream/upstream.json, the rule checked by
                              # `cargo test -p xtask compare_upstream`
+cargo xt compare presets  # Prowlarr's Generic Newznab and Torznab presets (its schema API), each
+                             # site played by the mock at the preset's own host behind its global
+                             # proxy: adds with and without a key, caps, six searches, the key rule's
+                             # probes (~1 min; D-233); to verify/golden/.../presets/presets.json,
+                             # replayed by `cargo test -p xtask compare_presets`
 cargo xt arr grabfail        # real Sonarr 4 and Radarr 6 straight on mock Torznab sites: which grab
                              # answers (404, 410, 5xx, 429, not a torrent) count as the indexer's
                              # failure (~2 min; D-205); to verify/golden/.../grab/apps.json, checked

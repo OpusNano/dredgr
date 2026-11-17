@@ -39,7 +39,7 @@ mod tags;
 use apps::{create_app, create_sync_profile, delete_app, delete_sync_profile, get_app, get_sync_profile, list_apps, list_sync_profiles, sync_app, test_app, test_apps, update_app, update_sync_profile};
 use health::health_checks;
 use import::import_backup;
-use indexers::{create_indexer, delete_indexer, get_definition, get_definition_refresh, refresh_definitions, get_indexer, list_definition_files, list_definitions, list_indexers, test_indexer, update_indexer};
+use indexers::{create_indexer, delete_indexer, get_definition, get_definition_refresh, refresh_definitions, get_indexer, list_definition_files, list_definitions, list_indexers, list_presets, test_indexer, update_indexer};
 use proxies::{create_proxy, delete_proxy, get_proxy, list_proxies, test_proxy, update_proxy};
 use settings::{get_settings, reset_setting, update_settings};
 use tags::{create_tag, delete_tag, get_tag, list_tags, update_tag};
@@ -262,6 +262,13 @@ pub static ROUTES: &[Route] = &[
         description: "The definition `id` as the definition folders offer it.",
         params: [("id", String, "The definition's id: its file's name without `.yml`.")],
         errors: [(404, "No definition folder offers this id.")],
+    },
+    route! {
+        "GET" "/presets" => list_presets -> Vec<indexers::Preset>,
+        id: "listPresets", tag: "definitions", public: false,
+        summary: "The Generic Newznab and Torznab sites dredgr knows by name.",
+        description: "Prowlarr's presets: Usenet indexers (and two torrent sites) that answer the Newznab or Torznab API themselves, each with its base URL and API path. An indexer of one is a `newznab` or `torznab` indexer made with these values and the site's API key.",
+        errors: [],
     },
     route! {
         "GET" "/indexers" => list_indexers -> Vec<indexers::Indexer>,
@@ -1829,6 +1836,13 @@ mod tests {
         assert_eq!(s.indexer(11).expect("nz").cfg.newznab.as_ref().and_then(|g| g.api_key.as_deref()), Some("nzk3y-SECRET"));
         assert_eq!(s.indexer(11).expect("nz").cfg.request_timeout_s, None, "left out: none");
         assert_eq!(put_nz(json!({ "apiKey": "" })).await.body["generic"]["apiKeySet"], false);
+        // A site that needs its key (D-233): kept when left out, refused when removed.
+        let geek = json!({ "name": "nzb planet", "kind": "newznab", "baseUrl": "https://api.nzbplanet.net", "generic": { "apiKey": "pl4net-SECRET" } });
+        assert_eq!(send_json(s, "POST", "/dredgr/v1/indexers", geek).await.status, StatusCode::CREATED);
+        let put_planet = |generic: Value| send_json(s, "PUT", "/dredgr/v1/indexers/12", json!({ "name": "nzb planet", "kind": "newznab", "baseUrl": "https://api.nzbplanet.net", "generic": generic }));
+        assert_eq!(put_planet(json!({})).await.body["generic"]["apiKeySet"], true);
+        assert_eq!(put_planet(json!({ "apiKey": "" })).await.status, StatusCode::BAD_REQUEST);
+        assert_eq!(send(s, "DELETE", "/dredgr/v1/indexers/12", Some("k/y+1"), None).await.status, StatusCode::NO_CONTENT);
 
         // Deleted: gone from the feeds, the API and the store; its id not given again.
         let gone = send(s, "DELETE", "/dredgr/v1/indexers/10", Some("k/y+1"), None).await;
@@ -1838,7 +1852,7 @@ mod tests {
         assert_problem(&doc, &send(s, "DELETE", "/dredgr/v1/indexers/10", Some("k/y+1"), None).await, StatusCode::NOT_FOUND, "deleted twice");
         assert!(fx.stored().await.iter().all(|i| i.id != 10));
         let again = send_json(s, "POST", "/dredgr/v1/indexers", json!({ "name": "probe two", "kind": "definition", "definition": "dredgrprobejson" })).await;
-        assert_eq!(again.body["id"], 12, "{}", again.body);
+        assert_eq!(again.body["id"], 13, "{}", again.body);
         let feed = crate::api::handle(Arc::clone(s), Request::builder().uri("/10/api?t=caps&apikey=k%2Fy%2B1").body(http_body_util::Empty::<Bytes>::new()).expect("request")).await;
         assert_eq!(feed.status(), StatusCode::NOT_FOUND);
         fx.done().await;
@@ -2587,6 +2601,9 @@ mod tests {
             (json!({ "name": "new", "kind": "torznab", "baseUrl": "http://x/", "settings": [{ "name": "a", "value": "b" }] }), "settings"),
             (json!({ "name": "new", "kind": "torznab", "baseUrl": "http://x/", "generic": { "apiPath": "api" } }), "apiPath"),
             (json!({ "name": "new", "kind": "newznab", "baseUrl": "http://x/", "generic": { "apiPath": "/api?t=x" } }), "apiPath"),
+            // Prowlarr's key rule (D-233): these Newznab sites need an API key.
+            (json!({ "name": "new", "kind": "newznab", "baseUrl": "https://API.DogNZB.CR" }), "apiKey"),
+            (json!({ "name": "new", "kind": "newznab", "baseUrl": "https://api.nzb.life", "generic": { "apiKey": "" } }), "apiKey"),
         ];
         for (body, says) in &cases {
             let got = send_json(s, "POST", "/dredgr/v1/indexers", body.clone()).await;

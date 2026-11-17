@@ -276,7 +276,7 @@ fn hex(bytes: &[u8]) -> String {
 
 /// Upstream requests of one site from the mock's log, with the answers: bodies go to
 /// `bodies/<sha1>` (when writing), the document keeps the file name.
-fn upstream_of(log: &[Value], site: &str, bodies: Option<&Path>) -> Vec<Value> {
+pub(crate) fn upstream_of(log: &[Value], site: &str, bodies: Option<&Path>) -> Vec<Value> {
     log.iter()
         .filter(|e| e["site"] == site)
         .map(|e| {
@@ -496,7 +496,7 @@ mod tests {
 /// [`replay::DIFFERENT`], each with its entry in `verify/EXPLAINED.toml`; every listed one must
 /// occur and nothing else may differ.
 #[cfg(test)]
-mod replay {
+pub(crate) mod replay {
     use std::collections::{BTreeMap, BTreeSet};
 
     use dredgr_engine::date::{self, Clock, Timestamp};
@@ -511,7 +511,7 @@ mod replay {
     /// The differences D-138 decided, as the replay reports them: (site, cases, what), each
     /// reported as `<site>-<case>: <what>` for every case listed. Each has its entry in
     /// `verify/EXPLAINED.toml`.
-    const DIFFERENT: &[(&str, &[&str], &str)] = &[
+    pub(crate) const DIFFERENT: &[(&str, &[&str], &str)] = &[
         // (1) A search term the site cannot take (`search available="no"`, no id that makes it a
         // mode search): answered empty without asking, where Prowlarr drops the term and answers
         // the latest releases as if they matched.
@@ -588,7 +588,7 @@ mod replay {
     }
 
     /// Items by title, the n-th of a title as `title #n`.
-    fn by_title(items: Vec<Item>) -> BTreeMap<String, Item> {
+    pub(crate) fn by_title(items: Vec<Item>) -> BTreeMap<String, Item> {
         let mut out = BTreeMap::new();
         for i in items {
             let title = i.get("title").cloned().unwrap_or_default();
@@ -663,7 +663,7 @@ mod replay {
     }
 
     /// A recorded upstream answer as the bytes of an HTTP/1.1 answer.
-    fn http_answer(dir: &std::path::Path, u: &Value) -> Vec<u8> {
+    pub(crate) fn http_answer(dir: &std::path::Path, u: &Value) -> Vec<u8> {
         let body = body(dir, u);
         let mut head = format!("HTTP/1.1 {} X\r\n", u["status"].as_u64().expect("status"));
         if let Some(ct) = u["content_type"].as_str() {
@@ -681,15 +681,15 @@ mod replay {
     /// A local stand-in for one mock site: the caps answer at `t=caps`, and for every other
     /// request the current case's recorded answers in turn (the last one repeated).
     #[derive(Default)]
-    struct Site {
-        caps: Vec<u8>,
-        caps_asked: std::sync::atomic::AtomicUsize,
-        answers: std::sync::Mutex<std::collections::VecDeque<Vec<u8>>>,
+    pub(crate) struct Site {
+        pub(crate) caps: Vec<u8>,
+        pub(crate) caps_asked: std::sync::atomic::AtomicUsize,
+        pub(crate) answers: std::sync::Mutex<std::collections::VecDeque<Vec<u8>>>,
         /// Request targets, in order.
-        asked: std::sync::Mutex<Vec<String>>,
+        pub(crate) asked: std::sync::Mutex<Vec<String>>,
     }
 
-    async fn serve(site: std::sync::Arc<Site>) -> std::net::SocketAddr {
+    pub(crate) async fn serve(site: std::sync::Arc<Site>) -> std::net::SocketAddr {
         use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
         let addr = listener.local_addr().expect("addr");

@@ -10,11 +10,27 @@ fn rig_def(id: &str) -> Vec<u8> {
     std::fs::read(format!("{RIG}/{id}.yml")).expect("rig definition")
 }
 
-fn scratch(name: &str) -> PathBuf {
+/// A temporary folder of the test's own, removed when the test ends (passing or not).
+struct Scratch(PathBuf);
+
+impl std::ops::Deref for Scratch {
+    type Target = PathBuf;
+    fn deref(&self) -> &PathBuf {
+        &self.0
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+fn scratch(name: &str) -> Scratch {
     let d = std::env::temp_dir().join(format!("dredgr-upstream-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).expect("dir");
-    d
+    Scratch(d)
 }
 
 fn names(dir: &Path) -> Vec<String> {
@@ -53,7 +69,8 @@ fn asks_on_the_schedule_and_backs_off() {
 /// skipped, other files of the folder left alone.
 #[test]
 fn mirrors_the_archive_and_leaves_unchanged_files_alone() {
-    let dir = scratch("mirror").join("upstream");
+    let root = scratch("mirror");
+    let dir = root.join("upstream");
     let first = archive(&[("a.yml", "a1"), ("b.yml", "b1"), ("schema.json", "{}"), ("sub/c.yml", "c"), (".hidden.yml", "h"), ("Bittorrentfiles.yml", "B")]);
     assert_eq!(install(&dir, &first, &|_| false), Ok(Installed { files: 3, written: 3, removed: 0, kept: 0, skipped: 3 }));
     assert_eq!(names(&dir), ["Bittorrentfiles.yml", "a.yml", "b.yml"]);
@@ -72,7 +89,8 @@ fn mirrors_the_archive_and_leaves_unchanged_files_alone() {
 /// and leaves no file of its own behind.
 #[test]
 fn a_bad_archive_changes_nothing() {
-    let dir = scratch("bad").join("upstream");
+    let root = scratch("bad");
+    let dir = root.join("upstream");
     let good = archive(&[("a.yml", "a1"), ("b.yml", "b1")]);
     install(&dir, &good, &|_| false).expect("first");
     // The second file's data damaged after the first file was staged: its CRC-32 fails.
@@ -318,7 +336,6 @@ fn keeps_a_dropped_definition_an_indexer_uses() {
     assert_eq!(install(&dir, &v1, &|_| false).map(|i| i.written), Ok(1));
     assert_eq!(install(&dir, &v2, &|_| false), Ok(Installed { files: 1, written: 0, removed: 1, kept: 0, skipped: 0 }));
     assert_eq!(names(&dir), ["a.yml"]);
-    let _ = std::fs::remove_dir_all(&root);
 }
 
 /// The name of the definition `r` was compiled from.
@@ -359,5 +376,4 @@ async fn an_indexer_takes_its_changed_definition() {
     std::fs::remove_file(&path).expect("remove");
     assert!(!new.definition_changed(), "gone: the running definition stays");
     assert_eq!(take_changed(&st).await, 0);
-    let _ = std::fs::remove_dir_all(&data);
 }
