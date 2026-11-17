@@ -4,6 +4,7 @@ mod arr;
 mod arr_bench;
 mod arr_adopt;
 mod arr_limits;
+mod arr_grabfail;
 mod arr_switch;
 mod arr_sync;
 mod baseline;
@@ -20,6 +21,7 @@ mod compare_tags;
 mod compare_options;
 mod compare_limits;
 mod compare_redirect;
+mod compare_grabfail;
 mod compare_test;
 mod corpus;
 mod corpus_grab;
@@ -83,6 +85,7 @@ fn main() -> std::process::ExitCode {
                 Some("adopt") => arr_adopt::run(),
                 Some("switch") => arr_switch::run(),
                 Some("limits") => arr_limits::run(),
+                Some("grabfail") => arr_grabfail::run(),
                 _ => arr::run(),
             };
             if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
@@ -102,6 +105,7 @@ fn main() -> std::process::ExitCode {
                 Some("backup") => compare_backup::run(),
                 Some("imported") => compare_imported::run(),
                 Some("redirect") => compare_redirect::run(),
+                Some("grabfail") => compare_grabfail::run(),
                 _ => compare::run(),
             };
             if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }

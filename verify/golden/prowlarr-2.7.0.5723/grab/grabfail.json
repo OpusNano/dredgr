@@ -1,0 +1,3031 @@
+{
+  "cases": [
+    {
+      "config": {
+        "fallback": {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n<channel>\n<title>dredgr grab failure probe</title>\n<link>http://127.0.18.1:18100/site/gftok/</link>\n<item>\n  <title>Release 1</title>\n  <guid>http://127.0.18.1:18100/site/gftok/details/1</guid>\n  <link>http://127.0.18.1:18100/site/gftok/dl/1.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"http://127.0.18.1:18100/site/gftok/dl/1.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n</item>\n<item>\n  <title>Release 2</title>\n  <guid>http://127.0.18.1:18100/site/gftok/details/2</guid>\n  <link>http://127.0.18.1:18100/site/gftok/dl/2.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 09:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"http://127.0.18.1:18100/site/gftok/dl/2.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n</item>\n</channel>\n</rss>\n",
+          "content_type": "application/rss+xml; charset=utf-8",
+          "status": 200
+        },
+        "kind": "xml",
+        "record": true,
+        "routes": [
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "dl/2.torrent"
+          },
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "headers": [],
+            "path": "dl/1.torrent",
+            "status": 200
+          },
+          {
+            "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server version=\"1.0\" title=\"Everything\"/>\n  <limits max=\"50\" default=\"25\"/>\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\"/>\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid,tvmazeid,rid,traktid,doubanid,year,genre\"/>\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid,traktid,doubanid,genre,year\"/>\n    <music-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <audio-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <book-search available=\"yes\" supportedParams=\"q,title,author,publisher,genre,year\"/>\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\"><subcat id=\"2040\" name=\"HD\"/></category>\n    <category id=\"3000\" name=\"Audio\"><subcat id=\"3010\" name=\"MP3\"/></category>\n    <category id=\"5000\" name=\"TV\"><subcat id=\"5040\" name=\"HD\"/></category>\n    <category id=\"7000\" name=\"Books\"><subcat id=\"7020\" name=\"EBook\"/></category>\n  </categories>\n</caps>\n",
+            "content_type": "application/xml",
+            "path": "api",
+            "query": "t=caps"
+          }
+        ],
+        "total": 0
+      },
+      "first_link": "http://127.0.18.1:18100/site/gftok/dl/1.torrent",
+      "grab": {
+        "body": "torrent",
+        "content_type": "application/x-bittorrent",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-disposition",
+            "attachment; filename=\"Release 1.torrent\"; filename*=UTF-8''Release%201.torrent"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ]
+        ],
+        "ms": 48,
+        "status": 200,
+        "upstream": [
+          {
+            "method": "GET",
+            "site": "gftok",
+            "status": 200,
+            "uri": "/site/gftok/dl/1.torrent"
+          }
+        ]
+      },
+      "id": 1,
+      "kind": "torznab",
+      "search": {
+        "items": 2,
+        "status": 200
+      },
+      "search_after": {
+        "items": 2,
+        "status": 200
+      },
+      "second": {
+        "body": "torrent",
+        "content_type": "application/x-bittorrent",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-disposition",
+            "attachment; filename=\"Release 2.torrent\"; filename*=UTF-8''Release%202.torrent"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ]
+        ],
+        "ms": 17,
+        "status": 200,
+        "upstream": [
+          {
+            "method": "GET",
+            "site": "gftok",
+            "status": 200,
+            "uri": "/site/gftok/dl/2.torrent"
+          }
+        ]
+      },
+      "site": "gftok",
+      "status": {
+        "listed": false
+      },
+      "url": "http://127.0.18.1:18100/site/gftok/"
+    },
+    {
+      "config": {
+        "fallback": {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n<channel>\n<title>dredgr grab failure probe</title>\n<link>http://127.0.18.2:18100/site/gft404/</link>\n<item>\n  <title>Release 1</title>\n  <guid>http://127.0.18.2:18100/site/gft404/details/1</guid>\n  <link>http://127.0.18.2:18100/site/gft404/dl/1.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"http://127.0.18.2:18100/site/gft404/dl/1.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n</item>\n<item>\n  <title>Release 2</title>\n  <guid>http://127.0.18.2:18100/site/gft404/details/2</guid>\n  <link>http://127.0.18.2:18100/site/gft404/dl/2.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 09:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"http://127.0.18.2:18100/site/gft404/dl/2.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n</item>\n</channel>\n</rss>\n",
+          "content_type": "application/rss+xml; charset=utf-8",
+          "status": 200
+        },
+        "kind": "xml",
+        "record": true,
+        "routes": [
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "dl/2.torrent"
+          },
+          {
+            "body": "no such torrent",
+            "content_type": "text/plain",
+            "headers": [],
+            "path": "dl/1.torrent",
+            "status": 404
+          },
+          {
+            "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server version=\"1.0\" title=\"Everything\"/>\n  <limits max=\"50\" default=\"25\"/>\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\"/>\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid,tvmazeid,rid,traktid,doubanid,year,genre\"/>\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid,traktid,doubanid,genre,year\"/>\n    <music-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <audio-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <book-search available=\"yes\" supportedParams=\"q,title,author,publisher,genre,year\"/>\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\"><subcat id=\"2040\" name=\"HD\"/></category>\n    <category id=\"3000\" name=\"Audio\"><subcat id=\"3010\" name=\"MP3\"/></category>\n    <category id=\"5000\" name=\"TV\"><subcat id=\"5040\" name=\"HD\"/></category>\n    <category id=\"7000\" name=\"Books\"><subcat id=\"7020\" name=\"EBook\"/></category>\n  </categories>\n</caps>\n",
+            "content_type": "application/xml",
+            "path": "api",
+            "query": "t=caps"
+          }
+        ],
+        "total": 0
+      },
+      "first_link": "http://127.0.18.2:18100/site/gft404/dl/1.torrent",
+      "grab": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"410\" description=\"Download failed\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ]
+        ],
+        "ms": 25,
+        "status": 410,
+        "upstream": [
+          {
+            "method": "GET",
+            "site": "gft404",
+            "status": 404,
+            "uri": "/site/gft404/dl/1.torrent"
+          }
+        ]
+      },
+      "id": 2,
+      "kind": "torznab",
+      "search": {
+        "items": 2,
+        "status": 200
+      },
+      "search_after": {
+        "items": 2,
+        "status": 200
+      },
+      "second": {
+        "body": "torrent",
+        "content_type": "application/x-bittorrent",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-disposition",
+            "attachment; filename=\"Release 2.torrent\"; filename*=UTF-8''Release%202.torrent"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ]
+        ],
+        "ms": 10,
+        "status": 200,
+        "upstream": [
+          {
+            "method": "GET",
+            "site": "gft404",
+            "status": 200,
+            "uri": "/site/gft404/dl/2.torrent"
+          }
+        ]
+      },
+      "site": "gft404",
+      "status": {
+        "listed": false
+      },
+      "url": "http://127.0.18.2:18100/site/gft404/"
+    },
+    {
+      "config": {
+        "fallback": {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n<channel>\n<title>dredgr grab failure probe</title>\n<link>http://127.0.18.3:18100/site/gft410/</link>\n<item>\n  <title>Release 1</title>\n  <guid>http://127.0.18.3:18100/site/gft410/details/1</guid>\n  <link>http://127.0.18.3:18100/site/gft410/dl/1.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"http://127.0.18.3:18100/site/gft410/dl/1.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n</item>\n<item>\n  <title>Release 2</title>\n  <guid>http://127.0.18.3:18100/site/gft410/details/2</guid>\n  <link>http://127.0.18.3:18100/site/gft410/dl/2.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 09:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"http://127.0.18.3:18100/site/gft410/dl/2.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n</item>\n</channel>\n</rss>\n",
+          "content_type": "application/rss+xml; charset=utf-8",
+          "status": 200
+        },
+        "kind": "xml",
+        "record": true,
+        "routes": [
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "dl/2.torrent"
+          },
+          {
+            "body": "gone",
+            "content_type": "text/plain",
+            "headers": [],
+            "path": "dl/1.torrent",
+            "status": 410
+          },
+          {
+            "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server version=\"1.0\" title=\"Everything\"/>\n  <limits max=\"50\" default=\"25\"/>\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\"/>\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid,tvmazeid,rid,traktid,doubanid,year,genre\"/>\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid,traktid,doubanid,genre,year\"/>\n    <music-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <audio-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <book-search available=\"yes\" supportedParams=\"q,title,author,publisher,genre,year\"/>\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\"><subcat id=\"2040\" name=\"HD\"/></category>\n    <category id=\"3000\" name=\"Audio\"><subcat id=\"3010\" name=\"MP3\"/></category>\n    <category id=\"5000\" name=\"TV\"><subcat id=\"5040\" name=\"HD\"/></category>\n    <category id=\"7000\" name=\"Books\"><subcat id=\"7020\" name=\"EBook\"/></category>\n  </categories>\n</caps>\n",
+            "content_type": "application/xml",
+            "path": "api",
+            "query": "t=caps"
+          }
+        ],
+        "total": 0
+      },
+      "first_link": "http://127.0.18.3:18100/site/gft410/dl/1.torrent",
+      "grab": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"500\" description=\"Download failed\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ]
+        ],
+        "ms": 40,
+        "status": 500,
+        "upstream": [
+          {
+            "method": "GET",
+            "site": "gft410",
+            "status": 410,
+            "uri": "/site/gft410/dl/1.torrent"
+          }
+        ]
+      },
+      "id": 3,
+      "kind": "torznab",
+      "search": {
+        "items": 2,
+        "status": 200
+      },
+      "search_after": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 13:27:32 due to recent failures.\" />",
+        "items": 0,
+        "status": 429
+      },
+      "second": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 13:27:32 due to recent failures.\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ],
+          [
+            "retry-after",
+            "58"
+          ]
+        ],
+        "ms": 2,
+        "status": 429,
+        "upstream": []
+      },
+      "site": "gft410",
+      "status": {
+        "backoff_s": 60,
+        "disabledTill": true,
+        "listed": true
+      },
+      "url": "http://127.0.18.3:18100/site/gft410/"
+    },
+    {
+      "config": {
+        "fallback": {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n<channel>\n<title>dredgr grab failure probe</title>\n<link>http://127.0.18.4:18100/site/gft403/</link>\n<item>\n  <title>Release 1</title>\n  <guid>http://127.0.18.4:18100/site/gft403/details/1</guid>\n  <link>http://127.0.18.4:18100/site/gft403/dl/1.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"http://127.0.18.4:18100/site/gft403/dl/1.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n</item>\n<item>\n  <title>Release 2</title>\n  <guid>http://127.0.18.4:18100/site/gft403/details/2</guid>\n  <link>http://127.0.18.4:18100/site/gft403/dl/2.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 09:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"http://127.0.18.4:18100/site/gft403/dl/2.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n</item>\n</channel>\n</rss>\n",
+          "content_type": "application/rss+xml; charset=utf-8",
+          "status": 200
+        },
+        "kind": "xml",
+        "record": true,
+        "routes": [
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "dl/2.torrent"
+          },
+          {
+            "body": "forbidden",
+            "content_type": "text/plain",
+            "headers": [],
+            "path": "dl/1.torrent",
+            "status": 403
+          },
+          {
+            "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server version=\"1.0\" title=\"Everything\"/>\n  <limits max=\"50\" default=\"25\"/>\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\"/>\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid,tvmazeid,rid,traktid,doubanid,year,genre\"/>\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid,traktid,doubanid,genre,year\"/>\n    <music-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <audio-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <book-search available=\"yes\" supportedParams=\"q,title,author,publisher,genre,year\"/>\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\"><subcat id=\"2040\" name=\"HD\"/></category>\n    <category id=\"3000\" name=\"Audio\"><subcat id=\"3010\" name=\"MP3\"/></category>\n    <category id=\"5000\" name=\"TV\"><subcat id=\"5040\" name=\"HD\"/></category>\n    <category id=\"7000\" name=\"Books\"><subcat id=\"7020\" name=\"EBook\"/></category>\n  </categories>\n</caps>\n",
+            "content_type": "application/xml",
+            "path": "api",
+            "query": "t=caps"
+          }
+        ],
+        "total": 0
+      },
+      "first_link": "http://127.0.18.4:18100/site/gft403/dl/1.torrent",
+      "grab": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"500\" description=\"Download failed\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ]
+        ],
+        "ms": 19,
+        "status": 500,
+        "upstream": [
+          {
+            "method": "GET",
+            "site": "gft403",
+            "status": 403,
+            "uri": "/site/gft403/dl/1.torrent"
+          }
+        ]
+      },
+      "id": 4,
+      "kind": "torznab",
+      "search": {
+        "items": 2,
+        "status": 200
+      },
+      "search_after": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 13:27:43 due to recent failures.\" />",
+        "items": 0,
+        "status": 429
+      },
+      "second": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 13:27:43 due to recent failures.\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ],
+          [
+            "retry-after",
+            "58"
+          ]
+        ],
+        "ms": 1,
+        "status": 429,
+        "upstream": []
+      },
+      "site": "gft403",
+      "status": {
+        "backoff_s": 60,
+        "disabledTill": true,
+        "listed": true
+      },
+      "url": "http://127.0.18.4:18100/site/gft403/"
+    },
+    {
+      "config": {
+        "fallback": {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n<channel>\n<title>dredgr grab failure probe</title>\n<link>http://127.0.18.5:18100/site/gft429/</link>\n<item>\n  <title>Release 1</title>\n  <guid>http://127.0.18.5:18100/site/gft429/details/1</guid>\n  <link>http://127.0.18.5:18100/site/gft429/dl/1.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"http://127.0.18.5:18100/site/gft429/dl/1.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n</item>\n<item>\n  <title>Release 2</title>\n  <guid>http://127.0.18.5:18100/site/gft429/details/2</guid>\n  <link>http://127.0.18.5:18100/site/gft429/dl/2.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 09:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"http://127.0.18.5:18100/site/gft429/dl/2.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n</item>\n</channel>\n</rss>\n",
+          "content_type": "application/rss+xml; charset=utf-8",
+          "status": 200
+        },
+        "kind": "xml",
+        "record": true,
+        "routes": [
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "dl/2.torrent"
+          },
+          {
+            "body": "slow down",
+            "content_type": "text/plain",
+            "headers": [
+              [
+                "Retry-After",
+                "600"
+              ]
+            ],
+            "path": "dl/1.torrent",
+            "status": 429
+          },
+          {
+            "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server version=\"1.0\" title=\"Everything\"/>\n  <limits max=\"50\" default=\"25\"/>\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\"/>\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid,tvmazeid,rid,traktid,doubanid,year,genre\"/>\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid,traktid,doubanid,genre,year\"/>\n    <music-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <audio-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <book-search available=\"yes\" supportedParams=\"q,title,author,publisher,genre,year\"/>\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\"><subcat id=\"2040\" name=\"HD\"/></category>\n    <category id=\"3000\" name=\"Audio\"><subcat id=\"3010\" name=\"MP3\"/></category>\n    <category id=\"5000\" name=\"TV\"><subcat id=\"5040\" name=\"HD\"/></category>\n    <category id=\"7000\" name=\"Books\"><subcat id=\"7020\" name=\"EBook\"/></category>\n  </categories>\n</caps>\n",
+            "content_type": "application/xml",
+            "path": "api",
+            "query": "t=caps"
+          }
+        ],
+        "total": 0
+      },
+      "first_link": "http://127.0.18.5:18100/site/gft429/dl/1.torrent",
+      "grab": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Download failed\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ],
+          [
+            "retry-after",
+            "600"
+          ]
+        ],
+        "ms": 17,
+        "status": 429,
+        "upstream": [
+          {
+            "method": "GET",
+            "site": "gft429",
+            "status": 429,
+            "uri": "/site/gft429/dl/1.torrent"
+          }
+        ]
+      },
+      "id": 5,
+      "kind": "torznab",
+      "search": {
+        "items": 2,
+        "status": 200
+      },
+      "search_after": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 13:41:55 due to recent failures.\" />",
+        "items": 0,
+        "status": 429
+      },
+      "second": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 13:41:55 due to recent failures.\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ],
+          [
+            "retry-after",
+            "898"
+          ]
+        ],
+        "ms": 1,
+        "status": 429,
+        "upstream": []
+      },
+      "site": "gft429",
+      "status": {
+        "backoff_s": 900,
+        "disabledTill": true,
+        "listed": true
+      },
+      "url": "http://127.0.18.5:18100/site/gft429/"
+    },
+    {
+      "config": {
+        "fallback": {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n<channel>\n<title>dredgr grab failure probe</title>\n<link>http://127.0.18.6:18100/site/gft500/</link>\n<item>\n  <title>Release 1</title>\n  <guid>http://127.0.18.6:18100/site/gft500/details/1</guid>\n  <link>http://127.0.18.6:18100/site/gft500/dl/1.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"http://127.0.18.6:18100/site/gft500/dl/1.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n</item>\n<item>\n  <title>Release 2</title>\n  <guid>http://127.0.18.6:18100/site/gft500/details/2</guid>\n  <link>http://127.0.18.6:18100/site/gft500/dl/2.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 09:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"http://127.0.18.6:18100/site/gft500/dl/2.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n</item>\n</channel>\n</rss>\n",
+          "content_type": "application/rss+xml; charset=utf-8",
+          "status": 200
+        },
+        "kind": "xml",
+        "record": true,
+        "routes": [
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "dl/2.torrent"
+          },
+          {
+            "body": "broken",
+            "content_type": "text/plain",
+            "headers": [],
+            "path": "dl/1.torrent",
+            "status": 500
+          },
+          {
+            "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server version=\"1.0\" title=\"Everything\"/>\n  <limits max=\"50\" default=\"25\"/>\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\"/>\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid,tvmazeid,rid,traktid,doubanid,year,genre\"/>\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid,traktid,doubanid,genre,year\"/>\n    <music-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <audio-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <book-search available=\"yes\" supportedParams=\"q,title,author,publisher,genre,year\"/>\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\"><subcat id=\"2040\" name=\"HD\"/></category>\n    <category id=\"3000\" name=\"Audio\"><subcat id=\"3010\" name=\"MP3\"/></category>\n    <category id=\"5000\" name=\"TV\"><subcat id=\"5040\" name=\"HD\"/></category>\n    <category id=\"7000\" name=\"Books\"><subcat id=\"7020\" name=\"EBook\"/></category>\n  </categories>\n</caps>\n",
+            "content_type": "application/xml",
+            "path": "api",
+            "query": "t=caps"
+          }
+        ],
+        "total": 0
+      },
+      "first_link": "http://127.0.18.6:18100/site/gft500/dl/1.torrent",
+      "grab": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"500\" description=\"Download failed\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ]
+        ],
+        "ms": 24,
+        "status": 500,
+        "upstream": [
+          {
+            "method": "GET",
+            "site": "gft500",
+            "status": 500,
+            "uri": "/site/gft500/dl/1.torrent"
+          }
+        ]
+      },
+      "id": 6,
+      "kind": "torznab",
+      "search": {
+        "items": 2,
+        "status": 200
+      },
+      "search_after": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 13:28:06 due to recent failures.\" />",
+        "items": 0,
+        "status": 429
+      },
+      "second": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 13:28:06 due to recent failures.\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ],
+          [
+            "retry-after",
+            "58"
+          ]
+        ],
+        "ms": 2,
+        "status": 429,
+        "upstream": []
+      },
+      "site": "gft500",
+      "status": {
+        "backoff_s": 60,
+        "disabledTill": true,
+        "listed": true
+      },
+      "url": "http://127.0.18.6:18100/site/gft500/"
+    },
+    {
+      "config": {
+        "fallback": {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n<channel>\n<title>dredgr grab failure probe</title>\n<link>http://127.0.18.7:18100/site/gft503/</link>\n<item>\n  <title>Release 1</title>\n  <guid>http://127.0.18.7:18100/site/gft503/details/1</guid>\n  <link>http://127.0.18.7:18100/site/gft503/dl/1.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"http://127.0.18.7:18100/site/gft503/dl/1.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n</item>\n<item>\n  <title>Release 2</title>\n  <guid>http://127.0.18.7:18100/site/gft503/details/2</guid>\n  <link>http://127.0.18.7:18100/site/gft503/dl/2.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 09:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"http://127.0.18.7:18100/site/gft503/dl/2.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n</item>\n</channel>\n</rss>\n",
+          "content_type": "application/rss+xml; charset=utf-8",
+          "status": 200
+        },
+        "kind": "xml",
+        "record": true,
+        "routes": [
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "dl/2.torrent"
+          },
+          {
+            "body": "busy",
+            "content_type": "text/plain",
+            "headers": [
+              [
+                "Retry-After",
+                "120"
+              ]
+            ],
+            "path": "dl/1.torrent",
+            "status": 503
+          },
+          {
+            "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server version=\"1.0\" title=\"Everything\"/>\n  <limits max=\"50\" default=\"25\"/>\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\"/>\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid,tvmazeid,rid,traktid,doubanid,year,genre\"/>\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid,traktid,doubanid,genre,year\"/>\n    <music-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <audio-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <book-search available=\"yes\" supportedParams=\"q,title,author,publisher,genre,year\"/>\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\"><subcat id=\"2040\" name=\"HD\"/></category>\n    <category id=\"3000\" name=\"Audio\"><subcat id=\"3010\" name=\"MP3\"/></category>\n    <category id=\"5000\" name=\"TV\"><subcat id=\"5040\" name=\"HD\"/></category>\n    <category id=\"7000\" name=\"Books\"><subcat id=\"7020\" name=\"EBook\"/></category>\n  </categories>\n</caps>\n",
+            "content_type": "application/xml",
+            "path": "api",
+            "query": "t=caps"
+          }
+        ],
+        "total": 0
+      },
+      "first_link": "http://127.0.18.7:18100/site/gft503/dl/1.torrent",
+      "grab": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"500\" description=\"Download failed\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ]
+        ],
+        "ms": 17,
+        "status": 500,
+        "upstream": [
+          {
+            "method": "GET",
+            "site": "gft503",
+            "status": 503,
+            "uri": "/site/gft503/dl/1.torrent"
+          }
+        ]
+      },
+      "id": 7,
+      "kind": "torznab",
+      "search": {
+        "items": 2,
+        "status": 200
+      },
+      "search_after": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 13:28:18 due to recent failures.\" />",
+        "items": 0,
+        "status": 429
+      },
+      "second": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 13:28:18 due to recent failures.\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ],
+          [
+            "retry-after",
+            "58"
+          ]
+        ],
+        "ms": 1,
+        "status": 429,
+        "upstream": []
+      },
+      "site": "gft503",
+      "status": {
+        "backoff_s": 60,
+        "disabledTill": true,
+        "listed": true
+      },
+      "url": "http://127.0.18.7:18100/site/gft503/"
+    },
+    {
+      "config": {
+        "fallback": {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n<channel>\n<title>dredgr grab failure probe</title>\n<link>http://127.0.18.8:18100/site/gfthtml/</link>\n<item>\n  <title>Release 1</title>\n  <guid>http://127.0.18.8:18100/site/gfthtml/details/1</guid>\n  <link>http://127.0.18.8:18100/site/gfthtml/dl/1.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"http://127.0.18.8:18100/site/gfthtml/dl/1.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n</item>\n<item>\n  <title>Release 2</title>\n  <guid>http://127.0.18.8:18100/site/gfthtml/details/2</guid>\n  <link>http://127.0.18.8:18100/site/gfthtml/dl/2.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 09:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"http://127.0.18.8:18100/site/gfthtml/dl/2.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n</item>\n</channel>\n</rss>\n",
+          "content_type": "application/rss+xml; charset=utf-8",
+          "status": 200
+        },
+        "kind": "xml",
+        "record": true,
+        "routes": [
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "dl/2.torrent"
+          },
+          {
+            "body": "<html><body><p>Torrent not found</p></body></html>",
+            "content_type": "text/html; charset=utf-8",
+            "headers": [],
+            "path": "dl/1.torrent",
+            "status": 200
+          },
+          {
+            "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server version=\"1.0\" title=\"Everything\"/>\n  <limits max=\"50\" default=\"25\"/>\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\"/>\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid,tvmazeid,rid,traktid,doubanid,year,genre\"/>\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid,traktid,doubanid,genre,year\"/>\n    <music-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <audio-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <book-search available=\"yes\" supportedParams=\"q,title,author,publisher,genre,year\"/>\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\"><subcat id=\"2040\" name=\"HD\"/></category>\n    <category id=\"3000\" name=\"Audio\"><subcat id=\"3010\" name=\"MP3\"/></category>\n    <category id=\"5000\" name=\"TV\"><subcat id=\"5040\" name=\"HD\"/></category>\n    <category id=\"7000\" name=\"Books\"><subcat id=\"7020\" name=\"EBook\"/></category>\n  </categories>\n</caps>\n",
+            "content_type": "application/xml",
+            "path": "api",
+            "query": "t=caps"
+          }
+        ],
+        "total": 0
+      },
+      "first_link": "http://127.0.18.8:18100/site/gfthtml/dl/1.torrent",
+      "grab": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"500\" description=\"Download failed\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ]
+        ],
+        "ms": 16,
+        "status": 500,
+        "upstream": [
+          {
+            "method": "GET",
+            "site": "gfthtml",
+            "status": 200,
+            "uri": "/site/gfthtml/dl/1.torrent"
+          }
+        ]
+      },
+      "id": 8,
+      "kind": "torznab",
+      "search": {
+        "items": 2,
+        "status": 200
+      },
+      "search_after": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 13:28:29 due to recent failures.\" />",
+        "items": 0,
+        "status": 429
+      },
+      "second": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 13:28:29 due to recent failures.\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ],
+          [
+            "retry-after",
+            "58"
+          ]
+        ],
+        "ms": 9,
+        "status": 429,
+        "upstream": []
+      },
+      "site": "gfthtml",
+      "status": {
+        "backoff_s": 60,
+        "disabledTill": true,
+        "listed": true
+      },
+      "url": "http://127.0.18.8:18100/site/gfthtml/"
+    },
+    {
+      "config": {
+        "fallback": {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n<channel>\n<title>dredgr grab failure probe</title>\n<link>http://127.0.18.9:18100/site/gfttext/</link>\n<item>\n  <title>Release 1</title>\n  <guid>http://127.0.18.9:18100/site/gfttext/details/1</guid>\n  <link>http://127.0.18.9:18100/site/gfttext/dl/1.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"http://127.0.18.9:18100/site/gfttext/dl/1.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n</item>\n<item>\n  <title>Release 2</title>\n  <guid>http://127.0.18.9:18100/site/gfttext/details/2</guid>\n  <link>http://127.0.18.9:18100/site/gfttext/dl/2.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 09:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"http://127.0.18.9:18100/site/gfttext/dl/2.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n</item>\n</channel>\n</rss>\n",
+          "content_type": "application/rss+xml; charset=utf-8",
+          "status": 200
+        },
+        "kind": "xml",
+        "record": true,
+        "routes": [
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "dl/2.torrent"
+          },
+          {
+            "body": "hello",
+            "content_type": "text/plain",
+            "headers": [],
+            "path": "dl/1.torrent",
+            "status": 200
+          },
+          {
+            "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server version=\"1.0\" title=\"Everything\"/>\n  <limits max=\"50\" default=\"25\"/>\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\"/>\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid,tvmazeid,rid,traktid,doubanid,year,genre\"/>\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid,traktid,doubanid,genre,year\"/>\n    <music-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <audio-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <book-search available=\"yes\" supportedParams=\"q,title,author,publisher,genre,year\"/>\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\"><subcat id=\"2040\" name=\"HD\"/></category>\n    <category id=\"3000\" name=\"Audio\"><subcat id=\"3010\" name=\"MP3\"/></category>\n    <category id=\"5000\" name=\"TV\"><subcat id=\"5040\" name=\"HD\"/></category>\n    <category id=\"7000\" name=\"Books\"><subcat id=\"7020\" name=\"EBook\"/></category>\n  </categories>\n</caps>\n",
+            "content_type": "application/xml",
+            "path": "api",
+            "query": "t=caps"
+          }
+        ],
+        "total": 0
+      },
+      "first_link": "http://127.0.18.9:18100/site/gfttext/dl/1.torrent",
+      "grab": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"500\" description=\"Invalid torrent file contents. Reason: Invalid torrent file specified\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ]
+        ],
+        "ms": 38,
+        "status": 500,
+        "upstream": [
+          {
+            "method": "GET",
+            "site": "gfttext",
+            "status": 200,
+            "uri": "/site/gfttext/dl/1.torrent"
+          }
+        ]
+      },
+      "id": 9,
+      "kind": "torznab",
+      "search": {
+        "items": 2,
+        "status": 200
+      },
+      "search_after": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 13:28:41 due to recent failures.\" />",
+        "items": 0,
+        "status": 429
+      },
+      "second": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 13:28:41 due to recent failures.\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ],
+          [
+            "retry-after",
+            "58"
+          ]
+        ],
+        "ms": 1,
+        "status": 429,
+        "upstream": []
+      },
+      "site": "gfttext",
+      "status": {
+        "backoff_s": 60,
+        "disabledTill": true,
+        "listed": true
+      },
+      "url": "http://127.0.18.9:18100/site/gfttext/"
+    },
+    {
+      "config": {
+        "fallback": {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n<channel>\n<title>dredgr grab failure probe</title>\n<link>http://127.0.18.10:18100/site/gftempty/</link>\n<item>\n  <title>Release 1</title>\n  <guid>http://127.0.18.10:18100/site/gftempty/details/1</guid>\n  <link>http://127.0.18.10:18100/site/gftempty/dl/1.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"http://127.0.18.10:18100/site/gftempty/dl/1.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n</item>\n<item>\n  <title>Release 2</title>\n  <guid>http://127.0.18.10:18100/site/gftempty/details/2</guid>\n  <link>http://127.0.18.10:18100/site/gftempty/dl/2.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 09:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"http://127.0.18.10:18100/site/gftempty/dl/2.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n</item>\n</channel>\n</rss>\n",
+          "content_type": "application/rss+xml; charset=utf-8",
+          "status": 200
+        },
+        "kind": "xml",
+        "record": true,
+        "routes": [
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "dl/2.torrent"
+          },
+          {
+            "body": "",
+            "content_type": "application/x-bittorrent",
+            "headers": [],
+            "path": "dl/1.torrent",
+            "status": 200
+          },
+          {
+            "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server version=\"1.0\" title=\"Everything\"/>\n  <limits max=\"50\" default=\"25\"/>\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\"/>\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid,tvmazeid,rid,traktid,doubanid,year,genre\"/>\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid,traktid,doubanid,genre,year\"/>\n    <music-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <audio-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <book-search available=\"yes\" supportedParams=\"q,title,author,publisher,genre,year\"/>\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\"><subcat id=\"2040\" name=\"HD\"/></category>\n    <category id=\"3000\" name=\"Audio\"><subcat id=\"3010\" name=\"MP3\"/></category>\n    <category id=\"5000\" name=\"TV\"><subcat id=\"5040\" name=\"HD\"/></category>\n    <category id=\"7000\" name=\"Books\"><subcat id=\"7020\" name=\"EBook\"/></category>\n  </categories>\n</caps>\n",
+            "content_type": "application/xml",
+            "path": "api",
+            "query": "t=caps"
+          }
+        ],
+        "total": 0
+      },
+      "first_link": "http://127.0.18.10:18100/site/gftempty/dl/1.torrent",
+      "grab": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"500\" description=\"Invalid torrent file contents. Reason: Index was outside the bounds of the array.\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ]
+        ],
+        "ms": 24,
+        "status": 500,
+        "upstream": [
+          {
+            "method": "GET",
+            "site": "gftempty",
+            "status": 200,
+            "uri": "/site/gftempty/dl/1.torrent"
+          }
+        ]
+      },
+      "id": 10,
+      "kind": "torznab",
+      "search": {
+        "items": 2,
+        "status": 200
+      },
+      "search_after": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 13:28:53 due to recent failures.\" />",
+        "items": 0,
+        "status": 429
+      },
+      "second": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 13:28:53 due to recent failures.\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ],
+          [
+            "retry-after",
+            "58"
+          ]
+        ],
+        "ms": 1,
+        "status": 429,
+        "upstream": []
+      },
+      "site": "gftempty",
+      "status": {
+        "backoff_s": 60,
+        "disabledTill": true,
+        "listed": true
+      },
+      "url": "http://127.0.18.10:18100/site/gftempty/"
+    },
+    {
+      "config": {
+        "fallback": {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n<channel>\n<title>dredgr grab failure probe</title>\n<link>http://127.0.18.11:18100/site/gftbad/</link>\n<item>\n  <title>Release 1</title>\n  <guid>http://127.0.18.11:18100/site/gftbad/details/1</guid>\n  <link>http://127.0.18.11:18100/site/gftbad/dl/1.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"http://127.0.18.11:18100/site/gftbad/dl/1.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n</item>\n<item>\n  <title>Release 2</title>\n  <guid>http://127.0.18.11:18100/site/gftbad/details/2</guid>\n  <link>http://127.0.18.11:18100/site/gftbad/dl/2.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 09:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"http://127.0.18.11:18100/site/gftbad/dl/2.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n</item>\n</channel>\n</rss>\n",
+          "content_type": "application/rss+xml; charset=utf-8",
+          "status": 200
+        },
+        "kind": "xml",
+        "record": true,
+        "routes": [
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "dl/2.torrent"
+          },
+          {
+            "body": "d3:fooi1ee",
+            "content_type": "application/x-bittorrent",
+            "headers": [],
+            "path": "dl/1.torrent",
+            "status": 200
+          },
+          {
+            "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server version=\"1.0\" title=\"Everything\"/>\n  <limits max=\"50\" default=\"25\"/>\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\"/>\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid,tvmazeid,rid,traktid,doubanid,year,genre\"/>\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid,traktid,doubanid,genre,year\"/>\n    <music-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <audio-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <book-search available=\"yes\" supportedParams=\"q,title,author,publisher,genre,year\"/>\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\"><subcat id=\"2040\" name=\"HD\"/></category>\n    <category id=\"3000\" name=\"Audio\"><subcat id=\"3010\" name=\"MP3\"/></category>\n    <category id=\"5000\" name=\"TV\"><subcat id=\"5040\" name=\"HD\"/></category>\n    <category id=\"7000\" name=\"Books\"><subcat id=\"7020\" name=\"EBook\"/></category>\n  </categories>\n</caps>\n",
+            "content_type": "application/xml",
+            "path": "api",
+            "query": "t=caps"
+          }
+        ],
+        "total": 0
+      },
+      "first_link": "http://127.0.18.11:18100/site/gftbad/dl/1.torrent",
+      "grab": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"500\" description=\"Invalid torrent file contents. Reason: The supplied torrent did not contain BitTorrent V1 or BitTorrent V2 metadata.\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ]
+        ],
+        "ms": 23,
+        "status": 500,
+        "upstream": [
+          {
+            "method": "GET",
+            "site": "gftbad",
+            "status": 200,
+            "uri": "/site/gftbad/dl/1.torrent"
+          }
+        ]
+      },
+      "id": 11,
+      "kind": "torznab",
+      "search": {
+        "items": 2,
+        "status": 200
+      },
+      "search_after": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 13:29:04 due to recent failures.\" />",
+        "items": 0,
+        "status": 429
+      },
+      "second": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 13:29:04 due to recent failures.\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ],
+          [
+            "retry-after",
+            "58"
+          ]
+        ],
+        "ms": 1,
+        "status": 429,
+        "upstream": []
+      },
+      "site": "gftbad",
+      "status": {
+        "backoff_s": 60,
+        "disabledTill": true,
+        "listed": true
+      },
+      "url": "http://127.0.18.11:18100/site/gftbad/"
+    },
+    {
+      "config": {
+        "fallback": {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n<channel>\n<title>dredgr grab failure probe</title>\n<link>http://127.0.18.12:18100/site/gftxml/</link>\n<item>\n  <title>Release 1</title>\n  <guid>http://127.0.18.12:18100/site/gftxml/details/1</guid>\n  <link>http://127.0.18.12:18100/site/gftxml/dl/1.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"http://127.0.18.12:18100/site/gftxml/dl/1.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n</item>\n<item>\n  <title>Release 2</title>\n  <guid>http://127.0.18.12:18100/site/gftxml/details/2</guid>\n  <link>http://127.0.18.12:18100/site/gftxml/dl/2.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 09:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"http://127.0.18.12:18100/site/gftxml/dl/2.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n</item>\n</channel>\n</rss>\n",
+          "content_type": "application/rss+xml; charset=utf-8",
+          "status": 200
+        },
+        "kind": "xml",
+        "record": true,
+        "routes": [
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "dl/2.torrent"
+          },
+          {
+            "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"100\" description=\"Incorrect user credentials\"/>\n",
+            "content_type": "application/xml",
+            "headers": [],
+            "path": "dl/1.torrent",
+            "status": 200
+          },
+          {
+            "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server version=\"1.0\" title=\"Everything\"/>\n  <limits max=\"50\" default=\"25\"/>\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\"/>\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid,tvmazeid,rid,traktid,doubanid,year,genre\"/>\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid,traktid,doubanid,genre,year\"/>\n    <music-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <audio-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <book-search available=\"yes\" supportedParams=\"q,title,author,publisher,genre,year\"/>\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\"><subcat id=\"2040\" name=\"HD\"/></category>\n    <category id=\"3000\" name=\"Audio\"><subcat id=\"3010\" name=\"MP3\"/></category>\n    <category id=\"5000\" name=\"TV\"><subcat id=\"5040\" name=\"HD\"/></category>\n    <category id=\"7000\" name=\"Books\"><subcat id=\"7020\" name=\"EBook\"/></category>\n  </categories>\n</caps>\n",
+            "content_type": "application/xml",
+            "path": "api",
+            "query": "t=caps"
+          }
+        ],
+        "total": 0
+      },
+      "first_link": "http://127.0.18.12:18100/site/gftxml/dl/1.torrent",
+      "grab": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"500\" description=\"Invalid torrent file contents. Reason: Invalid torrent file specified\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ]
+        ],
+        "ms": 18,
+        "status": 500,
+        "upstream": [
+          {
+            "method": "GET",
+            "site": "gftxml",
+            "status": 200,
+            "uri": "/site/gftxml/dl/1.torrent"
+          }
+        ]
+      },
+      "id": 12,
+      "kind": "torznab",
+      "search": {
+        "items": 2,
+        "status": 200
+      },
+      "search_after": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 13:29:16 due to recent failures.\" />",
+        "items": 0,
+        "status": 429
+      },
+      "second": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 13:29:16 due to recent failures.\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ],
+          [
+            "retry-after",
+            "58"
+          ]
+        ],
+        "ms": 1,
+        "status": 429,
+        "upstream": []
+      },
+      "site": "gftxml",
+      "status": {
+        "backoff_s": 60,
+        "disabledTill": true,
+        "listed": true
+      },
+      "url": "http://127.0.18.12:18100/site/gftxml/"
+    },
+    {
+      "config": {
+        "fallback": {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n<channel>\n<title>dredgr grab failure probe</title>\n<link>http://127.0.18.13:18100/site/gft302/</link>\n<item>\n  <title>Release 1</title>\n  <guid>http://127.0.18.13:18100/site/gft302/details/1</guid>\n  <link>http://127.0.18.13:18100/site/gft302/dl/1.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"http://127.0.18.13:18100/site/gft302/dl/1.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n</item>\n<item>\n  <title>Release 2</title>\n  <guid>http://127.0.18.13:18100/site/gft302/details/2</guid>\n  <link>http://127.0.18.13:18100/site/gft302/dl/2.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 09:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"http://127.0.18.13:18100/site/gft302/dl/2.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n</item>\n</channel>\n</rss>\n",
+          "content_type": "application/rss+xml; charset=utf-8",
+          "status": 200
+        },
+        "kind": "xml",
+        "record": true,
+        "routes": [
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "dl/2.torrent"
+          },
+          {
+            "body": "",
+            "content_type": "text/plain",
+            "headers": [
+              [
+                "Location",
+                "http://127.0.18.13:18100/site/gft302/dl/2.torrent"
+              ]
+            ],
+            "path": "dl/1.torrent",
+            "status": 302
+          },
+          {
+            "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server version=\"1.0\" title=\"Everything\"/>\n  <limits max=\"50\" default=\"25\"/>\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\"/>\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid,tvmazeid,rid,traktid,doubanid,year,genre\"/>\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid,traktid,doubanid,genre,year\"/>\n    <music-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <audio-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <book-search available=\"yes\" supportedParams=\"q,title,author,publisher,genre,year\"/>\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\"><subcat id=\"2040\" name=\"HD\"/></category>\n    <category id=\"3000\" name=\"Audio\"><subcat id=\"3010\" name=\"MP3\"/></category>\n    <category id=\"5000\" name=\"TV\"><subcat id=\"5040\" name=\"HD\"/></category>\n    <category id=\"7000\" name=\"Books\"><subcat id=\"7020\" name=\"EBook\"/></category>\n  </categories>\n</caps>\n",
+            "content_type": "application/xml",
+            "path": "api",
+            "query": "t=caps"
+          }
+        ],
+        "total": 0
+      },
+      "first_link": "http://127.0.18.13:18100/site/gft302/dl/1.torrent",
+      "grab": {
+        "body": "torrent",
+        "content_type": "application/x-bittorrent",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-disposition",
+            "attachment; filename=\"Release 1.torrent\"; filename*=UTF-8''Release%201.torrent"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ]
+        ],
+        "ms": 2014,
+        "status": 200,
+        "upstream": [
+          {
+            "method": "GET",
+            "site": "gft302",
+            "status": 302,
+            "uri": "/site/gft302/dl/1.torrent"
+          },
+          {
+            "method": "GET",
+            "site": "gft302",
+            "status": 200,
+            "uri": "/site/gft302/dl/2.torrent"
+          }
+        ]
+      },
+      "id": 13,
+      "kind": "torznab",
+      "search": {
+        "items": 2,
+        "status": 200
+      },
+      "search_after": {
+        "items": 2,
+        "status": 200
+      },
+      "second": {
+        "body": "torrent",
+        "content_type": "application/x-bittorrent",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-disposition",
+            "attachment; filename=\"Release 2.torrent\"; filename*=UTF-8''Release%202.torrent"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ]
+        ],
+        "ms": 9,
+        "status": 200,
+        "upstream": [
+          {
+            "method": "GET",
+            "site": "gft302",
+            "status": 200,
+            "uri": "/site/gft302/dl/2.torrent"
+          }
+        ]
+      },
+      "site": "gft302",
+      "status": {
+        "listed": false
+      },
+      "url": "http://127.0.18.13:18100/site/gft302/"
+    },
+    {
+      "config": {
+        "fallback": {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n<channel>\n<title>dredgr grab failure probe</title>\n<link>http://127.0.18.14:18100/site/gft302rel/</link>\n<item>\n  <title>Release 1</title>\n  <guid>http://127.0.18.14:18100/site/gft302rel/details/1</guid>\n  <link>http://127.0.18.14:18100/site/gft302rel/dl/1.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"http://127.0.18.14:18100/site/gft302rel/dl/1.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n</item>\n<item>\n  <title>Release 2</title>\n  <guid>http://127.0.18.14:18100/site/gft302rel/details/2</guid>\n  <link>http://127.0.18.14:18100/site/gft302rel/dl/2.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 09:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"http://127.0.18.14:18100/site/gft302rel/dl/2.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n</item>\n</channel>\n</rss>\n",
+          "content_type": "application/rss+xml; charset=utf-8",
+          "status": 200
+        },
+        "kind": "xml",
+        "record": true,
+        "routes": [
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "dl/2.torrent"
+          },
+          {
+            "body": "",
+            "content_type": "text/plain",
+            "headers": [
+              [
+                "Location",
+                "2.torrent"
+              ]
+            ],
+            "path": "dl/1.torrent",
+            "status": 302
+          },
+          {
+            "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server version=\"1.0\" title=\"Everything\"/>\n  <limits max=\"50\" default=\"25\"/>\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\"/>\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid,tvmazeid,rid,traktid,doubanid,year,genre\"/>\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid,traktid,doubanid,genre,year\"/>\n    <music-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <audio-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <book-search available=\"yes\" supportedParams=\"q,title,author,publisher,genre,year\"/>\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\"><subcat id=\"2040\" name=\"HD\"/></category>\n    <category id=\"3000\" name=\"Audio\"><subcat id=\"3010\" name=\"MP3\"/></category>\n    <category id=\"5000\" name=\"TV\"><subcat id=\"5040\" name=\"HD\"/></category>\n    <category id=\"7000\" name=\"Books\"><subcat id=\"7020\" name=\"EBook\"/></category>\n  </categories>\n</caps>\n",
+            "content_type": "application/xml",
+            "path": "api",
+            "query": "t=caps"
+          }
+        ],
+        "total": 0
+      },
+      "first_link": "http://127.0.18.14:18100/site/gft302rel/dl/1.torrent",
+      "grab": {
+        "body": "torrent",
+        "content_type": "application/x-bittorrent",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-disposition",
+            "attachment; filename=\"Release 1.torrent\"; filename*=UTF-8''Release%201.torrent"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ]
+        ],
+        "ms": 2021,
+        "status": 200,
+        "upstream": [
+          {
+            "method": "GET",
+            "site": "gft302rel",
+            "status": 302,
+            "uri": "/site/gft302rel/dl/1.torrent"
+          },
+          {
+            "method": "GET",
+            "site": "gft302rel",
+            "status": 200,
+            "uri": "/site/gft302rel/dl/2.torrent"
+          }
+        ]
+      },
+      "id": 14,
+      "kind": "torznab",
+      "search": {
+        "items": 2,
+        "status": 200
+      },
+      "search_after": {
+        "items": 2,
+        "status": 200
+      },
+      "second": {
+        "body": "torrent",
+        "content_type": "application/x-bittorrent",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-disposition",
+            "attachment; filename=\"Release 2.torrent\"; filename*=UTF-8''Release%202.torrent"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ]
+        ],
+        "ms": 9,
+        "status": 200,
+        "upstream": [
+          {
+            "method": "GET",
+            "site": "gft302rel",
+            "status": 200,
+            "uri": "/site/gft302rel/dl/2.torrent"
+          }
+        ]
+      },
+      "site": "gft302rel",
+      "status": {
+        "listed": false
+      },
+      "url": "http://127.0.18.14:18100/site/gft302rel/"
+    },
+    {
+      "config": {
+        "fallback": {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n<channel>\n<title>dredgr grab failure probe</title>\n<link>http://127.0.18.15:18100/site/gft302other/</link>\n<item>\n  <title>Release 1</title>\n  <guid>http://127.0.18.15:18100/site/gft302other/details/1</guid>\n  <link>http://127.0.18.15:18100/site/gft302other/dl/1.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"http://127.0.18.15:18100/site/gft302other/dl/1.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n</item>\n<item>\n  <title>Release 2</title>\n  <guid>http://127.0.18.15:18100/site/gft302other/details/2</guid>\n  <link>http://127.0.18.15:18100/site/gft302other/dl/2.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 09:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"http://127.0.18.15:18100/site/gft302other/dl/2.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n</item>\n</channel>\n</rss>\n",
+          "content_type": "application/rss+xml; charset=utf-8",
+          "status": 200
+        },
+        "kind": "xml",
+        "record": true,
+        "routes": [
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "dl/2.torrent"
+          },
+          {
+            "body": "",
+            "content_type": "text/plain",
+            "headers": [
+              [
+                "Location",
+                "http://127.0.18.250:18100/site/gfother/dl/9.torrent"
+              ]
+            ],
+            "path": "dl/1.torrent",
+            "status": 302
+          },
+          {
+            "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server version=\"1.0\" title=\"Everything\"/>\n  <limits max=\"50\" default=\"25\"/>\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\"/>\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid,tvmazeid,rid,traktid,doubanid,year,genre\"/>\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid,traktid,doubanid,genre,year\"/>\n    <music-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <audio-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <book-search available=\"yes\" supportedParams=\"q,title,author,publisher,genre,year\"/>\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\"><subcat id=\"2040\" name=\"HD\"/></category>\n    <category id=\"3000\" name=\"Audio\"><subcat id=\"3010\" name=\"MP3\"/></category>\n    <category id=\"5000\" name=\"TV\"><subcat id=\"5040\" name=\"HD\"/></category>\n    <category id=\"7000\" name=\"Books\"><subcat id=\"7020\" name=\"EBook\"/></category>\n  </categories>\n</caps>\n",
+            "content_type": "application/xml",
+            "path": "api",
+            "query": "t=caps"
+          }
+        ],
+        "total": 0
+      },
+      "first_link": "http://127.0.18.15:18100/site/gft302other/dl/1.torrent",
+      "grab": {
+        "body": "torrent",
+        "content_type": "application/x-bittorrent",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-disposition",
+            "attachment; filename=\"Release 1.torrent\"; filename*=UTF-8''Release%201.torrent"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ]
+        ],
+        "ms": 15,
+        "status": 200,
+        "upstream": [
+          {
+            "method": "GET",
+            "site": "gft302other",
+            "status": 302,
+            "uri": "/site/gft302other/dl/1.torrent"
+          },
+          {
+            "method": "GET",
+            "site": "gfother",
+            "status": 200,
+            "uri": "/site/gfother/dl/9.torrent"
+          }
+        ]
+      },
+      "id": 15,
+      "kind": "torznab",
+      "search": {
+        "items": 2,
+        "status": 200
+      },
+      "search_after": {
+        "items": 2,
+        "status": 200
+      },
+      "second": {
+        "body": "torrent",
+        "content_type": "application/x-bittorrent",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-disposition",
+            "attachment; filename=\"Release 2.torrent\"; filename*=UTF-8''Release%202.torrent"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ]
+        ],
+        "ms": 9,
+        "status": 200,
+        "upstream": [
+          {
+            "method": "GET",
+            "site": "gft302other",
+            "status": 200,
+            "uri": "/site/gft302other/dl/2.torrent"
+          }
+        ]
+      },
+      "site": "gft302other",
+      "status": {
+        "listed": false
+      },
+      "url": "http://127.0.18.15:18100/site/gft302other/"
+    },
+    {
+      "config": {
+        "fallback": {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n<channel>\n<title>dredgr grab failure probe</title>\n<link>http://127.0.18.16:18100/site/gft302magnet/</link>\n<item>\n  <title>Release 1</title>\n  <guid>http://127.0.18.16:18100/site/gft302magnet/details/1</guid>\n  <link>http://127.0.18.16:18100/site/gft302magnet/dl/1.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"http://127.0.18.16:18100/site/gft302magnet/dl/1.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n</item>\n<item>\n  <title>Release 2</title>\n  <guid>http://127.0.18.16:18100/site/gft302magnet/details/2</guid>\n  <link>http://127.0.18.16:18100/site/gft302magnet/dl/2.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 09:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"http://127.0.18.16:18100/site/gft302magnet/dl/2.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n</item>\n</channel>\n</rss>\n",
+          "content_type": "application/rss+xml; charset=utf-8",
+          "status": 200
+        },
+        "kind": "xml",
+        "record": true,
+        "routes": [
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "dl/2.torrent"
+          },
+          {
+            "body": "",
+            "content_type": "text/plain",
+            "headers": [
+              [
+                "Location",
+                "magnet:?xt=urn:btih:3333333333333333333333333333333333333333&dn=three"
+              ]
+            ],
+            "path": "dl/1.torrent",
+            "status": 302
+          },
+          {
+            "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server version=\"1.0\" title=\"Everything\"/>\n  <limits max=\"50\" default=\"25\"/>\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\"/>\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid,tvmazeid,rid,traktid,doubanid,year,genre\"/>\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid,traktid,doubanid,genre,year\"/>\n    <music-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <audio-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <book-search available=\"yes\" supportedParams=\"q,title,author,publisher,genre,year\"/>\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\"><subcat id=\"2040\" name=\"HD\"/></category>\n    <category id=\"3000\" name=\"Audio\"><subcat id=\"3010\" name=\"MP3\"/></category>\n    <category id=\"5000\" name=\"TV\"><subcat id=\"5040\" name=\"HD\"/></category>\n    <category id=\"7000\" name=\"Books\"><subcat id=\"7020\" name=\"EBook\"/></category>\n  </categories>\n</caps>\n",
+            "content_type": "application/xml",
+            "path": "api",
+            "query": "t=caps"
+          }
+        ],
+        "total": 0
+      },
+      "first_link": "http://127.0.18.16:18100/site/gft302magnet/dl/1.torrent",
+      "grab": {
+        "body": "",
+        "content_type": null,
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ],
+          [
+            "location",
+            "magnet:?xt=urn:btih:3333333333333333333333333333333333333333&dn=three"
+          ]
+        ],
+        "ms": 11,
+        "status": 301,
+        "upstream": [
+          {
+            "method": "GET",
+            "site": "gft302magnet",
+            "status": 302,
+            "uri": "/site/gft302magnet/dl/1.torrent"
+          }
+        ]
+      },
+      "id": 16,
+      "kind": "torznab",
+      "search": {
+        "items": 2,
+        "status": 200
+      },
+      "search_after": {
+        "items": 2,
+        "status": 200
+      },
+      "second": {
+        "body": "torrent",
+        "content_type": "application/x-bittorrent",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-disposition",
+            "attachment; filename=\"Release 2.torrent\"; filename*=UTF-8''Release%202.torrent"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ]
+        ],
+        "ms": 14,
+        "status": 200,
+        "upstream": [
+          {
+            "method": "GET",
+            "site": "gft302magnet",
+            "status": 200,
+            "uri": "/site/gft302magnet/dl/2.torrent"
+          }
+        ]
+      },
+      "site": "gft302magnet",
+      "status": {
+        "listed": false
+      },
+      "url": "http://127.0.18.16:18100/site/gft302magnet/"
+    },
+    {
+      "config": {
+        "fallback": {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n<channel>\n<title>dredgr grab failure probe</title>\n<link>http://127.0.18.17:18100/site/gft302loop/</link>\n<item>\n  <title>Release 1</title>\n  <guid>http://127.0.18.17:18100/site/gft302loop/details/1</guid>\n  <link>http://127.0.18.17:18100/site/gft302loop/dl/1.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"http://127.0.18.17:18100/site/gft302loop/dl/1.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n</item>\n<item>\n  <title>Release 2</title>\n  <guid>http://127.0.18.17:18100/site/gft302loop/details/2</guid>\n  <link>http://127.0.18.17:18100/site/gft302loop/dl/2.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 09:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"http://127.0.18.17:18100/site/gft302loop/dl/2.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n</item>\n</channel>\n</rss>\n",
+          "content_type": "application/rss+xml; charset=utf-8",
+          "status": 200
+        },
+        "kind": "xml",
+        "record": true,
+        "routes": [
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "dl/2.torrent"
+          },
+          {
+            "body": "",
+            "content_type": "text/plain",
+            "headers": [
+              [
+                "Location",
+                "http://127.0.18.17:18100/site/gft302loop/dl/1.torrent"
+              ]
+            ],
+            "path": "dl/1.torrent",
+            "status": 302
+          },
+          {
+            "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server version=\"1.0\" title=\"Everything\"/>\n  <limits max=\"50\" default=\"25\"/>\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\"/>\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid,tvmazeid,rid,traktid,doubanid,year,genre\"/>\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid,traktid,doubanid,genre,year\"/>\n    <music-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <audio-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <book-search available=\"yes\" supportedParams=\"q,title,author,publisher,genre,year\"/>\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\"><subcat id=\"2040\" name=\"HD\"/></category>\n    <category id=\"3000\" name=\"Audio\"><subcat id=\"3010\" name=\"MP3\"/></category>\n    <category id=\"5000\" name=\"TV\"><subcat id=\"5040\" name=\"HD\"/></category>\n    <category id=\"7000\" name=\"Books\"><subcat id=\"7020\" name=\"EBook\"/></category>\n  </categories>\n</caps>\n",
+            "content_type": "application/xml",
+            "path": "api",
+            "query": "t=caps"
+          }
+        ],
+        "total": 0
+      },
+      "first_link": "http://127.0.18.17:18100/site/gft302loop/dl/1.torrent",
+      "grab": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"500\" description=\"Download failed\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ]
+        ],
+        "ms": 8020,
+        "status": 500,
+        "upstream": [
+          {
+            "method": "GET",
+            "site": "gft302loop",
+            "status": 302,
+            "uri": "/site/gft302loop/dl/1.torrent"
+          },
+          {
+            "method": "GET",
+            "site": "gft302loop",
+            "status": 302,
+            "uri": "/site/gft302loop/dl/1.torrent"
+          },
+          {
+            "method": "GET",
+            "site": "gft302loop",
+            "status": 302,
+            "uri": "/site/gft302loop/dl/1.torrent"
+          },
+          {
+            "method": "GET",
+            "site": "gft302loop",
+            "status": 302,
+            "uri": "/site/gft302loop/dl/1.torrent"
+          },
+          {
+            "method": "GET",
+            "site": "gft302loop",
+            "status": 302,
+            "uri": "/site/gft302loop/dl/1.torrent"
+          }
+        ]
+      },
+      "id": 17,
+      "kind": "torznab",
+      "search": {
+        "items": 2,
+        "status": 200
+      },
+      "search_after": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 13:30:26 due to recent failures.\" />",
+        "items": 0,
+        "status": 429
+      },
+      "second": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 13:30:26 due to recent failures.\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ],
+          [
+            "retry-after",
+            "58"
+          ]
+        ],
+        "ms": 1,
+        "status": 429,
+        "upstream": []
+      },
+      "site": "gft302loop",
+      "status": {
+        "backoff_s": 60,
+        "disabledTill": true,
+        "listed": true
+      },
+      "url": "http://127.0.18.17:18100/site/gft302loop/"
+    },
+    {
+      "config": {
+        "fallback": {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n<channel>\n<title>dredgr grab failure probe</title>\n<link>http://127.0.18.18:18100/site/gft302to404/</link>\n<item>\n  <title>Release 1</title>\n  <guid>http://127.0.18.18:18100/site/gft302to404/details/1</guid>\n  <link>http://127.0.18.18:18100/site/gft302to404/dl/1.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"http://127.0.18.18:18100/site/gft302to404/dl/1.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n</item>\n<item>\n  <title>Release 2</title>\n  <guid>http://127.0.18.18:18100/site/gft302to404/details/2</guid>\n  <link>http://127.0.18.18:18100/site/gft302to404/dl/2.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 09:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"http://127.0.18.18:18100/site/gft302to404/dl/2.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n</item>\n</channel>\n</rss>\n",
+          "content_type": "application/rss+xml; charset=utf-8",
+          "status": 200
+        },
+        "kind": "xml",
+        "record": true,
+        "routes": [
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "dl/2.torrent"
+          },
+          {
+            "body": "",
+            "content_type": "text/plain",
+            "headers": [
+              [
+                "Location",
+                "http://127.0.18.18:18100/site/gft302to404/gone/1.torrent"
+              ]
+            ],
+            "path": "dl/1.torrent",
+            "status": 302
+          },
+          {
+            "body": "no such torrent",
+            "content_type": "text/plain",
+            "path": "gone/1.torrent",
+            "status": 404
+          },
+          {
+            "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server version=\"1.0\" title=\"Everything\"/>\n  <limits max=\"50\" default=\"25\"/>\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\"/>\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid,tvmazeid,rid,traktid,doubanid,year,genre\"/>\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid,traktid,doubanid,genre,year\"/>\n    <music-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <audio-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <book-search available=\"yes\" supportedParams=\"q,title,author,publisher,genre,year\"/>\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\"><subcat id=\"2040\" name=\"HD\"/></category>\n    <category id=\"3000\" name=\"Audio\"><subcat id=\"3010\" name=\"MP3\"/></category>\n    <category id=\"5000\" name=\"TV\"><subcat id=\"5040\" name=\"HD\"/></category>\n    <category id=\"7000\" name=\"Books\"><subcat id=\"7020\" name=\"EBook\"/></category>\n  </categories>\n</caps>\n",
+            "content_type": "application/xml",
+            "path": "api",
+            "query": "t=caps"
+          }
+        ],
+        "total": 0
+      },
+      "first_link": "http://127.0.18.18:18100/site/gft302to404/dl/1.torrent",
+      "grab": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"410\" description=\"Download failed\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ]
+        ],
+        "ms": 2015,
+        "status": 410,
+        "upstream": [
+          {
+            "method": "GET",
+            "site": "gft302to404",
+            "status": 302,
+            "uri": "/site/gft302to404/dl/1.torrent"
+          },
+          {
+            "method": "GET",
+            "site": "gft302to404",
+            "status": 404,
+            "uri": "/site/gft302to404/gone/1.torrent"
+          }
+        ]
+      },
+      "id": 18,
+      "kind": "torznab",
+      "search": {
+        "items": 2,
+        "status": 200
+      },
+      "search_after": {
+        "items": 2,
+        "status": 200
+      },
+      "second": {
+        "body": "torrent",
+        "content_type": "application/x-bittorrent",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-disposition",
+            "attachment; filename=\"Release 2.torrent\"; filename*=UTF-8''Release%202.torrent"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ]
+        ],
+        "ms": 8,
+        "status": 200,
+        "upstream": [
+          {
+            "method": "GET",
+            "site": "gft302to404",
+            "status": 200,
+            "uri": "/site/gft302to404/dl/2.torrent"
+          }
+        ]
+      },
+      "site": "gft302to404",
+      "status": {
+        "listed": false
+      },
+      "url": "http://127.0.18.18:18100/site/gft302to404/"
+    },
+    {
+      "config": {
+        "fallback": {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n<channel>\n<title>dredgr grab failure probe</title>\n<link>http://127.0.18.19:18100/site/gftreset/</link>\n<item>\n  <title>Release 1</title>\n  <guid>http://127.0.18.19:18100/site/gftreset/details/1</guid>\n  <link>http://127.0.18.251:18100/site/gfreset/dl/1.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"http://127.0.18.251:18100/site/gfreset/dl/1.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n</item>\n<item>\n  <title>Release 2</title>\n  <guid>http://127.0.18.19:18100/site/gftreset/details/2</guid>\n  <link>http://127.0.18.19:18100/site/gftreset/dl/2.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 09:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"http://127.0.18.19:18100/site/gftreset/dl/2.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n</item>\n</channel>\n</rss>\n",
+          "content_type": "application/rss+xml; charset=utf-8",
+          "status": 200
+        },
+        "kind": "xml",
+        "record": true,
+        "routes": [
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "dl/2.torrent"
+          },
+          {
+            "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server version=\"1.0\" title=\"Everything\"/>\n  <limits max=\"50\" default=\"25\"/>\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\"/>\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid,tvmazeid,rid,traktid,doubanid,year,genre\"/>\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid,traktid,doubanid,genre,year\"/>\n    <music-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <audio-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <book-search available=\"yes\" supportedParams=\"q,title,author,publisher,genre,year\"/>\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\"><subcat id=\"2040\" name=\"HD\"/></category>\n    <category id=\"3000\" name=\"Audio\"><subcat id=\"3010\" name=\"MP3\"/></category>\n    <category id=\"5000\" name=\"TV\"><subcat id=\"5040\" name=\"HD\"/></category>\n    <category id=\"7000\" name=\"Books\"><subcat id=\"7020\" name=\"EBook\"/></category>\n  </categories>\n</caps>\n",
+            "content_type": "application/xml",
+            "path": "api",
+            "query": "t=caps"
+          }
+        ],
+        "total": 0
+      },
+      "first_link": "http://127.0.18.251:18100/site/gfreset/dl/1.torrent",
+      "grab": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"500\" description=\"An error occurred while sending the request.\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ]
+        ],
+        "ms": 29,
+        "status": 500,
+        "upstream": [
+          {
+            "method": "GET",
+            "site": "gfreset",
+            "status": 0,
+            "uri": "/site/gfreset/dl/1.torrent"
+          },
+          {
+            "method": "GET",
+            "site": "gfreset",
+            "status": 0,
+            "uri": "/site/gfreset/dl/1.torrent"
+          },
+          {
+            "method": "GET",
+            "site": "gfreset",
+            "status": 0,
+            "uri": "/site/gfreset/dl/1.torrent"
+          },
+          {
+            "method": "GET",
+            "site": "gfreset",
+            "status": 0,
+            "uri": "/site/gfreset/dl/1.torrent"
+          }
+        ]
+      },
+      "id": 19,
+      "kind": "torznab",
+      "search": {
+        "items": 2,
+        "status": 200
+      },
+      "search_after": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 13:30:51 due to recent failures.\" />",
+        "items": 0,
+        "status": 429
+      },
+      "second": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 13:30:51 due to recent failures.\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ],
+          [
+            "retry-after",
+            "58"
+          ]
+        ],
+        "ms": 2,
+        "status": 429,
+        "upstream": []
+      },
+      "site": "gftreset",
+      "status": {
+        "backoff_s": 60,
+        "disabledTill": true,
+        "listed": true
+      },
+      "url": "http://127.0.18.19:18100/site/gftreset/"
+    },
+    {
+      "config": {
+        "fallback": {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n<channel>\n<title>dredgr grab failure probe</title>\n<link>http://127.0.18.20:18100/site/gftrefused/</link>\n<item>\n  <title>Release 1</title>\n  <guid>http://127.0.18.20:18100/site/gftrefused/details/1</guid>\n  <link>http://127.0.18.252:1/site/gftrefused/dl/1.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"http://127.0.18.252:1/site/gftrefused/dl/1.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n</item>\n<item>\n  <title>Release 2</title>\n  <guid>http://127.0.18.20:18100/site/gftrefused/details/2</guid>\n  <link>http://127.0.18.20:18100/site/gftrefused/dl/2.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 09:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"http://127.0.18.20:18100/site/gftrefused/dl/2.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n</item>\n</channel>\n</rss>\n",
+          "content_type": "application/rss+xml; charset=utf-8",
+          "status": 200
+        },
+        "kind": "xml",
+        "record": true,
+        "routes": [
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "dl/2.torrent"
+          },
+          {
+            "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server version=\"1.0\" title=\"Everything\"/>\n  <limits max=\"50\" default=\"25\"/>\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\"/>\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid,tvmazeid,rid,traktid,doubanid,year,genre\"/>\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid,traktid,doubanid,genre,year\"/>\n    <music-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <audio-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <book-search available=\"yes\" supportedParams=\"q,title,author,publisher,genre,year\"/>\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\"><subcat id=\"2040\" name=\"HD\"/></category>\n    <category id=\"3000\" name=\"Audio\"><subcat id=\"3010\" name=\"MP3\"/></category>\n    <category id=\"5000\" name=\"TV\"><subcat id=\"5040\" name=\"HD\"/></category>\n    <category id=\"7000\" name=\"Books\"><subcat id=\"7020\" name=\"EBook\"/></category>\n  </categories>\n</caps>\n",
+            "content_type": "application/xml",
+            "path": "api",
+            "query": "t=caps"
+          }
+        ],
+        "total": 0
+      },
+      "first_link": "http://127.0.18.252:1/site/gftrefused/dl/1.torrent",
+      "grab": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"500\" description=\"One or more errors occurred. (Connection refused) (127.0.18.252:1)\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ]
+        ],
+        "ms": 48,
+        "status": 500,
+        "upstream": []
+      },
+      "id": 20,
+      "kind": "torznab",
+      "search": {
+        "items": 2,
+        "status": 200
+      },
+      "search_after": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 13:31:02 due to recent failures.\" />",
+        "items": 0,
+        "status": 429
+      },
+      "second": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 13:31:02 due to recent failures.\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ],
+          [
+            "retry-after",
+            "58"
+          ]
+        ],
+        "ms": 1,
+        "status": 429,
+        "upstream": []
+      },
+      "site": "gftrefused",
+      "status": {
+        "backoff_s": 60,
+        "disabledTill": true,
+        "listed": true
+      },
+      "url": "http://127.0.18.20:18100/site/gftrefused/"
+    },
+    {
+      "config": {
+        "kind": "json",
+        "record": true,
+        "routes": [
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "download/2.torrent"
+          },
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "headers": [],
+            "path": "download/1.torrent",
+            "status": 200
+          },
+          {
+            "body": "{\"data\":[{\"category_id\":2,\"completed\":3,\"created_unix\":1794312000,\"freeleech\":0,\"id\":1,\"info_hash\":\"0000000000000000000000000000000000000001\",\"leechers\":1,\"name\":\"Release 1\",\"seeders\":5,\"size\":1000},{\"category_id\":2,\"completed\":3,\"created_unix\":1794308400,\"freeleech\":0,\"id\":2,\"info_hash\":\"0000000000000000000000000000000000000002\",\"leechers\":1,\"name\":\"Release 2\",\"seeders\":5,\"size\":1000}]}",
+            "content_type": "application/json",
+            "path": "api/torrents"
+          }
+        ],
+        "total": 0
+      },
+      "first_link": "http://127.0.18.21:18100/site/gfcok/download/1.torrent",
+      "grab": {
+        "body": "torrent",
+        "content_type": "application/x-bittorrent",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-disposition",
+            "attachment; filename=\"Release 1.torrent\"; filename*=UTF-8''Release%201.torrent"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ]
+        ],
+        "ms": 17,
+        "status": 200,
+        "upstream": [
+          {
+            "method": "GET",
+            "site": "gfcok",
+            "status": 200,
+            "uri": "/site/gfcok/download/1.torrent"
+          }
+        ]
+      },
+      "id": 21,
+      "kind": "cardigann",
+      "search": {
+        "items": 2,
+        "status": 200
+      },
+      "search_after": {
+        "items": 2,
+        "status": 200
+      },
+      "second": {
+        "body": "torrent",
+        "content_type": "application/x-bittorrent",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-disposition",
+            "attachment; filename=\"Release 2.torrent\"; filename*=UTF-8''Release%202.torrent"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ]
+        ],
+        "ms": 10,
+        "status": 200,
+        "upstream": [
+          {
+            "method": "GET",
+            "site": "gfcok",
+            "status": 200,
+            "uri": "/site/gfcok/download/2.torrent"
+          }
+        ]
+      },
+      "site": "gfcok",
+      "status": {
+        "listed": false
+      },
+      "url": "http://127.0.18.21:18100/site/gfcok/"
+    },
+    {
+      "config": {
+        "kind": "json",
+        "record": true,
+        "routes": [
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "download/2.torrent"
+          },
+          {
+            "body": "no such torrent",
+            "content_type": "text/plain",
+            "headers": [],
+            "path": "download/1.torrent",
+            "status": 404
+          },
+          {
+            "body": "{\"data\":[{\"category_id\":2,\"completed\":3,\"created_unix\":1794312000,\"freeleech\":0,\"id\":1,\"info_hash\":\"0000000000000000000000000000000000000001\",\"leechers\":1,\"name\":\"Release 1\",\"seeders\":5,\"size\":1000},{\"category_id\":2,\"completed\":3,\"created_unix\":1794308400,\"freeleech\":0,\"id\":2,\"info_hash\":\"0000000000000000000000000000000000000002\",\"leechers\":1,\"name\":\"Release 2\",\"seeders\":5,\"size\":1000}]}",
+            "content_type": "application/json",
+            "path": "api/torrents"
+          }
+        ],
+        "total": 0
+      },
+      "first_link": "http://127.0.18.22:18100/site/gfc404/download/1.torrent",
+      "grab": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"410\" description=\"Download failed\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ]
+        ],
+        "ms": 23,
+        "status": 410,
+        "upstream": [
+          {
+            "method": "GET",
+            "site": "gfc404",
+            "status": 404,
+            "uri": "/site/gfc404/download/1.torrent"
+          }
+        ]
+      },
+      "id": 22,
+      "kind": "cardigann",
+      "search": {
+        "items": 2,
+        "status": 200
+      },
+      "search_after": {
+        "items": 2,
+        "status": 200
+      },
+      "second": {
+        "body": "torrent",
+        "content_type": "application/x-bittorrent",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-disposition",
+            "attachment; filename=\"Release 2.torrent\"; filename*=UTF-8''Release%202.torrent"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ]
+        ],
+        "ms": 10,
+        "status": 200,
+        "upstream": [
+          {
+            "method": "GET",
+            "site": "gfc404",
+            "status": 200,
+            "uri": "/site/gfc404/download/2.torrent"
+          }
+        ]
+      },
+      "site": "gfc404",
+      "status": {
+        "listed": false
+      },
+      "url": "http://127.0.18.22:18100/site/gfc404/"
+    },
+    {
+      "config": {
+        "kind": "json",
+        "record": true,
+        "routes": [
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "download/2.torrent"
+          },
+          {
+            "body": "gone",
+            "content_type": "text/plain",
+            "headers": [],
+            "path": "download/1.torrent",
+            "status": 410
+          },
+          {
+            "body": "{\"data\":[{\"category_id\":2,\"completed\":3,\"created_unix\":1794312000,\"freeleech\":0,\"id\":1,\"info_hash\":\"0000000000000000000000000000000000000001\",\"leechers\":1,\"name\":\"Release 1\",\"seeders\":5,\"size\":1000},{\"category_id\":2,\"completed\":3,\"created_unix\":1794308400,\"freeleech\":0,\"id\":2,\"info_hash\":\"0000000000000000000000000000000000000002\",\"leechers\":1,\"name\":\"Release 2\",\"seeders\":5,\"size\":1000}]}",
+            "content_type": "application/json",
+            "path": "api/torrents"
+          }
+        ],
+        "total": 0
+      },
+      "first_link": "http://127.0.18.23:18100/site/gfc410/download/1.torrent",
+      "grab": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"500\" description=\"Download failed\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ]
+        ],
+        "ms": 28,
+        "status": 500,
+        "upstream": [
+          {
+            "method": "GET",
+            "site": "gfc410",
+            "status": 410,
+            "uri": "/site/gfc410/download/1.torrent"
+          }
+        ]
+      },
+      "id": 23,
+      "kind": "cardigann",
+      "search": {
+        "items": 2,
+        "status": 200
+      },
+      "search_after": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 13:31:37 due to recent failures.\" />",
+        "items": 0,
+        "status": 429
+      },
+      "second": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 13:31:37 due to recent failures.\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ],
+          [
+            "retry-after",
+            "58"
+          ]
+        ],
+        "ms": 1,
+        "status": 429,
+        "upstream": []
+      },
+      "site": "gfc410",
+      "status": {
+        "backoff_s": 60,
+        "disabledTill": true,
+        "listed": true
+      },
+      "url": "http://127.0.18.23:18100/site/gfc410/"
+    },
+    {
+      "config": {
+        "kind": "json",
+        "record": true,
+        "routes": [
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "download/2.torrent"
+          },
+          {
+            "body": "slow down",
+            "content_type": "text/plain",
+            "headers": [
+              [
+                "Retry-After",
+                "600"
+              ]
+            ],
+            "path": "download/1.torrent",
+            "status": 429
+          },
+          {
+            "body": "{\"data\":[{\"category_id\":2,\"completed\":3,\"created_unix\":1794312000,\"freeleech\":0,\"id\":1,\"info_hash\":\"0000000000000000000000000000000000000001\",\"leechers\":1,\"name\":\"Release 1\",\"seeders\":5,\"size\":1000},{\"category_id\":2,\"completed\":3,\"created_unix\":1794308400,\"freeleech\":0,\"id\":2,\"info_hash\":\"0000000000000000000000000000000000000002\",\"leechers\":1,\"name\":\"Release 2\",\"seeders\":5,\"size\":1000}]}",
+            "content_type": "application/json",
+            "path": "api/torrents"
+          }
+        ],
+        "total": 0
+      },
+      "first_link": "http://127.0.18.24:18100/site/gfc429/download/1.torrent",
+      "grab": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Download failed\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ],
+          [
+            "retry-after",
+            "600"
+          ]
+        ],
+        "ms": 16,
+        "status": 429,
+        "upstream": [
+          {
+            "method": "GET",
+            "site": "gfc429",
+            "status": 429,
+            "uri": "/site/gfc429/download/1.torrent"
+          }
+        ]
+      },
+      "id": 24,
+      "kind": "cardigann",
+      "search": {
+        "items": 2,
+        "status": 200
+      },
+      "search_after": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 13:45:49 due to recent failures.\" />",
+        "items": 0,
+        "status": 429
+      },
+      "second": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 13:45:49 due to recent failures.\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ],
+          [
+            "retry-after",
+            "898"
+          ]
+        ],
+        "ms": 2,
+        "status": 429,
+        "upstream": []
+      },
+      "site": "gfc429",
+      "status": {
+        "backoff_s": 900,
+        "disabledTill": true,
+        "listed": true
+      },
+      "url": "http://127.0.18.24:18100/site/gfc429/"
+    },
+    {
+      "config": {
+        "kind": "json",
+        "record": true,
+        "routes": [
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "download/2.torrent"
+          },
+          {
+            "body": "broken",
+            "content_type": "text/plain",
+            "headers": [],
+            "path": "download/1.torrent",
+            "status": 500
+          },
+          {
+            "body": "{\"data\":[{\"category_id\":2,\"completed\":3,\"created_unix\":1794312000,\"freeleech\":0,\"id\":1,\"info_hash\":\"0000000000000000000000000000000000000001\",\"leechers\":1,\"name\":\"Release 1\",\"seeders\":5,\"size\":1000},{\"category_id\":2,\"completed\":3,\"created_unix\":1794308400,\"freeleech\":0,\"id\":2,\"info_hash\":\"0000000000000000000000000000000000000002\",\"leechers\":1,\"name\":\"Release 2\",\"seeders\":5,\"size\":1000}]}",
+            "content_type": "application/json",
+            "path": "api/torrents"
+          }
+        ],
+        "total": 0
+      },
+      "first_link": "http://127.0.18.25:18100/site/gfc500/download/1.torrent",
+      "grab": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"500\" description=\"Download failed\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ]
+        ],
+        "ms": 24,
+        "status": 500,
+        "upstream": [
+          {
+            "method": "GET",
+            "site": "gfc500",
+            "status": 500,
+            "uri": "/site/gfc500/download/1.torrent"
+          }
+        ]
+      },
+      "id": 25,
+      "kind": "cardigann",
+      "search": {
+        "items": 2,
+        "status": 200
+      },
+      "search_after": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 13:32:00 due to recent failures.\" />",
+        "items": 0,
+        "status": 429
+      },
+      "second": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 13:32:00 due to recent failures.\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ],
+          [
+            "retry-after",
+            "58"
+          ]
+        ],
+        "ms": 1,
+        "status": 429,
+        "upstream": []
+      },
+      "site": "gfc500",
+      "status": {
+        "backoff_s": 60,
+        "disabledTill": true,
+        "listed": true
+      },
+      "url": "http://127.0.18.25:18100/site/gfc500/"
+    },
+    {
+      "config": {
+        "kind": "json",
+        "record": true,
+        "routes": [
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "download/2.torrent"
+          },
+          {
+            "body": "hello",
+            "content_type": "text/plain",
+            "headers": [],
+            "path": "download/1.torrent",
+            "status": 200
+          },
+          {
+            "body": "{\"data\":[{\"category_id\":2,\"completed\":3,\"created_unix\":1794312000,\"freeleech\":0,\"id\":1,\"info_hash\":\"0000000000000000000000000000000000000001\",\"leechers\":1,\"name\":\"Release 1\",\"seeders\":5,\"size\":1000},{\"category_id\":2,\"completed\":3,\"created_unix\":1794308400,\"freeleech\":0,\"id\":2,\"info_hash\":\"0000000000000000000000000000000000000002\",\"leechers\":1,\"name\":\"Release 2\",\"seeders\":5,\"size\":1000}]}",
+            "content_type": "application/json",
+            "path": "api/torrents"
+          }
+        ],
+        "total": 0
+      },
+      "first_link": "http://127.0.18.26:18100/site/gfctext/download/1.torrent",
+      "grab": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"500\" description=\"Invalid torrent file contents. Reason: Invalid torrent file specified\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ]
+        ],
+        "ms": 18,
+        "status": 500,
+        "upstream": [
+          {
+            "method": "GET",
+            "site": "gfctext",
+            "status": 200,
+            "uri": "/site/gfctext/download/1.torrent"
+          }
+        ]
+      },
+      "id": 26,
+      "kind": "cardigann",
+      "search": {
+        "items": 2,
+        "status": 200
+      },
+      "search_after": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 13:32:12 due to recent failures.\" />",
+        "items": 0,
+        "status": 429
+      },
+      "second": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 13:32:12 due to recent failures.\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ],
+          [
+            "retry-after",
+            "58"
+          ]
+        ],
+        "ms": 1,
+        "status": 429,
+        "upstream": []
+      },
+      "site": "gfctext",
+      "status": {
+        "backoff_s": 60,
+        "disabledTill": true,
+        "listed": true
+      },
+      "url": "http://127.0.18.26:18100/site/gfctext/"
+    },
+    {
+      "config": {
+        "kind": "json",
+        "record": true,
+        "routes": [
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "download/2.torrent"
+          },
+          {
+            "body": "",
+            "content_type": "application/x-bittorrent",
+            "headers": [],
+            "path": "download/1.torrent",
+            "status": 200
+          },
+          {
+            "body": "{\"data\":[{\"category_id\":2,\"completed\":3,\"created_unix\":1794312000,\"freeleech\":0,\"id\":1,\"info_hash\":\"0000000000000000000000000000000000000001\",\"leechers\":1,\"name\":\"Release 1\",\"seeders\":5,\"size\":1000},{\"category_id\":2,\"completed\":3,\"created_unix\":1794308400,\"freeleech\":0,\"id\":2,\"info_hash\":\"0000000000000000000000000000000000000002\",\"leechers\":1,\"name\":\"Release 2\",\"seeders\":5,\"size\":1000}]}",
+            "content_type": "application/json",
+            "path": "api/torrents"
+          }
+        ],
+        "total": 0
+      },
+      "first_link": "http://127.0.18.27:18100/site/gfcempty/download/1.torrent",
+      "grab": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"500\" description=\"Invalid torrent file contents. Reason: Index was outside the bounds of the array.\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ]
+        ],
+        "ms": 25,
+        "status": 500,
+        "upstream": [
+          {
+            "method": "GET",
+            "site": "gfcempty",
+            "status": 200,
+            "uri": "/site/gfcempty/download/1.torrent"
+          }
+        ]
+      },
+      "id": 27,
+      "kind": "cardigann",
+      "search": {
+        "items": 2,
+        "status": 200
+      },
+      "search_after": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 13:32:24 due to recent failures.\" />",
+        "items": 0,
+        "status": 429
+      },
+      "second": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 13:32:24 due to recent failures.\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ],
+          [
+            "retry-after",
+            "58"
+          ]
+        ],
+        "ms": 1,
+        "status": 429,
+        "upstream": []
+      },
+      "site": "gfcempty",
+      "status": {
+        "backoff_s": 60,
+        "disabledTill": true,
+        "listed": true
+      },
+      "url": "http://127.0.18.27:18100/site/gfcempty/"
+    },
+    {
+      "config": {
+        "kind": "json",
+        "record": true,
+        "routes": [
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "download/2.torrent"
+          },
+          {
+            "body": "d3:fooi1ee",
+            "content_type": "application/x-bittorrent",
+            "headers": [],
+            "path": "download/1.torrent",
+            "status": 200
+          },
+          {
+            "body": "{\"data\":[{\"category_id\":2,\"completed\":3,\"created_unix\":1794312000,\"freeleech\":0,\"id\":1,\"info_hash\":\"0000000000000000000000000000000000000001\",\"leechers\":1,\"name\":\"Release 1\",\"seeders\":5,\"size\":1000},{\"category_id\":2,\"completed\":3,\"created_unix\":1794308400,\"freeleech\":0,\"id\":2,\"info_hash\":\"0000000000000000000000000000000000000002\",\"leechers\":1,\"name\":\"Release 2\",\"seeders\":5,\"size\":1000}]}",
+            "content_type": "application/json",
+            "path": "api/torrents"
+          }
+        ],
+        "total": 0
+      },
+      "first_link": "http://127.0.18.28:18100/site/gfcbad/download/1.torrent",
+      "grab": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"500\" description=\"Invalid torrent file contents. Reason: The supplied torrent did not contain BitTorrent V1 or BitTorrent V2 metadata.\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ]
+        ],
+        "ms": 22,
+        "status": 500,
+        "upstream": [
+          {
+            "method": "GET",
+            "site": "gfcbad",
+            "status": 200,
+            "uri": "/site/gfcbad/download/1.torrent"
+          }
+        ]
+      },
+      "id": 28,
+      "kind": "cardigann",
+      "search": {
+        "items": 2,
+        "status": 200
+      },
+      "search_after": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 13:32:35 due to recent failures.\" />",
+        "items": 0,
+        "status": 429
+      },
+      "second": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 13:32:35 due to recent failures.\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ],
+          [
+            "retry-after",
+            "58"
+          ]
+        ],
+        "ms": 1,
+        "status": 429,
+        "upstream": []
+      },
+      "site": "gfcbad",
+      "status": {
+        "backoff_s": 60,
+        "disabledTill": true,
+        "listed": true
+      },
+      "url": "http://127.0.18.28:18100/site/gfcbad/"
+    },
+    {
+      "config": {
+        "kind": "json",
+        "record": true,
+        "routes": [
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "download/2.torrent"
+          },
+          {
+            "body": "",
+            "content_type": "text/plain",
+            "headers": [
+              [
+                "Location",
+                "magnet:?xt=urn:btih:3333333333333333333333333333333333333333&dn=three"
+              ]
+            ],
+            "path": "download/1.torrent",
+            "status": 302
+          },
+          {
+            "body": "{\"data\":[{\"category_id\":2,\"completed\":3,\"created_unix\":1794312000,\"freeleech\":0,\"id\":1,\"info_hash\":\"0000000000000000000000000000000000000001\",\"leechers\":1,\"name\":\"Release 1\",\"seeders\":5,\"size\":1000},{\"category_id\":2,\"completed\":3,\"created_unix\":1794308400,\"freeleech\":0,\"id\":2,\"info_hash\":\"0000000000000000000000000000000000000002\",\"leechers\":1,\"name\":\"Release 2\",\"seeders\":5,\"size\":1000}]}",
+            "content_type": "application/json",
+            "path": "api/torrents"
+          }
+        ],
+        "total": 0
+      },
+      "first_link": "http://127.0.18.29:18100/site/gfc302magnet/download/1.torrent",
+      "grab": {
+        "body": "",
+        "content_type": null,
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ],
+          [
+            "location",
+            "magnet:?xt=urn:btih:3333333333333333333333333333333333333333&dn=three"
+          ]
+        ],
+        "ms": 11,
+        "status": 301,
+        "upstream": [
+          {
+            "method": "GET",
+            "site": "gfc302magnet",
+            "status": 302,
+            "uri": "/site/gfc302magnet/download/1.torrent"
+          }
+        ]
+      },
+      "id": 29,
+      "kind": "cardigann",
+      "search": {
+        "items": 2,
+        "status": 200
+      },
+      "search_after": {
+        "items": 2,
+        "status": 200
+      },
+      "second": {
+        "body": "torrent",
+        "content_type": "application/x-bittorrent",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-disposition",
+            "attachment; filename=\"Release 2.torrent\"; filename*=UTF-8''Release%202.torrent"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ]
+        ],
+        "ms": 10,
+        "status": 200,
+        "upstream": [
+          {
+            "method": "GET",
+            "site": "gfc302magnet",
+            "status": 200,
+            "uri": "/site/gfc302magnet/download/2.torrent"
+          }
+        ]
+      },
+      "site": "gfc302magnet",
+      "status": {
+        "listed": false
+      },
+      "url": "http://127.0.18.29:18100/site/gfc302magnet/"
+    },
+    {
+      "config": {
+        "kind": "json",
+        "record": true,
+        "routes": [
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "download/2.torrent"
+          },
+          {
+            "body": "",
+            "content_type": "text/plain",
+            "headers": [
+              [
+                "Location",
+                "http://127.0.18.251:18100/site/gfreset/download/1.torrent"
+              ]
+            ],
+            "path": "download/1.torrent",
+            "status": 302
+          },
+          {
+            "body": "{\"data\":[{\"category_id\":2,\"completed\":3,\"created_unix\":1794312000,\"freeleech\":0,\"id\":1,\"info_hash\":\"0000000000000000000000000000000000000001\",\"leechers\":1,\"name\":\"Release 1\",\"seeders\":5,\"size\":1000},{\"category_id\":2,\"completed\":3,\"created_unix\":1794308400,\"freeleech\":0,\"id\":2,\"info_hash\":\"0000000000000000000000000000000000000002\",\"leechers\":1,\"name\":\"Release 2\",\"seeders\":5,\"size\":1000}]}",
+            "content_type": "application/json",
+            "path": "api/torrents"
+          }
+        ],
+        "total": 0
+      },
+      "first_link": "http://127.0.18.30:18100/site/gfc302reset/download/1.torrent",
+      "grab": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"500\" description=\"An error occurred while sending the request.\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ]
+        ],
+        "ms": 27,
+        "status": 500,
+        "upstream": [
+          {
+            "method": "GET",
+            "site": "gfc302reset",
+            "status": 302,
+            "uri": "/site/gfc302reset/download/1.torrent"
+          },
+          {
+            "method": "GET",
+            "site": "gfreset",
+            "status": 0,
+            "uri": "/site/gfreset/download/1.torrent"
+          },
+          {
+            "method": "GET",
+            "site": "gfreset",
+            "status": 0,
+            "uri": "/site/gfreset/download/1.torrent"
+          },
+          {
+            "method": "GET",
+            "site": "gfreset",
+            "status": 0,
+            "uri": "/site/gfreset/download/1.torrent"
+          },
+          {
+            "method": "GET",
+            "site": "gfreset",
+            "status": 0,
+            "uri": "/site/gfreset/download/1.torrent"
+          }
+        ]
+      },
+      "id": 30,
+      "kind": "cardigann",
+      "search": {
+        "items": 2,
+        "status": 200
+      },
+      "search_after": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 13:32:58 due to recent failures.\" />",
+        "items": 0,
+        "status": 429
+      },
+      "second": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/17/2026 13:32:58 due to recent failures.\" />",
+        "content_type": "application/rss+xml",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "last-modified",
+            "Mon, 26 Oct 2026 18:06:59 GMT"
+          ],
+          [
+            "retry-after",
+            "58"
+          ]
+        ],
+        "ms": 2,
+        "status": 429,
+        "upstream": []
+      },
+      "site": "gfc302reset",
+      "status": {
+        "backoff_s": 60,
+        "disabledTill": true,
+        "listed": true
+      },
+      "url": "http://127.0.18.30:18100/site/gfc302reset/"
+    }
+  ],
+  "prowlarr": "2.7.0.5723"
+}

@@ -214,6 +214,15 @@ cargo xt compare limits   # Prowlarr at an indexer's query limit and grab limit 
                              # a restart (~3.2 min; D-185); to verify/golden/.../limits/limits.json,
                              # its rule and dredgr's server (in process, `compare_limits::replay`,
                              # D-186) replayed by `cargo test -p xtask compare_limits`
+cargo xt compare grabfail # Prowlarr's answer to 28 failed grabs (statuses, redirects, not a
+                             # torrent, closed or refused connections) on Generic Torznab and a
+                             # public Cardigann site, its back-off after each (~5 min; D-205); to
+                             # verify/golden/.../grab/grabfail.json, the rule checked by `cargo test
+                             # -p xtask compare_grabfail`
+cargo xt arr grabfail        # real Sonarr 4 and Radarr 6 straight on mock Torznab sites: which grab
+                             # answers (404, 410, 5xx, 429, not a torrent) count as the indexer's
+                             # failure (~2 min; D-205); to verify/golden/.../grab/apps.json, checked
+                             # by `cargo test -p xtask arr_grabfail`
 cargo xt compare backup   # a Prowlarr backup to import: tags, profiles, proxies, a client, a
                              # notification, 11 indexers of every kind, real Sonarr and Radarr
                              # synced, host settings, a grab; its Backup zip and API view to

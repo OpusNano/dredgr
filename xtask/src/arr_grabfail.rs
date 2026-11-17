@@ -1,0 +1,230 @@
+//! `cargo xt arr grabfail`: what real Sonarr 4 and Radarr 6 do with each answer an indexer
+//! manager can give a grab (DL-c1, D-205): whether the app counts it as the indexer's failure
+//! (and backs the indexer off), drops the release as gone, or takes the file.
+//!
+//! No manager in between: each case is a Torznab site on the mock added to the app as its own
+//! indexer, whose one release's link answers as the manager would (404, 410, 500, 502, 429 with
+//! `Retry-After`, a file that is not a torrent, the torrent itself). The app searches (Sonarr:
+//! episode 2 of the seeded series; Radarr: the seeded movie), grabs each case's release into its
+//! Torrent Blackhole, and after each grab its `IndexerStatus` row for that indexer is read from
+//! its database (Sonarr has no API for it). Written to
+//! `verify/golden/<prowlarr>/grab/apps.json` (the apps' versions in it), checked against
+//! [`EXPECTED`] here and by `cargo test -p xtask arr_grabfail`. Loopback only, inside the rig
+//! namespace (~2 min).
+
+use serde_json::{Value, json};
+
+use crate::arr::{add_blackhole, api};
+use crate::baseline::{log_mark, mock_log_since, set_site};
+use crate::compare_newznab::{RSS, answer, page};
+use crate::compare_options::TORRENT;
+use crate::rig::{self, Arr};
+
+/// A case: (site, the release link's status, content type, body, extra headers).
+pub type Case = (&'static str, u16, &'static str, &'static str, &'static [(&'static str, &'static str)]);
+
+pub const CASES: &[Case] = &[
+    ("agfok", 200, "application/x-bittorrent", TORRENT, &[]),
+    ("agf404", 404, "application/rss+xml", "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"404\" description=\"Release no longer available\" />", &[]),
+    ("agf410", 410, "application/rss+xml", "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"410\" description=\"Download failed\" />", &[]),
+    ("agf500", 500, "application/rss+xml", "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"500\" description=\"Download failed\" />", &[]),
+    ("agf502", 502, "application/rss+xml", "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"900\" description=\"grab failed\" />", &[]),
+    ("agf429", 429, "application/rss+xml", "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled\" />", &[("Retry-After", "600")]),
+    ("agftext", 200, "application/x-bittorrent", "hello", &[]),
+];
+
+fn site_url(site: &str) -> String {
+    let n = CASES.iter().position(|c| c.0 == site).expect("a case") + 1;
+    format!("http://127.0.19.{n}:{}/site/{site}/", rig::MOCK_PORT)
+}
+
+/// The site's feed: one TV release (category 5000) and one movie release (2000), both linking to
+/// `dl/1.torrent`, each with a magnet link: with the Torrent Blackhole (it prefers the file)
+/// the apps drop a failed file download without a word when the release has no magnet ("trying
+/// magnet" with none: the grab reported sent, nothing written, no failure recorded; seen in
+/// the first run, as their source reads); with one the failure reaches the indexer's status, as
+/// it does with clients that take the link straight.
+fn feed(url: &str, site: &str) -> String {
+    let item = |title: &str, cat: u32, n: u32| {
+        format!(
+            r#"<item><title>{title}</title><guid>{url}details/{n}</guid><comments>{url}details/{n}</comments>
+<pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate><size>1000</size>
+<enclosure url="{url}dl/1.torrent" length="1000" type="application/x-bittorrent"/>
+<torznab:attr name="category" value="{cat}"/><torznab:attr name="seeders" value="10"/>
+<torznab:attr name="magneturl" value="magnet:?xt=urn:btih:{n:040}&amp;dn=x"/></item>"#
+        )
+    };
+    let tag = site.trim_start_matches("agf");
+    format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\"><channel><title>{site}</title>\n{}\n{}\n</channel></rss>",
+        item(&format!("Mock.Release.0002.S01E02.Gf{tag}.720p.WEB.h264-GRP"), 5000, 1),
+        item(&format!("Mock.Movie.Gf{tag}.2020.720p.WEB.h264-GRP"), 2000, 2)
+    )
+}
+
+fn set_sites() {
+    for &(site, status, ct, body, headers) in CASES {
+        let url = site_url(site);
+        let routes = json!([
+            {"path": "api", "query": "t=caps", "content_type": "application/xml", "body": page("tzcaps-all.xml")},
+            {"path": "dl/1.torrent", "status": status, "content_type": ct, "body": body, "headers": headers.iter().map(|(k, v)| json!([k, v])).collect::<Vec<_>>()},
+        ]);
+        set_site(site, json!({"kind": "xml", "total": 0, "record": true, "routes": routes, "fallback": answer(200, RSS, &feed(&url, site))}));
+    }
+}
+
+/// The app's status row for its indexer `id`: escalation level and the back-off's length (s).
+fn app_status(app: &Arr, id: u64) -> Value {
+    use dredgr_server::store::rusqlite::{Connection, OpenFlags, OptionalExtension as _};
+    let db = Connection::open_with_flags(app.data.join(format!("{}.db", app.name)), OpenFlags::SQLITE_OPEN_READ_ONLY).expect("the app's database");
+    let row: Option<(i64, Option<String>, Option<String>)> = db
+        .query_row("SELECT EscalationLevel, MostRecentFailure, DisabledTill FROM IndexerStatus WHERE ProviderId = ?1", [id as i64], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+        .optional()
+        .expect("IndexerStatus");
+    match row {
+        None => json!({"failure": false}),
+        Some((level, failed, till)) => {
+            let secs = |v: &Option<String>| v.as_deref().and_then(crate::compare_limits::unix_of);
+            let backoff = match (secs(&till), secs(&failed)) {
+                (Some(t), Some(f)) => json!(t - f),
+                _ => Value::Null,
+            };
+            json!({"failure": failed.is_some(), "level": level, "backoff_s": backoff})
+        }
+    }
+}
+
+/// One app: every case's indexer added, one search, one grab per case; and the app's version.
+fn through(name: &'static str) -> (Vec<Value>, String) {
+    let app = crate::arr_bench::start_seeded(name, &rig::run_dir().join(format!("arr-grabfail/{name}")));
+    let folder = rig::run_dir().join(format!("arr-grabfail/{name}-blackhole"));
+    add_blackhole(&app, &folder);
+    let schema = api(&app.url(""), &app.key, "GET", "/api/v3/indexer/schema", None).json().as_array().cloned().expect("schema array");
+    let template = schema.iter().find(|i| i["implementation"] == "Torznab").expect("Torznab in the app's schema");
+    let cats = if name == "sonarr" { [5000] } else { [2000] };
+    let mut ids = Vec::new();
+    for &(site, ..) in CASES {
+        let mut item = template.clone();
+        item["name"] = json!(site);
+        item["enableRss"] = json!(false);
+        item["enableAutomaticSearch"] = json!(true);
+        item["enableInteractiveSearch"] = json!(true);
+        item["priority"] = json!(25);
+        for field in item["fields"].as_array_mut().expect("fields") {
+            match field["name"].as_str() {
+                Some("baseUrl") => field["value"] = json!(site_url(site).trim_end_matches('/')),
+                Some("apiPath") => field["value"] = json!("/api"),
+                Some("categories") => field["value"] = json!(cats),
+                _ => {}
+            }
+        }
+        let r = api(&app.url(""), &app.key, "POST", "/api/v3/indexer?forceSave=true", Some(&item.to_string()));
+        assert_eq!(r.status, 201, "{name}: adding {site}: {} {:.400}", r.status, r.body);
+        ids.push(r.json()["id"].as_u64().expect("id"));
+    }
+    let (target, query) = if name == "sonarr" { ("episodeId", 2) } else { ("movieId", 1) };
+    let r = crate::http::request("GET", &app.url(&format!("/api/v3/release?{target}={query}")), &[("X-Api-Key", &app.key)], None, 120).unwrap_or_else(|e| panic!("{name} search: {e}"));
+    assert_eq!(r.status, 200, "{name} search: {} {:.300}", r.status, r.body);
+    let releases = r.json().as_array().cloned().unwrap_or_default();
+    let mut out = Vec::new();
+    for (&(site, status, ..), &id) in CASES.iter().zip(&ids) {
+        let pick = releases.iter().filter(|r| r["indexerId"].as_u64() == Some(id)).find(|r| r["title"].as_str().is_some_and(|t| t.starts_with(if name == "sonarr" { "Mock.Release." } else { "Mock.Movie." })));
+        let Some(pick) = pick else {
+            eprintln!("  {name} {site}: no release from indexer {id}");
+            out.push(json!({"app": name, "site": site, "answer": status, "grab": Value::Null}));
+            continue;
+        };
+        for e in std::fs::read_dir(&folder).expect("blackhole folder") {
+            std::fs::remove_file(e.expect("entry").path()).expect("empty the blackhole folder");
+        }
+        let mark = log_mark();
+        let r = api(&app.url(""), &app.key, "POST", "/api/v3/release", Some(&json!({"guid": pick["guid"], "indexerId": id, target: query}).to_string()));
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        let asked = mock_log_since(mark).iter().filter(|e| e["site"] == site).count();
+        let wrote = std::fs::read_dir(&folder).expect("blackhole folder").count();
+        let message = if r.status == 200 { String::new() } else { serde_json::from_str::<Value>(&r.body).ok().and_then(|v| v["message"].as_str().map(str::to_string)).unwrap_or_else(|| format!("{:.200}", r.body)) };
+        let st = app_status(&app, id);
+        eprintln!("  {name:6} {site:8} link answers {status}: app {} {message:.120} | wrote {wrote} | site asked {asked} | status {st}", r.status);
+        out.push(json!({"app": name, "site": site, "answer": status, "grab": r.status, "message": message, "wrote": wrote, "asked": asked, "status": st}));
+    }
+    (out, app.version.clone())
+}
+
+/// What each app does with each answer (observed, Sonarr 4.0.20, Radarr 6.4.4): (app, site, the
+/// app's answer to the grab, whether it records a failure against the indexer). A 404 is "no
+/// longer available" for both (no failure; their source: `ReleaseUnavailableException`); Radarr
+/// takes a 410 the same way, Sonarr counts it as a failure; every 5xx and a 429 count (the
+/// 429's `Retry-After` as the least back-off: 900 s for 600); a file that is not a torrent fails
+/// the grab in the app (500 "Invalid torrent file specified") without counting against the
+/// indexer.
+pub const EXPECTED: &[(&str, &str, u16, bool)] = &[
+    ("sonarr", "agfok", 200, false),
+    ("sonarr", "agf404", 409, false),
+    ("sonarr", "agf410", 409, true),
+    ("sonarr", "agf500", 409, true),
+    ("sonarr", "agf502", 409, true),
+    ("sonarr", "agf429", 409, true),
+    ("sonarr", "agftext", 500, false),
+    ("radarr", "agfok", 200, false),
+    ("radarr", "agf404", 409, false),
+    ("radarr", "agf410", 409, false),
+    ("radarr", "agf500", 409, true),
+    ("radarr", "agf502", 409, true),
+    ("radarr", "agf429", 409, true),
+    ("radarr", "agftext", 500, false),
+];
+
+/// The cases of `found` that differ from [`EXPECTED`], and expected cases missing from it.
+pub fn differences(found: &[Value]) -> Vec<String> {
+    let mut out = Vec::new();
+    for &(app, site, grab, failure) in EXPECTED {
+        match found.iter().find(|c| c["app"] == app && c["site"] == site) {
+            None => out.push(format!("{app} {site}: not run")),
+            Some(c) if c["grab"].as_u64() != Some(grab as u64) || c["status"]["failure"].as_bool() != Some(failure) => {
+                out.push(format!("{app} {site}: due grab {grab}, failure {failure}; got {c}"));
+            }
+            Some(_) => {}
+        }
+    }
+    out
+}
+
+pub fn run() -> bool {
+    rig::ensure_contained();
+    let _mock = rig::start_mock();
+    set_sites();
+    let (mut all, sonarr) = through("sonarr");
+    let (radarr_cases, radarr) = through("radarr");
+    all.extend(radarr_cases);
+    let diffs = differences(&all);
+    for d in &diffs {
+        eprintln!("  UNEXPECTED: {d}");
+    }
+    let version = rig::pin("PROWLARR_VERSION");
+    let dir = rig::root().join(format!("verify/golden/prowlarr-{version}/grab"));
+    std::fs::create_dir_all(&dir).expect("golden dir");
+    let doc = json!({"sonarr": sonarr, "radarr": radarr, "cases": all});
+    std::fs::write(dir.join("apps.json"), serde_json::to_string_pretty(&doc).expect("json") + "\n").expect("write golden");
+    let ok = diffs.is_empty();
+    eprintln!("\narr grabfail: {} ({})", if ok { "both apps as recorded before" } else { "FAILED (see above)" }, dir.join("apps.json").display());
+    ok
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::Value;
+
+    use crate::rig;
+
+    /// The recorded run still says what [`super::EXPECTED`] says (re-record with `cargo xt arr
+    /// grabfail` after an app pin change).
+    #[test]
+    fn the_apps_recorded_answers_are_the_expected_ones() {
+        let version = rig::pin("PROWLARR_VERSION");
+        let path = rig::root().join(format!("verify/golden/prowlarr-{version}/grab/apps.json"));
+        let doc: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{} is missing: run `cargo xt arr grabfail`", path.display()))).expect("json");
+        let cases = doc["cases"].as_array().cloned().unwrap_or_default();
+        assert_eq!(super::differences(&cases), Vec::<String>::new());
+        assert!(doc["sonarr"].as_str().is_some_and(|v| v.starts_with("4.")) && doc["radarr"].as_str().is_some_and(|v| v.starts_with("6.")), "{doc:.200}");
+    }
+}
