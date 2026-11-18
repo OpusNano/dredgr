@@ -110,3 +110,157 @@ fn date_headers_come_from_earlier_in_the_document_and_rows_without_one_are_dropp
     let got: Vec<(String, i64)> = out.releases.iter().map(|r| (r.title().to_string(), r.published.0)).collect();
     assert_eq!(got, [("one".to_string(), 1_730_808_000), ("two".to_string(), 1_730_721_600)]);
 }
+
+/// A definition with `search.error` checks (`error`, YAML at the `error:` key's depth), a
+/// `login` block (empty: none) and the path's response type.
+fn with_checks(error: &str, login: &str, kind: &str) -> CompiledDefinition {
+    let rows = if kind == "xml" { "rss > channel > item" } else { "table#t > tbody > tr" };
+    let text = format!(
+        "---\nid: t\nname: t\ndescription: t\nlanguage: en-US\ntype: private\nencoding: UTF-8\nlinks:\n  - {SITE}\n\
+         caps:\n  categorymappings:\n    - {{id: 1, cat: Movies, desc: \"Movies\"}}\n  modes:\n    search: [q]\n\
+         settings: []\n{login}search:\n  paths:\n    - path: browse.php\n      response:\n        type: {kind}\n{error}  rows:\n    selector: \"{rows}\"\n  fields:\n    title:\n      selector: td, title\n{BASE}"
+    );
+    CompiledDefinition::compile(&text).unwrap_or_else(|d| panic!("{d:#?}\n{text}"))
+}
+
+/// Each answer in turn (the last one again after the end), served as `text/html`; the requests'
+/// URLs.
+fn run_pages(def: &CompiledDefinition, pages: &[&str]) -> (Result<Outcome, SearchError>, Vec<String>) {
+    let config = Config::new(&def.definition, SITE);
+    let clock = Clock { now: Timestamp(1_731_000_000), zone: &UTC };
+    let mut urls = Vec::new();
+    let out = run_blocking(def.search(&config, &mut Session::new(), &Query::default(), clock), |req| {
+        let body = pages[urls.len().min(pages.len() - 1)].as_bytes().to_vec();
+        urls.push(req.url.clone());
+        Response { status: 200, headers: vec![("content-type".into(), "text/html".into())], body }
+    });
+    (out, urls)
+}
+
+const CHECKS: &str = "  error:\n    - selector: \"div.error:not(:contains(\\\"no results\\\"))\"\n    - selector: div.warn\n      message:\n        selector: div.warn span\n    - selector: div.fixed\n      message:\n        text: \"site is down\"\n";
+
+/// P13, D-284: a 200 page without rows whose `search.error` check matches fails the search with
+/// the check's message (Prowlarr answers "no results"); a page with rows keeps them (as
+/// Prowlarr), a page whose checks find nothing is no results.
+#[test]
+fn an_error_check_on_a_page_without_rows_fails_the_search() {
+    let def = with_checks(CHECKS, "", "html");
+    let fails = |body: &str| match run(&def, &format!("<html><body>{body}{}</body></html>", page(""))) {
+        Err(SearchError::SiteSays(m)) => m,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(fails("<div class=\"error\"> Search <b>failed</b>, try later </div>"), "Search failed, try later");
+    assert_eq!(fails("<div class=\"warn\">Warning: <span>Too many requests</span></div>"), "Too many requests");
+    assert_eq!(fails("<div class=\"fixed\">Wartung</div>"), "site is down");
+    // The first check that matches gives the message.
+    assert_eq!(fails("<div class=\"fixed\">x</div><div class=\"error\">first</div>"), "first");
+    assert_eq!(SearchError::SiteSays("x".into()).to_string(), "the site says: x");
+    let empty = run(&def, &format!("<html><body><div class=\"error\">There are no results found.</div>{}</body></html>", page(""))).unwrap();
+    assert!(empty.releases.is_empty());
+    assert!(run(&def, &page("")).unwrap().releases.is_empty());
+    let rows = format!("<html><body><div class=\"error\">Search failed</div>{}</body></html>", page("<tr><td>A</td></tr><tr><td>B</td></tr>"));
+    assert_eq!(titles(&def, &rows), ["A", "B"]);
+}
+
+/// A page that means "log in first" (the login's `test` finds nothing) is logged in for and
+/// asked again before its error check counts; the page after the login fails by its check.
+#[test]
+fn a_page_meaning_log_in_first_logs_in_before_its_error_check_counts() {
+    let login = "login:\n  method: post\n  path: login.php\n  inputs:\n    u: x\n  test:\n    path: index.php\n    selector: a.logout\n";
+    let def = with_checks(CHECKS, login, "html");
+    let away = "<html><body><div class=\"error\">Please log in</div></body></html>";
+    let (out, urls) = run_pages(&def, &[away]);
+    assert!(matches!(out, Err(SearchError::SiteSays(ref m)) if m == "Please log in"), "{out:?}");
+    assert_eq!(urls.len(), 3, "search, login, search again: {urls:?}");
+    assert!(urls[1].ends_with("login.php"), "{urls:?}");
+    // Logged in, the same check fails the first page at once.
+    let inside = "<html><body><a class=\"logout\">out</a><div class=\"error\">Search failed</div></body></html>";
+    let (out, urls) = run_pages(&def, &[inside]);
+    assert!(matches!(out, Err(SearchError::SiteSays(ref m)) if m == "Search failed"), "{out:?}");
+    assert_eq!(urls.len(), 1);
+}
+
+/// On an XML path a document that is Torznab's `<error>` alone fails the search with its
+/// description and code, checks or not (the 27 upstream XML definitions are Torznab APIs and
+/// have none); the definition's own check wins when it matches; `<error>` elsewhere in a feed,
+/// and an HTML path's `<error>` root, are read as before.
+#[test]
+fn a_torznab_error_document_fails_an_xml_search() {
+    let def = with_checks("", "", "xml");
+    let fails = |body: &str| match run(&def, &format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n{body}")) {
+        Err(SearchError::SiteSays(m)) => m,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(fails("<error code=\"100\" description=\"Incorrect user credentials\"/>"), "Incorrect user credentials (Torznab error 100)");
+    assert_eq!(fails("<ERROR code=\" 429 \" description=\"\"/>"), "Torznab error 429");
+    assert_eq!(fails("<error description=\"Request limit reached\"></error>"), "Request limit reached");
+    assert_eq!(fails("<error/>"), "Torznab error");
+    let feed = "<?xml version=\"1.0\"?><rss><channel><error code=\"100\" description=\"x\"/></channel></rss>";
+    assert!(run(&def, feed).unwrap().releases.is_empty());
+    let checked = with_checks("  error:\n    - selector: error\n      message:\n        selector: error\n        attribute: description\n", "", "xml");
+    assert!(matches!(run(&checked, "<error code=\"100\" description=\"Bad key\"/>"), Err(SearchError::SiteSays(m)) if m == "Bad key"));
+    assert!(run(&with_checks("", "", "html"), "<error code=\"100\" description=\"x\"/>").unwrap().releases.is_empty());
+}
+
+/// P11, D-286: a row that cannot be read (a required field finds nothing, an info hash that is
+/// none, a date header that cannot be read) is left out and the page's other rows are kept;
+/// Prowlarr fails the whole search on it. A page none of whose rows can be read fails, with the
+/// first row's reason.
+#[test]
+fn a_row_that_cannot_be_read_is_left_out_of_a_page_with_others() {
+    let fields = format!("    title:\n      selector: td.t\n    _need:\n      selector: td.need\n    infohash:\n      selector: td.h\n      optional: true\n{BASE}");
+    let def = compile(&fields, "    selector: tr");
+    let hash = "0123456789abcdef0123456789abcdef01234567";
+    let p = page(&format!(
+        "<tr><td class=\"t\">A</td><td class=\"need\">1</td></tr>\
+         <tr><td class=\"t\">no need</td></tr>\
+         <tr><td class=\"t\">bad hash</td><td class=\"need\">1</td><td class=\"h\">xyz</td></tr>\
+         <tr><td class=\"t\">C</td><td class=\"need\">1</td><td class=\"h\">{hash}</td></tr>"
+    ));
+    let out = run(&def, &p).unwrap();
+    let r = out.releases.to_vec();
+    assert_eq!(r.iter().map(|r| r.title.as_str()).collect::<Vec<_>>(), ["A", "C"]);
+    assert_eq!(r[1].infohash.as_deref(), Some(hash));
+    assert_eq!(r[1].download.as_deref(), Some("http://127.0.0.1:18100/site/x/dl/C"));
+    let unread = out.unread.expect("rows left out");
+    assert_eq!(unread.rows, 2);
+    assert!(unread.first.starts_with("row 1: ") && unread.first.contains("_need"), "{unread:?}");
+
+    let none = page("<tr><td class=\"t\">x</td></tr><tr><td class=\"t\">y</td><td class=\"need\">1</td><td class=\"h\">xyz</td></tr>");
+    assert!(matches!(run(&def, &none), Err(SearchError::Row(m)) if m.starts_with("row 0: ") && m.contains("_need")));
+    // Rows a filter or category drops were read: such a page is no results, not a failure.
+    let dropped = run(&def, &page("<tr><td class=\"t\"></td><td class=\"need\">1</td></tr>")).unwrap();
+    assert!(dropped.releases.is_empty() && dropped.unread.is_none(), "{dropped:?}");
+}
+
+#[test]
+fn a_row_whose_date_header_cannot_be_read_is_left_out() {
+    let rows = "    selector: \"table#t tr.r\"\n    dateheaders:\n      selector: tr.dh\n      filters:\n        - name: dateparse\n          args: \"yyyy-MM-dd\"";
+    let fields = "    title:\n      selector: td\n    category:\n      text: 1\n    download:\n      text: \"dl/{{ .Result.title }}\"\n    size:\n      text: 1 GB\n    seeders:\n      text: 1\n";
+    let def = compile(fields, rows);
+    let p = "<html><body><table id=\"t\"><tbody><tr class=\"dh\"><td>yesterday-ish</td></tr><tr class=\"r\"><td>odd</td></tr>\
+             <tr class=\"dh\"><td>2024-11-04</td></tr><tr class=\"r\"><td>two</td></tr></tbody></table></body></html>";
+    let out = run(&def, p).unwrap();
+    assert_eq!(out.releases.iter().map(|r| r.title().to_string()).collect::<Vec<_>>(), ["two"]);
+    assert!(out.unread.is_some_and(|u| u.rows == 1 && u.first.starts_with("row 0: ")));
+}
+
+/// A page that means "log in first" is asked again after the login: its rows, the unreadable
+/// ones too, are forgotten, so only the page after the login counts.
+#[test]
+fn the_rows_left_out_of_a_page_meaning_log_in_first_are_forgotten() {
+    let text = format!(
+        "---\nid: t\nname: t\ndescription: t\nlanguage: en-US\ntype: private\nencoding: UTF-8\nlinks:\n  - {SITE}\n\
+         caps:\n  categorymappings:\n    - {{id: 1, cat: Movies, desc: \"Movies\"}}\n  modes:\n    search: [q]\n\
+         settings: []\nlogin:\n  method: post\n  path: login.php\n  inputs:\n    u: x\n  test:\n    path: index.php\n    selector: a.logout\n\
+         search:\n  paths:\n    - path: browse.php\n  rows:\n    selector: \"table#t > tbody > tr\"\n  fields:\n    title:\n      selector: td.t\n    _need:\n      selector: td.need\n{BASE}"
+    );
+    let def = CompiledDefinition::compile(&text).unwrap_or_else(|d| panic!("{d:#?}"));
+    let away = page("<tr><td class=\"t\">A</td><td class=\"need\">1</td></tr><tr><td class=\"t\">bad</td></tr>");
+    let inside = format!("<a class=\"logout\">out</a>{}", page("<tr><td class=\"t\">A</td><td class=\"need\">1</td></tr>"));
+    let (out, urls) = run_pages(&def, &[&away, "<html></html>", &inside]);
+    let out = out.unwrap();
+    assert_eq!(urls.len(), 3, "search, login, search again: {urls:?}");
+    assert_eq!(out.releases.iter().map(|r| r.title().to_string()).collect::<Vec<_>>(), ["A"]);
+    assert_eq!(out.unread, None);
+}

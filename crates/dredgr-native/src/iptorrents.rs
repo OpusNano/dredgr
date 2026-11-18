@@ -308,7 +308,7 @@ impl SearchRun<'_> {
                 headers.extend(self.t.headers());
                 Step::Request(Request { method: Method::Get, url: self.url.clone().unwrap_or_default(), headers, body: None })
             }
-            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Releases::default())).map(|releases| Outcome { releases, grabbed: None })),
+            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Releases::default())).map(|releases| Outcome { releases, grabbed: None, unread: None })),
             State::Wait => panic!("IPTorrents: stepped while an answer is owed"),
         }
     }
@@ -503,7 +503,7 @@ impl<'a> GrabRun<'a> {
                 Step::Request(Request { method: Method::Get, url: self.url.clone(), headers: vec![("Cookie".into(), cookie_header(self.cookie))], body: None })
             }
             State::Done => Step::Done(match self.result.take() {
-                Some(Ok(g)) => Ok(Outcome { releases: Releases::default(), grabbed: Some(g) }),
+                Some(Ok(g)) => Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None }),
                 Some(Err(e)) => Err(e),
                 None => Err(SearchError::Response("the grab ended without a file".into())),
             }),

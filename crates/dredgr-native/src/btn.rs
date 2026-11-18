@@ -260,7 +260,7 @@ impl SearchRun<'_> {
             }
             State::Done => Step::Done(match self.error.take() {
                 Some(e) => Err(e),
-                None => Ok(Outcome { releases: std::mem::take(&mut self.releases), grabbed: None }),
+                None => Ok(Outcome { releases: std::mem::take(&mut self.releases), grabbed: None, unread: None }),
             }),
             State::Wait => panic!("BroadcasTheNet: stepped while an answer is owed"),
         }

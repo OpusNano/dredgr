@@ -29,6 +29,8 @@ use bytes::Bytes;
 
 use crate::import::zip;
 
+pub mod scheduled;
+
 /// The archive's files.
 pub const MANIFEST: &str = "dredgr-backup.json";
 pub const DB: &str = "dredgr.db";
@@ -89,8 +91,15 @@ impl Archive {
         let (h, mi, sec) = (s / 3600, s / 60 % 60, s % 60);
         let time = ((h << 11) | (mi << 5) | (sec / 2)) as u16;
         let date = if y < 1980 { (1 << 5) | 1 } else { (((y - 1980) << 9) as u16) | ((mo as u16) << 5) | d as u16 };
-        let name = format!("dredgr_backup_v{}_{y:04}.{mo:02}.{d:02}_{h:02}.{mi:02}.{sec:02}.zip", env!("CARGO_PKG_VERSION"));
-        Archive { members: Vec::new(), time, date, name }
+        Archive { members: Vec::new(), time, date, name: Archive::name_at(made_s) }
+    }
+
+    /// The file name of a backup made at `made_s` (UTC seconds):
+    /// `dredgr_backup_v<version>_YYYY.MM.DD_HH.MM.SS.zip`, in UTC.
+    pub fn name_at(made_s: i64) -> String {
+        let (y, mo, d) = dredgr_engine::date::civil_from_days(made_s.div_euclid(86_400));
+        let s = made_s.rem_euclid(86_400);
+        format!("dredgr_backup_v{}_{y:04}.{mo:02}.{d:02}_{:02}.{:02}.{:02}.zip", env!("CARGO_PKG_VERSION"), s / 3600, s / 60 % 60, s % 60)
     }
 
     fn add(&mut self, name: &str, data: Vec<u8>) -> Result<(), String> {

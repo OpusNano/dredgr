@@ -523,7 +523,13 @@ pub(crate) fn first_case_on(g: &Value, compiled: &CompiledDefinition, page: &Pag
     let first = &g["cases"][0];
     let upstream = first["upstream"].as_array().expect("upstream");
     let now = g["now"].as_i64().expect("now");
-    dredgr_case(compiled, g["url"].as_str().expect("url"), &pairs(&g["settings"]), &pairs(&first["params"]), page, now, zone, &mut Session::new(), upstream).1
+    let outcome = dredgr_case(compiled, g["url"].as_str().expect("url"), &pairs(&g["settings"]), &pairs(&first["params"]), page, now, zone, &mut Session::new(), upstream).1;
+    // A row dredgr leaves out (P11, D-286) fails the whole search in Prowlarr: a generated page
+    // must have none, so the generator moves on from it as from a failed search.
+    match outcome {
+        Ok(o) if o.unread.is_some() => Err(SearchError::Row(o.unread.map(|u| u.first).unwrap_or_default())),
+        other => other,
+    }
 }
 
 /// dredgr's engine through a golden document's cases in order, one session (as `replay` keeps

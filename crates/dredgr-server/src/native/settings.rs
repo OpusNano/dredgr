@@ -42,6 +42,19 @@ api_object! {
         /// How much dredgr logs, to stdout and to `logs/dredgr.txt` in its data directory
         /// (1 MiB a file, the 4 before it kept as `dredgr.1.txt` to `dredgr.4.txt`).
         pub log_level: crate::log::Level,
+        /// Where scheduled backups are written: empty is `backups` in the data directory; a
+        /// relative path is relative to the data directory. Each is the archive `GET /backup`
+        /// sends, under the name it offers (`dredgr_backup_v<version>_<UTC time>.zip`); restore
+        /// one with `POST /restore` or `dredgr restore <file>`.
+        pub backup_folder: String,
+        /// The folder scheduled backups are written to, as dredgr resolves `backupFolder`.
+        pub backup_folder_in_use: String,
+        /// Days between scheduled backups, 7 by default (as Prowlarr's); 0 makes none. dredgr
+        /// checks once an hour whether one is due: none in the folder made within the interval.
+        pub backup_interval_days: u32,
+        /// Days a scheduled backup is kept, 28 by default (as Prowlarr's); older ones are
+        /// removed within the hour, the newest always kept. With backups off, none is removed.
+        pub backup_retention_days: u32,
     }
 }
 
@@ -103,6 +116,9 @@ api_object! {
         pub definitions_url: Source,
         pub history_days: Source,
         pub log_level: Source,
+        pub backup_folder: Source,
+        pub backup_interval_days: Source,
+        pub backup_retention_days: Source,
     }
 }
 
@@ -129,6 +145,13 @@ api_input! {
         pub history_days: Option<u32>,
         /// At once.
         pub log_level: Option<crate::log::Level>,
+        /// A folder (empty: `backups` in the data directory; relative: to the data directory),
+        /// made when the first backup is written; used from the next hourly check.
+        pub backup_folder: Option<String>,
+        /// Days, 0 (none) to 365; from the next hourly check.
+        pub backup_interval_days: Option<u32>,
+        /// Days, 1 to 3650; from the next hourly check.
+        pub backup_retention_days: Option<u32>,
     }
 }
 
@@ -141,7 +164,7 @@ fn view(call: &Call) -> Settings {
         certificate_validation: v.certificate_validation,
         listen: v.listen.to_string(),
         url_base: v.url_base.clone(),
-        sources: SettingSources { deadline_seconds: s.source(Name::DeadlineSeconds), certificate_validation: s.source(Name::CertificateValidation), listen: s.source(Name::Listen), url_base: s.source(Name::UrlBase), global_proxy: s.source(Name::GlobalProxy), definitions_url: s.source(Name::DefinitionsUrl), history_days: s.source(Name::HistoryDays), log_level: s.source(Name::LogLevel) },
+        sources: SettingSources { deadline_seconds: s.source(Name::DeadlineSeconds), certificate_validation: s.source(Name::CertificateValidation), listen: s.source(Name::Listen), url_base: s.source(Name::UrlBase), global_proxy: s.source(Name::GlobalProxy), definitions_url: s.source(Name::DefinitionsUrl), history_days: s.source(Name::HistoryDays), log_level: s.source(Name::LogLevel), backup_folder: s.source(Name::BackupFolder), backup_interval_days: s.source(Name::BackupIntervalDays), backup_retention_days: s.source(Name::BackupRetentionDays) },
         listen_in_use: sys.listen.to_string(),
         url_base_in_use: call.state.url_base.clone(),
         global_proxy: v.global_proxy.as_ref().map(|g| {
@@ -151,6 +174,10 @@ fn view(call: &Call) -> Settings {
         definitions_url: v.definitions_url.clone(),
         history_days: v.history_days,
         log_level: v.log_level,
+        backup_folder: v.backup_folder.clone(),
+        backup_folder_in_use: v.backup_dir(&sys.data_dir).to_string_lossy().into_owned(),
+        backup_interval_days: v.backup_interval_days,
+        backup_retention_days: v.backup_retention_days,
     }
 }
 
@@ -236,6 +263,9 @@ pub(super) async fn update_settings(call: Call, input: SettingsInput) -> Result<
         (Name::DefinitionsUrl, input.definitions_url),
         (Name::HistoryDays, input.history_days.map(|d| d.to_string())),
         (Name::LogLevel, input.log_level.map(|l| l.word().to_string())),
+        (Name::BackupFolder, input.backup_folder),
+        (Name::BackupIntervalDays, input.backup_interval_days.map(|d| d.to_string())),
+        (Name::BackupRetentionDays, input.backup_retention_days.map(|d| d.to_string())),
     ];
     let given: Vec<(Name, String)> = given.into_iter().filter_map(|(n, v)| v.map(|v| (n, v))).collect();
     let mut changes = Vec::with_capacity(given.len());

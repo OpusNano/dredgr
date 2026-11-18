@@ -1354,7 +1354,10 @@ pub(crate) fn replay(g: &Value) -> Vec<String> {
         // A login the site answered with an error status ends dredgr's search there; Prowlarr
         // asks the page again and fails then (`post-500`; EXPLAINED `login-error-status`).
         let stopped_at_login = matches!(&outcome, Err(SearchError::Login(LoginError::Status(_)))) && status != 200 && status != 201;
-        if sent < upstream.len() && !stopped_at_login {
+        // A 429 to a search request that went with a session ends dredgr's search there, failed;
+        // Prowlarr logs in and asks again (P12, D-285; EXPLAINED `no-login-on-429`).
+        let stopped_at_429 = matches!(&outcome, Err(SearchError::Status(429))) && sent > 0 && is_429_with_session(&upstream[sent - 1]);
+        if sent < upstream.len() && !stopped_at_login && !stopped_at_429 {
             diffs.push(format!("{label}: Prowlarr sent {} request(s), dredgr {sent}", upstream.len()));
         }
         if what == "captcha" {
@@ -1390,6 +1393,7 @@ pub(crate) fn replay(g: &Value) -> Vec<String> {
             }
             (Ok(o), false) if no_results_rule && o.releases.is_empty() => {}
             (Ok(o), false) => diffs.push(format!("{label}: Prowlarr failed ({status} {}), dredgr found {} releases", short(&answer.to_string()), o.releases.len())),
+            (Err(_), true) if stopped_at_429 => {}
             (Err(e), true) => diffs.push(format!("{label}: Prowlarr succeeded, dredgr failed: {e}")),
             (Err(_), false) => {}
         }
@@ -1404,6 +1408,11 @@ pub(crate) fn replay(g: &Value) -> Vec<String> {
         }
     }
     diffs
+}
+
+/// Whether a recorded upstream request carried a `Cookie` and was answered 429.
+fn is_429_with_session(req: &Value) -> bool {
+    req["status"].as_u64() == Some(429) && req["headers"].as_array().is_some_and(|h| h.iter().any(|kv| kv[0].as_str().is_some_and(|k| k.eq_ignore_ascii_case("cookie"))))
 }
 
 /// A grab step: dredgr's engine fetches `link` with the indexer's session, answered as Prowlarr

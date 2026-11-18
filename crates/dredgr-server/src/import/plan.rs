@@ -245,6 +245,20 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
             Err(why) => note("history cleanup days".into(), Outcome::NotImported, format!("{why}; dredgr keeps {} days", values.text(Name::HistoryDays))),
         }
     }
+    // Scheduled backups (D-283): the interval and the retention, in the table only once changed
+    // from Prowlarr's 7 and 28 days, dredgr's defaults too. Prowlarr's folder is one on its side
+    // (relative: to its data folder), so dredgr keeps its own.
+    for (key, name, subject) in [("backupinterval", Name::BackupIntervalDays, "backup interval"), ("backupretention", Name::BackupRetentionDays, "backup retention")] {
+        if let Some(v) = config(key) {
+            match values.set(name, v) {
+                Ok(()) => settings.push((name, values.text(name))),
+                Err(why) => note(subject.into(), Outcome::NotImported, format!("{why}; dredgr keeps {} days", values.text(name))),
+            }
+        }
+    }
+    if let Some(v) = config("backupfolder").filter(|v| !v.is_empty()) {
+        note("backup folder".into(), Outcome::NotImported, format!("{v:?} is Prowlarr's folder, its backups stay there; dredgr writes its own to backups/ in its data directory unless backupFolder says otherwise"));
+    }
     let global_proxy = config("proxyenabled").is_some_and(|v| v.eq_ignore_ascii_case("true"));
     let bypass: Vec<String> = config("proxybypassfilter").unwrap_or("").split([',', ';']).map(|p| p.trim().to_ascii_lowercase()).filter(|p| !p.is_empty()).collect();
     // Whether the global proxy is dredgr's too: when it is not, the indexers it carried are
@@ -1124,6 +1138,29 @@ mod tests {
             assert_eq!(days(&p), None, "{v:?}");
             assert!(notes_of(&p, "history cleanup days").iter().any(|(o, w)| *o == Outcome::NotImported && w.ends_with("dredgr keeps 30 days")), "{v:?}: {:?}", p.notes);
         }
+    }
+
+    /// D-283: Prowlarr's backup interval and retention are dredgr's, a value dredgr cannot take
+    /// reported and its default kept; Prowlarr's folder is reported, not taken.
+    #[test]
+    fn scheduled_backups_as_prowlarr_made_them() {
+        let def = summary();
+        let planned = |b: &Backup| plan(b, |id| (id == "site").then(|| Arc::clone(&def)), 100_000);
+        let set = |p: &Plan, name: Name| p.settings.iter().find(|(n, _)| *n == name).map(|(_, v)| v.clone());
+        let mut b = backup();
+        let p = planned(&b);
+        assert_eq!((set(&p, Name::BackupIntervalDays), set(&p, Name::BackupRetentionDays), set(&p, Name::BackupFolder)), (None, None, None), "not in the table: Prowlarr's defaults, dredgr's too");
+        b.config = vec![("backupinterval".into(), "3".into()), ("backupretention".into(), " 60 ".into()), ("backupfolder".into(), "RigBackups".into())];
+        let p = planned(&b);
+        assert_eq!((set(&p, Name::BackupIntervalDays).as_deref(), set(&p, Name::BackupRetentionDays).as_deref(), set(&p, Name::BackupFolder)), (Some("3"), Some("60"), None));
+        assert!(notes_of(&p, "backup folder").iter().any(|(o, w)| *o == Outcome::NotImported && w.starts_with("\"RigBackups\" is Prowlarr's folder")), "{:?}", p.notes);
+        assert!(notes_of(&p, "backup interval").is_empty() && notes_of(&p, "backup retention").is_empty());
+        b.config = vec![("backupinterval".into(), "400".into()), ("backupretention".into(), "0".into()), ("backupfolder".into(), "".into())];
+        let p = planned(&b);
+        assert_eq!((set(&p, Name::BackupIntervalDays), set(&p, Name::BackupRetentionDays)), (None, None));
+        assert!(notes_of(&p, "backup interval").iter().any(|(o, w)| *o == Outcome::NotImported && w.ends_with("dredgr keeps 7 days")), "{:?}", p.notes);
+        assert!(notes_of(&p, "backup retention").iter().any(|(o, w)| *o == Outcome::NotImported && w.ends_with("dredgr keeps 28 days")), "{:?}", p.notes);
+        assert!(notes_of(&p, "backup folder").is_empty());
     }
 
     /// OP-a2 (D-260): Prowlarr's `LogLevel`: its default `debug` leaves dredgr's default (and

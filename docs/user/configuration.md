@@ -52,6 +52,9 @@ Each can be given in the config file, as a variable or as a flag, or set through
 | Where definitions are downloaded from | `definitions_url` | `DREDGR_DEFINITIONS_URL` | `--definitions-url` | `definitionsUrl` | `https://indexers.prowlarr.com/master/12/package.zip` | at once |
 | Days of history kept | `history_days` | `DREDGR_HISTORY_DAYS` | `--history-days` | `historyDays` | `30` | at once |
 | How much is logged | `log_level` | `DREDGR_LOG_LEVEL` | `--log-level` | `logLevel` | `info` | at once |
+| Folder of scheduled backups | `backup_folder` | `DREDGR_BACKUP_FOLDER` | `--backup-folder` | `backupFolder` | none | at once |
+| Days between scheduled backups | `backup_interval_days` | `DREDGR_BACKUP_INTERVAL_DAYS` | `--backup-interval-days` | `backupIntervalDays` | `7` | at once |
+| Days a scheduled backup is kept | `backup_retention_days` | `DREDGR_BACKUP_RETENTION_DAYS` | `--backup-retention-days` | `backupRetentionDays` | `28` | at once |
 
 - **listen**: an address and port, `0.0.0.0:9696` for every IPv4 address, `[::]:9696` for every
   address. The default answers this machine only.
@@ -73,6 +76,10 @@ Each can be given in the config file, as a variable or as a flag, or set through
   none.
 - **history_days**: `0` keeps everything.
 - **log_level**: `error`, `warn`, `info` or `debug`.
+- **backup_folder**: none is `backups/` in the data directory; a relative path is relative to
+  the data directory. Put it on another disk to survive the loss of this one.
+- **backup_interval_days**: `0` makes none; at most `365`. **backup_retention_days**: `1` to
+  `3650`. See [Backups](#backups).
 
 ### The config file
 
@@ -189,6 +196,14 @@ proxy go through the global proxy, if one is set.
 `GET $API/backup` is a zip of everything a restore needs: the store, the download-link key,
 your and the downloaded definitions, the config file. `POST $API/restore` with that zip, or
 `dredgr restore <zip>` with dredgr stopped, puts it back.
+
+dredgr also writes that zip to `backup_folder` on its own every `backup_interval_days` days
+(every 7 by default, as Prowlarr) and removes those older than `backup_retention_days` (28),
+always keeping the newest. It checks once an hour, the first time at start, and a backup is due
+when none in the folder was made within the interval. The files are named
+`dredgr_backup_v<version>_<UTC date>_<UTC time>.zip`; nothing else in the folder is touched. A
+failure is logged as an error and tried again an hour later. With `0` days no backup is made and
+none is removed.
 
 ## Definition files
 

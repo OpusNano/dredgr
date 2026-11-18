@@ -263,13 +263,28 @@ fn rich_rows() {
     assert!(zero.releases.is_empty(), "a count of 0 means no results even without rows");
 }
 
+/// P11, D-286: Prowlarr fails the whole search when one row's field that is not optional finds
+/// nothing; dredgr leaves that row out and answers the others, saying how many it left out and
+/// why the first. A page none of whose rows can be read still fails the search, with the first
+/// row's reason (what Prowlarr says).
 #[test]
-fn a_bad_row_fails_the_search() {
-    // Prowlarr fails the whole search when a field that is not optional finds nothing.
+fn a_bad_row_is_left_out_and_a_page_of_only_bad_rows_fails() {
     let (def, config) = rich();
-    let page = r#"{"total": 2, "results": [{"name": "X", "cat": 10, "torrents": [{"link": "/dl/8", "size": 1, "added": "2024-11-05T10:00:00Z"}, {"link": "/dl/9", "size": 1}]}]}"#;
-    let err = run_blocking(def.search(&config, &mut Session::new(), &Query::default(), clock()), |_| ok(page)).unwrap_err();
-    assert!(matches!(&err, SearchError::Row(m) if m.contains("field date")), "{err:?}");
+    let page = r#"{"total": 3, "results": [{"name": "X", "cat": 10, "torrents": [{"link": "/dl/7", "size": 1}, {"link": "/dl/8", "size": 1, "added": "2024-11-05T10:00:00Z"}, {"link": "/dl/9", "size": 1}]}]}"#;
+    let out = run_blocking(def.search(&config, &mut Session::new(), &Query::default(), clock()), |_| ok(page)).unwrap();
+    let r = out.releases.to_vec();
+    assert_eq!(r.iter().map(|r| r.download.as_deref()).collect::<Vec<_>>(), [Some("https://rich.invalid/dl/8")]);
+    assert_eq!(r[0].published, Timestamp(1_730_800_800));
+    let unread = out.unread.expect("rows left out");
+    assert_eq!(unread.rows, 2);
+    assert!(unread.first.starts_with("row 0: ") && unread.first.contains("field date"), "{unread:?}");
+
+    let bad = r#"{"total": 2, "results": [{"name": "X", "cat": 10, "torrents": [{"link": "/dl/8", "size": 1}, {"link": "/dl/9", "size": 1}]}]}"#;
+    let err = run_blocking(def.search(&config, &mut Session::new(), &Query::default(), clock()), |_| ok(bad)).unwrap_err();
+    assert!(matches!(&err, SearchError::Row(m) if m.starts_with("row 0: ") && m.contains("field date")), "{err:?}");
+
+    let good = run_blocking(def.search(&config, &mut Session::new(), &Query::default(), clock()), |_| ok(RICH_PAGE)).unwrap();
+    assert_eq!(good.unread, None);
 }
 
 #[test]
@@ -573,4 +588,52 @@ fn a_download_block_on_a_login_site_logs_in_once_when_turned_away() {
     let (sent, outcome) = grab(&mut session, &site_of("sid=1", true));
     assert!(matches!(&outcome, Err(SearchError::NoLink(m)) if m.contains("selectors didn't match")), "{outcome:?}");
     assert_eq!(paths(&sent), ["Post thanks.php", "Get details.php?id=1&hit=1"]);
+}
+
+/// P12 (D-285, `verify/EXPLAINED.toml` `no-login-on-429`): a 429 to a search that went with a
+/// session is the site's rate limit: the search fails with it after one request, no login, the
+/// session kept. Without a session a 429 still logs in and asks again, as Prowlarr does
+/// (`relogin-429`'s add and first search); so do 5xx and 403 with a session.
+#[test]
+fn a_429_with_a_session_fails_without_logging_in() {
+    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrloginpost.yml")).expect("probe definition");
+    let def = CompiledDefinition::compile(&text).expect("compiles");
+    let site = "http://127.0.0.1:18100/site/loginpost/";
+    let mut config = Config::new(&def.definition, site);
+    config.set("username", "bob");
+    config.set("password", "s3cret");
+    let page = b"{\"data\":[]}";
+    // The site answers `first` to the search, then a login and the search again.
+    let search = |session: &mut Session, first: u16| {
+        let mut urls = Vec::new();
+        let outcome = run_blocking(def.search(&config, session, &q("x"), clock()), |req| {
+            urls.push(req.url.clone());
+            match urls.len() {
+                1 => answer(first, &[("Retry-After", "60")], b"slow down"),
+                2 => answer(302, &[("Location", "welcome.php"), ("Set-Cookie", "sid=new")], b""),
+                3 => answer(200, &[], b"<a href=\"logout.php\">Logout</a>"),
+                _ => answer(200, &[("Content-Type", "application/json")], page),
+            }
+        });
+        (outcome, urls)
+    };
+
+    let mut session = Session::from_cookies(vec![("sid".into(), "old".into())]);
+    let (outcome, urls) = search(&mut session, 429);
+    assert!(matches!(outcome, Err(SearchError::Status(429))), "{outcome:?}");
+    assert_eq!(urls, [format!("{site}api/torrents?q=x")]);
+    assert_eq!(session.cookies(), [("sid".to_string(), "old".to_string())]);
+
+    let mut fresh = Session::new();
+    let (outcome, urls) = search(&mut fresh, 429);
+    assert!(outcome.is_ok(), "{outcome:?}");
+    assert_eq!(urls.len(), 4, "{urls:?}");
+    assert_eq!(urls[1], format!("{site}takelogin.php"));
+
+    for status in [403, 500, 503] {
+        let mut session = Session::from_cookies(vec![("sid".into(), "old".into())]);
+        let (outcome, urls) = search(&mut session, status);
+        assert!(outcome.is_ok(), "{status}: {outcome:?}");
+        assert_eq!(urls.len(), 4, "{status}: {urls:?}");
+    }
 }

@@ -63,7 +63,7 @@ reach it by a container name, give dredgr's container that name.
   and which app entry belongs to which indexer.
 - Sync profiles, tags, indexer proxies and FlareSolverr, the global proxy.
 - Settings: API key, port, bind address, URL base, log level, certificate validation, days of
-  history kept.
+  history kept, days between scheduled backups and days they are kept.
 - The last day's queries and grabs, so query and grab limits go on counting.
 
 ## What does not
@@ -77,6 +77,9 @@ The report lists each of these that your Prowlarr held:
 - HTTPS served by Prowlarr itself: dredgr serves HTTP; put a reverse proxy in front for HTTPS
   ([install.md](install.md)).
 - Prowlarr's custom filters, instance name, update branch.
+- Prowlarr's backup folder, when not its default: a folder on Prowlarr's side; dredgr's are in
+  `backups/` in its data directory unless `backup_folder` says otherwise. Prowlarr's backups
+  stay where they are.
 - Indexer failures and back-off: dredgr starts without them; the apps keep their own.
 - Login sessions of native trackers (AvistaZ and its family log in once more).
 - History older than a day.

@@ -2513,9 +2513,9 @@
       "applicationUrl": "",
       "authenticationMethod": "forms",
       "authenticationRequired": "enabled",
-      "backupFolder": "Backups",
-      "backupInterval": 7,
-      "backupRetention": 28,
+      "backupFolder": "RigBackups",
+      "backupInterval": 3,
+      "backupRetention": 60,
       "bindAddress": "*",
       "branch": "master",
       "certificateValidation": "disabledForLocalAddresses",
@@ -2527,7 +2527,7 @@
       "launchBrowser": true,
       "logLevel": "debug",
       "logSizeLimit": 1,
-      "password": "dsegjpzKtfxOg9hisCPLeSZOWGg8TiYtvXPgzhfyLY8=",
+      "password": "9Y/Jw5Xb6OcN6G98y/cDu9LoRae83Vo3TlUlULlXzZo=",
       "passwordConfirmation": "",
       "port": 9696,
       "proxyBypassFilter": "127.0.14.*,localhost",
@@ -2758,15 +2758,15 @@
     ],
     "indexerStatus": [
       {
-        "disabledTill": "2026-11-18T12:49:43Z",
+        "disabledTill": "2026-11-18T21:56:51Z",
         "indexerId": 9,
-        "initialFailure": "2026-11-18T12:48:43Z",
-        "mostRecentFailure": "2026-11-18T12:48:43Z"
+        "initialFailure": "2026-11-18T21:55:51Z",
+        "mostRecentFailure": "2026-11-18T21:55:51Z"
       }
     ],
     "indexers": [
       {
-        "added": "2026-11-18T12:48:39Z",
+        "added": "2026-11-18T21:55:47Z",
         "appProfileId": 2,
         "capabilities": {
           "bookSearchParams": [
@@ -3392,7 +3392,7 @@
         "tags": []
       },
       {
-        "added": "2026-11-18T12:48:38Z",
+        "added": "2026-11-18T21:55:46Z",
         "appProfileId": 1,
         "capabilities": {
           "bookSearchParams": [
@@ -4307,7 +4307,7 @@
         ]
       },
       {
-        "added": "2026-11-18T12:48:39Z",
+        "added": "2026-11-18T21:55:47Z",
         "appProfileId": 1,
         "capabilities": {
           "bookSearchParams": [
@@ -4692,7 +4692,7 @@
         ]
       },
       {
-        "added": "2026-11-18T12:48:39Z",
+        "added": "2026-11-18T21:55:47Z",
         "appProfileId": 1,
         "capabilities": {
           "bookSearchParams": [],
@@ -4889,7 +4889,7 @@
         "tags": []
       },
       {
-        "added": "2026-11-18T12:48:39Z",
+        "added": "2026-11-18T21:55:47Z",
         "appProfileId": 1,
         "capabilities": {
           "bookSearchParams": [
@@ -5381,7 +5381,7 @@
         "tags": []
       },
       {
-        "added": "2026-11-18T12:48:39Z",
+        "added": "2026-11-18T21:55:47Z",
         "appProfileId": 1,
         "capabilities": {
           "bookSearchParams": [],
@@ -5580,7 +5580,7 @@
         ]
       },
       {
-        "added": "2026-11-18T12:48:39Z",
+        "added": "2026-11-18T21:55:47Z",
         "appProfileId": 1,
         "capabilities": {
           "bookSearchParams": [],
@@ -5779,7 +5779,7 @@
         ]
       },
       {
-        "added": "2026-11-18T12:48:39Z",
+        "added": "2026-11-18T21:55:47Z",
         "appProfileId": 1,
         "capabilities": {
           "bookSearchParams": [],
@@ -6017,7 +6017,7 @@
         "tags": []
       },
       {
-        "added": "2026-11-18T12:48:39Z",
+        "added": "2026-11-18T21:55:47Z",
         "appProfileId": 1,
         "capabilities": {
           "bookSearchParams": [
@@ -6730,7 +6730,7 @@
         "tags": []
       },
       {
-        "added": "2026-11-18T12:48:39Z",
+        "added": "2026-11-18T21:55:47Z",
         "appProfileId": 1,
         "capabilities": {
           "bookSearchParams": [],
@@ -6930,7 +6930,7 @@
         ]
       },
       {
-        "added": "2026-11-18T12:48:39Z",
+        "added": "2026-11-18T21:55:47Z",
         "appProfileId": 3,
         "capabilities": {
           "bookSearchParams": [],
@@ -7183,8 +7183,8 @@
     ]
   },
   "backup": {
-    "bytes": 13937,
-    "name": "prowlarr_backup_v2.7.0.5723_2026.11.18_13.48.48.zip",
+    "bytes": 14040,
+    "name": "prowlarr_backup_v2.7.0.5723_2026.11.18_22.55.56.zip",
     "type": "manual"
   },
   "indexerIds": [

@@ -238,7 +238,7 @@ impl SearchRun<'_> {
                 let headers = vec![("Accept".into(), ACCEPT.into()), ("Cookie".into(), cookie_header(&self.t.cookie))];
                 Step::Request(Request { method: Method::Get, url: self.url.clone().unwrap_or_default(), headers, body: None })
             }
-            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Releases::default())).map(|releases| Outcome { releases, grabbed: None })),
+            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Releases::default())).map(|releases| Outcome { releases, grabbed: None, unread: None })),
             State::Wait => panic!("TorrentDay: stepped while an answer is owed"),
         }
     }

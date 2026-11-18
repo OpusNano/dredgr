@@ -874,7 +874,7 @@
         "type": "object"
       },
       "HealthCheck": {
-        "description": "Which check found the issue.\n\n- `storeStopped`: dredgr's store has stopped: nothing that changes is saved (indexers, sessions).\n- `indexerDefinitionUnusable`: Indexers whose definition file is missing or refused by dredgr's loader: they cannot search at all.\n- `noIndexersEnabled`: Every indexer is switched off (`enable` false): searches find nothing.\n- `indexersFailingLong`: Indexers failing for 6 hours or more: their last request to the site failed, and none has worked since. Indexers switched off are left out (their back-off is kept, and still holds when they are switched on again).\n- `indexersFailing`: Indexers failing: their last request to the site failed, and none has worked since. While one is in back-off, its searches are answered at once with the back-off notice the apps understand; its `status` says why it failed.\n- `proxiesFailing`: Proxies failing (PX-a3b, D-219): the last connection dredgr made through each failed at the proxy (no connection to it, no answer in time, credentials refused, an answer that is not its protocol), and none has worked through it since. The global proxy is named too. A site a working proxy cannot reach is that indexer's failure, not the proxy's. Seen on the connections the indexers and apps make anyway, never tested for the check; nothing is known of a proxy after a start until dredgr uses it. A FlareSolverr (PX-b3, D-224): its last call or test found it failing (not asked, no answer in its own time, an answer that is not FlareSolverr's, or an error to its test), and it has not answered as FlareSolverr since; a challenge it answered it cannot pass is that indexer's failure.\n- `appsFailingLong`: Apps failing for 6 hours or more: their last sync or test failed, and none has worked since.\n- `appsFailing`: Apps failing: their last sync or test failed, and none has worked since. While one is in back-off, the automatic syncs leave it alone; its `status` says why it failed.\n- `definitionsRefused`: Files in the definition folders that dredgr's loader refuses: not offered (`/definition-files` says why).",
+        "description": "Which check found the issue.\n\n- `storeStopped`: dredgr's store has stopped: nothing that changes is saved (indexers, sessions).\n- `indexerDefinitionUnusable`: Indexers whose definition file is missing or refused by dredgr's loader: they cannot search at all.\n- `noIndexersEnabled`: Every indexer is switched off (`enable` false): searches find nothing.\n- `indexersFailingLong`: Indexers failing for 6 hours or more: their last request to the site failed, and none has worked since. Indexers switched off are left out (their back-off is kept, and still holds when they are switched on again).\n- `indexersFailing`: Indexers failing: their last request to the site failed, and none has worked since. While one is in back-off, its searches are answered at once with the back-off notice the apps understand; its `status` says why it failed.\n- `proxiesFailing`: Proxies failing (PX-a3b, D-219): the last connection dredgr made through each failed at the proxy (no connection to it, no answer in time, credentials refused, an answer that is not its protocol), and none has worked through it since. The global proxy is named too. A site a working proxy cannot reach is that indexer's failure, not the proxy's. Seen on the connections the indexers and apps make anyway, never tested for the check; nothing is known of a proxy after a start until dredgr uses it. A FlareSolverr (PX-b3, D-224): its last call or test found it failing (not asked, no answer in its own time, an answer that is not FlareSolverr's, or an error to its test), and it has not answered as FlareSolverr since; a challenge it answered it cannot pass is that indexer's failure.\n- `indexersLeavingRowsOut`: Indexers whose last search that worked left out rows of the site's answer that could not be read (a field that is not optional found nothing, a value that cannot be read), answering the rest; a page none of whose rows can be read fails the search instead. Often the definition no longer fits part of the site; dredgr's log names the row and why. Cleared by a search that reads every row; not kept across starts.\n- `appsFailingLong`: Apps failing for 6 hours or more: their last sync or test failed, and none has worked since.\n- `appsFailing`: Apps failing: their last sync or test failed, and none has worked since. While one is in back-off, the automatic syncs leave it alone; its `status` says why it failed.\n- `definitionsRefused`: Files in the definition folders that dredgr's loader refuses: not offered (`/definition-files` says why).",
         "enum": [
           "storeStopped",
           "indexerDefinitionUnusable",
@@ -882,6 +882,7 @@
           "indexersFailingLong",
           "indexersFailing",
           "proxiesFailing",
+          "indexersLeavingRowsOut",
           "appsFailingLong",
           "appsFailing",
           "definitionsRefused"
@@ -2646,6 +2647,15 @@
       "SettingSources": {
         "description": "Where each setting's value comes from. One the config file sets is changed there only.",
         "properties": {
+          "backupFolder": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "backupIntervalDays": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "backupRetentionDays": {
+            "$ref": "#/components/schemas/Source"
+          },
           "certificateValidation": {
             "$ref": "#/components/schemas/Source"
           },
@@ -2679,13 +2689,36 @@
           "globalProxy",
           "definitionsUrl",
           "historyDays",
-          "logLevel"
+          "logLevel",
+          "backupFolder",
+          "backupIntervalDays",
+          "backupRetentionDays"
         ],
         "type": "object"
       },
       "Settings": {
         "description": "The service settings: each value as set, and where it comes from. The deadline and the certificate validation are in use as shown; the address and the URL base take effect at the next start (`listenInUse` and `urlBaseInUse` are the ones in use until then). The API key is never shown, and only the config file sets it.",
         "properties": {
+          "backupFolder": {
+            "description": "Where scheduled backups are written: empty is `backups` in the data directory; a relative path is relative to the data directory. Each is the archive `GET /backup` sends, under the name it offers (`dredgr_backup_v<version>_<UTC time>.zip`); restore one with `POST /restore` or `dredgr restore <file>`.",
+            "type": "string"
+          },
+          "backupFolderInUse": {
+            "description": "The folder scheduled backups are written to, as dredgr resolves `backupFolder`.",
+            "type": "string"
+          },
+          "backupIntervalDays": {
+            "description": "Days between scheduled backups, 7 by default (as Prowlarr's); 0 makes none. dredgr checks once an hour whether one is due: none in the folder made within the interval.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "backupRetentionDays": {
+            "description": "Days a scheduled backup is kept, 28 by default (as Prowlarr's); older ones are removed within the hour, the newest always kept. With backups off, none is removed.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
           "certificateValidation": {
             "$ref": "#/components/schemas/Validation"
           },
@@ -2752,7 +2785,11 @@
           "globalProxy",
           "definitionsUrl",
           "historyDays",
-          "logLevel"
+          "logLevel",
+          "backupFolder",
+          "backupFolderInUse",
+          "backupIntervalDays",
+          "backupRetentionDays"
         ],
         "type": "object"
       },
@@ -2760,6 +2797,31 @@
         "additionalProperties": false,
         "description": "The settings to change; one left out (or `null`) stays as it is. Back to the default: `DELETE /settings/{name}`.",
         "properties": {
+          "backupFolder": {
+            "description": "A folder (empty: `backups` in the data directory; relative: to the data directory), made when the first backup is written; used from the next hourly check.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "backupIntervalDays": {
+            "description": "Days, 0 (none) to 365; from the next hourly check.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "backupRetentionDays": {
+            "description": "Days, 1 to 3650; from the next hourly check.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "certificateValidation": {
             "anyOf": [
               {
