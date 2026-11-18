@@ -166,6 +166,7 @@ async fn serve(mut config: ServiceConfig, workers: usize, started: std::time::Sy
     // start sends nothing to a site.
     let bg = Arc::clone(&state);
     let refresh = dredgr_server::upstream::run(Arc::clone(&state));
+    let history_store = store.clone();
     let sweep = async move {
         let saver = saver;
         // The snapshot as it was at start, dropped after (a later one is the API's to compile).
@@ -182,6 +183,7 @@ async fn serve(mut config: ServiceConfig, workers: usize, started: std::time::Sy
         // the indexer's next request (D-144 (6)). In this task rather than one of its own: a
         // task type of its own cost 15 KB of binary.
         let mut trim = dredgr_server::alloc::Trim::new(std::time::Instant::now());
+        let mut pruned: Option<std::time::Instant> = None;
         loop {
             tokio::time::sleep(dredgr_server::transport::IDLE_SWEEP).await;
             let now = tokio::time::Instant::now();
@@ -193,6 +195,12 @@ async fn serve(mut config: ServiceConfig, workers: usize, started: std::time::Sy
             // Sessions and statuses whose save the store's full queue refused (D-161, D-169), and
             // the uses counted against the indexers' limits since the last sweep (D-186).
             saver.queue();
+            // History older than `historyDays`, once an hour (D-257).
+            if pruned.is_none_or(|t| t.elapsed() >= dredgr_server::store::history::PRUNE_EVERY) {
+                pruned = Some(std::time::Instant::now());
+                let days = bg.system.settings.lock().expect("settings lock").values.history_days;
+                dredgr_server::store::history::prune_old(&history_store, days, bg.now_ms().0);
+            }
             // The apps' schedule and the syncs they missed in back-off (D-182).
             dredgr_server::sync::run::tick(&bg);
             // A definition file changed since its indexers compiled it (a custom one edited;

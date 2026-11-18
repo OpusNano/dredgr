@@ -20,7 +20,8 @@ use hyper::{Response, StatusCode};
 use tokio::time::Instant;
 
 use super::{Answer, Body, Call, Problem};
-use crate::api::{Reply, State};
+use crate::api::{Reply, State, remember_query};
+use crate::history::{Route, Upstream};
 use crate::indexer::{Failure, Indexer};
 use crate::limits::Use;
 use crate::openapi::{DateTime, Schema, api_enum, api_object};
@@ -200,6 +201,8 @@ pub struct Search {
     /// `http://{host}{url base}`, where the download links point.
     link_root: String,
     events: bool,
+    /// Who asked, for the history (D-257).
+    source: String,
 }
 
 /// `GET /search`.
@@ -236,23 +239,27 @@ pub(super) async fn search(call: Call) -> Result<Search, Problem> {
     let events = accepts.split(',').any(|t| t.split(';').next().unwrap_or("").trim().eq_ignore_ascii_case("text/event-stream"));
     let host = call.headers.get(HOST).and_then(|v| v.to_str().ok()).unwrap_or("localhost");
     let link_root = format!("http://{host}{}", call.state.url_base);
-    Ok(Search { state: call.state, indexers, query, link_root, events })
+    let source = crate::history::source_of(call.headers.get(hyper::header::USER_AGENT).and_then(|v| v.to_str().ok()));
+    Ok(Search { state: call.state, indexers, query, link_root, events, source })
 }
 
 /// Every value of the query parameter `name` (any letter case), given once with the values
 /// separated by commas or once per value (as Prowlarr's search page sends `indexerIds`).
-fn numbers<T: std::str::FromStr>(query: &str, name: &str) -> Result<Vec<T>, String> {
+pub(super) fn numbers<T: std::str::FromStr>(query: &str, name: &str) -> Result<Vec<T>, String> {
+    words(query, name).into_iter().map(|item| item.parse().map_err(|_| format!("{name}: {item:?} is not a number."))).collect()
+}
+
+/// [`numbers`]' values as they are.
+pub(super) fn words(query: &str, name: &str) -> Vec<String> {
     let mut out = Vec::new();
     for pair in query.split('&').filter(|p| !p.is_empty()) {
         let (k, v) = pair.split_once('=').unwrap_or((pair, ""));
         if !crate::api::form_decode(k).eq_ignore_ascii_case(name) {
             continue;
         }
-        for item in crate::api::form_decode(v).split(',').map(str::trim).filter(|x| !x.is_empty()) {
-            out.push(item.parse().map_err(|_| format!("{name}: {item:?} is not a number."))?);
-        }
+        out.extend(crate::api::form_decode(v).split(',').map(str::trim).filter(|x| !x.is_empty()).map(str::to_string));
     }
-    Ok(out)
+    out
 }
 
 /// The indexers a search asks, by id: every one switched on when none is named; `-1` every
@@ -314,9 +321,9 @@ impl Search {
         let deadline = Instant::now() + self.state.deadline.get();
         let mut parts = tokio::task::JoinSet::new();
         for ix in self.indexers {
-            let (state, query, link_root) = (Arc::clone(&self.state), self.query.clone(), self.link_root.clone());
+            let (state, query, link_root, source) = (Arc::clone(&self.state), self.query.clone(), self.link_root.clone(), self.source.clone());
             parts.spawn(async move {
-                let part = one(&state, &ix, &query, &link_root, started, deadline).await;
+                let part = one(&state, &ix, &query, &link_root, source, started, deadline).await;
                 let releases = part.releases.len() as u32;
                 // Cannot fail: no maps with non-text keys, no failing `Serialize`.
                 (serde_json::to_vec(&part).unwrap_or_default(), releases)
@@ -366,10 +373,10 @@ fn framed(event: &[u8], data: &[u8]) -> Vec<u8> {
 }
 
 /// One indexer's part, by the deadline.
-async fn one(state: &Arc<State>, ix: &Arc<Indexer>, query: &Query, link_root: &str, started: std::time::Instant, deadline: Instant) -> SearchIndexer {
+async fn one(state: &Arc<State>, ix: &Arc<Indexer>, query: &Query, link_root: &str, source: String, started: std::time::Instant, deadline: Instant) -> SearchIndexer {
     let protocol = if ix.is_usenet() { SearchProtocol::Usenet } else { SearchProtocol::Torrent };
     let mut part = SearchIndexer { id: ix.id, name: ix.name.clone(), protocol, status: SearchStatus::Ok, message: None, retry_after_seconds: None, elapsed_ms: 0, releases: Vec::new() };
-    match tokio::time::timeout_at(deadline, searched(state, ix, query, link_root, deadline)).await {
+    match tokio::time::timeout_at(deadline, searched(state, ix, query, link_root, source, started, deadline)).await {
         Ok(Ok(releases)) => part.releases = releases,
         Ok(Err((status, message, retry))) => (part.status, part.message, part.retry_after_seconds) = (status, Some(message), retry),
         Err(_) => {
@@ -387,7 +394,8 @@ type Skipped = (SearchStatus, String, Option<u64>);
 /// limit, then the back-off; a Generic site's caps; a page past the first answered empty where
 /// the indexer does not page; the search shared with identical ones; counted as a query when let
 /// through.
-async fn searched(state: &Arc<State>, ix: &Arc<Indexer>, query: &Query, link_root: &str, deadline: Instant) -> Result<Vec<SearchRelease>, Skipped> {
+#[allow(clippy::too_many_arguments)]
+async fn searched(state: &Arc<State>, ix: &Arc<Indexer>, query: &Query, link_root: &str, source: String, started: std::time::Instant, deadline: Instant) -> Result<Vec<SearchRelease>, Skipped> {
     if !ix.cfg.options.enable {
         return Err((SearchStatus::Disabled, "The indexer is switched off.".into(), None));
     }
@@ -406,6 +414,7 @@ async fn searched(state: &Arc<State>, ix: &Arc<Indexer>, query: &Query, link_roo
                 ix.record(&Err(f.clone()), state.now_ms());
                 if !f.local && !f.unsupported {
                     ix.count(Use::Query, state.now());
+                    remember_query(state, ix, Route::Search, source, started, query.clone(), Upstream::Asked, Err(&f));
                 }
                 return Err(failed(state, ix, &f));
             }
@@ -416,11 +425,13 @@ async fn searched(state: &Arc<State>, ix: &Arc<Indexer>, query: &Query, link_roo
     let (pages, key) = crate::api::search_key(ix, generic, query);
     if !pages && query.offset.is_some_and(|o| o > 0) {
         ix.count(Use::Query, state.now());
+        remember_query(state, ix, Route::Search, source, started, query.clone(), Upstream::NotAsked, Ok((0, None)));
         return Ok(Vec::new());
     }
-    let (searched, _) = ix.search(state, query.clone(), key, deadline).await;
+    let (searched, led) = ix.search(state, query.clone(), key, deadline).await;
     if searched.result.as_ref().is_ok() || searched.result.as_ref().is_err_and(|f| !f.local && !f.unsupported) {
         ix.count(Use::Query, state.now());
+        crate::api::remember_search(state, ix, Route::Search, source, started, query.clone(), led, &searched);
     }
     match &searched.result {
         Ok(found) => {

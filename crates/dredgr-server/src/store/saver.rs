@@ -1,5 +1,6 @@
 //! Writes from the request path to the store without anyone waiting: indexers' sessions (D-161),
-//! their back-off and status (D-169), and the uses counted against their limits (D-186).
+//! their back-off and status (D-169), the uses counted against their limits (D-186), and the
+//! history of queries and grabs (D-257).
 //!
 //! A search that changed either hands a copy to the [`Saver`] and goes on; the store's writer
 //! thread writes the newest copy of each, many changes in one transaction when they come
@@ -14,7 +15,7 @@ use rusqlite::Connection;
 
 use super::Store;
 use super::sessions::{self, Cookies};
-use super::{status, uses};
+use super::{history, status, uses};
 use crate::indexer::Backoff;
 use crate::limits::Use;
 
@@ -22,17 +23,30 @@ use crate::limits::Use;
 /// without end); past it the newest are not saved.
 const MOST_USES: usize = 1 << 16;
 
+/// History entries waiting before a write job is queued for them (else the idle sweep's job
+/// takes them): a busy minute is written in a few transactions, not one per search.
+const HISTORY_BATCH: usize = 256;
+
+/// The most history entries kept waiting for the store; past it the newest are not saved (a
+/// store that cannot write must not grow them without end). Far more than the writer falls
+/// behind by: it writes a batch in a few milliseconds.
+const MOST_HISTORY: usize = 1 << 14;
+
 #[derive(Default)]
 struct Pending {
     sessions: HashMap<u32, ([u8; 32], Cookies)>,
     statuses: HashMap<u32, Backoff>,
     /// Uses counted since the last write, in the order counted.
     uses: Vec<(u32, Use, i64)>,
+    /// History entries since the last write, in the order they ended.
+    history: Vec<crate::history::Entry>,
+    /// Entries not kept because [`MOST_HISTORY`] were waiting, since the last write said so.
+    history_dropped: usize,
 }
 
 impl Pending {
     fn is_empty(&self) -> bool {
-        self.sessions.is_empty() && self.statuses.is_empty() && self.uses.is_empty()
+        self.sessions.is_empty() && self.statuses.is_empty() && self.uses.is_empty() && self.history.is_empty()
     }
 }
 
@@ -72,6 +86,23 @@ impl Saver {
         let mut p = self.pending();
         if p.uses.len() < MOST_USES {
             p.uses.push((id, kind, at));
+        }
+    }
+
+    /// Save a query's or grab's history entry. Never waits for the store; queues a write job
+    /// once [`HISTORY_BATCH`] entries wait, else the entry goes with the next job.
+    pub fn save_history(self: &Arc<Self>, entry: crate::history::Entry) {
+        let waiting = {
+            let mut p = self.pending();
+            if p.history.len() < MOST_HISTORY {
+                p.history.push(entry);
+            } else {
+                p.history_dropped += 1;
+            }
+            p.history.len()
+        };
+        if waiting >= HISTORY_BATCH {
+            self.queue();
         }
     }
 
@@ -124,6 +155,14 @@ impl Saver {
             && let Err(e) = uses::write(conn, &batch.uses, now)
         {
             eprintln!("dredgr: saving {} indexer use(s): {e}", batch.uses.len());
+        }
+        if batch.history_dropped > 0 {
+            eprintln!("dredgr: {} history entr(ies) not saved: the store fell behind", batch.history_dropped);
+        }
+        if !batch.history.is_empty()
+            && let Err(e) = history::write(conn, &batch.history)
+        {
+            eprintln!("dredgr: saving {} history entr(ies): {e}", batch.history.len());
         }
     }
 }

@@ -29,6 +29,7 @@ type Pending = Pin<Box<dyn Future<Output = Answer> + Send>>;
 
 pub(crate) mod apps;
 pub(crate) mod health;
+mod history;
 mod import;
 pub(crate) mod indexers;
 pub(crate) mod proxies;
@@ -38,6 +39,7 @@ mod tags;
 
 use apps::{create_app, create_sync_profile, delete_app, delete_sync_profile, get_app, get_sync_profile, list_apps, list_sync_profiles, sync_app, test_app, test_apps, update_app, update_sync_profile};
 use health::health_checks;
+use history::list_history;
 use import::import_backup;
 use indexers::{answer_captcha, create_indexer, delete_indexer, fetch_captcha, get_captcha, get_definition, get_definition_refresh, refresh_definitions, get_indexer, list_definition_files, list_definitions, list_indexers, list_presets, test_indexer, update_indexer};
 use proxies::{create_proxy, delete_proxy, get_proxy, list_proxies, test_proxy, update_proxy};
@@ -409,6 +411,23 @@ pub static ROUTES: &[Route] = &[
             ("publisher", String, "Publisher."),
         ],
         errors: [(400, "A parameter is not one the search takes, or a value is not one it takes (an unknown type, an id or category that is not a number, an id no indexer has); the detail names it.")],
+    },
+    route! {
+        "GET" "/history" => list_history -> history::History,
+        id: "listHistory", tag: "history", public: false,
+        summary: "What the indexers were asked, newest first.",
+        description: "Every query and grab that counts against an indexer's limits, as it ended: who asked, what, what came of it, how long it took, and for a query that found nothing the site's last answer (to tell a true \"nothing found\" from a login page or a changed layout). Entries are kept for `historyDays` (30 by default), and go with their indexer. Newest first, `limit` at a time; `next` asks for the page after.",
+        query: [
+            ("indexerIds", String, "Indexer ids, separated by commas or one per parameter. Left out: every indexer."),
+            ("events", String, "`query`, `rss`, `grab`, separated by commas or one per parameter. Left out: every one."),
+            ("successful", bool, "Only the entries that worked (`true`) or failed (`false`). Left out: both."),
+            ("before", i64, "Only the entries older than this id: the `next` of the page before."),
+            ("limit", u32, "Entries in the answer, 1 to 1000; 100 when left out."),
+        ],
+        errors: [
+            (400, "A parameter's value is not one it takes; the detail names it."),
+            (503, "dredgr's store has stopped: the history cannot be read."),
+        ],
     },
     route! {
         "GET" "/tags" => list_tags -> Vec<tags::Tag>,
@@ -1445,21 +1464,22 @@ mod tests {
         let got = ask(s, "GET", "/dredgr/v1/settings", Some("k/y+1")).await;
         assert_eq!(got.body, json!({
             "deadlineSeconds": 95, "certificateValidation": "disabled", "listen": "127.0.0.1:9696", "urlBase": "",
-            "sources": { "deadlineSeconds": "default", "certificateValidation": "file", "listen": "default", "urlBase": "default", "globalProxy": "default", "definitionsUrl": "default" },
+            "sources": { "deadlineSeconds": "default", "certificateValidation": "file", "listen": "default", "urlBase": "default", "globalProxy": "default", "definitionsUrl": "default", "historyDays": "default" },
             "listenInUse": "127.0.0.1:9696", "urlBaseInUse": "", "globalProxy": null,
-            "definitionsUrl": "https://indexers.prowlarr.com/master/12/package.zip",
+            "definitionsUrl": "https://indexers.prowlarr.com/master/12/package.zip", "historyDays": 30,
         }));
         assert!(!got.body.to_string().contains("k/y+1"));
 
         // Live and next-start values together.
-        let got = send_json(s, "PATCH", "/dredgr/v1/settings", json!({ "deadlineSeconds": 30, "listen": "0.0.0.0:9697", "urlBase": "dredgr/" })).await;
+        let got = send_json(s, "PATCH", "/dredgr/v1/settings", json!({ "deadlineSeconds": 30, "listen": "0.0.0.0:9697", "urlBase": "dredgr/", "historyDays": 0 })).await;
         assert_eq!(got.status, StatusCode::OK, "{}", got.body);
-        assert_eq!((got.body["deadlineSeconds"].clone(), got.body["listen"].clone(), got.body["urlBase"].clone()), (json!(30), json!("0.0.0.0:9697"), json!("/dredgr")));
+        assert_eq!((got.body["deadlineSeconds"].clone(), got.body["listen"].clone(), got.body["urlBase"].clone(), got.body["historyDays"].clone()), (json!(30), json!("0.0.0.0:9697"), json!("/dredgr"), json!(0)));
         assert_eq!((got.body["listenInUse"].clone(), got.body["urlBaseInUse"].clone()), (json!("127.0.0.1:9696"), json!("")));
-        assert_eq!(got.body["sources"], json!({ "deadlineSeconds": "api", "certificateValidation": "file", "listen": "api", "urlBase": "api", "globalProxy": "default", "definitionsUrl": "default" }));
+        assert_eq!(got.body["sources"], json!({ "deadlineSeconds": "api", "certificateValidation": "file", "listen": "api", "urlBase": "api", "globalProxy": "default", "definitionsUrl": "default", "historyDays": "api" }));
         assert_eq!(s.deadline.get(), Duration::from_secs(30), "in use at once");
+        assert_eq!(s.system.settings.lock().expect("lock").values.history_days, 0, "in use at once");
         assert_eq!(s.url_base, "", "the URL base waits for the next start");
-        let saved = vec![("deadlineSeconds".to_string(), "30".to_string()), ("listen".into(), "0.0.0.0:9697".into()), ("urlBase".into(), "/dredgr".into())];
+        let saved = vec![("deadlineSeconds".to_string(), "30".to_string()), ("historyDays".into(), "0".into()), ("listen".into(), "0.0.0.0:9697".into()), ("urlBase".into(), "/dredgr".into())];
         assert_eq!(rows().await, saved);
 
         // Refused whole: a file's setting, a value out of range, a field it does not know.
@@ -1470,6 +1490,7 @@ mod tests {
             (json!({ "deadlineSeconds": 50, "listen": "nowhere" }), StatusCode::BAD_REQUEST, "listen: "),
             (json!({ "deadlineSeconds": 50, "urlBase": "/a b" }), StatusCode::BAD_REQUEST, "urlBase: "),
             (json!({ "deadlineSeconds": 50, "definitionsUrl": "ftp://a/p.zip" }), StatusCode::BAD_REQUEST, "definitionsUrl: \"ftp://a/p.zip\" is not an http or https URL"),
+            (json!({ "deadlineSeconds": 50, "historyDays": 36_501 }), StatusCode::BAD_REQUEST, "historyDays: 36501 days is not between 0 and 36500"),
             (json!({ "deadlineSeconds": -1 }), StatusCode::BAD_REQUEST, "expected u64"),
             (json!({ "deadline": 50 }), StatusCode::BAD_REQUEST, "unknown field `deadline`"),
             (json!({ "apiKey": "new" }), StatusCode::BAD_REQUEST, "unknown field `apiKey`"),
@@ -1498,11 +1519,11 @@ mod tests {
         assert_problem(&doc, &ask(s, "DELETE", "/dredgr/v1/settings/certificateValidation", Some("k/y+1")).await, StatusCode::CONFLICT, "file's");
         assert_problem(&doc, &ask(s, "DELETE", "/dredgr/v1/settings/deadline_s", Some("k/y+1")).await, StatusCode::NOT_FOUND, "unknown");
         let saved = rows().await;
-        assert_eq!(saved, vec![("listen".to_string(), "0.0.0.0:9697".to_string()), ("urlBase".into(), "/dredgr".into())]);
+        assert_eq!(saved, vec![("historyDays".to_string(), "0".to_string()), ("listen".into(), "0.0.0.0:9697".into()), ("urlBase".into(), "/dredgr".into())]);
 
         // The next start: the store's values, the file's over them.
         let next = Settings::resolve(&file, &saved).expect("next start");
-        assert_eq!((next.values.listen.to_string(), next.values.url_base.as_str(), next.values.certificate_validation), ("0.0.0.0:9697".to_string(), "/dredgr", crate::tls::Validation::Disabled));
+        assert_eq!((next.values.listen.to_string(), next.values.url_base.as_str(), next.values.certificate_validation, next.values.history_days), ("0.0.0.0:9697".to_string(), "/dredgr", crate::tls::Validation::Disabled, 0));
         let next = Settings::resolve(&[(Name::UrlBase, "/f".into())], &saved).expect("the file wins");
         assert_eq!((next.values.url_base.as_str(), next.source(Name::UrlBase)), ("/f", crate::settings::Source::File));
 

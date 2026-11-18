@@ -38,6 +38,7 @@ use tokio::sync::OnceCell;
 use tokio::time::Instant;
 
 use crate::config::IndexerConfig;
+use crate::history::Glimpse;
 use crate::limits::{Refused, Use, Uses};
 use crate::transport::{GRAB_RETRIES_5XX, Limits, RETRIES_5XX, SendTimes, Stop, Transport, TransportError, host_of};
 
@@ -137,7 +138,11 @@ impl Failure {
             FeedError::Status(429) => Some(retry_after.flatten()),
             _ => None,
         };
-        Failure { upstream_429, ..Failure::new(e.to_string()) }
+        let status = match e {
+            FeedError::Status(s) => Some(s),
+            _ => None,
+        };
+        Failure { upstream_429, status, ..Failure::new(e.to_string()) }
     }
 }
 
@@ -160,6 +165,8 @@ pub struct Searched {
     pub times: SearchTimes,
     /// When the search task finished, to time the hop back to each waiting handler.
     pub done: std::time::Instant,
+    /// A search that found nothing: the site's last answer, for the history (P9, D-257).
+    pub answer: Option<Box<crate::history::Glimpse>>,
 }
 
 /// What runs an indexer's searches. Not boxed: there is one per indexer, inside its `Ready`'s
@@ -707,6 +714,14 @@ impl Indexer {
         }
     }
 
+    /// Hand a query's or grab's history entry to the store (D-257); never waits for it. Call
+    /// where the request is counted ([`Indexer::count`]).
+    pub fn remember(&self, entry: crate::history::Entry) {
+        if let Some(saver) = &self.saver {
+            saver.save_history(entry);
+        }
+    }
+
     /// The uses counted now (tests, and the store's tests).
     pub fn uses(&self) -> Uses {
         self.uses.lock().expect("uses lock").clone()
@@ -759,7 +774,7 @@ impl Indexer {
     /// search; its outcome put into the back-off ([`Indexer::record_test`]).
     pub async fn test(&self, ctx: &crate::api::State, deadline: Instant) -> SearchResult {
         let query = Query { kind: dredgr_engine::search::SearchType::Search, ..Query::default() };
-        let result = self.run(ctx, &query, deadline, &mut SearchTimes::default(), false).await;
+        let result = self.run(ctx, &query, deadline, &mut SearchTimes::default(), &mut Glimpse::default(), false).await;
         self.record_test(&result, ctx.now_ms());
         result
     }
@@ -816,7 +831,7 @@ impl Indexer {
         let clock = Clock { now: Timestamp(ctx.now()), zone: &ctx.zone };
         {
             let mut run = def.captcha(config, &mut session, clock);
-            self.drive(ctx, &mut run, ready.gap, deadline, &mut seen, &mut SearchTimes::default(), false, RETRIES_5XX).await?;
+            self.drive(ctx, &mut run, ready.gap, deadline, &mut seen, &mut SearchTimes::default(), &mut Glimpse::default(), false, RETRIES_5XX).await?;
         }
         // Into the session as it stands now, whatever another run stored meanwhile: the page
         // the user is shown is the one the next login sends.
@@ -880,14 +895,16 @@ impl Indexer {
                     // other clients share or that will be reused.
                     let task = tokio::spawn(async move {
                         let mut times = SearchTimes { hop: asked.elapsed(), ..SearchTimes::default() };
-                        let result = me.run(&ctx, &query, deadline, &mut times, true).await;
+                        let mut last = Glimpse::default();
+                        let result = me.run(&ctx, &query, deadline, &mut times, &mut last, true).await;
                         me.record(&result, ctx.now_ms());
                         *f.finished.lock().expect("flight lock") = Some(Instant::now());
-                        Arc::new(Searched { result, times, done: std::time::Instant::now() })
+                        let answer = (result.as_ref().is_ok_and(Releases::is_empty) && last.status != 0).then(|| Box::new(last));
+                        Arc::new(Searched { result, times, done: std::time::Instant::now(), answer })
                     });
                     task.await.unwrap_or_else(|e| {
                         let result = Err(Failure::new(format!("search task failed: {e}")));
-                        Arc::new(Searched { result, times: SearchTimes::default(), done: std::time::Instant::now() })
+                        Arc::new(Searched { result, times: SearchTimes::default(), done: std::time::Instant::now(), answer: None })
                     })
                 })
                 .await
@@ -897,17 +914,18 @@ impl Indexer {
     }
 
     /// One search. `heed`: whether the back-off stops it (false only for the test action).
-    async fn run(&self, ctx: &crate::api::State, query: &Query, deadline: Instant, times: &mut SearchTimes, heed: bool) -> SearchResult {
+    /// `last`: the site's last answer, taken in as it comes (status 0 while none came).
+    async fn run(&self, ctx: &crate::api::State, query: &Query, deadline: Instant, times: &mut SearchTimes, last: &mut Glimpse, heed: bool) -> SearchResult {
         let ready = self.ready_for(ctx, deadline, heed).await?;
         if let Some(why) = &ready.unsupported {
             return Err(Failure { unsupported: true, ..Failure::new(format!("dredgr cannot run this definition yet: {why}")) });
         }
         let (def, config) = match &ready.engine {
             Engine::Definition { def, config } => (def, config),
-            Engine::Torznab(tz) => return self.run_torznab(ctx, tz, ready.gap, query, deadline, times, heed).await,
+            Engine::Torznab(tz) => return self.run_torznab(ctx, tz, ready.gap, query, deadline, times, last, heed).await,
             // Boxed: a native search's future stays out of this one, which every definition
             // search carries (D-101).
-            Engine::Native(native) => return Box::pin(self.run_native(ctx, native, ready.gap, query, deadline, times, heed)).await,
+            Engine::Native(native) => return Box::pin(self.run_native(ctx, native, ready.gap, query, deadline, times, last, heed)).await,
         };
         // Searches run on a copy of the session, so concurrent searches do not wait for each
         // other; a login during the search stores the new session at once (D-134).
@@ -918,7 +936,7 @@ impl Indexer {
             let t = std::time::Instant::now();
             let mut run = def.search(config, &mut session, query, clock);
             times.engine += t.elapsed();
-            self.drive(ctx, &mut run, ready.gap, deadline, &mut seen, times, heed, RETRIES_5XX).await
+            self.drive(ctx, &mut run, ready.gap, deadline, &mut seen, times, last, heed, RETRIES_5XX).await
         };
         self.keep_session(session, &before, seen);
         outcome.map(|o| o.releases)
@@ -939,7 +957,7 @@ impl Indexer {
         let clock = Clock { now: Timestamp(ctx.now()), zone: &ctx.zone };
         let outcome = {
             let mut run = def.grab(config, &mut session, link, clock);
-            self.drive(ctx, &mut run, ready.gap, deadline, &mut seen, &mut SearchTimes::default(), true, GRAB_RETRIES_5XX).await
+            self.drive(ctx, &mut run, ready.gap, deadline, &mut seen, &mut SearchTimes::default(), &mut Glimpse::default(), true, GRAB_RETRIES_5XX).await
         };
         self.keep_session(session, &before, seen);
         outcome.and_then(|o| o.grabbed.ok_or_else(|| Failure::new("the grab ended without a file")))
@@ -955,7 +973,7 @@ impl Indexer {
         let outcome = match native.grab(&mut session, link) {
             None => return self.grab_link(ctx, link, gap, deadline).await,
             Some(mut run) => {
-                let outcome = self.drive(ctx, &mut run, gap, deadline, &mut seen, &mut SearchTimes::default(), true, GRAB_RETRIES_5XX).await;
+                let outcome = self.drive(ctx, &mut run, gap, deadline, &mut seen, &mut SearchTimes::default(), &mut Glimpse::default(), true, GRAB_RETRIES_5XX).await;
                 // A login the site refused on the way spares the indexer (observed, AnimeZ
                 // `grab-login-fails`); the next search meets the site and backs off for it.
                 outcome.map_err(|f| Failure { no_backoff: f.no_backoff || f.login_rejected, ..f })
@@ -998,7 +1016,7 @@ impl Indexer {
     /// is due waits for the turn and takes the session another run got meanwhile instead of
     /// logging in again; a login that ends stores its session at once (D-134).
     #[allow(clippy::too_many_arguments)]
-    async fn drive(&self, ctx: &crate::api::State, run: &mut impl Run, gap: Duration, deadline: Instant, seen: &mut u64, times: &mut SearchTimes, heed: bool, retries_5xx: u32) -> Result<Outcome, Failure> {
+    async fn drive(&self, ctx: &crate::api::State, run: &mut impl Run, gap: Duration, deadline: Instant, seen: &mut u64, times: &mut SearchTimes, last: &mut Glimpse, heed: bool, retries_5xx: u32) -> Result<Outcome, Failure> {
         let mut login_turn: Option<tokio::sync::MutexGuard<'_, ()>> = None;
         let mut last_429: Option<Option<u64>> = None;
         let stopped = || heed && self.disabled(ctx.now_ms()).is_some();
@@ -1027,6 +1045,7 @@ impl Indexer {
                 Step::Request(req) => match self.transport.send_with(&ctx.hosts, gap, &req, deadline, Some(&stop), &mut times.send, retries_5xx).await {
                     Ok(resp) => {
                         last_429 = retry_of(&resp);
+                        last.take(&resp);
                         let t = std::time::Instant::now();
                         run.feed(resp);
                         times.engine += t.elapsed();
@@ -1074,7 +1093,7 @@ impl Indexer {
     /// A Torznab search: one request as the engine plans it (none for a search the site cannot
     /// answer, which is answered empty), its answer read as releases.
     #[allow(clippy::too_many_arguments)]
-    async fn run_torznab(&self, ctx: &crate::api::State, tz: &newznab::Indexer, gap: Duration, query: &Query, deadline: Instant, times: &mut SearchTimes, heed: bool) -> SearchResult {
+    async fn run_torznab(&self, ctx: &crate::api::State, tz: &newznab::Indexer, gap: Duration, query: &Query, deadline: Instant, times: &mut SearchTimes, last: &mut Glimpse, heed: bool) -> SearchResult {
         let t = std::time::Instant::now();
         let req = tz.request(query);
         times.engine += t.elapsed();
@@ -1083,6 +1102,7 @@ impl Indexer {
         let stop = Stop { wake: &self.failed, stopped: &stopped };
         let resp = self.transport.send(&ctx.hosts, gap, &req, deadline, Some(&stop), &mut times.send).await.map_err(Failure::transport)?;
         let retry = retry_of(&resp);
+        last.take(&resp);
         let t = std::time::Instant::now();
         let clock = Clock { now: Timestamp(ctx.now()), zone: &ctx.zone };
         let read = tz.read(query, &resp, &req.url, &clock);
@@ -1093,7 +1113,7 @@ impl Indexer {
     /// A native tracker's search, driven as a definition's: on a copy of the session, one login
     /// at a time (D-134), a 5xx asked again as for definitions (AvistaZ: three times, observed).
     #[allow(clippy::too_many_arguments)]
-    async fn run_native(&self, ctx: &crate::api::State, native: &dredgr_native::Native, gap: Duration, query: &Query, deadline: Instant, times: &mut SearchTimes, heed: bool) -> SearchResult {
+    async fn run_native(&self, ctx: &crate::api::State, native: &dredgr_native::Native, gap: Duration, query: &Query, deadline: Instant, times: &mut SearchTimes, last: &mut Glimpse, heed: bool) -> SearchResult {
         let (mut session, mut seen) = self.session_copy();
         let before = session.clone();
         let clock = Clock { now: Timestamp(ctx.now()), zone: &ctx.zone };
@@ -1101,7 +1121,7 @@ impl Indexer {
             let t = std::time::Instant::now();
             let mut run = native.search(&mut session, query, clock);
             times.engine += t.elapsed();
-            self.drive(ctx, &mut run, gap, deadline, &mut seen, times, heed, RETRIES_5XX).await
+            self.drive(ctx, &mut run, gap, deadline, &mut seen, times, last, heed, RETRIES_5XX).await
         };
         self.keep_session(session, &before, seen);
         outcome.map(|o| o.releases)

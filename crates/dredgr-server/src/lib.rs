@@ -14,6 +14,7 @@ pub mod config;
 pub mod coverage;
 pub mod decode;
 pub mod h1;
+pub mod history;
 pub mod import;
 pub mod indexer;
 pub mod limits;

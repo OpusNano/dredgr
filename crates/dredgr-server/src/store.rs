@@ -28,6 +28,7 @@ pub const FILE_NAME: &str = "dredgr.db";
 pub const APPLICATION_ID: i32 = 0x6472_6467;
 
 pub mod apps;
+pub mod history;
 pub mod indexers;
 pub mod proxies;
 mod saver;
@@ -305,6 +306,31 @@ pub const MIGRATIONS: &[&str] = &[
     // it tells the apps is never short of it; whole seconds before, taken as their start.
     "ALTER TABLE indexer_status RENAME COLUMN disabled_until TO disabled_until_ms;
     UPDATE indexer_status SET disabled_until_ms = disabled_until_ms * 1000 WHERE disabled_until_ms IS NOT NULL;",
+    // 14 (D-257): the history of queries and grabs (`crate::history`): `at_ms` when it ended,
+    // Unix milliseconds; `query` the query's feed parameters or a grab's release title; the
+    // words of `history::Event`, `Route` and `Upstream`; `status`, `content_type`, `bytes` and
+    // `excerpt` the site's answer to a search that found nothing (P9), `status` alone a
+    // failure's. Goes with its indexer; kept for `historyDays`.
+    "CREATE TABLE history (
+        id INTEGER PRIMARY KEY,
+        at_ms INTEGER NOT NULL,
+        indexer INTEGER NOT NULL REFERENCES indexer (id) ON DELETE CASCADE,
+        event TEXT NOT NULL CHECK (event IN ('query', 'rss', 'grab')),
+        route TEXT NOT NULL CHECK (route IN ('feed', 'search')),
+        source TEXT NOT NULL,
+        query TEXT NOT NULL,
+        successful INTEGER NOT NULL CHECK (successful IN (0, 1)),
+        results INTEGER CHECK (results IS NULL OR results >= 0),
+        elapsed_ms INTEGER NOT NULL CHECK (elapsed_ms >= 0),
+        upstream TEXT NOT NULL CHECK (upstream IN ('asked', 'shared', 'none')),
+        error TEXT,
+        status INTEGER,
+        content_type TEXT,
+        bytes INTEGER,
+        excerpt TEXT
+    ) STRICT;
+    CREATE INDEX history_by_at ON history (at_ms);
+    CREATE INDEX history_by_indexer ON history (indexer, id);",
 ];
 
 /// Work queued for the writer thread before senders wait (each job is small; the API awaits its

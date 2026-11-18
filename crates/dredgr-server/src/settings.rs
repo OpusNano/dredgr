@@ -24,10 +24,11 @@ pub enum Name {
     UrlBase,
     GlobalProxy,
     DefinitionsUrl,
+    HistoryDays,
 }
 
 impl Name {
-    pub const ALL: [Name; 6] = [Name::DeadlineSeconds, Name::CertificateValidation, Name::Listen, Name::UrlBase, Name::GlobalProxy, Name::DefinitionsUrl];
+    pub const ALL: [Name; 7] = [Name::DeadlineSeconds, Name::CertificateValidation, Name::Listen, Name::UrlBase, Name::GlobalProxy, Name::DefinitionsUrl, Name::HistoryDays];
 
     /// The name in the API and the store.
     pub fn key(self) -> &'static str {
@@ -38,6 +39,7 @@ impl Name {
             Name::UrlBase => "urlBase",
             Name::GlobalProxy => "globalProxy",
             Name::DefinitionsUrl => "definitionsUrl",
+            Name::HistoryDays => "historyDays",
         }
     }
 
@@ -50,6 +52,7 @@ impl Name {
             Name::UrlBase => "url_base",
             Name::GlobalProxy => "global_proxy",
             Name::DefinitionsUrl => "definitions_url",
+            Name::HistoryDays => "history_days",
         }
     }
 
@@ -59,7 +62,7 @@ impl Name {
 
     /// Whether a change takes effect at once; otherwise at the next start.
     pub fn live(self) -> bool {
-        matches!(self, Name::DeadlineSeconds | Name::CertificateValidation | Name::GlobalProxy | Name::DefinitionsUrl)
+        matches!(self, Name::DeadlineSeconds | Name::CertificateValidation | Name::GlobalProxy | Name::DefinitionsUrl | Name::HistoryDays)
     }
 
     /// `value` (this setting's text) as a report may show it: the global proxy's password
@@ -97,6 +100,10 @@ crate::openapi::api_enum! {
 /// grab of a large file), more is a mistake, and 0 would fail every request unsent.
 pub const DEADLINE_S: std::ops::RangeInclusive<u64> = 1..=600;
 
+/// The days of history taken: 0 keeps everything (Prowlarr's "0 disables"); a hundred years is
+/// past any use.
+pub const HISTORY_DAYS: std::ops::RangeInclusive<u32> = 0..=36_500;
+
 /// The settings' values.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Values {
@@ -115,11 +122,14 @@ pub struct Values {
     /// Where the upstream definitions are downloaded from (DF-a1, D-229): a zip archive of
     /// `<id>.yml` files; empty: none are downloaded. Prowlarr's source by default.
     pub definitions_url: String,
+    /// How many days of history are kept (HI-a1, D-257): Prowlarr's 30 by default (observed,
+    /// its `historyCleanupDays`); 0 keeps everything.
+    pub history_days: u32,
 }
 
 impl Default for Values {
     fn default() -> Values {
-        Values { deadline_s: 95, certificate_validation: Validation::Enabled, listen: SocketAddr::from(([127, 0, 0, 1], 9696)), url_base: String::new(), global_proxy: None, definitions_url: crate::upstream::DEFAULT_URL.to_string() }
+        Values { deadline_s: 95, certificate_validation: Validation::Enabled, listen: SocketAddr::from(([127, 0, 0, 1], 9696)), url_base: String::new(), global_proxy: None, definitions_url: crate::upstream::DEFAULT_URL.to_string(), history_days: 30 }
     }
 }
 
@@ -148,6 +158,13 @@ impl Values {
             Name::UrlBase => self.url_base = url_base(text)?,
             Name::GlobalProxy => self.global_proxy = if text.is_empty() { None } else { Some(crate::proxy::Global::from_text(text)?) },
             Name::DefinitionsUrl => self.definitions_url = definitions_url(text)?,
+            Name::HistoryDays => {
+                let d: u32 = text.parse().map_err(|_| format!("{text:?} is not a whole number of days"))?;
+                if !HISTORY_DAYS.contains(&d) {
+                    return Err(format!("{d} days is not between {} and {}", HISTORY_DAYS.start(), HISTORY_DAYS.end()));
+                }
+                self.history_days = d;
+            }
         }
         Ok(())
     }
@@ -161,6 +178,7 @@ impl Values {
             Name::UrlBase => self.url_base.clone(),
             Name::GlobalProxy => self.global_proxy.as_ref().map_or_else(String::new, crate::proxy::Global::text),
             Name::DefinitionsUrl => self.definitions_url.clone(),
+            Name::HistoryDays => self.history_days.to_string(),
         }
     }
 
@@ -273,9 +291,9 @@ mod tests {
         let file = vec![(Name::DeadlineSeconds, "30".to_string())];
         let stored = texts(&[("deadlineSeconds", "60"), ("urlBase", "/x"), ("certificateValidation", "disabled")]);
         let s = Settings::resolve(&file, &stored).expect("resolves");
-        assert_eq!(s.values, Values { deadline_s: 30, certificate_validation: Validation::Disabled, listen: "127.0.0.1:9696".parse().unwrap(), url_base: "/x".into(), global_proxy: None, definitions_url: crate::upstream::DEFAULT_URL.into() });
+        assert_eq!(s.values, Values { deadline_s: 30, certificate_validation: Validation::Disabled, listen: "127.0.0.1:9696".parse().unwrap(), url_base: "/x".into(), global_proxy: None, definitions_url: crate::upstream::DEFAULT_URL.into(), history_days: 30 });
         let sources: Vec<Source> = Name::ALL.iter().map(|&n| s.source(n)).collect();
-        assert_eq!(sources, [Source::File, Source::Api, Source::Default, Source::Api, Source::Default, Source::Default]);
+        assert_eq!(sources, [Source::File, Source::Api, Source::Default, Source::Api, Source::Default, Source::Default, Source::Default]);
         // A stored value the file overrides is not even read.
         let s = Settings::resolve(&file, &texts(&[("deadlineSeconds", "nonsense")])).expect("the file's");
         assert_eq!(s.values.deadline_s, 30);

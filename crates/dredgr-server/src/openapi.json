@@ -651,6 +651,15 @@
         ],
         "type": "object"
       },
+      "Event": {
+        "description": "What the indexer was asked.\n\n- `query`: A search with something to search for: a term, an id, a season, an artist.\n- `rss`: A search with nothing to search for but categories: the latest releases, as an app's RSS sync asks.\n- `grab`: A release's file or magnet link, through its download link.",
+        "enum": [
+          "query",
+          "rss",
+          "grab"
+        ],
+        "type": "string"
+      },
       "GenericInput": {
         "additionalProperties": false,
         "description": "A Generic Torznab or Newznab site's own settings, to make or change an indexer.",
@@ -902,6 +911,159 @@
           "error"
         ],
         "type": "string"
+      },
+      "History": {
+        "description": "A page of the history, newest first.",
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryEntry"
+            },
+            "type": "array"
+          },
+          "next": {
+            "description": "The `before` that asks for the next (older) page; null when this page is the last.",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "entries",
+          "next"
+        ],
+        "type": "object"
+      },
+      "HistoryAnswer": {
+        "description": "The site's last answer to a query that found nothing.",
+        "properties": {
+          "bytes": {
+            "description": "The body's size in bytes, after content decoding.",
+            "maximum": 18446744073709551615,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "contentType": {
+            "description": "Its `Content-Type`; empty when it sent none.",
+            "type": "string"
+          },
+          "excerpt": {
+            "description": "The body's first 1024 bytes as text (bytes that are not UTF-8 replaced by U+FFFD), the indexer's secrets left out.",
+            "type": "string"
+          },
+          "status": {
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "contentType",
+          "bytes",
+          "excerpt"
+        ],
+        "type": "object"
+      },
+      "HistoryEntry": {
+        "description": "One query or grab: each that counts against the indexer's query or grab limit is here (every search of every kind, RSS, paging, a failed one too; every grab of a file or a magnet link), none refused before the site was due (limit, back-off, switched off), no caps request and no test.",
+        "properties": {
+          "answer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HistoryAnswer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A query that found nothing: the site's last answer, to tell a true \"nothing found\" from a page that was not a results page (a login form, a changed layout); null otherwise, and when the site was not asked."
+          },
+          "at": {
+            "description": "When it ended.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "elapsedMs": {
+            "description": "From the request's arrival to its end, in milliseconds.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "error": {
+            "description": "Why it failed, the indexer's secrets left out; null when it worked.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "event": {
+            "$ref": "#/components/schemas/Event"
+          },
+          "id": {
+            "description": "Grows with every entry: newer entries have larger ids.",
+            "type": "integer"
+          },
+          "indexerId": {
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "query": {
+            "description": "A query's parameters as an app's feed request names them (`t=tvsearch&q=...&cat=5000&season=1&ep=2`, values form-encoded: a space is `+`); a grab's release title, as the app gave it in the link (empty when it gave none).",
+            "type": "string"
+          },
+          "results": {
+            "description": "The releases a query found (all of them, before the app's paging); null for a grab or a failure.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "route": {
+            "$ref": "#/components/schemas/Route"
+          },
+          "source": {
+            "description": "Who asked: the product name of the request's `User-Agent` (`Sonarr`, `Radarr`); empty when it sent none.",
+            "type": "string"
+          },
+          "status": {
+            "description": "The site's HTTP status in the answer that failed it, when one did; null otherwise.",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "successful": {
+            "description": "Whether it worked: the site's answer read (releases or none), the file or link handed out.",
+            "type": "boolean"
+          },
+          "upstream": {
+            "$ref": "#/components/schemas/Upstream"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "indexerId",
+          "event",
+          "route",
+          "source",
+          "query",
+          "successful",
+          "results",
+          "elapsedMs",
+          "upstream",
+          "error",
+          "status",
+          "answer"
+        ],
+        "type": "object"
       },
       "ImportNote": {
         "description": "One line of the import's report.",
@@ -1851,6 +2013,14 @@
         ],
         "type": "string"
       },
+      "Route": {
+        "description": "Which of dredgr's routes asked.\n\n- `feed`: The indexer's feed (`/{id}/api`, `/api/v1/indexer/{id}/newznab`) or its download link: what the apps use.\n- `search`: dredgr's own search over many indexers (`/dredgr/v1/search`).",
+        "enum": [
+          "feed",
+          "search"
+        ],
+        "type": "string"
+      },
       "SearchAnswer": {
         "description": "An aggregate search's answer as JSON: every indexer searched, in the order their parts came.",
         "properties": {
@@ -2309,6 +2479,9 @@
           "globalProxy": {
             "$ref": "#/components/schemas/Source"
           },
+          "historyDays": {
+            "$ref": "#/components/schemas/Source"
+          },
           "listen": {
             "$ref": "#/components/schemas/Source"
           },
@@ -2322,7 +2495,8 @@
           "listen",
           "urlBase",
           "globalProxy",
-          "definitionsUrl"
+          "definitionsUrl",
+          "historyDays"
         ],
         "type": "object"
       },
@@ -2352,6 +2526,12 @@
               }
             ],
             "description": "The global proxy, in use as shown; null: none."
+          },
+          "historyDays": {
+            "description": "How many days of history are kept (`/history`), 30 by default; 0 keeps everything. Older entries go within the hour.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
           },
           "listen": {
             "description": "The address and port dredgr listens on from its next start.",
@@ -2383,7 +2563,8 @@
           "listenInUse",
           "urlBaseInUse",
           "globalProxy",
-          "definitionsUrl"
+          "definitionsUrl",
+          "historyDays"
         ],
         "type": "object"
       },
@@ -2428,6 +2609,15 @@
               }
             ],
             "description": "The global proxy; at once (connections already made through another way are not used for a request that now goes this way)."
+          },
+          "historyDays": {
+            "description": "Days, 0 (keep everything) to 36500; at once (older entries go within the hour).",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "listen": {
             "description": "An IP address and a port other than 0 (`0.0.0.0:9696`, `[::]:9696`); at the next start.",
@@ -2839,6 +3029,15 @@
         },
         "required": [],
         "type": "object"
+      },
+      "Upstream": {
+        "description": "Whether the site was asked for this entry.\n\n- `asked`: The site was asked.\n- `shared`: An identical search under way or just finished answered it: the site was asked once for both.\n- `none`: Answered without asking the site: a page past the first of an indexer that does not page; a grab handed out as the release's magnet link or as a redirect to the site's link (counted as Prowlarr counts them).",
+        "enum": [
+          "asked",
+          "shared",
+          "none"
+        ],
+        "type": "string"
       },
       "Validation": {
         "description": "Which sites' certificates are checked (Prowlarr's setting, Settings, General, and its values). Under every value, sites addressed as this machine (`localhost`, `127.0.0.1`, `[::1]`, and reached at a loopback address) are not checked, as Prowlarr does not check `localhost` and `127.0.0.1` (row D8v, D-152).\n\n- `enabled`: Every other certificate is checked.\n- `disabledForLocalAddresses`: Not checked for sites the connection reached at a local address (the user's own servers on the LAN).\n- `disabled`: Never checked.",
@@ -3906,6 +4105,117 @@
         "summary": "What keeps dredgr, an indexer or a definition from working.",
         "tags": [
           "system"
+        ]
+      }
+    },
+    "/history": {
+      "get": {
+        "description": "Every query and grab that counts against an indexer's limits, as it ended: who asked, what, what came of it, how long it took, and for a query that found nothing the site's last answer (to tell a true \"nothing found\" from a login page or a changed layout). Entries are kept for `historyDays` (30 by default), and go with their indexer. Newest first, `limit` at a time; `next` asks for the page after.",
+        "operationId": "listHistory",
+        "parameters": [
+          {
+            "description": "Indexer ids, separated by commas or one per parameter. Left out: every indexer.",
+            "in": "query",
+            "name": "indexerIds",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "`query`, `rss`, `grab`, separated by commas or one per parameter. Left out: every one.",
+            "in": "query",
+            "name": "events",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only the entries that worked (`true`) or failed (`false`). Left out: both.",
+            "in": "query",
+            "name": "successful",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Only the entries older than this id: the `next` of the page before.",
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Entries in the answer, 1 to 1000; 100 when left out.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/History"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A parameter's value is not one it takes; the detail names it."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr's store has stopped: the history cannot be read."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "What the indexers were asked, newest first.",
+        "tags": [
+          "history"
         ]
       }
     },

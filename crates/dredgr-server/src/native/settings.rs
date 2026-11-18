@@ -36,6 +36,9 @@ api_object! {
         /// Where the upstream definitions are downloaded from, every 24 h: a zip archive of
         /// `<id>.yml` files (Prowlarr's `package.zip` by default); empty: none are downloaded.
         pub definitions_url: String,
+        /// How many days of history are kept (`/history`), 30 by default; 0 keeps everything.
+        /// Older entries go within the hour.
+        pub history_days: u32,
     }
 }
 
@@ -95,6 +98,7 @@ api_object! {
         pub url_base: Source,
         pub global_proxy: Source,
         pub definitions_url: Source,
+        pub history_days: Source,
     }
 }
 
@@ -117,6 +121,8 @@ api_input! {
         /// An `http` or `https` URL, or empty for no download; at once (a new source is asked
         /// right away).
         pub definitions_url: Option<String>,
+        /// Days, 0 (keep everything) to 36500; at once (older entries go within the hour).
+        pub history_days: Option<u32>,
     }
 }
 
@@ -129,7 +135,7 @@ fn view(call: &Call) -> Settings {
         certificate_validation: v.certificate_validation,
         listen: v.listen.to_string(),
         url_base: v.url_base.clone(),
-        sources: SettingSources { deadline_seconds: s.source(Name::DeadlineSeconds), certificate_validation: s.source(Name::CertificateValidation), listen: s.source(Name::Listen), url_base: s.source(Name::UrlBase), global_proxy: s.source(Name::GlobalProxy), definitions_url: s.source(Name::DefinitionsUrl) },
+        sources: SettingSources { deadline_seconds: s.source(Name::DeadlineSeconds), certificate_validation: s.source(Name::CertificateValidation), listen: s.source(Name::Listen), url_base: s.source(Name::UrlBase), global_proxy: s.source(Name::GlobalProxy), definitions_url: s.source(Name::DefinitionsUrl), history_days: s.source(Name::HistoryDays) },
         listen_in_use: sys.listen.to_string(),
         url_base_in_use: call.state.url_base.clone(),
         global_proxy: v.global_proxy.as_ref().map(|g| {
@@ -137,6 +143,7 @@ fn view(call: &Call) -> Settings {
             GlobalProxy { kind: super::proxies::ProxyKind::of(p.kind), host: p.host.clone(), port: p.port, username: p.username.clone(), password_set: !p.password.is_empty(), bypass: g.bypass.clone(), bypass_local: g.bypass_local }
         }),
         definitions_url: v.definitions_url.clone(),
+        history_days: v.history_days,
     }
 }
 
@@ -209,6 +216,7 @@ pub(super) async fn update_settings(call: Call, input: SettingsInput) -> Result<
         (Name::UrlBase, input.url_base),
         (Name::GlobalProxy, global),
         (Name::DefinitionsUrl, input.definitions_url),
+        (Name::HistoryDays, input.history_days.map(|d| d.to_string())),
     ];
     let given: Vec<(Name, String)> = given.into_iter().filter_map(|(n, v)| v.map(|v| (n, v))).collect();
     let mut changes = Vec::with_capacity(given.len());

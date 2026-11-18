@@ -19,6 +19,7 @@ use hyper::header::{CONTENT_TYPE, HeaderValue, LOCATION, RETRY_AFTER};
 use hyper::{Request, Response, StatusCode};
 use tokio::time::Instant;
 
+use crate::history::{Route, Upstream};
 use crate::indexer::{Indexer, Ready, Searched};
 use crate::limits::Use;
 use crate::links::{LinkKey, SiteLink};
@@ -489,7 +490,7 @@ where
     if route == "download" {
         // Boxed: grabs are rare, and their future (a whole upstream exchange) would otherwise
         // make this one, which hyper copies and keeps per request, half again as large (D-101).
-        return Box::pin(download(&state, id, &p)).await;
+        return Box::pin(download(&state, id, &p, user_agent(&req), t0)).await;
     }
     if !authorized(&state, &p, &req) {
         return answer(StatusCode::UNAUTHORIZED, None, "");
@@ -531,8 +532,12 @@ where
                 ix.record(&Err(f.clone()), state.now_ms());
                 // A search whose caps fetch failed is a failed query (assumed: Prowlarr fetches
                 // the caps as part of the search).
-                if kind.is_some() && !f.local && !f.unsupported {
+                if let Some(kind) = kind
+                    && !f.local
+                    && !f.unsupported
+                {
                     ix.count(Use::Query, state.now());
+                    remember_query(&state, &ix, Route::Feed, user_agent(&req), t0, query_from(&p, kind), Upstream::Asked, Err(&f));
                 }
                 return failure_answer(&state, &ix, &f);
             }
@@ -557,15 +562,18 @@ where
         torznab::write_feed(&mut body, &indexer, &dredgr_engine::release::Releases::default(), &mut |_, _| {}, &state.zone);
         // Counted as a query let through (assumed: Prowlarr's paging of a Generic site counted).
         ix.count(Use::Query, state.now());
+        remember_query(&state, &ix, Route::Feed, user_agent(&req), t0, query, Upstream::NotAsked, Ok((0, None)));
         return answer(StatusCode::OK, Some(RSS), body);
     }
     let deadline = Instant::now() + state.deadline.get();
     let t_pre = std::time::Instant::now();
+    let asked = query.clone();
     let (searched, led) = ix.search(&state, query, key, deadline).await;
     // Every query let through counts, a failed one too, dated when it ended (D-185); not one
-    // dredgr's own queue never sent, nor one dredgr cannot run.
+    // dredgr's own queue never sent, nor one dredgr cannot run. The history has the same ones.
     if searched.result.as_ref().is_ok() || searched.result.as_ref().is_err_and(|f| !f.local && !f.unsupported) {
         ix.count(Use::Query, state.now());
+        remember_search(&state, &ix, Route::Feed, user_agent(&req), t0, asked, led, &searched);
     }
     let t_back = std::time::Instant::now();
     let back = t_back.saturating_duration_since(searched.done);
@@ -573,6 +581,60 @@ where
     let end = std::time::Instant::now();
     r.headers_mut().insert("server-timing", server_timing(t_pre - t0, &searched.times, back, end - t_back, end - t0, led));
     r
+}
+
+/// The request's `User-Agent` product, for the history (D-257).
+fn user_agent<B>(req: &Request<B>) -> String {
+    crate::history::source_of(req.headers().get(hyper::header::USER_AGENT).and_then(|v| v.to_str().ok()))
+}
+
+pub(crate) fn elapsed_ms(started: std::time::Instant) -> u32 {
+    started.elapsed().as_millis().min(u128::from(u32::MAX)) as u32
+}
+
+/// Write a search let through to the history (D-257), where it is counted: its releases, or
+/// its failure, and for one that found nothing the site's last answer (P9), secrets left out.
+/// `led`: whether this request's search asked the site (else it shared another's).
+#[allow(clippy::too_many_arguments)]
+#[inline(never)]
+pub(crate) fn remember_search(state: &State, ix: &Indexer, route: Route, source: String, started: std::time::Instant, query: Query, led: bool, searched: &Searched) {
+    let upstream = if led { Upstream::Asked } else { Upstream::Shared };
+    let result = searched.result.as_ref().map(|r| (r.len(), searched.answer.as_deref()));
+    remember_query(state, ix, route, source, started, query, upstream, result);
+}
+
+/// [`remember_search`] for any query let through: its releases' count and the site's last
+/// answer when there are none, or its failure.
+#[allow(clippy::too_many_arguments)]
+#[inline(never)]
+pub(crate) fn remember_query(state: &State, ix: &Indexer, route: Route, source: String, started: std::time::Instant, query: Query, upstream: Upstream, result: Result<(usize, Option<&crate::history::Glimpse>), &crate::indexer::Failure>) {
+    let (successful, results, error, status, answer) = match result {
+        Ok((n, glimpse)) => {
+            // The excerpt without the indexer's secrets (a page may echo a passkey).
+            let answer = glimpse.map(|g| {
+                let text = g.text();
+                let head = ix.redact(&text).into_owned().into_bytes();
+                Box::new(crate::history::Glimpse { status: g.status, content_type: g.content_type.clone(), bytes: g.bytes, head })
+            });
+            (true, Some(n.min(u32::MAX as usize) as u32), None, None, answer)
+        }
+        Err(f) => (false, None, Some(ix.redact(&f.message).into_owned()), f.status, None),
+    };
+    ix.remember(crate::history::Entry {
+        at_ms: state.now_ms().0,
+        indexer: ix.id,
+        event: crate::history::event_of(&query),
+        route,
+        source,
+        what: crate::history::What::Query(Box::new(query)),
+        successful,
+        results,
+        elapsed_ms: elapsed_ms(started),
+        upstream,
+        error,
+        status,
+        answer,
+    });
 }
 
 /// Indexer id 0, which no indexer has: what the apps' connection test asks for when Prowlarr (or
@@ -624,7 +686,7 @@ fn failure_answer(state: &State, ix: &Indexer, f: &crate::indexer::Failure) -> A
 /// A grab: the site's torrent or nzb file through dredgr, or a redirect to the magnet link or,
 /// with the indexer's redirect on, to the site's link. The token is the authorisation
 /// (`crate::links`). A failed grab is answered by D-205 (4)'s rule ([`grab_failed`]).
-async fn download(state: &Arc<State>, id: u32, p: &HashMap<String, String>) -> Answer {
+async fn download(state: &Arc<State>, id: u32, p: &HashMap<String, String>, source: String, started: std::time::Instant) -> Answer {
     let Some(ix) = state.indexer(id) else { return answer(StatusCode::NOT_FOUND, None, "") };
     let Some(link) = p.get("link").and_then(|t| state.links.open(id, t)) else {
         return answer(StatusCode::NOT_FOUND, None, "");
@@ -639,19 +701,46 @@ async fn download(state: &Arc<State>, id: u32, p: &HashMap<String, String>) -> A
     }
     let (answer, counted) = grab(state, &ix, link).await;
     // Every grab let through counts, of a file or a magnet, a failed one too (assumed), dated
-    // when it ended; not one dredgr cannot run, nor one refused for the back-off.
-    if counted {
+    // when it ended; not one dredgr cannot run, nor one refused for the back-off. The history
+    // has the same ones.
+    if let Some(c) = counted {
         ix.count(Use::Grab, state.now());
+        let (error, status) = c.failure.map_or((None, None), |(m, s)| (Some(m), s));
+        ix.remember(crate::history::Entry {
+            at_ms: state.now_ms().0,
+            indexer: id,
+            event: crate::history::Event::Grab,
+            route: Route::Feed,
+            source,
+            what: crate::history::What::Title(p.get("file").cloned().unwrap_or_default()),
+            successful: error.is_none(),
+            results: None,
+            elapsed_ms: elapsed_ms(started),
+            upstream: c.upstream,
+            error,
+            status,
+            answer: None,
+        });
     }
     answer
 }
 
-/// The grab itself, and whether it counts against the grab limit.
-async fn grab(state: &Arc<State>, ix: &Indexer, link: SiteLink) -> (Answer, bool) {
+/// How a grab counts against the grab limit and what the history says of it: whether the site
+/// was asked, and its failure (secrets left out) with the site's status.
+struct GrabCount {
+    upstream: Upstream,
+    failure: Option<(String, Option<u16>)>,
+}
+
+const GRAB_OK: Option<GrabCount> = Some(GrabCount { upstream: Upstream::Asked, failure: None });
+const GRAB_NOT_ASKED: Option<GrabCount> = Some(GrabCount { upstream: Upstream::NotAsked, failure: None });
+
+/// The grab itself, and how it counts (`None`: not at all).
+async fn grab(state: &Arc<State>, ix: &Indexer, link: SiteLink) -> (Answer, Option<GrabCount>) {
     if let SiteLink::Whole(magnet) = &link
         && magnet.starts_with("magnet:")
     {
-        return (redirect(magnet), true);
+        return (redirect(magnet), GRAB_NOT_ASKED);
     }
     // A Torznab or Newznab site's link is its own, under its base URL; the caps are not needed
     // for it. A definition's link minted under the indexer's base URL goes to its base URL now
@@ -662,19 +751,19 @@ async fn grab(state: &Arc<State>, ix: &Indexer, link: SiteLink) -> (Answer, bool
     } else {
         match ix.ready().await {
             Ok(r) => (link.with_base(&r.sitelink), Some(r)),
-            Err(e) => return (error_doc(StatusCode::INTERNAL_SERVER_ERROR, 900, &ix.redact(&e)), false),
+            Err(e) => return (error_doc(StatusCode::INTERNAL_SERVER_ERROR, 900, &ix.redact(&e)), None),
         }
     };
     // Redirect on: the app is sent to the site's link, the site not asked; counted as a grab
     // (Prowlarr's, D-189).
     if generic && ix.redirects() {
-        return (redirect(&link), true);
+        return (redirect(&link), GRAB_NOT_ASKED);
     }
     // In back-off the site is not asked: Prowlarr's 429 with the time left (observed, `cargo xt
     // compare grabfail`); not counted, as a search refused for it. A magnet or a redirect, which
     // ask nothing of the site, are handed out (assumed: not recorded).
     if let Some((left, until)) = ix.disabled(state.now_ms()) {
-        return (disabled(state, left, until), false);
+        return (disabled(state, left, until), None);
     }
     let deadline = Instant::now() + state.deadline.get();
     let got = match &ready {
@@ -693,9 +782,12 @@ async fn grab(state: &Arc<State>, ix: &Indexer, link: SiteLink) -> (Answer, bool
     });
     ix.record_grab(got.as_ref().map(|_| ()), state.now_ms());
     match got {
-        Ok(Grabbed::File(resp)) => (answer(StatusCode::OK, Some(if usenet { "application/x-nzb" } else { "application/x-bittorrent" }), resp.body), true),
-        Ok(Grabbed::Magnet(magnet)) => (redirect(&magnet), true),
-        Err(f) => grab_failed(state, ix, &f),
+        Ok(Grabbed::File(resp)) => (answer(StatusCode::OK, Some(if usenet { "application/x-nzb" } else { "application/x-bittorrent" }), resp.body), GRAB_OK),
+        Ok(Grabbed::Magnet(magnet)) => (redirect(&magnet), GRAB_OK),
+        Err(f) => {
+            let (answer, counted) = grab_failed(state, ix, &f);
+            (answer, counted.then(|| GrabCount { upstream: Upstream::Asked, failure: Some((ix.redact(&f.message).into_owned(), f.status)) }))
+        }
     }
 }
 
@@ -770,6 +862,11 @@ fn location(link: &str) -> HeaderValue {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A grab as the route runs it, asked without a `User-Agent`.
+    async fn download(state: &Arc<State>, id: u32, p: &HashMap<String, String>) -> Answer {
+        super::download(state, id, p, String::new(), std::time::Instant::now()).await
+    }
     use crate::indexer::unix_now;
 
     /// Searches share a run (D-022) when they differ only in `limit` and `offset`; any other
@@ -1810,6 +1907,152 @@ mod tests {
         assert_eq!(r.status(), StatusCode::OK);
         assert_eq!(r.headers().get(CONTENT_TYPE).and_then(|v| v.to_str().ok()), Some("application/x-bittorrent"));
         assert_eq!(counts[2].load(SeqCst), 1, "the grab reached the site");
+    }
+
+    /// The history (HI-a1, D-257): every query and grab counted against the limits is there,
+    /// as it ended: who asked (the `User-Agent`'s product), what (the query as feed parameters,
+    /// a grab's title), the releases or the failure with the site's status, which route asked,
+    /// whether the site was asked or the search shared, and for a search that found nothing the
+    /// site's answer without the indexer's secrets (P9). Caps and refused requests are not.
+    /// Read back through `GET /dredgr/v1/history`, filtered and paged.
+    #[tokio::test]
+    async fn the_history_has_every_counted_query_and_grab() {
+        use crate::store::{Saver, Store, indexers::sync_file};
+        use http_body_util::BodyExt as _;
+        use serde_json::json;
+        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+        let dir = std::env::temp_dir().join(format!("dredgr-api-history-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
+        let base = format!("http://{}/tz", listener.local_addr().expect("addr"));
+        let site_base = base.clone();
+        tokio::spawn(async move {
+            loop {
+                let (mut s, _) = listener.accept().await.expect("accept");
+                let base = site_base.clone();
+                tokio::spawn(async move {
+                    let mut buf = Vec::new();
+                    let mut chunk = [0u8; 4096];
+                    loop {
+                        while let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
+                            let target = String::from_utf8_lossy(&buf[..end]).split(' ').nth(1).unwrap_or("").to_string();
+                            buf.drain(..end + 4);
+                            let (status, ctype, body) = if target.contains("t=caps") {
+                                (200, "text/xml", "<caps><searching><search available=\"yes\"/><tv-search available=\"yes\" supportedParams=\"q,season,ep\"/></searching><categories><category id=\"5000\" name=\"TV\"/></categories></caps>".to_string())
+                            } else if target.contains("q=found") {
+                                (200, "application/rss+xml", format!("<rss version=\"2.0\"><channel><item><title>Show S01E02</title><guid>g1</guid><pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate><enclosure url=\"{base}/download/1.torrent\" length=\"5\" type=\"application/x-bittorrent\"/><category>5000</category></item></channel></rss>"))
+                            } else if target.contains("q=fail") {
+                                (503, "text/plain", "down".to_string())
+                            } else if target.starts_with("/tz/api?") {
+                                // Nothing found, the page echoing the key it was asked with.
+                                (200, "application/rss+xml; charset=utf-8", "<rss version=\"2.0\"><channel><title>none for site-KEY-123</title></channel></rss>".to_string())
+                            } else if target == "/tz/download/1.torrent" {
+                                (200, "application/x-bittorrent", "d4:infod6:lengthi1eee".to_string())
+                            } else {
+                                (404, "text/plain", String::new())
+                            };
+                            let answer = format!("HTTP/1.1 {status} X\r\ncontent-type: {ctype}\r\ncontent-length: {}\r\n\r\n{body}", body.len());
+                            if s.write_all(answer.as_bytes()).await.is_err() {
+                                return;
+                            }
+                        }
+                        match s.read(&mut chunk).await {
+                            Ok(0) | Err(_) => return,
+                            Ok(n) => buf.extend_from_slice(&chunk[..n]),
+                        }
+                    }
+                });
+            }
+        });
+        let tz = crate::config::TorznabConfig { api_path: "/api".into(), api_key: Some("site-KEY-123".into()), ..Default::default() };
+        let cfg = crate::config::IndexerConfig { id: 1, name: "tz".into(), definition: None, torznab: Some(tz), native: None, newznab: None, base_url: base, settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
+        let store = Store::open(&dir).expect("open");
+        let stored = store.call(move |c| Ok(sync_file(c, &[cfg]).expect("sync").0)).await.expect("store");
+        let saver = Saver::new(store.clone());
+        let limits = crate::transport::Limits { spacing: Duration::from_millis(5), ..crate::transport::Limits::default() };
+        let ix = Indexer::with_limits(stored.into_iter().next().expect("indexer"), limits).saving(&saver, None, None, None);
+        let system = System { store: Some(store.clone()), saver: Some(Arc::clone(&saver)), ..System::default() };
+        let state = Arc::new(State { config: Current::new(Snapshot { indexers: HashMap::from([(1, Arc::new(ix))]) }), system, ..Arc::try_unwrap(torznab_indexer(String::new(), false)).ok().expect("state") });
+        let ask = |uri: &str, agent: Option<&str>| {
+            let mut req = Request::builder().uri(uri).header("host", "localhost:9696");
+            if let Some(a) = agent {
+                req = req.header("user-agent", a);
+            }
+            let req = req.body(http_body_util::Empty::<Bytes>::new()).expect("request");
+            let state = Arc::clone(&state);
+            async move {
+                let r = handle(state, req).await;
+                let status = r.status();
+                (status, String::from_utf8(r.into_body().collect().await.expect("body").to_bytes().to_vec()).expect("UTF-8"))
+            }
+        };
+
+        assert_eq!(ask("/1/api?t=caps&apikey=k", Some("Sonarr/4")).await.0, StatusCode::OK);
+        let (status, found) = ask("/1/api?t=tvsearch&q=found&season=1&ep=2&cat=5000&apikey=k", Some("Sonarr/4.0.9.2244 (ubuntu 24.04)")).await;
+        assert_eq!(status, StatusCode::OK, "{found}");
+        assert_eq!(ask("/api/v1/indexer/1/newznab?t=search&cat=5000&apikey=k", Some("Radarr/5.2")).await.0, StatusCode::OK);
+        let link = found.split("<link>").nth(1).and_then(|l| l.split("</link>").next()).expect("link").replace("&amp;", "&");
+        let grab = link.split_once("localhost:9696").expect("ours").1.to_string();
+        assert_eq!(ask(&grab, Some("Sonarr/4")).await.0, StatusCode::OK);
+        // A grab with a token of no link: refused, not counted.
+        assert_eq!(ask("/1/download?link=nothing&file=x", None).await.0, StatusCode::NOT_FOUND);
+        // Two identical searches at once: the site asked once, for both.
+        let (a, b) = tokio::join!(ask("/1/api?t=search&q=found&apikey=k", None), ask("/1/api?t=search&q=found&apikey=k", None));
+        assert_eq!((a.0, b.0), (StatusCode::OK, StatusCode::OK));
+        // dredgr's own search, its route named.
+        let (status, part) = ask("/dredgr/v1/search?query=found%20again&apikey=k", Some("curl/8.5.0")).await;
+        assert_eq!(status, StatusCode::OK, "{part}");
+        // A failure puts the indexer in back-off: Prowlarr's 429 at once.
+        assert_eq!(ask("/1/api?t=search&q=fail&apikey=k", None).await.0, StatusCode::TOO_MANY_REQUESTS);
+        // In back-off now: refused, not counted.
+        assert_eq!(ask("/1/api?t=search&q=found&apikey=k", None).await.0, StatusCode::TOO_MANY_REQUESTS);
+
+        let (status, page) = ask("/dredgr/v1/history?apikey=k", None).await;
+        assert_eq!(status, StatusCode::OK, "{page}");
+        let page: serde_json::Value = serde_json::from_str(&page).expect("JSON");
+        let mut entries = page["entries"].as_array().expect("entries").clone();
+        // The shared pair: which of the two asked the site is the race's.
+        let mut pair: Vec<String> = entries.drain(2..4).map(|e| format!("{} {} {}", e["query"], e["upstream"], e["results"])).collect();
+        pair.sort();
+        assert_eq!(pair, ["\"t=search&q=found\" \"asked\" 1", "\"t=search&q=found\" \"shared\" 1"]);
+        let row = |e: &serde_json::Value| (e["event"].clone(), e["route"].clone(), e["source"].clone(), e["query"].clone(), e["successful"].clone(), e["results"].clone(), e["upstream"].clone(), e["error"].clone(), e["status"].clone());
+        assert_eq!(
+            entries.iter().map(row).collect::<Vec<_>>(),
+            vec![
+                (json!("query"), json!("feed"), json!(""), json!("t=search&q=fail"), json!(false), json!(null), json!("asked"), json!("site answered HTTP 503"), json!(503)),
+                (json!("query"), json!("search"), json!("curl"), json!("t=search&q=found+again"), json!(true), json!(1), json!("asked"), json!(null), json!(null)),
+                (json!("grab"), json!("feed"), json!("Sonarr"), json!("Show S01E02"), json!(true), json!(null), json!("asked"), json!(null), json!(null)),
+                (json!("rss"), json!("feed"), json!("Radarr"), json!("t=search&cat=5000"), json!(true), json!(0), json!("asked"), json!(null), json!(null)),
+                (json!("query"), json!("feed"), json!("Sonarr"), json!("t=tvsearch&q=found&cat=5000&season=1&ep=2"), json!(true), json!(1), json!("asked"), json!(null), json!(null)),
+            ],
+            "{page}"
+        );
+        assert_eq!(page["next"], json!(null));
+        assert_eq!(
+            entries[3]["answer"],
+            json!({ "status": 200, "contentType": "application/rss+xml; charset=utf-8", "bytes": 80, "excerpt": "<rss version=\"2.0\"><channel><title>none for <redacted></title></channel></rss>" }),
+            "the empty answer, its key left out"
+        );
+        assert!(entries.iter().enumerate().all(|(i, e)| i == 3 || e["answer"].is_null()), "only the empty answer's is kept");
+        let ids: Vec<i64> = page["entries"].as_array().expect("entries").iter().map(|e| e["id"].as_i64().expect("id")).collect();
+        assert!(ids.windows(2).all(|w| w[0] > w[1]), "newest first: {ids:?}");
+
+        // Filtered and paged.
+        let ids_of = |page: &str| -> (Vec<i64>, serde_json::Value) {
+            let v: serde_json::Value = serde_json::from_str(page).expect("JSON");
+            (v["entries"].as_array().expect("entries").iter().map(|e| e["id"].as_i64().expect("id")).collect(), v["next"].clone())
+        };
+        assert_eq!(ids_of(&ask("/dredgr/v1/history?apikey=k&events=grab,rss", None).await.1).0, [ids[4], ids[5]]);
+        assert_eq!(ids_of(&ask("/dredgr/v1/history?apikey=k&successful=false", None).await.1).0, [ids[0]]);
+        assert_eq!(ids_of(&ask("/dredgr/v1/history?apikey=k&indexerIds=2", None).await.1).0, Vec::<i64>::new());
+        let (first, next) = ids_of(&ask("/dredgr/v1/history?apikey=k&limit=4", None).await.1);
+        assert_eq!((first, next.clone()), (ids[..4].to_vec(), json!(ids[3])));
+        let (second, next) = ids_of(&ask(&format!("/dredgr/v1/history?apikey=k&limit=4&before={next}"), None).await.1);
+        assert_eq!((second, next.clone()), (ids[4..].to_vec(), json!(null)), "the last page, not full");
+        for bad in ["events=search", "limit=0", "limit=1001", "before=x", "successful=yes", "indexerIds=a"] {
+            assert_eq!(ask(&format!("/dredgr/v1/history?apikey=k&{bad}"), None).await.0, StatusCode::BAD_REQUEST, "{bad}");
+        }
+        store.close().await;
     }
 
     /// Redirect on (D-190): a Generic Torznab grab answers 301 to the site's link, no body, the

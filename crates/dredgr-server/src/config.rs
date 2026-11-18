@@ -57,6 +57,10 @@ pub struct ServiceConfig {
     /// the default, or the one set through the API.
     #[serde(default)]
     pub definitions_url: Option<String>,
+    /// How many days of history are kept (D-257): 30 by default, 0 keeps everything. Left
+    /// out: the default, or the one set through the API.
+    #[serde(default)]
+    pub history_days: Option<u32>,
 }
 
 /// A proxy the config file lists. The API's proxies are bound by tags; the file's indexers
@@ -403,6 +407,8 @@ impl std::fmt::Debug for ServiceConfig {
             .field("indexers", &self.indexers)
             .field("proxies", &self.proxies)
             .field("global_proxy", &self.global_proxy.as_ref().map(|_| SET))
+            .field("definitions_url", &self.definitions_url)
+            .field("history_days", &self.history_days)
             .finish()
     }
 }
@@ -516,6 +522,7 @@ impl ServiceConfig {
         out.extend(self.url_base.clone().map(|b| (Name::UrlBase, b)));
         out.extend(self.global_proxy.as_ref().map(|g| (Name::GlobalProxy, g.to_string())));
         out.extend(self.definitions_url.clone().map(|u| (Name::DefinitionsUrl, u)));
+        out.extend(self.history_days.map(|d| (Name::HistoryDays, d.to_string())));
         out
     }
 
