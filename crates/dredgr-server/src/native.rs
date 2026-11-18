@@ -35,6 +35,7 @@ pub(crate) mod indexers;
 pub(crate) mod proxies;
 pub(crate) mod search;
 mod settings;
+mod stats;
 mod tags;
 
 use apps::{create_app, create_sync_profile, delete_app, delete_sync_profile, get_app, get_sync_profile, list_apps, list_sync_profiles, sync_app, test_app, test_apps, update_app, update_sync_profile};
@@ -45,6 +46,7 @@ use indexers::{answer_captcha, create_indexer, delete_indexer, fetch_captcha, ge
 use proxies::{create_proxy, delete_proxy, get_proxy, list_proxies, test_proxy, update_proxy};
 use search::search;
 use settings::{get_settings, reset_setting, update_settings};
+use stats::{metrics, stats};
 use tags::{create_tag, delete_tag, get_tag, list_tags, update_tag};
 
 /// What a handler gets.
@@ -159,6 +161,8 @@ macro_rules! route {
                 description: $description,
                 #[cfg(test)]
                 answer: <$answer as Schema>::schema,
+                #[cfg(test)]
+                answer_type: <$answer as Schema>::CONTENT_TYPE,
                 #[cfg(test)]
                 body: route!(@body $($body)?),
                 #[cfg(test)]
@@ -428,6 +432,28 @@ pub static ROUTES: &[Route] = &[
             (400, "A parameter's value is not one it takes; the detail names it."),
             (503, "dredgr's store has stopped: the history cannot be read."),
         ],
+    },
+    route! {
+        "GET" "/stats" => stats -> stats::Stats,
+        id: "getStats", tag: "history", public: false,
+        summary: "The history summed by indexer and by app.",
+        description: "For each indexer and each app (the history's `source`: the product name of the request's `User-Agent`), its queries, RSS searches and grabs: how many, how many failed, and the mean and 95th percentile time of those that worked. Summed from the history (`GET /history`), so over at most the `historyDays` kept, and only entries of indexers still there.",
+        query: [
+            ("since", String, "Only the entries that ended at or after this time (RFC 3339, `2026-11-16T00:00:00Z`). Left out: every entry kept."),
+            ("until", String, "Only the entries that ended before this time (RFC 3339). Left out: now."),
+            ("indexerIds", String, "Indexer ids, separated by commas or one per parameter. Left out: every indexer."),
+        ],
+        errors: [
+            (400, "A parameter's value is not one it takes, or `since` is not before `until`; the detail names it."),
+            (503, "dredgr's store has stopped: the history cannot be read."),
+        ],
+    },
+    route! {
+        "GET" "/metrics" => metrics -> stats::MetricsText,
+        id: "getMetrics", tag: "system", public: false,
+        summary: "Metrics for Prometheus, in its text format.",
+        description: "Since dredgr started, per indexer: its queries, RSS searches and grabs (those that count against its limits, as the history keeps them) by outcome, with a histogram of their times; and at the time of the scrape whether it is switched on, the seconds left in its back-off and whether it is failing. Then the HTTP requests served, memory (resident, the allocator's bytes in use and free) and the start time. A scraper sends the API key as the `apikey` query parameter (Prometheus: `params: { apikey: [...] }`) or in the `X-Api-Key` header.",
+        errors: [],
     },
     route! {
         "GET" "/tags" => list_tags -> Vec<tags::Tag>,
@@ -1130,7 +1156,13 @@ mod tests {
         let headers = r.headers().clone();
         let content_type = headers.get(CONTENT_TYPE).map(|v| v.to_str().expect("text").to_string()).unwrap_or_default();
         let bytes = r.into_body().collect().await.expect("body").to_bytes();
-        let body = if bytes.is_empty() { Value::Null } else { serde_json::from_slice(&bytes).expect("JSON") };
+        let body = if bytes.is_empty() {
+            Value::Null
+        } else if content_type.starts_with("text/plain") {
+            Value::String(String::from_utf8(bytes.to_vec()).expect("UTF-8"))
+        } else {
+            serde_json::from_slice(&bytes).expect("JSON")
+        };
         Got { status, content_type, headers, body }
     }
 
@@ -1336,8 +1368,8 @@ mod tests {
                 assert_eq!((got.body.clone(), got.content_type.as_str()), (Value::Null, ""), "{uri}");
                 assert!(operation["responses"]["204"].is_object() && operation["responses"]["204"].get("content").is_none(), "{uri}");
             } else {
-                assert_eq!(got.content_type, "application/json", "{uri}");
-                let schema = &operation["responses"][r.op.status.to_string()]["content"]["application/json"]["schema"];
+                assert_eq!(got.content_type, r.op.answer_type, "{uri}");
+                let schema = &operation["responses"][r.op.status.to_string()]["content"][r.op.answer_type]["schema"];
                 assert_valid(&doc, schema, &got.body, &uri);
             }
             if r.op.method == "POST" && path.ends_with("/captcha") {
@@ -3162,7 +3194,13 @@ mod tests {
         // The live settings in use, the others at the next start, all from the API's source.
         let set = ask(s, "GET", "/dredgr/v1/settings", Some("k/y+1")).await.body;
         for (name, value, live) in settings.iter().filter(|s| s.0 != "globalProxy") {
-            assert_eq!((set[name.as_str()].as_str(), set["sources"][name.as_str()].as_str()), (Some(value.as_str()), Some("api")), "{name}: {set}");
+            // Text as text, a number (`historyDays`) as its digits.
+            let shown = match &set[name.as_str()] {
+                Value::String(t) => Some(t.clone()),
+                Value::Number(n) => Some(n.to_string()),
+                _ => None,
+            };
+            assert_eq!((shown.as_deref(), set["sources"][name.as_str()].as_str()), (Some(value.as_str()), Some("api")), "{name}: {set}");
             if !live {
                 assert_ne!(set[format!("{name}InUse")].as_str(), Some(value.as_str()), "{name}: {set}");
             }

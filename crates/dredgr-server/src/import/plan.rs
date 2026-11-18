@@ -218,6 +218,14 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
             Err(why) => note("certificate validation".into(), Outcome::NotImported, why),
         }
     }
+    // How long Prowlarr keeps its history (HI-a2, D-258): in the table only once changed from
+    // its default, 30 days, which is dredgr's; 0 keeps everything in both.
+    if let Some(v) = config("historycleanupdays") {
+        match values.set(Name::HistoryDays, v) {
+            Ok(()) => settings.push((Name::HistoryDays, values.text(Name::HistoryDays))),
+            Err(why) => note("history cleanup days".into(), Outcome::NotImported, format!("{why}; dredgr keeps {} days", values.text(Name::HistoryDays))),
+        }
+    }
     let global_proxy = config("proxyenabled").is_some_and(|v| v.eq_ignore_ascii_case("true"));
     let bypass: Vec<String> = config("proxybypassfilter").unwrap_or("").split([',', ';']).map(|p| p.trim().to_ascii_lowercase()).filter(|p| !p.is_empty()).collect();
     // Whether the global proxy is dredgr's too: when it is not, the indexers it carried are
@@ -1006,6 +1014,29 @@ mod tests {
 
     fn on(p: &Plan) -> Vec<(u32, bool)> {
         p.indexers.iter().map(|i| (i.id, i.options.enable)).collect()
+    }
+
+    /// HI-a2 (D-258): Prowlarr's history cleanup days are dredgr's `historyDays`, 0 (keep all)
+    /// included; a value dredgr cannot take is reported and its default kept.
+    #[test]
+    fn the_history_is_kept_as_long_as_prowlarr_kept_it() {
+        let def = summary();
+        let planned = |b: &Backup| plan(b, |id| (id == "site").then(|| Arc::clone(&def)), 100_000);
+        let days = |p: &Plan| p.settings.iter().find(|(n, _)| *n == Name::HistoryDays).map(|(_, v)| v.clone());
+        let mut b = backup();
+        assert_eq!(days(&planned(&b)), None, "not in the table: Prowlarr's default, dredgr's too");
+        for (v, want) in [("45", "45"), ("0", "0"), (" 7 ", "7")] {
+            b.config = vec![("historycleanupdays".into(), v.into())];
+            let p = planned(&b);
+            assert_eq!(days(&p).as_deref(), Some(want), "{v:?}");
+            assert!(notes_of(&p, "history cleanup days").is_empty());
+        }
+        for v in ["-1", "forever", "36501"] {
+            b.config = vec![("historycleanupdays".into(), v.into())];
+            let p = planned(&b);
+            assert_eq!(days(&p), None, "{v:?}");
+            assert!(notes_of(&p, "history cleanup days").iter().any(|(o, w)| *o == Outcome::NotImported && w.ends_with("dredgr keeps 30 days")), "{v:?}: {:?}", p.notes);
+        }
     }
 
     /// PX-c1 (D-225): proxies, FlareSolverrs and the global proxy are imported with their ids,

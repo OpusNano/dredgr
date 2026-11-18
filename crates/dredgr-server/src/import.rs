@@ -37,7 +37,7 @@ pub const TABLES: &[(&str, Use, &str)] = &[
     ("AppSyncProfiles", Use::Imported, "sync profiles, with their ids"),
     ("Tags", Use::Imported, "tags, with their ids"),
     ("IndexerProxies", Use::Imported, "indexer proxies and FlareSolverr, with their ids and tags (PX-c1)"),
-    ("Config", Use::Imported, "the global proxy and certificate validation; the rest is Prowlarr's own"),
+    ("Config", Use::Imported, "the global proxy, certificate validation and the days of history kept; the rest is Prowlarr's own"),
     ("History", Use::Imported, "the last day's queries and grabs, counted against the indexers' limits (D-186)"),
     ("DownloadClients", Use::Reported, "download clients: dredgr hands grabs to the apps only"),
     ("Notifications", Use::Reported, "notifications: dredgr has none"),

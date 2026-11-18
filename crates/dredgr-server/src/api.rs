@@ -2052,6 +2052,50 @@ mod tests {
         for bad in ["events=search", "limit=0", "limit=1001", "before=x", "successful=yes", "indexerIds=a"] {
             assert_eq!(ask(&format!("/dredgr/v1/history?apikey=k&{bad}"), None).await.0, StatusCode::BAD_REQUEST, "{bad}");
         }
+
+        // HI-a2 (D-258): the same entries summed by indexer and app.
+        let (status, stats) = ask("/dredgr/v1/stats?apikey=k", None).await;
+        assert_eq!(status, StatusCode::OK, "{stats}");
+        let stats: serde_json::Value = serde_json::from_str(&stats).expect("JSON");
+        let counts = |e: &serde_json::Value| (e["count"].as_u64().expect("count"), e["failed"].as_u64().expect("failed"), e["averageMs"].is_u64(), e["p95Ms"].is_u64());
+        let ix = &stats["indexers"][0];
+        assert_eq!((stats["indexers"].as_array().map(Vec::len), ix["indexerId"].clone(), ix["name"].clone(), stats["since"].clone()), (Some(1), json!(1), json!("tz"), json!(null)), "{stats}");
+        assert_eq!((counts(&ix["queries"]), counts(&ix["rss"]), counts(&ix["grabs"])), ((5, 1, true, true), (1, 0, true, true), (1, 0, true, true)));
+        type Counts = (u64, u64, bool, bool);
+        let by_source = |list: &serde_json::Value| -> Vec<(String, Counts, u64, u64)> {
+            list.as_array().expect("sources").iter().map(|s| (s["source"].as_str().expect("source").to_string(), counts(&s["queries"]), s["rss"]["count"].as_u64().expect("rss"), s["grabs"]["count"].as_u64().expect("grabs"))).collect()
+        };
+        let want = vec![("".to_string(), (3, 1, true, true), 0, 0), ("Radarr".into(), (0, 0, false, false), 1, 0), ("Sonarr".into(), (1, 0, true, true), 0, 1), ("curl".into(), (1, 0, true, true), 0, 0)];
+        assert_eq!(by_source(&ix["sources"]), want, "{stats}");
+        assert_eq!(by_source(&stats["sources"]), want, "one indexer: the same over all");
+        let (status, early) = ask("/dredgr/v1/stats?apikey=k&since=1970-01-01T00:00:00Z&until=1970-01-02T00:00:00%2B01:00", None).await;
+        assert_eq!(status, StatusCode::OK, "{early}");
+        let early: serde_json::Value = serde_json::from_str(&early).expect("JSON");
+        assert_eq!((early["since"].clone(), early["until"].clone(), early["indexers"].clone(), early["sources"].clone()), (json!("1970-01-01T00:00:00Z"), json!("1970-01-01T23:00:00Z"), json!([]), json!([])));
+        for bad in ["since=yesterday", "until=2026-11-18", "since=2100-01-01T00:00:00Z", "indexerIds=x"] {
+            assert_eq!(ask(&format!("/dredgr/v1/stats?apikey=k&{bad}"), None).await.0, StatusCode::BAD_REQUEST, "{bad}");
+        }
+
+        // And counted for the metrics endpoint, the back-off read at the scrape.
+        let req = Request::builder().uri("/dredgr/v1/metrics?apikey=k").header("host", "localhost:9696").body(http_body_util::Empty::<Bytes>::new()).expect("request");
+        let r = handle(Arc::clone(&state), req).await;
+        assert_eq!((r.status(), r.headers().get(CONTENT_TYPE).and_then(|v| v.to_str().ok())), (StatusCode::OK, Some("text/plain; version=0.0.4; charset=utf-8")));
+        let text = String::from_utf8(r.into_body().collect().await.expect("body").to_bytes().to_vec()).expect("UTF-8");
+        for line in [
+            "dredgr_indexer_info{indexer=\"1\",name=\"tz\"} 1",
+            "dredgr_indexer_requests_total{indexer=\"1\",event=\"query\",outcome=\"success\"} 4",
+            "dredgr_indexer_requests_total{indexer=\"1\",event=\"query\",outcome=\"failure\"} 1",
+            "dredgr_indexer_requests_total{indexer=\"1\",event=\"rss\",outcome=\"success\"} 1",
+            "dredgr_indexer_requests_total{indexer=\"1\",event=\"grab\",outcome=\"success\"} 1",
+            "dredgr_indexer_request_duration_seconds_count{indexer=\"1\",event=\"query\"} 5",
+            "dredgr_indexer_failing{indexer=\"1\"} 1",
+            "dredgr_indexer_enabled{indexer=\"1\"} 1",
+        ] {
+            assert!(text.lines().any(|l| l == line), "missing {line:?} in\n{text}");
+        }
+        let backoff = text.lines().find_map(|l| l.strip_prefix("dredgr_indexer_backoff_seconds{indexer=\"1\"} ")).and_then(|v| v.parse::<u64>().ok());
+        assert!(backoff.is_some_and(|s| s > 0), "in back-off: {backoff:?}");
+        assert_eq!(ask("/dredgr/v1/metrics", None).await.0, StatusCode::UNAUTHORIZED, "the key is needed");
         store.close().await;
     }
 

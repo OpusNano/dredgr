@@ -78,8 +78,8 @@ indexers working in the apps, and lose nothing they rely on daily.
 | Aggregate search across indexers through the API, with streaming partial results | V1 | Needed later by the GUI; also the multi-indexer benchmark. Comes with the native API; failed and skipped indexers named in the answer (D-142). Built: `GET /dredgr/v1/search`, SSE or JSON written as each indexer answers (D-255) |
 | Prowlarr REST API compatibility, tier 2 (status, health, indexer list, indexer status, stats, search, ping) | V1.x | Moved out of V1 to keep scope tight (P3) |
 | Prowlarr REST API compatibility, tier 3 (full provider CRUD, schema, config) | Later | Only if a configuration-as-code tool needs it (P3) |
-| History of queries and grabs, per-indexer stats, retention | V1 | Written off the request path |
-| Per-request timing breakdown (`Server-Timing`) and a metrics endpoint | V1 | Not in Prowlarr; costs little and the project is judged on measurements |
+| History of queries and grabs, per-indexer stats, retention | V1 | Written off the request path. Built: `GET /dredgr/v1/history` (D-257), `GET /dredgr/v1/stats` by indexer and app (D-258); `historyDays`, imported from Prowlarr |
+| Per-request timing breakdown (`Server-Timing`) and a metrics endpoint | V1 | Not in Prowlarr; costs little and the project is judged on measurements. Built: `Server-Timing` (D-062), `GET /dredgr/v1/metrics` in Prometheus's text format (D-258) |
 | Logs to stdout/file with levels | V1 | |
 | Aggregate Torznab endpoint (one feed for all indexers) | Later | Prowlarr refuses to offer this (P6) |
 

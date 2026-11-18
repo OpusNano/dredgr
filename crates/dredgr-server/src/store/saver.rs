@@ -55,11 +55,18 @@ pub struct Saver {
     pending: Mutex<Pending>,
     /// A write job is queued and has not yet taken `pending`.
     queued: AtomicBool,
+    /// The metrics endpoint's counters, fed by the history entries this saver writes (D-258).
+    metrics: crate::metrics::Metrics,
 }
 
 impl Saver {
     pub fn new(store: Store) -> Arc<Saver> {
-        Arc::new(Saver { store, pending: Mutex::new(Pending::default()), queued: AtomicBool::new(false) })
+        Arc::new(Saver { store, pending: Mutex::new(Pending::default()), queued: AtomicBool::new(false), metrics: Default::default() })
+    }
+
+    /// The counters of the history entries handed to the store so far (`crate::metrics`).
+    pub fn metrics(&self) -> &crate::metrics::Metrics {
+        &self.metrics
     }
 
     fn pending(&self) -> std::sync::MutexGuard<'_, Pending> {
@@ -156,7 +163,10 @@ impl Saver {
         {
             eprintln!("dredgr: saving {} indexer use(s): {e}", batch.uses.len());
         }
+        // Counted whether or not the write below works: they happened.
+        self.metrics.add(&batch.history);
         if batch.history_dropped > 0 {
+            self.metrics.add_dropped(batch.history_dropped);
             eprintln!("dredgr: {} history entr(ies) not saved: the store fell behind", batch.history_dropped);
         }
         if !batch.history.is_empty()

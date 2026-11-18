@@ -158,6 +158,100 @@ pub fn list(conn: &Connection, filter: &Filter) -> rusqlite::Result<Vec<Listed>>
     rows.collect()
 }
 
+/// One kind of entry's counts and times (HI-a2, D-258).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Tally {
+    pub count: u64,
+    pub failed: u64,
+    /// The elapsed milliseconds of those that worked, in no order until [`Tally::p95_ms`].
+    times: Vec<u32>,
+}
+
+impl Tally {
+    fn add(&mut self, successful: bool, elapsed_ms: u32) {
+        self.count += 1;
+        if successful {
+            self.times.push(elapsed_ms);
+        } else {
+            self.failed += 1;
+        }
+    }
+
+    /// The mean time of those that worked, rounded to the millisecond; none when none worked.
+    pub fn average_ms(&self) -> Option<u32> {
+        let n = self.times.len() as u64;
+        (n > 0).then(|| ((self.times.iter().map(|&t| u64::from(t)).sum::<u64>() + n / 2) / n) as u32)
+    }
+
+    /// The 95th percentile time of those that worked (nearest rank: the smallest time at or
+    /// above 95% of them); none when none worked.
+    pub fn p95_ms(&mut self) -> Option<u32> {
+        if self.times.is_empty() {
+            return None;
+        }
+        let rank = (self.times.len() * 95).div_ceil(100).max(1);
+        let (_, t, _) = self.times.select_nth_unstable(rank - 1);
+        Some(*t)
+    }
+}
+
+/// Queries, RSS searches and grabs.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Events {
+    pub query: Tally,
+    pub rss: Tally,
+    pub grab: Tally,
+}
+
+impl Events {
+    fn of(&mut self, e: Event) -> &mut Tally {
+        match e {
+            Event::Query => &mut self.query,
+            Event::Rss => &mut self.rss,
+            Event::Grab => &mut self.grab,
+        }
+    }
+}
+
+/// The history summed by indexer, by indexer and source, and by source.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Summary {
+    /// By indexer id: its totals, and the same by source.
+    pub indexers: std::collections::BTreeMap<u32, (Events, std::collections::BTreeMap<String, Events>)>,
+    /// By source, over every indexer summed.
+    pub sources: std::collections::BTreeMap<String, Events>,
+}
+
+/// The entries that ended from `since_ms` (all kept when none) to before `until_ms`, of
+/// `indexers` (every one when empty), summed.
+pub fn summary(conn: &Connection, since_ms: Option<i64>, until_ms: i64, indexers: &[u32]) -> rusqlite::Result<Summary> {
+    let mut sql = String::from("SELECT indexer, source, event, successful, elapsed_ms FROM history WHERE at_ms >= ? AND at_ms < ?");
+    let mut values: Vec<rusqlite::types::Value> = vec![since_ms.unwrap_or(i64::MIN).into(), until_ms.into()];
+    if !indexers.is_empty() {
+        sql.push_str(&format!(" AND indexer IN ({})", vec!["?"; indexers.len()].join(",")));
+        values.extend(indexers.iter().map(|&i| i64::from(i).into()));
+    }
+    let mut q = conn.prepare(&sql)?;
+    let mut rows = q.query(params_from_iter(values))?;
+    let mut out = Summary::default();
+    while let Some(r) = rows.next()? {
+        let (indexer, event, successful, elapsed): (u32, Event, bool, u32) = (r.get(0)?, word(&[Event::Query, Event::Rss, Event::Grab], Event::word, r.get_ref(2)?.as_str()?)?, r.get(3)?, r.get(4)?);
+        let source = r.get_ref(1)?.as_str()?;
+        let (all, by_source) = out.indexers.entry(indexer).or_default();
+        all.of(event).add(successful, elapsed);
+        // Looked up before an owned key is made: a few sources, many entries.
+        match by_source.get_mut(source) {
+            Some(e) => e.of(event).add(successful, elapsed),
+            None => by_source.entry(source.to_string()).or_default().of(event).add(successful, elapsed),
+        }
+        match out.sources.get_mut(source) {
+            Some(e) => e.of(event).add(successful, elapsed),
+            None => out.sources.entry(source.to_string()).or_default().of(event).add(successful, elapsed),
+        }
+    }
+    Ok(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -256,6 +350,65 @@ mod tests {
         assert_eq!(ids(Filter { limit: 10, ..Filter::default() }), [4_000, 3_000, 2_000], "older than a day");
         rt.block_on(store.call(|c| c.execute("DELETE FROM indexer WHERE id = 2", []))).expect("delete");
         assert_eq!(ids(Filter { limit: 10, ..Filter::default() }), [4_000, 3_000]);
+        rt.block_on(store.close());
+    }
+
+    /// The 95th percentile by nearest rank, the mean rounded; failures counted but not timed.
+    #[test]
+    fn a_tally_times_only_what_worked() {
+        let mut t = Tally::default();
+        assert_eq!((t.average_ms(), t.p95_ms()), (None, None));
+        t.add(false, 90_000);
+        assert_eq!((t.count, t.failed, t.average_ms(), t.p95_ms()), (1, 1, None, None));
+        for ms in (1..=100).rev() {
+            t.add(true, ms);
+        }
+        assert_eq!((t.count, t.failed, t.average_ms(), t.p95_ms()), (101, 1, Some(51), Some(95)), "50.5 rounds up");
+        let mut one = Tally::default();
+        one.add(true, 7);
+        assert_eq!((one.average_ms(), one.p95_ms()), (Some(7), Some(7)));
+        let mut twenty = Tally::default();
+        (1..=20).for_each(|ms| twenty.add(true, ms));
+        assert_eq!(twenty.p95_ms(), Some(19), "rank 19 of 20");
+    }
+
+    /// Summed by indexer, by indexer and source, and by source, within the times and indexers
+    /// asked.
+    #[test]
+    fn the_history_summed_by_indexer_and_source() {
+        let d = dir("summary");
+        let rt = rt();
+        let store = Store::open(&d).expect("open");
+        rt.block_on(store.call(|c| {
+            sync_file(c, &[generic(1), generic(2)]).expect("sync");
+            Ok(())
+        }))
+        .expect("indexers");
+        let e = |indexer: u32, at_ms: i64, source: &str, event: Event, successful: bool, elapsed_ms: u32| Entry { source: source.into(), event, successful, elapsed_ms, ..entry(indexer, at_ms) };
+        let entries = [
+            e(1, 1_000, "Sonarr", Event::Query, true, 100),
+            e(1, 2_000, "Sonarr", Event::Query, false, 30_000),
+            e(1, 3_000, "Radarr", Event::Query, true, 300),
+            e(1, 4_000, "Sonarr", Event::Rss, true, 50),
+            e(2, 5_000, "Sonarr", Event::Grab, true, 20),
+            e(2, 6_000, "", Event::Query, true, 900),
+            e(1, 9_000, "Sonarr", Event::Query, true, 1),
+        ];
+        rt.block_on(store.call(move |c| write(c, &entries))).expect("write");
+        let sum = |since: Option<i64>, until: i64, ids: Vec<u32>| rt.block_on(store.call(move |c| summary(c, since, until, &ids))).expect("summary");
+        let mut s = sum(None, 9_000, Vec::new());
+        assert_eq!(s.indexers.keys().copied().collect::<Vec<_>>(), [1, 2]);
+        let (one, by_source) = s.indexers.get_mut(&1).expect("indexer 1");
+        assert_eq!((one.query.count, one.query.failed, one.query.average_ms(), one.query.p95_ms()), (3, 1, Some(200), Some(300)), "the one at 9,000 is not before until");
+        assert_eq!((one.rss.count, one.grab.count), (1, 0));
+        assert_eq!(by_source.keys().map(String::as_str).collect::<Vec<_>>(), ["Radarr", "Sonarr"]);
+        assert_eq!((by_source["Sonarr"].query.count, by_source["Sonarr"].query.failed, by_source["Sonarr"].rss.count, by_source["Radarr"].query.count), (2, 1, 1, 1));
+        assert_eq!(s.sources.keys().map(String::as_str).collect::<Vec<_>>(), ["", "Radarr", "Sonarr"]);
+        assert_eq!((s.sources["Sonarr"].query.count, s.sources["Sonarr"].grab.count, s.sources[""].query.count), (2, 1, 1));
+        let s = sum(Some(4_000), 10_000, vec![1]);
+        assert_eq!(s.indexers.keys().copied().collect::<Vec<_>>(), [1]);
+        assert_eq!((s.indexers[&1].0.query.count, s.indexers[&1].0.rss.count), (1, 1));
+        assert_eq!(sum(Some(20_000), 30_000, Vec::new()), Summary::default());
         rt.block_on(store.close());
     }
 }

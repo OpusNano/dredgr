@@ -30,6 +30,12 @@ const TRIM_THRESHOLD: libc::c_int = 32 << 20;
 static BEGUN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 static ENDED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
+/// Requests begun and ended so far (the metrics endpoint).
+pub fn requests() -> (u64, u64) {
+    let ended = ENDED.load(std::sync::atomic::Ordering::Relaxed);
+    (BEGUN.load(std::sync::atomic::Ordering::Relaxed), ended)
+}
+
 /// A request being served: counted begun now, ended when dropped (answered, or its connection
 /// gone).
 pub struct Busy(());

@@ -416,6 +416,8 @@ pub fn run() -> bool {
         ("proxyBypassFilter", json!("127.0.14.*,localhost")),
         ("proxyBypassLocalAddresses", json!(true)),
         ("certificateValidation", json!("disabledForLocalAddresses")),
+        // Not Prowlarr's default (30), so its Config table holds it (D-258).
+        ("historyCleanupDays", json!(45)),
     ] {
         assert!(host.get(k).is_some(), "host config has no {k}: {host}");
         host[k] = v;
@@ -862,9 +864,10 @@ pub(crate) mod plan_replay {
         // Settings, tags, profiles.
         assert_eq!(p.api_key.as_deref(), Some(super::KEY));
         let settings: Vec<&str> = p.settings.iter().map(|(n, _)| n.key()).collect();
-        assert_eq!(settings, ["listen", "urlBase", "certificateValidation", "globalProxy"]);
-        let values: Vec<&str> = p.settings.iter().take(3).map(|(_, v)| v.as_str()).collect();
-        assert_eq!(values, ["0.0.0.0:9696", "/prowlarr", "disabledForLocalAddresses"]);
+        assert_eq!(settings, ["listen", "urlBase", "certificateValidation", "historyDays", "globalProxy"]);
+        let values: Vec<&str> = p.settings.iter().take(4).map(|(_, v)| v.as_str()).collect();
+        assert_eq!(values, ["0.0.0.0:9696", "/prowlarr", "disabledForLocalAddresses", "45"]);
+        assert_eq!(host["historyCleanupDays"], 45, "the days of history kept, as Prowlarr's API shows them");
         assert_eq!(p.tags, b.tags);
         assert_eq!(p.profiles.iter().map(|q| (q.id, q.name.as_str(), q.profile.rss, q.profile.automatic, q.profile.interactive, q.profile.minimum_seeders)).collect::<Vec<_>>(), [(1, "Standard", true, true, true, 1), (2, "Interactive", false, false, true, 7), (3, "RSS only", true, false, false, 1)]);
         assert!(diffs.is_empty(), "the import differs from Prowlarr's view:\n{}", diffs.join("\n"));

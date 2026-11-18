@@ -660,6 +660,48 @@
         ],
         "type": "string"
       },
+      "EventStats": {
+        "description": "The entries of one event (`query`, `rss` or `grab`, as the history names them).",
+        "properties": {
+          "averageMs": {
+            "description": "The mean time of those that worked, from the request's arrival to its end, in milliseconds; null when none worked.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "count": {
+            "description": "Every one, whether it worked or not.",
+            "maximum": 18446744073709551615,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "failed": {
+            "description": "Those that failed.",
+            "maximum": 18446744073709551615,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "p95Ms": {
+            "description": "The 95th percentile time of those that worked (the smallest time at or above 95% of them), in milliseconds; null when none worked.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "count",
+          "failed",
+          "averageMs",
+          "p95Ms"
+        ],
+        "type": "object"
+      },
       "GenericInput": {
         "additionalProperties": false,
         "description": "A Generic Torznab or Newznab site's own settings, to make or change an indexer.",
@@ -1547,6 +1589,45 @@
           "api"
         ],
         "type": "string"
+      },
+      "IndexerStats": {
+        "description": "One indexer's entries, summed.",
+        "properties": {
+          "grabs": {
+            "$ref": "#/components/schemas/EventStats"
+          },
+          "indexerId": {
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "name": {
+            "description": "The indexer's name now.",
+            "type": "string"
+          },
+          "queries": {
+            "$ref": "#/components/schemas/EventStats"
+          },
+          "rss": {
+            "$ref": "#/components/schemas/EventStats"
+          },
+          "sources": {
+            "description": "The same, by app, by name.",
+            "items": {
+              "$ref": "#/components/schemas/SourceStats"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "indexerId",
+          "name",
+          "queries",
+          "rss",
+          "grabs",
+          "sources"
+        ],
+        "type": "object"
       },
       "IndexerStatus": {
         "description": "How the indexer is doing: its back-off and its last failure since dredgr started.",
@@ -2645,6 +2726,70 @@
           "api"
         ],
         "type": "string"
+      },
+      "SourceStats": {
+        "description": "One app's entries, summed.",
+        "properties": {
+          "grabs": {
+            "$ref": "#/components/schemas/EventStats"
+          },
+          "queries": {
+            "$ref": "#/components/schemas/EventStats"
+          },
+          "rss": {
+            "$ref": "#/components/schemas/EventStats"
+          },
+          "source": {
+            "description": "The product name of the app's `User-Agent` (`Sonarr`); empty for requests that sent none.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "queries",
+          "rss",
+          "grabs"
+        ],
+        "type": "object"
+      },
+      "Stats": {
+        "description": "The history summed: by indexer, by indexer and app, and by app, over the time asked.",
+        "properties": {
+          "indexers": {
+            "description": "Every indexer with an entry in that time, by id.",
+            "items": {
+              "$ref": "#/components/schemas/IndexerStats"
+            },
+            "type": "array"
+          },
+          "since": {
+            "description": "The start of the time summed; null when every entry kept is summed.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sources": {
+            "description": "Every app (by its `User-Agent`'s product, as the history's `source`) with an entry in that time, over the indexers summed, by name.",
+            "items": {
+              "$ref": "#/components/schemas/SourceStats"
+            },
+            "type": "array"
+          },
+          "until": {
+            "description": "The end of the time summed (not included).",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "since",
+          "until",
+          "indexers",
+          "sources"
+        ],
+        "type": "object"
       },
       "SyncLevel": {
         "description": "How far dredgr keeps the app's indexers in step with its own (Prowlarr's sync levels).\n\n- `disabled`: dredgr writes nothing into the app.\n- `addOnly`: dredgr adds the indexers the app should have and removes those it should not, but leaves the entries it holds as the app has them.\n- `fullSync`: dredgr also writes its values into the entries it holds when they differ.",
@@ -5085,6 +5230,49 @@
         ]
       }
     },
+    "/metrics": {
+      "get": {
+        "description": "Since dredgr started, per indexer: its queries, RSS searches and grabs (those that count against its limits, as the history keeps them) by outcome, with a histogram of their times; and at the time of the scrape whether it is switched on, the seconds left in its back-off and whether it is failing. Then the HTTP requests served, memory (resident, the allocator's bytes in use and free) and the start time. A scraper sends the API key as the `apikey` query parameter (Prometheus: `params: { apikey: [...] }`) or in the `X-Api-Key` header.",
+        "operationId": "getMetrics",
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain; version=0.0.4; charset=utf-8": {
+                "schema": {
+                  "description": "Prometheus's text exposition format, version 0.0.4.",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Metrics for Prometheus, in its text format.",
+        "tags": [
+          "system"
+        ]
+      }
+    },
     "/openapi.json": {
       "get": {
         "description": "The OpenAPI 3.1 document of every route, generated from the code that serves them. The same for every installation of a version, so it needs no API key.",
@@ -6160,6 +6348,97 @@
         "summary": "Set a setting back to its default.",
         "tags": [
           "system"
+        ]
+      }
+    },
+    "/stats": {
+      "get": {
+        "description": "For each indexer and each app (the history's `source`: the product name of the request's `User-Agent`), its queries, RSS searches and grabs: how many, how many failed, and the mean and 95th percentile time of those that worked. Summed from the history (`GET /history`), so over at most the `historyDays` kept, and only entries of indexers still there.",
+        "operationId": "getStats",
+        "parameters": [
+          {
+            "description": "Only the entries that ended at or after this time (RFC 3339, `2026-11-16T00:00:00Z`). Left out: every entry kept.",
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only the entries that ended before this time (RFC 3339). Left out: now.",
+            "in": "query",
+            "name": "until",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Indexer ids, separated by commas or one per parameter. Left out: every indexer.",
+            "in": "query",
+            "name": "indexerIds",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stats"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A parameter's value is not one it takes, or `since` is not before `until`; the detail names it."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr's store has stopped: the history cannot be read."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "The history summed by indexer and by app.",
+        "tags": [
+          "history"
         ]
       }
     },

@@ -40,6 +40,9 @@ pub trait Schema {
     /// Whether a request may leave a field of this type out ([`api_input!`]): only an `Option`.
     const OPTIONAL: bool = false;
 
+    /// The content type of an answer of this type.
+    const CONTENT_TYPE: &'static str = "application/json";
+
     /// The schema inline, or a `$ref` to a component registered in `c`.
     fn schema(c: &mut Components) -> Value;
 }
@@ -126,6 +129,48 @@ pub fn rfc3339(t: std::time::SystemTime) -> String {
     let (y, mo, d) = dredgr_engine::date::civil_from_days(secs.div_euclid(86_400));
     let s = secs.rem_euclid(86_400);
     format!("{y:04}-{mo:02}-{d:02}T{:02}:{:02}:{:02}Z", s / 3600, s / 60 % 60, s % 60)
+}
+
+/// RFC 3339 text (`2026-11-16T15:04:05Z`, `2026-11-16T16:04:05.250+01:00`; `T` or a space, any
+/// letter case) as unix milliseconds; none when it is not one.
+pub fn parse_rfc3339(text: &str) -> Option<i64> {
+    let b = text.as_bytes();
+    let num = |from: usize, len: usize| -> Option<i64> {
+        let part = b.get(from..from + len)?;
+        part.iter().all(u8::is_ascii_digit).then(|| part.iter().fold(0, |n, d| n * 10 + i64::from(d - b'0')))
+    };
+    if b.len() < 20 || b[4] != b'-' || b[7] != b'-' || !matches!(b[10], b'T' | b't' | b' ') || b[13] != b':' || b[16] != b':' {
+        return None;
+    }
+    let (y, mo, d, h, mi, sec) = (num(0, 4)?, num(5, 2)?, num(8, 2)?, num(11, 2)?, num(14, 2)?, num(17, 2)?);
+    let days_in = [31, if y % 4 == 0 && (y % 100 != 0 || y % 400 == 0) { 29 } else { 28 }, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    if !(1..=12).contains(&mo) || d < 1 || d > days_in[(mo - 1) as usize] || h > 23 || mi > 59 || sec > 60 {
+        return None;
+    }
+    let mut at = 19;
+    let mut ms = 0;
+    if b[at] == b'.' {
+        let digits = b[at + 1..].iter().take_while(|c| c.is_ascii_digit()).count();
+        if digits == 0 {
+            return None;
+        }
+        ms = num(at + 1, digits.min(3))? * [100, 10, 1][digits.min(3) - 1];
+        at += 1 + digits;
+    }
+    let offset_s = match b.get(at..)? {
+        [b'Z' | b'z'] => 0,
+        [sign @ (b'+' | b'-'), _, _, b':', _, _] => {
+            let (oh, om) = (num(at + 1, 2)?, num(at + 4, 2)?);
+            if oh > 23 || om > 59 {
+                return None;
+            }
+            (oh * 3600 + om * 60) * if *sign == b'-' { -1 } else { 1 }
+        }
+        _ => return None,
+    };
+    let days = dredgr_engine::date::days_from_civil(y, mo as u32, d as u32);
+    // A leap second is read as the second after.
+    Some((days * 86_400 + h * 3600 + mi * 60 + sec - offset_s) * 1000 + ms)
 }
 
 /// A Rust field name as serde's `rename_all = "camelCase"` writes it (`uptime_seconds` is
@@ -366,6 +411,9 @@ pub struct Operation {
     /// What a success carries: the handler's answer type's schema (none for 204).
     #[cfg(test)]
     pub answer: fn(&mut Components) -> Value,
+    /// A success's content type ([`Schema::CONTENT_TYPE`] of the answer type).
+    #[cfg(test)]
+    pub answer_type: &'static str,
     /// The request body's schema, for a route that takes one (JSON).
     #[cfg(test)]
     pub body: Option<fn(&mut Components) -> Value>,
@@ -399,8 +447,8 @@ pub fn document(operations: &[&Operation], server: &str, problem: fn(&mut Compon
         let mut responses = Map::new();
         let mut success = match op.status {
             204 => json!({ "description": "Done; nothing to send." }),
-            201 => json!({ "description": "Created.", "content": { "application/json": { "schema": (op.answer)(&mut c) } } }),
-            _ => json!({ "description": "Success.", "content": { "application/json": { "schema": (op.answer)(&mut c) } } }),
+            201 => json!({ "description": "Created.", "content": { op.answer_type: { "schema": (op.answer)(&mut c) } } }),
+            _ => json!({ "description": "Success.", "content": { op.answer_type: { "schema": (op.answer)(&mut c) } } }),
         };
         if let Some(events) = op.events {
             success["content"]["text/event-stream"] = json!({ "schema": { "type": "string", "description": events } });
@@ -531,6 +579,20 @@ mod tests {
         assert_eq!(at(951_782_399), "2000-02-28T23:59:59Z");
         assert_eq!(at(951_868_800), "2000-03-01T00:00:00Z");
         assert_eq!(at(4_102_444_800), "2100-01-01T00:00:00Z");
+    }
+
+    #[test]
+    fn rfc3339_read() {
+        assert_eq!(parse_rfc3339("1970-01-01T00:00:00Z"), Some(0));
+        assert_eq!(parse_rfc3339("2000-03-01T00:00:00Z"), Some(951_868_800_000));
+        assert_eq!(parse_rfc3339("2000-03-01t01:30:00.25+01:30"), Some(951_868_800_250));
+        assert_eq!(parse_rfc3339("2000-02-29 23:00:00.123456-01:00"), Some(951_868_800_123));
+        for bad in ["", "2000-03-01", "2000-03-01T00:00:00", "2001-02-29T00:00:00Z", "2000-13-01T00:00:00Z", "2000-03-01T24:00:00Z", "2000-03-01T00:00:00.Z", "2000-03-01T00:00:00+0100", "2000-03-01T00:00:00Zx", "+000-03-01T00:00:00Z", "2000-03-01T00:00:00+24:00"] {
+            assert_eq!(parse_rfc3339(bad), None, "{bad:?}");
+        }
+        let now = std::time::SystemTime::now();
+        let s = now.duration_since(std::time::UNIX_EPOCH).unwrap().as_secs();
+        assert_eq!(parse_rfc3339(&rfc3339(now)), Some(s as i64 * 1000), "what is sent is read back");
     }
 
     #[test]
