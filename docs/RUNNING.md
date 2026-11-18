@@ -124,9 +124,12 @@ cargo xtask bench b3         # only B3, B3-first, B3-paged, B3-restart: 30 Gener
 cargo xtask bench b6         # only B6: 30 native PassThePopcorn indexers of the mock's PTP-style site
                              # (`style` `ptp`, a host each), rounds every 4.5 s (about 80 s;
                              # `b6-prowlarr`: Prowlarr, 85 s; D-242)
+cargo xtask bench e          # only E1, E2, E1-hang: one search over 50 indexers through
+                             # `/dredgr/v1/search` (E2 as server-sent events, each event timed;
+                             # dredgr at its default 95 s deadline; D-256)
 cargo xtask bench e-prowlarr # only E1, E1-hang: one search over 50 indexers through Prowlarr's
                              # `/api/v1/search` (about 3.5 min, E1-hang's first search waits 100 s;
-                             # `bench e`: dredgr has none yet, D-142). BENCH_NO_LOG=1 on any bench
+                             # D-142). BENCH_NO_LOG=1 on any bench
                              # target: rows printed, not appended (for trying a new scenario)
 cargo xtask bench h1         # only H1, grabs of a 50 kB torrent, on a start with 30 JSON indexers
                              # (about 21 s; `h1-prowlarr`: Prowlarr, 31 s; D-118)

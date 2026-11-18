@@ -1789,7 +1789,8 @@ const BENCH_NOTE: &str = "`cargo xtask bench`: the bench scenarios against `dred
 /// C1-tls, C3-tls; a start with 60 HTTPS sites);
 /// `z` and `z-prowlarr`: only the compression rows (B1 and B2 plain, gzip and br, D1-z, G2-z; a
 /// start with 30 JSON and 30 HTML indexers);
-/// `e-prowlarr`: only E1 and E1-hang (a start with 50 indexers; `e` has no dredgr side yet, D-142).
+/// `e`: only E1, E2 and E1-hang (a start with 50 indexers; dredgr at its default deadline);
+/// `e-prowlarr`: only E1 and E1-hang (Prowlarr's search API streams nothing, D-142).
 /// BENCH_NO_LOG=1: rows printed, not appended.
 pub fn bench(which: &str) -> bool {
     let mut b_only = false;
@@ -1801,14 +1802,9 @@ pub fn bench(which: &str) -> bool {
             b_only = true;
             &[System::Dredgr]
         }
-        "a2" | "a3" | "b3" | "b6" | "c2" | "d5" | "d6" | "d7" | "d8" | "d8t" | "d8v" | "d9" | "f2" | "h1" | "h1dl" | "px" | "tls" | "z" => {
+        "a2" | "a3" | "b3" | "b6" | "c2" | "d5" | "d6" | "d7" | "d8" | "d8t" | "d8v" | "d9" | "e" | "f2" | "h1" | "h1dl" | "px" | "tls" | "z" => {
             alone = Some(which);
             &[System::Dredgr]
-        }
-        // Row E has no dredgr side yet: its aggregate search comes with the native API (D-142).
-        "e" => {
-            eprintln!("dredgr has no aggregate search yet: row E's dredgr side comes with the native API (D-142); `e-prowlarr` measures Prowlarr's");
-            return false;
         }
         "a2-prowlarr" | "a3-prowlarr" | "b3-prowlarr" | "b6-prowlarr" | "c2-prowlarr" | "d5-prowlarr" | "d6-prowlarr" | "d7-prowlarr" | "d8-prowlarr" | "d8t-prowlarr" | "d8v-prowlarr" | "d9-prowlarr" | "e-prowlarr" | "f2-prowlarr" | "h1-prowlarr" | "h1dl-prowlarr" | "px-prowlarr" | "tls-prowlarr" | "z-prowlarr" => {
             alone = which.split('-').next();
@@ -1817,7 +1813,7 @@ pub fn bench(which: &str) -> bool {
         "prowlarr" => &[System::Prowlarr],
         "both" => &[System::Prowlarr, System::Dredgr],
         other => {
-            eprintln!("unknown bench target `{other}`: use dredgr (default), b (dredgr's B rows only), a2, a3, b3, b6, c2, d5, d6, d7, d8, d8t, d8v, d9, f2, h1, h1dl, px, tls, z, prowlarr, both, a2-prowlarr, a3-prowlarr, b3-prowlarr, b6-prowlarr, c2-prowlarr, d5-prowlarr, d6-prowlarr, d7-prowlarr, d8-prowlarr, d8t-prowlarr, d8v-prowlarr, d9-prowlarr, e-prowlarr, f2-prowlarr, h1-prowlarr, h1dl-prowlarr, px-prowlarr, tls-prowlarr, z or z-prowlarr");
+            eprintln!("unknown bench target `{other}`: use dredgr (default), b (dredgr's B rows only), a2, a3, b3, b6, c2, d5, d6, d7, d8, d8t, d8v, d9, e, f2, h1, h1dl, px, tls, z, prowlarr, both, a2-prowlarr, a3-prowlarr, b3-prowlarr, b6-prowlarr, c2-prowlarr, d5-prowlarr, d6-prowlarr, d7-prowlarr, d8-prowlarr, d8t-prowlarr, d8v-prowlarr, d9-prowlarr, e-prowlarr, f2-prowlarr, h1-prowlarr, h1dl-prowlarr, px-prowlarr, tls-prowlarr, z or z-prowlarr");
             return false;
         }
     };
@@ -1849,6 +1845,9 @@ pub fn bench(which: &str) -> bool {
         Some("d8v") if which == "d8v" => format!("{note} D8v only (`cargo xtask bench {which}`): one start per certificate validation setting (`certificate_validation` in the configuration file), each with one HTTPS site per direct case, all of one HTML definition, each with a certificate the system's trust refuses (dredgr has no HTTP proxy: the proxied cases are Prowlarr's alone)."),
         Some("d8v") => format!("{note} D8v only (`cargo xtask bench {which}`), on a start with one HTTPS site per case and setting, all of one HTML definition, reached at the case's host directly or through the mock as the system's HTTP proxy (`CONNECT`), each with a certificate the system's trust refuses."),
         Some("d9") => format!("{note} D9 only (`cargo xtask bench {which}`), on a start with one JSON or HTML site per case, its pages and torrent files sent with the case's Content-Encoding whatever the request asked for."),
+        Some("e") if which == "e" => format!(
+            "{note} E1, E2 and E1-hang only (`cargo xtask bench {which}`), on a start with 25 JSON and 25 HTML indexers, each of a definition of its own, dredgr at its default deadline (95 s): one aggregate search over all 50 (`/dredgr/v1/search`; E1 and E1-hang answered as JSON through Prowlarr's column's client, E2 as server-sent events through the lean client timing each piece)."
+        ),
         Some("e") => format!(
             "{note} E1 and E1-hang only (`cargo xtask bench {which}`), on a start with 25 JSON and 25 HTML indexers, each of a definition of its own: one aggregate search over all 50 (Prowlarr: `/api/v1/search`)."
         ),
@@ -2642,8 +2641,9 @@ fn native_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
 }
 
 /// E's indexers: D1's mix of 25 JSON and 25 HTML ones, each of a definition of its own as a
-/// user's are (Prowlarr mixes up indexers that share one, D-113 (7)).
-const E: Profile = Profile { json: 25, html: 25, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: true, torznab: 0, tls: false, dl: 0, ptp: 0 };
+/// user's are (Prowlarr mixes up indexers that share one, D-113 (7)); dredgr at its default
+/// deadline (95 s), the one a user's search is bounded by (E1-hang).
+const E: Profile = Profile { json: 25, html: 25, spare: 0, spare_kind: "html", login: 0, default_deadline: true, own_definitions: true, torznab: 0, tls: false, dl: 0, ptp: 0 };
 
 /// E1's measured aggregate searches, after one unmeasured one (the first contact with every site).
 const E1_SEARCHES: usize = 20;
@@ -2653,23 +2653,82 @@ const E1_SEARCHES: usize = 20;
 const E1_HANG_SEARCHES: usize = 3;
 const E1_HANG_CLIENT_S: u64 = 200;
 
-/// One aggregate search over these indexers, as a user's search page sends it: Prowlarr's
-/// `/api/v1/search` (its search page's call, `docs/research/prowlarr-surface.md`), every indexer
-/// by id. dredgr has none yet (D-142): its native API's search comes with that API.
+/// E2's measured streamed searches, after E1's (the sites already known).
+const E2_SEARCHES: usize = 20;
+
+/// The URL of one aggregate search over these indexers, as a user's search page sends it, every
+/// indexer by id: Prowlarr's `/api/v1/search` (its search page's call,
+/// `docs/research/prowlarr-surface.md`), dredgr's `/dredgr/v1/search` (D-255).
+fn aggregate_url(c: &Ctx, ixs: &[Indexer], token: &str) -> String {
+    let ids: String = ixs.iter().map(|ix| format!("&indexerIds={}", ix.id)).collect();
+    let path = if c.run.system == "prowlarr" { "/api/v1/search" } else { "/dredgr/v1/search" };
+    format!("{}{path}?query={token}&type=search{ids}", c.sut.base)
+}
+
+/// The mock's log entries of one search's token.
+fn token_log(mark: u64, token: &str) -> Vec<Value> {
+    mock_log_since(mark).into_iter().filter(|e| e["uri"].as_str().is_some_and(|u| u.contains(token))).collect()
+}
+
+/// One aggregate search, answered whole (E1): both systems through the same client, the API key
+/// in the `X-Api-Key` header.
 fn aggregate_search(c: &mut Ctx, ixs: &[Indexer], timeout_s: u64) -> (String, Result<Reply, String>, Vec<Value>) {
-    assert!(c.run.system == "prowlarr", "dredgr has no aggregate search yet (D-142)");
     for ix in ixs {
         c.wait_turn(ix);
     }
     let mark = log_mark();
     let token = token("e");
-    let ids: String = ixs.iter().map(|ix| format!("&indexerIds={}", ix.id)).collect();
-    let url = format!("{}/api/v1/search?query={token}&type=search{ids}", c.sut.base);
-    let reply = http::request("GET", &url, &[("X-Api-Key", &c.sut.key)], None, timeout_s);
+    let reply = http::request("GET", &aggregate_url(c, ixs, &token), &[("X-Api-Key", &c.sut.key)], None, timeout_s);
     for ix in ixs {
         c.last_hit.insert(ix.id, Instant::now());
     }
-    (token.clone(), reply, mock_log_since(mark).into_iter().filter(|e| e["uri"].as_str().is_some_and(|u| u.contains(&token))).collect())
+    let log = token_log(mark, &token);
+    (token, reply, log)
+}
+
+/// A streamed search's reply and its events, each with when it came.
+type Streamed = Result<(Reply, Vec<SseEvent>), String>;
+
+/// One aggregate search as server-sent events (E2, dredgr only): the reply, every event with
+/// when it came, and the mock's log of its token.
+fn streamed_search(c: &mut Ctx, ixs: &[Indexer], timeout_s: u64) -> (Streamed, Vec<Value>) {
+    for ix in ixs {
+        c.wait_turn(ix);
+    }
+    let mark = log_mark();
+    let token = token("e");
+    let url = format!("{}&apikey={}", aggregate_url(c, ixs, &token), c.sut.key);
+    let reply = http::get_pieces(&url, "text/event-stream", timeout_s).map(|(r, arrivals)| {
+        let events = sse_events(&r.body, &arrivals);
+        (r, events)
+    });
+    for ix in ixs {
+        c.last_hit.insert(ix.id, Instant::now());
+    }
+    (reply, token_log(mark, &token))
+}
+
+/// One server-sent event and when its last byte came (Unix microseconds).
+struct SseEvent {
+    name: String,
+    data: Value,
+    at_us: u64,
+}
+
+/// The events of a stream (`event: <name>` and `data: <json>` lines, a blank line after each),
+/// each timed by the first piece that held its end; `arrivals` as [`http::get_pieces`] gives.
+fn sse_events(body: &str, arrivals: &[(usize, u64)]) -> Vec<SseEvent> {
+    let mut out = Vec::new();
+    let mut at = 0;
+    while let Some(i) = body[at..].find("\n\n") {
+        let (text, end) = (&body[at..at + i], at + i + 2);
+        at = end;
+        let at_us = arrivals.iter().find(|a| a.0 >= end).map_or(u64::MAX, |a| a.1);
+        let name = text.lines().find_map(|l| l.strip_prefix("event: ")).unwrap_or("message").to_string();
+        let data = text.lines().find_map(|l| l.strip_prefix("data: ")).and_then(|d| serde_json::from_str(d).ok()).unwrap_or(Value::Null);
+        out.push(SseEvent { name, data, at_us });
+    }
+    out
 }
 
 /// What one aggregate search did, against the client's reply and the mock's log of its token.
@@ -2687,6 +2746,10 @@ struct AggregateSeen {
     elsewhere: usize,
     /// Healthy sites asked other than exactly once.
     healthy_not_once: usize,
+    /// dredgr's answer: how many indexers' parts had each status (`ok`, `timedOut`, `backoff`,
+    /// ...); Prowlarr's names none. And the messages of parts not `ok`, each once.
+    statuses: BTreeMap<String, usize>,
+    messages: std::collections::BTreeSet<String>,
     /// From the client's send: first and last upstream request received, last healthy answer sent.
     first_recv_ms: f64,
     last_recv_ms: f64,
@@ -2710,6 +2773,8 @@ fn aggregate_seen(ixs: &[Indexer], hung: &[bool], reply: &Result<Reply, String>,
         hung_requests: 0,
         elsewhere: 0,
         healthy_not_once: 0,
+        statuses: BTreeMap::new(),
+        messages: Default::default(),
         first_recv_ms: log.iter().filter_map(|e| e["recv_us"].as_u64()).min().map_or(f64::NAN, since),
         last_recv_ms: log.iter().filter_map(|e| e["recv_us"].as_u64()).max().map_or(f64::NAN, since),
         slowest_healthy_ms: f64::NAN,
@@ -2733,8 +2798,8 @@ fn aggregate_seen(ixs: &[Indexer], hung: &[bool], reply: &Result<Reply, String>,
     match reply {
         Err(e) => seen.ok = Some(format!("{e:.80}")),
         Ok(r) if r.status != 200 => seen.ok = Some(format!("http {} {:.80}", r.status, r.body)),
-        Ok(r) => match serde_json::from_str::<Value>(&r.body).ok().and_then(|v| v.as_array().cloned()) {
-            None => seen.ok = Some(format!("not a JSON array: {:.80}", r.body)),
+        Ok(r) => match serde_json::from_str::<Value>(&r.body).ok().and_then(|v| aggregate_releases(&v, &mut seen.statuses, &mut seen.messages)) {
+            None => seen.ok = Some(format!("not an aggregate search's answer: {:.80}", r.body)),
             Some(items) => {
                 seen.items = items.len();
                 let mut by: BTreeMap<u64, usize> = BTreeMap::new();
@@ -2750,6 +2815,28 @@ fn aggregate_seen(ixs: &[Indexer], hung: &[bool], reply: &Result<Reply, String>,
     seen
 }
 
+/// Every release of an aggregate search's answer, each with its `indexerId`: Prowlarr's is an
+/// array of them; dredgr's is `{"indexers":[{id, status, message, releases}]}` (D-255), whose
+/// statuses are counted into `statuses` and messages kept in `messages`.
+fn aggregate_releases(answer: &Value, statuses: &mut BTreeMap<String, usize>, messages: &mut std::collections::BTreeSet<String>) -> Option<Vec<Value>> {
+    if let Some(items) = answer.as_array() {
+        return Some(items.clone());
+    }
+    let mut out = Vec::new();
+    for part in answer["indexers"].as_array()? {
+        *statuses.entry(part["status"].as_str().unwrap_or("?").to_string()).or_default() += 1;
+        if let Some(m) = part["message"].as_str() {
+            messages.insert(m.to_string());
+        }
+        for r in part["releases"].as_array()? {
+            let mut r = r.clone();
+            r["indexerId"] = part["id"].clone();
+            out.push(r);
+        }
+    }
+    Some(out)
+}
+
 /// E (VERIFICATION 3.3), aggregate search, alone (`cargo xtask bench e-prowlarr`; D-142): one
 /// search over all 50 indexers of `E`, their sites at D6's latency mix (60 ms to 1.5 s, 10%
 /// jitter; every latency on five sites), as a user's search page asks it.
@@ -2759,8 +2846,13 @@ fn aggregate_seen(ixs: &[Indexer], hung: &[bool], reply: &Result<Reply, String>,
 /// 2. E1-hang: the same search with 10 of the 50 sites never answering: when the reply comes,
 ///    with what, and whether later searches still wait for them (`E1_HANG_SEARCHES`).
 ///
-/// E2 (time to the first result, streamed) has nothing to measure on Prowlarr: its search API
-/// answers once, with everything.
+/// 3. E2 (dredgr only; Prowlarr's search API answers once, with everything): the same search as
+///    server-sent events (`Accept: text/event-stream`), `E2_SEARCHES` of them after E1's: the
+///    first indexer's event minus the fastest site's answer (target: 5 ms at most); as extras
+///    every event against its own site's answer, and the `end` event against the slowest.
+///
+/// E1 and E2 are measured with every site healthy, E1-hang last: its hung sites leave their
+/// indexers in back-off.
 fn aggregate_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     let started = Instant::now();
     let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, E, b, date)).collect();
@@ -2776,6 +2868,7 @@ fn aggregate_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> 
         let (mut walls, mut slowest, mut first_recv, mut last_recv) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
         let (mut items, mut with_results, mut per_indexer, mut guids) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
         let (mut failures, mut not_once, mut elsewhere) = (BTreeMap::<String, usize>::new(), 0, 0);
+        let mut statuses = BTreeMap::<String, usize>::new();
         let mut warmup = Value::Null;
         let mut first_body = String::new();
         for n in 0..=E1_SEARCHES {
@@ -2790,6 +2883,9 @@ fn aggregate_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> 
             }
             not_once += s.healthy_not_once;
             elsewhere += s.elsewhere;
+            for (k, n) in &s.statuses {
+                *statuses.entry(k.clone()).or_default() += n;
+            }
             if let Some(f) = s.ok {
                 *failures.entry(f).or_default() += 1;
                 continue;
@@ -2805,7 +2901,10 @@ fn aggregate_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> 
             guids.push(s.distinct_guids);
         }
         // One reply's first release, to see the shape the search page gets.
-        let sample = serde_json::from_str::<Value>(&first_body).ok().and_then(|v| v.as_array().and_then(|a| a.first().cloned()));
+        let sample = serde_json::from_str::<Value>(&first_body).ok().and_then(|v| match v.as_array() {
+            Some(a) => a.first().cloned(),
+            None => v["indexers"].as_array()?.iter().find_map(|p| p["releases"].get(0).cloned()),
+        });
         let fields: Vec<String> = sample.as_ref().and_then(Value::as_object).map(|o| o.keys().cloned().collect()).unwrap_or_default();
         let p50 = |v: &[f64]| if v.is_empty() { Value::Null } else { json!(r1(percentile(v, 50.0))) };
         let range = |v: &[usize]| json!([v.iter().copied().min(), v.iter().copied().max()]);
@@ -2823,12 +2922,16 @@ fn aggregate_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> 
             "distinct_guids_min_max": range(&guids),
             "healthy_sites_not_asked_once": not_once,
             "requests_to_other_sites": elsewhere,
+            "statuses": statuses,
             "warmup": warmup,
             "release_fields": fields,
             "reply_kb": first_body.len() / 1000,
         });
         assert!(!overheads.is_empty(), "E1: no aggregate search succeeded: {failures:?}");
         c.run.dist("E", "E1", "aggregate search over 50 indexers (25 JSON, 25 HTML) at 60 ms to 1.5 s: reply after the slowest healthy indexer's answer", "ms", &overheads, extra);
+        if c.run.system != "prowlarr" {
+            streamed_rows(c, &ixs);
+        }
 
         // E1-hang: every fifth site never answers.
         let hung: Vec<bool> = (0..ixs.len()).map(|i| i % 5 == 0).collect();
@@ -2849,6 +2952,8 @@ fn aggregate_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> 
                 "indexers_with_results": s.indexers_with_results,
                 "slowest_healthy_ms": r1(s.slowest_healthy_ms),
                 "requests_to_hung_sites": s.hung_requests,
+                "statuses": s.statuses,
+                "messages": s.messages,
                 "healthy_sites_not_asked_once": s.healthy_not_once,
             }));
         }
@@ -2866,6 +2971,75 @@ fn aggregate_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> 
     }
     eprintln!("  (E with its start: {:.1} s)", started.elapsed().as_secs_f64());
     cs.into_iter().map(|c| c.run).collect()
+}
+
+/// E2 (see [`aggregate_only`]) on dredgr: `E2_SEARCHES` streamed searches over `ixs`, every site
+/// healthy.
+fn streamed_rows(c: &mut Ctx, ixs: &[Indexer]) {
+    let r1 = |x: f64| (x * 10.0).round() / 10.0;
+    let ms = |a: u64, b: u64| (a as f64 - b as f64) / 1000.0;
+    let (mut firsts, mut each, mut ends, mut walls) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let (mut failures, mut statuses) = (BTreeMap::<String, usize>::new(), BTreeMap::<String, usize>::new());
+    let (mut first_not_fastest, mut not_once, mut events_not_once, mut releases) = (0, 0, 0, Vec::new());
+    for _ in 0..E2_SEARCHES {
+        let (reply, log) = streamed_search(c, ixs, 100);
+        // Each site's answer (the mock's `resp_us`, the client's clock), by indexer id.
+        let mut answered: HashMap<u64, u64> = HashMap::new();
+        for ix in ixs {
+            let mine: Vec<&Value> = log.iter().filter(|e| e["site"] == ix.site.as_str()).collect();
+            not_once += usize::from(mine.len() != 1);
+            if let Some(us) = mine.iter().filter_map(|e| e["resp_us"].as_u64()).max() {
+                answered.insert(ix.id, us);
+            }
+        }
+        let (r, events) = match reply {
+            Ok((r, events)) if r.status == 200 && r.header("content-type") == Some("text/event-stream") => (r, events),
+            Ok((r, _)) => {
+                *failures.entry(format!("http {} {:?} {:.80}", r.status, r.header("content-type"), r.body)).or_default() += 1;
+                continue;
+            }
+            Err(e) => {
+                *failures.entry(format!("{e:.80}")).or_default() += 1;
+                continue;
+            }
+        };
+        let parts: Vec<&SseEvent> = events.iter().filter(|e| e.name == "indexer").collect();
+        let end = events.iter().find(|e| e.name == "end");
+        let (Some(first), Some(end), Some((&fastest_id, &fastest)), Some(&slowest)) = (parts.first(), end, answered.iter().min_by_key(|(_, us)| **us), answered.values().max()) else {
+            *failures.entry(format!("events {:?}", events.iter().map(|e| e.name.as_str()).collect::<Vec<_>>())).or_default() += 1;
+            continue;
+        };
+        let mut ids: Vec<u64> = parts.iter().filter_map(|e| e.data["id"].as_u64()).collect();
+        ids.sort_unstable();
+        ids.dedup();
+        events_not_once += usize::from(ids.len() != parts.len() || ids.len() != ixs.len());
+        first_not_fastest += usize::from(first.data["id"].as_u64() != Some(fastest_id));
+        firsts.push(ms(first.at_us, fastest));
+        for e in &parts {
+            *statuses.entry(e.data["status"].as_str().unwrap_or("?").to_string()).or_default() += 1;
+            if let Some(us) = e.data["id"].as_u64().and_then(|id| answered.get(&id)) {
+                each.push(ms(e.at_us, *us));
+            }
+        }
+        ends.push(ms(end.at_us, slowest));
+        walls.push(r.total_ms());
+        releases.push(end.data["releases"].as_u64().unwrap_or(0));
+    }
+    assert!(!firsts.is_empty(), "E2: no streamed search succeeded: {failures:?}");
+    let p = |v: &[f64], q: f64| json!(r1(percentile(v, q)));
+    let extra = json!({
+        "searches": E2_SEARCHES,
+        "failures": failures,
+        "first_event_not_the_fastest_site": first_not_fastest,
+        "each_event_after_its_site_ms": {"p50": p(&each, 50.0), "p99": p(&each, 99.0), "max": r1(each.iter().copied().fold(f64::NAN, f64::max)), "events": each.len()},
+        "end_event_after_slowest_site_ms": {"p50": p(&ends, 50.0), "max": r1(ends.iter().copied().fold(f64::NAN, f64::max))},
+        "total_ms_p50": p(&walls, 50.0),
+        "releases_min_max": [releases.iter().copied().min(), releases.iter().copied().max()],
+        "statuses": statuses,
+        "healthy_sites_not_asked_once": not_once,
+        "searches_without_one_event_per_indexer": events_not_once,
+    });
+    c.run.dist("E", "E2", "aggregate search as E1 over server-sent events: first indexer's event after the fastest site's answer", "ms", &firsts, extra);
 }
 
 /// One search on each of these indexers, one after the other (each its host's first request in a

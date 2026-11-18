@@ -96,6 +96,16 @@ pub fn get_bytes(url: &str, timeout_s: u64) -> Result<(Reply, Vec<u8>), String> 
     lean::get(url, Duration::from_secs(timeout_s), false)
 }
 
+/// A GET of a body sent in pieces as they are ready (server-sent events, row E2), with the
+/// `Accept` header given: the reply, and for every piece as it came (a chunk of a chunked body,
+/// else the whole body) the body's length once it was read and the Unix microseconds when the
+/// read that completed it returned.
+pub fn get_pieces(url: &str, accept: &str, timeout_s: u64) -> Result<(Reply, Vec<(usize, u64)>), String> {
+    let mut arrivals = Vec::new();
+    let (reply, _) = lean::request(url, accept, Duration::from_secs(timeout_s), true, Some(&mut arrivals))?;
+    Ok((reply, arrivals))
+}
+
 /// A small HTTP/1.1 client for the measured requests (session 11, `bench/NOTES.md`): kept-alive
 /// plain sockets, one large read per available chunk, the body read straight into its final
 /// buffer. `ureq` cost the bench 10 to 16 ms of CPU per 50-search burst on the same 4 cores the
@@ -131,6 +141,12 @@ mod lean {
     /// With `text` the body is checked as UTF-8 and returned in the reply (inside the timed span,
     /// as it always was); without, the reply's `body` stays empty and the bytes come beside it.
     pub fn get(url: &str, timeout: Duration, text: bool) -> Result<(Reply, Vec<u8>), String> {
+        request(url, "*/*", timeout, text, None)
+    }
+
+    /// [`get`] with an `Accept` header of the caller's, and with `arrivals` the body's length
+    /// after every piece and when it came (see [`super::get_pieces`]).
+    pub fn request(url: &str, accept: &str, timeout: Duration, text: bool, arrivals: Option<&mut Vec<(usize, u64)>>) -> Result<(Reply, Vec<u8>), String> {
         let rest = url.strip_prefix("http://").ok_or_else(|| format!("not an http URL: {url}"))?;
         let (authority, target) = match rest.find(['/', '?']) {
             Some(i) if rest.as_bytes()[i] == b'/' => (&rest[..i], rest[i..].to_string()),
@@ -149,9 +165,9 @@ mod lean {
                 s
             }
         };
-        let head = format!("GET {target} HTTP/1.1\r\nHost: {authority}\r\nAccept: */*\r\n\r\n");
+        let head = format!("GET {target} HTTP/1.1\r\nHost: {authority}\r\nAccept: {accept}\r\n\r\n");
         stream.write_all(head.as_bytes()).map_err(|e| format!("write: {e}"))?;
-        let (reply, keep) = read_response(&mut stream, deadline, sent_us, text)?;
+        let (reply, keep) = read_response(&mut stream, deadline, sent_us, text, arrivals)?;
         if keep {
             checkin(authority, stream);
         }
@@ -180,7 +196,7 @@ mod lean {
         if matches!(e.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut) { "timed out".into() } else { e.to_string() }
     }
 
-    fn read_response(stream: &mut TcpStream, deadline: Instant, sent_us: u64, text: bool) -> Result<((Reply, Vec<u8>), bool), String> {
+    fn read_response(stream: &mut TcpStream, deadline: Instant, sent_us: u64, text: bool, mut arrivals: Option<&mut Vec<(usize, u64)>>) -> Result<((Reply, Vec<u8>), bool), String> {
         let mut buf: Vec<u8> = Vec::new();
         let end = loop {
             if let Some(i) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
@@ -205,7 +221,7 @@ mod lean {
         let (body, keep) = if status == 204 || status == 304 || (100..200).contains(&status) {
             (Vec::new(), !close)
         } else if chunked {
-            (read_chunked(stream, rest, deadline)?, !close)
+            (read_chunked(stream, rest, deadline, arrivals.as_deref_mut())?, !close)
         } else if let Some(n) = length {
             // Straight into the body's own buffer: `read_to_end` reads into its spare capacity
             // without zeroing it first. Each read waits at most the time left at the start.
@@ -224,20 +240,31 @@ mod lean {
             while fill(stream, &mut rest, deadline)? > 0 {}
             (rest, false)
         };
+        if !chunked && let Some(a) = arrivals {
+            a.push((body.len(), now_us()));
+        }
         let (body, bytes) = if text { (String::from_utf8(body).map_err(|e| format!("body is not UTF-8: {e}"))?, Vec::new()) } else { (String::new(), body) };
         // Header names as the server sent them are not needed: lookups ignore case.
         Ok(((Reply { status, headers, body, sent_us, done_us: now_us() }, bytes), keep))
     }
 
-    fn read_chunked(stream: &mut TcpStream, mut raw: Vec<u8>, deadline: Instant) -> Result<Vec<u8>, String> {
+    /// A chunked body, decoded; with `arrivals`, the decoded length after each chunk and when the
+    /// read that completed it returned (the head's read for chunks that came with the head).
+    fn read_chunked(stream: &mut TcpStream, mut raw: Vec<u8>, deadline: Instant, mut arrivals: Option<&mut Vec<(usize, u64)>>) -> Result<Vec<u8>, String> {
         let mut out = Vec::new();
         let mut at = 0;
+        let last_read_us = std::cell::Cell::new(now_us());
+        let read = |stream: &mut TcpStream, raw: &mut Vec<u8>| {
+            let n = fill(stream, raw, deadline)?;
+            last_read_us.set(now_us());
+            Ok::<usize, String>(n)
+        };
         loop {
             let line_end = loop {
                 if let Some(i) = raw[at..].windows(2).position(|w| w == b"\r\n") {
                     break at + i;
                 }
-                if fill(stream, &mut raw, deadline)? == 0 {
+                if read(stream, &mut raw)? == 0 {
                     return Err("connection closed inside a chunked body".into());
                 }
             };
@@ -255,17 +282,20 @@ mod lean {
                         raw.drain(data..after);
                         continue;
                     }
-                    if fill(stream, &mut raw, deadline)? == 0 {
+                    if read(stream, &mut raw)? == 0 {
                         return Err("connection closed inside the trailers".into());
                     }
                 }
             }
             while raw.len() < data + size + 2 {
-                if fill(stream, &mut raw, deadline)? == 0 {
+                if read(stream, &mut raw)? == 0 {
                     return Err("connection closed inside a chunk".into());
                 }
             }
             out.extend_from_slice(&raw[data..data + size]);
+            if let Some(a) = arrivals.as_deref_mut() {
+                a.push((out.len(), last_read_us.get()));
+            }
             at = data + size + 2;
         }
     }
@@ -309,6 +339,32 @@ mod lean {
             assert_eq!((b.status, b.body.as_str(), b.header("Retry-After")), (429, "abcdefg", Some("60")));
             let c = get(&format!("http://{addr}?q")).expect("third, same connection");
             assert_eq!((c.status, c.body.as_str()), (401, ""));
+        }
+
+        /// Each chunk's arrival is the time of the read that completed it: a chunk sent 200 ms
+        /// after the first comes 200 ms later, and the lengths are the decoded body's.
+        #[test]
+        fn pieces_are_timed_as_they_come() {
+            let l = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
+            let addr = l.local_addr().expect("addr").to_string();
+            std::thread::spawn(move || {
+                let (mut s, _) = l.accept().expect("accept");
+                let mut buf = [0u8; 1024];
+                let n = s.read(&mut buf).expect("read");
+                assert!(String::from_utf8_lossy(&buf[..n]).contains("\r\nAccept: text/event-stream\r\n"));
+                s.write_all(b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n").expect("write");
+                // Half of the second chunk, then the rest with the end.
+                std::thread::sleep(std::time::Duration::from_millis(100));
+                s.write_all(b"5\r\nde").expect("write");
+                std::thread::sleep(std::time::Duration::from_millis(100));
+                s.write_all(b"fgh\r\n0\r\n\r\n").expect("write");
+            });
+            let (r, arrivals) = super::super::get_pieces(&format!("http://{addr}/s"), "text/event-stream", 5).expect("answer");
+            assert_eq!(r.body, "abcdefgh");
+            assert_eq!(arrivals.iter().map(|a| a.0).collect::<Vec<_>>(), [3, 8]);
+            let gap_ms = (arrivals[1].1 - arrivals[0].1) as f64 / 1000.0;
+            assert!((190.0..400.0).contains(&gap_ms), "{gap_ms} ms between the chunks");
+            assert!(arrivals[1].1 <= r.done_us);
         }
 
         #[test]
