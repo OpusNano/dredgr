@@ -706,6 +706,10 @@ pub enum SearchError {
     /// this status): an hour's back-off, whatever `Retry-After` says (observed, PassThePopcorn
     /// `c-403`, `c-429-after`).
     RequestLimit(u16),
+    /// A 200 page without rows that says the search failed: one of the definition's
+    /// `search.error` checks matched it, or an XML path answered Torznab's `<error>` alone (P13,
+    /// D-284; Prowlarr reads such a page as no results). The site's message.
+    SiteSays(String),
 }
 
 impl fmt::Display for SearchError {
@@ -722,6 +726,7 @@ impl fmt::Display for SearchError {
             SearchError::Redirects(m) => write!(f, "redirects: {m}"),
             SearchError::NoLink(m) => write!(f, "{m}"),
             SearchError::RequestLimit(s) => write!(f, "the site's request limit is reached (HTTP {s})"),
+            SearchError::SiteSays(m) => write!(f, "the site says: {m}"),
         }
     }
 }
@@ -924,6 +929,9 @@ pub struct SearchRun<'a> {
     /// Whether the last HTML page failed the login's `test` selector, when the definition has
     /// one and the page was read.
     html_test_failed: Option<bool>,
+    /// The last page read had no rows and says why ([`SearchError::SiteSays`]); taken by
+    /// [`SearchRun::feed`] once the page does not mean "log in first".
+    site_says: Option<String>,
     /// The request to a redirect's `Location` (`followredirect`), and the redirects followed for
     /// the current request so far.
     follow: Option<Request>,
@@ -977,6 +985,7 @@ impl<'a> SearchRun<'a> {
             logged_in: false,
             login_fresh: false,
             html_test_failed: None,
+            site_says: None,
             follow: None,
             hops: 0,
             clock,
@@ -1183,6 +1192,7 @@ impl<'a> SearchRun<'a> {
                     }
                 } else {
                     self.html_test_failed = None;
+                    self.site_says = None;
                     let before = self.outcome.releases.len();
                     match self.parse(&response) {
                         // The page's own rows are dropped: the page is asked again after the
@@ -1193,6 +1203,9 @@ impl<'a> SearchRun<'a> {
                             self.logged_in = true;
                             self.start_login(i)
                         }
+                        // A page without rows that says the search failed fails it, after the
+                        // login a page meaning "log in first" asks for (D-284).
+                        Ok(()) if self.site_says.is_some() => Err(SearchError::SiteSays(self.site_says.take().unwrap_or_default())),
                         // A page that adds no releases ends the search: the paths after it are
                         // not asked (observed 2026-11-13, `cargo xtask compare`, `dredgrprobepaths`:
                         // rows, none, rows asks two paths; none, rows, rows one). **Probe**:
@@ -1695,9 +1708,10 @@ impl<'a> SearchRun<'a> {
     /// An HTML page: rows (merged by `after`), each with the date of its date header when the
     /// definition has `dateheaders`, then fields.
     ///
-    /// `search.error` checks are not applied: observed 2026-11-11, Prowlarr 2.7.0 answers a 200
-    /// page whose error check matches with the page's rows, or with no results when it has none,
-    /// and logs nothing about it. Reporting such pages as failures would break less (P13).
+    /// `search.error` checks: Prowlarr 2.7.0 applies none to a 200 page (observed 2026-11-11 and
+    /// D-120 (6)): with rows it answers the rows, without it answers "no results" and logs
+    /// nothing, so the apps never back off from a site that says it failed. dredgr fails a page
+    /// without rows whose check matches ([`SearchRun::read_rows`], P13, D-284).
     /// **Probe**: whether the checks pick the message of a failed (non-200) answer.
     ///
     /// `raw`: the page as it came, when `preprocessingfilters` made `text` of it.
@@ -1735,6 +1749,10 @@ impl<'a> SearchRun<'a> {
         // **Probe**: a rows selector that finds nothing on an HTML page is no results (observed
         // for a garbage page in the baseline: zero results, no failure).
         let mut rows = self.css_selector(rows_sel, &[])?.select_all(&doc, DOCUMENT);
+        if rows.is_empty() {
+            self.site_says = self.page_says_failed(&doc)?;
+            return Ok(());
+        }
         if let Some(after) = rows_def.after.filter(|&n| n > 0) {
             rows = merge_rows(&mut doc, &rows, after as usize)?;
         }
@@ -1760,6 +1778,41 @@ impl<'a> SearchRun<'a> {
         }
         self.outcome.releases = out;
         Ok(())
+    }
+
+    /// Why a page without rows says the search failed, if it does (P13, D-284): the message of
+    /// the first `search.error` check that matches it, as for a login page (its `text`, the text
+    /// its selector finds, or the matched element's text); on an XML path also a document that
+    /// is Torznab's `<error code=".." description=".."/>` alone, which the 27 upstream XML
+    /// definitions (Torznab APIs) answer for a wrong key or a reached limit.
+    ///
+    /// Only pages without rows: Prowlarr answers the rows of a page whose check matches, and a
+    /// check such as `:root:contains("Internal Server Error")` would also match a release of that
+    /// name, so a check never takes away releases a page has. A page that means "log in first"
+    /// is logged in for before its check counts ([`SearchRun::feed`]).
+    fn page_says_failed(&self, doc: &Document) -> Result<Option<String>, SearchError> {
+        let checks = &self.compiled.definition.search.error;
+        if !checks.is_empty() {
+            let ctx = self.ctx(&[]);
+            let env = LoginEnv { def: &self.compiled.definition, encoding: self.compiled.encoding, config: self.config, ctx: &ctx, clock: self.clock };
+            let found = crate::login::check_errors(&env, checks, doc).map_err(|e| match e {
+                LoginError::Definition(m) => SearchError::Definition(m),
+                other => SearchError::Definition(other.to_string()),
+            })?;
+            if let Some(m) = found {
+                return Ok(Some(m));
+            }
+        }
+        let xml = matches!(self.state, State::Waiting(i) if self.selected_paths().get(i).is_some_and(|p| p.response == ResponseKind::Xml));
+        let Some(root) = doc.root_element().filter(|&r| xml && doc.name(r).eq_ignore_ascii_case("error")) else { return Ok(None) };
+        let code = doc.attr(root, "code").unwrap_or("").trim();
+        let description = doc.attr(root, "description").unwrap_or("").trim();
+        Ok(Some(match (code.is_empty(), description.is_empty()) {
+            (true, true) => "Torznab error".to_string(),
+            (true, false) => description.to_string(),
+            (false, true) => format!("Torznab error {code}"),
+            (false, false) => format!("{description} (Torznab error {code})"),
+        }))
     }
 
     /// The date a header element gives: its text, or the attribute, through the `dateheaders`

@@ -1202,6 +1202,33 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// P13, D-284: a 200 page without rows whose `search.error` check matches is the indexer's
+    /// failure: the apps get the back-off answer as for any failure, the indexer's status and
+    /// the log carry the site's words, and the next search is refused unsent; Prowlarr answers
+    /// such a page with an empty feed.
+    #[tokio::test]
+    async fn a_page_that_says_the_search_failed_fails_it_and_backs_off() {
+        let (base, count) = fixed_site(b"HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: 65\r\n\r\n<html><body><div class=\"error\">Search is down</div></body></html>").await;
+        let dir = std::env::temp_dir().join(format!("dredgr-sitesays-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("dir");
+        let def = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchhtml.yml")).expect("definition");
+        assert_eq!(def.matches("\n  rows:\n").count(), 1);
+        let path = dir.join("sitesays.yml");
+        std::fs::write(&path, def.replace("\n  rows:\n", "\n  error:\n    - selector: div.error\n  rows:\n")).expect("write");
+        let state = state_of(Indexer::new(crate::config::IndexerConfig { id: 1, name: "x".into(), definition: Some(path), torznab: None, native: None, newznab: None, base_url: base, settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() }));
+        let (status, body) = get(&state, "/1/api?t=search&q=x&apikey=k").await;
+        assert_eq!(count.load(std::sync::atomic::Ordering::SeqCst), 1, "requests that reached the site");
+        assert_eq!(status, StatusCode::TOO_MANY_REQUESTS, "{body}");
+        assert!(body.contains("disabled till"), "{body}");
+        let ix = state.indexer(1).expect("indexer");
+        assert!(ix.disabled(crate::indexer::UnixMs::now()).is_some(), "backed off");
+        assert!(ix.status(crate::indexer::UnixMs::now()).last_failure.is_some_and(|(_, why)| why == "the site says: Search is down"));
+        let (status, _) = get(&state, "/1/api?t=search&q=y&apikey=k").await;
+        assert_eq!(status, StatusCode::TOO_MANY_REQUESTS, "refused in back-off");
+        assert_eq!(count.load(std::sync::atomic::Ordering::SeqCst), 1, "not sent");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     fn search_for(q: &str) -> Query {
         query_from(&params(Some(&format!("t=search&q={q}"))), SearchType::Search)
     }

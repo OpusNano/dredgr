@@ -528,6 +528,25 @@ const XML_PROBE_MODES: &[&str] = &["main", "nbsp", "amp", "html", "truncated", "
 /// starts with a byte order mark, or whose DOCTYPE has an internal subset.
 const READ_WHERE_PROWLARR_FAILS: &[(&str, usize)] = &[("rss on probexmlbom", 2), ("rss on probexmldoctype", 2), ("rss on probexmldoctypeint", 2)];
 
+/// Cases where Prowlarr answers "no results" and dredgr deliberately fails the search, with the
+/// failure dredgr must give instead (`verify/EXPLAINED.toml`, P13, D-284): a page without rows
+/// whose `search.error` check matches, or an XML path's Torznab `<error>` alone.
+const FAILED_WHERE_PROWLARR_FINDS_NOTHING: &[(&str, &str)] = &[
+    ("rss on probexmlerrorpage", "the site says: Incorrect user credentials"),
+    ("rss on probehtmlerrornorows", "the site says: No results for this search"),
+];
+
+/// Whether dredgr's failure is the one [`FAILED_WHERE_PROWLARR_FINDS_NOTHING`] holds for `case`
+/// where Prowlarr found `items` items; `None` when the case is not listed there.
+fn failed_as_declared(case: &str, items: usize, e: &dredgr_engine::search::SearchError) -> Option<Result<(), String>> {
+    let &(_, want) = FAILED_WHERE_PROWLARR_FINDS_NOTHING.iter().find(|(l, _)| *l == case)?;
+    Some(match e {
+        _ if items != 0 => Err(format!("{case}: Prowlarr found {items} items where it should find none")),
+        dredgr_engine::search::SearchError::SiteSays(_) if e.to_string() == want => Ok(()),
+        _ => Err(format!("{case}: dredgr failed with `{e}`, `{want}` expected")),
+    })
+}
+
 /// The multi-path probe (`dredgrprobepaths`): per mode, the page each of its three paths is served
 /// (`rig/pages/probepaths-<page>.html`). While Prowlarr adds the indexers every path is served `a`.
 const PATH_PROBES: &[(&str, [&str; 3])] = &[("full", ["a", "b", "c"]), ("gap", ["a", "empty", "c"]), ("late", ["empty", "b", "c"]), ("same", ["a", "a", "a"])];
@@ -1782,9 +1801,11 @@ pub fn run() -> bool {
                 value_table.push(format!("{setting:<9} {value:>32?}  prowlarr {p_repr:<40} dredgr {d_repr}"));
             }
             match &outcome {
-                Err(e) if reply.status == 200 => {
-                    outcome_diffs.push(format!("{label}: Prowlarr answered 200 with {} items, dredgr failed: {e}", p_items.len()))
-                }
+                Err(e) if reply.status == 200 => match failed_as_declared(&label, p_items.len(), e) {
+                    Some(Ok(())) => {}
+                    Some(Err(why)) => outcome_diffs.push(why),
+                    None => outcome_diffs.push(format!("{label}: Prowlarr answered 200 with {} items, dredgr failed: {e}", p_items.len())),
+                },
                 Err(_) => {}
                 Ok(o) if reply.status != 200 => match READ_WHERE_PROWLARR_FAILS.iter().find(|(l, _)| *l == label) {
                     Some(&(_, n)) if o.releases.len() == n => {}
@@ -1966,7 +1987,17 @@ mod replay {
                 }
             }
             match (g["status"].as_u64(), &outcome) {
-                (Some(200), Err(e)) => failures.push(format!("{label}: Prowlarr succeeded, dredgr failed: {e}")),
+                (Some(200), Err(e)) => {
+                    let case = g["case"].as_str().unwrap_or("");
+                    let case = format!("{case} on {}", label.strip_suffix(&format!("-{case}.json")).unwrap_or(""));
+                    let feed_path = dir.with_file_name("feed").join(&label);
+                    let items = std::fs::read_to_string(&feed_path).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).map(|f| feed_items(f["body"].as_str().unwrap_or("")).len());
+                    match failed_as_declared(&case, items.unwrap_or(usize::MAX), e) {
+                        Some(Ok(())) => {}
+                        Some(Err(why)) => failures.push(why),
+                        None => failures.push(format!("{label}: Prowlarr succeeded, dredgr failed: {e}")),
+                    }
+                }
                 (Some(200), Ok(o)) => {
                     // Prowlarr's feed as the apps received it, against the server's writer.
                     let feed_path = dir.with_file_name("feed").join(&label);
