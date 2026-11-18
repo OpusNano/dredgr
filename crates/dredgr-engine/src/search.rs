@@ -1326,8 +1326,7 @@ impl<'a> SearchRun<'a> {
             return Ok(false);
         };
         let test = self.css_selector(test, &[])?;
-        let body = resp.body.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&resp.body);
-        let text = if self.compiled.encoding.is_utf8() { String::from_utf8_lossy(body) } else { self.compiled.encoding.decode(body) };
+        let text = self.compiled.encoding.page(&resp.body, resp.header("content-type"));
         Ok(test.select_first(&Document::parse(&text), DOCUMENT).is_some())
     }
 
@@ -1606,10 +1605,9 @@ impl<'a> SearchRun<'a> {
         }
         let encoding = self.compiled.encoding;
         let mut body = response.body.as_slice();
-        // A UTF-8 byte order mark is dropped before any parser (a page in a legacy encoding is
-        // decoded whole, its first bytes too, as Prowlarr does: D-122). Prowlarr fails an XML page that
-        // starts with one (`dredgrprobexml`, mode `bom`); dredgr reads it (D-120,
-        // `verify/EXPLAINED.toml`).
+        // A UTF-8 byte order mark is dropped before any parser (a page in a legacy encoding:
+        // `Encoding::page`). Prowlarr fails an XML page that starts with one (`dredgrprobexml`,
+        // mode `bom`); dredgr reads it (D-120, `verify/EXPLAINED.toml`).
         if encoding.is_utf8()
             && let Some(rest) = body.strip_prefix(b"\xEF\xBB\xBF")
         {
@@ -1623,10 +1621,11 @@ impl<'a> SearchRun<'a> {
         let path = selected[path_index];
         // **Probe**: bytes that are not UTF-8. A JSON answer fails; an HTML page is read with
         // replacement characters, as .NET's UTF-8 decoder does by default.
-        // A page in a legacy encoding is decoded by the definition's encoding alone, whatever
-        // its `Content-Type` charset, `<meta>` or byte order mark says (observed, D-122).
+        // A page in a legacy encoding is decoded by the definition's encoding, whatever its
+        // `Content-Type` charset, `<meta>` or byte order mark says (observed, D-122), unless it
+        // says UTF-8 and is (P17, D-289: `Encoding::page`).
         let text: Cow<'_, str> = match path.response {
-            _ if !encoding.is_utf8() => encoding.decode(body),
+            _ if !encoding.is_utf8() => encoding.page(body, response.header("content-type")),
             ResponseKind::Json => Cow::Borrowed(std::str::from_utf8(body).map_err(|e| SearchError::Response(format!("not UTF-8: {e}")))?),
             // `from_utf8` first: it validates much faster than the lossy decoder's chunk walk,
             // which is only needed for pages that are not valid UTF-8.

@@ -446,10 +446,9 @@ impl SearchRun<'_> {
         self.download_start()
     }
 
-    /// An answer's body as text, in the definition's encoding.
+    /// An answer's body as text, in the definition's encoding (`Encoding::page`).
     fn text_of(&self, resp: &Response) -> String {
-        let body = resp.body.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&resp.body);
-        if self.compiled.encoding.is_utf8() { String::from_utf8_lossy(body).into_owned() } else { self.compiled.encoding.decode(body).into_owned() }
+        self.compiled.encoding.page(&resp.body, resp.header("content-type")).into_owned()
     }
 
     /// The next selector that finds a link: a magnet ends the grab, any other link is fetched;

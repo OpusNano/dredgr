@@ -43,6 +43,8 @@ pub struct Session {
 pub struct PendingLogin {
     url: String,
     body: Vec<u8>,
+    /// The page's `Content-Type`, which says how its text is read (`Encoding::page`).
+    content_type: Option<String>,
     cookies: Vec<(String, String)>,
     captcha: Option<CaptchaImage>,
     answer: Option<String>,
@@ -282,7 +284,7 @@ pub(crate) struct LoginFlow {
     /// ([`crate::search::CompiledDefinition::captcha`]).
     challenge_only: bool,
     /// The login page, while its captcha image is fetched.
-    landing: Option<(String, Vec<u8>)>,
+    landing: Option<(String, Vec<u8>, Option<String>)>,
     /// `form`: the login page's address as written, when no redirect led elsewhere.
     page_url: Option<String>,
 }
@@ -322,11 +324,12 @@ fn encode_pairs(pairs: &[(String, String)], encoding: &Encoding) -> String {
     out
 }
 
-/// A login page's text: decoded by the definition's encoding alone, whatever the page's
+/// A login page's text: decoded by the definition's encoding, whatever the page's
 /// `Content-Type` says (observed, D-123: a windows-1251 page sent as `charset=utf-8`, as
-/// `charset=windows-1251` and without a charset read the same), as search pages are (D-122).
-fn page_text<'b>(encoding: &Encoding, body: &'b [u8]) -> std::borrow::Cow<'b, str> {
-    encoding.decode(body)
+/// `charset=windows-1251` and without a charset read the same), as search pages are (D-122),
+/// unless the page says UTF-8 and is (P17, D-289: `Encoding::page`).
+fn page_text<'b>(encoding: &Encoding, body: &'b [u8], content_type: Option<&str>) -> std::borrow::Cow<'b, str> {
+    encoding.page(body, content_type)
 }
 
 impl LoginFlow {
@@ -350,7 +353,7 @@ impl LoginFlow {
         {
             session.cookies = p.cookies.clone();
             let mut flow = LoginFlow::new(Phase::Submit, Request { method: Method::Get, url: p.url.clone(), headers: Vec::new(), body: None }, p.url.clone(), env.headers()?);
-            let doc = Document::parse(&page_text(env.encoding, &p.body));
+            let doc = Document::parse(&page_text(env.encoding, &p.body, p.content_type.as_deref()));
             let req = flow.form_submit(env, session, &doc, &p.url, p.answer.as_deref())?;
             flow.current = req.clone();
             return Ok(Some((flow, req)));
@@ -480,10 +483,10 @@ impl LoginFlow {
             // Kept with the page and every cookie so far, the image's own among them (observed,
             // `cap-retry`: the login after the failed one sent `pre=1; capsess=c7`). **Probe**:
             // an image answered outside 2xx (fails the login here, as any login request does).
-            let (url, body) = self.landing.take().expect("the login page");
+            let (url, body, page_type) = self.landing.take().expect("the login page");
             let content_type = resp.header("content-type").unwrap_or("").to_string();
             let captcha = Some(CaptchaImage { content_type, data: resp.body.clone() });
-            session.pending = Some(Box::new(PendingLogin { url, body, cookies: session.cookies.clone(), captcha, answer: None }));
+            session.pending = Some(Box::new(PendingLogin { url, body, content_type: page_type, cookies: session.cookies.clone(), captcha, answer: None }));
             // Observed, `cap-none`, `cap-blind`, `cap-ok`'s search, `cap-test`: a login that meets
             // a captcha stops after the image ("Found captcha during automatic login, aborting").
             return if self.challenge_only { Ok(None) } else { Err(LoginError::Captcha) };
@@ -493,12 +496,12 @@ impl LoginFlow {
             Some(u) if self.redirects == 0 => u,
             _ => self.current.url.clone(),
         };
-        let text = page_text(env.encoding, &resp.body);
+        let text = page_text(env.encoding, &resp.body, resp.header("content-type"));
         let doc = Document::parse(&text);
         if let Some(src) = captcha_source(env, &doc)? {
             let url = resolve_url(&landing, &src);
             let req = request(Method::Get, url, None, &self.headers, &landing, session);
-            self.landing = Some((landing.clone(), resp.body.clone()));
+            self.landing = Some((landing.clone(), resp.body.clone(), resp.header("content-type").map(str::to_string)));
             self.phase = Phase::CaptchaImage;
             self.referer = landing;
             self.redirects = 0;
@@ -506,7 +509,7 @@ impl LoginFlow {
             return Ok(Some(req));
         }
         if self.challenge_only {
-            session.pending = Some(Box::new(PendingLogin { url: landing, body: resp.body.clone(), cookies: session.cookies.clone(), captcha: None, answer: None }));
+            session.pending = Some(Box::new(PendingLogin { url: landing, body: resp.body.clone(), content_type: resp.header("content-type").map(str::to_string), cookies: session.cookies.clone(), captcha: None, answer: None }));
             return Ok(None);
         }
         // Observed, `cap-noimg-noinput`: without a captcha on the page no field is added for it.
@@ -520,7 +523,7 @@ impl LoginFlow {
 
     /// The login's final answer: rejected when an `error` check matches it, else done.
     fn finish(&self, env: &LoginEnv<'_>, resp: &Response) -> Result<Option<Request>, LoginError> {
-        let doc = Document::parse(&page_text(env.encoding, &resp.body));
+        let doc = Document::parse(&page_text(env.encoding, &resp.body, resp.header("content-type")));
         let login = env.def.login.as_ref().expect("login block");
         match check_errors(env, &login.error, &doc)? {
             Some(message) => Err(LoginError::Rejected(message)),
