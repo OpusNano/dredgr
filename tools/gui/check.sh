@@ -6,7 +6,8 @@
 #     compared with where it last met origin/main, committed and uncommitted alike;
 #   - docs/GUI.md holds the sections the loop and the sessions rely on;
 #   - shellcheck on tools/gui/*.sh, Python syntax of tools/gui/*.py;
-#   - the dev server's tests (tools/gui/serve_test.py: in-process, a fake dredgr on loopback).
+#   - the dev server's tests (tools/gui/serve_test.py: in-process, a fake dredgr on loopback) and the
+#     preview relay's (tools/gui/bridge_test.py: in-process, loopback and a unix socket).
 #
 #   tools/gui/check.sh [log-prefix]   # log in <prefix>.check (default .scratch/gui/check);
 #                                     # exit 0 passed, 1 failed
@@ -52,6 +53,7 @@ bad() { echo "check: $1"; fail=1; }
 
     # 4. Tests.
     timeout 120 python3 -I tools/gui/serve_test.py || bad "tools/gui/serve_test.py"
+    timeout 120 python3 -I tools/gui/bridge_test.py || bad "tools/gui/bridge_test.py"
 
     if [ "$fail" -eq 0 ]; then echo "check: passed"; else echo "check: FAILED"; fi
 } >"$log.check" 2>&1
