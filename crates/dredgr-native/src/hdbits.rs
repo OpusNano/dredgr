@@ -290,7 +290,7 @@ impl SearchRun<'_> {
                 let headers = vec![("Accept".into(), "application/json".into()), ("Content-Type".into(), "application/json".into())];
                 Step::Request(Request { method: Method::Post, url: format!("{}api/torrents", self.t.base), headers, body: self.body.clone() })
             }
-            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Releases::default())).map(|releases| Outcome { releases, grabbed: None })),
+            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Releases::default())).map(|releases| Outcome { releases, grabbed: None, unread: None })),
             State::Wait => panic!("HDBits: stepped while an answer is owed"),
         }
     }

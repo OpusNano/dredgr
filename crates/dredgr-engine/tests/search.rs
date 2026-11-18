@@ -263,13 +263,28 @@ fn rich_rows() {
     assert!(zero.releases.is_empty(), "a count of 0 means no results even without rows");
 }
 
+/// P11, D-286: Prowlarr fails the whole search when one row's field that is not optional finds
+/// nothing; dredgr leaves that row out and answers the others, saying how many it left out and
+/// why the first. A page none of whose rows can be read still fails the search, with the first
+/// row's reason (what Prowlarr says).
 #[test]
-fn a_bad_row_fails_the_search() {
-    // Prowlarr fails the whole search when a field that is not optional finds nothing.
+fn a_bad_row_is_left_out_and_a_page_of_only_bad_rows_fails() {
     let (def, config) = rich();
-    let page = r#"{"total": 2, "results": [{"name": "X", "cat": 10, "torrents": [{"link": "/dl/8", "size": 1, "added": "2024-11-05T10:00:00Z"}, {"link": "/dl/9", "size": 1}]}]}"#;
-    let err = run_blocking(def.search(&config, &mut Session::new(), &Query::default(), clock()), |_| ok(page)).unwrap_err();
-    assert!(matches!(&err, SearchError::Row(m) if m.contains("field date")), "{err:?}");
+    let page = r#"{"total": 3, "results": [{"name": "X", "cat": 10, "torrents": [{"link": "/dl/7", "size": 1}, {"link": "/dl/8", "size": 1, "added": "2024-11-05T10:00:00Z"}, {"link": "/dl/9", "size": 1}]}]}"#;
+    let out = run_blocking(def.search(&config, &mut Session::new(), &Query::default(), clock()), |_| ok(page)).unwrap();
+    let r = out.releases.to_vec();
+    assert_eq!(r.iter().map(|r| r.download.as_deref()).collect::<Vec<_>>(), [Some("https://rich.invalid/dl/8")]);
+    assert_eq!(r[0].published, Timestamp(1_730_800_800));
+    let unread = out.unread.expect("rows left out");
+    assert_eq!(unread.rows, 2);
+    assert!(unread.first.starts_with("row 0: ") && unread.first.contains("field date"), "{unread:?}");
+
+    let bad = r#"{"total": 2, "results": [{"name": "X", "cat": 10, "torrents": [{"link": "/dl/8", "size": 1}, {"link": "/dl/9", "size": 1}]}]}"#;
+    let err = run_blocking(def.search(&config, &mut Session::new(), &Query::default(), clock()), |_| ok(bad)).unwrap_err();
+    assert!(matches!(&err, SearchError::Row(m) if m.starts_with("row 0: ") && m.contains("field date")), "{err:?}");
+
+    let good = run_blocking(def.search(&config, &mut Session::new(), &Query::default(), clock()), |_| ok(RICH_PAGE)).unwrap();
+    assert_eq!(good.unread, None);
 }
 
 #[test]

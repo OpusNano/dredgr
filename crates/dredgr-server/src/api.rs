@@ -1229,6 +1229,47 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// P11 (D-286): a page with a row that cannot be read (its date) among readable ones answers
+    /// the readable ones, as a success: no back-off, no failure recorded (Prowlarr fails the
+    /// whole search). A page of only such rows fails as before.
+    #[tokio::test]
+    async fn a_row_that_cannot_be_read_is_left_out_and_the_search_succeeds() {
+        let row = |id: u32, date: &str| format!("<tr class=\"torrent\"><td><a href=\"browse.php?cat=1\">M</a></td><td><a href=\"details.php?id={id}\" title=\"Release {id}\">R</a></td><td><a href=\"download.php?id={id}\">d</a></td><td class=\"files\">1</td><td class=\"added\"><span title=\"{date}\">x</span></td><td class=\"size\">1 GB</td><td class=\"snatched\">1</td><td class=\"seeders\">2</td><td class=\"leechers\">3</td></tr>");
+        let site = |rows: String| -> &'static [u8] {
+            let body = format!("<html><body><table id=\"torrents\"><tbody>{rows}</tbody></table></body></html>");
+            Box::leak(format!("HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: {}\r\n\r\n{body}", body.len()).into_bytes().into_boxed_slice())
+        };
+        let def = Some(std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchhtml.yml")));
+        let indexer = |base: String| Indexer::new(crate::config::IndexerConfig { id: 1, name: "x".into(), definition: def.clone(), torznab: None, native: None, newznab: None, base_url: base, settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() });
+
+        let (base, count) = fixed_site(site(format!("{}{}{}", row(1, "2024-11-05 10:00:00"), row(2, "last tuesday"), row(3, "2024-11-04 10:00:00")))).await;
+        let state = state_of(indexer(base));
+        let (status, body) = get(&state, "/1/api?t=search&q=x&apikey=k").await;
+        assert_eq!(count.load(std::sync::atomic::Ordering::SeqCst), 1);
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body.matches("<item>").count(), 2, "{body}");
+        assert!(body.contains("Release 1") && body.contains("Release 3") && !body.contains("Release 2"), "{body}");
+        let ix = state.indexer(1).expect("indexer");
+        assert!(ix.disabled(crate::indexer::UnixMs::now()).is_none(), "no back-off");
+        assert!(ix.status(crate::indexer::UnixMs::now()).last_failure.is_none());
+        let (status, health) = get(&state, "/dredgr/v1/health/checks?apikey=k").await;
+        assert_eq!(status, StatusCode::OK, "{health}");
+        assert!(health.contains("\"indexersLeavingRowsOut\"") && health.contains("\"indexers\":[1]"), "{health}");
+
+        let (base, _) = fixed_site(site(format!("{}{}", row(1, "2024-11-05 10:00:00"), row(3, "2024-11-04 10:00:00")))).await;
+        let state_ok = state_of(indexer(base));
+        state_ok.indexer(1).expect("indexer").left_out.store(true, std::sync::atomic::Ordering::Relaxed);
+        let (_, body) = get(&state_ok, "/1/api?t=search&q=x&apikey=k").await;
+        assert_eq!(body.matches("<item>").count(), 2, "{body}");
+        assert!(!get(&state_ok, "/dredgr/v1/health/checks?apikey=k").await.1.contains("indexersLeavingRowsOut"), "a search that reads every row clears it");
+
+        let (base, _) = fixed_site(site(row(2, "last tuesday"))).await;
+        let state = state_of(indexer(base));
+        let (status, body) = get(&state, "/1/api?t=search&q=x&apikey=k").await;
+        assert_ne!(status, StatusCode::OK, "{body}");
+        assert!(state.indexer(1).expect("indexer").status(crate::indexer::UnixMs::now()).last_failure.is_some_and(|(_, why)| why.starts_with("row: row 0: ")), "{body}");
+    }
+
     fn search_for(q: &str) -> Query {
         query_from(&params(Some(&format!("t=search&q={q}"))), SearchType::Search)
     }

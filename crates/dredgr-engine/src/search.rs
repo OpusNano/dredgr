@@ -35,7 +35,7 @@ use crate::filter::{self, Env};
 use crate::html::{DOCUMENT, Document, NodeId};
 use crate::json::{self, Scope};
 use crate::login::{LoginEnv, LoginError, LoginFlow, Session};
-use crate::release::{self, ReleaseValues, Releases};
+use crate::release::{self, Mark, ReleaseValues, Releases};
 use crate::template::{Context, RenderError, Value, Var};
 
 mod download;
@@ -693,9 +693,11 @@ pub enum SearchError {
     LoggedOut(u16),
     /// The response is not what the definition expects (not JSON, rows missing).
     Response(String),
-    /// A row could not be read: a field that is not optional found nothing, a filter failed, or a
-    /// value could not be read. Prowlarr fails the whole search then, and so does dredgr
-    /// (observed 2026-11-11: "Error while parsing field=..." on a selector that matched nothing).
+    /// No row of a page with rows could be read: a field that is not optional found nothing, a
+    /// filter failed, or a value could not be read; the first row's reason. Prowlarr fails the
+    /// whole search on the first such row (observed 2026-11-11: "Error while parsing field=..."
+    /// on a selector that matched nothing); dredgr leaves such a row out and fails only when
+    /// none was read ([`Outcome::unread`], P11, D-286).
     Row(String),
     /// A `followredirect` path was redirected too often, or without a `Location`.
     Redirects(String),
@@ -739,6 +741,20 @@ pub struct Outcome {
     pub releases: Releases,
     /// What a grab ([`CompiledDefinition::grab`]) got; `None` for a search.
     pub grabbed: Option<Grabbed>,
+    /// Rows left out because they could not be read, on pages where other rows could (P11,
+    /// D-286; Prowlarr fails the whole search on the first). A page none of whose rows could be
+    /// read still fails the search ([`SearchError::Row`]): a definition that no longer fits its
+    /// site must be seen as failing, not as finding nothing.
+    pub unread: Option<Unread>,
+}
+
+/// Rows a search left out because they could not be read ([`Outcome::unread`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Unread {
+    /// How many, over every page of the search.
+    pub rows: usize,
+    /// Why the first could not be read: `row <n>: <reason>`, as [`SearchError::Row`] says it.
+    pub first: String,
 }
 
 /// What a grab got from the site.
@@ -1196,12 +1212,14 @@ impl<'a> SearchRun<'a> {
                     self.html_test_failed = None;
                     self.site_says = None;
                     let before = self.outcome.releases.len();
+                    let unread_before = self.outcome.unread.clone();
                     match self.parse(&response) {
                         // The page's own rows are dropped: the page is asked again after the
                         // login (observed 2026-11-14, `html-session-rows-nologout`: two rows,
                         // asked twice, two items).
                         Ok(()) if self.page_means_login(i, &response) => {
                             self.outcome.releases.truncate(before);
+                            self.outcome.unread = unread_before;
                             self.logged_in = true;
                             self.start_login(i)
                         }
@@ -1708,11 +1726,14 @@ impl<'a> SearchRun<'a> {
         // Room for every row at once, text included (growing by doubling copies).
         let mut out = std::mem::take(&mut self.outcome.releases);
         out.reserve(rows.len(), TEXT_PER_RELEASE);
+        let mut page = PageRows::default();
         for (i, row) in rows.into_iter().enumerate() {
-            self.row(&mut out, &mut scratch, &mut RowSrc::Json(row), None, page_url).map_err(|why| SearchError::Row(format!("row {i}: {why}")))?;
+            let mark = out.mark();
+            let read = self.row(&mut out, &mut scratch, &mut RowSrc::Json(row), None, page_url);
+            page.count(i, read, &mut out, mark);
         }
         self.outcome.releases = out;
-        Ok(())
+        page.end(&mut self.outcome)
     }
 
     /// An HTML page: rows (merged by `after`), each with the date of its date header when the
@@ -1777,17 +1798,26 @@ impl<'a> SearchRun<'a> {
             None => Vec::new(),
         };
         let mut scratch = RowScratch::new(self.compiled, true);
+        let mut page = PageRows::default();
         for (i, row) in rows.into_iter().enumerate() {
+            let mark = out.mark();
             let header = match (&rows_def.date_headers, headers.get(i)) {
                 // Observed: a row with no date header before it is left out of the answer.
                 (Some(_), Some(None)) => continue,
-                (Some(dh), Some(Some(h))) => Some(self.date_header(&doc, *h, dh).map_err(|why| SearchError::Row(format!("row {i}: {why}")))?),
+                (Some(dh), Some(Some(h))) => match self.date_header(&doc, *h, dh) {
+                    Ok(d) => Some(d),
+                    Err(why) => {
+                        page.count(i, Err(why), &mut out, mark);
+                        continue;
+                    }
+                },
                 _ => None,
             };
-            self.row(&mut out, &mut scratch, &mut RowSrc::Html { doc: &mut doc, row }, header, page_url).map_err(|why| SearchError::Row(format!("row {i}: {why}")))?;
+            let read = self.row(&mut out, &mut scratch, &mut RowSrc::Html { doc: &mut doc, row }, header, page_url);
+            page.count(i, read, &mut out, mark);
         }
         self.outcome.releases = out;
-        Ok(())
+        page.end(&mut self.outcome)
     }
 
     /// Why a page without rows says the search failed, if it does (P13, D-284): the message of
@@ -1926,8 +1956,8 @@ impl<'a> SearchRun<'a> {
     }
 
     /// Evaluate the fields of one row and add its release to `out`, unless a row filter drops
-    /// it or it is in no wanted category; `Err` is a row that could not be read, which fails
-    /// the search ([`SearchError::Row`]).
+    /// it or it is in no wanted category; `Err` is a row that could not be read, which the
+    /// caller takes back out of `out` ([`PageRows`]).
     fn row(&self, out: &mut Releases, s: &mut RowScratch<'a>, src: &mut RowSrc<'_, '_>, date_header: Option<String>, page_url: &release::UrlBase<'_>) -> Result<(), String> {
         let compiled: &'a CompiledDefinition = self.compiled;
         s.start_row();
@@ -2401,6 +2431,47 @@ impl<'a> SearchRun<'a> {
         r.label = kept(out, slot!("label"));
         r.track = kept(out, slot!("track"));
         out.push_values(r);
+        Ok(())
+    }
+}
+
+/// How a page's rows went (P11, D-286): a row that cannot be read is taken back out and left
+/// out, the others are kept; a page none of whose rows could be read fails the search with the
+/// first row's reason, as Prowlarr fails it on any such row. A definition whose fields no longer
+/// fit the site fails on every row, so it is still seen failing (back-off, health), while one
+/// odd row (a torrent without a size, a date the site wrote differently) no longer costs the
+/// page's other releases.
+#[derive(Default)]
+struct PageRows {
+    /// Rows read (kept, or dropped by a filter or category as any read row may be).
+    read: usize,
+    unread: usize,
+    first: Option<String>,
+}
+
+impl PageRows {
+    fn count(&mut self, i: usize, read: Result<(), String>, out: &mut Releases, mark: Mark) {
+        match read {
+            Ok(()) => self.read += 1,
+            Err(why) => {
+                out.rollback(mark);
+                self.unread += 1;
+                if self.first.is_none() {
+                    self.first = Some(format!("row {i}: {why}"));
+                }
+            }
+        }
+    }
+
+    fn end(self, outcome: &mut Outcome) -> Result<(), SearchError> {
+        let Some(first) = self.first else { return Ok(()) };
+        if self.read == 0 {
+            return Err(SearchError::Row(first));
+        }
+        match &mut outcome.unread {
+            Some(u) => u.rows += self.unread,
+            None => outcome.unread = Some(Unread { rows: self.unread, first }),
+        }
         Ok(())
     }
 }

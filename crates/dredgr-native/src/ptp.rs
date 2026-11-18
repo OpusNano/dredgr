@@ -183,7 +183,7 @@ impl SearchRun<'_> {
                 self.state = State::Wait;
                 Step::Request(Request { method: Method::Get, url: self.url.clone().expect("a search with a URL"), headers: self.t.headers(true), body: None })
             }
-            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Releases::default())).map(|releases| Outcome { releases, grabbed: None })),
+            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Releases::default())).map(|releases| Outcome { releases, grabbed: None, unread: None })),
             State::Wait => panic!("PassThePopcorn: stepped while an answer is owed"),
         }
     }
@@ -234,7 +234,7 @@ impl GrabRun<'_> {
                 Step::Request(Request { method: Method::Get, url: self.url.clone(), headers: self.t.headers(false), body: None })
             }
             State::Done => Step::Done(match self.result.take() {
-                Some(Ok(g)) => Ok(Outcome { releases: Releases::default(), grabbed: Some(g) }),
+                Some(Ok(g)) => Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None }),
                 Some(Err(e)) => Err(e),
                 None => Err(SearchError::Response("the grab ended without a file".into())),
             }),

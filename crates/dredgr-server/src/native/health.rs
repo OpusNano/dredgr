@@ -45,6 +45,12 @@ api_enum! {
         /// test), and it has not answered as FlareSolverr since; a challenge it answered it
         /// cannot pass is that indexer's failure.
         ProxiesFailing = "proxiesFailing",
+        /// Indexers whose last search that worked left out rows of the site's answer that
+        /// could not be read (a field that is not optional found nothing, a value that cannot
+        /// be read), answering the rest; a page none of whose rows can be read fails the search
+        /// instead. Often the definition no longer fits part of the site; dredgr's log names the
+        /// row and why. Cleared by a search that reads every row; not kept across starts.
+        IndexersLeavingRowsOut = "indexersLeavingRowsOut",
         /// Apps failing for 6 hours or more: their last sync or test failed, and none has
         /// worked since.
         AppsFailingLong = "appsFailingLong",
@@ -143,6 +149,12 @@ pub(super) async fn health_checks(call: Call) -> Result<Vec<HealthIssue>, Proble
         let every = failing.len() + long.len() + broken_on == enabled;
         let (level, message) = if every { (HealthLevel::Error, format!("Indexers failing: {}; no indexer works.", names(&failing))) } else { (HealthLevel::Warning, format!("Indexers failing: {}.", names(&failing))) };
         issues.push(issue(HealthCheck::IndexersFailing, level, message, failing.iter().map(|b| b.0).collect(), Vec::new()));
+    }
+    // P11 (D-286): the searches still work, so a warning; failing indexers are named above.
+    let partial = named(&mut all.iter().filter(|ix| ix.left_out_rows() && ix.cfg.options.enable && since(ix).is_none()));
+    if !partial.is_empty() {
+        let message = format!("Indexers leaving out rows of the site's answer they could not read: {}; the log says which and why.", names(&partial));
+        issues.push(issue(HealthCheck::IndexersLeavingRowsOut, HealthLevel::Warning, message, partial.iter().map(|b| b.0).collect(), Vec::new()));
     }
     proxies(&call, &mut issues);
     apps(&call, &mut issues).await;
