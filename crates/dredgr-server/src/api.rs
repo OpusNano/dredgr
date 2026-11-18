@@ -161,8 +161,9 @@ pub struct System {
     pub apps: crate::transport::Transport,
     /// The clock the request path reads ([`State::now`]): the system's, unless a test set it.
     pub clock: crate::indexer::ServiceClock,
-    /// Whether `State::api_key` is the config file's (else the one an import stored, D-192).
-    pub api_key_in_file: bool,
+    /// Where `State::api_key` was given at start: the config file or `DREDGR_API_KEY` (OP-a3,
+    /// D-261); none: the one an import stored (D-192).
+    pub api_key_given: Option<crate::settings::Source>,
     /// The proxies as the store holds them (PX-a2b, D-209; FlareSolverr among them, D-222),
     /// which decide each indexer's (`Indexer::by`); changed under `edit`, with the indexers
     /// they carry rebuilt.
@@ -177,9 +178,9 @@ pub struct System {
     /// The transport limits of the indexers the API builds (`native::indexers::build`): the
     /// defaults, an indexer's own request timeout over them; replays use shorter spacing.
     pub limits: crate::transport::Limits,
-    /// The config file dredgr started with (none in tests): put in a backup, read again by a
-    /// restore to check the next start (`crate::backup`).
-    pub config_path: Option<std::path::PathBuf>,
+    /// What dredgr started with (none in tests): its config file is put in a backup; a restore
+    /// reads the configuration again as the next start will (`crate::backup`, D-259, D-261).
+    pub launch: Option<crate::config::Launch>,
     /// Rung once a restore is staged and its answer sent: `main` stops serving, stores what is
     /// pending, closes the store and starts dredgr again (D-259).
     pub restart: tokio::sync::Notify,
@@ -210,12 +211,12 @@ impl Default for System {
             app_status: std::sync::Mutex::new(crate::sync::status::Apps::new(crate::indexer::unix_now())),
             apps: crate::transport::Transport::default().globally(global_proxy.clone()),
             clock: Default::default(),
-            api_key_in_file: false,
+            api_key_given: None,
             proxies: Default::default(),
             global_proxy,
             definitions: Default::default(),
             limits: Default::default(),
-            config_path: None,
+            launch: None,
             restart: tokio::sync::Notify::new(),
         }
     }

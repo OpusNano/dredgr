@@ -214,13 +214,14 @@ async fn apply(call: &Call, changes: Vec<(Name, Option<String>)>) -> Result<(), 
     Ok(())
 }
 
-/// 409 for settings the config file sets.
-fn not_the_files(set: &crate::settings::Settings, names: &[Name]) -> Result<(), Problem> {
-    let file: Vec<&str> = names.iter().filter(|&&n| set.source(n) == Source::File).map(|n| n.file_key()).collect();
-    if file.is_empty() {
+/// 409 for settings given at start (the config file, the environment, a flag), each named as
+/// it was given.
+fn fixed_at_start(set: &crate::settings::Settings, names: &[Name]) -> Result<(), Problem> {
+    let fixed: Vec<String> = names.iter().filter(|&&n| set.source(n).fixed()).map(|&n| n.given_as(set.source(n))).collect();
+    if fixed.is_empty() {
         return Ok(());
     }
-    Err(Problem::new(StatusCode::CONFLICT, format!("The config file sets {}: change it there, then restart dredgr. Nothing was changed.", file.join(", "))))
+    Err(Problem::new(StatusCode::CONFLICT, format!("Set at start by {}: change it there, then restart dredgr. Nothing was changed.", fixed.join(", "))))
 }
 
 pub(super) async fn update_settings(call: Call, input: SettingsInput) -> Result<Settings, Problem> {
@@ -240,7 +241,7 @@ pub(super) async fn update_settings(call: Call, input: SettingsInput) -> Result<
     let mut changes = Vec::with_capacity(given.len());
     {
         let mut check = call.state.system.settings.lock().expect("settings lock").clone();
-        not_the_files(&check, &given.iter().map(|g| g.0).collect::<Vec<_>>())?;
+        fixed_at_start(&check, &given.iter().map(|g| g.0).collect::<Vec<_>>())?;
         for (name, text) in given {
             check.set(name, &text, Source::Api).map_err(|why| Problem::new(StatusCode::BAD_REQUEST, format!("{}: {why}. Nothing was changed.", name.key())))?;
             // Saved as it is used (`dredgr` as `/dredgr`).
@@ -260,7 +261,7 @@ pub(super) async fn reset_setting(call: Call) -> Result<Settings, Problem> {
         return Err(Problem::new(StatusCode::NOT_FOUND, format!("No setting is called {raw:?}; the settings are {}.", names.join(", "))));
     };
     let _edit = call.state.system.edit.lock().await;
-    not_the_files(&call.state.system.settings.lock().expect("settings lock"), &[name])?;
+    fixed_at_start(&call.state.system.settings.lock().expect("settings lock"), &[name])?;
     apply(&call, vec![(name, None)]).await?;
     Ok(view(&call))
 }

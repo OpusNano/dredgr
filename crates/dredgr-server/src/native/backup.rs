@@ -61,7 +61,7 @@ pub(super) async fn get_backup(call: Call) -> Result<BackupFile, Problem> {
     let sys = &call.state.system;
     let archive = {
         let _edit = sys.edit.lock().await;
-        backup::make(&store, sys.saver.as_ref(), &sys.data_dir, sys.config_path.as_deref(), call.state.now_ms().0 / 1000).await
+        backup::make(&store, sys.saver.as_ref(), &sys.data_dir, sys.launch.as_ref().and_then(|l| l.config.as_deref()), call.state.now_ms().0 / 1000).await
     };
     let archive = archive.map_err(|e| {
         crate::log!(Error, "backup: {e}");
@@ -86,6 +86,9 @@ api_enum! {
         Differs = "differs",
         /// The backup holds none.
         Absent = "absent",
+        /// The backup holds one, but dredgr runs without a config file (its settings given by
+        /// `DREDGR_*` variables and flags); the backup's copy is in the archive only.
+        NoneInUse = "noneInUse",
     }
 }
 
@@ -148,14 +151,16 @@ fn report(s: Staged) -> RestoreReport {
         ConfigFile::Same => RestoredConfigFile::Same,
         ConfigFile::Differs => RestoredConfigFile::Differs,
         ConfigFile::Absent => RestoredConfigFile::Absent,
+        ConfigFile::NoneInUse => RestoredConfigFile::NoneInUse,
     };
     RestoreReport { made: s.made, made_by: s.made_by, indexers: count(s.indexers), apps: count(s.apps), tags: count(s.tags), proxies: count(s.proxies), link_key: s.link_key, custom_definitions: count(s.custom_definitions), upstream_definitions: count(s.upstream_definitions), config_file }
 }
 
-/// The configuration the next start reads, read now.
-fn next(path: &std::path::Path) -> Result<backup::Next, Refused> {
-    let bytes = std::fs::read(path).map_err(|e| Refused::WouldNotStart(format!("{}: {e}", path.display())))?;
-    let config = crate::config::ServiceConfig::load(path).map_err(Refused::WouldNotStart)?;
+/// The configuration the next start reads, read now: the config file as it is now, the
+/// environment and the flags as dredgr started with them (a restart keeps them, D-261).
+fn next(launch: &crate::config::Launch) -> Result<backup::Next, Refused> {
+    let bytes = launch.config.as_deref().map(|path| std::fs::read(path).map_err(|e| Refused::WouldNotStart(format!("{}: {e}", path.display())))).transpose()?;
+    let config = crate::config::ServiceConfig::assemble(launch).map_err(Refused::WouldNotStart)?;
     Ok(backup::Next { config, bytes })
 }
 
@@ -167,7 +172,7 @@ pub(super) async fn restore(call: Call) -> Result<Restarting, Problem> {
     tokio::spawn(async move {
         let sys = &state.system;
         let _edit = sys.edit.lock().await;
-        let staged = match sys.config_path.as_deref().map(next).transpose() {
+        let staged = match sys.launch.as_ref().map(next).transpose() {
             Ok(next) => backup::stage(body, &sys.data_dir, next, state.now_ms().0 / 1000).await,
             Err(refused) => Err(refused),
         };

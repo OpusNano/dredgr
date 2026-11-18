@@ -2174,11 +2174,12 @@
         "type": "object"
       },
       "RestoredConfigFile": {
-        "description": "The config file in the backup against the one dredgr reads (a restore never writes it).\n\n- `same`: The same bytes.\n- `differs`: Different: the file as it is now stays in use; the backup's copy is in the archive.\n- `absent`: The backup holds none.",
+        "description": "The config file in the backup against the one dredgr reads (a restore never writes it).\n\n- `same`: The same bytes.\n- `differs`: Different: the file as it is now stays in use; the backup's copy is in the archive.\n- `absent`: The backup holds none.\n- `noneInUse`: The backup holds one, but dredgr runs without a config file (its settings given by `DREDGR_*` variables and flags); the backup's copy is in the archive only.",
         "enum": [
           "same",
           "differs",
-          "absent"
+          "absent",
+          "noneInUse"
         ],
         "type": "string"
       },
@@ -2827,10 +2828,12 @@
         "type": "object"
       },
       "Source": {
-        "description": "Where a setting's value comes from.\n\n- `default`: Nothing sets it: dredgr's default.\n- `file`: The config file; changed there only, then dredgr restarted.\n- `api`: Set through this API, kept in dredgr's store.",
+        "description": "Where a setting's value comes from.\n\n- `default`: Nothing sets it: dredgr's default.\n- `file`: The config file; changed there only, then dredgr restarted.\n- `environment`: A `DREDGR_*` environment variable, over the config file; changed there only, then dredgr restarted.\n- `flag`: A command-line flag, over the config file and the environment; changed there only, then dredgr restarted.\n- `api`: Set through this API, kept in dredgr's store.",
         "enum": [
           "default",
           "file",
+          "environment",
+          "flag",
           "api"
         ],
         "type": "string"
@@ -6490,7 +6493,7 @@
                 }
               }
             },
-            "description": "The config file sets a setting given; the detail names it."
+            "description": "A setting given is set at start (the config file, a DREDGR_* environment variable or a flag); the detail names it."
           },
           "413": {
             "content": {
@@ -6593,7 +6596,7 @@
                 }
               }
             },
-            "description": "The config file sets this setting."
+            "description": "The setting is set at start (the config file, a DREDGR_* environment variable or a flag)."
           },
           "503": {
             "content": {

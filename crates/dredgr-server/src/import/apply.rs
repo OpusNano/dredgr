@@ -95,20 +95,21 @@ pub fn apply(conn: &mut Connection, plan: &Plan, now: i64) -> Result<(), Refused
     tx.commit().map_err(|e| sqlite("committing", &e))
 }
 
-/// The report's lines for what the config file sets over the import: `file` the settings it
-/// sets (name and value), `file_key` its `api_key`.
-pub fn file_wins(plan: &Plan, file: &[(Name, String)], file_key: Option<&str>) -> Vec<Note> {
+/// The report's lines for what is given at start over the import (the config file, the
+/// environment, the flags; D-261): `given` the settings (name, value, source; a later one wins),
+/// `given_key` the API key and where it was given.
+pub fn file_wins(plan: &Plan, given: &[(Name, String, crate::settings::Source)], given_key: Option<(&str, crate::settings::Source)>) -> Vec<Note> {
     let mut out = Vec::new();
     for (name, value) in &plan.settings {
-        if let Some((_, theirs)) = file.iter().find(|(n, _)| n == name).filter(|(_, v)| v != value) {
+        if let Some((_, theirs, source)) = given.iter().rev().find(|(n, _, _)| n == name).filter(|(_, v, _)| v != value) {
             let (value, theirs) = (name.shown(value), name.shown(theirs));
-            out.push(Note { subject: format!("setting {}", name.key()), outcome: Outcome::Changed, why: format!("Prowlarr's {value:?} is stored, but the config file's {} {theirs:?} wins over it while the file sets it", name.file_key()) });
+            out.push(Note { subject: format!("setting {}", name.key()), outcome: Outcome::Changed, why: format!("Prowlarr's {value:?} is stored, but {} {theirs:?} wins over it while it is set", name.given_as(*source)) });
         }
     }
-    if let (Some(prowlarrs), Some(files)) = (plan.api_key.as_deref(), file_key)
-        && prowlarrs != files
+    if let (Some(prowlarrs), Some((given, source))) = (plan.api_key.as_deref(), given_key)
+        && prowlarrs != given
     {
-        out.push(Note { subject: "API key".into(), outcome: Outcome::Changed, why: "Prowlarr's is stored, but the config file's api_key wins over it while the file sets it: the apps must send that one, and dredgr writes it into their entries at each app's first sync".into() });
+        out.push(Note { subject: "API key".into(), outcome: Outcome::Changed, why: format!("Prowlarr's is stored, but {} wins over it while it is set: the apps must send that one, and dredgr writes it into their entries at each app's first sync", crate::settings::api_key_given_as(source)) });
     }
     out
 }
@@ -155,12 +156,12 @@ pub fn source_for(current: &crate::settings::Settings, plan: &Plan) -> (String, 
     (v.definitions_url, via)
 }
 
-/// The settings dredgr runs with once `plan` is in: the config file's where it sets them, else
-/// the backup's, else `current`'s.
+/// The settings dredgr runs with once `plan` is in: those given at start where they are set,
+/// else the backup's, else `current`'s.
 pub fn values_after(current: &crate::settings::Settings, plan: &Plan) -> crate::settings::Values {
     let mut s = current.clone();
     for (name, value) in &plan.settings {
-        if s.source(*name) != crate::settings::Source::File {
+        if !s.source(*name).fixed() {
             // The plan's values passed the same checks: one that does not leaves `current`'s.
             let _ = s.set(*name, value, crate::settings::Source::Api);
         }
@@ -244,7 +245,7 @@ async fn imported(config: &crate::config::ServiceConfig, read: &super::Backup, s
     }
     let mut notes = plan.notes.clone();
     notes.extend(lacking);
-    notes.extend(file_wins(&plan, &config.settings(), config.api_key.as_deref()));
+    notes.extend(file_wins(&plan, &config.settings(), config.api_key_given()));
     let text = report(&plan, &notes);
     store.call(move |c| Ok(apply(c, &plan, now))).await.map_err(|e| e.to_string())?.map_err(|e| e.to_string())?;
     Ok(text)
@@ -254,6 +255,7 @@ async fn imported(config: &crate::config::ServiceConfig, read: &super::Backup, s
 mod tests {
     use super::*;
     use crate::config::{IndexerConfig, Source};
+    use crate::settings::Source as Given;
     use crate::limits::Use;
     use crate::store::Store;
     use crate::store::apps::{App, Entry, SyncProfile, key_digest};
@@ -381,9 +383,19 @@ mod tests {
     fn the_file_wins_and_the_report_says_so() {
         let p = plan();
         let file_global = r#"{"kind":"http","host":"p","port":8080,"username":"f","password":"filesecret"}"#;
-        let notes = file_wins(&p, &[(Name::Listen, "127.0.0.1:9696".into()), (Name::CertificateValidation, "disabled".into()), (Name::GlobalProxy, file_global.into())], Some("mine"));
+        let given = [
+            (Name::Listen, "0.0.0.0:9797".into(), Given::File),
+            (Name::Listen, "127.0.0.1:9696".into(), Given::Flag),
+            (Name::CertificateValidation, "disabled".into(), Given::File),
+            (Name::GlobalProxy, file_global.into(), Given::Environment),
+        ];
+        let notes = file_wins(&p, &given, Some(("mine", Given::Environment)));
         assert_eq!(notes.iter().map(|n| n.subject.as_str()).collect::<Vec<_>>(), ["setting listen", "setting globalProxy", "API key"]);
-        assert!(file_wins(&p, &[], Some("prowlarrkey")).is_empty());
+        assert!(notes[0].why.ends_with("but --listen \"127.0.0.1:9696\" wins over it while it is set"), "the last one given wins: {}", notes[0].why);
+        assert!(notes[1].why.contains("but DREDGR_GLOBAL_PROXY "), "{}", notes[1].why);
+        assert!(notes[2].why.starts_with("Prowlarr's is stored, but DREDGR_API_KEY wins"), "{}", notes[2].why);
+        assert!(file_wins(&p, &[], Some(("prowlarrkey", Given::File))).is_empty());
+        assert!(file_wins(&p, &given[1..2], None).iter().all(|n| n.subject != "API key"));
         let text = report(&p, &notes);
         assert!(text.starts_with("Imported: 2 indexer(s), 1 app(s) with 1 indexer entry in them, 2 tag(s), 2 sync profile(s), 1 proxy (a FlareSolverr counts as one), 2 query and grab use(s) of the last day, 3 setting(s) and Prowlarr's API key.\n  listen = 0.0.0.0:9797 (from dredgr's next start)\n  certificateValidation = disabled\n  globalProxy = {\"kind\":\"socks5\",\"host\":\"10.0.0.9\",\"port\":1080,\"username\":\"gu\",\"password\":\"********\",\"bypass\":[\"*.lan\"],\"bypass_local\":true}\nImported with a difference:\n  setting listen: "), "{text}");
         // No password or key in the report.
@@ -465,7 +477,7 @@ mod tests {
         assert_eq!(v.global_proxy, Some(crate::proxy::Global::from_text(GLOBAL).expect("global")));
         assert_eq!(v.certificate_validation, crate::tls::Validation::Disabled);
         let file_global = r#"{"kind":"http","host":"p","port":8080}"#;
-        let file = Settings::resolve(&[(Name::GlobalProxy, file_global.into()), (Name::CertificateValidation, "enabled".into()), (Name::DefinitionsUrl, "http://mirror/p.zip".into())], &[]).expect("file");
+        let file = Settings::resolve(&[(Name::GlobalProxy, file_global.into(), Given::File), (Name::CertificateValidation, "enabled".into(), Given::Environment), (Name::DefinitionsUrl, "http://mirror/p.zip".into(), Given::Flag)], &[]).expect("given");
         let v = values_after(&file, &p);
         assert_eq!(v.definitions_url, "http://mirror/p.zip");
         assert_eq!(v.global_proxy, Some(crate::proxy::Global::from_text(file_global).expect("global")));

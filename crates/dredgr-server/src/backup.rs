@@ -313,6 +313,9 @@ pub enum ConfigFile {
     Differs,
     /// The backup holds none (dredgr ran without one, or it was taken out).
     Absent,
+    /// The backup holds one, but dredgr runs without a config file (OP-a3, D-261): it is not
+    /// put in place (a restore never writes the config file).
+    NoneInUse,
 }
 
 /// What a staged backup holds.
@@ -332,12 +335,13 @@ pub struct Staged {
     pub config_file: ConfigFile,
 }
 
-/// The configuration the next start reads (none in tests without a config file: then only
+/// The configuration the next start reads (none in tests that start without one: then only
 /// the backup itself is checked).
 pub struct Next {
     pub config: crate::config::ServiceConfig,
-    /// The file's bytes, to tell whether the backup's copy is the same.
-    pub bytes: Vec<u8>,
+    /// The config file's bytes, to tell whether the backup's copy is the same; none: dredgr
+    /// runs without a config file (OP-a3, D-261).
+    pub bytes: Option<Vec<u8>>,
 }
 
 /// Stage `zip` into `data_dir`'s `restore/` for the next start, after checking that it is a
@@ -466,7 +470,8 @@ async fn stage_in(zip: Bytes, data_dir: &Path, stage: &Path, next: Option<Next>,
     };
     let config_file = match (&config, &next) {
         (None, _) => ConfigFile::Absent,
-        (Some(c), Some(n)) if *c == n.bytes => ConfigFile::Same,
+        (Some(c), Some(n)) if n.bytes.as_ref() == Some(c) => ConfigFile::Same,
+        (Some(_), Some(Next { bytes: None, .. })) => ConfigFile::NoneInUse,
         (Some(_), _) => ConfigFile::Differs,
     };
     if let Some(n) = &next {

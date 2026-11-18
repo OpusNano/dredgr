@@ -56,7 +56,7 @@ fn sorted(dir: &Path) -> Vec<String> {
 
 fn config(data_dir: &Path, rest: &str) -> Next {
     let text = format!(r#"{{"data_dir": {}{rest}}}"#, serde_json::Value::from(data_dir.to_string_lossy()));
-    Next { config: serde_json::from_str(&text).expect("config"), bytes: text.into_bytes() }
+    Next { config: serde_json::from_str(&text).expect("config"), bytes: Some(text.into_bytes()) }
 }
 
 /// A dredgr's data directory `a`: its store with an indexer on a downloaded definition, one on a
@@ -166,8 +166,12 @@ async fn a_backup_restores_into_another_data_directory() {
     // A second restore: the first one's copies go once it is in; a downloaded definition the
     // data directory lacks is put back.
     std::fs::remove_file(crate::upstream::dir(&b).join("x.yml")).expect("rm");
-    let staged = stage(z.into(), &b, None, 1_800_000_100).await.expect("staged");
+    let staged = stage(z.clone().into(), &b, None, 1_800_000_100).await.expect("staged");
     assert_eq!((staged.upstream_definitions, staged.config_file), (1, ConfigFile::Differs));
+    // Checked against a start without a config file (OP-a3, D-261): the backup's file unused.
+    let no_file = Next { bytes: None, ..config(&b, "") };
+    let again = stage(z.into(), &b, Some(no_file), 1_800_000_100).await.expect("staged again over the staged one");
+    assert_eq!(again.config_file, ConfigFile::NoneInUse);
     apply_staged(&b).expect("applied");
     assert_eq!(sorted(&b), ["definitions", "dredgr.db", "dredgr.db.before-restore-1800000100", "link.key", "link.key.before-restore-1800000100"]);
     assert_eq!(sorted(&b.join("definitions")), ["custom", "custom.before-restore-1800000100", "upstream"]);

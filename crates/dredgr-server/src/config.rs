@@ -1,16 +1,158 @@
 //! Service configuration, read once at start.
 //!
-//! One JSON file holds the service settings and, optionally, indexers. A setting the file leaves
-//! out may be set through the API (kept in the store); one the file sets is the file's
-//! (`crate::settings`, D-173). The indexers live in the
+//! One JSON file holds the service settings and, optionally, indexers. Over the file's settings
+//! and data directory, `DREDGR_*` environment variables, and over those command-line flags
+//! (`DESIGN.md` 3.6; OP-a3, D-261; [`Launch`]); the file is optional when they give what is
+//! needed, as in a container. A setting none of them sets may be set through the API (kept in
+//! the store); one they set is fixed (`crate::settings`, D-173). The indexers live in the
 //! store (`docs/DESIGN.md` 3.6): those the file lists are written to it at each start and the
 //! file stays their authority (`store::indexers`, D-160); the bench, the comparison harness and
 //! the tests configure dredgr this way.
 
+use std::ffi::OsString;
 use std::net::SocketAddr;
 use std::path::PathBuf;
 
 use serde::Deserialize;
+
+use crate::settings::Name;
+
+/// What dredgr was asked to do.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Command {
+    Serve,
+    /// `dredgr import <prowlarr-backup.zip>`.
+    Import(PathBuf),
+    /// `dredgr restore <dredgr-backup.zip>`.
+    Restore(PathBuf),
+    /// `dredgr --version`.
+    Version,
+}
+
+/// What the command line and the environment give at start (OP-a3, D-261): the config file,
+/// the data directory, the API key and the service settings, each over the config file's;
+/// a flag over a variable. A restart (`main::restart`) runs with the same arguments and
+/// environment, so a restore checks against this as the next start will read it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Launch {
+    /// `--config`, else `DREDGR_CONFIG`; none: no config file.
+    pub config: Option<PathBuf>,
+    /// `--data-dir`, else `DREDGR_DATA_DIR`, over the file's `data_dir`.
+    pub data_dir: Option<PathBuf>,
+    /// `DREDGR_API_KEY`, over the file's `api_key`. Not taken as a flag: any user of the
+    /// machine can read a process's command line.
+    pub api_key: Option<Secret>,
+    /// The settings given, the variables' first, then the flags' (a later one wins).
+    pub given: Vec<(Name, String, crate::settings::Source)>,
+    /// `DREDGR_*` variables that are no setting (a misspelt name), for a warning at start.
+    pub ignored: Vec<String>,
+}
+
+/// A text never shown by `Debug`.
+#[derive(Clone, Default, PartialEq, Eq)]
+pub struct Secret(pub String);
+
+impl std::fmt::Debug for Secret {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(SET)
+    }
+}
+
+/// The `DREDGR_*` variables of dredgr's own tools (the rig, the bench, the tests), which a
+/// dredgr they start inherits: not settings, and not warned of.
+const TOOLS: [&str; 4] = ["DREDGR_CONTAINED", "DREDGR_BIN", "DREDGR_QUIET_HELD", "DREDGR_WRITE_OPENAPI"];
+
+impl Launch {
+    /// Read the arguments (after the program's name) and the environment. Flags take their
+    /// value as the next argument or after `=` (`--url-base=` for an empty one); each at most
+    /// once. A setting's value is checked later, with the file's ([`ServiceConfig::assemble`]).
+    pub fn read(args: impl IntoIterator<Item = OsString>, env: impl IntoIterator<Item = (OsString, OsString)>) -> Result<(Command, Launch), String> {
+        use crate::settings::Source;
+        let mut launch = Launch::default();
+        let mut env_settings = Vec::new();
+        for (key, value) in env {
+            let Some(key) = key.to_str() else { continue };
+            if !key.starts_with("DREDGR_") || TOOLS.contains(&key) {
+                continue;
+            }
+            let text = || value.to_str().map(str::to_string).ok_or_else(|| format!("{key} is not UTF-8 text"));
+            match key {
+                "DREDGR_CONFIG" => launch.config = Some(path(key, text()?)?),
+                "DREDGR_DATA_DIR" => launch.data_dir = Some(path(key, text()?)?),
+                "DREDGR_API_KEY" => {
+                    let k = text()?;
+                    if k.trim().is_empty() {
+                        return Err("DREDGR_API_KEY is empty".into());
+                    }
+                    launch.api_key = Some(Secret(k));
+                }
+                _ => match Name::ALL.into_iter().find(|n| n.env_key() == key) {
+                    Some(name) => env_settings.push((name, text()?, Source::Environment)),
+                    None => launch.ignored.push(key.to_string()),
+                },
+            }
+        }
+        // The environment's order is the process's; sorted, the warning and the checks do not
+        // depend on it.
+        env_settings.sort_by_key(|(n, _, _)| *n as usize);
+        launch.ignored.sort();
+        launch.given = env_settings;
+
+        let mut command = Command::Serve;
+        let mut seen: Vec<String> = Vec::new();
+        let mut args = args.into_iter();
+        while let Some(arg) = args.next() {
+            let arg = arg.into_string().map_err(|a| format!("{a:?} is not UTF-8 text"))?;
+            let (flag, inline) = match arg.split_once('=') {
+                Some((f, v)) if f.starts_with("--") => (f.to_string(), Some(v.to_string())),
+                _ => (arg.clone(), None),
+            };
+            let mut value = || -> Result<String, String> {
+                match inline.clone() {
+                    Some(v) => Ok(v),
+                    None => args.next().ok_or_else(|| format!("{flag} needs a value"))?.into_string().map_err(|a| format!("{flag} {a:?} is not UTF-8 text")),
+                }
+            };
+            if flag.starts_with("--") {
+                if seen.contains(&flag) {
+                    return Err(format!("{flag} is given twice"));
+                }
+                seen.push(flag.clone());
+            }
+            match flag.as_str() {
+                "--version" if inline.is_none() => command = Command::Version,
+                "--config" => launch.config = Some(path(&flag, value()?)?),
+                "--data-dir" => launch.data_dir = Some(path(&flag, value()?)?),
+                "--api-key" => return Err("the API key is not taken as a flag (every user of this machine can read a process's command line): set DREDGR_API_KEY or api_key in the config file".into()),
+                "import" | "restore" if command == Command::Serve => {
+                    let file = PathBuf::from(value()?);
+                    command = if flag == "import" { Command::Import(file) } else { Command::Restore(file) };
+                }
+                f => {
+                    let Some(name) = Name::ALL.into_iter().find(|n| n.flag() == f) else {
+                        return Err(format!("{arg:?} is not a command or flag dredgr takes"));
+                    };
+                    let text = value()?;
+                    if name == Name::GlobalProxy
+                        && crate::proxy::Global::from_text(&text).is_ok_and(|g| !g.proxy.password.is_empty())
+                    {
+                        return Err("--global-proxy holds a password, which every user of this machine could read in the command line: set it in DREDGR_GLOBAL_PROXY or the config file".into());
+                    }
+                    launch.given.push((name, text, Source::Flag));
+                }
+            }
+        }
+        Ok((command, launch))
+    }
+}
+
+/// A path given at start: not empty.
+fn path(given_as: &str, text: String) -> Result<PathBuf, String> {
+    if text.is_empty() {
+        return Err(format!("{given_as} is empty"));
+    }
+    Ok(PathBuf::from(text))
+}
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -22,7 +164,9 @@ pub struct ServiceConfig {
     /// Prowlarr backup stored (D-192); one of the two is needed.
     #[serde(default)]
     pub api_key: Option<String>,
-    /// Where dredgr keeps its state: the store, the download-link key.
+    /// Where dredgr keeps its state: the store, the download-link key. Left out of the file:
+    /// `DREDGR_DATA_DIR` or `--data-dir` give it (one of the three is needed).
+    #[serde(default)]
     pub data_dir: PathBuf,
     /// A path prefix when dredgr sits behind a reverse proxy under a sub-path (`/dredgr`).
     #[serde(default)]
@@ -65,6 +209,12 @@ pub struct ServiceConfig {
     /// Left out: the default, or the one set through the API.
     #[serde(default)]
     pub log_level: Option<String>,
+    /// The settings the environment and the flags give over the file's ([`Launch`]).
+    #[serde(skip)]
+    pub given: Vec<(Name, String, crate::settings::Source)>,
+    /// Whether `api_key` is `DREDGR_API_KEY`'s rather than the file's.
+    #[serde(skip)]
+    pub api_key_from_env: bool,
 }
 
 /// A proxy the config file lists. The API's proxies are bound by tags; the file's indexers
@@ -402,7 +552,7 @@ impl std::fmt::Debug for ServiceConfig {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("ServiceConfig")
             .field("listen", &self.listen)
-            .field("api_key", &SET)
+            .field("api_key", &secret(&self.api_key))
             .field("data_dir", &self.data_dir)
             .field("url_base", &self.url_base)
             .field("deadline_s", &self.deadline_s)
@@ -414,6 +564,7 @@ impl std::fmt::Debug for ServiceConfig {
             .field("definitions_url", &self.definitions_url)
             .field("history_days", &self.history_days)
             .field("log_level", &self.log_level)
+            .field("given", &self.given.iter().map(|(n, t, s)| (n, if *n == Name::GlobalProxy { SET } else { t.as_str() }, s)).collect::<Vec<_>>())
             .finish()
     }
 }
@@ -516,11 +667,38 @@ impl ServiceConfig {
         Ok(c)
     }
 
-    /// The settings the file sets, as text for [`crate::settings::Settings::resolve`], which
-    /// checks them.
-    pub fn settings(&self) -> Vec<(crate::settings::Name, String)> {
-        use crate::settings::Name;
-        let mut out = Vec::new();
+    /// The configuration a start reads (OP-a3, D-261): the config file if one is named, with
+    /// `launch`'s data directory, API key and settings over the file's.
+    pub fn assemble(launch: &Launch) -> Result<ServiceConfig, String> {
+        let mut c = match &launch.config {
+            Some(path) => ServiceConfig::load(path)?,
+            None => serde_json::from_str("{}").expect("every field has a default"),
+        };
+        if let Some(d) = &launch.data_dir {
+            c.data_dir = d.clone();
+        }
+        if c.data_dir.as_os_str().is_empty() {
+            return Err("no data directory: set data_dir in the config file, DREDGR_DATA_DIR or --data-dir".into());
+        }
+        if let Some(k) = &launch.api_key {
+            c.api_key = Some(k.0.clone());
+            c.api_key_from_env = true;
+        }
+        c.given = launch.given.clone();
+        Ok(c)
+    }
+
+    /// The API key given at start and where (the file or the environment); none: the store's.
+    pub fn api_key_given(&self) -> Option<(&str, crate::settings::Source)> {
+        let source = if self.api_key_from_env { crate::settings::Source::Environment } else { crate::settings::Source::File };
+        self.api_key.as_deref().map(|k| (k, source))
+    }
+
+    /// The settings given at start, as text for [`crate::settings::Settings::resolve`], which
+    /// checks them: the file's, then the environment's and the flags' ([`Launch`]), a later one
+    /// winning.
+    pub fn settings(&self) -> Vec<(Name, String, crate::settings::Source)> {
+        let mut out: Vec<(Name, String)> = Vec::new();
         out.extend(self.deadline_s.map(|s| (Name::DeadlineSeconds, s.to_string())));
         out.extend(self.certificate_validation.map(|v| (Name::CertificateValidation, v.word().to_string())));
         out.extend(self.listen.map(|a| (Name::Listen, a.to_string())));
@@ -529,7 +707,7 @@ impl ServiceConfig {
         out.extend(self.definitions_url.clone().map(|u| (Name::DefinitionsUrl, u)));
         out.extend(self.history_days.map(|d| (Name::HistoryDays, d.to_string())));
         out.extend(self.log_level.clone().map(|l| (Name::LogLevel, l)));
-        out
+        out.into_iter().map(|(n, t)| (n, t, crate::settings::Source::File)).chain(self.given.iter().cloned()).collect()
     }
 
     /// The folders of definition files the API offers, in order: the custom folder in the data
@@ -572,14 +750,14 @@ mod tests {
         assert!(!format!("{c:?}").contains("pw"), "the global proxy's password in Debug");
         let set = c.settings();
         assert_eq!(set.iter().map(|s| s.0).collect::<Vec<_>>(), [Name::CertificateValidation, Name::UrlBase, Name::GlobalProxy]);
-        assert_eq!(set[..2], [(Name::CertificateValidation, "disabled".to_string()), (Name::UrlBase, "x/".to_string())]);
+        assert_eq!(set[..2], [(Name::CertificateValidation, "disabled".to_string(), crate::settings::Source::File), (Name::UrlBase, "x/".to_string(), crate::settings::Source::File)]);
         let s = crate::settings::Settings::resolve(&set, &[]).expect("resolves");
         let g = s.values.global_proxy.as_ref().expect("the file's global proxy");
         assert_eq!((g.proxy.address().as_str(), g.proxy.password.as_str(), g.bypass_local), ("p:1080", "pw", true));
         assert!(!format!("{s:?}").contains("pw"), "the global proxy's password in Debug");
         std::fs::write(&path, r#"{"api_key": "k", "data_dir": "/tmp", "deadline_s": 0, "listen": "[::]:9696"}"#).expect("write");
         let set = ServiceConfig::load(&path).expect("loads").settings();
-        assert_eq!(set, vec![(Name::DeadlineSeconds, "0".to_string()), (Name::Listen, "[::]:9696".to_string())]);
+        assert_eq!(set, vec![(Name::DeadlineSeconds, "0".to_string(), crate::settings::Source::File), (Name::Listen, "[::]:9696".to_string(), crate::settings::Source::File)]);
         assert!(crate::settings::Settings::resolve(&set, &[]).is_err(), "a deadline of 0 is refused at start");
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -705,5 +883,101 @@ mod tests {
         ] {
             assert!(load(&format!(r#"{{"id": 1, "name": "a", "base_url": "http://x/", {bad}}}"#)).is_err(), "{bad}");
         }
+    }
+
+    fn os(v: &[&str]) -> Vec<OsString> {
+        v.iter().map(OsString::from).collect()
+    }
+
+    fn env(v: &[(&str, &str)]) -> Vec<(OsString, OsString)> {
+        v.iter().map(|(k, v)| (OsString::from(k), OsString::from(v))).collect()
+    }
+
+    /// The command line and the environment (OP-a3, D-261): the commands, the config file and
+    /// data directory from either (a flag over a variable), the settings as given (variables
+    /// first, then flags), the API key from the environment only, misspelt variables kept for
+    /// the warning and the tools' own left alone.
+    #[test]
+    fn the_launch_reads_flags_and_variables() {
+        use crate::settings::Source::{Environment, Flag};
+        let (c, l) = Launch::read(os(&["--config", "a.json"]), env(&[])).expect("reads");
+        assert_eq!((c, l), (Command::Serve, Launch { config: Some("a.json".into()), ..Launch::default() }));
+        let (c, l) = Launch::read(
+            os(&["import", "b.zip", "--data-dir=/flag", "--url-base=", "--listen", "[::]:9797", "--log-level", "debug"]),
+            env(&[("DREDGR_CONFIG", "/e/c.json"), ("DREDGR_DATA_DIR", "/env"), ("DREDGR_LOG_LEVEL", "warn"), ("DREDGR_DEADLINE_S", "20"), ("DREDGR_API_KEY", "envkey"), ("DREDGR_LISTN", "x"), ("DREDGR_CONTAINED", "1"), ("PATH", "/bin")]),
+        )
+        .expect("reads");
+        assert_eq!(c, Command::Import("b.zip".into()));
+        assert_eq!((l.config.as_deref(), l.data_dir.as_deref(), l.api_key.as_ref().map(|k| k.0.as_str())), (Some(std::path::Path::new("/e/c.json")), Some(std::path::Path::new("/flag")), Some("envkey")));
+        assert_eq!(
+            l.given,
+            [(Name::DeadlineSeconds, "20".into(), Environment), (Name::LogLevel, "warn".into(), Environment), (Name::UrlBase, String::new(), Flag), (Name::Listen, "[::]:9797".into(), Flag), (Name::LogLevel, "debug".into(), Flag)]
+        );
+        assert_eq!(l.ignored, ["DREDGR_LISTN"]);
+        assert!(!format!("{l:?}").contains("envkey"), "the key in Debug");
+        assert_eq!(Launch::read(os(&["restore", "r.zip"]), env(&[])).expect("reads").0, Command::Restore("r.zip".into()));
+        assert_eq!(Launch::read(os(&["--version"]), env(&[])).expect("reads").0, Command::Version);
+        let proxy = r#"{"kind":"http","host":"p","port":1}"#;
+        assert_eq!(Launch::read(os(&["--global-proxy", proxy]), env(&[])).expect("no password").1.given, [(Name::GlobalProxy, proxy.into(), Flag)]);
+        for (args, vars, says) in [
+            (&["--api-key", "k"][..], &[][..], "DREDGR_API_KEY"),
+            (&["--api-key=k"], &[], "DREDGR_API_KEY"),
+            (&["--global-proxy", r#"{"kind":"http","host":"p","port":1,"username":"u","password":"pw"}"#], &[], "DREDGR_GLOBAL_PROXY"),
+            (&["--listen", "a", "--listen=b"], &[], "--listen is given twice"),
+            (&["--config"], &[], "--config needs a value"),
+            (&["--data-dir", ""], &[], "--data-dir is empty"),
+            (&["--deadline"], &[], "\"--deadline\" is not a command or flag"),
+            (&["--version=1"], &[], "is not a command or flag"),
+            (&["serve"], &[], "\"serve\" is not a command"),
+            (&["import", "a.zip", "restore", "b.zip"], &[], "\"restore\" is not a command"),
+            (&[], &[("DREDGR_API_KEY", " ")], "DREDGR_API_KEY is empty"),
+            (&[], &[("DREDGR_DATA_DIR", "")], "DREDGR_DATA_DIR is empty"),
+        ] {
+            let got = Launch::read(os(args), env(vars)).map(|_| ()).unwrap_err();
+            assert!(got.contains(says), "{args:?} {vars:?}: {got}");
+            assert!(!got.contains("pw"), "{got}");
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::ffi::OsStringExt as _;
+            let bad = OsString::from_vec(vec![0xff]);
+            assert!(Launch::read(Vec::<OsString>::new(), vec![(OsString::from("DREDGR_LISTEN"), bad.clone())]).unwrap_err().contains("DREDGR_LISTEN is not UTF-8"));
+            assert!(Launch::read(Vec::<OsString>::new(), vec![(OsString::from("DREDGR_SOMETHING"), bad.clone())]).is_ok(), "an unknown one is only warned of");
+            assert!(Launch::read(vec![OsString::from("--listen"), bad], Vec::new()).is_err());
+        }
+    }
+
+    /// The configuration from a launch: no file needed when the data directory is given; the
+    /// variables' and flags' data directory, API key and settings over the file's.
+    #[test]
+    fn the_environment_and_flags_go_over_the_file() {
+        use crate::settings::Source::{Environment, File, Flag};
+        let launch = |args: &[&str], vars: &[(&str, &str)]| Launch::read(os(args), env(vars)).expect("reads").1;
+        let none = ServiceConfig::assemble(&launch(&[], &[])).map(|_| ()).unwrap_err();
+        assert_eq!(none, "no data directory: set data_dir in the config file, DREDGR_DATA_DIR or --data-dir");
+        let c = ServiceConfig::assemble(&launch(&["--data-dir", "/d", "--history-days", "3"], &[("DREDGR_API_KEY", "envkey")])).expect("no file needed");
+        assert_eq!((c.data_dir.as_path(), c.api_key_given(), c.indexers.len()), (std::path::Path::new("/d"), Some(("envkey", Environment)), 0));
+        assert_eq!(c.settings(), [(Name::HistoryDays, "3".into(), Flag)]);
+        assert!(ServiceConfig::assemble(&launch(&["--data-dir", "/d"], &[])).expect("no key: the store's").api_key_given().is_none());
+
+        let dir = std::env::temp_dir().join(format!("dredgr-config-{}-launch", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("dir");
+        let path = dir.join("dredgr.json");
+        std::fs::write(&path, r#"{"api_key": "filekey", "data_dir": "/file", "deadline_s": 30, "log_level": "info"}"#).expect("write");
+        let file = path.to_str().expect("utf-8");
+        let c = ServiceConfig::assemble(&launch(&["--config", file], &[])).expect("the file alone");
+        assert_eq!((c.data_dir.as_path(), c.api_key_given()), (std::path::Path::new("/file"), Some(("filekey", File))));
+        let c = ServiceConfig::assemble(&launch(&["--deadline-s", "10"], &[("DREDGR_CONFIG", file), ("DREDGR_DATA_DIR", "/env"), ("DREDGR_API_KEY", "envkey"), ("DREDGR_DEADLINE_S", "20")])).expect("over the file");
+        assert_eq!((c.data_dir.as_path(), c.api_key_given()), (std::path::Path::new("/env"), Some(("envkey", Environment))));
+        let s = crate::settings::Settings::resolve(&c.settings(), &[]).expect("resolves");
+        assert_eq!((s.values.deadline_s, s.source(Name::DeadlineSeconds), s.source(Name::LogLevel)), (10, Flag, File));
+        let c = ServiceConfig::assemble(&launch(&["--config", file, "--data-dir", "/flag"], &[("DREDGR_DATA_DIR", "/env")])).expect("a flag over a variable");
+        assert_eq!(c.data_dir, std::path::Path::new("/flag"));
+        std::fs::write(&path, r#"{"api_key": "filekey"}"#).expect("write");
+        assert!(ServiceConfig::assemble(&launch(&["--config", file], &[])).is_err(), "a file without data_dir needs it given");
+        assert!(ServiceConfig::assemble(&launch(&["--config", file], &[("DREDGR_DATA_DIR", "/env")])).is_ok());
+        let missing = ServiceConfig::assemble(&launch(&["--config", "/nonexistent/dredgr.json", "--data-dir", "/d"], &[])).map(|_| ()).unwrap_err();
+        assert!(missing.starts_with("/nonexistent/dredgr.json: "), "a named file must be there: {missing}");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

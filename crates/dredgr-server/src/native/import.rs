@@ -212,11 +212,11 @@ fn serve(call: &Call, loaded: Loaded, settings: &[(crate::settings::Name, String
         made.push(ix);
     }
     call.state.config.replace(crate::api::Snapshot { indexers });
-    // The settings the config file does not set, as a change through the API puts them in use.
+    // The settings not given at start, as a change through the API puts them in use.
     {
         let mut s = sys.settings.lock().expect("settings lock");
         for (name, value) in settings {
-            if s.source(*name) != Source::File
+            if !s.source(*name).fixed()
                 && let Err(why) = s.set(*name, value, Source::Api)
             {
                 crate::log!(Warn, "import: setting {}: {why}", name.key());
@@ -242,18 +242,18 @@ fn failed(e: impl std::fmt::Display) -> Problem {
     Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "The store refused the work; dredgr's log says why. Nothing was imported.")
 }
 
-/// The plan's notes, then what the config file sets over the import, then the API key's wait for
+/// The plan's notes, then what is given at start over the import, then the API key's wait for
 /// the next start.
 fn notes(call: &Call, plan: &Plan) -> Vec<Note> {
     let sys = &call.state.system;
-    let file: Vec<(crate::settings::Name, String)> = {
+    let given: Vec<(crate::settings::Name, String, Source)> = {
         let s = sys.settings.lock().expect("settings lock");
-        crate::settings::Name::ALL.iter().filter(|&&n| s.source(n) == Source::File).map(|&n| (n, s.values.text(n))).collect()
+        crate::settings::Name::ALL.iter().filter(|&&n| s.source(n).fixed()).map(|&n| (n, s.values.text(n), s.source(n))).collect()
     };
-    let file_key = sys.api_key_in_file.then_some(call.state.api_key.as_str());
+    let given_key = sys.api_key_given.map(|source| (call.state.api_key.as_str(), source));
     let mut notes = plan.notes.clone();
-    notes.extend(apply::file_wins(plan, &file, file_key));
-    if plan.api_key.as_deref().is_some_and(|k| !sys.api_key_in_file && k != call.state.api_key) {
+    notes.extend(apply::file_wins(plan, &given, given_key));
+    if plan.api_key.as_deref().is_some_and(|k| sys.api_key_given.is_none() && k != call.state.api_key) {
         notes.push(Note {
             subject: "API key".into(),
             outcome: Outcome::Changed,
@@ -273,7 +273,7 @@ fn report(call: &Call, plan: &Plan, notes: Vec<Note>) -> ImportReport {
         sync_profiles: count(plan.profiles.len()),
         proxies: count(plan.proxies.len()),
         uses: count(plan.uses.len()),
-        settings: plan.settings.iter().map(|(n, v)| ImportedSetting { name: n.key().into(), value: n.shown(v), in_use: n.live() && s.source(*n) != Source::File }).collect(),
+        settings: plan.settings.iter().map(|(n, v)| ImportedSetting { name: n.key().into(), value: n.shown(v), in_use: n.live() && !s.source(*n).fixed() }).collect(),
         api_key: plan.api_key.is_some(),
         notes: notes.into_iter().map(note_of).collect(),
     }

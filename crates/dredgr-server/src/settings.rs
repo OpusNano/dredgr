@@ -1,15 +1,17 @@
 //! The service settings (API-d2, D-173): what the config file, the store and the defaults say,
 //! and which of them wins.
 //!
-//! A setting the config file sets is the file's: the API cannot change it (409), as for the
-//! file's indexers (D-160 (2)). Otherwise the store's value (set through the API) applies, else
-//! the default. The deadline and the certificate validation take effect at once (the request
+//! A setting given at start is fixed: the config file's, over it a `DREDGR_*` environment
+//! variable's, over both a command-line flag's (OP-a3, D-261); the API cannot change it (409), as
+//! for the file's indexers (D-160 (2)). Otherwise the store's value (set through the API)
+//! applies, else the default. The deadline and the certificate validation take effect at once (the request
 //! path reads them through atomics, `api::Deadline` and `tls::Shared`); the address dredgr
-//! listens on and its URL base at the next start. The data directory is the file's alone (the
-//! store is in it); the API key is the file's, else the one an import stored ([`api_key`],
-//! D-192), and never shown.
+//! listens on and its URL base at the next start. The data directory is given at start only (the
+//! store is in it, `crate::config::Launch`); the API key is the one given at start (the file or
+//! `DREDGR_API_KEY`), else the one an import stored ([`api_key`], D-192), and never shown.
 //!
-//! Every value, the file's included, goes through [`Values::set`]: one place checks them.
+//! Every value, those given at start included, goes through [`Values::set`]: one place checks
+//! them.
 
 use std::net::SocketAddr;
 
@@ -59,6 +61,28 @@ impl Name {
         }
     }
 
+    /// The environment variable that sets it: `DREDGR_` and the file's name in capitals.
+    pub fn env_key(self) -> String {
+        format!("DREDGR_{}", self.file_key().to_ascii_uppercase())
+    }
+
+    /// The command-line flag that sets it: `--` and the file's name with `-` for `_`.
+    pub fn flag(self) -> String {
+        format!("--{}", self.file_key().replace('_', "-"))
+    }
+
+    /// How the user named it where `source` gave it, for messages: `the config file's
+    /// deadline_s`, `DREDGR_DEADLINE_S`, `--deadline-s`.
+    pub fn given_as(self, source: Source) -> String {
+        match source {
+            Source::File => format!("the config file's {}", self.file_key()),
+            Source::Environment => self.env_key(),
+            Source::Flag => self.flag(),
+            Source::Api => format!("{} set through the API", self.key()),
+            Source::Default => format!("{}'s default", self.key()),
+        }
+    }
+
     pub fn from_key(key: &str) -> Option<Name> {
         Name::ALL.into_iter().find(|n| n.key() == key)
     }
@@ -93,8 +117,22 @@ crate::openapi::api_enum! {
         Default = "default",
         /// The config file; changed there only, then dredgr restarted.
         File = "file",
+        /// A `DREDGR_*` environment variable, over the config file; changed there only, then
+        /// dredgr restarted.
+        Environment = "environment",
+        /// A command-line flag, over the config file and the environment; changed there only,
+        /// then dredgr restarted.
+        Flag = "flag",
         /// Set through this API, kept in dredgr's store.
         Api = "api",
+    }
+}
+
+impl Source {
+    /// Given at start (the config file, the environment, a flag): the API cannot change it, and
+    /// neither can an import.
+    pub fn fixed(self) -> bool {
+        matches!(self, Source::File | Source::Environment | Source::Flag)
     }
 }
 
@@ -222,13 +260,19 @@ fn definitions_url(text: &str) -> Result<String, String> {
     Ok(text.to_string())
 }
 
-/// The API key in effect: the config file's, else the one an import stored (D-192).
-pub fn api_key(file: Option<&str>, stored: Option<String>) -> Result<String, String> {
-    match (file, stored) {
+/// The API key in effect: the one given at start (the config file's or `DREDGR_API_KEY`), else
+/// the one an import stored (D-192).
+pub fn api_key(given: Option<&str>, stored: Option<String>) -> Result<String, String> {
+    match (given, stored) {
         (Some(k), _) => Ok(k.to_string()),
         (None, Some(k)) if !k.trim().is_empty() => Ok(k),
-        _ => Err("no API key: set api_key in the config file, or import a Prowlarr backup (dredgr import <backup.zip> --config <file>), which brings Prowlarr's".into()),
+        _ => Err("no API key: set api_key in the config file or DREDGR_API_KEY, or import a Prowlarr backup (dredgr import <backup.zip>), which brings Prowlarr's".into()),
     }
+}
+
+/// How the user named the API key where `source` gave it (the file or the environment).
+pub fn api_key_given_as(source: Source) -> &'static str {
+    if source == Source::Environment { "DREDGR_API_KEY" } else { "the config file's api_key" }
 }
 
 /// The settings in effect: each value and where it comes from.
@@ -249,22 +293,23 @@ impl Settings {
         self.sources[name as usize]
     }
 
-    /// Defaults; over them the store's values (by key, as text) for what the file does not set;
-    /// over those the file's. A value either cannot read is an error naming where it is, so a
-    /// start does not go on with a setting other than the one written.
-    pub fn resolve(file: &[(Name, String)], stored: &[(String, String)]) -> Result<Settings, String> {
+    /// Defaults; over them the store's values (by key, as text) for what is not given at start;
+    /// over those what is given at start (`given`, each with its source, in order: a later one
+    /// wins, `crate::config::ServiceConfig::settings`). A value that cannot be read is an error
+    /// naming where it is, so a start does not go on with a setting other than the one written.
+    pub fn resolve(given: &[(Name, String, Source)], stored: &[(String, String)]) -> Result<Settings, String> {
         let mut s = Settings::default();
         for (key, text) in stored {
             let Some(name) = Name::from_key(key) else {
                 return Err(format!("the store holds a setting this dredgr does not know: {key:?}"));
             };
-            if file.iter().any(|(n, _)| *n == name) {
+            if given.iter().any(|(n, _, _)| *n == name) {
                 continue;
             }
-            s.set(name, text, Source::Api).map_err(|why| format!("the store's setting {key}: {why}; set {} in the config file, which wins over the store", name.file_key()))?;
+            s.set(name, text, Source::Api).map_err(|why| format!("the store's setting {key}: {why}; set {} in the config file (or {} or {}), which wins over the store", name.file_key(), name.env_key(), name.flag()))?;
         }
-        for (name, text) in file {
-            s.set(*name, text, Source::File).map_err(|why| format!("the config file's {}: {why}", name.file_key()))?;
+        for (name, text, source) in given {
+            s.set(*name, text, *source).map_err(|why| format!("{}: {why}", name.given_as(*source)))?;
         }
         Ok(s)
     }
@@ -295,7 +340,7 @@ mod tests {
     /// The file wins over the store, the store over the default; each says where it is from.
     #[test]
     fn the_file_wins_then_the_store_then_the_default() {
-        let file = vec![(Name::DeadlineSeconds, "30".to_string())];
+        let file = vec![(Name::DeadlineSeconds, "30".to_string(), Source::File)];
         let stored = texts(&[("deadlineSeconds", "60"), ("urlBase", "/x"), ("certificateValidation", "disabled")]);
         let s = Settings::resolve(&file, &stored).expect("resolves");
         assert_eq!(s.values, Values { deadline_s: 30, certificate_validation: Validation::Disabled, listen: "127.0.0.1:9696".parse().unwrap(), url_base: "/x".into(), global_proxy: None, definitions_url: crate::upstream::DEFAULT_URL.into(), history_days: 30, log_level: crate::log::Level::Info });
@@ -380,12 +425,40 @@ mod tests {
             assert!(v.set(name, text).is_err(), "{name:?} {text:?} taken");
         }
         assert_eq!(v, before, "nothing changed by what was refused");
-        let file = Settings::resolve(&[(Name::DeadlineSeconds, "0".into())], &[]).unwrap_err();
+        let file = Settings::resolve(&[(Name::DeadlineSeconds, "0".into(), Source::File)], &[]).unwrap_err();
         assert!(file.starts_with("the config file's deadline_s: 0 s is not between 1 and 600 s"), "{file}");
+        let env = Settings::resolve(&[(Name::UrlBase, "/a b".into(), Source::Environment)], &[]).unwrap_err();
+        assert!(env.starts_with("DREDGR_URL_BASE: \"/a b\" holds a character"), "{env}");
+        let flag = Settings::resolve(&[(Name::HistoryDays, "-1".into(), Source::Flag)], &[]).unwrap_err();
+        assert!(flag.starts_with("--history-days: \"-1\" is not a whole number of days"), "{flag}");
         let stored = Settings::resolve(&[], &texts(&[("listen", "nowhere")])).unwrap_err();
-        assert!(stored.starts_with("the store's setting listen: ") && stored.ends_with("set listen in the config file, which wins over the store"), "{stored}");
+        assert!(stored.starts_with("the store's setting listen: ") && stored.ends_with("set listen in the config file (or DREDGR_LISTEN or --listen), which wins over the store"), "{stored}");
         let unknown = Settings::resolve(&[], &texts(&[("color", "red")])).unwrap_err();
         assert!(unknown.contains("\"color\""), "{unknown}");
+    }
+
+    /// Given at start (OP-a3, D-261): a flag over a variable over the file over the store, each
+    /// fixed and saying where it is from. Every value given is checked, also one a later source
+    /// overrides: a bad file value stops the start even when a flag sets the setting, so the
+    /// file never holds a value that would stop a start once the flag is dropped.
+    #[test]
+    fn a_flag_wins_then_the_environment_then_the_file() {
+        let given = vec![
+            (Name::DeadlineSeconds, "30".to_string(), Source::File),
+            (Name::Listen, "0.0.0.0:9696".to_string(), Source::File),
+            (Name::DeadlineSeconds, "20".to_string(), Source::Environment),
+            (Name::UrlBase, "/env".to_string(), Source::Environment),
+            (Name::DeadlineSeconds, "10".to_string(), Source::Flag),
+        ];
+        let stored = texts(&[("deadlineSeconds", "60"), ("urlBase", "/x"), ("historyDays", "5")]);
+        let s = Settings::resolve(&given, &stored).expect("resolves");
+        assert_eq!((s.values.deadline_s, s.values.listen.to_string(), s.values.url_base.as_str(), s.values.history_days), (10, "0.0.0.0:9696".to_string(), "/env", 5));
+        let sources: Vec<Source> = [Name::DeadlineSeconds, Name::Listen, Name::UrlBase, Name::HistoryDays, Name::LogLevel].iter().map(|&n| s.source(n)).collect();
+        assert_eq!(sources, [Source::Flag, Source::File, Source::Environment, Source::Api, Source::Default]);
+        assert_eq!(sources.iter().map(|s| s.fixed()).collect::<Vec<_>>(), [true, true, true, false, false]);
+        let bad_file = vec![(Name::DeadlineSeconds, "0".to_string(), Source::File), (Name::DeadlineSeconds, "10".to_string(), Source::Flag)];
+        assert!(Settings::resolve(&bad_file, &[]).unwrap_err().starts_with("the config file's deadline_s"));
+        assert_eq!((Name::GlobalProxy.env_key(), Name::GlobalProxy.flag()), ("DREDGR_GLOBAL_PROXY".to_string(), "--global-proxy".to_string()));
     }
 
     #[test]

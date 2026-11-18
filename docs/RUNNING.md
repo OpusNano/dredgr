@@ -219,6 +219,9 @@ target/release/dredgr --config dredgr.json   # the server; only inside the rig (
                              # definitions, D-229), as every rig and bench config does; to try the
                              # download, serve a package.zip from 127.0.0.1 (`python3 -I -m
                              # http.server`) and point definitions_url at it
+                             # Without a file: DREDGR_DATA_DIR=d DREDGR_API_KEY=k dredgr --listen
+                             # 127.0.0.1:9796 --definitions-url= (each setting DREDGR_<KEY> and
+                             # --<key>; a flag over a variable over the file; D-261)
 cargo xt corpus           # every upstream definition through Prowlarr and dredgr, links rewritten
                              # to the mock: L0, L1 (caps), L2 (requests, D-104, D-105), L3 (D-106 JSON,
                              # D-107 HTML: a generated page, items compared). Reuses each committed

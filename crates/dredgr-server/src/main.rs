@@ -4,7 +4,12 @@
 //! dredgr --config dredgr.json
 //! dredgr import <prowlarr-backup.zip> --config dredgr.json
 //! dredgr restore <dredgr-backup.zip> --config dredgr.json
+//! DREDGR_DATA_DIR=/data DREDGR_API_KEY=... dredgr --listen 0.0.0.0:9696
 //! ```
+//!
+//! The config file is optional when `DREDGR_*` environment variables or flags give the data
+//! directory; they give the service settings over the file's, a flag over a variable (OP-a3,
+//! D-261, `config::Launch`).
 //!
 //! `import` writes a Prowlarr backup into the store of a dredgr that holds no indexers or apps
 //! yet (dredgr stopped: a running one holds the store), prints what it imported and what not,
@@ -24,7 +29,7 @@ use std::sync::Arc;
 
 use dredgr_server::api::{self, Snapshot, State, System};
 use dredgr_server::catalogue::Catalogue;
-use dredgr_server::config::ServiceConfig;
+use dredgr_server::config::{Command, Launch, ServiceConfig};
 use dredgr_server::indexer::Indexer;
 use dredgr_server::links::LinkKey;
 use dredgr_server::settings::{Name, Settings, Source};
@@ -32,8 +37,8 @@ use dredgr_server::store::{Current, Saver, Store};
 use dredgr_server::transport::HostQueue;
 use dredgr_server::tz::LocalZone;
 
-fn usage() -> ! {
-    eprintln!("usage: dredgr --config <file.json>\n       dredgr import <prowlarr-backup.zip> --config <file.json>\n       dredgr restore <dredgr-backup.zip> --config <file.json>");
+fn usage(why: &str) -> ! {
+    eprintln!("dredgr: {why}\nusage: dredgr [--config <file.json>] [flags]\n       dredgr import <prowlarr-backup.zip> [--config <file.json>] [flags]\n       dredgr restore <dredgr-backup.zip> [--config <file.json>] [flags]\nflags: --data-dir <dir> --listen <address:port> --url-base <path> --deadline-s <s> --certificate-validation <enabled|disabledForLocalAddresses|disabled> --global-proxy <json> --definitions-url <url> --history-days <days> --log-level <error|warn|info|debug>; each also DREDGR_<NAME> (DREDGR_CONFIG, DREDGR_DATA_DIR, DREDGR_LISTEN, ...) and, with DREDGR_API_KEY, the config file's keys; a flag wins over a variable, a variable over the file");
     std::process::exit(2);
 }
 
@@ -41,33 +46,21 @@ fn main() {
     let started = std::time::SystemTime::now();
     dredgr_server::indexer::start_grace(started);
     dredgr_server::alloc::tune();
-    let mut args = std::env::args().skip(1);
-    let mut config_path = None;
-    let mut import = None;
-    let mut restore = None;
-    while let Some(a) = args.next() {
-        match a.as_str() {
-            "--config" => config_path = args.next(),
-            "--version" => {
-                println!("dredgr {}", env!("CARGO_PKG_VERSION"));
-                return;
-            }
-            "import" if import.is_none() && restore.is_none() => import = Some(args.next().unwrap_or_else(|| usage())),
-            "restore" if import.is_none() && restore.is_none() => restore = Some(args.next().unwrap_or_else(|| usage())),
-            _ => usage(),
-        }
+    let (command, launch) = Launch::read(std::env::args_os().skip(1), std::env::vars_os()).unwrap_or_else(|why| usage(&why));
+    if command == Command::Version {
+        println!("dredgr {}", env!("CARGO_PKG_VERSION"));
+        return;
     }
-    let Some(config_path) = config_path else { usage() };
-    let config = match ServiceConfig::load(std::path::Path::new(&config_path)) {
+    let config = match ServiceConfig::assemble(&launch) {
         Ok(c) => c,
         Err(e) => {
             eprintln!("dredgr: {e}");
             std::process::exit(1);
         }
     };
-    if let Some(backup) = import {
+    if let Command::Import(backup) = &command {
         let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().expect("tokio runtime");
-        match runtime.block_on(dredgr_server::import::apply::command(&config, std::path::Path::new(&backup), dredgr_server::indexer::unix_now())) {
+        match runtime.block_on(dredgr_server::import::apply::command(&config, backup, dredgr_server::indexer::unix_now())) {
             Ok(report) => print!("{report}"),
             Err(e) => {
                 eprintln!("dredgr: import: {e}");
@@ -76,9 +69,9 @@ fn main() {
         }
         return;
     }
-    if let Some(backup) = restore {
+    if let Command::Restore(backup) = &command {
         let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().expect("tokio runtime");
-        match runtime.block_on(restore_command(config, std::path::Path::new(&config_path), std::path::Path::new(&backup))) {
+        match runtime.block_on(restore_command(config, launch.config.as_deref(), backup)) {
             Ok(report) => print!("{report}"),
             Err(e) => {
                 eprintln!("dredgr: restore: {e}");
@@ -89,7 +82,7 @@ fn main() {
     }
     let workers = std::thread::available_parallelism().map_or(2, |n| n.get());
     let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(workers).enable_all().build().expect("tokio runtime");
-    match runtime.block_on(serve(config, std::path::PathBuf::from(config_path), workers, started)) {
+    match runtime.block_on(serve(config, launch, workers, started)) {
         Err(e) => {
             dredgr_server::log!(Error, "{e}");
             std::process::exit(1);
@@ -116,7 +109,7 @@ fn restart() -> ! {
 
 /// `dredgr restore`: with no dredgr running on the data directory, the backup checked and
 /// staged as `POST /restore` does, then put in place at once.
-async fn restore_command(config: ServiceConfig, config_path: &std::path::Path, backup: &std::path::Path) -> Result<String, String> {
+async fn restore_command(config: ServiceConfig, config_path: Option<&std::path::Path>, backup: &std::path::Path) -> Result<String, String> {
     use dredgr_server::backup;
     // A running dredgr holds the store; one that does not open (damaged) is what a restore is for.
     match Store::open(&config.data_dir) {
@@ -125,7 +118,7 @@ async fn restore_command(config: ServiceConfig, config_path: &std::path::Path, b
         Err(e) => eprintln!("dredgr: restore: the store as it is: {e}; replacing it"),
     }
     let zip = std::fs::read(backup).map_err(|e| format!("{}: {e}", backup.display()))?;
-    let bytes = std::fs::read(config_path).map_err(|e| format!("{}: {e}", config_path.display()))?;
+    let bytes = config_path.map(|p| std::fs::read(p).map_err(|e| format!("{}: {e}", p.display()))).transpose()?;
     let data_dir = config.data_dir.clone();
     let now = dredgr_server::indexer::unix_now();
     let s = backup::stage(zip.into(), &data_dir, Some(backup::Next { config, bytes }), now).await.map_err(|e| e.to_string())?;
@@ -134,6 +127,7 @@ async fn restore_command(config: ServiceConfig, config_path: &std::path::Path, b
         backup::ConfigFile::Same => "the same as the one in use",
         backup::ConfigFile::Differs => "different from the one in use, which stays",
         backup::ConfigFile::Absent => "not in the backup",
+        backup::ConfigFile::NoneInUse => "in the archive only (dredgr runs without a config file)",
     };
     Ok(format!(
         "restored the backup made {} by dredgr {}: {} indexer(s), {} app(s), {} tag(s), {} proxy(ies); download-link key {}; {} custom and {} downloaded definition(s); its config file {config_file}; the replaced files kept as *{}\n",
@@ -151,12 +145,15 @@ async fn restore_command(config: ServiceConfig, config_path: &std::path::Path, b
 }
 
 /// Serve until a restore asks to start again (`Ok`), or fail.
-async fn serve(mut config: ServiceConfig, config_path: std::path::PathBuf, workers: usize, started: std::time::SystemTime) -> Result<(), String> {
+async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, started: std::time::SystemTime) -> Result<(), String> {
     // The log file first, so it holds all that follows (OP-a2, D-260); at `info` until the
     // settings are read.
     let logs = dredgr_server::log::dir(&config.data_dir);
     if let Err(e) = dredgr_server::log::to_file(&logs) {
         dredgr_server::log!(Warn, "the log file in {}: {e}; lines go to stdout only", logs.display());
+    }
+    if !launch.ignored.is_empty() {
+        dredgr_server::log!(Warn, "environment variables that are no dredgr setting, ignored: {}", launch.ignored.join(", "));
     }
     // A restore staged before (D-259) is put in place before anything is read.
     if let Some(applied) = dredgr_server::backup::apply_staged(&config.data_dir).map_err(|e| format!("restoring the staged backup: {e}"))? {
@@ -184,11 +181,16 @@ async fn serve(mut config: ServiceConfig, config_path: std::path::PathBuf, worke
     let settings = Settings::resolve(&config.settings(), &settings)?;
     dredgr_server::log::set_level(settings.values.log_level);
     let api_key = dredgr_server::settings::api_key(config.api_key.as_deref(), stored_key)?;
+    let api_key_given = config.api_key_given().map(|(_, source)| source);
     let values = settings.values.clone();
     let mut kept = sessions.sessions;
     let saver = Saver::new(store.clone());
     let listener = api::listen(values.listen).map_err(|e| {
-        let set = if settings.source(Name::Listen) == Source::Api { " (set through the API; `listen` in the config file wins over it)" } else { "" };
+        let set = match settings.source(Name::Listen) {
+            Source::Api => " (set through the API; `listen` in the config file, DREDGR_LISTEN or --listen wins over it)".to_string(),
+            Source::Default => String::new(),
+            given => format!(" (set by {})", Name::Listen.given_as(given)),
+        };
         format!("cannot listen on {}{set}: {e}", values.listen)
     })?;
     let zone = LocalZone::from_host().unwrap_or_else(|e| {
@@ -207,7 +209,7 @@ async fn serve(mut config: ServiceConfig, config_path: std::path::PathBuf, worke
             (id, Arc::new(Indexer::new(c).validating(validation.clone()).globally(global_proxy.clone()).by(by).saving(&saver, kept.remove(&id), statuses.remove(&id), uses.remove(&id))))
         })
         .collect();
-    let system = System { limits: Default::default(), started, data_dir: config.data_dir.clone(), store: Some(store.clone()), catalogue: Arc::new(Catalogue::new(definition_dirs)), saver: Some(Arc::clone(&saver)), apps: dredgr_server::transport::Transport::default().validating(validation.clone()).globally(global_proxy.clone()), validation, settings: std::sync::Mutex::new(settings), listen: values.listen, edit: Default::default(), sync: Default::default(), syncs: Default::default(), app_status: std::sync::Mutex::new(dredgr_server::sync::status::Apps::new(started.duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64))), clock: Default::default(), api_key_in_file: config.api_key.is_some(), proxies: std::sync::Mutex::new(proxies), global_proxy, definitions: Default::default(), config_path: Some(config_path), restart: Default::default() };
+    let system = System { limits: Default::default(), started, data_dir: config.data_dir.clone(), store: Some(store.clone()), catalogue: Arc::new(Catalogue::new(definition_dirs)), saver: Some(Arc::clone(&saver)), apps: dredgr_server::transport::Transport::default().validating(validation.clone()).globally(global_proxy.clone()), validation, settings: std::sync::Mutex::new(settings), listen: values.listen, edit: Default::default(), sync: Default::default(), syncs: Default::default(), app_status: std::sync::Mutex::new(dredgr_server::sync::status::Apps::new(started.duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64))), clock: Default::default(), api_key_given, proxies: std::sync::Mutex::new(proxies), global_proxy, definitions: Default::default(), launch: Some(launch), restart: Default::default() };
     let state = Arc::new(State { api_key, deadline: values.deadline().into(), url_base: values.url_base, config: Current::new(Snapshot { indexers }), hosts: HostQueue::default(), zone, links, system });
     // The worker count follows the cores the process may use (its affinity mask), which the
     // one-core bench row checks here (D-115).

@@ -228,7 +228,7 @@ pub static ROUTES: &[Route] = &[
         description: "Sets the settings given and keeps the others; all or none (one value refused changes nothing). The deadline and the certificate validation take effect at once (a request under way keeps its deadline; a connection made without the check a new validation asks for is not used again), the address and URL base at the next start. A setting the config file sets is the file's: change it there. The answer is the settings as `GET /settings` shows them.",
         errors: [
             (400, "The body is not settings, or a value is not one the setting takes; the detail names it."),
-            (409, "The config file sets a setting given; the detail names it."),
+            (409, "A setting given is set at start (the config file, a DREDGR_* environment variable or a flag); the detail names it."),
             (413, "The body is too large."),
             (415, "The body is not sent as JSON."),
             (503, "dredgr's store has stopped: nothing can be changed."),
@@ -242,7 +242,7 @@ pub static ROUTES: &[Route] = &[
         params: [("name", String, "The setting's name, as `GET /settings` gives it (`deadlineSeconds`).")],
         errors: [
             (404, "No setting has this name."),
-            (409, "The config file sets this setting."),
+            (409, "The setting is set at start (the config file, a DREDGR_* environment variable or a flag)."),
             (503, "dredgr's store has stopped: nothing can be changed."),
         ],
     },
@@ -1516,7 +1516,7 @@ mod tests {
         let fx = Stored::new("", "settings").await;
         let s = &fx.state;
         let doc = document("");
-        let file = vec![(Name::CertificateValidation, "disabled".to_string())];
+        let file = vec![(Name::CertificateValidation, "disabled".to_string(), crate::settings::Source::File)];
         *s.system.settings.lock().expect("lock") = Settings::resolve(&file, &[]).expect("file");
         s.deadline.set(Duration::from_secs(95));
         s.system.validation.set(crate::tls::Validation::Disabled);
@@ -1545,7 +1545,7 @@ mod tests {
 
         // Refused whole: a file's setting, a value out of range, a field it does not know.
         for (body, status, says) in [
-            (json!({ "certificateValidation": "enabled" }), StatusCode::CONFLICT, "The config file sets certificate_validation"),
+            (json!({ "certificateValidation": "enabled" }), StatusCode::CONFLICT, "Set at start by the config file's certificate_validation"),
             (json!({ "deadlineSeconds": 40, "certificateValidation": "disabled" }), StatusCode::CONFLICT, "certificate_validation"),
             (json!({ "deadlineSeconds": 0 }), StatusCode::BAD_REQUEST, "deadlineSeconds: 0 s is not between 1 and 600 s"),
             (json!({ "deadlineSeconds": 50, "listen": "nowhere" }), StatusCode::BAD_REQUEST, "listen: "),
@@ -1595,8 +1595,17 @@ mod tests {
         // The next start: the store's values, the file's over them.
         let next = Settings::resolve(&file, &saved).expect("next start");
         assert_eq!((next.values.listen.to_string(), next.values.url_base.as_str(), next.values.certificate_validation, next.values.history_days), ("0.0.0.0:9697".to_string(), "/dredgr", crate::tls::Validation::Disabled, 0));
-        let next = Settings::resolve(&[(Name::UrlBase, "/f".into())], &saved).expect("the file wins");
+        let next = Settings::resolve(&[(Name::UrlBase, "/f".into(), crate::settings::Source::File)], &saved).expect("the file wins");
         assert_eq!((next.values.url_base.as_str(), next.source(Name::UrlBase)), ("/f", crate::settings::Source::File));
+
+        // A variable's and a flag's (OP-a3, D-261) are fixed as the file's, each named as given.
+        let given = [(Name::LogLevel, "warn".to_string(), crate::settings::Source::Environment), (Name::HistoryDays, "7".to_string(), crate::settings::Source::Flag)];
+        *s.system.settings.lock().expect("lock") = Settings::resolve(&given, &saved).expect("given");
+        assert_problem(&doc, &ask(s, "DELETE", "/dredgr/v1/settings/logLevel", Some("k/y+1")).await, StatusCode::CONFLICT, "Set at start by DREDGR_LOG_LEVEL:");
+        let got = send_json(s, "PATCH", "/dredgr/v1/settings", json!({ "deadlineSeconds": 20, "historyDays": 3 })).await;
+        assert_problem(&doc, &got, StatusCode::CONFLICT, "Set at start by --history-days:");
+        let got = ask(s, "GET", "/dredgr/v1/settings", Some("k/y+1")).await.body;
+        assert_eq!((got["sources"]["logLevel"].as_str(), got["sources"]["historyDays"].as_str(), got["historyDays"].as_u64(), got["deadlineSeconds"].as_u64()), (Some("environment"), Some("flag"), Some(7), Some(95)), "nothing changed");
 
         // The validation, when the file leaves it: at once, for every indexer's connections.
         *s.system.settings.lock().expect("lock") = Settings::default();
@@ -3148,7 +3157,7 @@ mod tests {
         let url = src.url.clone();
         let fx = Stored::empty_with("import-lacking", move |sys| {
             sys.catalogue = Arc::new(crate::catalogue::Catalogue::new(vec![crate::config::custom_dir(&sys.data_dir), crate::upstream::dir(&sys.data_dir)]));
-            let file = [(crate::settings::Name::DefinitionsUrl, url), (crate::settings::Name::GlobalProxy, proxy)];
+            let file = [(crate::settings::Name::DefinitionsUrl, url, crate::settings::Source::File), (crate::settings::Name::GlobalProxy, proxy, crate::settings::Source::File)];
             sys.settings = std::sync::Mutex::new(crate::settings::Settings::resolve(&file, &[]).expect("settings"));
         })
         .await;
@@ -3319,8 +3328,9 @@ mod tests {
         // The config file's settings and key win: kept in use, the report says so.
         let file_value = if settings.iter().any(|(n, v, _)| n == "certificateValidation" && v == "enabled") { "disabled" } else { "enabled" };
         let fx = Stored::empty_with("import-file", |sys| {
-            sys.settings = std::sync::Mutex::new(crate::settings::Settings::resolve(&[(crate::settings::Name::CertificateValidation, file_value.into())], &[]).expect("settings"));
-            sys.api_key_in_file = true;
+            // Given by the environment (OP-a3, D-261): as the file's.
+            sys.settings = std::sync::Mutex::new(crate::settings::Settings::resolve(&[(crate::settings::Name::CertificateValidation, file_value.into(), crate::settings::Source::Environment)], &[]).expect("settings"));
+            sys.api_key_given = Some(crate::settings::Source::Environment);
         })
         .await;
         fx.state.system.validation.set(fx.state.system.settings.lock().expect("lock").values.certificate_validation);
@@ -3329,10 +3339,12 @@ mod tests {
         assert_eq!(got.status, StatusCode::OK, "{}", got.body);
         let notes: Vec<&str> = got.body["notes"].as_array().expect("notes").iter().filter_map(|n| n["subject"].as_str()).collect();
         assert!(notes.ends_with(&["setting certificateValidation", "API key"]), "{notes:?}");
+        let whys: Vec<&str> = got.body["notes"].as_array().expect("notes").iter().filter_map(|n| n["why"].as_str()).collect();
+        assert!(whys.iter().any(|w| w.contains("but DREDGR_CERTIFICATE_VALIDATION ")) && whys.iter().any(|w| w.contains("but DREDGR_API_KEY wins")), "{whys:?}");
         let validation = got.body["settings"].as_array().expect("settings").iter().find(|v| v["name"] == "certificateValidation").cloned().expect("imported");
         assert_eq!(validation["inUse"], false);
         let set = ask(&fx.state, "GET", "/dredgr/v1/settings", Some("k/y+1")).await.body;
-        assert_eq!((set["certificateValidation"].as_str(), set["sources"]["certificateValidation"].as_str()), (Some(file_value), Some("file")));
+        assert_eq!((set["certificateValidation"].as_str(), set["sources"]["certificateValidation"].as_str()), (Some(file_value), Some("environment")));
         assert_eq!(fx.state.system.validation.get().word(), file_value);
         fx.done().await;
     }
