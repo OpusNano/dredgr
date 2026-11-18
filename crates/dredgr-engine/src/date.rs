@@ -1045,8 +1045,13 @@ fn digits_value(chars: &[char]) -> Option<i64> {
 
 fn loose(input: &str, clock: &Clock<'_>, zones_ignored: bool) -> Result<Timestamp, DateError> {
     // The lower-cased characters, on the stack for a date of usual length; no other memory is
-    // needed on the way to a result.
-    with_chars(input.trim().chars().flat_map(char::to_lowercase), |chars| loose_chars(chars, input, clock, zones_ignored))
+    // needed on the way to a result. ASCII text (nearly every date) lower-cased byte by byte,
+    // which gives the same characters as `char::to_lowercase` without its iterator.
+    let text = input.trim();
+    if text.is_ascii() {
+        return with_chars(text.bytes().map(|b| char::from(b.to_ascii_lowercase())), |chars| loose_chars(chars, input, clock, zones_ignored));
+    }
+    with_chars(text.chars().flat_map(char::to_lowercase), |chars| loose_chars(chars, input, clock, zones_ignored))
 }
 
 fn loose_chars(chars: &[char], input: &str, clock: &Clock<'_>, zones_ignored: bool) -> Result<Timestamp, DateError> {
@@ -1356,6 +1361,11 @@ mod tests {
 
     #[test]
     fn loose_reads_common_shapes_and_its_own_output() {
+        // ASCII text is lower-cased byte by byte (D-251): the same characters as `to_lowercase`.
+        for b in 0..=127u8 {
+            assert_eq!(char::from(b).to_lowercase().collect::<String>(), char::from(b.to_ascii_lowercase()).to_string());
+        }
+        assert_eq!(parse_loose("  MON, 18 SEP 2017 19:17:24 GMT ", &clock(&UTC)), Ok(ts(2017, 9, 18, 19, 17, 24)));
         let c = clock(&UTC);
         let t = ts(2017, 9, 18, 19, 17, 24);
         assert_eq!(parse_loose_local(&format_local(t, c.zone), &c), Ok(t));

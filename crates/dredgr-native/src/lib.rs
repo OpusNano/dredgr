@@ -36,6 +36,7 @@ pub mod iptorrents;
 mod lenient;
 mod md5;
 pub mod ptp;
+mod shape;
 mod strict;
 pub mod term;
 pub mod torrentday;

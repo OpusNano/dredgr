@@ -14,6 +14,7 @@
 //! - Rows: one release per torrent, the film's category, year, IMDb id, tags and cover; the
 //!   freeleech kind as factors; golden and approved as flags.
 
+use std::fmt::Write as _;
 use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
@@ -22,8 +23,10 @@ use dredgr_engine::definition::Privacy;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases, tags};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
+use serde::de::MapAccess;
 use serde_json::Value;
 
+use crate::shape::{self, Field, List, Obj, Object, next, skip};
 use crate::{Setting, SettingKind, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
@@ -276,11 +279,11 @@ enum Kind {
     Text,
     Int,
     Bool,
-    Texts,
 }
 
 const PAGE_FIELDS: &[(&str, Kind)] = &[("TotalResults", Kind::Text), ("Page", Kind::Text)];
-const FILM_FIELDS: &[(&str, Kind)] = &[("GroupId", Kind::Text), ("CategoryId", Kind::Text), ("Title", Kind::Text), ("Year", Kind::Text), ("Cover", Kind::Text), ("ImdbId", Kind::Text), ("Tags", Kind::Texts)];
+/// A film's fields but `Tags` (a list of texts, checked after them) and `Torrents`.
+const FILM_FIELDS: &[(&str, Kind)] = &[("GroupId", Kind::Text), ("CategoryId", Kind::Text), ("Title", Kind::Text), ("Year", Kind::Text), ("Cover", Kind::Text), ("ImdbId", Kind::Text)];
 const TORRENT_FIELDS: &[(&str, Kind)] = &[
     ("Id", Kind::Int),
     ("Quality", Kind::Text),
@@ -301,59 +304,183 @@ const TORRENT_FIELDS: &[(&str, Kind)] = &[
     ("FreeleechType", Kind::Text),
 ];
 
-/// Every field of `o` named in `fields` is of its kind.
-fn check(o: &serde_json::Map<String, Value>, fields: &[(&str, Kind)]) -> Result<(), SearchError> {
-    for &(name, kind) in fields {
-        let Some(v) = o.get(name) else { continue };
+// Places in the field lists above (`slot_names_match_the_lists` checks them).
+const TOTAL: usize = 0;
+const GROUP: usize = 0;
+const CATEGORY: usize = 1;
+const YEAR: usize = 3;
+const COVER: usize = 4;
+const IMDB: usize = 5;
+const ID: usize = 0;
+const SCENE: usize = 6;
+const SIZE: usize = 7;
+const UPLOAD: usize = 8;
+const SNATCHED: usize = 10;
+const SEEDERS: usize = 11;
+const LEECHERS: usize = 12;
+const NAME: usize = 13;
+const CHECKED: usize = 14;
+const GOLDEN: usize = 15;
+const FREELEECH: usize = 16;
+
+/// The answer as read (`crate::shape`): each named field in its list's place, the rest skipped.
+#[derive(Default)]
+struct Page<'a> {
+    f: [Option<Field<'a>>; PAGE_FIELDS.len()],
+    movies: Option<List<Obj<Film<'a>>>>,
+}
+
+#[derive(Default)]
+struct Film<'a> {
+    f: [Option<Field<'a>>; FILM_FIELDS.len()],
+    tags: Option<List<Field<'a>>>,
+    torrents: Option<List<Obj<Torrent<'a>>>>,
+}
+
+#[derive(Default)]
+struct Torrent<'a> {
+    f: [Option<Field<'a>>; TORRENT_FIELDS.len()],
+}
+
+impl<'de> Object<'de> for Page<'de> {
+    fn field<A: MapAccess<'de>>(&mut self, key: &str, a: &mut A) -> Result<(), A::Error> {
+        match key {
+            "TotalResults" => self.f[0] = Some(next(a)?),
+            "Page" => self.f[1] = Some(next(a)?),
+            "Movies" => self.movies = Some(next(a)?),
+            _ => skip(a)?,
+        }
+        Ok(())
+    }
+}
+
+/// A film's field's place in [`FILM_FIELDS`].
+fn film_slot(key: &str) -> Option<usize> {
+    Some(match key {
+        "GroupId" => 0,
+        "CategoryId" => 1,
+        "Title" => 2,
+        "Year" => 3,
+        "Cover" => 4,
+        "ImdbId" => 5,
+        _ => return None,
+    })
+}
+
+/// A torrent's field's place in [`TORRENT_FIELDS`].
+fn torrent_slot(key: &str) -> Option<usize> {
+    Some(match key {
+        "Id" => 0,
+        "Quality" => 1,
+        "Source" => 2,
+        "Container" => 3,
+        "Codec" => 4,
+        "Resolution" => 5,
+        "Scene" => 6,
+        "Size" => 7,
+        "UploadTime" => 8,
+        "RemasterTitle" => 9,
+        "Snatched" => 10,
+        "Seeders" => 11,
+        "Leechers" => 12,
+        "ReleaseName" => 13,
+        "Checked" => 14,
+        "GoldenPopcorn" => 15,
+        "FreeleechType" => 16,
+        _ => return None,
+    })
+}
+
+impl<'de> Object<'de> for Film<'de> {
+    fn field<A: MapAccess<'de>>(&mut self, key: &str, a: &mut A) -> Result<(), A::Error> {
+        match (key, film_slot(key)) {
+            (_, Some(i)) => self.f[i] = Some(next(a)?),
+            ("Tags", _) => self.tags = Some(next(a)?),
+            ("Torrents", _) => self.torrents = Some(next(a)?),
+            _ => skip(a)?,
+        }
+        Ok(())
+    }
+}
+
+impl<'de> Object<'de> for Torrent<'de> {
+    fn field<A: MapAccess<'de>>(&mut self, key: &str, a: &mut A) -> Result<(), A::Error> {
+        match torrent_slot(key) {
+            Some(i) => self.f[i] = Some(next(a)?),
+            None => skip(a)?,
+        }
+        Ok(())
+    }
+}
+
+fn bad(name: &str, v: &Value) -> SearchError {
+    SearchError::Response(format!("`{name}` is not what the API sends: {v}"))
+}
+
+/// Every field present in `values` is of its kind in `fields`, checked in the list's order.
+fn check(values: &[Option<Field<'_>>], fields: &[(&str, Kind)]) -> Result<(), SearchError> {
+    for (v, &(name, kind)) in values.iter().zip(fields) {
+        let Some(v) = v else { continue };
         let ok = match (kind, v) {
-            (Kind::Text | Kind::Texts, Value::Null) => true,
-            (Kind::Text, Value::String(_)) => true,
-            (Kind::Int, Value::Number(n)) => n.as_i64().is_some_and(|n| i32::try_from(n).is_ok()),
-            (Kind::Bool, Value::Bool(_)) => true,
-            (Kind::Texts, Value::Array(a)) => a.iter().all(|t| t.is_string() || t.is_null()),
+            (Kind::Text, Field::Null | Field::Text(_)) => true,
+            (Kind::Int, Field::Int(n)) => i32::try_from(*n).is_ok(),
+            (Kind::Bool, Field::Bool(_)) => true,
             _ => false,
         };
         if !ok {
-            return Err(SearchError::Response(format!("`{name}` is not what the API sends: {v}")));
+            return Err(bad(name, &v.to_value()));
         }
     }
     Ok(())
 }
 
 /// The answer's shape: every film and torrent an object, every field of its kind.
-fn check_page(page: &serde_json::Map<String, Value>) -> Result<(), SearchError> {
-    check(page, PAGE_FIELDS)?;
-    let films = match page.get("Movies") {
-        None | Some(Value::Null) => return Ok(()),
-        Some(Value::Array(f)) => f,
-        Some(v) => return Err(SearchError::Response(format!("`Movies` is not a list: {v}"))),
+fn check_page(page: &Page<'_>) -> Result<(), SearchError> {
+    check(&page.f, PAGE_FIELDS)?;
+    let films = match &page.movies {
+        None | Some(List::Null) => return Ok(()),
+        Some(List::Items(f)) => f,
+        Some(List::Other(v)) => return Err(SearchError::Response(format!("`Movies` is not a list: {v}"))),
     };
     for film in films {
-        let f = film.as_object().ok_or_else(|| SearchError::Response(format!("a film that is not an object: {film}")))?;
-        check(f, FILM_FIELDS)?;
-        match f.get("Torrents") {
-            None | Some(Value::Null) => {}
-            Some(Value::Array(ts)) => {
+        let f = match film {
+            Obj::Is(f) => f,
+            Obj::Other(v) => return Err(SearchError::Response(format!("a film that is not an object: {v}"))),
+        };
+        check(&f.f, FILM_FIELDS)?;
+        match &f.tags {
+            None | Some(List::Null) => {}
+            Some(List::Items(tags)) if tags.iter().all(|t| matches!(t, Field::Text(_) | Field::Null)) => {}
+            Some(List::Items(tags)) => return Err(bad("Tags", &Value::Array(tags.iter().map(Field::to_value).collect()))),
+            Some(List::Other(v)) => return Err(bad("Tags", v)),
+        }
+        match &f.torrents {
+            None | Some(List::Null) => {}
+            Some(List::Items(ts)) => {
                 for t in ts {
-                    check(t.as_object().ok_or_else(|| SearchError::Response(format!("a torrent that is not an object: {t}")))?, TORRENT_FIELDS)?;
+                    match t {
+                        Obj::Is(t) => check(&t.f, TORRENT_FIELDS)?,
+                        Obj::Other(v) => return Err(SearchError::Response(format!("a torrent that is not an object: {v}"))),
+                    }
                 }
             }
-            Some(v) => return Err(SearchError::Response(format!("`Torrents` is not a list: {v}"))),
+            Some(List::Other(v)) => return Err(SearchError::Response(format!("`Torrents` is not a list: {v}"))),
         }
     }
     Ok(())
 }
 
 /// A text field (its kind checked before): none when absent or null.
-fn text<'v>(o: &'v serde_json::Map<String, Value>, name: &str) -> Option<&'v str> {
-    o.get(name).and_then(Value::as_str)
+fn text<'v>(values: &'v [Option<Field<'_>>], i: usize) -> Option<&'v str> {
+    values[i].as_ref().and_then(Field::as_str)
 }
 
 /// A whole number written as text, as .NET's `int.Parse` and `long.Parse` read it (spaces around
 /// and a sign allowed; none, empty or anything else fails the search, observed `seeders-null`,
 /// `snatched-empty`, `size-text`, `year-null`, `year-empty`, `imdb-tt`).
-fn parse_int(o: &serde_json::Map<String, Value>, name: &str) -> Result<i64, SearchError> {
-    let t = text(o, name).ok_or_else(|| SearchError::Row(format!("`{name}` is missing")))?;
+fn parse_int(values: &[Option<Field<'_>>], fields: &[(&str, Kind)], i: usize) -> Result<i64, SearchError> {
+    let name = fields[i].0;
+    let t = text(values, i).ok_or_else(|| SearchError::Row(format!("`{name}` is missing")))?;
     let t = t.trim();
     t.strip_prefix('+').unwrap_or(t).parse::<i64>().map_err(|_| SearchError::Row(format!("`{name}` is not a whole number: {t:?}")))
 }
@@ -362,10 +489,22 @@ fn parse_int(o: &serde_json::Map<String, Value>, name: &str) -> Result<i64, Sear
 /// `T`): Prowlarr reads it with ` +0000` appended, so a time that has its own zone, none or
 /// one that is not a date fails the search (observed `upload-zone`, `upload-null`,
 /// `upload-garbage`).
-fn upload_time(o: &serde_json::Map<String, Value>, clock: &Clock<'_>) -> Result<dredgr_engine::date::Timestamp, SearchError> {
-    let t = text(o, "UploadTime").unwrap_or("");
+fn upload_time(t: Option<&str>, clock: &Clock<'_>) -> Result<dredgr_engine::date::Timestamp, SearchError> {
+    let t = t.unwrap_or("");
     let zoned = t.ends_with(['Z', 'z']) || t.rfind(['+']).is_some() || t.get(10..).is_some_and(|rest| rest.contains('-'));
     (!zoned).then(|| term::date(&format!("{t} +0000"), clock)).flatten().ok_or_else(|| SearchError::Row(format!("the upload time {t:?} cannot be read")))
+}
+
+/// Write a text in place of the one in `slot`, keeping its buffer.
+fn write(slot: &mut Option<String>, f: impl FnOnce(&mut String)) {
+    let s = slot.get_or_insert_default();
+    s.clear();
+    f(s);
+}
+
+/// `k.to_uppercase() == upper`, without making the upper-case copy when `k` is ASCII.
+fn eq_upper(k: &str, upper: &str) -> bool {
+    if k.is_ascii() { k.eq_ignore_ascii_case(upper) } else { k.to_uppercase() == upper }
 }
 
 /// The answer's releases, in the site's order (Prowlarr keeps it, observed `rows`).
@@ -374,89 +513,116 @@ fn read(map: &CategoryMap, resp: &Response, clock: &Clock<'_>, requested: &[u32]
     if ct.split(';').next().is_none_or(|m| !m.trim().eq_ignore_ascii_case("application/json")) {
         return Err(SearchError::Response(format!("the site answered {ct:?}, not JSON")));
     }
-    let page: Value = serde_json::from_slice(&resp.body).map_err(|e| SearchError::Response(format!("not the API's JSON: {e}")))?;
-    let page = page.as_object().ok_or_else(|| SearchError::Response("the answer is not an object".into()))?;
-    check_page(page)?;
+    let page = shape::from_slice::<Obj<Page>>(&resp.body).map_err(|e| SearchError::Response(format!("not the API's JSON: {e}")))?;
+    let Obj::Is(page) = page else { return Err(SearchError::Response("the answer is not an object".into())) };
+    check_page(&page)?;
     // No releases when the site counts none or sends no films (observed `total-zero`,
     // `total-null`, `movies-null`).
-    let films = match page.get("Movies").and_then(Value::as_array) {
-        Some(f) if text(page, "TotalResults").is_some_and(|t| !t.trim().is_empty() && t != "0") => f,
+    let films = match &page.movies {
+        Some(List::Items(f)) if text(&page.f, TOTAL).is_some_and(|t| !t.trim().is_empty() && t != "0") => f,
         _ => return Ok(Releases::default()),
     };
     let mut releases = Releases::default();
-    releases.reserve(films.len() * 2, 256);
+    let torrents = films.iter().map(|f| match f {
+        Obj::Is(Film { torrents: Some(List::Items(t)), .. }) => t.len(),
+        _ => 0,
+    });
+    // Room for every torrent's release and its texts (titles, links, tags and cover: about 300
+    // bytes in the bench's answer).
+    releases.reserve(torrents.sum(), 320);
+    // One release whose texts are written in place for each torrent, its buffers kept (the
+    // values are copied into `releases`); the film's values set once a film.
+    let mut r = Release { minimum_ratio: Some(1.0), minimum_seed_time: Some(345_600), ..Release::default() };
     for film in films {
-        let f = film.as_object().expect("checked");
-        let torrents = f.get("Torrents").and_then(Value::as_array).ok_or_else(|| SearchError::Row("a film without its torrents".into()))?;
-        let mut categories = Vec::new();
-        if let Some(c) = text(f, "CategoryId") {
-            map.add_release_categories(c, &mut categories, 0);
+        let Obj::Is(f) = film else { unreachable!("checked") };
+        let Some(List::Items(torrents)) = &f.torrents else { return Err(SearchError::Row("a film without its torrents".into())) };
+        r.categories.clear();
+        if let Some(c) = text(&f.f, CATEGORY) {
+            map.add_release_categories(c, &mut r.categories, 0);
+        }
+        // The film's tags joined, empty ones too, none when that leaves nothing.
+        let genre = r.genre.get_or_insert_default();
+        genre.clear();
+        if let Some(List::Items(tags)) = &f.tags {
+            for (i, tag) in tags.iter().filter_map(Field::as_str).enumerate() {
+                if i > 0 {
+                    genre.push_str(", ");
+                }
+                genre.push_str(tag);
+            }
+        }
+        if genre.is_empty() {
+            r.genre = None;
+        }
+        match text(&f.f, COVER).filter(|c| c.starts_with("http://") || c.starts_with("https://")) {
+            Some(c) => write(&mut r.poster, |p| p.push_str(c)),
+            None => r.poster = None,
         }
         for t in torrents {
-            let t = t.as_object().expect("checked");
+            let Obj::Is(t) = t else { unreachable!("checked") };
+            let t = &t.f;
             // Read as Prowlarr reads it: the freeleech filter first, then each value in turn
             // (a value that cannot be read fails the search).
-            let kind = text(t, "FreeleechType").map(str::to_uppercase);
-            let (dvf, uvf) = match kind.as_deref() {
-                Some("FREELEECH") => (0.0, 1.0),
-                Some("NEUTRAL LEECH") => (0.0, 0.0),
-                Some("HALF LEECH") => (0.5, 1.0),
+            let (dvf, uvf) = match text(t, FREELEECH) {
+                Some(k) if eq_upper(k, "FREELEECH") => (0.0, 1.0),
+                Some(k) if eq_upper(k, "NEUTRAL LEECH") => (0.0, 0.0),
+                Some(k) if eq_upper(k, "HALF LEECH") => (0.5, 1.0),
                 _ => (1.0, 1.0),
             };
             if freeleech_only && dvf != 0.0 {
                 continue;
             }
-            let id = t.get("Id").and_then(Value::as_i64).ok_or_else(|| SearchError::Row("a torrent without its id".into()))?;
-            let flag = |name: &str| t.get(name).and_then(Value::as_bool).unwrap_or(false);
-            let year = parse_int(f, "Year")?;
-            let group = text(f, "GroupId").ok_or_else(|| SearchError::Row("a film without its group id".into()))?;
-            let size = parse_int(t, "Size")?;
-            let grabs = parse_int(t, "Snatched")?;
-            let seeders = parse_int(t, "Seeders")?;
-            let leechers = parse_int(t, "Leechers")?;
-            let published = upload_time(t, clock)?;
-            let imdb = match text(f, "ImdbId").map(str::trim).filter(|i| !i.is_empty()) {
+            let id = match t[ID] {
+                Some(Field::Int(n)) => n,
+                _ => return Err(SearchError::Row("a torrent without its id".into())),
+            };
+            let flag = |i: usize| matches!(t[i], Some(Field::Bool(true)));
+            let year = parse_int(&f.f, FILM_FIELDS, YEAR)?;
+            let group = text(&f.f, GROUP).ok_or_else(|| SearchError::Row("a film without its group id".into()))?;
+            let size = parse_int(t, TORRENT_FIELDS, SIZE)?;
+            let grabs = parse_int(t, TORRENT_FIELDS, SNATCHED)?;
+            let seeders = parse_int(t, TORRENT_FIELDS, SEEDERS)?;
+            let leechers = parse_int(t, TORRENT_FIELDS, LEECHERS)?;
+            let published = upload_time(text(t, UPLOAD), clock)?;
+            let imdb = match text(&f.f, IMDB).map(str::trim).filter(|i| !i.is_empty()) {
                 Some(i) => Some(i.strip_prefix('+').unwrap_or(i).parse::<i64>().map_err(|_| SearchError::Row(format!("`ImdbId` is not a whole number: {i:?}")))?),
                 None => None,
             };
-            let genre = f.get("Tags").and_then(Value::as_array).map(|tags| tags.iter().filter_map(Value::as_str).collect::<Vec<_>>().join(", ")).filter(|g| !g.is_empty());
-            let poster = text(f, "Cover").filter(|c| c.starts_with("http://") || c.starts_with("https://"));
             // Dropped (observed `release-null`, `release-blank`, `rows`): a torrent without a
             // title, or of a film whose category is none of the tracker's.
-            let title = text(t, "ReleaseName").unwrap_or("");
-            if title.trim().is_empty() || !dredgr_engine::categories::wanted(&categories, requested) {
+            let title = text(t, NAME).unwrap_or("");
+            if title.trim().is_empty() || !dredgr_engine::categories::wanted(&r.categories, requested) {
                 continue;
             }
             let mut tags = 0;
-            for (on, bit) in [(flag("GoldenPopcorn"), tags::GOLDEN), (flag("Checked"), tags::APPROVED), (flag("Scene"), tags::SCENE)] {
+            for (on, bit) in [(flag(GOLDEN), tags::GOLDEN), (flag(CHECKED), tags::APPROVED), (flag(SCENE), tags::SCENE)] {
                 if on {
                     tags |= bit;
                 }
             }
             let count = |n: i64| u64::try_from(n).ok();
-            let release = Release {
-                title: title.to_string(),
-                guid: Some(format!("PassThePopcorn-{id}")),
-                details: Some(format!("{base}torrents.php?id={group}&torrentid={id}")),
-                download: Some(format!("{base}torrents.php?action=download&id={id}")),
-                categories: categories.clone(),
-                size: Some(size),
-                grabs: count(grabs),
-                seeders: count(seeders),
-                leechers: count(leechers),
-                published,
-                download_volume_factor: Some(dvf),
-                upload_volume_factor: Some(uvf),
-                minimum_ratio: Some(1.0),
-                minimum_seed_time: Some(345_600),
-                imdb: imdb.and_then(|n| u64::try_from(n).ok()).filter(|&n| n > 0),
-                year: u32::try_from(year).ok(),
-                genre: genre.clone(),
-                poster: poster.map(str::to_string),
-                tags,
-                ..Release::default()
-            };
-            releases.push_with_peers(&release, count(leechers.saturating_add(seeders)));
+            r.title.clear();
+            r.title.push_str(title);
+            write(&mut r.guid, |g| {
+                let _ = write!(g, "PassThePopcorn-{id}");
+            });
+            write(&mut r.details, |d| {
+                let _ = write!(d, "{base}torrents.php?id={group}&torrentid={id}");
+            });
+            write(&mut r.download, |d| {
+                let _ = write!(d, "{base}torrents.php?action=download&id={id}");
+            });
+            r.size = Some(size);
+            r.grabs = count(grabs);
+            r.seeders = count(seeders);
+            r.leechers = count(leechers);
+            r.published = published;
+            r.download_volume_factor = Some(dvf);
+            r.upload_volume_factor = Some(uvf);
+            r.imdb = imdb.and_then(|n| u64::try_from(n).ok()).filter(|&n| n > 0);
+            r.year = u32::try_from(year).ok();
+            r.tags = tags;
+            releases.push_with_peers(&r, count(leechers.saturating_add(seeders)));
         }
     }
     Ok(releases)
@@ -534,6 +700,56 @@ mod tests {
         // Any JSON media type (EXPLAINED ptp-json-charset); anything else fails.
         assert_eq!(read_page(&t, &json(200, "application/json; charset=utf-8", &page(&[torrent(1, "")], "")), &[]).expect("read").len(), 1);
         assert!(read_page(&t, &json(200, "text/html", "<html>"), &[]).is_err());
+    }
+
+    /// The typed read (`crate::shape`, D-251) says what the `Value` reader said: the field named
+    /// with the value as JSON, the first in the lists' order; a key given twice counts by its
+    /// last value; an answer that is not JSON fails with serde_json's own error.
+    #[test]
+    fn shape_errors_name_the_value() {
+        let t = ptp(false, false);
+        let err = |body: &str| match read_page(&t, &json(200, "application/json", body), &[]) {
+            Err(SearchError::Response(m)) => m,
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(err(r#"{"Page":1,"TotalResults":2}"#), "`TotalResults` is not what the API sends: 2");
+        assert_eq!(err(r#"{"TotalResults":"1","Movies":{"b":1,"a":[2.5]}}"#), r#"`Movies` is not a list: {"a":[2.5],"b":1}"#);
+        assert_eq!(err(r#"{"TotalResults":"1","Movies":[{"Tags":["a",null,7]}]}"#), r#"`Tags` is not what the API sends: ["a",null,7]"#);
+        assert_eq!(err(r#"{"TotalResults":"1","Movies":[{"Tags":"a","Year":1}]}"#), "`Year` is not what the API sends: 1");
+        assert_eq!(err(r#"{"TotalResults":"1","Movies":[{"Torrents":[{"Id":2147483648}]}]}"#), "`Id` is not what the API sends: 2147483648");
+        assert_eq!(err(r#"{"TotalResults":"1","Movies":[{"Torrents":[{"Id":1,"Scene":"no"}]}]}"#), r#"`Scene` is not what the API sends: "no""#);
+        assert_eq!(err(r#"{"TotalResults":"1","Movies":[{"Torrents":[[1]]}]}"#), "a torrent that is not an object: [1]");
+        assert_eq!(err(r#"{"TotalResults":"1","Movies":[null]}"#), "a film that is not an object: null");
+        assert_eq!(err("[]"), "the answer is not an object");
+        let value_error = |body: &[u8]| format!("not the API's JSON: {}", serde_json::from_slice::<Value>(body).expect_err("not JSON"));
+        for body in [r#"{"TotalResults":"1",}"#, "{\"TotalResults\":\"\u{1}\"}", r#"{"a":"\ud800"}"#, r#"{"a":1} {}"#] {
+            assert_eq!(err(body), value_error(body.as_bytes()), "{body}");
+        }
+        let twice = page(&[torrent(1, r#","Id":"x","Id":4"#)], r#","Year":2006,"Year":"2007""#);
+        let got = read(&t.caps.map, &json(200, "application/json", &twice), &Clock { now: Timestamp(0), zone: &UTC }, &[], false, &t.base).expect("the last values count");
+        assert_eq!((got.iter().next().map(|r| (r.guid().map(str::to_string), r.year))), Some((Some("PassThePopcorn-4".to_string()), Some(2007))));
+        let bad_utf8 = [br#"{"TotalResults":"1","x":""#.as_slice(), b"\xff\"}"].concat();
+        let want = value_error(&bad_utf8);
+        let resp = Response { status: 200, headers: vec![("content-type".into(), "application/json".into())], body: bad_utf8 };
+        assert!(matches!(read_page(&t, &resp, &[]), Err(SearchError::Response(m)) if m == want));
+    }
+
+    /// Each field is read into its list's place, and the places named in the reader are the
+    /// fields it means.
+    #[test]
+    fn slot_names_match_the_lists() {
+        for (i, (name, _)) in FILM_FIELDS.iter().enumerate() {
+            assert_eq!(film_slot(name), Some(i), "{name}");
+        }
+        for (i, (name, _)) in TORRENT_FIELDS.iter().enumerate() {
+            assert_eq!(torrent_slot(name), Some(i), "{name}");
+        }
+        assert_eq!(PAGE_FIELDS[TOTAL].0, "TotalResults");
+        let film = [(GROUP, "GroupId"), (CATEGORY, "CategoryId"), (YEAR, "Year"), (COVER, "Cover"), (IMDB, "ImdbId")];
+        assert!(film.iter().all(|&(i, n)| FILM_FIELDS[i].0 == n));
+        let torrent = [(ID, "Id"), (SCENE, "Scene"), (SIZE, "Size"), (UPLOAD, "UploadTime"), (SNATCHED, "Snatched"), (SEEDERS, "Seeders"), (LEECHERS, "Leechers"), (NAME, "ReleaseName"), (CHECKED, "Checked"), (GOLDEN, "GoldenPopcorn"), (FREELEECH, "FreeleechType")];
+        assert!(torrent.iter().all(|&(i, n)| TORRENT_FIELDS[i].0 == n));
+        assert_eq!((film_slot("Tags"), film_slot("Torrents"), torrent_slot("id")), (None, None, None));
     }
 
     /// Answers (observed, `e*`, `c-*`): 401 asked once more, then failed; 403 and 429 the site's
