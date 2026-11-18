@@ -54,6 +54,7 @@ pub const SPEC: Spec = Spec {
         "https://tday.venom.global/",
         "https://tday.workisboring.net/",
     ],
+    legacy: &[],
     privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "2.7.0.5723",

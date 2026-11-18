@@ -213,6 +213,17 @@ pub enum Privacy {
     Private,
 }
 
+/// The address an indexer at `base` reaches its site at: the first of `links` when `base` is
+/// exactly one of `legacy` (letter case, the trailing slash and the scheme count, as Prowlarr
+/// compares: `compare_legacy`, D-267), else `base` itself. Definitions (`links`, `legacylinks`)
+/// and native trackers (`links`, `legacy`) follow the same rule.
+pub fn current_link<'a>(base: &'a str, links: &'a [impl AsRef<str>], legacy: &[impl AsRef<str>]) -> &'a str {
+    match links.first() {
+        Some(first) if legacy.iter().any(|l| l.as_ref() == base) => first.as_ref(),
+        _ => base,
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Definition {
     pub id: String,

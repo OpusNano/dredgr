@@ -48,7 +48,7 @@ mod iptorrents;
 mod torrentday;
 mod ptp;
 #[cfg(test)]
-mod replay;
+pub(crate) mod replay;
 
 /// Bumped when what a step records or how a group runs changes: every tracker is then recorded
 /// again.

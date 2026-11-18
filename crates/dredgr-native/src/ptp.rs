@@ -43,6 +43,7 @@ pub const SPEC: Spec = Spec {
     description: "PassThePopcorn (PTP) is a Private site for MOVIES / TV",
     language: "en-US",
     links: &["https://passthepopcorn.me/"],
+    legacy: &[],
     privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "2.7.0.5723",

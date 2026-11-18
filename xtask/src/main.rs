@@ -22,6 +22,7 @@ mod compare_sync;
 mod compare_syncmore;
 mod compare_tags;
 mod compare_upstream;
+mod compare_legacy;
 mod compare_presets;
 mod compare_native;
 mod compare_options;
@@ -124,6 +125,7 @@ fn main() -> std::process::ExitCode {
                 Some("flare") => compare_flare::run(),
                 Some("upstream") => compare_upstream::run(),
                 Some("presets") => compare_presets::run(),
+                Some("legacy") => compare_legacy::run(),
                 Some("native") => compare_native::run(),
                 _ => compare::run(),
             };

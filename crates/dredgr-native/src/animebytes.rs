@@ -64,6 +64,7 @@ pub const SPEC: Spec = Spec {
     description: "AnimeBytes (AB) is the largest private torrent tracker that specialises in anime and anime-related content.",
     language: "en-US",
     links: &["https://animebytes.tv/"],
+    legacy: &[],
     privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "2.7.0.5723",

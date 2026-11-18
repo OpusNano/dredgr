@@ -39,6 +39,7 @@ pub const SPEC: Spec = Spec {
     description: "BroadcasTheNet (BTN) is an invite-only torrent tracker focused on TV shows",
     language: "en-US",
     links: &["https://api.broadcasthe.net/"],
+    legacy: &["http://api.broadcasthe.net/"],
     privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "2.7.0.5723",

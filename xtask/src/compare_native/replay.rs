@@ -240,7 +240,7 @@ fn site_message(body: &str) -> Option<String> {
 /// The text form of a group's settings, by dredgr's names: the table has Prowlarr's schema
 /// names, which differ only in case (PassThePopcorn's `aPIUser` is dredgr's `apiUser`, the name
 /// Prowlarr stores).
-fn settings(g: &Group, spec: &dredgr_native::Spec) -> Vec<(String, String)> {
+pub(crate) fn settings(g: &Group, spec: &dredgr_native::Spec) -> Vec<(String, String)> {
     g.settings
         .iter()
         .map(|(k, v)| {

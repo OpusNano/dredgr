@@ -94,6 +94,9 @@ pub struct Spec {
     pub language: &'static str,
     /// The site's addresses, the first the default.
     pub links: &'static [&'static str],
+    /// The site's old addresses (Prowlarr's `LegacyUrls`, as its schema lists them): an indexer
+    /// at one of them, written exactly so, is sent to the first of `links` (`dredgr_engine::definition::current_link`).
+    pub legacy: &'static [&'static str],
     pub privacy: Privacy,
     pub settings: &'static [Setting],
     /// The Prowlarr version its golden was recorded with (`verify/golden/prowlarr-<v>/native/`):
@@ -182,7 +185,7 @@ impl Native {
         if !wrong.is_empty() {
             return Err(format!("{}: {}", spec.name, wrong.join("; ")));
         }
-        let mut base = base_url.trim().to_string();
+        let mut base = dredgr_engine::definition::current_link(base_url.trim(), spec.links, spec.legacy).to_string();
         if !base.ends_with('/') {
             base.push('/');
         }

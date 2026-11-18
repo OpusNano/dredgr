@@ -301,6 +301,12 @@ cargo xt compare presets  # Prowlarr's Generic Newznab and Torznab presets (its 
                              # proxy: adds with and without a key, caps, six searches, the key rule's
                              # probes (~1 min; D-233); to verify/golden/.../presets/presets.json,
                              # replayed by `cargo test -p xtask compare_presets`
+cargo xt compare legacy   # an indexer at a site's old address (a definition's `legacylinks`,
+                             # a native tracker's `legacyUrls`): the hosts its add, search and
+                             # details link reach, its address shown and stored, a definition
+                             # moved under it, an older native row (~2 min; D-267); to
+                             # verify/golden/.../legacy/legacy.json, checked by
+                             # `cargo test -p xtask compare_legacy`
 cargo xt compare native [<tracker>...] # Prowlarr's native trackers (NT-a1, D-235): per tracker
                              # a mock model and case table (xtask/src/compare_native/<tracker>.rs),
                              # each group on its own host and indexer, all groups at once (avistaz:

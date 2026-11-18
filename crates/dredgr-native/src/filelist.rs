@@ -41,6 +41,7 @@ pub const SPEC: Spec = Spec {
     description: "FileList (FL) is a ROMANIAN Private Torrent Tracker for 0DAY / GENERAL",
     language: "en-US",
     links: &["https://filelist.io/", "https://thefl.org/"],
+    legacy: &["https://filelist.io", "https://filelist.ro/", "http://filelist.ro/", "http://flro.org/", "https://flro.org/"],
     privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "2.7.0.5723",

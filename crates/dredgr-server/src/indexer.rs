@@ -515,7 +515,13 @@ impl Indexer {
     /// one (the proxy test, D-210; [`Transport::reach`]): with an HTTP proxy and a plain site,
     /// the status of the proxy's answer to `HEAD`.
     pub async fn reach_through(&self, proxy: &crate::proxy::Proxy) -> Result<Option<u16>, crate::transport::TransportError> {
-        self.transport.trying(proxy.clone()).reach(&self.cfg.base_url).await
+        // Where its requests go: a definition's or a native tracker's current link when the
+        // base URL is an old one (D-267); the base URL while the indexer cannot be made ready.
+        let site = match self.ready().await {
+            Ok(r) if !self.is_generic() => r.sitelink.clone(),
+            _ => self.cfg.base_url.clone(),
+        };
+        self.transport.trying(proxy.clone()).reach(&site).await
     }
 
     /// The proxy its requests go through; none: straight to the site.
@@ -1300,7 +1306,9 @@ fn compile(path: &std::path::Path, base: &str, settings: &[(String, String)], sp
         let errors: Vec<String> = d.iter().filter(|d| d.severity == dredgr_engine::definition::Severity::Error).map(|d| format!("line {} ({}): {}", d.line, d.path, d.message)).collect();
         format!("{}: {}", path.display(), errors.join("; "))
     })?;
-    let mut base = base.to_string();
+    // An indexer at one of the site's old addresses goes to its first current one (AC-b2,
+    // D-267); what is stored and shown stays as the user wrote it, as Prowlarr keeps it.
+    let mut base = dredgr_engine::definition::current_link(base, &def.definition.links, &def.definition.legacy_links).to_string();
     if !base.ends_with('/') {
         base.push('/');
     }
@@ -1364,6 +1372,27 @@ fn add_secret(secrets: &mut Vec<String>, value: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A definition at exactly one of its `legacylinks` is compiled at its first link: every
+    /// request and link goes there (AC-b2, D-267, `xtask compare_legacy`); an address written
+    /// another way is kept, with the slash added.
+    #[test]
+    fn a_legacy_link_compiles_to_the_first_link() {
+        let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchjson.yml")).expect("definition");
+        let text = text.replacen("links:\n", "legacylinks:\n  - https://old.example/\n  - https://bare.example\nlinks:\n  - https://new.example/\n", 1);
+        let dir = std::env::temp_dir().join(format!("dredgr-legacy-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("dir");
+        let path = dir.join("legacy.yml");
+        std::fs::write(&path, text).expect("write");
+        let link = |base: &str| compile(&path, base, &[], Duration::ZERO).map(|r| r.sitelink.clone()).expect("compiles");
+        assert_eq!(link("https://old.example/"), "https://new.example/");
+        assert_eq!(link("https://bare.example"), "https://new.example/");
+        assert_eq!(link("https://OLD.example/"), "https://OLD.example/");
+        assert_eq!(link("https://old.example"), "https://old.example/");
+        assert_eq!(link("https://bare.example/"), "https://bare.example/");
+        assert_eq!(link("https://other.example/"), "https://other.example/");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     /// The ladder as Prowlarr climbs it (D-167, `verify/golden/<prowlarr>/test/ladder.json`):
     /// past the grace 60, 300, 900 s for failures in a row; inside it 60 s each time, the step

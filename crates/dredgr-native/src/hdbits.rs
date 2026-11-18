@@ -50,6 +50,7 @@ pub const SPEC: Spec = Spec {
     description: "Best HD Tracker",
     language: "en-US",
     links: &["https://hdbits.org/"],
+    legacy: &["https://hdbits.org"],
     privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "2.7.0.5723",

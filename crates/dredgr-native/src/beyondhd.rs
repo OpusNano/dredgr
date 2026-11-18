@@ -70,6 +70,7 @@ pub const SPEC: Spec = Spec {
     description: "BeyondHD (BHD) is a Private Torrent Tracker for HD MOVIES / TV",
     language: "en-US",
     links: &["https://beyond-hd.me/"],
+    legacy: &[],
     privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "2.7.0.5723",

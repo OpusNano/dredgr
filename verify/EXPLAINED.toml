@@ -633,3 +633,17 @@ prowlarr = "writes the negative count as it is (seeders -3 with peers 1), the su
 dredgr = "writes a count below 0 as 0, the sum as it is (peers 2147483665) and the seed time as the tracker's rule gives it (72 hours and 5 more per whole GiB: 150874257337200)"
 reason = "No torrent has fewer than no seeders, and a negative or wrapped number is an overflow in Prowlarr's arithmetic, not a value; as TorrentDay, FileList and the others. Real values this large do not occur. D-249."
 compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:seeders of `seeders-neg`, attr:peers of `leechers-sum`, attr:minimumseedtime of `size-big`, the rest equal); dredgr-native animebytes::tests"
+
+[[difference]]
+what = "native-legacy-address-kept: a native tracker added through the API at exactly one of its legacy addresses (FileList at `https://filelist.ro/`, BTN at `http://api.broadcasthe.net/`, HDBits at `https://hdbits.org`)"
+prowlarr = "stores and shows the tracker's first address from that add on (`https://filelist.io/`); a legacy address already in its database (an older row, a restored backup) and any later save keep the address as stored (verify/golden/.../legacy/legacy.json: the native groups, `planted_native`, `rows_after_save`)"
+dredgr = "stores and shows the address as given, as Prowlarr does for definitions and for every row it already holds; requests, tests and links go to the first address in both"
+reason = "Where the requests go is the same; one rule for every kind and every way an indexer comes in (API, import, file) is simpler, and the importer keeps Prowlarr's view of a backup equal. D-267."
+compared = "xtask compare_legacy::tests::native_trackers_follow_the_same_rule (requests by host; Prowlarr's add shown), dredgr-server indexer::tests::a_legacy_link_compiles_to_the_first_link"
+
+[[difference]]
+what = "sitelink-slash-added: a definition indexer whose base URL has no trailing slash (`https://old.legacyprobe.test`)"
+prowlarr = "requests its paths under the site's root as dredgr does, but templates read `.Config.sitelink` without the slash: the details link is `https://old.legacyprobe.testdetails/1` (verify/golden/.../legacy/legacy.json: `legacy-slash-dropped`)"
+dredgr = "adds the slash before compiling, so the details link is `https://old.legacyprobe.test/details/1`"
+reason = "A link with the path run into the host is broken for the user; every definition writes its paths after a sitelink that ends in `/` (its `links` all do). D-267."
+compared = "xtask compare_legacy::tests::definitions_go_to_the_first_link_from_an_exact_legacy_link"

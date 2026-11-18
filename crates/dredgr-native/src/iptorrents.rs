@@ -56,6 +56,7 @@ pub const SPEC: Spec = Spec {
         "https://ipt.world/",
         "https://ipt.octopus.town/",
     ],
+    legacy: &[],
     privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "2.7.0.5723",
