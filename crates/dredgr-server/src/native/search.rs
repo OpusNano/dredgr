@@ -276,7 +276,7 @@ fn chosen(state: &State, ids: &[i64]) -> Result<Vec<Arc<Indexer>>, String> {
     if ids.is_empty() {
         out = all.into_iter().filter(|ix| ix.cfg.options.enable).collect();
     }
-    out.sort_by_key(|ix| ix.id);
+    out.sort_unstable_by_key(|ix| ix.id);
     out.dedup_by_key(|ix| ix.id);
     Ok(out)
 }
