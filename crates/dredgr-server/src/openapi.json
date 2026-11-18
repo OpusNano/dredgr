@@ -44,7 +44,7 @@
             "type": "string"
           },
           "rejectBlocklistedTorrentHashes": {
-            "description": "The entries' \"reject blocklisted torrent hashes while grabbing\" (torrent indexers).",
+            "description": "The entries' \"reject blocklisted torrent hashes while grabbing\" (torrent indexers; Whisparr's entries have no such setting).",
             "type": "boolean"
           },
           "status": {
@@ -119,7 +119,7 @@
             ]
           },
           "baseUrl": {
-            "description": "The app's address (`http://` or `https://`, its URL base included). Left out: where the app listens by default (`http://localhost:8989` for Sonarr, `:7878` for Radarr).",
+            "description": "The app's address (`http://` or `https://`, its URL base included). Left out: where the app listens by default (`http://localhost:8989` for Sonarr, `:7878` for Radarr, `:8686` for Lidarr, `:6969` for Whisparr).",
             "type": [
               "string",
               "null"
@@ -141,14 +141,14 @@
             "type": "string"
           },
           "rejectBlocklistedTorrentHashes": {
-            "description": "Left out: false.",
+            "description": "Left out: false. Whisparr's entries have no such setting: kept, but not written.",
             "type": [
               "boolean",
               "null"
             ]
           },
           "syncCategories": {
-            "description": "Left out: the app's usual ones (Sonarr: 5000, 5010, 5020, 5030, 5040, 5045, 5050, 5090; Radarr: 2000 to 2090).",
+            "description": "Left out: the app's usual ones (Sonarr: 5000, 5010, 5020, 5030, 5040, 5045, 5050, 5090; Radarr: 2000 to 2090; Lidarr: 3000, 3010, 3030, 3040, 3050, 3060; Whisparr: 6000 to 6090 but 6060).",
             "items": {
               "maximum": 4294967295,
               "minimum": 0,
@@ -190,10 +190,12 @@
         "type": "object"
       },
       "AppKind": {
-        "description": "Which app it is.\n\n- `sonarr`\n- `radarr`",
+        "description": "Which app it is.\n\n- `sonarr`\n- `radarr`\n- `lidarr`\n- `whisparr`",
         "enum": [
           "sonarr",
-          "radarr"
+          "radarr",
+          "lidarr",
+          "whisparr"
         ],
         "type": "string"
       },
@@ -259,7 +261,7 @@
         "type": "object"
       },
       "AppTest": {
-        "description": "What a test of an app found: whether it answers as Sonarr or Radarr 3 or later, takes its API key, and reaches dredgr (the app's own test of an indexer entry at dredgr's test feed, `{dredgrUrl}/0/api`).",
+        "description": "What a test of an app found: whether it answers as the app it is said to be, at a version dredgr syncs (Sonarr 3.0.5 and later, Radarr 3.1.1 and later but 4.0.0 to 4.0.3), takes its API key, and reaches dredgr (the app's own test of an indexer entry at dredgr's test feed, `{dredgrUrl}/0/api`).",
         "properties": {
           "ok": {
             "description": "Whether the app works with dredgr.",

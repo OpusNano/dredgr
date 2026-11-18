@@ -1,11 +1,12 @@
-//! Apps and sync profiles in dredgr's own API (SY-b2a, D-176): `/apps` (the Sonarr and Radarr
-//! instances dredgr keeps in step with its indexers) and `/syncprofiles` (which of an app's
+//! Apps and sync profiles in dredgr's own API (SY-b2a, D-176): `/apps` (the Sonarr, Radarr,
+//! Lidarr and Whisparr instances dredgr keeps in step with its indexers) and `/syncprofiles` (which of an app's
 //! searches an indexer serves; an indexer names its profile, `syncProfileId`). They live in the
 //! store alone (`store::apps`): the request path does not read them. The sync that writes the
 //! indexers into the apps is `crate::sync`.
 //!
 //! The values and their defaults are Prowlarr's (its app schema and its "Standard" profile,
-//! recorded in `verify/golden/<prowlarr>/sync/sync.json`); the names are dredgr's API's.
+//! recorded in `verify/golden/<prowlarr>/sync/sync.json` and `syncmore.json`); the names are
+//! dredgr's API's.
 
 use hyper::StatusCode;
 
@@ -19,6 +20,8 @@ api_enum! {
     pub enum AppKind {
         Sonarr = "sonarr",
         Radarr = "radarr",
+        Lidarr = "lidarr",
+        Whisparr = "whisparr",
     }
 }
 
@@ -56,7 +59,8 @@ api_object! {
         pub anime_sync_categories: Option<Vec<u32>>,
         /// Sonarr's "anime standard format search" for the entries; null for the other apps.
         pub anime_standard_format_search: Option<bool>,
-        /// The entries' "reject blocklisted torrent hashes while grabbing" (torrent indexers).
+        /// The entries' "reject blocklisted torrent hashes while grabbing" (torrent indexers;
+        /// Whisparr's entries have no such setting).
         pub reject_blocklisted_torrent_hashes: bool,
         /// The tags it holds, by id (`/tags`): with tags, the app gets only the indexers that
         /// share one of them; without, every indexer.
@@ -118,7 +122,8 @@ api_input! {
         /// Left out: `fullSync`.
         pub sync_level: Option<SyncLevel>,
         /// The app's address (`http://` or `https://`, its URL base included). Left out: where
-        /// the app listens by default (`http://localhost:8989` for Sonarr, `:7878` for Radarr).
+        /// the app listens by default (`http://localhost:8989` for Sonarr, `:7878` for Radarr,
+        /// `:8686` for Lidarr, `:6969` for Whisparr).
         pub base_url: Option<String>,
         /// The app's API key (the app's Settings, General). Required for a new app; left out or
         /// null keeps the one the app has.
@@ -127,13 +132,14 @@ api_input! {
         /// of the address and URL base dredgr runs with.
         pub dredgr_url: Option<String>,
         /// Left out: the app's usual ones (Sonarr: 5000, 5010, 5020, 5030, 5040, 5045, 5050,
-        /// 5090; Radarr: 2000 to 2090).
+        /// 5090; Radarr: 2000 to 2090; Lidarr: 3000, 3010, 3030, 3040, 3050, 3060; Whisparr:
+        /// 6000 to 6090 but 6060).
         pub sync_categories: Option<Vec<u32>>,
         /// Sonarr only; left out: 5070.
         pub anime_sync_categories: Option<Vec<u32>>,
         /// Sonarr only; left out: true.
         pub anime_standard_format_search: Option<bool>,
-        /// Left out: false.
+        /// Left out: false. Whisparr's entries have no such setting: kept, but not written.
         pub reject_blocklisted_torrent_hashes: Option<bool>,
         /// Tag ids (`/tags`); each must exist. Left out for none.
         pub tags: Option<Vec<u32>>,
@@ -179,7 +185,9 @@ api_input! {
 }
 
 api_object! {
-    /// What a test of an app found: whether it answers as Sonarr or Radarr 3 or later, takes
+    /// What a test of an app found: whether it answers as the app it is said to be, at a
+    /// version dredgr syncs (Sonarr 3.0.5 and later, Radarr 3.1.1 and later but 4.0.0 to
+    /// 4.0.3), takes
     /// its API key, and reaches dredgr (the app's own test of an indexer entry at dredgr's test
     /// feed, `{dredgrUrl}/0/api`).
     pub struct AppTest {
@@ -218,6 +226,8 @@ fn kind_of(k: sync::AppKind) -> AppKind {
     match k {
         sync::AppKind::Sonarr => AppKind::Sonarr,
         sync::AppKind::Radarr => AppKind::Radarr,
+        sync::AppKind::Lidarr => AppKind::Lidarr,
+        sync::AppKind::Whisparr => AppKind::Whisparr,
     }
 }
 
@@ -298,6 +308,8 @@ pub(crate) fn configure(input: AppInput, current: Option<&stored::App>, default_
     let kind = match input.kind {
         AppKind::Sonarr => sync::AppKind::Sonarr,
         AppKind::Radarr => sync::AppKind::Radarr,
+        AppKind::Lidarr => sync::AppKind::Lidarr,
+        AppKind::Whisparr => sync::AppKind::Whisparr,
     };
     if let Some(c) = current
         && c.kind != kind

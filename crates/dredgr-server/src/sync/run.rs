@@ -1,5 +1,6 @@
-//! App sync's executor (SY-b2b1, D-177): talks to one app (Sonarr, Radarr) through its API
-//! (`/api/v3`, the `X-Api-Key` header), tests it, and syncs it: reads what the app holds, asks
+//! App sync's executor (SY-b2b1, D-177): talks to one app (Sonarr, Radarr, Lidarr, Whisparr)
+//! through its API (`AppKind::api`: `/api/v1` for Lidarr, `/api/v3` for the others; the
+//! `X-Api-Key` header), tests it, and syncs it: reads what the app holds, asks
 //! the planner (`super::plan_keyed`) what to write, writes it, and records in the store which
 //! entries are dredgr's (`store::apps::Entry`).
 //!
@@ -44,17 +45,17 @@ use crate::api::State;
 use crate::indexer::{Engine, unix_now};
 use crate::store::apps::{self as stored, Entry, key_digest};
 
-/// The apps' API (Sonarr 3 and 4, Radarr 3 and later).
-const API: &str = "/api/v3";
-
 /// Whether dredgr syncs `kind` at `version` (as its `X-Application-Version` header says it);
 /// why not when it does not. The versions Prowlarr syncs (recorded by `cargo xt compare
 /// arrversion`, D-180): Sonarr 3.0.5 and later; Radarr 3.1.1 to 3.x, and 4.0.4 and later
-/// (Radarr 4.0.0 to 4.0.3 are refused). A version that is not numbers between dots is refused.
+/// (Radarr 4.0.0 to 4.0.3 are refused). Lidarr and Whisparr: any version for now; AR-a3
+/// records the ones Prowlarr syncs. A version that is not numbers between dots is refused.
 pub fn supported(kind: AppKind, version: &str) -> Result<(), String> {
-    let (name, synced) = match kind {
-        AppKind::Sonarr => ("Sonarr", "3.0.5 and later"),
-        AppKind::Radarr => ("Radarr", "3.1.1 to 3.x and 4.0.4 and later"),
+    let name = kind.name();
+    let synced = match kind {
+        AppKind::Sonarr => "3.0.5 and later",
+        AppKind::Radarr => "3.1.1 to 3.x and 4.0.4 and later",
+        AppKind::Lidarr | AppKind::Whisparr => "",
     };
     let parts: Option<Vec<u32>> = version.trim().split('.').map(|p| p.parse().ok()).collect();
     let Some(parts) = parts else {
@@ -67,6 +68,7 @@ pub fn supported(kind: AppKind, version: &str) -> Result<(), String> {
         AppKind::Sonarr => [3, 0, 5],
         AppKind::Radarr if v[0] == 3 => [3, 1, 1],
         AppKind::Radarr => [4, 0, 4],
+        AppKind::Lidarr | AppKind::Whisparr => [0, 0, 0],
     };
     if v < oldest {
         return Err(format!("{name} {version} is too old: dredgr syncs {name} {synced}"));
@@ -150,13 +152,19 @@ impl<'a> Client<'a> {
         Client { state, app, limit: state.deadline.get() + SLACK }
     }
 
-    /// `method` on `{base}/api/v3{path}`, with `body` as JSON. A transport failure, or a 401
+    /// The app's API root (`AppKind::api`).
+    fn api(&self) -> &'static str {
+        self.app.kind.api()
+    }
+
+    /// `method` on `{base}{api}{path}`, with `body` as JSON. A transport failure, or a 401
     /// (the app's key is wrong), is an error; any other answer is the app's.
     async fn ask(&self, method: &str, path: &str, body: Option<&Value>) -> Result<Answer, String> {
-        let url = format!("{}{API}{path}", self.app.base_url);
+        let api = self.api();
+        let url = format!("{}{api}{path}", self.app.base_url);
         let json = body.map(|b| serde_json::to_vec(b).expect("a JSON value serializes"));
         let headers = [("X-Api-Key", self.app.api_key.as_str()), ("Accept", "application/json")];
-        let what = format!("{method} {API}{}", path.split('?').next().unwrap_or(path));
+        let what = format!("{method} {api}{}", path.split('?').next().unwrap_or(path));
         let r = self.state.system.apps.call(method, &url, &headers, json.as_deref(), self.limit).await.map_err(|e| format!("{what}: {e}"))?;
         if r.status == 401 {
             return Err(format!("{what}: the app refused dredgr's key for it (401): give the app's API key (the app's Settings, General)"));
@@ -168,24 +176,21 @@ impl<'a> Client<'a> {
     /// The app's version and indexer schema (`GET /indexer/schema`).
     async fn schema(&self) -> Result<(String, Vec<Value>), String> {
         let a = self.ask("GET", "/indexer/schema", None).await?;
-        let name = match self.app.kind {
-            AppKind::Sonarr => "Sonarr",
-            AppKind::Radarr => "Radarr",
-        };
+        let name = self.app.kind.name();
         let Some(version) = a.version.clone() else {
             return Err(format!("{} answers without saying its version (no X-Application-Version header): is it a {name}?", self.app.base_url));
         };
         supported(self.app.kind, &version)?;
         match a.body {
             Value::Array(schema) if a.ok() => Ok((version, schema)),
-            _ => Err(a.refusal("GET /api/v3/indexer/schema")),
+            _ => Err(a.refusal(&format!("GET {}/indexer/schema", self.api()))),
         }
     }
 
     /// Send an entry (POST or PUT); when the app refuses it because its own test of the entry
     /// failed, again with `forceSave=true`. The answer, and the app's reason when it was forced.
     async fn save(&self, method: &str, path: &str, entry: &Value) -> Result<(Answer, Option<String>), String> {
-        let what = format!("{method} {API}{path}");
+        let what = format!("{method} {}{path}", self.api());
         let a = self.ask(method, path, Some(entry)).await?;
         if a.ok() {
             return Ok((a, None));
@@ -391,11 +396,12 @@ async fn exchange(state: &State, app: &stored::App, profiles: &[stored::SyncProf
     let mut left_out = Vec::new();
     let indexers = indexers(state, profiles, &mut left_out).await;
     let list = c.ask("GET", "/indexer", None).await.map_err(Failed::App)?;
+    let listed = format!("GET {}/indexer", c.api());
     let Value::Array(actual) = &list.body else {
-        return Err(Failed::App(list.refusal("GET /api/v3/indexer")));
+        return Err(Failed::App(list.refusal(&listed)));
     };
     if !list.ok() {
-        return Err(Failed::App(list.refusal("GET /api/v3/indexer")));
+        return Err(Failed::App(list.refusal(&listed)));
     }
     let digest = key_digest(&state.api_key);
     let pairs: Vec<(u64, u64)> = known.iter().map(|e| (e.entry, u64::from(e.indexer))).collect();

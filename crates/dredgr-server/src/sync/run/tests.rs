@@ -40,6 +40,10 @@ struct Mock {
     down: Option<u16>,
     /// How many caps requests the site was sent.
     caps_asked: usize,
+    /// The app's API root; empty: Sonarr's `/api/v3`.
+    api: &'static str,
+    /// The app's indexer schema; None: [`sonarr_schema`] (or v3's).
+    schema: Option<Value>,
 }
 
 type Shared = Arc<Mutex<Mock>>;
@@ -125,18 +129,20 @@ fn answer(m: &mut Mock, method: &str, target: &str, key: Option<&str>, body: &Va
     let forced = query.contains("forceSave=true") && !(m.v3 && method == "POST");
     let refused = |m: &Mock, e: &Value| !forced && m.failing.iter().any(|u| crate::sync::field(e, "baseUrl").and_then(Value::as_str) == Some(u));
     let failure = json!([{ "propertyName": "", "errorMessage": "Query successful, but no results in the configured categories were returned from your indexer.", "isWarning": false }]);
-    let id = path.strip_prefix("/api/v3/indexer/").and_then(|i| i.parse::<u64>().ok());
+    let api = if m.api.is_empty() { "/api/v3" } else { m.api };
+    let Some(path) = path.strip_prefix(api) else { return (404, json!({ "message": "NotFound" })) };
+    let id = path.strip_prefix("/indexer/").and_then(|i| i.parse::<u64>().ok());
     match (method, path, id) {
-        ("GET", "/api/v3/indexer/schema", _) => (200, if m.v3 { sonarr_v3_schema() } else { sonarr_schema() }),
-        ("GET", "/api/v3/indexer", _) => (200, Value::Array(m.entries.values().map(masked).collect())),
-        ("POST", "/api/v3/indexer/test", _) => {
+        ("GET", "/indexer/schema", _) => (200, m.schema.clone().unwrap_or_else(|| if m.v3 { sonarr_v3_schema() } else { sonarr_schema() })),
+        ("GET", "/indexer", _) => (200, Value::Array(m.entries.values().map(masked).collect())),
+        ("POST", "/indexer/test", _) => {
             if m.test_fails {
                 (400, failure)
             } else {
                 (200, Value::Null)
             }
         }
-        ("POST", "/api/v3/indexer", _) => {
+        ("POST", "/indexer", _) => {
             if refused(m, body) {
                 return (400, failure);
             }
@@ -579,6 +585,59 @@ async fn the_app_test_sends_prowlarrs_test_entry() {
     assert_eq!(test_stored(&fx.state, 7).await, Err(Failed::NoApp));
     assert!(!fx.app_url.is_empty());
     fx.done().await;
+}
+
+/// Lidarr and Whisparr (AR-a2, D-263): each asked at its own API root (Lidarr's `/api/v1`),
+/// built from its own schema (recorded with Prowlarr's sync of them, `sync/syncmore.json`),
+/// and tested with the entry Prowlarr sends it (step "{app} added", named for dredgr).
+#[tokio::test]
+async fn lidarr_and_whisparr_are_synced_at_their_own_api() {
+    let golden_path = format!("{}/../../verify/golden/prowlarr-{}/sync/syncmore.json", env!("CARGO_MANIFEST_DIR"), pin("PROWLARR_VERSION"));
+    let golden: Value = serde_json::from_str(&std::fs::read_to_string(&golden_path).expect("syncmore golden: run `cargo xt compare syncmore`")).expect("json");
+    for (word, api, version, names) in [("lidarr", "/api/v1", "3.1.6.5079", ["Audio", "Audio/MP3"]), ("whisparr", "/api/v3", "2.2.0.231", ["XXX", "XXX/DVD"])] {
+        let fx = Fixture::new(word, "dredgr-k3y").await;
+        let kind = AppKind::ALL.into_iter().find(|k| k.word() == word).expect("kind");
+        let categories = serde_json::to_string(kind.defaults().1).expect("json");
+        fx.store.call(move |c| c.execute("UPDATE app SET kind = ?1, sync_categories = ?2, anime_categories = '[]', anime_standard_format_search = 0 WHERE id = 1", [word, categories.as_str()])).await.expect("app");
+        {
+            let mut m = fx.app.lock().expect("mock");
+            (m.api, m.version) = (api, Some(version.into()));
+            m.schema = Some(golden["app_indexer_schema"][word].clone());
+        }
+        // The Generic Newznab site serves the app's kind of categories.
+        let (first, sub) = (kind.defaults().1[0], kind.defaults().1[1]);
+        fx.site.lock().expect("site").caps.insert("/nzb/".into(), caps(&[(first, names[0]), (sub, names[1])]));
+
+        assert_eq!(test_stored(&fx.state, 1).await, Ok(Ok(version.to_string())), "{word}");
+        let sent = fx.app.lock().expect("mock").log.last().cloned().expect("sent");
+        assert_eq!((sent.0.as_str(), sent.1.clone()), ("POST", format!("{api}/indexer/test")), "{word}");
+        let step = golden["steps"].as_array().expect("steps").iter().find(|s| s["step"] == format!("{word} added (full sync)")).expect("the app's add");
+        let recorded = step["sent_to_apps"].as_array().expect("sent").iter().find(|r| r["path"] == format!("{api}/indexer/test")).expect("the test")["request"].clone();
+        for k in ["configContract", "enableAutomaticSearch", "enableInteractiveSearch", "enableRss", "id", "implementation", "priority", "tags"] {
+            assert_eq!(sent.2[k], recorded[k], "{word}: {k}");
+        }
+        for f in recorded["fields"].as_array().expect("fields") {
+            let name = f["name"].as_str().expect("name");
+            let want = match name {
+                "baseUrl" => json!("http://127.0.0.1:9696/0/"),
+                "apiKey" => json!("dredgr-k3y"),
+                _ => f["value"].clone(),
+            };
+            assert_eq!(value(&sent.2, name), &want, "{word}: {name}");
+        }
+
+        fx.log();
+        let report = sync(&fx.state, 1).await.expect("sync");
+        assert_eq!((report.version.as_str(), report.added.clone(), report.problems.len()), (version, vec![2], 0), "{word}: {report:?}");
+        assert_eq!(fx.log(), [format!("GET {api}/indexer/schema"), format!("GET {api}/indexer"), format!("POST {api}/indexer")], "{word}");
+        let entries = fx.entries();
+        let nzb = entries.values().next().expect("the entry");
+        assert_eq!((&nzb["name"], &nzb["implementation"], value(nzb, "categories")), (&json!("nzb (dredgr)"), &json!("Newznab"), &json!([first, sub])), "{word}");
+        let template = &golden["app_indexer_schema"][word].as_array().expect("schema").iter().find(|s| s["implementation"] == "Newznab").expect("Newznab")["fields"];
+        let names = |v: &Value| v.as_array().expect("fields").iter().map(|f| f["name"].clone()).collect::<Vec<_>>();
+        assert_eq!(names(&nzb["fields"]), names(template), "{word}: the app's own fields");
+        fx.done().await;
+    }
 }
 
 /// A request to dredgr's own API (`/dredgr/v1{path}`) with dredgr's key: the status and the

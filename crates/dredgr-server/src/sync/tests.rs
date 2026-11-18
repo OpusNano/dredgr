@@ -129,6 +129,33 @@ fn usenet_and_radarr_entries_get_only_their_fields() {
     assert_eq!(value(entry, "minimumSeeders"), json!(1), "the profile's");
 }
 
+/// Lidarr's pack seed time is its discographies', Whisparr's its season packs'; Whisparr's
+/// entries have no blocklist flag; neither has anime fields (recorded, D-262; the whole of it
+/// against Prowlarr's writes: `xtask compare_syncmore::replay`).
+#[test]
+fn lidarr_and_whisparr_entries_get_their_fields() {
+    let mut torznab = template("Torznab");
+    torznab["fields"].as_array_mut().expect("fields").push(json!({"name": "seedCriteria.discographySeedTime", "value": null}));
+    let schema = vec![template("Newznab"), torznab];
+    let mut ix = indexer(4, &[3000, 3040, 6000, 6040, 5070]);
+    (ix.pack_seed_time, ix.seed_time) = (Some(90), Some(30));
+    let reject = true;
+    let lidarr = App { kind: AppKind::Lidarr, sync_categories: vec![3000, 3010, 3040], anime_categories: vec![5070], anime_standard_format_search: true, reject_blocklisted: reject, ..sonarr() };
+    let whisparr = App { kind: AppKind::Whisparr, sync_categories: vec![6000, 6040], anime_categories: vec![5070], anime_standard_format_search: true, reject_blocklisted: reject, ..sonarr() };
+    for (app, categories, discography, season, blocklist) in [(&lidarr, json!([3000, 3040]), json!(90), Value::Null, json!(true)), (&whisparr, json!([6000, 6040]), Value::Null, json!(90), Value::Null)] {
+        let p = plan(app, std::slice::from_ref(&ix), &[], &schema, &[]);
+        let [Op::Add { entry, .. }] = p.ops.as_slice() else { panic!("{:?}: {:?}", app.kind, p.ops) };
+        assert_eq!(value(entry, "categories"), categories, "{:?}", app.kind);
+        assert_eq!((value(entry, "seedCriteria.discographySeedTime"), value(entry, "seedCriteria.seasonPackSeedTime")), (discography, season), "{:?}", app.kind);
+        assert_eq!(value(entry, "seedCriteria.seedTime"), json!(30));
+        assert_eq!(value(entry, "rejectBlocklistedTorrentHashesWhileGrabbing"), blocklist, "{:?}", app.kind);
+        assert_eq!((value(entry, "animeCategories"), value(entry, "animeStandardFormatSearch")), (Value::Null, Value::Null), "{:?}: Sonarr's alone", app.kind);
+    }
+    // An indexer with only anime categories is not wanted by them.
+    assert!(plan(&lidarr, &[indexer(5, &[5070])], &[], &schema, &[]).ops.is_empty());
+    assert_eq!((AppKind::Lidarr.api(), AppKind::Whisparr.api(), AppKind::Sonarr.api()), ("/api/v1", "/api/v3", "/api/v3"));
+}
+
 #[test]
 fn an_indexer_is_wanted_by_categories_tags_and_level() {
     let app = sonarr();

@@ -1,8 +1,9 @@
 //! App sync's planner (DESIGN 3.7, SY-b1, D-175): what dredgr must write into one app (Sonarr,
-//! Radarr) so that the app holds an indexer entry for each indexer it should, set as it should,
-//! and none it should not. Pure: it reads the app's entries as the app's API lists them
-//! (`GET /api/v3/indexer`) and the app's indexer schema (`GET /api/v3/indexer/schema`), and gives
-//! the requests to send; sending them, retrying and recording what was created is the caller's.
+//! Radarr, Lidarr, Whisparr) so that the app holds an indexer entry for each indexer it should,
+//! set as it should, and none it should not. Pure: it reads the app's entries as the app's API
+//! lists them (`GET {api}/indexer`, [`AppKind::api`]) and the app's indexer schema
+//! (`GET {api}/indexer/schema`), and gives the requests to send; sending them, retrying and
+//! recording what was created is the caller's.
 //!
 //! The rules are those Prowlarr's sync follows (observed, D-174, `verify/golden/<prowlarr>/sync/`),
 //! but for three deliberate differences (`verify/EXPLAINED.toml`): entries dredgr creates are
@@ -37,6 +38,8 @@ const MASKED: &str = "********";
 pub enum AppKind {
     Sonarr,
     Radarr,
+    Lidarr,
+    Whisparr,
 }
 
 /// Prowlarr's sync levels: `disabled`, `addOnly` ("add and remove only"), `fullSync`.
@@ -61,30 +64,69 @@ pub struct App {
     pub anime_categories: Vec<u32>,
     /// Sonarr's "anime standard format search".
     pub anime_standard_format_search: bool,
-    /// "Reject blocklisted torrent hashes while grabbing" (torrent entries).
+    /// "Reject blocklisted torrent hashes while grabbing" (torrent entries; Whisparr's have
+    /// no such field).
     pub reject_blocklisted: bool,
     pub tags: Vec<u64>,
 }
 
 impl AppKind {
-    pub const ALL: [AppKind; 2] = [AppKind::Sonarr, AppKind::Radarr];
+    pub const ALL: [AppKind; 4] = [AppKind::Sonarr, AppKind::Radarr, AppKind::Lidarr, AppKind::Whisparr];
 
     /// The word the store and the API use.
     pub fn word(self) -> &'static str {
         match self {
             AppKind::Sonarr => "sonarr",
             AppKind::Radarr => "radarr",
+            AppKind::Lidarr => "lidarr",
+            AppKind::Whisparr => "whisparr",
+        }
+    }
+
+    /// The app's own name for itself (and Prowlarr's implementation name of it).
+    pub fn name(self) -> &'static str {
+        match self {
+            AppKind::Sonarr => "Sonarr",
+            AppKind::Radarr => "Radarr",
+            AppKind::Lidarr => "Lidarr",
+            AppKind::Whisparr => "Whisparr",
+        }
+    }
+
+    /// The root of the app's API: Lidarr's is v1, the others' v3 (recorded, D-262).
+    pub fn api(self) -> &'static str {
+        match self {
+            AppKind::Lidarr => "/api/v1",
+            AppKind::Sonarr | AppKind::Radarr | AppKind::Whisparr => "/api/v3",
         }
     }
 
     /// Where the app listens unless told otherwise, and the categories it syncs and (Sonarr)
     /// syncs as anime: the defaults of Prowlarr's app schema (recorded, `app_schema` in
-    /// `verify/golden/<prowlarr>/sync/sync.json`).
+    /// `verify/golden/<prowlarr>/sync/sync.json` and `syncmore.json`).
     pub fn defaults(self) -> (&'static str, &'static [u32], &'static [u32]) {
         match self {
             AppKind::Sonarr => ("http://localhost:8989", &[5000, 5010, 5020, 5030, 5040, 5045, 5050, 5090], &[5070]),
             AppKind::Radarr => ("http://localhost:7878", &[2000, 2010, 2020, 2030, 2040, 2045, 2050, 2060, 2070, 2080, 2090], &[]),
+            AppKind::Lidarr => ("http://localhost:8686", &[3000, 3010, 3030, 3040, 3050, 3060], &[]),
+            AppKind::Whisparr => ("http://localhost:6969", &[6000, 6010, 6020, 6030, 6040, 6045, 6050, 6070, 6080, 6090], &[]),
         }
+    }
+
+    /// The entry field an indexer's pack seed time goes to (minutes): Sonarr's and Whisparr's
+    /// season packs, Lidarr's discographies; Radarr has none (recorded, D-174, D-262).
+    fn pack_seed_field(self) -> Option<&'static str> {
+        match self {
+            AppKind::Sonarr | AppKind::Whisparr => Some("seedCriteria.seasonPackSeedTime"),
+            AppKind::Lidarr => Some("seedCriteria.discographySeedTime"),
+            AppKind::Radarr => None,
+        }
+    }
+
+    /// Whether the app's torrent entries have "reject blocklisted torrent hashes while
+    /// grabbing" (Whisparr v2's do not, D-262).
+    fn has_blocklist_flag(self) -> bool {
+        self != AppKind::Whisparr
     }
 }
 
@@ -143,18 +185,18 @@ pub struct Indexer {
     pub seed_ratio: Option<f64>,
     /// Minutes.
     pub seed_time: Option<u32>,
-    /// Minutes (Sonarr's season packs).
+    /// Minutes (Sonarr's and Whisparr's season packs, Lidarr's discographies).
     pub pack_seed_time: Option<u32>,
 }
 
 /// One request to send the app.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Op {
-    /// `POST /api/v3/indexer` with this entry.
+    /// `POST {api}/indexer` with this entry.
     Add { indexer: u64, entry: Value },
-    /// `PUT /api/v3/indexer/{id}` with the app's entry, dredgr's values written in.
+    /// `PUT {api}/indexer/{id}` with the app's entry, dredgr's values written in.
     Update { indexer: u64, id: u64, entry: Value },
-    /// `DELETE /api/v3/indexer/{id}`.
+    /// `DELETE {api}/indexer/{id}`.
     Delete { indexer: u64, id: u64 },
 }
 
@@ -206,7 +248,7 @@ impl App {
             let categories = within(&self.sync_categories);
             let anime = match self.kind {
                 AppKind::Sonarr => within(&self.anime_categories),
-                AppKind::Radarr => Vec::new(),
+                AppKind::Radarr | AppKind::Lidarr | AppKind::Whisparr => Vec::new(),
             };
             if categories.is_empty() && anime.is_empty() {
                 return None;
@@ -240,10 +282,12 @@ impl App {
             fields.push(("minimumSeeders", json!(ix.minimum_seeders.unwrap_or(p.minimum_seeders))));
             fields.push(("seedCriteria.seedRatio", json!(ix.seed_ratio)));
             fields.push(("seedCriteria.seedTime", json!(ix.seed_time)));
-            if self.kind == AppKind::Sonarr {
-                fields.push(("seedCriteria.seasonPackSeedTime", json!(ix.pack_seed_time)));
+            if let Some(pack) = self.kind.pack_seed_field() {
+                fields.push((pack, json!(ix.pack_seed_time)));
             }
-            fields.push(("rejectBlocklistedTorrentHashesWhileGrabbing", json!(self.reject_blocklisted)));
+            if self.kind.has_blocklist_flag() {
+                fields.push(("rejectBlocklistedTorrentHashesWhileGrabbing", json!(self.reject_blocklisted)));
+            }
         }
         Some(Wanted { indexer: ix, implementation, top, fields })
     }
@@ -346,7 +390,7 @@ pub fn plan_keyed(app: &App, indexers: &[Indexer], actual: &[Value], schema: &[V
 /// The name of the entry the app test sends (P1's suffix, as Prowlarr's "Test (Prowlarr)").
 pub const TEST_NAME: &str = "Test";
 
-/// The entry the app test asks the app to test (`POST /api/v3/indexer/test`), as Prowlarr's
+/// The entry the app test asks the app to test (`POST {api}/indexer/test`), as Prowlarr's
 /// (recorded, D-174 (2)): a Newznab entry from the app's schema at dredgr's indexer 0, which
 /// answers the test feed (`api::test_answer`), with every category the app syncs and its three
 /// search flags off. None when the app's schema has no Newznab entry.

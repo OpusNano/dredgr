@@ -729,18 +729,20 @@ pub fn run() -> bool {
 /// writes dredgr plans must be the writes Prowlarr sent (POST, PUT, DELETE; a PUT the app refused
 /// and Prowlarr sent again with `forceSave` counts once), but for the differences
 /// `verify/EXPLAINED.toml` declares: names (P1; a name the user gave is kept), an app's tags
-/// applied by the step that sets them, the list read once (GETs are not compared).
+/// applied by the step that sets them, the list read once (GETs are not compared). The driver
+/// ([`replay::steps`]) is shared with `compare_syncmore`'s replay (Lidarr and Whisparr).
 #[cfg(test)]
-mod replay {
+pub(crate) mod replay {
     use dredgr_server::sync::{self, App, AppKind, Indexer, Level, Op, Profile, Protocol};
     use serde_json::{Value, json};
 
     use crate::rig;
 
-    fn golden() -> Value {
+    /// A golden of the pinned Prowlarr's `sync/` folder.
+    pub(crate) fn golden(file: &str, command: &str) -> Value {
         let version = rig::pin("PROWLARR_VERSION");
-        let path = rig::root().join(format!("verify/golden/prowlarr-{version}/sync/sync.json"));
-        serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare sync`", path.display()))).expect("json")
+        let path = rig::root().join(format!("verify/golden/prowlarr-{version}/sync/{file}"));
+        serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare {command}`", path.display()))).expect("json")
     }
 
     /// The standard categories of a site's caps as dredgr reads them: a Cardigann bench site's
@@ -843,7 +845,7 @@ mod replay {
             let (method, path) = (r["method"].as_str().expect("method"), r["path"].as_str().expect("path"));
             match method {
                 "GET" => {}
-                "POST" if path.starts_with("/api/v3/indexer/test") => {}
+                "POST" if path.split('?').next().is_some_and(|p| p.ends_with("/indexer/test")) => {}
                 "POST" => out.push(("POST".into(), 0, r["request"].clone())),
                 "PUT" | "DELETE" => {
                     let id = id_of(path);
@@ -856,15 +858,37 @@ mod replay {
         out
     }
 
-    #[test]
-    fn prowlarrs_sync_steps_plan_the_same_writes() {
-        let golden = golden();
-        let url = golden["prowlarr_url"].as_str().expect("prowlarr_url").to_string();
-        let mut indexers: Vec<Indexer> = Vec::new();
-        let sites = golden["sites"].as_array().expect("sites");
-        let site = |id: u64| sites.iter().find(|s| s["prowlarr_id"] == id).unwrap_or_else(|| panic!("site {id}"));
-        let add = |indexers: &mut Vec<Indexer>, id: u64| {
-            let s = site(id);
+    /// Prowlarr's first add of each kind to `app`: the app's schema entry with Prowlarr's values
+    /// (dredgr's overwrite them), where a golden lacks the app's own schema.
+    pub(crate) fn first_adds(golden: &Value, app: &str) -> Vec<Value> {
+        let mut out: Vec<Value> = Vec::new();
+        for s in golden["steps"].as_array().expect("steps") {
+            for (_, _, body) in writes(s, app).into_iter().filter(|(m, _, _)| m == "POST") {
+                if !out.iter().any(|o| o["implementation"] == body["implementation"]) {
+                    out.push(body);
+                }
+            }
+        }
+        out
+    }
+
+    /// dredgr's indexers and the two apps, as the steps leave Prowlarr's.
+    pub(crate) struct World<'g> {
+        golden: &'g Value,
+        pub indexers: Vec<Indexer>,
+        pub apps: [Option<App>; 2],
+        /// The values a run gives an indexer when it adds it (`compare_*::run`'s).
+        added: fn(&mut Indexer),
+    }
+
+    impl World<'_> {
+        fn site(&self, id: u64) -> &Value {
+            self.golden["sites"].as_array().expect("sites").iter().find(|s| s["prowlarr_id"] == id).unwrap_or_else(|| panic!("site {id}"))
+        }
+
+        /// The golden's site `id` added, as the run adds it.
+        pub(crate) fn add(&mut self, id: u64) {
+            let s = self.site(id);
             let mut ix = Indexer {
                 id,
                 name: s["name"].as_str().expect("name").into(),
@@ -879,109 +903,72 @@ mod replay {
                 seed_time: None,
                 pack_seed_time: None,
             };
-            // As `run` adds them.
-            match ix.name.as_str() {
-                "synctv" => {
-                    ix.priority = 10;
-                    (ix.seed_ratio, ix.seed_time, ix.pack_seed_time, ix.minimum_seeders) = (Some(2.5), Some(60), Some(120), Some(3));
-                }
-                "syncoff" => ix.enabled = false,
-                _ => {}
-            }
-            indexers.push(ix);
-        };
-        let app = |kind: AppKind| {
-            let i = if kind == AppKind::Sonarr { "Sonarr" } else { "Radarr" };
+            (self.added)(&mut ix);
+            self.indexers.push(ix);
+        }
+
+        pub(crate) fn ix(&mut self, id: u64) -> &mut Indexer {
+            self.indexers.iter_mut().find(|i| i.id == id).unwrap_or_else(|| panic!("indexer {id}"))
+        }
+
+        /// The site's categories as dredgr reads them.
+        pub(crate) fn categories(&self, id: u64) -> Vec<u32> {
+            categories(self.site(id))
+        }
+
+        /// As dredgr has it when a Generic indexer is disabled: the change rebuilt it, and a
+        /// disabled indexer's sync does not fetch its caps (D-183): its categories unknown, the
+        /// entries' own kept.
+        pub(crate) fn disable(&mut self, id: u64) {
+            let i = self.ix(id);
+            (i.enabled, i.categories) = (false, None);
+        }
+
+        pub(crate) fn enable(&mut self, id: u64) {
+            let categories = self.categories(id);
+            let i = self.ix(id);
+            (i.enabled, i.categories) = (true, Some(categories));
+        }
+
+        /// App `implementation` (`Sonarr`, `Lidarr`, ...) as Prowlarr's app schema has it by
+        /// default, at full sync.
+        pub(crate) fn app(&self, kind: AppKind) -> App {
+            let (golden, i) = (self.golden, kind.name());
+            let sonarr = kind == AppKind::Sonarr;
             App {
                 kind,
                 level: Level::Full,
-                dredgr_url: url.clone(),
+                dredgr_url: golden["prowlarr_url"].as_str().expect("prowlarr_url").to_string(),
                 api_key: "{PROWLARR_KEY}".into(),
-                sync_categories: numbers(app_setting(&golden, i, "syncCategories")),
-                anime_categories: if kind == AppKind::Sonarr { numbers(app_setting(&golden, i, "animeSyncCategories")) } else { vec![] },
-                anime_standard_format_search: kind == AppKind::Sonarr && app_setting(&golden, i, "syncAnimeStandardFormatSearch") == true,
-                reject_blocklisted: app_setting(&golden, i, "syncRejectBlocklistedTorrentHashesWhileGrabbing") == true,
+                sync_categories: numbers(app_setting(golden, i, "syncCategories")),
+                anime_categories: if sonarr { numbers(app_setting(golden, i, "animeSyncCategories")) } else { vec![] },
+                anime_standard_format_search: sonarr && app_setting(golden, i, "syncAnimeStandardFormatSearch") == true,
+                reject_blocklisted: app_setting(golden, i, "syncRejectBlocklistedTorrentHashesWhileGrabbing") == true,
                 tags: vec![],
             }
-        };
-        fn ix(indexers: &mut [Indexer], id: u64) -> &mut Indexer {
-            indexers.iter_mut().find(|i| i.id == id).unwrap_or_else(|| panic!("indexer {id}"))
         }
-        add(&mut indexers, 1);
-        add(&mut indexers, 2);
-        let (mut sonarr, mut radarr): (Option<App>, Option<App>) = (None, None);
+    }
+
+    /// Replay `golden`'s steps for its two apps (`names`, as the golden's keys, in their
+    /// `World::apps` order) with `schemas` the apps' indexer schemas; `change` brings the world
+    /// to what each step leaves (by its label), starting from `first` indexers. The number of
+    /// writes whose values were compared.
+    pub(crate) fn steps(golden: &Value, names: [&str; 2], schemas: [Vec<Value>; 2], first: &[u64], added: fn(&mut Indexer), mut change: impl FnMut(&str, &mut World<'_>)) -> usize {
+        let url = golden["prowlarr_url"].as_str().expect("prowlarr_url").to_string();
+        let mut world = World { golden, indexers: Vec::new(), apps: [None, None], added };
+        for &id in first {
+            world.add(id);
+        }
         let steps = golden["steps"].as_array().expect("steps");
         // Each app's entries after the last step, in Prowlarr's world.
         let mut lists: [Vec<Value>; 2] = [vec![], vec![]];
         let mut kept: Vec<(&str, u64, String)> = Vec::new();
-        // The schema entry a new one is made from: Prowlarr's first add of that kind to that
-        // app, which is the app's schema entry with Prowlarr's values (dredgr's overwrite them).
-        let schema = |app: &str| -> Vec<Value> {
-            let mut out: Vec<Value> = Vec::new();
-            for s in steps {
-                for (_, _, body) in writes(s, app).into_iter().filter(|(m, _, _)| m == "POST") {
-                    if !out.iter().any(|o| o["implementation"] == body["implementation"]) {
-                        out.push(body);
-                    }
-                }
-            }
-            out
-        };
-        let schemas = [schema("sonarr"), schema("radarr")];
         let mut compared = 0;
-        for (n, step) in steps.iter().enumerate() {
+        for step in steps {
             let label = step["step"].as_str().expect("step");
-            match label {
-                "indexers added, no apps yet" => (3..=8).for_each(|id| add(&mut indexers, id)),
-                "the user's own entries in Sonarr" => {}
-                "Sonarr added (full sync)" => sonarr = Some(app(AppKind::Sonarr)),
-                "Radarr added (full sync)" => radarr = Some(app(AppKind::Radarr)),
-                "indexer 3 renamed, priority 5" => {
-                    let i = ix(&mut indexers, 3);
-                    (i.name, i.priority) = ("synctv renamed".into(), 5);
-                }
-                // As dredgr has it: the change rebuilt the Generic indexer, whose caps a disabled
-                // indexer's sync does not fetch (D-183): its categories unknown, the entries'
-                // own kept.
-                "indexer 4 disabled" => {
-                    let i = ix(&mut indexers, 4);
-                    (i.enabled, i.categories) = (false, None);
-                }
-                "indexer 4 enabled again" => {
-                    let i = ix(&mut indexers, 4);
-                    (i.enabled, i.categories) = (true, Some(categories(site(4))));
-                }
-                "sync profile on indexer 7 (interactive only, 7 seeders)" => ix(&mut indexers, 7).profile = Profile { rss: false, automatic: false, interactive: true, minimum_seeders: 7 },
-                "indexer 3's seed settings changed" => {
-                    let i = ix(&mut indexers, 3);
-                    (i.seed_ratio, i.seed_time, i.pack_seed_time, i.minimum_seeders) = (Some(1.0), None, Some(30), None);
-                }
-                "indexer 6 deleted" => indexers.retain(|i| i.id != 6),
-                "Sonarr's entry for indexer 3 edited in Sonarr, then a full sync"
-                | "Radarr's entry for indexer 4 deleted in Radarr, then a full sync"
-                | "a full sync with nothing changed"
-                | "add and remove only: a full sync"
-                | "Sonarr tagged: a full sync"
-                | "indexer 3 tagged: a full sync" => {}
-                "Radarr set to add and remove only" => radarr.as_mut().expect("radarr").level = Level::AddOnly,
-                "add and remove only: indexer 7 renamed" => ix(&mut indexers, 7).name = "syncall renamed".into(),
-                "add and remove only: indexer 9 added" => add(&mut indexers, 9),
-                "add and remove only: indexer 9 deleted" => indexers.retain(|i| i.id != 9),
-                "Sonarr set to disabled, indexer 10 added" => {
-                    sonarr.as_mut().expect("sonarr").level = Level::Disabled;
-                    add(&mut indexers, 10);
-                }
-                "Sonarr set to full sync again" => sonarr.as_mut().expect("sonarr").level = Level::Full,
-                "Sonarr tagged" => sonarr.as_mut().expect("sonarr").tags = vec![1],
-                "indexer 3 given Sonarr's tag" => ix(&mut indexers, 3).tags = vec![1],
-                "Radarr: full sync, sync categories 2040 only" => {
-                    let r = radarr.as_mut().expect("radarr");
-                    (r.level, r.sync_categories) = (Level::Full, vec![2040]);
-                }
-                "Radarr removed from Prowlarr" => radarr = None,
-                other => panic!("a step this replay does not know: {other} (re-recorded? model it here)"),
-            }
-            for (a, name) in ["sonarr", "radarr"].into_iter().enumerate() {
+            let tags_before: [Vec<u64>; 2] = [0, 1].map(|a| world.apps[a].as_ref().map(|x| x.tags.clone()).unwrap_or_default());
+            change(label, &mut world);
+            for (a, name) in names.into_iter().enumerate() {
                 // The app's entries before the sync: after the last step, with this step's own
                 // edits in the app.
                 let mut actual = lists[a].clone();
@@ -1001,28 +988,38 @@ mod replay {
                 if let Value::Array(after) = &step[name] {
                     lists[a] = after.clone();
                 }
-                if n == 1 && name == "sonarr" {
+                if label.starts_with("the user's own entries in ") && a == 0 {
                     // The user's own entries: their names are theirs.
                     kept.extend(lists[a].iter().map(|e| (name, e["id"].as_u64().expect("id"), e["name"].as_str().expect("name").to_string())));
                 }
-                let Some(app) = (if a == 0 { sonarr.as_ref() } else { radarr.as_ref() }) else { continue };
+                let Some(app) = world.apps[a].as_ref() else { continue };
                 for e in &mut actual {
                     rename(e, &kept, name);
                 }
-                // Declared (EXPLAINED.toml): an app's tags apply when they are set; Prowlarr
-                // removes the entries they exclude at the next full sync. (At that next step the
-                // entries are Prowlarr's, still there, and dredgr plans the same deletes again.)
-                let from = if label == "Sonarr tagged" && name == "sonarr" { &steps[n + 1] } else { step };
-                let mut want = writes(from, name);
+                let mut want = writes(step, name);
                 for (_, _, body) in &mut want {
                     if body.is_object() {
                         rename(body, &kept, name);
                     }
                 }
+                // Declared (EXPLAINED.toml): an app's tags apply when they are set: the entries
+                // of indexers without them are deleted at once, where Prowlarr deletes them at
+                // its next full sync. (There the entries are Prowlarr's, still there, and dredgr
+                // plans the same deletes again.)
+                if tags_before[a].is_empty() && !app.tags.is_empty() {
+                    for e in &actual {
+                        let Some(ix) = sync::field(e, "baseUrl").and_then(Value::as_str).and_then(|u| u.strip_prefix(&format!("{url}/"))).and_then(|r| r.trim_end_matches('/').parse::<u64>().ok()) else { continue };
+                        let untagged = world.indexers.iter().find(|i| i.id == ix).is_none_or(|i| !i.tags.iter().any(|t| app.tags.contains(t)));
+                        let id = e["id"].as_u64().expect("id");
+                        if untagged && !want.iter().any(|(m, i, _)| m == "DELETE" && *i == id) {
+                            want.push(("DELETE".into(), id, Value::Null));
+                        }
+                    }
+                }
                 // A PUT that changes nothing in dredgr's world (a name dredgr keeps where Prowlarr
                 // renamed) is not sent.
                 want.retain(|(m, id, body)| m != "PUT" || actual.iter().find(|e| e["id"] == *id).is_none_or(|e| !differences(body, e).is_empty()));
-                let plan = sync::plan(app, &indexers, &actual, &schemas[a], &[]);
+                let plan = sync::plan(app, &world.indexers, &actual, &schemas[a], &[]);
                 assert!(plan.problems.is_empty(), "{label}, {name}: {:?}", plan.problems);
                 let mut got: Vec<(String, u64, Value)> = plan
                     .ops
@@ -1048,6 +1045,63 @@ mod replay {
                 }
             }
         }
+        compared
+    }
+
+    #[test]
+    fn prowlarrs_sync_steps_plan_the_same_writes() {
+        let golden = golden("sync.json", "sync");
+        let schemas = [first_adds(&golden, "sonarr"), first_adds(&golden, "radarr")];
+        // As `run` adds them.
+        let added = |ix: &mut Indexer| match ix.name.as_str() {
+            "synctv" => {
+                ix.priority = 10;
+                (ix.seed_ratio, ix.seed_time, ix.pack_seed_time, ix.minimum_seeders) = (Some(2.5), Some(60), Some(120), Some(3));
+            }
+            "syncoff" => ix.enabled = false,
+            _ => {}
+        };
+        let compared = steps(&golden, ["sonarr", "radarr"], schemas, &[1, 2], added, |label, w| match label {
+            "indexers added, no apps yet" => (3..=8).for_each(|id| w.add(id)),
+            "the user's own entries in Sonarr" => {}
+            "Sonarr added (full sync)" => w.apps[0] = Some(w.app(AppKind::Sonarr)),
+            "Radarr added (full sync)" => w.apps[1] = Some(w.app(AppKind::Radarr)),
+            "indexer 3 renamed, priority 5" => {
+                let i = w.ix(3);
+                (i.name, i.priority) = ("synctv renamed".into(), 5);
+            }
+            "indexer 4 disabled" => w.disable(4),
+            "indexer 4 enabled again" => w.enable(4),
+            "sync profile on indexer 7 (interactive only, 7 seeders)" => w.ix(7).profile = Profile { rss: false, automatic: false, interactive: true, minimum_seeders: 7 },
+            "indexer 3's seed settings changed" => {
+                let i = w.ix(3);
+                (i.seed_ratio, i.seed_time, i.pack_seed_time, i.minimum_seeders) = (Some(1.0), None, Some(30), None);
+            }
+            "indexer 6 deleted" => w.indexers.retain(|i| i.id != 6),
+            "Sonarr's entry for indexer 3 edited in Sonarr, then a full sync"
+            | "Radarr's entry for indexer 4 deleted in Radarr, then a full sync"
+            | "a full sync with nothing changed"
+            | "add and remove only: a full sync"
+            | "Sonarr tagged: a full sync"
+            | "indexer 3 tagged: a full sync" => {}
+            "Radarr set to add and remove only" => w.apps[1].as_mut().expect("radarr").level = Level::AddOnly,
+            "add and remove only: indexer 7 renamed" => w.ix(7).name = "syncall renamed".into(),
+            "add and remove only: indexer 9 added" => w.add(9),
+            "add and remove only: indexer 9 deleted" => w.indexers.retain(|i| i.id != 9),
+            "Sonarr set to disabled, indexer 10 added" => {
+                w.apps[0].as_mut().expect("sonarr").level = Level::Disabled;
+                w.add(10);
+            }
+            "Sonarr set to full sync again" => w.apps[0].as_mut().expect("sonarr").level = Level::Full,
+            "Sonarr tagged" => w.apps[0].as_mut().expect("sonarr").tags = vec![1],
+            "indexer 3 given Sonarr's tag" => w.ix(3).tags = vec![1],
+            "Radarr: full sync, sync categories 2040 only" => {
+                let r = w.apps[1].as_mut().expect("radarr");
+                (r.level, r.sync_categories) = (Level::Full, vec![2040]);
+            }
+            "Radarr removed from Prowlarr" => w.apps[1] = None,
+            other => panic!("a step this replay does not know: {other} (re-recorded? model it here)"),
+        });
         assert!(compared >= 26, "{compared} writes compared: every POST and PUT of the golden but the one PUT dredgr does not send");
     }
 }

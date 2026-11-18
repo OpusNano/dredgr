@@ -784,8 +784,8 @@ pub(crate) mod plan_replay {
                 _ => panic!("{what}: two kinds"),
             }
         }
-        // Apps: Sonarr and Radarr; Lidarr is not synced by dredgr yet.
-        assert_eq!(p.apps.iter().map(|a| a.id).collect::<Vec<_>>(), [1, 2]);
+        // Apps: Sonarr, Radarr and Lidarr (AR-a2), each value as Prowlarr's API shows it.
+        assert_eq!(p.apps.iter().map(|a| a.id).collect::<Vec<_>>(), [1, 2, 3]);
         for got in &p.apps {
             let want = api["applications"].as_array().unwrap().iter().find(|a| a["id"] == got.id).expect("in the API view");
             let raw = &b.apps.iter().find(|a| a.id == got.id).unwrap().settings;
@@ -877,7 +877,6 @@ pub(crate) mod plan_replay {
         let not = Outcome::NotImported;
         let changed = Outcome::Changed;
         let want: Vec<(&str, Outcome)> = vec![
-            ("app 3 (Lidarr)", not),
             ("config.xml AuthenticationMethod", not),
             ("config.xml BindAddress", changed),
             ("config.xml LogLevel", changed),

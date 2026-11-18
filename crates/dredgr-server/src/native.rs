@@ -2644,7 +2644,7 @@ mod tests {
             (json!({ "name": "x", "kind": "radarr", "apiKey": "k", "dredgrUrl": "http://u:p@dredgr/" }), StatusCode::BAD_REQUEST, "dredgrUrl"),
             (json!({ "name": "x", "kind": "radarr", "apiKey": "k", "tags": [1, 99] }), StatusCode::BAD_REQUEST, "99"),
             (json!({ "name": " ", "kind": "radarr", "apiKey": "k" }), StatusCode::BAD_REQUEST, "name"),
-            (json!({ "name": "x", "kind": "lidarr", "apiKey": "k" }), StatusCode::BAD_REQUEST, "lidarr"),
+            (json!({ "name": "x", "kind": "readarr", "apiKey": "k" }), StatusCode::BAD_REQUEST, "readarr"),
             (json!({ "name": "SONARR", "kind": "radarr", "apiKey": "k" }), StatusCode::CONFLICT, "app 1"),
         ] {
             let got = send_json(s, "POST", &apps("?forceSave=true"), body.clone()).await;

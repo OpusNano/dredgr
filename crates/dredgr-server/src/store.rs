@@ -331,6 +331,35 @@ pub const MIGRATIONS: &[&str] = &[
     ) STRICT;
     CREATE INDEX history_by_at ON history (at_ms);
     CREATE INDEX history_by_indexer ON history (indexer, id);",
+    // 15 (D-263): Lidarr and Whisparr among the apps (`sync::AppKind`). The table is made anew
+    // (SQLite cannot change a CHECK), as the proxies' in 11: its rows, its AUTOINCREMENT counter
+    // and its apps' tags and entries (the drop's cascade takes them) kept.
+    "CREATE TABLE app_new (
+        id INTEGER PRIMARY KEY AUTOINCREMENT CHECK (id BETWEEN 1 AND 4294967295),
+        name TEXT NOT NULL UNIQUE COLLATE NOCASE CHECK (name <> ''),
+        kind TEXT NOT NULL CHECK (kind IN ('sonarr', 'radarr', 'lidarr', 'whisparr')),
+        level TEXT NOT NULL CHECK (level IN ('disabled', 'addOnly', 'fullSync')),
+        base_url TEXT NOT NULL,
+        api_key TEXT NOT NULL CHECK (api_key <> ''),
+        dredgr_url TEXT NOT NULL,
+        sync_categories TEXT NOT NULL,
+        anime_categories TEXT NOT NULL,
+        anime_standard_format_search INTEGER NOT NULL CHECK (anime_standard_format_search IN (0, 1)),
+        reject_blocklisted INTEGER NOT NULL CHECK (reject_blocklisted IN (0, 1))
+    ) STRICT;
+    INSERT INTO app_new SELECT id, name, kind, level, base_url, api_key, dredgr_url, sync_categories, anime_categories, anime_standard_format_search, reject_blocklisted FROM app;
+    CREATE TEMP TABLE app_tag_kept AS SELECT app, tag FROM app_tag;
+    CREATE TEMP TABLE app_entry_kept AS SELECT app, entry, indexer, key FROM app_entry;
+    CREATE TEMP TABLE app_seq_kept AS SELECT seq FROM sqlite_sequence WHERE name = 'app';
+    DROP TABLE app;
+    ALTER TABLE app_new RENAME TO app;
+    DELETE FROM sqlite_sequence WHERE name = 'app';
+    INSERT INTO sqlite_sequence (name, seq) SELECT 'app', seq FROM temp.app_seq_kept;
+    INSERT INTO app_tag (app, tag) SELECT app, tag FROM temp.app_tag_kept;
+    INSERT INTO app_entry (app, entry, indexer, key) SELECT app, entry, indexer, key FROM temp.app_entry_kept;
+    DROP TABLE temp.app_tag_kept;
+    DROP TABLE temp.app_entry_kept;
+    DROP TABLE temp.app_seq_kept;",
 ];
 
 /// What a start reads from the store, after writing the config file's indexers and proxies to

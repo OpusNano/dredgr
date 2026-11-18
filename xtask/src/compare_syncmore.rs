@@ -450,6 +450,64 @@ pub fn run() -> bool {
     true
 }
 
+/// Prowlarr's recorded sync to Lidarr and Whisparr (the golden of [`run`]) replayed through
+/// dredgr's planner as SY-a's is (`compare_sync::replay`, the same rules and declared
+/// differences), each app's entries built from its own recorded indexer schema.
+#[cfg(test)]
+mod replay {
+    use dredgr_server::sync::{AppKind, Indexer, Level, Profile};
+
+    use crate::compare_sync::replay::{golden, steps};
+
+    #[test]
+    fn prowlarrs_sync_to_lidarr_and_whisparr_plans_the_same_writes() {
+        let golden = golden("syncmore.json", "syncmore");
+        let schema = |app: &str| golden["app_indexer_schema"][app].as_array().unwrap_or_else(|| panic!("{app}'s indexer schema")).clone();
+        let schemas = [schema("lidarr"), schema("whisparr")];
+        // As `run` adds them.
+        let added = |ix: &mut Indexer| match ix.name.as_str() {
+            "syncmusic" => {
+                ix.priority = 10;
+                (ix.seed_ratio, ix.seed_time, ix.pack_seed_time, ix.minimum_seeders) = (Some(2.5), Some(60), Some(120), Some(3));
+            }
+            "syncxxx" => (ix.seed_ratio, ix.seed_time, ix.pack_seed_time, ix.minimum_seeders) = (Some(1.5), Some(30), Some(90), Some(2)),
+            "syncoff" => ix.enabled = false,
+            _ => {}
+        };
+        let compared = steps(&golden, ["lidarr", "whisparr"], schemas, &[1, 2], added, |label, w| match label {
+            "indexers added, no apps yet" => (3..=8).for_each(|id| w.add(id)),
+            "the user's own entries in lidarr" => {}
+            "lidarr added (full sync)" => w.apps[0] = Some(w.app(AppKind::Lidarr)),
+            "whisparr added (full sync)" => w.apps[1] = Some(w.app(AppKind::Whisparr)),
+            "indexer 3 renamed, priority 5" => {
+                let i = w.ix(3);
+                (i.name, i.priority) = ("syncmusic renamed".into(), 5);
+            }
+            "indexer 4 disabled" => w.disable(4),
+            "indexer 4 enabled again" => w.enable(4),
+            "sync profile on indexer 7 (interactive only, 7 seeders)" => w.ix(7).profile = Profile { rss: false, automatic: false, interactive: true, minimum_seeders: 7 },
+            "indexer 3's seed settings changed" => {
+                let i = w.ix(3);
+                (i.seed_ratio, i.seed_time, i.pack_seed_time, i.minimum_seeders) = (Some(1.0), None, Some(30), None);
+            }
+            "indexer 6 deleted" => w.indexers.retain(|i| i.id != 6),
+            "lidarr's entry for indexer 3 edited in lidarr, then a full sync" | "whisparr's entry for indexer 4 deleted in whisparr, then a full sync" | "a full sync with nothing changed" => {}
+            "whisparr set to add and remove only" => w.apps[1].as_mut().expect("whisparr").level = Level::AddOnly,
+            "add and remove only: indexer 7 renamed" => w.ix(7).name = "syncall renamed".into(),
+            "add and remove only: indexer 9 added" => w.add(9),
+            "lidarr tagged" => w.apps[0].as_mut().expect("lidarr").tags = vec![1],
+            "lidarr tagged: indexer 3 given its tag, a full sync" => w.ix(3).tags = vec![1],
+            "whisparr: full sync, sync categories 6040 only" => {
+                let a = w.apps[1].as_mut().expect("whisparr");
+                (a.level, a.sync_categories) = (Level::Full, vec![6040]);
+            }
+            "whisparr removed from Prowlarr" => w.apps[1] = None,
+            other => panic!("a step this replay does not know: {other} (re-recorded? model it here)"),
+        });
+        assert!(compared >= 19, "{compared} writes compared: every POST and PUT of the golden but the rename of the user's own entry in Lidarr, whose name dredgr keeps");
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::Value;

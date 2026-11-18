@@ -471,6 +471,50 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
+    /// Migration 15 (D-263): the app table made anew for Lidarr and Whisparr keeps its rows,
+    /// its id counter and its apps' tags and entries; both kinds are stored and read back.
+    #[test]
+    fn migration_15_keeps_the_apps_and_takes_lidarr_and_whisparr() {
+        let d = dir("migrate15");
+        let path = d.join(crate::store::FILE_NAME);
+        let rt = tokio::runtime::Builder::new_current_thread().build().expect("rt");
+        let old = Store::open_with(&path, &crate::store::MIGRATIONS[..14]).expect("v14");
+        rt.block_on(old.call(|c| {
+            c.execute_batch("INSERT INTO tag (id, label) VALUES (1, 'tv');")?;
+            add_app(c, &sonarr("Sonarr", vec![1])).expect("sonarr");
+            add_app(c, &sonarr("Gone", vec![])).expect("gone");
+            assert!(delete_app(c, 2)?);
+            c.execute("INSERT INTO app_entry (app, entry, indexer, key) VALUES (1, 12, 5, zeroblob(32))", [])?;
+            assert!(c.execute("INSERT INTO app (name, kind, level, base_url, api_key, dredgr_url, sync_categories, anime_categories, anime_standard_format_search, reject_blocklisted) VALUES ('L', 'lidarr', 'fullSync', 'u', 'k', 'u', '[]', '[]', 0, 0)", []).is_err());
+            Ok(())
+        }))
+        .expect("rows");
+        rt.block_on(old.close());
+        let store = Store::open(&d).expect("v15");
+        rt.block_on(store.call(|c| {
+            let mut want = sonarr("Sonarr", vec![1]);
+            want.id = 1;
+            assert_eq!(apps(c)?, std::slice::from_ref(&want));
+            assert_eq!(entries(c, 1)?.iter().map(|e| (e.entry, e.indexer)).collect::<Vec<_>>(), [(12, 5)]);
+            assert!(matches!(crate::store::tags::delete(c, 1), Err(crate::store::tags::TagError::InUse { ref apps, .. }) if apps == &[1]), "the app's tag kept");
+            for (n, kind) in [AppKind::Lidarr, AppKind::Whisparr].into_iter().enumerate() {
+                let (base, sync, _) = kind.defaults();
+                let a = App { kind, name: kind.name().into(), base_url: base.into(), sync_categories: sync.to_vec(), anime_categories: vec![], anime_standard_format_search: false, ..sonarr("x", vec![]) };
+                let made = add_app(c, &a).expect("add");
+                assert_eq!(made.id, 3 + n as u32, "the counter kept: 2 is never given again");
+                assert_eq!(app(c, made.id)?, Some(made));
+            }
+            assert!(c.execute("UPDATE app SET kind = 'readarr' WHERE id = 1", []).is_err());
+            assert!(delete_app(c, 1)?);
+            let left: i64 = c.query_row("SELECT count(*) FROM app_entry", [], |r| r.get(0))?;
+            assert_eq!(left, 0, "the entries still go with their app");
+            Ok(())
+        }))
+        .expect("v15 work");
+        rt.block_on(store.close());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
     /// Apps come back as written (categories, flags, tags sorted); names are unique; tags must
     /// exist and an app's tag is not deleted; deleting an app forgets its entries.
     #[test]
@@ -503,7 +547,7 @@ mod tests {
             assert!(update_app(c, &want).expect("missing, its name taken").is_none());
             c.execute("INSERT INTO app_entry (app, entry, indexer, key) VALUES (1, 12, 5, zeroblob(32))", [])?;
             assert!(c.execute("INSERT INTO app_entry (app, entry, indexer, key) VALUES (1, 13, 5, zeroblob(31))", []).is_err());
-            assert!(c.execute("UPDATE app SET kind = 'lidarr' WHERE id = 1", []).is_err());
+            assert!(c.execute("UPDATE app SET kind = 'readarr' WHERE id = 1", []).is_err());
             assert!(delete_app(c, 1)?);
             assert!(!delete_app(c, 1)?);
             let entries: i64 = c.query_row("SELECT count(*) FROM app_entry", [], |r| r.get(0))?;

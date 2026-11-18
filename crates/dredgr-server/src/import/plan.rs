@@ -392,8 +392,10 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
         let kind = match a.implementation.as_str() {
             "Sonarr" => AppKind::Sonarr,
             "Radarr" => AppKind::Radarr,
+            "Lidarr" => AppKind::Lidarr,
+            "Whisparr" => AppKind::Whisparr,
             other => {
-                note(subject, Outcome::NotImported, format!("dredgr syncs Sonarr and Radarr; {other} comes later (Lidarr and Whisparr with AR-a)"));
+                note(subject, Outcome::NotImported, format!("dredgr syncs Sonarr, Radarr, Lidarr and Whisparr, not {other}"));
                 continue;
             }
         };
@@ -905,6 +907,34 @@ mod tests {
         // The last day of imported indexers, oldest first: not older than a day, not after now,
         // not a kind that counts nothing.
         assert_eq!(p.uses, [(1, Use::Query, 98_000), (1, Use::Grab, 99_000)]);
+    }
+
+    /// AR-a2: Prowlarr's Lidarr and Whisparr apps are imported with their settings as its app
+    /// schema names them (golden `sync/syncmore.json`, `app_schema`); an anime setting stored
+    /// with them is not carried; an app dredgr does not sync is reported, not imported.
+    #[test]
+    fn lidarr_and_whisparr_imported() {
+        let backup = Backup {
+            apps: vec![
+                PApp { id: 4, name: "Lidarr".into(), implementation: "Lidarr".into(), config_contract: String::new(), settings: json!({"prowlarrUrl": "http://dredgr:9797", "baseUrl": "http://lidarr:8686/", "apiKey": "lk", "syncCategories": [3000, 3040], "animeSyncCategories": [5070], "syncRejectBlocklistedTorrentHashesWhileGrabbing": true}), sync_level: 1, tags: vec![] },
+                PApp { id: 5, name: "Whisparr".into(), implementation: "Whisparr".into(), config_contract: String::new(), settings: json!({"baseUrl": "http://whisparr:6969", "apiKey": "wk"}), sync_level: 2, tags: vec![] },
+                PApp { id: 6, name: "Readarr".into(), implementation: "Readarr".into(), config_contract: String::new(), settings: json!({"baseUrl": "http://readarr:8787", "apiKey": "rk"}), sync_level: 2, tags: vec![] },
+            ],
+            ..backup()
+        };
+        let backup = Backup { mappings: vec![], ..backup };
+        let p = plan(&backup, |_| None, 100_000);
+        let got: Vec<_> = p.apps.iter().map(|a| (a.id, a.kind, a.level, a.base_url.as_str(), a.dredgr_url.as_str(), a.sync_categories.clone(), a.anime_categories.clone(), a.anime_standard_format_search, a.reject_blocklisted)).collect();
+        use crate::sync::{AppKind as K, Level as L};
+        let whisparr = K::Whisparr.defaults().1.to_vec();
+        assert_eq!(
+            got,
+            [
+                (4, K::Lidarr, L::AddOnly, "http://lidarr:8686", "http://dredgr:9797", vec![3000, 3040], vec![], false, true),
+                (5, K::Whisparr, L::Full, "http://whisparr:6969", "http://localhost:9797", whisparr, vec![], false, false),
+            ]
+        );
+        assert_eq!(notes_of(&p, "app 6 (Readarr)"), [(Outcome::NotImported, "dredgr syncs Sonarr, Radarr, Lidarr and Whisparr, not Readarr")]);
     }
 
     /// NT-a3: a tracker Prowlarr runs with its own code that dredgr has natively is imported
