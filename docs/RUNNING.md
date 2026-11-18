@@ -168,12 +168,14 @@ cargo xt arr adopt           # the takeover: Prowlarr syncs real Sonarr 4 (full)
                              # (add-only) and stops; dredgr on its address adopts the entries (same
                              # ids, values, names; its key), then Test, RSS, search, grabs (~2.5 min;
                              # D-187; DREDGR_BIN=$PWD/target/debug/dredgr; `sqlite3`)
-cargo xt arr switch          # the switch (IM-c): Prowlarr with 6 indexers syncs and serves real
-                             # Sonarr 4 and Radarr 6 (test, RSS, search, grab every entry; a torrent
-                             # and an nzb waiting in a 1 min delay profile), backs up, stops;
-                             # `dredgr import`, dredgr on its address with its key; the same through
-                             # dredgr compared; the links the apps held from Prowlarr asked (~3.5 min;
-                             # D-196; DREDGR_BIN=$PWD/target/debug/dredgr; `sqlite3`; record in
+cargo xt arr switch          # the switch, FEATURES' test (IM-c, AC-b3a): Prowlarr with 11 indexers
+                             # (Cardigann, login, download block, Generic Torznab and Newznab, native
+                             # PTP, HTTP proxy, FlareSolverr) syncs and serves real Sonarr 4 and
+                             # Radarr 6 (test, RSS, search, grab every entry; a torrent and an nzb
+                             # waiting in a 2 min delay profile), backs up, stops; `dredgr import`,
+                             # dredgr on its address with its key; the same through dredgr compared;
+                             # the links the apps held from Prowlarr asked (~6 min; D-196, D-268;
+                             # DREDGR_BIN=$PWD/target/debug/dredgr; `sqlite3`; record in
                              # .rig/run/arr-switch.json)
 cargo xt arr limits          # real Sonarr 4 at an indexer's query limit (2) and grab limit (1) an
                              # hour, through dredgr and Prowlarr, compared: its answers, files and

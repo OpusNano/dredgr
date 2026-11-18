@@ -208,7 +208,7 @@ fn ptp_host(i: usize, tag: &str) -> String {
 
 /// The account the PTP indexers are configured with: dredgr's names, Prowlarr's schema names
 /// (the mock asks for neither).
-const PTP_SETTINGS: [(&str, &str, &str); 2] = [("apiUser", "aPIUser", "benchuser"), ("apiKey", "aPIKey", "benchapikey")];
+pub(crate) const PTP_SETTINGS: [(&str, &str, &str); 2] = [("apiUser", "aPIUser", "benchuser"), ("apiKey", "aPIKey", "benchapikey")];
 
 /// Row B6's spacing between two searches of one PTP indexer: the tracker's own limit (4 s in
 /// Prowlarr's implementation and dredgr's, `dredgr_native::ptp::SPACING`) and room for the jitter
@@ -2236,7 +2236,7 @@ fn grab_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
 /// The mock configuration of a download-block site (`dredgrbenchdl`, row H1-dl): the bench JSON
 /// pages with their details pages (the mock's) and 50 kB torrents, and the `before` request's
 /// page.
-fn dl_site() -> Value {
+pub(crate) fn dl_site() -> Value {
     json!({
         "total": 100,
         "torrent_bytes": H1_TORRENT_BYTES,

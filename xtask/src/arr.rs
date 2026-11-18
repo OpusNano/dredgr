@@ -83,19 +83,26 @@ pub(crate) fn start_dredgr(sites: &[Site]) -> Sut {
 }
 
 pub(crate) fn start_prowlarr(sites: &[Site]) -> Sut {
+    start_prowlarr_with(sites, &[])
+}
+
+/// [`start_prowlarr`], with `extra` rig definitions (name, the one site link it gets) among
+/// Prowlarr's custom ones; their indexers are the caller's to add.
+pub(crate) fn start_prowlarr_with(sites: &[Site], extra: &[(&str, &str)]) -> Sut {
     let data = rig::run_dir().join("arr/prowlarr");
     let _ = std::fs::remove_dir_all(&data);
     let defs = data.join("Definitions/Custom");
     std::fs::create_dir_all(&defs).expect("custom definitions dir");
     // Each bench definition with one link per site of its kind (Prowlarr's base URL setting
     // must be one of them).
-    for kind in ["json", "html"] {
-        let links: String = sites.iter().filter(|s| s.kind == kind).map(|s| format!("  - {}\n", s.url)).collect();
+    let mut files: Vec<(String, String)> = ["json", "html"].iter().map(|kind| (format!("dredgrbench{kind}"), sites.iter().filter(|s| s.kind == *kind).map(|s| format!("  - {}\n", s.url)).collect())).collect();
+    files.extend(extra.iter().map(|(def, url)| (def.to_string(), format!("  - {url}\n"))));
+    for (def, links) in files {
         if links.is_empty() {
             continue;
         }
-        let name = format!("dredgrbench{kind}.yml");
-        let template = std::fs::read_to_string(rig::root().join("rig/defs").join(&name)).expect("bench definition");
+        let name = format!("{def}.yml");
+        let template = std::fs::read_to_string(rig::root().join("rig/defs").join(&name)).expect("rig definition");
         let text: String = template.lines().map(|l| if l.starts_with("  - http://127.0.0.1:") { links.clone() } else { format!("{l}\n") }).collect();
         assert!(text.contains(&links), "{name}: no link line to replace");
         std::fs::write(defs.join(&name), text).expect("write definition");

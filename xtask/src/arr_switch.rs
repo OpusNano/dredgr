@@ -1,7 +1,10 @@
-//! `cargo xt arr switch` (IM-c): the switch from Prowlarr to dredgr rehearsed as a user does it.
-//! Prowlarr with six indexers (the Cardigann bench sites of `cargo xt arr`, 1 and 2; Generic
+//! `cargo xt arr switch` (IM-c; grown into FEATURES' test by AC-b3a, D-268): the switch from
+//! Prowlarr to dredgr rehearsed as a user does it.
+//! Prowlarr with eleven indexers (the Cardigann bench sites of `cargo xt arr`, 1 and 2; Generic
 //! Torznab synctv, 3, with priority and seed settings; syncmovies, 4, with an "Interactive" sync
-//! profile; Newznab syncnzb, 5; Generic Torznab syncall, 6) syncs real Sonarr 4 (full sync) and
+//! profile; Newznab syncnzb, 5; Generic Torznab syncall, 6; a definition with a login, 7, one with
+//! a `download` block, 8, the native PassThePopcorn tracker, 9, a Generic Torznab site behind an
+//! HTTP proxy with credentials, 10, one behind FlareSolverr, 11: [`LOGIN`]) syncs real Sonarr 4 (full sync) and
 //! Radarr 6 (add and remove only) on F3's seeded databases, and the apps use it: their test of
 //! every entry, an RSS sync, an interactive search and a grab through every entry (Torrent and
 //! Usenet Blackhole download clients). Then Prowlarr makes its backup and stops;
@@ -23,7 +26,7 @@
 //!   through every entry writes the site's file (a torrent fetched by dredgr, an nzb the app
 //!   fetches from the site after dredgr's redirect); no app records an indexer failure.
 //!
-//! The release in the delay profile needs one minute of real time ([`DELAY_MIN`]). A record goes
+//! The release in the delay profile needs two minutes of real time ([`DELAY_MIN`]). A record goes
 //! to `.rig/run/arr-switch.json`; nothing to `verify/` or `bench/`. Loopback only, inside the rig
 //! namespace; `sqlite3` (F3's seeds).
 
@@ -55,8 +58,131 @@ const FRESH: [(&str, u32, &str, &str); 4] = [
 ];
 
 /// The apps' torrent and Usenet delay (minutes): the fresh releases wait this long from their
-/// publication.
-const DELAY_MIN: u64 = 1;
+/// publication, dated when the apps start using Prowlarr; both apps' RSS syncs must come within
+/// it (Sonarr's turn with nine entries takes ~45 s).
+const DELAY_MIN: u64 = 2;
+
+/// The kinds `cargo xt arr` and the Generic sites leave out (AC-b3a), Prowlarr's ids from 7 in
+/// this order, each site at a loopback address of its own (no other xtask uses 127.0.15.x): a
+/// definition with a login (`dredgrbenchlogin`), one with a `download` block (`dredgrbenchdl`),
+/// the native PassThePopcorn tracker (the mock's PTP site at its own host; movies only, so
+/// Radarr's alone), a Generic Torznab site behind an HTTP proxy with credentials, and one behind
+/// FlareSolverr (the mock's bot check and solver).
+const LOGIN: (&str, &str) = ("acclogin", "127.0.15.1");
+const DL: (&str, &str) = ("accdl", "127.0.15.2");
+const PTP: (&str, &str) = ("accptp", "127.0.15.3");
+const PROXIED: (&str, &str) = ("accproxy", "127.0.15.4");
+const FLARED: (&str, &str) = ("accflare", "127.0.15.5");
+/// The mock HTTP proxy (127.0.21.50) and its credentials; the mock FlareSolverr.
+const PROXY: &str = "127.0.21.50";
+const PROXY_CRED: (&str, &str) = ("accuser", "accpass1");
+const SOLVER: &str = "127.0.22.50";
+/// The login site's session cookie; the bot check's clearance cookie (bound to the solver's agent).
+const LOGIN_COOKIE: &str = "accsid=acc1";
+const CLEARANCE: &str = "cf_clearance=acc1";
+/// The entries Prowlarr's sync makes: Sonarr one per indexer with TV categories (not
+/// syncmovies, not PTP), Radarr one per indexer with movie ones (not synctv).
+const ENTRIES: [usize; 2] = [9, 10];
+
+fn site_at(host: &str, name: &str) -> String {
+    format!("http://{host}:{}/site/{name}/", rig::MOCK_PORT)
+}
+
+/// A Generic Torznab site of the rehearsal's own, with syncall's categories.
+fn acc_generic(name: &'static str) -> Generic {
+    let caps = recorded::generic_sites().into_iter().find(|g| g.name == "syncall").expect("syncall").caps;
+    Generic { name, implementation: "Torznab", caps }
+}
+
+/// The mock's sites, proxy and solver for the kinds of [`LOGIN`] to [`FLARED`], and their
+/// indexers' records.
+fn more_sites() -> Vec<Indexer> {
+    use crate::compare::mock;
+    set_site(LOGIN.0, crate::baseline::login_site(LOGIN_COOKIE, 100));
+    set_site(DL.0, crate::baseline::dl_site());
+    set_site(PTP.0, json!({"style": "ptp", "host": PTP.1, "total": 100, "torrent_bytes": arr::GRAB_BYTES}));
+    set_site(PROXIED.0, site_config(&acc_generic(PROXIED.0), &site_at(PROXIED.1, PROXIED.0), None));
+    let mut flared = site_config(&acc_generic(FLARED.0), &site_at(FLARED.1, FLARED.0), None);
+    let challenge = json!({"status": 403, "headers": [["Server", "cloudflare"]], "body": crate::compare_flare::JUST_A_MOMENT});
+    flared["clearance"] = json!({"cookie": CLEARANCE, "user_agent": crate::compare_flare::SOLVER_UA, "challenge": challenge});
+    set_site(FLARED.0, flared);
+    // The ping Prowlarr's proxy test asks (through the proxy: the mock serves it), the proxy and
+    // the solver.
+    let (host, path, body) = crate::compare_proxy::PING;
+    let ping = json!({"kind": "json", "host": host, "record": true, "routes": [{"path": path, "content_type": "application/json", "body": body}]});
+    assert_eq!(mock("PUT", "/__mock/sites/ping", Some(&ping.to_string())).status, 200);
+    let cred = json!({"username": PROXY_CRED.0, "password": PROXY_CRED.1});
+    assert_eq!(mock("PUT", &format!("/__mock/proxies/{PROXY}"), Some(&cred.to_string())).status, 200);
+    let solver = json!({"user_agent": crate::compare_flare::SOLVER_UA});
+    assert_eq!(mock("PUT", &format!("/__mock/solvers/{SOLVER}"), Some(&solver.to_string())).status, 200);
+    let bench = |id, (name, host): (&str, &str), kind, pass| Indexer { id, site: name.into(), url: site_at(host, name), kind, newznab: false, via: None, pass };
+    vec![
+        bench(7, LOGIN, Kind::Html, vec![("Cookie", LOGIN_COOKIE)]),
+        bench(8, DL, Kind::Dl, Vec::new()),
+        Indexer { id: 9, site: PTP.0.into(), url: format!("http://{}:{}/", PTP.1, rig::MOCK_PORT), kind: Kind::Ptp, newznab: false, via: None, pass: Vec::new() },
+        Indexer::generic(10, PROXIED.0, site_at(PROXIED.1, PROXIED.0), false, Some(PROXY)),
+        Indexer::generic(11, FLARED.0, site_at(FLARED.1, FLARED.0), false, None),
+    ]
+}
+
+/// Prowlarr's indexers 7 to 11 ([`more_sites`]), added as a user adds them: the proxy and the
+/// solver each with a tag, the Generic indexers with their tag; the rest tested on add.
+fn add_more(pk: &str, schema: &[Value], more: &[Indexer]) {
+    let base = rig::prowlarr_url("");
+    let p = |method: &str, path: &str, body: &Value| api(&base, pk, method, path, Some(&body.to_string()));
+    let tag = |label: &str| p("POST", "/api/v1/tag", &json!({"label": label})).json()["id"].as_u64().expect("tag id");
+    let (px, fs) = (tag("accproxy"), tag("accflare"));
+    let pschema = api(&base, pk, "GET", "/api/v1/indexerproxy/schema", None).json().as_array().cloned().expect("proxy schema");
+    let r = p("POST", "/api/v1/indexerproxy", &crate::compare_proxy::proxy_item(&pschema, "acchttp", "Http", PROXY, rig::MOCK_PROXY_PORT, PROXY_CRED, &[px]));
+    assert_eq!(r.status, 201, "Prowlarr: the proxy: {:.400}", r.body);
+    let r = p("POST", "/api/v1/indexerproxy", &crate::compare_flare::solver_item(&pschema, "accfs", &format!("http://{SOLVER}:{}/", rig::MOCK_PORT), None, &[fs]));
+    assert_eq!(r.status, 201, "Prowlarr: the solver: {:.400}", r.body);
+    for ix in more {
+        let (item, force) = match ix.kind {
+            Kind::Html | Kind::Dl => {
+                let def = if ix.kind == Kind::Html { "dredgrbenchlogin" } else { "dredgrbenchdl" };
+                let mut item = schema.iter().find(|i| i["definitionName"] == def).unwrap_or_else(|| panic!("{def} not in Prowlarr's schema")).clone();
+                item["enable"] = json!(true);
+                item["appProfileId"] = json!(1);
+                item["priority"] = json!(25);
+                item["name"] = json!(ix.site);
+                set_field(&mut item, "baseUrl", json!(ix.url));
+                if ix.kind == Kind::Html {
+                    for (k, v) in crate::baseline::LOGIN_SETTINGS {
+                        set_field(&mut item, k, json!(v));
+                    }
+                }
+                (item, false)
+            }
+            Kind::Ptp => {
+                let mut item = schema.iter().find(|i| i["implementation"] == "PassThePopcorn").expect("PassThePopcorn in Prowlarr's schema").clone();
+                item["enable"] = json!(true);
+                item["appProfileId"] = json!(1);
+                item["priority"] = json!(25);
+                item["name"] = json!(ix.site);
+                set_field(&mut item, "baseUrl", json!(ix.url));
+                for (_, k, v) in crate::baseline::PTP_SETTINGS {
+                    set_field(&mut item, k, json!(v));
+                }
+                (item, false)
+            }
+            Kind::Json | Kind::Generic => {
+                let mut item = crate::compare_newznab::generic_item(schema, "Torznab", &ix.site, &ix.url, None, None);
+                item["tags"] = json!([if ix.via.is_some() { px } else { fs }]);
+                (item, true)
+            }
+        };
+        let r = p("POST", if force { "/api/v1/indexer?forceSave=true" } else { "/api/v1/indexer" }, &item);
+        assert_eq!((r.status, r.json()["id"].as_u64()), (201, Some(ix.id)), "Prowlarr: adding {}: {:.400}", ix.site, r.body);
+    }
+    // Prowlarr keeps no session from the test on add (the indexer has no id yet), and the apps'
+    // tests of their new entries, side by side, race its login: one search goes without the
+    // cookie while the other logs in, the site sends it to the login page and the app refuses
+    // the entry (seen twice in three runs). A Prowlarr in use holds a session: one search first.
+    let login = more.iter().find(|i| i.site == LOGIN.0).expect("the login indexer");
+    let r = api(&base, pk, "GET", &format!("/api/v1/search?query=mock&indexerIds={}&type=search", login.id), None);
+    assert_eq!(r.status, 200, "Prowlarr: a search through {}: {:.300}", LOGIN.0, r.body);
+}
 
 const OLD_DATE: &str = "Tue, 10 Nov 2026 10:00:00 +0000";
 
@@ -200,30 +326,84 @@ fn indexer_of(e: &Value) -> Option<u64> {
     feed_of(e).strip_prefix(&format!("{PROWLARR_URL}/"))?.strip_suffix('/')?.parse().ok()
 }
 
-/// One indexer of the rehearsal: its id in both managers, its site, and how a release maps to
-/// the file the site serves for it.
+/// What an indexer of the rehearsal is, as far as its grabs go.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Kind {
+    /// The bench JSON site (`dredgrbenchjson`): the file at `download/{id}.torrent`.
+    Json,
+    /// The bench HTML site (`dredgrbenchhtml`, `dredgrbenchlogin`): `download.php?id={id}`.
+    Html,
+    /// `dredgrbenchdl`: the download block's `before` POST, the details page, the file it links.
+    Dl,
+    /// The native PassThePopcorn tracker on the mock's PTP site, at a host of its own.
+    Ptp,
+    /// Generic Torznab and Newznab: the item's `dl/{n}.torrent` or `.nzb`.
+    Generic,
+}
+
+/// One indexer of the rehearsal: its id in both managers, its site, and the requests a grab
+/// makes there.
 struct Indexer {
     id: u64,
     site: String,
     url: String,
-    /// Cardigann bench sites: their kind (`json`, `html`); Generic ones: none.
-    bench: Option<&'static str>,
+    kind: Kind,
     newznab: bool,
+    /// The mock proxy every request to the site goes through (its address).
+    via: Option<&'static str>,
+    /// Headers that get past the site's login, to fetch a file to compare.
+    pass: Vec<(&'static str, &'static str)>,
 }
 
 impl Indexer {
-    /// The path under the site of the file of a release the app found through this indexer.
-    fn path_of(&self, release: &Value) -> Option<String> {
-        match self.bench {
-            Some(kind) => {
-                let id = release["infoUrl"].as_str().and_then(release_id)?;
-                Some(if kind == "json" { format!("download/{id}.torrent") } else { format!("download.php?id={id}") })
+    fn generic(id: u64, site: &str, url: String, newznab: bool, via: Option<&'static str>) -> Self {
+        Self { id, site: site.into(), url, kind: Kind::Generic, newznab, via, pass: Vec::new() }
+    }
+
+    /// `http://host:port` and the path of the site's pages under it (`/site/<name>/`, `/`).
+    fn origin_and_root(&self) -> (&str, &str) {
+        let at = self.url.match_indices('/').nth(2).map_or(self.url.len(), |(i, _)| i);
+        self.url.split_at(at)
+    }
+
+    /// The Generic site's item of a release, by title.
+    fn item(&self, release: &Value) -> Option<u32> {
+        let title = release["title"].as_str()?;
+        items(&self.site).iter().find(|i| i.title == title).map(|i| i.n)
+    }
+
+    /// The site's requests a grab of `release` makes, in order: method and URI as the mock logs
+    /// them (a URI may go on with `&` and more of its query: PTP's keys).
+    fn grab_requests(&self, release: &Value) -> Option<Vec<(&'static str, String)>> {
+        let root = self.origin_and_root().1;
+        let id = || release["infoUrl"].as_str().and_then(release_id);
+        Some(match self.kind {
+            Kind::Json => vec![("GET", format!("{root}download/{}.torrent", id()?))],
+            Kind::Html => vec![("GET", format!("{root}download.php?id={}", id()?))],
+            Kind::Dl => {
+                let id = id()?;
+                vec![("POST", format!("{root}thanks.php")), ("GET", format!("{root}details.php?id={id}")), ("GET", format!("{root}download/{id}.torrent"))]
             }
-            None => {
-                let title = release["title"].as_str()?;
-                items(&self.site).iter().find(|i| i.title == title).map(|i| file_path(i.n, self.newznab))
+            Kind::Ptp => {
+                let info = release["infoUrl"].as_str()?;
+                let id: u64 = info.rsplit_once("torrentid=")?.1.split(|c: char| !c.is_ascii_digit()).next()?.parse().ok()?;
+                vec![("GET", format!("{root}torrents.php?action=download&id={id}"))]
             }
+            Kind::Generic => vec![("GET", format!("{root}{}", file_path(self.item(release)?, self.newznab)))],
+        })
+    }
+
+    /// The file the site serves for `release` at `uri`: made here for the Generic sites (one may
+    /// be behind a bot check), else fetched from the mock with [`Indexer::pass`].
+    fn site_file(&self, uri: &str, release: &Value) -> Vec<u8> {
+        if self.kind == Kind::Generic {
+            let n = self.item(release).expect("the release's item");
+            return if self.newznab { nzb(&self.site, n).into_bytes() } else { torrent(&self.site, n).into_bytes() };
         }
+        let url = format!("{}{uri}", self.origin_and_root().0);
+        let (r, bytes) = http::request_bytes("GET", &url, &self.pass, None, 10).unwrap_or_else(|e| panic!("the site's file {url}: {e}"));
+        assert_eq!(r.status, 200, "the site's file {url}");
+        bytes
     }
 }
 
@@ -292,9 +472,9 @@ fn empty(folders: &(PathBuf, PathBuf)) {
 }
 
 /// A grab through the app's entry `entry` of the release it found there first by title (Sonarr:
-/// of the searched episode), for the searched episode or movie; checked: the app's answer, one
-/// request at the mock for that release's file at its site, one file in the blackhole folders
-/// equal to the site's.
+/// of the searched episode), for the searched episode or movie; checked: the app's answer, the
+/// requests at the mock (the release's own site, through the indexer's proxy if any, each as
+/// [`Indexer::grab_requests`] says), one file in the blackhole folders equal to the site's.
 fn grab_through(app: &Arr, entry: u64, ix: &Indexer, releases: &[Value], folders: &(PathBuf, PathBuf), label: &str) -> Value {
     let (what, query) = target(app);
     let pick = releases
@@ -306,30 +486,53 @@ fn grab_through(app: &Arr, entry: u64, ix: &Indexer, releases: &[Value], folders
         return json!({"ok": false, "problems": [format!("no release to grab through entry {entry}")]});
     };
     let title = pick["title"].as_str().unwrap_or("").to_string();
-    let Some(path) = ix.path_of(pick) else {
+    let Some(due) = ix.grab_requests(pick) else {
         return json!({"ok": false, "title": title, "problems": ["the release's file is not known"]});
     };
     empty(folders);
     std::thread::sleep(Duration::from_millis(2100));
     let mark = log_mark();
     let r = api(&app.url(""), &app.key, "POST", "/api/v3/release", Some(&json!({"guid": pick["guid"], "indexerId": entry, what: query}).to_string()));
-    let hits: Vec<String> = mock_log_since(mark).iter().map(|e| format!("{} {} -> {}", e["site"].as_str().unwrap_or("?"), e["uri"].as_str().unwrap_or("?"), e["status"])).collect();
-    let (status, want) = http::get_bytes(&format!("{}{path}", ix.url), 10).map(|(r, b)| (r.status, b)).expect("the site's file");
-    assert_eq!(status, 200, "the site's file {}{path}", ix.url);
+    // Prowlarr's proxy health checks ask the ping site now and then: not the grab's.
+    let mut hits: Vec<Value> = mock_log_since(mark).into_iter().filter(|e| e["site"] != "ping").collect();
+    // An HTTP proxy is asked for the whole URL: the mock logs it so.
+    for e in &mut hits {
+        if let Some(path) = e["uri"].as_str().and_then(|u| u.split_once("://")).and_then(|(_, rest)| rest.find('/').map(|i| rest[i..].to_string())) {
+            e["uri"] = json!(path);
+        }
+    }
+    // Prowlarr asks a download block's file twice, once to check it is bencode (EXPLAINED
+    // `download-block-requests`): the repeat is let pass and left out of the comparison.
+    if ix.kind == Kind::Dl && hits.len() == due.len() + 1 && hits[hits.len() - 1]["uri"] == hits[hits.len() - 2]["uri"] {
+        hits.pop();
+    }
+    let shown: Vec<String> = hits
+        .iter()
+        .map(|e| {
+            let via = e["via"].as_str().map(|v| format!(" via {v}")).unwrap_or_default();
+            format!("{} {} {} -> {}{via}", e["site"].as_str().unwrap_or("?"), e["method"].as_str().unwrap_or("?"), e["uri"].as_str().unwrap_or("?"), e["status"])
+        })
+        .collect();
     let mut problems = Vec::new();
     if r.status != 200 {
         problems.push(format!("the app answered {} {:.300}", r.status, r.body));
     }
-    let due = format!("{} /site/{}/{path} -> 200", ix.site, ix.site);
-    if hits != [due.clone()] {
-        problems.push(format!("the mock saw {hits:?}, due [{due}]"));
+    let as_due = hits.len() == due.len()
+        && hits.iter().zip(&due).all(|(e, (method, want))| {
+            let uri = e["uri"].as_str().unwrap_or("");
+            e["site"] == ix.site.as_str() && e["method"] == *method && (uri == want || uri.starts_with(&format!("{want}&"))) && e["status"] == 200 && e["via"].as_str() == ix.via
+        });
+    if !as_due {
+        let via = ix.via.map(|v| format!(" via {v}")).unwrap_or_default();
+        problems.push(format!("the mock saw {shown:?}, due {:?}", due.iter().map(|(m, u)| format!("{} {m} {u} -> 200{via}", ix.site)).collect::<Vec<_>>()));
     }
     let files = files_in(folders);
     let file = match files.as_slice() {
         [f] => {
             let bytes = std::fs::read(f).expect("grabbed file");
-            if bytes != want {
-                problems.push(format!("the file ({} bytes) is not the site's ({} bytes)", bytes.len(), want.len()));
+            let want = hits.last().and_then(|e| e["uri"].as_str()).filter(|_| as_due).map(|uri| ix.site_file(uri, pick));
+            if want.as_ref().is_some_and(|w| *w != bytes) {
+                problems.push(format!("the file ({} bytes) is not the site's", bytes.len()));
             }
             json!(f.file_name().unwrap_or_default().to_string_lossy())
         }
@@ -339,7 +542,7 @@ fn grab_through(app: &Arr, entry: u64, ix: &Indexer, releases: &[Value], folders
         }
     };
     eprintln!("    {label}: grab {title} through entry {entry}: {} {}", r.status, if problems.is_empty() { "ok".to_string() } else { problems.join("; ") });
-    json!({"ok": problems.is_empty(), "title": title, "file": file, "site": due, "problems": problems})
+    json!({"ok": problems.is_empty(), "title": title, "file": file, "site": shown, "problems": problems})
 }
 
 /// Every download link at Prowlarr's address the app holds, from its database: (where, link).
@@ -471,16 +674,20 @@ pub fn run() -> bool {
         set_site(&s.name, json!({"kind": s.kind, "total": 100, "torrent_bytes": arr::GRAB_BYTES}));
     }
     let generic = recorded::generic_sites();
-    let fresh_at = unix_now();
-    let fresh_date = rfc822(fresh_at);
-        for &g in &GENERIC {
+    let mut fresh_at = unix_now();
+    let mut fresh_date = rfc822(fresh_at);
+    for &g in &GENERIC {
         set_site(generic[g].name, site_config(&generic[g], &recorded::site_url(g, generic[g].name), Some(&fresh_date)));
     }
-    let mut indexers: Vec<Indexer> = cardigann.iter().map(|s| Indexer { id: s.id, site: s.name.clone(), url: s.url.clone(), bench: Some(s.kind), newznab: false }).collect();
+    let mut indexers: Vec<Indexer> = cardigann
+        .iter()
+        .map(|s| Indexer { id: s.id, site: s.name.clone(), url: s.url.clone(), kind: if s.kind == "json" { Kind::Json } else { Kind::Html }, newznab: false, via: None, pass: Vec::new() })
+        .collect();
     for (n, &g) in GENERIC.iter().enumerate() {
         let site = &generic[g];
-        indexers.push(Indexer { id: n as u64 + 3, site: site.name.into(), url: recorded::site_url(g, site.name), bench: None, newznab: site.implementation == "Newznab" });
+        indexers.push(Indexer::generic(n as u64 + 3, site.name, recorded::site_url(g, site.name), site.implementation == "Newznab", None));
     }
+    let more = more_sites();
     let dir = rig::run_dir().join("arrswitch");
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("run dir");
@@ -500,7 +707,7 @@ pub fn run() -> bool {
     }
 
     // Prowlarr, its indexers and the two apps, synced.
-    let prowlarr = arr::start_prowlarr(&cardigann);
+    let prowlarr = arr::start_prowlarr_with(&cardigann, &[("dredgrbenchlogin", &more[0].url), ("dredgrbenchdl", &more[1].url)]);
     eprintln!("Prowlarr {} is up", prowlarr.version);
     let pk = prowlarr.key.clone();
     let base = rig::prowlarr_url("");
@@ -525,6 +732,8 @@ pub fn run() -> bool {
         let r = api(&base, &pk, "POST", "/api/v1/indexer?forceSave=true", Some(&item.to_string()));
         assert_eq!(r.json()["id"].as_u64(), Some(n as u64 + 3), "Prowlarr's id for {}: {} {:.300}", site.name, r.status, r.body);
     }
+    add_more(&pk, &schema, &more);
+    indexers.extend(more);
     let app_schema = api(&base, &pk, "GET", "/api/v1/applications/schema", None).json();
     for (a, level, port) in [(&apps[0], "fullSync", 18989), (&apps[1], "addOnly", 17878)] {
         let implementation = if a.name == "sonarr" { "Sonarr" } else { "Radarr" };
@@ -537,12 +746,20 @@ pub fn run() -> bool {
         let r = api(&base, &pk, "POST", "/api/v1/applications", Some(&item.to_string()));
         assert_eq!(r.status, 201, "Prowlarr: adding {implementation}: {:.300}", r.body);
     }
-    // Prowlarr's syncs: each app ends with an entry for each of the five indexers whose categories
-    // it takes (Sonarr: not syncmovies; Radarr: not synctv). Prowlarr may go quiet before its
-    // last sync starts: wait for the entries, then for quiet.
+    // Prowlarr's syncs: each app ends with an entry for each indexer whose categories it takes
+    // ([`ENTRIES`]). Prowlarr may go quiet before its last sync starts: wait for the entries,
+    // then for quiet.
     let started = Instant::now();
-    while apps.iter().any(|a| entries(a).len() < 5) {
-        assert!(started.elapsed() < Duration::from_secs(120), "Prowlarr's syncs did not make five entries in each app");
+    while apps.iter().zip(ENTRIES).any(|(a, n)| entries(a).len() < n) {
+        if started.elapsed() > Duration::from_secs(120) {
+            for a in &apps {
+                eprintln!("  {}: entries for Prowlarr's indexers {:?}", a.name, entries(a).iter().map(indexer_of).collect::<Vec<_>>());
+            }
+            for e in mock_log_since(0).iter().filter(|e| e["site"] == LOGIN.0) {
+                eprintln!("  {} {} {} -> {} cookie {:?}", e["recv_us"], e["method"], e["uri"], e["status"], e["headers"].as_array().and_then(|h| h.iter().find(|h| h[0].as_str().is_some_and(|n| n.eq_ignore_ascii_case("cookie")))).map(|h| h[1].clone()));
+            }
+            panic!("Prowlarr's syncs did not make {ENTRIES:?} entries");
+        }
         std::thread::sleep(Duration::from_millis(250));
     }
     recorded::settle(&pk, &log);
@@ -552,7 +769,13 @@ pub fn run() -> bool {
         eprintln!("  {}: entries for Prowlarr's indexers {:?}", a.name, e.iter().map(indexer_of).collect::<Vec<_>>());
     }
 
-    // The apps use Prowlarr: test, RSS (the fresh releases wait in the delay profile), search, grab.
+    // The apps use Prowlarr: test, RSS (the fresh releases, published now, wait in the delay
+    // profile), search, grab.
+    fresh_at = unix_now();
+    fresh_date = rfc822(fresh_at);
+    for &g in GENERIC.iter().filter(|&&g| FRESH.iter().any(|f| f.0 == generic[g].name)) {
+        set_site(generic[g].name, site_config(&generic[g], &recorded::site_url(g, generic[g].name), Some(&fresh_date)));
+    }
     let mut findings = Vec::new();
     let mut through_prowlarr = Vec::new();
     for (n, a) in apps.iter().enumerate() {
@@ -746,5 +969,29 @@ mod tests {
         assert!(t.starts_with("d8:announce27:http://127.0.0.1:1/announce4:infod"), "{t}");
         assert!(t.contains("4:name13:syncall-3.mkv12:piece lengthi16384e6:pieces20:syncall3syncall3sync"), "{t}");
         assert!(t.is_ascii());
+    }
+
+    /// The requests a grab makes at each kind of site, as the mock logs their URIs.
+    #[test]
+    fn grab_requests_per_kind() {
+        let ix = |kind, url: &str| Indexer { id: 1, site: "s".into(), url: url.into(), kind, newznab: false, via: None, pass: Vec::new() };
+        let path = "http://127.0.15.2:18100/site/accdl/";
+        assert_eq!(ix(Kind::Dl, path).origin_and_root(), ("http://127.0.15.2:18100", "/site/accdl/"));
+        let release = json!({"infoUrl": format!("{path}details.php?id=7"), "title": "x"});
+        assert_eq!(
+            ix(Kind::Dl, path).grab_requests(&release),
+            Some(vec![("POST", "/site/accdl/thanks.php".into()), ("GET", "/site/accdl/details.php?id=7".into()), ("GET", "/site/accdl/download/7.torrent".into())])
+        );
+        assert_eq!(ix(Kind::Html, path).grab_requests(&release), Some(vec![("GET", "/site/accdl/download.php?id=7".into())]));
+        assert_eq!(ix(Kind::Json, path).grab_requests(&json!({"infoUrl": format!("{path}details/12")})), Some(vec![("GET", "/site/accdl/download/12.torrent".into())]));
+        let ptp = ix(Kind::Ptp, "http://127.0.15.3:18100/");
+        assert_eq!(ptp.origin_and_root(), ("http://127.0.15.3:18100", "/"));
+        let film = json!({"infoUrl": "http://127.0.15.3:18100/torrents.php?id=40000&torrentid=3"});
+        assert_eq!(ptp.grab_requests(&film), Some(vec![("GET", "/torrents.php?action=download&id=3".into())]));
+        assert_eq!(ptp.grab_requests(&json!({"infoUrl": "http://127.0.15.3:18100/torrents.php?id=40000"})), None);
+        let generic = Indexer::generic(10, "accproxy", "http://127.0.15.4:18100/site/accproxy/".into(), false, Some(PROXY));
+        assert_eq!(generic.grab_requests(&json!({"title": "Mock.Release.0002.2026.1080p.WEB-DL.x264-ACCPROXY"})), Some(vec![("GET", "/site/accproxy/dl/2.torrent".into())]));
+        assert_eq!(generic.grab_requests(&json!({"title": "another"})), None);
+        assert_eq!(generic.site_file("/site/accproxy/dl/2.torrent", &json!({"title": "Mock.Release.0002.2026.1080p.WEB-DL.x264-ACCPROXY"})), torrent("accproxy", 2).into_bytes());
     }
 }
