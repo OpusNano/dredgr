@@ -265,6 +265,99 @@
    "viewports": [
     "mobile"
    ]
+  },
+  {
+   "name": "indexers-menu",
+   "path": "#/indexers",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready]",
+   "steps": [
+    {
+     "click": "tr[data-id='5'] [data-part=menu]"
+    },
+    {
+     "wait": "#ix-menu:popover-open"
+    }
+   ],
+   "interact": [
+    {
+     "click": "tr[data-id='5'] [data-part=menu]"
+    },
+    {
+     "click": "tr[data-id='2'] [data-part=menu]"
+    },
+    {
+     "press": "ArrowDown"
+    }
+   ]
+  },
+  {
+   "name": "indexers-delete",
+   "path": "#/indexers/10",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #ix-delete",
+   "steps": [
+    {
+     "click": "#ix-delete"
+    },
+    {
+     "wait": "dialog[open]"
+    }
+   ]
+  },
+  {
+   "name": "indexers-refused",
+   "path": "#/indexers/2",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #ix-enable",
+   "steps": [
+    {
+     "click": "#ix-enable"
+    },
+    {
+     "sleep": 3000
+    },
+    {
+     "wait": ".toast.tone-danger"
+    }
+   ],
+   "allow_console": [
+    "Failed to load resource: the server responded with a status of 400"
+   ],
+   "allow_status": [
+    400
+   ]
+  },
+  {
+   "name": "indexers-tested-row",
+   "path": "#/indexers",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready]",
+   "steps": [
+    {
+     "click": "tr[data-id='5'] [data-part=menu]"
+    },
+    {
+     "click": "#ix-menu [role=menuitem]"
+    },
+    {
+     "wait": ".toast.tone-ok"
+    }
+   ]
+  },
+  {
+   "name": "indexers-tested",
+   "path": "#/indexers/9",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #ix-test",
+   "steps": [
+    {
+     "click": "#ix-test"
+    },
+    {
+     "wait": ".test-result .status"
+    }
+   ]
   }
  ]
 }

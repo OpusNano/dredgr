@@ -57,6 +57,9 @@ const ICONS = {
   up: ["M12 19V5", "M6 11l6-6 6 6"],
   down: ["M12 5v14", "M18 13l-6 6-6-6"],
   sort: ["M8 9l4-4 4 4", "M8 15l4 4 4-4"],
+  more: ["M5.5 12h.01", "M12 12h.01", "M18.5 12h.01"],
+  test: ["M5 4.5v15l14-7.5z"],
+  trash: ["M4 7h16", "M10 11v6", "M14 11v6", "M6 7l1 13h10l1-13", "M9 7V4h6v3"],
 };
 
 /** An icon, hidden from assistive technology (the text beside it says the same). */

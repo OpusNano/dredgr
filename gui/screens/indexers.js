@@ -7,10 +7,18 @@
 // The URL holds the state: #/indexers/{id}?q=text&status=failing&tag=3&sort=-priority&page=2.
 // Typing, the status, the tag and the sort replace the URL (no history entry each); a page and a
 // selection are links (Back goes back). Either way update() redraws from the data already read.
+//
+// Actions (G2b, U-9), from a row's menu or the detail: enable or disable, test, priority, delete.
+// A change reads the indexer afresh and sends it whole (PUT takes every value; what is left out
+// takes its default), shows at once and is rolled back with dredgr's problem when it fails. dredgr
+// tests an indexer it enables (a failed test refuses it: "Enable anyway" saves it untested); a
+// priority is saved untested (it is not the site's business). The list is read again every 30 s
+// while the tab shows; a row with a change under way keeps what this page sent.
 
 import {api} from "../api.js";
 import {h, icon, fill, when, clock, count, plural, pending, path} from "../dom.js";
 import {has} from "../openapi.js";
+import {toast, mount} from "../toast.js";
 
 export const title = "Indexers";
 
@@ -35,9 +43,15 @@ const COLUMNS = [ // key, header, class (widths and the container queries that h
   ["failure", "Last failure", "c-failure"],
 ];
 const SORTS = new Set(COLUMNS.map(c => c[0]));
+const EVERY = 30_000; // the list read again while the tab shows (no event stream: GUI.md, Known gaps)
+// What runs on an indexer: one change at a time (enable, disable, priority, delete), and tests.
+const busy = new Map(); // id -> "enable" | "disable" | "priority" | "delete"
+const testing = new Set();
+const tests = new Map(); // id -> the last test this page ran, with `at`
+const BUSY = {enable: "Enabling…", delete: "Deleting…", test: "Testing…"};
 const collate = new Intl.Collator("en", {sensitivity: "base", numeric: true}).compare;
 
-let data = null; // {rows, byId, tags: [{id, label}], profiles: Map}
+let data = null; // {rows, byId, labels: Map, tags: [{id, label}], profiles: Map, at}
 let ui = null; // the parts of the screen on show
 let want = null; // the state the URL asks for
 
@@ -50,20 +64,60 @@ function statusOf(ix, now) {
   return ix.status.failingSince ? "failing" : "ok";
 }
 
-function prepare(indexers, tags, profiles) {
+function rowOf(ix, labels, now) {
+  const tagLabels = ix.tags.map(t => labels.get(t) ?? `#${t}`);
+  return {
+    ix, tagLabels, status: statusOf(ix, now),
+    text: [ix.name, ix.definition || "", protocol(ix), ...tagLabels].join("\n").toLocaleLowerCase(),
+  };
+}
+
+// `old`: the data on show, whose rows with a change under way are kept as this page sent them.
+function prepare(indexers, tags, profiles, old) {
   const now = Date.now();
   const labels = new Map(tags.map(t => [t.id, t.label]));
-  const rows = indexers.map(ix => {
-    const tagLabels = ix.tags.map(t => labels.get(t) ?? `#${t}`);
-    return {
-      ix, tagLabels, status: statusOf(ix, now),
-      text: [ix.name, ix.definition || "", protocol(ix), ...tagLabels].join("\n").toLocaleLowerCase(),
-    };
-  });
+  const rows = indexers.map(ix => rowOf(busy.has(ix.id) && old?.byId.get(ix.id)?.ix || ix, labels, now));
   return {
-    rows, byId: new Map(rows.map(r => [r.ix.id, r])),
+    rows, byId: new Map(rows.map(r => [r.ix.id, r])), labels, at: now,
     tags: tags.filter(t => t.indexerIds.length).sort((a, b) => collate(a.label, b.label)),
     profiles: new Map(profiles.map(p => [p.id, p.name])),
+  };
+}
+
+// One indexer as dredgr now has it, in place of the row's (a change saved, rolled back, a test).
+function put(ix) {
+  const r = data?.byId.get(ix.id);
+  if (!r) return;
+  const n = rowOf(ix, data.labels, Date.now());
+  data.rows[data.rows.indexOf(r)] = n;
+  data.byId.set(ix.id, n);
+  if (ui) draw();
+}
+
+function drop(id) {
+  const r = data?.byId.get(id);
+  if (!r) return;
+  data.rows.splice(data.rows.indexOf(r), 1);
+  data.byId.delete(id);
+}
+
+/**
+ * The indexer `ix` (GET /indexers/{id}) as PUT /indexers/{id} takes it, every value as it is:
+ * secrets left out (null keeps them), the rest as shown. Exported for tools/gui/flows_test.py,
+ * which proves it sends every property IndexerInput has and that a round trip changes nothing.
+ */
+export function inputOf(ix) {
+  const own = ix.kind === "definition" || ix.kind === "native";
+  const t = ix.torrent;
+  return {
+    name: ix.name, kind: ix.kind, definition: ix.definition, baseUrl: ix.baseUrl,
+    settings: own ? ix.settings.map(s => ({name: s.name, value: s.secret ? null : s.value})) : null,
+    generic: ix.generic && {apiPath: ix.generic.apiPath, additionalParameters: ix.generic.additionalParameters},
+    requestTimeoutSeconds: ix.requestTimeoutSeconds, tags: ix.tags, syncProfileId: ix.syncProfileId,
+    enable: ix.enable, priority: ix.priority,
+    torrent: t && {minimumSeeders: t.minimumSeeders, seedRatio: t.seedRatio, seedTimeMinutes: t.seedTimeMinutes,
+      packSeedTimeMinutes: t.packSeedTimeMinutes, preferMagnetUrl: t.preferMagnetUrl},
+    queryLimit: ix.queryLimit, grabLimit: ix.grabLimit, limitsUnit: ix.limitsUnit, redirect: ix.redirect,
   };
 }
 
@@ -113,15 +167,19 @@ function refine(change) {
 
 // ---- the screen ----------------------------------------------------------------------------------
 
+function load(signal) {
+  const opt = (op, path) => has(op) ? api(path, {signal}) : Promise.resolve([]);
+  return Promise.all([api("indexers", {signal}), opt("GET /tags", "tags"), opt("GET /syncprofiles", "syncprofiles")]);
+}
+
 export async function render({el, params, query, signal}) {
   want = parse(params, query);
   ui = null;
-  const opt = (op, path) => has(op) ? api(path, {signal}) : Promise.resolve([]);
-  const [indexers, tags, profiles] = await pending(el,
-    Promise.all([api("indexers", {signal}), opt("GET /tags", "tags"), opt("GET /syncprofiles", "syncprofiles")]),
-    () => skeleton());
-  data = prepare(indexers, tags, profiles);
+  mount();
+  const [indexers, tags, profiles] = await pending(el, load(signal), () => skeleton());
+  data = prepare(indexers, tags, profiles, data);
   build(el, signal);
+  poll(signal);
   // A link to one indexer opens the page it is on (the page asked for, if it is there).
   if (want.id !== null) {
     const at = visible().shown.findIndex(r => r.ix.id === want.id);
@@ -141,19 +199,49 @@ export function update({params, query}) {
   return true;
 }
 
+// The list read again every 30 s while the tab shows, and at once when it shows again after that.
+// Failures are the shell's to show (dredgr not answering: its strip); the next round tries again.
+function poll(signal) {
+  let timer = 0;
+  const run = async () => {
+    clearTimeout(timer);
+    if (document.visibilityState === "visible") {
+      try {
+        const [indexers, tags, profiles] = await load(signal);
+        if (signal.aborted || !ui) return;
+        data = prepare(indexers, tags, profiles, data);
+        draw();
+      } catch (e) {
+        if (e.name === "AbortError") return;
+      }
+    }
+    if (!signal.aborted) timer = setTimeout(run, EVERY);
+  };
+  timer = setTimeout(run, EVERY);
+  const onVisible = () => {
+    if (document.visibilityState === "visible" && Date.now() - data.at >= EVERY) run();
+  };
+  document.addEventListener("visibilitychange", onVisible);
+  signal.addEventListener("abort", () => {
+    clearTimeout(timer);
+    document.removeEventListener("visibilitychange", onVisible);
+  });
+}
+
 // The skeleton: the toolbar and a table of the final layout, without data (no shift when it comes).
 function skeleton() {
   const bar = () => h("span", {class: "skeleton-bar"});
   return h("div", {class: "ix", "aria-busy": "true"},
     h("div", {class: "ix-list"},
       h("div", {class: "toolbar"}, h("div", {class: "filter-box skeleton-box"}), h("div", {class: "segmented skeleton-box seg-skeleton"})),
-      table(Array.from({length: 8}, () => h("tr", null, COLUMNS.map(c => h("td", {class: c[2]}, bar())))), null)));
+      table(Array.from({length: 8}, () => h("tr", null, COLUMNS.map(c => h("td", {class: c[2]}, bar())), h("td", {class: "c-actions"}))), null)));
 }
 
 function table(body, heads) {
   return h("table", {class: "table"},
-    h("colgroup", null, COLUMNS.map(c => h("col", {class: c[2]}))),
-    h("thead", null, h("tr", null, heads || COLUMNS.map(c => h("th", {scope: "col", class: c[2]}, c[1])))),
+    h("colgroup", null, COLUMNS.map(c => h("col", {class: c[2]})), h("col", {class: "c-actions"})),
+    h("thead", null, h("tr", null, heads || COLUMNS.map(c => h("th", {scope: "col", class: c[2]}, c[1])),
+      h("th", {scope: "col", class: "c-actions"}, h("span", {class: "visually-hidden"}, "Actions")))),
     h("tbody", null, body));
 }
 
@@ -200,12 +288,20 @@ function build(el, signal) {
         countLine),
       tbl, none, pager),
     detail);
+  const menu = rowMenu();
+  root.append(menu.el);
   el.replaceChildren(root);
-  ui = {root, filter, statusButtons, tagSelect, heads, tbody, countLine, pager, none, detail};
+  ui = {root, filter, statusButtons, tagSelect, heads, tbody, countLine, pager, none, detail, menu, panel: null};
 
-  // A row's whole width selects it (its name is the link, for the keyboard and for new tabs).
+  // A row's whole width selects it (its name is the link, for the keyboard and for new tabs); its
+  // last cell holds the button of its menu.
   tbody.addEventListener("click", e => {
     const tr = e.target.closest("tr[data-id]");
+    const more = e.target.closest("[data-part=menu]");
+    if (more) {
+      e.preventDefault(); // its popovertarget only keeps a press on it from closing the menu first
+      return menu.open(more, Number(tr.dataset.id));
+    }
     if (!tr || e.target.closest("a, button, input, select") || getSelection().toString()) return;
     tr.querySelector("a").click();
   });
@@ -228,6 +324,85 @@ function build(el, signal) {
     document.removeEventListener("keydown", onKey);
     if (ui?.root === root) ui = null;
   });
+}
+
+// ---- a row's menu: one popover for every row, put beside the button that opened it ------------------
+// Each row's button names it as its popovertarget, so a press on a button does not close it first
+// (light dismiss spares its invokers); the click is handled here: open, toggle, or move to its row.
+
+function rowMenu() {
+  const el = h("div", {class: "menu", id: "ix-menu", role: "menu", popover: "auto", "aria-label": "Indexer actions"});
+  let id = null; // the indexer it is open for
+  const button = () => ui?.tbody.querySelector(`tr[data-id="${id}"] [data-part=menu]`);
+  const items = () => [...el.querySelectorAll("[role=menuitem]")];
+  const close = () => { if (el.matches(":popover-open")) el.hidePopover(); };
+  const onScroll = () => close(); // it would stay where the button was
+  el.addEventListener("toggle", e => {
+    if (e.newState === "open") return;
+    const b = button();
+    b?.setAttribute("aria-expanded", "false");
+    removeEventListener("scroll", onScroll, true);
+    removeEventListener("resize", onScroll);
+    // Closed with Escape, a click elsewhere or an action: focus back on its button, unless the
+    // action took it somewhere (a dialog) or the click went to another control.
+    const a = document.activeElement;
+    if (!a || a === document.body || el.contains(a)) b?.focus({preventScroll: true});
+  });
+  el.addEventListener("keydown", e => {
+    const all = items();
+    const at = all.indexOf(document.activeElement);
+    const to = {ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: all.length - 1}[e.key];
+    if (to !== undefined) {
+      e.preventDefault();
+      all[(to + all.length) % all.length].focus();
+    } else if (e.key === "Tab") {
+      e.preventDefault();
+      close();
+    }
+  });
+  function item(label, run, off, why, cls) {
+    const b = h("button", {type: "button", role: "menuitem", tabindex: "-1", class: `menu-item${cls ? " " + cls : ""}`,
+      "aria-disabled": off ? "true" : null, title: off && why ? why : null}, label);
+    b.addEventListener("click", () => {
+      if (off) return;
+      const back = button();
+      close();
+      run(back);
+    });
+    return b;
+  }
+  return {
+    el,
+    open(anchor, which) {
+      const r = data.byId.get(which);
+      if (!r) return;
+      const was = el.matches(":popover-open") ? id : null;
+      if (was === which) return close(); // its own button again
+      button()?.setAttribute("aria-expanded", "false");
+      id = which;
+      const ix = r.ix;
+      const file = ix.source === "file";
+      const why = file ? "Listed in the config file: change it there." : busy.has(which) ? "A change is being saved." : "";
+      fill(el,
+        item(testing.has(which) ? "Testing…" : "Test", () => runTest(which), testing.has(which), "A test runs."),
+        item(ix.enable ? "Disable" : "Enable", () => setEnable(which, !ix.enable), !!why, why),
+        h("div", {role: "separator", class: "menu-sep"}),
+        item("Delete…", back => confirmDelete(which, back), !!why, why, "danger"),
+        file ? h("p", {class: "menu-note"}, "Listed in the config file: change it there.") : null);
+      if (was === null) el.showPopover();
+      anchor.setAttribute("aria-expanded", "true");
+      // Below the button, its right edges level; above it when the window's end is too near.
+      const b = anchor.getBoundingClientRect();
+      const m = el.getBoundingClientRect();
+      const top = b.bottom + 4 + m.height > innerHeight - 8 ? Math.max(8, b.top - 4 - m.height) : b.bottom + 4;
+      el.style.top = `${Math.round(top)}px`;
+      el.style.left = `${Math.round(Math.max(8, Math.min(b.right - m.width, innerWidth - 8 - m.width)))}px`;
+      addEventListener("scroll", onScroll, {capture: true, passive: true});
+      addEventListener("resize", onScroll, {passive: true});
+      items()[0].focus();
+    },
+    get id() { return el.matches(":popover-open") ? id : null; },
+  };
 }
 
 function visible() {
@@ -268,7 +443,11 @@ function draw(closed) {
   const total = data.rows.length;
   // The count says something the "All" segment does not only while a filter narrows the list.
   fill(countLine, shown.length === total ? "" : `${count(shown.length)} of ${plural(total, "indexer")}`);
+  // A redraw (a poll, a change saved) keeps the focus on the same control of the same row.
+  const f = document.activeElement;
+  const keep = tbody.contains(f) ? [f.closest("tr")?.dataset.id, f.dataset.part] : null;
   fill(tbody, slice.map(row));
+  if (keep) tbody.querySelector(`tr[data-id="${keep[0]}"] [data-part="${keep[1]}"]`)?.focus({preventScroll: true});
   ui.root.querySelector(".toolbar").hidden = total === 0;
   ui.root.querySelector(".table").hidden = total === 0;
   none.hidden = slice.length !== 0;
@@ -308,6 +487,8 @@ const absFmt = new Intl.DateTimeFormat("en", {dateStyle: "medium", timeStyle: "m
 const abs = iso => absFmt.format(new Date(iso));
 
 function statusCell(r) {
+  const doing = testing.has(r.ix.id) ? "test" : busy.get(r.ix.id);
+  if (BUSY[doing]) return h("span", {class: "status busy"}, h("span", {class: "spinner", "aria-hidden": "true"}), h("span", null, BUSY[doing]));
   const s = STATUS[r.status];
   const st = r.ix.status;
   const more = (iso, text) => h("time", {class: "muted status-more", datetime: iso, title: abs(iso)}, ` · ${text}`);
@@ -322,16 +503,20 @@ function row(r) {
   const selected = ix.id === want.id;
   return h("tr", {"data-id": String(ix.id), class: [selected ? "selected" : "", ix.enable ? "" : "is-off"].join(" ").trim() || null},
     h("td", {class: "c-name"}, h("a", {href: href({...want, id: ix.id}), class: "row-link", dir: "auto", title: ix.name,
-      "aria-current": selected ? "true" : null}, ix.name)),
+      "aria-current": selected ? "true" : null, "data-part": "link"}, ix.name)),
     h("td", {class: "c-status"}, statusCell(r)),
     h("td", {class: "c-kind"}, protocol(ix)),
     h("td", {class: "c-priority num"}, count(ix.priority)),
     h("td", {class: "c-tags"}, r.tagLabels.length ? r.tagLabels.map(t => h("span", {class: "tag"}, t)) : null),
     h("td", {class: "c-failure", title: st.lastFailureReason || null}, st.lastFailure
-      ? [when(st.lastFailure), h("span", {class: "muted"}, " · ", h("bdi", null, st.lastFailureReason || ""))] : h("span", {class: "muted"}, "—")));
+      ? [when(st.lastFailure), h("span", {class: "muted"}, " · ", h("bdi", null, st.lastFailureReason || ""))] : h("span", {class: "muted"}, "—")),
+    h("td", {class: "c-actions"}, h("button", {type: "button", class: "btn icon-btn row-menu", "data-part": "menu", "aria-haspopup": "menu",
+      popovertarget: "ix-menu", "aria-expanded": String(ui.menu.id === ix.id), "aria-label": `Actions for ${ix.name}`}, icon("more"))));
 }
 
-// ---- the detail panel: how it is doing, its feed, what it is (its settings: screen 4's form) ----
+// ---- the detail panel: how it is doing, what to do with it, its feed, what it is ------------------
+// (its settings: screen 4's form). Built once for the indexer selected; a redraw (a poll, a change)
+// refreshes its parts in place, so the focus and a priority being typed stay.
 
 function drawDetail(closed) {
   const selectionChanged = closed !== undefined;
@@ -340,48 +525,56 @@ function drawDetail(closed) {
   root.dataset.detail = String(open);
   detail.hidden = !open;
   if (!open) {
+    ui.panel = null;
     // Focus back on the row it came from (or the first, when that row is not on this page).
     if (selectionChanged) (ui.tbody.querySelector(`tr[data-id="${closed}"] .row-link`) || ui.tbody.querySelector(".row-link"))?.focus();
     return;
   }
   const r = data.byId.get(want.id);
-  const close = h("a", {class: "btn icon-btn detail-close", href: href({...want, id: null}), "aria-label": "Close the details"}, icon("close"));
-  const back = h("a", {class: "back-link", href: href({...want, id: null})}, icon("back"), h("span", null, "All indexers"));
+  const close = () => h("a", {class: "btn icon-btn detail-close", href: href({...want, id: null}), "aria-label": "Close the details"}, icon("close"));
+  const back = () => h("a", {class: "back-link", href: href({...want, id: null})}, icon("back"), h("span", null, "All indexers"));
   if (!r) {
-    fill(detail, back, h("div", {class: "detail-head"}, h("h2", {id: "ix-detail-title", tabindex: "-1"}, "Not found"), close),
+    ui.panel = null;
+    fill(detail, back(), h("div", {class: "detail-head"}, h("h2", {id: "ix-detail-title", tabindex: "-1"}, "Not found"), close()),
       h("p", {class: "detail-body"}, `No indexer has the id ${Number.isNaN(want.id) ? "given" : want.id}; it may have been deleted.`));
   } else {
-    fill(detail, back, h("div", {class: "detail-head"}, h("h2", {id: "ix-detail-title", tabindex: "-1", dir: "auto"}, r.ix.name), close),
-      detailBody(r));
+    if (ui.panel?.id !== r.ix.id) {
+      ui.panel = panel(r.ix.id);
+      fill(detail, back(), h("div", {class: "detail-head"}, ui.panel.title, close()), ui.panel.body);
+    }
+    refreshPanel(r);
   }
   if (selectionChanged) detail.querySelector("h2").focus({preventScroll: true});
 }
 
-const none = text => h("span", {class: "muted"}, text);
-const fact = (label, value) => value === null ? null : h("div", {class: "fact"}, h("dt", null, label), h("dd", null, value));
+function panel(id) {
+  const title = h("h2", {id: "ix-detail-title", tabindex: "-1", dir: "auto"});
+  const toggle = h("button", {type: "button", role: "switch", id: "ix-enable", class: "switch"},
+    h("span", {class: "switch-track", "aria-hidden": "true"}, h("span", {class: "switch-thumb"})), h("span", null, "Enabled"));
+  toggle.addEventListener("click", () => {
+    const ix = data.byId.get(id)?.ix;
+    if (ix && toggle.getAttribute("aria-disabled") !== "true") setEnable(id, !ix.enable);
+  });
+  const test = h("button", {type: "button", class: "btn", id: "ix-test"});
+  test.addEventListener("click", () => { if (!testing.has(id)) runTest(id); });
+  const fileNote = h("p", {class: "muted"}, "Listed in the config file: change it there.");
+  const result = h("p", {class: "test-result", "aria-live": "polite"});
+  const status = h("div");
+  const prio = h("input", {type: "number", id: "ix-priority", class: "input prio-input", min: "1", max: "50", step: "1",
+    inputmode: "numeric", "aria-describedby": "ix-priority-hint ix-priority-error"});
+  const prioError = h("p", {id: "ix-priority-error", class: "field-error"});
+  // Saving, then saved: in a slot of fixed size beside the field (nothing moves).
+  const saved = h("span", {class: "prio-state", role: "status"});
+  prio.addEventListener("change", () => savePriority(id, prio, prioError));
+  prio.addEventListener("keydown", e => {
+    if (e.key === "Enter") prio.dispatchEvent(new Event("change")); // saved without leaving the field
+  });
+  const facts = h("dl", {class: "facts"});
+  const del = h("button", {type: "button", class: "btn danger-outline", id: "ix-delete"}, icon("trash"), h("span", null, "Delete indexer"));
+  del.addEventListener("click", () => confirmDelete(id, del));
+  const deleteZone = h("div", {class: "delete-zone"}, del);
 
-function detailBody(r) {
-  const ix = r.ix;
-  const st = ix.status;
-  const s = STATUS[r.status];
-  // The status, then why (the cause first: it is what the user acts on), then since and until when.
-  const failingNow = r.status === "backoff" || r.status === "failing";
-  const reason = st.lastFailureReason || "No reason given.";
-  const lines = [];
-  if (failingNow) lines.push(h("p", {class: "reason", dir: "auto"}, reason));
-  if (r.status === "backoff") lines.push(h("p", null, "Paused until ", clock(st.disabledUntil), " (", when(st.disabledUntil), "): the apps are told to wait."));
-  if (failingNow) {
-    lines.push(h("p", null, `Failing for ${span(Date.now() - Date.parse(st.failingSince))}, since `, clock(st.failingSince), "."));
-    if (st.lastFailure !== st.failingSince) lines.push(h("p", {class: "muted"}, "Last failed ", when(st.lastFailure), "."));
-  }
-  if (!ix.enable) lines.push(h("p", null, "The apps keep it but do not search it."));
-  if (!failingNow) lines.push(st.lastFailure
-    ? h("p", {class: "muted"}, "Last failed ", when(st.lastFailure), ": ", h("bdi", null, reason))
-    : h("p", {class: "muted"}, "No failure since dredgr started."));
-  const statusBox = h("section", {class: `detail-status tone-${s.cls}`, "aria-label": "Status"},
-    h("p", {class: `status ${s.cls}`}, icon(s.icon), h("strong", null, s.label)), lines);
-
-  const feed = new URL(`${ix.id}/api`, document.baseURI).href;
+  const feed = new URL(`${id}/api`, document.baseURI).href;
   const feedInput = h("input", {id: "ix-feed", class: "input mono", readonly: true, value: feed});
   feedInput.addEventListener("focus", () => feedInput.select());
   let copy = null;
@@ -397,12 +590,93 @@ function detailBody(r) {
       }
     });
   }
+  const feedLabel = h("label", {for: "ix-feed", class: "label"});
+  const body = h("div", {class: "detail-body"},
+    h("div", {class: "detail-actions"}, toggle, result, test),
+    fileNote, status,
+    h("div", {class: "prio-field"},
+      h("label", {for: "ix-priority", class: "label"}, "Priority"),
+      h("div", {class: "prio-row"}, prio, saved, h("span", {id: "ix-priority-hint", class: "muted"}, "1 = the apps' first choice, 50 = last.")),
+      prioError),
+    h("div", {class: "feed"}, feedLabel, h("div", {class: "input-row"}, feedInput, copy)),
+    facts, deleteZone);
+  return {id, title, body, toggle, test, fileNote, result, status, prio, prioError, saved, facts, feedLabel, deleteZone, del};
+}
+
+function refreshPanel(r) {
+  const p = ui.panel;
+  const ix = r.ix;
+  const file = ix.source === "file";
+  const doing = busy.get(ix.id);
+  fill(p.title, ix.name);
+  p.toggle.setAttribute("aria-checked", String(ix.enable || doing === "enable"));
+  p.toggle.setAttribute("aria-disabled", String(file || !!doing));
+  p.toggle.toggleAttribute("aria-busy", doing === "enable" || doing === "disable");
+  p.toggle.title = file ? "Listed in the config file: change it there." : doing === "enable" ? "Enabling: dredgr tests it first." : "";
+  const t = testing.has(ix.id);
+  fill(p.test, t ? h("span", {class: "spinner", "aria-hidden": "true"}) : icon("test"), h("span", null, t ? "Testing…" : "Test"));
+  p.test.setAttribute("aria-disabled", String(t));
+  p.fileNote.hidden = !file;
+  p.deleteZone.hidden = file;
+  p.prio.readOnly = file;
+  p.prio.toggleAttribute("aria-busy", doing === "priority");
+  if (doing === "priority") fill(p.saved, h("span", {class: "spinner", "aria-hidden": "true"}), h("span", {class: "visually-hidden"}, "Saving"));
+  if (document.activeElement !== p.prio && !p.prio.hasAttribute("aria-invalid")) p.prio.value = String(ix.priority);
+  fill(p.result, testLine(ix.id));
+  fill(p.status, statusBox(r));
+  fill(p.feedLabel, `${ix.kind === "newznab" ? "Newznab" : "Torznab"} feed for the apps`);
+  fill(p.facts, facts(r));
+}
+
+// What the last test this page ran found, on one line beside the button (it moves nothing); why it
+// failed is the status's reason below, which the test also set.
+function testLine(id) {
+  const t = tests.get(id);
+  if (!t) return null;
+  const at = new Date(t.at);
+  const [cls, ic, text, more] = t.ok ? ["ok", "ok", `Passed: ${plural(t.releases, "release")}`, ""]
+    : t.refused ? ["danger", "error", "Not enabled: test failed", t.reason]
+    : t.captcha ? ["warn", "warning", "Captcha waiting", "The site's login asks for a captcha; dredgr cannot log in until it is answered."]
+    : ["danger", "error", "Test failed", t.reason || ""];
+  return h("span", {class: `status ${cls}`, title: [`Tested ${absFmt.format(at)}`, more].filter(Boolean).join(". ")}, icon(ic), h("span", null, text),
+    more ? h("span", {class: "visually-hidden"}, `: ${more}`) : null);
+}
+
+const none = text => h("span", {class: "muted"}, text);
+const fact = (label, value) => value === null ? null : h("div", {class: "fact"}, h("dt", null, label), h("dd", null, value));
+
+// The status in a box of fixed height, so a test, an enable or a poll that changes it moves nothing
+// below (CLS 0): its word and how long; why (the cause first: what the user acts on; two lines, the
+// whole text as tooltip and for screen readers); since and until when, on one line.
+function statusBox(r) {
+  const ix = r.ix;
+  const st = ix.status;
+  const s = STATUS[r.status];
+  const failingNow = r.status === "backoff" || r.status === "failing";
+  const reason = st.lastFailureReason || "No reason given.";
+  const head = r.status === "backoff" ? `${span(Date.parse(st.disabledUntil) - Date.now())} left`
+    : r.status === "failing" ? `for ${span(Date.now() - Date.parse(st.failingSince))}` : "";
+  const why = failingNow ? h("p", {class: "reason", dir: "auto", title: reason}, reason)
+    : !ix.enable ? h("p", {class: "reason quiet"}, "The apps keep it but do not search it.")
+    : st.lastFailure ? h("p", {class: "reason quiet", title: reason}, "Last failed ", when(st.lastFailure), ": ", h("bdi", null, reason))
+    : h("p", {class: "reason quiet"}, "No failure since dredgr started.");
+  const times = r.status === "backoff" ? ["Until ", clock(st.disabledUntil), " · failing since ", clock(st.failingSince)]
+    : r.status === "failing" ? ["Since ", clock(st.failingSince), st.lastFailure !== st.failingSince ? [" · last failed ", when(st.lastFailure)] : null]
+    : !ix.enable && st.lastFailure ? ["Last failed ", when(st.lastFailure), "."] : null;
+  const when_ = h("p", {class: "status-times muted"}, times);
+  when_.title = when_.textContent; // cut short beside a list
+  return h("section", {class: `detail-status tone-${s.cls}`, "aria-label": "Status"},
+    h("p", {class: `status ${s.cls}`}, icon(s.icon), h("strong", null, s.label), head ? h("span", {class: "muted status-more"}, ` · ${head}`) : null),
+    why, when_);
+}
+
+function facts(r) {
+  const ix = r.ix;
   const limit = (n, what) => n == null ? null : `${count(n)} ${what}`;
   const limits = [limit(ix.queryLimit, "queries"), limit(ix.grabLimit, "grabs")].filter(Boolean);
-  const facts = [
+  return [
     fact("Kind", [KIND[ix.kind] || ix.kind, ix.definition ? [" ", h("span", {class: "mono"}, ix.definition)] : null, ` (${protocol(ix).toLowerCase()})`]),
     fact("Site", path(ix.baseUrl)),
-    fact("Priority", [count(ix.priority), h("span", {class: "muted"}, " (1 is the apps' first choice)")]),
     fact("Tags", r.tagLabels.length ? h("span", {class: "tags"}, r.tagLabels.map(t => h("span", {class: "tag"}, t))) : none("None")),
     fact("Sync profile", data.profiles.get(ix.syncProfileId) ?? `#${ix.syncProfileId}`),
     fact("Limits", limits.length ? `${limits.join(", ")} per ${ix.limitsUnit}` : none("None")),
@@ -410,9 +684,183 @@ function detailBody(r) {
     ix.supportsRedirect ? fact("Downloads", ix.redirect ? "Straight from the site" : "Through dredgr") : null,
     fact("Added", ix.source === "file" ? "In the config file: change it there" : "Through the API"),
   ];
-  return h("div", {class: "detail-body"},
-    statusBox,
-    h("div", {class: "feed"}, h("label", {for: "ix-feed", class: "label"}, `${ix.kind === "newznab" ? "Newznab" : "Torznab"} feed for the apps`),
-      h("div", {class: "input-row"}, feedInput, copy)),
-    h("dl", {class: "facts"}, facts));
+}
+
+// ---- the actions ------------------------------------------------------------------------------
+
+// dredgr's own words for a failure: the detail (the note's title already says what failed; the
+// problem's title is mostly the status's phrase, "Bad Request").
+const describe = e => e.kind === "unreachable" ? "dredgr is not answering."
+  : e.problem?.detail || e.problem?.title || String(e.message || e);
+const nameOf = id => data?.byId.get(id)?.ix.name ?? `Indexer ${id}`;
+const redraw = () => { if (ui) draw(); };
+
+// The panel's control for `id` when its detail shows, else the row's menu button: where the focus
+// goes back to after a note or a dialog.
+function home(id, part) {
+  return (ui?.panel?.id === id && ui.panel[part]) || ui?.tbody.querySelector(`tr[data-id="${id}"] [data-part=menu]`) || ui?.filter;
+}
+
+/**
+ * Changes indexer `id` by `patch` ({enable: false}): shown at once, then sent whole over what dredgr
+ * has now; rolled back on failure, `failed(e)` then says why. True when saved.
+ */
+async function change(id, patch, {what, force = false, failed}) {
+  const r = data?.byId.get(id);
+  if (!r || busy.has(id)) return false;
+  const before = r.ix;
+  busy.set(id, what);
+  // Shown at once, except an enable: dredgr tests the site first and may refuse it, so until it
+  // answers only the switch and the row say it is under way (nothing moves twice).
+  if (what === "enable") redraw();
+  else put({...before, ...patch});
+  try {
+    const now = await api(`indexers/${id}`);
+    const saved = await api(`indexers/${id}`, {method: "PUT", body: {...inputOf(now), ...patch}, query: force ? {forceSave: "true"} : null});
+    busy.delete(id);
+    put(saved);
+    return true;
+  } catch (e) {
+    busy.delete(id);
+    if (e.status === 404) {
+      gone(id);
+    } else {
+      put(before);
+      if (e.kind !== "unauthorized") failed(e);
+    }
+    return false;
+  }
+}
+
+// Deleted by someone else meanwhile.
+function gone(id) {
+  const name = nameOf(id);
+  drop(id);
+  redraw();
+  toast(`${name} is gone`, {tone: "warn", detail: "It was deleted elsewhere."});
+}
+
+async function setEnable(id, on, force = false) {
+  const name = nameOf(id);
+  const ok = await change(id, {enable: on}, {what: on ? "enable" : "disable", force, failed: e => {
+    // A refused enable leaves no trace in dredgr (its test ran on a copy): kept beside Test.
+    if (on && e.status === 400) tests.set(id, {ok: false, refused: true, reason: describe(e), at: new Date().toISOString()});
+    redraw();
+    toast(`${name} was not ${on ? "enabled" : "disabled"}`, {tone: "danger", detail: describe(e), back: () => home(id, "toggle"),
+      // dredgr tests an indexer it enables and refuses it when the test fails (400): saved untested.
+      action: on && !force && e.status === 400 ? {label: "Enable anyway", run: () => setEnable(id, true, true)} : null});
+  }});
+  if (ok && tests.get(id)?.refused) {
+    tests.delete(id);
+    redraw();
+  }
+  return ok;
+}
+
+async function savePriority(id, input, error) {
+  const ix = data?.byId.get(id)?.ix;
+  if (!ix || input.readOnly) return;
+  const text = input.value.trim();
+  const n = Number(text);
+  const bad = !/^\d+$/.test(text) || n < 1 || n > 50 ? "A whole number from 1 to 50."
+    : busy.has(id) && n !== ix.priority ? "Another change is being saved; try again in a moment." : "";
+  if (bad) {
+    input.setAttribute("aria-invalid", "true");
+    fill(error, icon("error"), h("span", null, bad));
+    return;
+  }
+  input.removeAttribute("aria-invalid");
+  fill(error);
+  if (n === ix.priority) return;
+  // Untested: the priority is not the site's business, and a site failing now must not keep it.
+  const slot = ui?.panel?.id === id ? ui.panel.saved : null;
+  const ok = await change(id, {priority: n}, {what: "priority", force: true, failed: e => {
+    input.value = String(data.byId.get(id)?.ix.priority ?? ""); // what dredgr still has; the note says why
+    toast(`The priority of ${nameOf(id)} was not changed`, {tone: "danger", detail: describe(e), back: () => input});
+  }});
+  if (!slot?.isConnected) return;
+  fill(slot, ok ? [icon("ok"), h("span", {class: "visually-hidden"}, "Saved")] : null);
+  if (ok) setTimeout(() => { if (slot.querySelector(".icon")) fill(slot); }, 3000);
+}
+
+async function runTest(id) {
+  if (!data?.byId.has(id) || testing.has(id)) return;
+  const name = nameOf(id);
+  testing.add(id);
+  redraw();
+  let found = null;
+  let failure = null;
+  try {
+    found = await api(`indexers/${id}/test`, {method: "POST"});
+    tests.set(id, {...found, at: new Date().toISOString()});
+  } catch (e) {
+    failure = e;
+  }
+  let now = null;
+  if (found) {
+    try { now = await api(`indexers/${id}`); } catch (e) { /* the next poll brings its status */ }
+  }
+  testing.delete(id);
+  if (failure?.status === 404) return gone(id);
+  if (now) put(now);
+  else redraw();
+  if (failure) {
+    if (failure.kind !== "unauthorized") toast(`${name} could not be tested`, {tone: "danger", detail: describe(failure)});
+    return;
+  }
+  if (ui?.panel?.id === id) return; // its detail shows the result
+  if (found.ok) toast(`${name} works: ${plural(found.releases, "release")}.`);
+  else if (found.captcha) toast(`${name}: the site's login asks for a captcha`, {tone: "warn", detail: "dredgr cannot log in until it is answered."});
+  else toast(`${name} failed its test`, {tone: "danger", detail: found.reason || "No reason given."});
+}
+
+// Asks first; `back` is where the focus returns when the answer is no.
+function confirmDelete(id, back) {
+  const name = nameOf(id);
+  const dialog = h("dialog", {class: "dialog", "aria-labelledby": "ix-delete-title", "aria-describedby": "ix-delete-what"},
+    h("form", {method: "dialog"},
+      h("h2", {id: "ix-delete-title"}, "Delete ", h("bdi", null, name), "?"),
+      h("p", {id: "ix-delete-what", class: "muted"}, "Its feed stops answering and dredgr removes it from the apps. This cannot be undone."),
+      h("div", {class: "dialog-actions"},
+        h("button", {type: "submit", value: "cancel", class: "btn", autofocus: true}, "Cancel"),
+        h("button", {type: "submit", value: "delete", class: "btn danger-btn"}, "Delete"))));
+  dialog.addEventListener("close", () => {
+    dialog.remove();
+    if (dialog.returnValue === "delete") remove(id);
+    else (back?.isConnected ? back : home(id, "del"))?.focus();
+  });
+  (ui?.root || document.body).append(dialog);
+  dialog.returnValue = "";
+  dialog.showModal();
+}
+
+async function remove(id) {
+  if (!data?.byId.has(id) || busy.has(id)) return;
+  const name = nameOf(id);
+  busy.set(id, "delete");
+  redraw();
+  try {
+    await api(`indexers/${id}`, {method: "DELETE"});
+  } catch (e) {
+    busy.delete(id);
+    if (e.status === 404) return gone(id);
+    redraw();
+    if (e.kind !== "unauthorized") toast(`${name} was not deleted`, {tone: "danger", detail: describe(e), back: () => home(id, "del")});
+    return;
+  }
+  busy.delete(id);
+  // The focus goes to the row that takes its place (the next, or the one before at the end).
+  const shown = ui ? visible().shown : [];
+  const at = shown.findIndex(r => r.ix.id === id);
+  const next = shown[at + 1] || shown[at - 1];
+  drop(id);
+  tests.delete(id);
+  toast(`Deleted ${name}.`);
+  if (!ui) return;
+  if (want.id === id) {
+    want = {...want, id: null};
+    history.replaceState(history.state, "", href(want));
+  }
+  draw();
+  (next && ui.tbody.querySelector(`tr[data-id="${next.ix.id}"] .row-link`) || ui.filter).focus();
 }

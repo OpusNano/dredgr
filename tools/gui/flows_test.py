@@ -10,12 +10,20 @@ G0f, U-7), in the `gui` namespace's Chromium against the `imported` scenario thr
 - Indexers (G2a, U-8): `/` focuses the filter; typing, the status and the sort go into the URL
   without a history entry and survive a reload; a row opens the detail beside the list (focus on
   its title, the list kept), Escape closes it (focus back on the row), Back reopens it; a bare
-  #/ opens Indexers.
+  #/ opens Indexers;
+- Indexer actions (G2b, U-9): what the GUI sends for an indexer is every property IndexerInput
+  has, and sent back unchanged it changes nothing (every kind of the backup); the switch disables
+  at once and saves, enabling a failing site is rolled back with dredgr's problem and "Enable
+  anyway" saves it untested; a test from a row's menu says its result in a note, from the detail
+  in the detail; a priority out of range is refused in place, one in range saved; delete asks
+  first (Cancel keeps it), then the row goes and the focus lands on its neighbour; the menu works
+  by keyboard; the list follows a change made elsewhere at the next read (30 s, clock run on).
 
     tools/gui/shots.sh flows      # (check.sh) or, in the namespace:
     RIG_NS=gui rig/in.sh ~/tools/pw/bin/python -I tools/gui/flows_test.py
 """
 
+import json
 import os
 import pathlib
 import subprocess
@@ -23,6 +31,8 @@ import sys
 import threading
 import time
 import unittest
+import urllib.error
+import urllib.request
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -36,6 +46,19 @@ READY = "#content[data-state=ready]"
 
 def fixture(*args):
     subprocess.run(FIXTURE + list(args), check=True, stdout=subprocess.DEVNULL)
+
+
+def dredgr(method, path, body=None):
+    """Calls the fixture's dredgr directly: (status, JSON or None)."""
+    req = urllib.request.Request("http://127.0.0.1:9696/dredgr/v1/" + path, method=method,
+                                 data=None if body is None else json.dumps(body).encode(),
+                                 headers={"X-Api-Key": KEY, "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            raw = r.read()
+            return r.status, json.loads(raw) if raw else None
+    except urllib.error.HTTPError as e:
+        return e.code, json.loads(e.read() or b"null")
 
 
 class Flows(unittest.TestCase):
@@ -207,6 +230,169 @@ class Flows(unittest.TestCase):
         p.goto(self.base + "#/indexers/999")
         p.wait_for_selector("#ix-detail:not([hidden])")
         self.assertEqual(p.text_content("#ix-detail-title"), "Not found")
+        self.assertEqual(self.errors, [])
+
+
+    # ---- indexer actions (G2b) ----------------------------------------------------------------
+
+    def fresh(self):
+        """A changing test leaves the scenario as it found it."""
+        self.addCleanup(fixture, "up", "imported")
+
+    def test_indexer_input_is_complete_and_round_trips(self):
+        self.fresh()
+        spec = json.loads((ROOT / "crates/dredgr-server/src/openapi.json").read_text())
+        props = set(spec["components"]["schemas"]["IndexerInput"]["properties"])
+        p = self.page()
+        p.goto(self.base + "#/indexers")
+        p.wait_for_selector(READY)
+        _, indexers = dredgr("GET", "indexers")
+        self.assertEqual({ix["kind"] for ix in indexers}, {"definition", "torznab", "newznab", "native"})
+        for ix in indexers:
+            sent = p.evaluate("async ix => (await import(new URL('screens/indexers.js', document.baseURI))).inputOf(ix)", ix)
+            self.assertEqual(set(sent), props, ix["name"])  # nothing left to its default by omission
+            status, back = dredgr("PUT", f"indexers/{ix['id']}?forceSave=true", sent)
+            self.assertEqual(status, 200, (ix["name"], back))
+            self.assertEqual({k: v for k, v in back.items() if k != "status"},
+                             {k: v for k, v in ix.items() if k != "status"}, ix["name"])
+            self.assertEqual(dredgr("GET", f"indexers/{ix['id']}")[1]["settings"], ix["settings"])
+        self.assertEqual(self.errors, [])
+
+    def test_enable_switch_and_rollback(self):
+        self.fresh()
+        p = self.page()
+        p.goto(self.base + "#/indexers/9")  # Failing feed: its site answers 404
+        p.wait_for_selector("#ix-enable[aria-checked=true]")
+        p.click("#ix-enable")
+        self.assertEqual(p.get_attribute("#ix-enable", "aria-checked"), "false")  # at once
+        p.wait_for_selector("#ix-enable:not([aria-busy])")
+        self.assertIn("Disabled", p.text_content("tr[data-id='9'] .c-status"))
+        self.assertFalse(dredgr("GET", "indexers/9")[1]["enable"])
+        p.click("#ix-enable")  # dredgr tests it first: refused, rolled back with its problem
+        self.assertEqual(p.get_attribute("#ix-enable", "aria-checked"), "true")
+        self.assertIn("Enabling", p.text_content("tr[data-id='9'] .c-status"))
+        p.wait_for_selector(".toast.tone-danger")
+        self.assertEqual(p.get_attribute("#ix-enable", "aria-checked"), "false")
+        self.assertEqual(p.get_attribute(".toast.tone-danger", "role"), "alert")
+        self.assertIn("Failing feed was not enabled", p.text_content(".toast"))
+        self.assertIn("test failed", p.text_content(".toast-detail"))
+        self.assertFalse(dredgr("GET", "indexers/9")[1]["enable"])
+        self.assertIn("Not enabled", p.text_content(".test-result"))  # kept after the note goes
+        p.click(".toast-action")  # Enable anyway
+        p.wait_for_selector("#ix-enable[aria-checked=true]:not([aria-busy])")
+        self.assertEqual(p.locator(".toast").count(), 0)
+        self.assertEqual(p.evaluate("document.activeElement.id"), "ix-enable")
+        self.assertTrue(dredgr("GET", "indexers/9")[1]["enable"])
+        self.assertEqual(p.text_content(".test-result"), "")  # the refusal is over
+        self.assertEqual(self.errors, [])
+
+    def test_test_from_menu_and_detail(self):
+        self.fresh()
+        p = self.page()
+        p.goto(self.base + "#/indexers")
+        p.wait_for_selector(READY)
+        p.click("tr[data-id='5'] [data-part=menu]")  # TV feed works
+        p.wait_for_selector("#ix-menu:popover-open")
+        self.assertEqual(p.get_attribute("tr[data-id='5'] [data-part=menu]", "aria-expanded"), "true")
+        self.assertEqual(p.evaluate("document.activeElement.textContent"), "Test")
+        p.keyboard.press("Enter")
+        p.wait_for_selector(".toast.tone-ok")
+        self.assertRegex(p.text_content(".toast"), r"TV feed works: \d+ releases?\.")
+        self.assertEqual(p.evaluate("document.activeElement.dataset.part"), "menu")  # back on its button
+        p.click("tr[data-id='9'] td.c-kind")  # Failing feed, from the detail
+        p.wait_for_selector("#ix-detail:not([hidden])")
+        p.click("#ix-test")
+        p.wait_for_selector(".test-result .status.danger")
+        self.assertIn("Test failed", p.text_content(".test-result"))
+        self.assertIn("404", p.text_content(".test-result"))
+        self.assertIn("Back-off", p.text_content(".detail-status"))  # read again after the test
+        self.assertIn("Back-off", p.text_content("tr[data-id='9'] .c-status"))
+        self.assertEqual(p.locator(".toast.tone-danger").count(), 0)  # the detail said it
+        self.assertEqual(self.errors, [])
+
+    def test_menu_by_keyboard(self):
+        p = self.page()
+        p.goto(self.base + "#/indexers")
+        p.wait_for_selector(READY)
+        p.focus("tr[data-id='2'] [data-part=menu]")
+        p.keyboard.press("Enter")
+        p.wait_for_selector("#ix-menu:popover-open")
+        p.keyboard.press("ArrowDown")
+        self.assertEqual(p.evaluate("document.activeElement.textContent"), "Enable")  # TorrentLeech is off
+        p.keyboard.press("End")
+        self.assertEqual(p.evaluate("document.activeElement.textContent"), "Delete…")
+        p.keyboard.press("ArrowDown")
+        self.assertEqual(p.evaluate("document.activeElement.textContent"), "Test")
+        p.keyboard.press("Escape")
+        p.wait_for_selector("#ix-menu:not(:popover-open)", state="attached")
+        self.assertEqual(p.evaluate("document.activeElement.closest('tr')?.dataset.id"), "2")
+        self.assertTrue(p.url.endswith("#/indexers"))  # Escape closed the menu only
+        p.click("tr[data-id='2'] [data-part=menu]")
+        p.wait_for_selector("#ix-menu:popover-open")
+        p.click("tr[data-id='2'] [data-part=menu]")  # its button again closes it
+        p.wait_for_timeout(100)
+        self.assertFalse(p.evaluate("document.querySelector('#ix-menu').matches(':popover-open')"))
+        self.assertEqual(self.errors, [])
+
+    def test_priority(self):
+        self.fresh()
+        p = self.page()
+        p.goto(self.base + "#/indexers/2")
+        p.wait_for_selector("#ix-priority")
+        self.assertEqual(p.input_value("#ix-priority"), "5")
+        p.fill("#ix-priority", "0")
+        p.press("#ix-priority", "Enter")
+        self.assertEqual(p.get_attribute("#ix-priority", "aria-invalid"), "true")
+        self.assertIn("1 to 50", p.text_content("#ix-priority-error"))
+        self.assertEqual(dredgr("GET", "indexers/2")[1]["priority"], 5)
+        p.fill("#ix-priority", "7")
+        p.press("#ix-priority", "Enter")
+        self.assertEqual(p.text_content("tr[data-id='2'] .c-priority"), "7")  # at once
+        p.wait_for_selector("#ix-priority:not([aria-busy])")
+        self.assertIsNone(p.get_attribute("#ix-priority", "aria-invalid"))
+        self.assertEqual(p.text_content(".prio-state"), "Saved")
+        self.assertEqual(dredgr("GET", "indexers/2")[1]["priority"], 7)
+        self.assertEqual(p.evaluate("document.activeElement.id"), "ix-priority")
+        self.assertEqual(self.errors, [])
+
+    def test_delete(self):
+        self.fresh()
+        p = self.page()
+        p.goto(self.base + "#/indexers/10")  # Movies feed
+        p.wait_for_selector("#ix-delete")
+        p.click("#ix-delete")
+        p.wait_for_selector("dialog[open]")
+        self.assertIn("Delete Movies feed?", p.text_content("dialog[open] h2"))
+        p.click("dialog[open] button[value=cancel]")
+        self.assertEqual(p.evaluate("document.activeElement.id"), "ix-delete")
+        self.assertEqual(dredgr("GET", "indexers/10")[0], 200)
+        names = p.locator("#content tbody .row-link").all_text_contents()
+        after = names[names.index("Movies feed") + 1]
+        p.click("#ix-delete")
+        p.click("dialog[open] button[value=delete]")
+        p.wait_for_selector("tr[data-id='10']", state="detached")
+        self.assertTrue(p.url.endswith("#/indexers"))
+        self.assertTrue(p.is_hidden("#ix-detail"))
+        self.assertEqual(p.evaluate("document.activeElement.textContent"), after)
+        self.assertIn("Deleted Movies feed.", p.text_content(".toast"))
+        self.assertEqual(dredgr("GET", "indexers/10")[0], 404)
+        self.assertEqual(self.errors, [])
+
+    def test_list_follows_changes_elsewhere(self):
+        self.fresh()
+        p = self.page()
+        p.clock.install()
+        p.goto(self.base + "#/indexers")
+        p.wait_for_selector(READY)
+        p.focus("tr[data-id='5'] [data-part=menu]")
+        _, ix = dredgr("GET", "indexers/5")
+        ix["priority"] = 3
+        sent = p.evaluate("async ix => (await import(new URL('screens/indexers.js', document.baseURI))).inputOf(ix)", ix)
+        self.assertEqual(dredgr("PUT", "indexers/5?forceSave=true", sent)[0], 200)
+        self.assertEqual(p.text_content("tr[data-id='5'] .c-priority"), "25")
+        p.clock.run_for(31_000)
+        p.wait_for_selector("tr[data-id='5'] .c-priority:text-is('3')")
+        self.assertEqual(p.evaluate("document.activeElement.closest('tr')?.dataset.id"), "5")  # focus kept
         self.assertEqual(self.errors, [])
 
 
