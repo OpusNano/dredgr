@@ -100,14 +100,17 @@ fn main() {
 
 /// Start again: the same program with the same arguments and environment, in this process
 /// (a restore, D-259). The sockets and files are closed on the way (all opened close-on-exec).
+/// `execv` itself: `std::process::Command` cost ~18 KB of binary (D-259).
 fn restart() -> ! {
-    use std::os::unix::process::CommandExt as _;
-    let mut args = std::env::args_os();
-    let argv0 = args.next().unwrap_or_else(|| "dredgr".into());
+    use std::os::unix::ffi::OsStrExt as _;
+    let args: Vec<std::ffi::CString> = std::env::args_os().filter_map(|a| std::ffi::CString::new(a.as_bytes()).ok()).collect();
+    let mut argv: Vec<*const libc::c_char> = args.iter().map(|a| a.as_ptr()).collect();
+    argv.push(std::ptr::null());
     // The running program's file, also when a new version has replaced it on disk since.
-    let program = if cfg!(target_os = "linux") { std::path::PathBuf::from("/proc/self/exe") } else { std::env::current_exe().unwrap_or_else(|_| argv0.clone().into()) };
-    let e = std::process::Command::new(program).arg0(argv0).args(args).exec();
-    eprintln!("dredgr: starting again: {e}");
+    // SAFETY: `argv` is a null-terminated array of NUL-terminated strings that outlive the call;
+    // `execv` returns only when it failed.
+    unsafe { libc::execv(c"/proc/self/exe".as_ptr(), argv.as_ptr()) };
+    eprintln!("dredgr: starting again: {}", std::io::Error::last_os_error());
     std::process::exit(1);
 }
 
