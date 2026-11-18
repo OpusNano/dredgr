@@ -300,6 +300,11 @@ mod tests {
         }
         assert_eq!(files.iter().filter(|f| matches!(f.state, FileState::Offered(_) | FileState::Refused(_))).count(), record["definitions"].as_array().unwrap().len(), "a definition the record does not hold");
         assert_eq!(levels.values().sum::<usize>(), 579);
+        // The settings an indexer must choose (a select's default not among its options,
+        // D-165 (4), D-281): exactly these two upstream; a new one is a question for the API's
+        // and the compile's rule, not a silent default.
+        let unchosen: Vec<(String, String)> = files.iter().filter_map(|f| if let FileState::Offered(s) = &f.state { Some(s) } else { None }).flat_map(|s| s.settings.iter().filter(|d| !d.default_offered()).map(|d| (s.id.clone(), d.name.clone()))).collect();
+        assert_eq!(unchosen, [("korsar".to_string(), "sort".to_string()), ("rousi-pro".into(), "type".into())]);
     }
 
     /// The first folder wins for a name in both, even when its file is refused; a changed file is read again, a removed one

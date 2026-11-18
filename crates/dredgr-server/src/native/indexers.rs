@@ -417,8 +417,8 @@ fn definition_of(s: &Summary) -> Definition {
                 // As the engine reads an unset setting (`search::Config::new`).
                 default: match d.kind.as_str() {
                     "checkbox" => Some(if d.default.as_deref().is_some_and(|v| v.eq_ignore_ascii_case("true")) { "true" } else { "false" }.into()),
-                    "multi-select" => usable_default(d).then(|| d.defaults.join(",")),
-                    "select" => d.default.clone().filter(|_| usable_default(d)),
+                    "multi-select" => d.default_offered().then(|| d.defaults.join(",")),
+                    "select" => d.default.clone().filter(|_| d.default_offered()),
                     _ => d.default.clone(),
                 },
                 options: d.options.iter().map(|(value, label)| SettingOption { value: value.clone(), label: label.clone() }).collect(),
@@ -718,17 +718,6 @@ pub(super) async fn get_indexer(call: Call) -> Result<Indexer, Problem> {
     shown(&call, vec![ix]).await?.pop().ok_or_else(missing)
 }
 
-/// Whether a select's or multi-select's default is among its options (korsar's `sort` and
-/// rousi-pro's `type` are not, D-165: an indexer of them must choose).
-fn usable_default(d: &dredgr_engine::definition::Setting) -> bool {
-    let offered = |v: &str| d.options.iter().any(|(o, _)| o == v);
-    match d.kind.as_str() {
-        "select" => d.default.as_deref().is_some_and(offered),
-        "multi-select" => d.defaults.iter().all(|v| offered(v)),
-        _ => true,
-    }
-}
-
 api_input! {
     /// One setting of an indexer to make or change.
     pub struct SettingInput {
@@ -1005,7 +994,7 @@ fn settings(given: &[SettingInput], held: &[(String, String)], s: &Summary) -> R
             ("checkbox", Some(v)) => return Err(bad(format!("settings: {:?} is a checkbox: give true or false, not {v:?}.", d.name))),
             ("select", Some(v)) if !offered(&v) => return Err(bad(format!("settings: {:?} takes one of {}, not {v:?}.", d.name, options()))),
             ("multi-select", Some(v)) if !v.split(',').filter(|x| !x.is_empty()).all(offered) => return Err(bad(format!("settings: {:?} takes options among {} joined by commas, not {v:?}.", d.name, options()))),
-            ("select" | "multi-select", None) if !usable_default(d) => {
+            ("select" | "multi-select", None) if !d.default_offered() => {
                 return Err(bad(format!("settings: {:?} must be set: the definition's default is not one of its options ({}).", d.name, options())));
             }
             (_, v) => v,

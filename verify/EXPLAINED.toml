@@ -647,3 +647,10 @@ prowlarr = "requests its paths under the site's root as dredgr does, but templat
 dredgr = "adds the slash before compiling, so the details link is `https://old.legacyprobe.test/details/1`"
 reason = "A link with the path run into the host is broken for the user; every definition writes its paths after a sitelink that ends in `/` (its `links` all do). D-267."
 compared = "xtask compare_legacy::tests::definitions_go_to_the_first_link_from_an_exact_legacy_link"
+
+[[difference]]
+what = "select-unchosen: a definition indexer that leaves unset a select whose default is not one of its options (upstream only korsar's `sort: t` and rousi-pro's `type: DESC`)"
+prowlarr = "saves it, then fails every search before any request (index out of range in its base template variables; the corpus harness had to set Prowlarr's first option, D-120 (5))"
+dredgr = "the API refuses it (400, the setting and its options named, D-165 (4)); one from the config file, or left so by a definition refresh, answers every search and caps request with error 900 naming the setting and its options, asks the site nothing, logs it at start and holds no back-off"
+reason = "Neither can search with a value the site never offered; saying which setting to choose is the honest answer, and an indexer with the setting chosen searches as Prowlarr's does. D-281."
+compared = "not compared (Prowlarr's failure has no request to compare); dredgr-server api::tests::an_unchosen_select_fails_the_indexer_unsent, native::tests::a_select_without_a_usable_default_must_be_set, catalogue::tests::upstream_definitions_carry_the_records_level (exactly the two upstream)"
