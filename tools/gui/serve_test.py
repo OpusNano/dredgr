@@ -17,6 +17,7 @@ import tempfile
 import threading
 import unittest
 
+sys.dont_write_bytecode = True  # no __pycache__ in tools/gui/: the loop needs a clean checkout
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import serve  # noqa: E402
 
