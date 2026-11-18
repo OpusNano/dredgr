@@ -1257,6 +1257,24 @@ mod tests {
         assert!((298..=300).contains(&left), "back-off left: {left} s");
     }
 
+    /// P12 (D-285): a definition with a login whose search, sent with the session, is answered
+    /// 429 sends nothing more (no login, no second ask) and backs off by the site's
+    /// `Retry-After`, as a site without a login does.
+    #[tokio::test]
+    async fn a_429_to_a_logged_in_search_backs_off_without_a_login() {
+        let (base, count) = fixed_site(b"HTTP/1.1 429 Too Many Requests\r\nretry-after: 120\r\ncontent-length: 4\r\n\r\nslow").await;
+        let definition = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrlogincookie.yml"));
+        let settings = vec![("cookie".to_string(), "sid=s1".to_string())];
+        let state = state_of(Indexer::new(crate::config::IndexerConfig { id: 1, name: "x".into(), definition: Some(definition), torznab: None, native: None, newznab: None, base_url: base, settings, request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() }));
+        let (status, body) = get(&state, "/1/api?t=search&q=x&apikey=k").await;
+        assert_eq!(count.load(std::sync::atomic::Ordering::SeqCst), 1, "requests that reached the site");
+        assert_eq!(status, StatusCode::TOO_MANY_REQUESTS, "{body}");
+        let ix = state.indexer(1).expect("indexer");
+        let (left, _) = ix.disabled(crate::indexer::UnixMs::now()).expect("in back-off");
+        assert!((298..=300).contains(&left), "back-off left: {left} s");
+        assert_eq!(ix.session_cookies(), [("sid".to_string(), "s1".to_string())], "the session kept");
+    }
+
     /// A finished search's result is shared for `HOST_SPACING`, then dropped by the sweep, not
     /// kept until the indexer's next search: after a burst every indexer held the results of its
     /// last searches for as long as it stayed idle (the soak, D-195).

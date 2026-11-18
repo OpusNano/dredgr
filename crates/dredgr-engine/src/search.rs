@@ -1175,6 +1175,8 @@ impl<'a> SearchRun<'a> {
         // the cookies `before` and the page set went with no later request, nor with the next
         // search); those of a login the grab runs are.
         let keep = self.dl.is_none() || matches!(self.state, State::LoginWaiting(_));
+        // Whether the request went with a session (cookies), before the answer's are taken.
+        let carried = !self.session.is_empty();
         if !std::mem::take(&mut self.follow_foreign) && keep {
             self.session.absorb(&response.headers);
         }
@@ -1183,7 +1185,7 @@ impl<'a> SearchRun<'a> {
             State::Waiting(i) if self.grab.is_some() => self.grab_answer(i, response),
             State::Waiting(i) if self.follows(i, &response) => self.follow_redirect(i, &response),
             State::Waiting(i) => {
-                if self.turned_away(i, &response) {
+                if self.turned_away(i, &response, carried) {
                     if self.logged_in {
                         Err(SearchError::LoggedOut(response.status))
                     } else {
@@ -1345,8 +1347,16 @@ impl<'a> SearchRun<'a> {
     /// ([`SearchRun::page_means_login`]). On XML paths only the status counts (observed
     /// 2026-11-15, `cargo xtask login`, `xml-relogin-*`, D-121: 302 and 401 log in; a 200 login
     /// page as `text/html` or as RSS, plain text, well-formed HTML or a Torznab `<error>` do not).
-    fn turned_away(&self, i: usize, resp: &Response) -> bool {
-        if self.compiled.definition.login.is_none() {
+    ///
+    /// A 429 to a request that `carried` a session is the site's rate limit, not a lost session
+    /// (P12, D-285, `verify/EXPLAINED.toml` `no-login-on-429`): Prowlarr logs in and asks again,
+    /// sending a site that asked for fewer requests three or four more; dredgr fails the search
+    /// with the 429 and its `Retry-After`, and the indexer backs off. A session the site did end
+    /// meanwhile shows itself on the first search after the back-off (a redirect, 401, 403) and
+    /// is renewed then. Without a session (none yet, or a `get` login that keeps no cookies) the
+    /// search cannot succeed without one, so a 429 still logs in, as in Prowlarr.
+    fn turned_away(&self, i: usize, resp: &Response, carried: bool) -> bool {
+        if self.compiled.definition.login.is_none() || (resp.status == 429 && carried) {
             return false;
         }
         if !(200..300).contains(&resp.status) {
