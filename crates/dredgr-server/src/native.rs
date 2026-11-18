@@ -3213,6 +3213,48 @@ mod tests {
         (plan, now)
     }
 
+    /// D-270: a session Prowlarr's backup holds for a definition indexer it imports is that
+    /// indexer's at once when imported through the API (and stored, for the next start); the
+    /// report counts it. The recorded backup with indexer 2 moved to a rig login definition and
+    /// a session for it and for a Generic feed (5), as Prowlarr writes them.
+    #[tokio::test]
+    async fn an_imported_session_is_served_at_once() {
+        let golden = backup();
+        let entries = crate::import::zip::entries(&golden).expect("zip");
+        let file = |name: &str| crate::import::zip::read(&golden, entries.iter().find(|e| e.name == name).expect(name), 1 << 30).expect(name);
+        let dir = std::env::temp_dir().join(format!("dredgr-native-{}-session", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("dir");
+        let db = dir.join("prowlarr.db");
+        std::fs::write(&db, file("prowlarr.db")).expect("db");
+        {
+            let c = rusqlite::Connection::open(&db).expect("open");
+            c.execute_batch(
+                r#"UPDATE Indexers SET Settings = '{"definitionFile": "dredgrbenchlogin", "extraFieldData": {"username": "me", "password": "pw"}}' WHERE Id = 2;
+                   DELETE FROM IndexerStatus WHERE ProviderId IN (2, 5);
+                   INSERT INTO IndexerStatus (ProviderId, InitialFailure, MostRecentFailure, EscalationLevel, Cookies, CookiesExpirationDate) VALUES
+                     (2, NULL, NULL, 0, '{
+  "uid": "7",
+  "pass": "s3ss10n"
+}', '2099-01-01 00:00:00Z'),
+                     (5, NULL, NULL, 0, '{"feed": "1"}', '2099-01-01 00:00:00Z');"#,
+            )
+            .expect("changed");
+        }
+        let changed = crate::import::zip::tests::archive(&[("INFO", file("INFO")), ("config.xml", file("config.xml")), ("prowlarr.db", std::fs::read(&db).expect("db"))]);
+        let _ = std::fs::remove_dir_all(&dir);
+        let fx = Stored::empty("import-session").await;
+        let s = &fx.state;
+        let got = send_bytes(s, "POST", "/dredgr/v1/import", Some("k/y+1"), Some(("application/zip", Bytes::from(changed)))).await;
+        assert_eq!((got.status, &got.body["sessions"]), (StatusCode::OK, &json!(1)), "{}", got.body);
+        let want = vec![("pass".to_string(), "s3ss10n".to_string()), ("uid".into(), "7".into())];
+        let served = |id: u32| s.config.with(|c| c.indexers.get(&id).map(|ix| ix.session_cookies()));
+        assert_eq!(served(2), Some(want.clone()));
+        assert_eq!(served(5), Some(Vec::new()), "a Generic site keeps no session");
+        let stored = fx.store.call(|c| c.query_row("SELECT indexer, cookies FROM session", [], |r| Ok((r.get::<_, u32>(0)?, r.get::<_, String>(1)?)))).await.expect("stored");
+        assert_eq!(stored, (2, serde_json::to_string(&want).expect("json")));
+        fx.done().await;
+    }
+
     /// A backup posted to a dredgr holding nothing is in the store and served at once: the
     /// indexers in the snapshot as a start reads them (their uses counted), the apps, tags and
     /// profiles listed, the live settings in use where the file does not set them; the API key

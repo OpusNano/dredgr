@@ -57,6 +57,10 @@ pub struct Plan {
     pub uses: Vec<(u32, Use, i64)>,
     /// Proxies and FlareSolverrs with their ids, made by the API's checks.
     pub proxies: Vec<crate::proxy::Configured>,
+    /// The login sessions Prowlarr held for imported definition indexers, unexpired (D-270),
+    /// by indexer id: written bound to the indexer as imported, so its first search needs no
+    /// login (none for a captcha site, whose login waits for the user).
+    pub sessions: Vec<(u32, crate::store::sessions::Cookies)>,
     /// What is not imported, or imported changed, and why.
     pub notes: Vec<Note>,
 }
@@ -470,6 +474,16 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
     }
     out.uses.sort_by_key(|u| u.2);
 
+    // The sessions of imported definition indexers that Prowlarr did not count expired (D-270);
+    // one without a date is taken (the site turns it away if it ended, then dredgr logs in).
+    // A native tracker's are not: what Prowlarr keeps for one is not observed, and the one
+    // that logs in (AvistaZ's family) keeps its token in its own way; it logs in once.
+    for s in &backup.sessions {
+        if s.expires.is_none_or(|e| e > now) && indexers.iter().any(|i| i.id == s.indexer_id && i.definition.is_some()) {
+            out.sessions.push((s.indexer_id, s.cookies.clone()));
+        }
+    }
+
     // Prowlarr's tables with rows dredgr does not take.
     for (table, rows) in &backup.tables {
         match TABLES.iter().find(|(t, _, _)| t == table) {
@@ -763,7 +777,7 @@ mod tests {
     use serde_json::json;
 
     use super::*;
-    use crate::import::{App as PApp, Event, Indexer as PIndexer, Mapping, SyncProfile as PProfile};
+    use crate::import::{App as PApp, Event, Indexer as PIndexer, Mapping, Session as PSession, SyncProfile as PProfile};
 
     fn opts(keys: &[&str]) -> Vec<(String, String)> {
         keys.iter().map(|k| ((*k).to_string(), format!("label {k}"))).collect()
@@ -910,6 +924,31 @@ mod tests {
         // The last day of imported indexers, oldest first: not older than a day, not after now,
         // not a kind that counts nothing.
         assert_eq!(p.uses, [(1, Use::Query, 98_000), (1, Use::Grab, 99_000)]);
+    }
+
+    /// D-270: an imported definition indexer's session is taken while Prowlarr did not count it
+    /// expired (no date counts as not); none of an indexer not imported, of a Generic site or
+    /// of a native tracker.
+    #[test]
+    fn sessions_of_imported_definition_indexers_taken_while_unexpired() {
+        let def = summary();
+        let session = |indexer_id, expires| PSession { indexer_id, cookies: vec![("uid".into(), "7".into()), ("pass".into(), format!("p{indexer_id}"))], expires };
+        let mut b = backup();
+        // A native tracker that imports.
+        b.indexers.push(indexer(12, "FL", "FileList", json!({"username": "me", "passkey": "pk"})));
+        let with = |sessions| plan(&Backup { sessions, ..b.clone() }, |id| (id == "site").then(|| Arc::clone(&def)), 100_000);
+        for (expires, taken) in [(Some(100_001), true), (None, true), (Some(100_000), false), (Some(5), false)] {
+            let p = with(vec![session(1, expires)]);
+            assert_eq!(p.sessions.len(), usize::from(taken), "{expires:?}");
+            if taken {
+                assert_eq!(p.sessions[0], (1, vec![("uid".to_string(), "7".to_string()), ("pass".into(), "p1".into())]));
+            }
+        }
+        // 2: its definition is missing (not imported); 4 and 6: Generic sites; 12: native; 9: none.
+        let p = with(vec![session(2, None), session(4, None), session(6, None), session(9, None), session(12, None)]);
+        assert!(p.indexers.iter().any(|i| i.id == 12 && i.native.is_some()), "the native imports");
+        assert!(p.sessions.is_empty(), "{:?}", p.sessions);
+        assert!(p.notes.iter().all(|n| !n.subject.contains("IndexerStatus")), "{:?}", p.notes);
     }
 
     /// AR-a2: Prowlarr's Lidarr and Whisparr apps are imported with their settings as its app

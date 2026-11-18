@@ -674,6 +674,12 @@ impl Indexer {
         self.flights.lock().expect("flights lock").len()
     }
 
+    /// The session's cookies as they stand (tests).
+    #[cfg(test)]
+    pub(crate) fn session_cookies(&self) -> Vec<(String, String)> {
+        self.session.lock().expect("session lock").session.cookies().to_vec()
+    }
+
     /// Seconds left in back-off (a part of one counted whole) and the unix second it ends in,
     /// if the indexer is in back-off now.
     pub fn disabled(&self, now: UnixMs) -> Option<(u64, i64)> {

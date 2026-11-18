@@ -177,11 +177,13 @@ cargo xt arr switch          # the switch, FEATURES' test (IM-c, AC-b3a): Prowla
                              # the links the apps held from Prowlarr asked (~6 min; D-196, D-268;
                              # DREDGR_BIN=$PWD/target/debug/dredgr; `sqlite3`; record in
                              # .rig/run/arr-switch.json)
-cargo xt arr captcha         # the captcha site across the switch (AC-b3b): Prowlarr with a captcha
-                             # login (answered at add, then in the edit form) serves Sonarr 4 and
-                             # Radarr 6; backup, `dredgr import`; the apps' turn before the answer
-                             # (told it fails), `GET`/`POST .../captcha/answer`, the turn after
-                             # compared with Prowlarr's (~4 min; D-269; DREDGR_BIN=$PWD/target/debug/dredgr;
+cargo xt arr captcha         # the captcha site across the switch (AC-b3b, AC-b3c): Prowlarr with a
+                             # captcha login (answered at add, then in the edit form) serves Sonarr 4
+                             # and Radarr 6; backup, `dredgr import` (its session taken); the apps'
+                             # turn on that session (no failure, no login); the site ends it; the
+                             # turn before the answer (told it fails), `GET`/`POST .../captcha/answer`,
+                             # the turn after; each compared with Prowlarr's (~5 min; D-269, D-270;
+                             # DREDGR_BIN=$PWD/target/debug/dredgr;
                              # `sqlite3`; record in .rig/run/arr-captcha.json)
 cargo xt arr limits          # real Sonarr 4 at an indexer's query limit (2) and grab limit (1) an
                              # hour, through dredgr and Prowlarr, compared: its answers, files and

@@ -43,7 +43,7 @@ pub const TABLES: &[(&str, Use, &str)] = &[
     ("Notifications", Use::Reported, "notifications: dredgr has none"),
     ("Users", Use::Reported, "the web interface's sign-in: dredgr's API takes the API key"),
     ("CustomFilters", Use::Reported, "filters saved in Prowlarr's web interface"),
-    ("IndexerStatus", Use::Ignored, "failures and login cookies: dredgr starts without back-off and signs in afresh"),
+    ("IndexerStatus", Use::Imported, "definition indexers' login sessions while unexpired (D-270); failures not: dredgr starts without back-off"),
     ("ApplicationStatus", Use::Ignored, "the apps' failures: each app is tested at the first sync"),
     ("DownloadClientStatus", Use::Ignored, "download clients' failures"),
     ("NotificationStatus", Use::Ignored, "notifications' failures"),
@@ -177,6 +177,17 @@ pub struct Event {
     pub successful: bool,
 }
 
+/// The session cookies of a row of `IndexerStatus` (D-270).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Session {
+    pub indexer_id: u32,
+    /// `Cookies` (a JSON object, name to value), by name; values that are not
+    /// text are left out.
+    pub cookies: Vec<(String, String)>,
+    /// `CookiesExpirationDate`, unix seconds.
+    pub expires: Option<i64>,
+}
+
 /// A Prowlarr backup taken apart.
 #[derive(Clone, Debug, Default)]
 pub struct Backup {
@@ -195,6 +206,8 @@ pub struct Backup {
     pub tags: Vec<(u32, String)>,
     pub proxies: Vec<Proxy>,
     pub history: Vec<Event>,
+    /// `IndexerStatus` rows that hold cookies.
+    pub sessions: Vec<Session>,
 }
 
 /// The largest file read out of a backup: the database with a long history.
@@ -351,7 +364,26 @@ fn read_db(path: &Path, out: &mut Backup) -> Result<(), ImportError> {
             }
         }
     }
+    // Sessions are a saving, not something the user set: a version whose table lacks these
+    // columns imports without them.
+    if has("IndexerStatus")
+        && let Ok(mut st) = conn.prepare("SELECT ProviderId, Cookies, CookiesExpirationDate FROM IndexerStatus ORDER BY ProviderId")
+    {
+        let rows = st.query_map([], |r| Ok((id(r.get(0)?), r.get::<_, Option<String>>(1)?, r.get::<_, Option<String>>(2)?)))?;
+        for row in rows {
+            let (indexer_id, cookies, expires) = row?;
+            let cookies = cookie_pairs(&json(cookies));
+            if !cookies.is_empty() {
+                out.sessions.push(Session { indexer_id, cookies, expires: expires.as_deref().and_then(unix_seconds) });
+            }
+        }
+    }
     Ok(())
+}
+
+/// Prowlarr's `Cookies` object as name and value pairs; what is not text is left out.
+fn cookie_pairs(v: &Value) -> Vec<(String, String)> {
+    v.as_object().map(|o| o.iter().filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_string()))).filter(|(k, _)| !k.is_empty()).collect()).unwrap_or_default()
 }
 
 #[cfg(test)]
@@ -365,6 +397,15 @@ mod tests {
         assert_eq!(unix_seconds("2026-11-17T02:05:21Z"), Some(1_794_881_121));
         assert_eq!(unix_seconds("2026-13-17 02:05:21Z"), None);
         assert_eq!(unix_seconds("yesterday"), None);
+    }
+
+    /// D-270: `Cookies` as Prowlarr writes it (arr captcha's backup: an indented object).
+    #[test]
+    fn cookies_as_prowlarr_writes_them() {
+        let read = |t: &str| cookie_pairs(&json(Some(t.into())));
+        assert_eq!(read("{\n  \"accsid\": \"cap1\"\n}"), [("accsid".to_string(), "cap1".to_string())]);
+        assert_eq!(read("{\"a\": \"1\", \"n\": 2, \"\": \"x\", \"b\": \"\"}"), [("a".to_string(), "1".to_string()), ("b".to_string(), String::new())]);
+        assert!(read("{}").is_empty() && read("[]").is_empty() && read("not json").is_empty());
     }
 
     #[test]

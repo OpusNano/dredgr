@@ -87,6 +87,7 @@ pub fn apply(conn: &mut Connection, plan: &Plan, now: i64) -> Result<(), Refused
         crate::store::apps::set_entries_in(&tx, *app, entries).map_err(|e| sqlite(&format!("app {app}'s entries"), &e))?;
     }
     crate::store::uses::write_in(&tx, &plan.uses, now).map_err(|e| sqlite("the last day's queries and grabs", &e))?;
+    crate::store::sessions::import_in(&tx, &plan.sessions, now).map_err(|e| sqlite("the login sessions", &e))?;
     let mut settings: Vec<(&str, Option<String>)> = plan.settings.iter().map(|(n, v)| (n.key(), Some(v.clone()))).collect();
     if let Some(key) = &plan.api_key {
         settings.push((crate::store::settings::API_KEY, Some(key.clone())));
@@ -118,7 +119,7 @@ pub fn file_wins(plan: &Plan, given: &[(Name, String, crate::settings::Source)],
 pub fn report(plan: &Plan, notes: &[Note]) -> String {
     let entries: usize = plan.entries.iter().map(|(_, e)| e.len()).sum();
     let mut out = format!(
-        "Imported: {} indexer(s), {} app(s) with {entries} indexer entr{} in them, {} tag(s), {} sync profile(s), {} prox{} (a FlareSolverr counts as one), {} query and grab use(s) of the last day, {} setting(s){}.\n",
+        "Imported: {} indexer(s), {} app(s) with {entries} indexer entr{} in them, {} tag(s), {} sync profile(s), {} prox{} (a FlareSolverr counts as one), {} query and grab use(s) of the last day, {} login session(s), {} setting(s){}.\n",
         plan.indexers.len(),
         plan.apps.len(),
         if entries == 1 { "y" } else { "ies" },
@@ -127,6 +128,7 @@ pub fn report(plan: &Plan, notes: &[Note]) -> String {
         plan.proxies.len(),
         if plan.proxies.len() == 1 { "y" } else { "ies" },
         plan.uses.len(),
+        plan.sessions.len(),
         plan.settings.len(),
         if plan.api_key.is_some() { " and Prowlarr's API key" } else { "" },
     );
@@ -306,6 +308,7 @@ mod tests {
             apps: vec![app(5, "Sonarr", vec![7])],
             entries: vec![(5, vec![Entry { entry: 40, indexer: 2, key: key_digest("prowlarrkey") }])],
             uses: vec![(2, Use::Query, 99_000), (9, Use::Grab, 99_500)],
+            sessions: vec![(11, vec![("uid".into(), "7".into()), ("pass".into(), "secretpass".into())])],
             notes: Vec::new(),
         }
     }
@@ -360,6 +363,34 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
+    /// D-270: an imported definition indexer's session is loaded by the next start (and the
+    /// API's import, which reads the same way) as one the indexer saved: bound to it as stored;
+    /// a Generic site's is not written.
+    #[test]
+    fn imported_sessions_are_loaded_by_the_next_start() {
+        let d = dir("sessions");
+        let store = Store::open(&d).expect("open");
+        let rt = rt();
+        let mut p = plan();
+        let mut site = torznab(11, "site", vec![], 1);
+        (site.torznab, site.definition, site.settings) = (None, Some(d.join("site.yml")), vec![("username".into(), "me".into()), ("password".into(), "pw".into())]);
+        p.indexers.push(site.clone());
+        p.sessions.push((2, vec![("generic".into(), "1".into())]));
+        rt.block_on(store.call(move |c| Ok(apply(c, &p, 100_000)))).expect("call").expect("applied");
+        let start = rt.block_on(store.call(|c| crate::store::read_start(c, &[], &[], 100_000))).expect("call").expect("start");
+        assert_eq!(start.sessions.dropped, 0);
+        assert_eq!(start.sessions.sessions.into_iter().collect::<Vec<_>>(), [(11, vec![("uid".to_string(), "7".to_string()), ("pass".into(), "secretpass".into())])]);
+        let rows: i64 = rt.block_on(store.call(|c| c.query_row("SELECT count(*) FROM session", [], |r| r.get(0)))).expect("count");
+        assert_eq!(rows, 1, "none for the Generic site");
+        // Changed while stopped (another password): dropped, as any saved session.
+        site.settings[1].1 = "other".into();
+        rt.block_on(store.call(move |c| crate::store::indexers::update(c, &site).map_err(|e| rusqlite::Error::ToSqlConversionFailure(e.to_string().into())))).expect("updated");
+        let start = rt.block_on(store.call(|c| crate::store::read_start(c, &[], &[], 100_000))).expect("call").expect("start");
+        assert!(start.sessions.sessions.is_empty() && start.sessions.dropped == 1);
+        rt.block_on(store.close());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
     #[test]
     fn nothing_is_written_when_a_row_is_refused() {
         let d = dir("atomic");
@@ -397,9 +428,9 @@ mod tests {
         assert!(file_wins(&p, &[], Some(("prowlarrkey", Given::File))).is_empty());
         assert!(file_wins(&p, &given[1..2], None).iter().all(|n| n.subject != "API key"));
         let text = report(&p, &notes);
-        assert!(text.starts_with("Imported: 2 indexer(s), 1 app(s) with 1 indexer entry in them, 2 tag(s), 2 sync profile(s), 1 proxy (a FlareSolverr counts as one), 2 query and grab use(s) of the last day, 3 setting(s) and Prowlarr's API key.\n  listen = 0.0.0.0:9797 (from dredgr's next start)\n  certificateValidation = disabled\n  globalProxy = {\"kind\":\"socks5\",\"host\":\"10.0.0.9\",\"port\":1080,\"username\":\"gu\",\"password\":\"********\",\"bypass\":[\"*.lan\"],\"bypass_local\":true}\nImported with a difference:\n  setting listen: "), "{text}");
+        assert!(text.starts_with("Imported: 2 indexer(s), 1 app(s) with 1 indexer entry in them, 2 tag(s), 2 sync profile(s), 1 proxy (a FlareSolverr counts as one), 2 query and grab use(s) of the last day, 1 login session(s), 3 setting(s) and Prowlarr's API key.\n  listen = 0.0.0.0:9797 (from dredgr's next start)\n  certificateValidation = disabled\n  globalProxy = {\"kind\":\"socks5\",\"host\":\"10.0.0.9\",\"port\":1080,\"username\":\"gu\",\"password\":\"********\",\"bypass\":[\"*.lan\"],\"bypass_local\":true}\nImported with a difference:\n  setting listen: "), "{text}");
         // No password or key in the report.
-        for secret in ["prowlarrkey", "globalsecret", "filesecret", "proxysecret"] {
+        for secret in ["prowlarrkey", "globalsecret", "filesecret", "proxysecret", "secretpass"] {
             assert!(!text.contains(secret), "{secret} in {text}");
         }
     }

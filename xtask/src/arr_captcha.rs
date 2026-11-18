@@ -6,7 +6,10 @@
 //! Prowlarr gets the indexer as a user adds it (the captcha fetched and answered in the add
 //! form), syncs real Sonarr 4 and Radarr 6, and they use it (test, RSS, search, grab) for as long
 //! as Prowlarr holds a session. Prowlarr's backup, `dredgr import`, dredgr on Prowlarr's address:
-//! dredgr signs in afresh and meets the captcha. What must hold until the user answers it: the
+//! the import takes the session Prowlarr's backup holds (AC-b3c, D-270), so across the switch the
+//! apps use the site through dredgr with no failure and the site sees no login, as through
+//! Prowlarr. Then the site ends the session (another session cookie from then on): dredgr meets
+//! the captcha. What must hold until the user answers it: the
 //! apps are told the indexer fails (their test fails, their searches record a failure they back
 //! off from), never an answer that looks right (no "no releases"); dredgr never submits the login
 //! without an answer and shows the captcha at `GET /dredgr/v1/indexers/{id}/captcha`. Then the
@@ -35,6 +38,8 @@ use crate::rig::{self, Arr};
 const SITE: (&str, &str) = ("acccap", "127.0.15.6");
 /// The site's session cookie, handed out by a login with the right answer.
 const COOKIE: &str = "accsid=cap1";
+/// The session cookie after the site ended the first session: only a new login gets it.
+const COOKIE_LATER: &str = "accsid=cap2";
 /// What the captcha image shows: the answer the site takes.
 const ANSWER: &str = "ACC7Q";
 /// A 1x1 GIF: the captcha image.
@@ -50,10 +55,10 @@ const LOGIN_PAGE: &str = "<html><body><form id=\"loginform\" action=\"takelogin.
 /// The site's answer to a login with a wrong or no answer.
 const REFUSED: &str = "<html><body><div class=\"error\"><span class=\"reason\">The code you typed is wrong.</span></div></body></html>";
 
-/// The mock site: `dredgrbenchcaptcha`'s pages behind the session cookie, the login page with
+/// The mock site: `dredgrbenchcaptcha`'s pages behind the session `cookie`, the login page with
 /// the image, the login taking only the right answer.
-fn site_config() -> Value {
-    let mut s = crate::baseline::login_site(COOKIE, 100);
+fn site_config(cookie: &str) -> Value {
+    let mut s = crate::baseline::login_site(cookie, 100);
     s["torrent_bytes"] = json!(arr::GRAB_BYTES);
     let gif: String = GIF.iter().map(|&b| char::from(b)).collect();
     let routes = s["routes"].as_array_mut().expect("routes");
@@ -180,7 +185,7 @@ fn before_answer(app: &Arr, entry: u64, findings: &mut Vec<String>) -> Value {
 pub fn run() -> bool {
     rig::ensure_contained();
     let _mock = rig::start_mock();
-    set_site(SITE.0, site_config());
+    set_site(SITE.0, site_config(COOKIE));
     let dir = rig::run_dir().join("arrcaptcha");
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("run dir");
@@ -294,6 +299,10 @@ pub fn run() -> bool {
     if report.contains("CAPTCHA") {
         findings.push(format!("the import reports Prowlarr's captcha answer as a setting: {report}"));
     }
+    // Its session is taken (D-270), when the backup holds one.
+    if cookies_kept && !report.contains(" 1 login session(s)") {
+        findings.push(format!("the import did not take the session Prowlarr's backup holds: {report}"));
+    }
     record.insert("import".into(), json!(report));
     let mut sut = rig::start_dredgr_at(&bin, &config_path, "arr-captcha-dredgr.log");
     sut.key = pk.clone();
@@ -310,6 +319,33 @@ pub fn run() -> bool {
     if !sent.is_empty() {
         findings.push(format!("dredgr's first sync wrote to the apps: {sent:?}"));
     }
+
+    // Across the switch: the apps use the site through dredgr on Prowlarr's session, as through
+    // Prowlarr, and the site sees no login (no login page, no captcha, no login sent).
+    let mut across = Vec::new();
+    for (n, a) in apps.iter().enumerate() {
+        let mark = log_mark();
+        let turn = use_app(a, "dredgr across the switch", &indexers, &entries(a), &folders[n], &mut findings);
+        let logins: Vec<String> = site_requests(mark).into_iter().filter(|s| s.contains("login") || s.contains("captcha")).collect();
+        if !logins.is_empty() {
+            findings.push(format!("{} across the switch: the site saw a login on Prowlarr's session: {logins:?}", a.name));
+        }
+        let failures = arr::indexer_failures(a);
+        if !failures.is_empty() {
+            findings.push(format!("{} across the switch: the app holds a failure against the entry: {failures:?}", a.name));
+        }
+        compare_turns(a.name, &through_prowlarr[n], &turn, &mut findings);
+        across.push(turn);
+    }
+    record.insert("acrossTheSwitch".into(), json!({"sonarr": across[0], "radarr": across[1]}));
+    if !findings.is_empty() {
+        drop(sut);
+        return finish(record, findings, &pk);
+    }
+
+    // The site ends the session: from now on only a new login, with a new answer, gets in.
+    set_site(SITE.0, site_config(COOKIE_LATER));
+    let indexers = [Indexer { id: 1, site: SITE.0.into(), url: site_url(), kind: Kind::Html, newznab: false, via: None, pass: vec![("Cookie", COOKIE_LATER)] }];
 
     // Until the user answers: the apps' turn, then the captcha dredgr shows.
     let mut before = serde_json::Map::new();
@@ -368,7 +404,7 @@ fn finish(mut record: serde_json::Map<String, Value>, findings: Vec<String>, key
     let ok = findings.is_empty();
     eprintln!(
         "\n{}; the run's record: {}",
-        if ok { "the captcha site crosses the switch: the apps are told it fails until the user answers dredgr's captcha, then use it as through Prowlarr" } else { "the captcha switch FAILED (see above)" },
+        if ok { "the captcha site crosses the switch on Prowlarr's session; once the site ends it, the apps are told it fails until the user answers dredgr's captcha, then use it as through Prowlarr" } else { "the captcha switch FAILED (see above)" },
         path.display()
     );
     ok
@@ -382,7 +418,7 @@ mod tests {
     /// login with the answer comes before the refusal.
     #[test]
     fn the_site_takes_only_the_answer() {
-        let s = site_config();
+        let s = site_config(COOKIE);
         let routes = s["routes"].as_array().expect("routes");
         let paths: Vec<(&str, Option<&str>)> = routes.iter().map(|r| (r["path"].as_str().unwrap_or(""), r["body_has"].as_str())).collect();
         let login = paths.iter().position(|p| *p == ("takelogin.php", Some("code=ACC7Q"))).expect("the login with the answer");

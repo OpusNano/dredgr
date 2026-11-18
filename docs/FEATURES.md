@@ -24,7 +24,7 @@ indexers working in the apps, and lose nothing they rely on daily.
 | Definition refresh from upstream on a schedule, cached locally | V1 | Product decision P4 (source, and embedded snapshot or not) |
 | Loud handling of unknown schema versions and unknown keys | V1 | A definition dredgr cannot fully honour is reported as such, never run half-understood |
 | Per-definition verification level exposed through the API | V1 | Lets a user see whether their tracker's definition is proven or only loads; native trackers show `prowlarr-only` (verified against Prowlarr, never live, D-158). Built for definitions (D-168): `verification` in the definitions answers, from the corpus record by the file's text; refused files and why at `/dredgr/v1/definition-files`; native trackers listed there at `prowlarrOnly` (D-237) |
-| Image-captcha login (43 definitions) | V1 | Done (D-128, D-253): `POST /dredgr/v1/indexers/{id}/captcha` fetches page and image, `GET` shows the one a login met (a test's answer carries it too), `.../captcha/answer` takes the answer for that image only and logs in at once; the session is kept (Prowlarr drops the add's, so its first search meets the captcha again; an edit-save's it keeps, D-269); across the switch: `cargo xt arr captcha` |
+| Image-captcha login (43 definitions) | V1 | Done (D-128, D-253): `POST /dredgr/v1/indexers/{id}/captcha` fetches page and image, `GET` shows the one a login met (a test's answer carries it too), `.../captcha/answer` takes the answer for that image only and logs in at once; the session is kept (Prowlarr drops the add's, so its first search meets the captcha again; an edit-save's it keeps, D-269); across the switch: the import takes Prowlarr's session (D-270), `cargo xt arr captcha` |
 | Generic Newznab, including the Usenet presets | V1 | All Usenet support in Prowlarr is this |
 | Generic Torznab | V1 | |
 | Torrent RSS feed | V1.x | |
@@ -90,7 +90,7 @@ indexers working in the apps, and lose nothing they rely on daily.
 | Single binary, embedded SQLite, no external services | V1 | Built (D-265): `cargo xtask package`, the binary needing only the system's C library (glibc 2.34 or later), its debug info in a separate file. Not static: a static glibc build crashed on another system's name-service modules, and one restricted to `/etc/hosts` and DNS drops `.local` names (D-265 (2)); musl and arm64 builds: `docs/AFTER-V1.md` |
 | Configuration by file and environment variables | V1 | |
 | API key authentication | V1 | |
-| Import from an existing Prowlarr (indexers with ids, credentials, apps, profiles, tags, proxies, API key) | V1 | Confirmed (P1) |
+| Import from an existing Prowlarr (indexers with ids, credentials, apps, profiles, tags, proxies, API key) | V1 | Confirmed (P1); definition indexers' unexpired login sessions too (D-270): no new login, no captcha, after the switch |
 | Backup and restore through the API | V1 | Built (D-259): `GET /dredgr/v1/backup`, `POST /dredgr/v1/restore` (dredgr starts again with it), `dredgr restore` with dredgr stopped |
 | Scheduled backups | V1.x | |
 | Built-in TLS | V1.x | Most installs sit behind a reverse proxy |

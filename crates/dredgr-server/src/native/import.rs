@@ -46,6 +46,10 @@ api_object! {
         pub proxies: u32,
         /// How many queries and grabs of the last day count against the indexers' limits.
         pub uses: u32,
+        /// How many login sessions Prowlarr held were taken (its definition indexers' that it
+        /// did not count expired): those indexers search without a new login until the site
+        /// ends the session.
+        pub sessions: u32,
         /// The settings the backup set, as stored (the global proxy's password shown as
         /// `********`).
         pub settings: Vec<ImportedSetting>,
@@ -161,7 +165,9 @@ pub(super) async fn import_backup(call: Call) -> Result<ImportReport, Problem> {
             if let Err(refused) = apply::apply(c, &plan, now) {
                 return Ok(Err(refused));
             }
-            Ok(Ok((crate::store::indexers::load(c)?, crate::store::uses::load(c, now)?, crate::store::status::load(c)?, crate::store::proxies::load(c)?)))
+            let indexers = crate::store::indexers::load(c)?;
+            let sessions = crate::store::sessions::load(c, &indexers)?.sessions;
+            Ok(Ok((indexers, crate::store::uses::load(c, now)?, crate::store::status::load(c)?, crate::store::proxies::load(c)?, sessions)))
         })
         .await
         .map_err(failed)?
@@ -182,7 +188,7 @@ pub(super) async fn import_backup(call: Call) -> Result<ImportReport, Problem> {
     Ok(report)
 }
 
-type Loaded = (Vec<crate::config::IndexerConfig>, std::collections::HashMap<u32, crate::limits::Uses>, std::collections::HashMap<u32, crate::indexer::Backoff>, Vec<crate::proxy::Configured>);
+type Loaded = (Vec<crate::config::IndexerConfig>, std::collections::HashMap<u32, crate::limits::Uses>, std::collections::HashMap<u32, crate::indexer::Backoff>, Vec<crate::proxy::Configured>, std::collections::HashMap<u32, crate::store::sessions::Cookies>);
 
 /// Put what the import wrote in use, as a start reads it from the store: the indexers (returned,
 /// to be compiled), the live settings, the apps' health. Under the edit lock. Kept out of
@@ -190,7 +196,7 @@ type Loaded = (Vec<crate::config::IndexerConfig>, std::collections::HashMap<u32,
 #[inline(never)]
 fn serve(call: &Call, loaded: Loaded, settings: &[(crate::settings::Name, String)], apps: &[u32]) -> Vec<Arc<crate::indexer::Indexer>> {
     let sys = &call.state.system;
-    let (configs, mut uses, mut statuses, proxies) = loaded;
+    let (configs, mut uses, mut statuses, proxies, mut sessions) = loaded;
     // The proxies first: each indexer is built carried as they say.
     *sys.proxies.lock().expect("proxies lock") = crate::proxy::Proxies::new(proxies);
 
@@ -205,7 +211,8 @@ fn serve(call: &Call, loaded: Loaded, settings: &[(crate::settings::Name, String
         let by = sys.carriage_for(&cfg);
         let mut ix = crate::indexer::Indexer::new(cfg).validating(sys.validation.clone()).globally(sys.global_proxy.clone()).by(by);
         if let Some(saver) = &sys.saver {
-            ix = ix.saving(saver, None, statuses.remove(&id), uses.remove(&id));
+            // Prowlarr's session, imported (D-270): the first search needs no login.
+            ix = ix.saving(saver, sessions.remove(&id), statuses.remove(&id), uses.remove(&id));
         }
         let ix = Arc::new(ix);
         indexers.insert(id, Arc::clone(&ix));
@@ -273,6 +280,7 @@ fn report(call: &Call, plan: &Plan, notes: Vec<Note>) -> ImportReport {
         sync_profiles: count(plan.profiles.len()),
         proxies: count(plan.proxies.len()),
         uses: count(plan.uses.len()),
+        sessions: count(plan.sessions.len()),
         settings: plan.settings.iter().map(|(n, v)| ImportedSetting { name: n.key().into(), value: n.shown(v), in_use: n.live() && !s.source(*n).fixed() }).collect(),
         api_key: plan.api_key.is_some(),
         notes: notes.into_iter().map(note_of).collect(),

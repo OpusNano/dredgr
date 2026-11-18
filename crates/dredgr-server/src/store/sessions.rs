@@ -94,6 +94,30 @@ pub fn load(conn: &mut Connection, indexers: &[IndexerConfig]) -> rusqlite::Resu
 /// indexer the store no longer holds is skipped.
 pub fn write(conn: &mut Connection, sessions: &[(u32, [u8; 32], Cookies)], now: i64) -> rusqlite::Result<()> {
     let tx = conn.transaction()?;
+    write_in(&tx, sessions, now)?;
+    tx.commit()
+}
+
+/// The sessions an import brings (D-270), inside its transaction, after its indexers: each
+/// bound to its indexer as the store now holds it, so the next start (or the API's import)
+/// loads it as one that indexer saved. A session of an indexer that keeps none, or that the
+/// store does not hold, is skipped.
+pub fn import_in(conn: &Connection, sessions: &[(u32, Cookies)], now: i64) -> rusqlite::Result<()> {
+    if sessions.is_empty() {
+        return Ok(());
+    }
+    let indexers = crate::store::indexers::load(conn)?;
+    let bound: Vec<(u32, [u8; 32], Cookies)> = sessions
+        .iter()
+        .filter_map(|(id, cookies)| {
+            let ix = indexers.iter().find(|ix| ix.id == *id)?;
+            Some((*id, credentials(ix)?, cookies.clone()))
+        })
+        .collect();
+    write_in(conn, &bound, now)
+}
+
+fn write_in(tx: &Connection, sessions: &[(u32, [u8; 32], Cookies)], now: i64) -> rusqlite::Result<()> {
     for (id, digest, cookies) in sessions {
         if cookies.is_empty() {
             tx.execute("DELETE FROM session WHERE indexer = ?1", [id])?;
@@ -106,7 +130,7 @@ pub fn write(conn: &mut Connection, sessions: &[(u32, [u8; 32], Cookies)], now: 
             params![id, &digest[..], text, now],
         )?;
     }
-    tx.commit()
+    Ok(())
 }
 
 #[cfg(test)]

@@ -1176,6 +1176,12 @@
             "minimum": 0,
             "type": "integer"
           },
+          "sessions": {
+            "description": "How many login sessions Prowlarr held were taken (its definition indexers' that it did not count expired): those indexers search without a new login until the site ends the session.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
           "settings": {
             "description": "The settings the backup set, as stored (the global proxy's password shown as `********`).",
             "items": {
@@ -1210,6 +1216,7 @@
           "syncProfiles",
           "proxies",
           "uses",
+          "sessions",
           "settings",
           "apiKey",
           "notes"
