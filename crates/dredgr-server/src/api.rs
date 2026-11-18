@@ -959,7 +959,7 @@ mod tests {
         assert!(!ready.secrets.iter().any(|s| ["seeders", "true", "42"].contains(&s.as_str())), "select, checkbox and short values are not");
         let state = one_indexer("http://127.0.0.1:9/".into(), Duration::from_secs(1));
         let message = "redirects: to http://site/dl.php?passkey=0123abcd&pw=s3cr3t%20pw%26x for alice.b (s3cr3t pw&x), sort seeders, true, pin 42";
-        let f = crate::indexer::Failure { message: message.into(), upstream_429: None, unsupported: false, local: false, status: None, release_only: false };
+        let f = crate::indexer::Failure { message: message.into(), upstream_429: None, unsupported: false, local: false, status: None, no_backoff: false, login_rejected: false };
         let body = String::from_utf8(failure_answer(&state, &ix, &f).into_body().collect().await.expect("body").to_bytes().to_vec()).expect("utf-8");
         for secret in ["0123abcd", "s3cr3t", "alice.b", "%20pw%26x"] {
             assert!(!body.contains(secret), "{secret} in {body}");
@@ -1498,7 +1498,7 @@ mod tests {
     #[tokio::test]
     async fn the_test_action_and_the_backoff() {
         use crate::indexer::{Failure, LADDER};
-        let failed = || Err(Failure { message: "site failed".into(), upstream_429: None, unsupported: false, local: false, status: None, release_only: false });
+        let failed = || Err(Failure { message: "site failed".into(), upstream_429: None, unsupported: false, local: false, status: None, no_backoff: false, login_rejected: false });
         let left = |ix: &Indexer| ix.disabled(unix_now()).map(|(left, _)| left);
         let (base, counts) = torznab_site(200, false).await;
         let state = torznab_indexer(base, false);
@@ -1561,7 +1561,7 @@ mod tests {
         let (store, saver, state) = start().await;
         let ix = state.indexer(1).expect("indexer");
         let now = unix_now();
-        ix.record(&Err(Failure { message: "HTTP 429".into(), upstream_429: Some(Some(3600)), unsupported: false, local: false, status: None, release_only: false }), now);
+        ix.record(&Err(Failure { message: "HTTP 429".into(), upstream_429: Some(Some(3600)), unsupported: false, local: false, status: None, no_backoff: false, login_rejected: false }), now);
         let before = ix.status(now);
         assert!(before.disabled_until.is_some());
         // A clean stop: what is pending written, the store closed.

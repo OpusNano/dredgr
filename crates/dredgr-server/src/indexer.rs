@@ -85,14 +85,18 @@ pub struct Failure {
     /// other than the definition takes, or a grab's link), when one did: a grab's 404 or 410
     /// means the release is gone, not that the site fails (D-205 (4)).
     pub status: Option<u16>,
-    /// The release's failure, not the site's: a download block found no link on its page
-    /// (Prowlarr does not back off for it, observed `dl-login-away-*`, D-206). No back-off.
-    pub release_only: bool,
+    /// A grab's failure Prowlarr does not back off for: the release's, not the site's (a
+    /// download block found no link on its page, observed `dl-login-away-*`, D-206), or a
+    /// native tracker's login refused during a grab (observed, AnimeZ `grab-login-fails`: the
+    /// next search is sent; D-240). No back-off.
+    pub no_backoff: bool,
+    /// The run's login was refused by the site (wrong credentials, as it says).
+    pub login_rejected: bool,
 }
 
 impl Failure {
     pub fn new(message: impl Into<String>) -> Failure {
-        Failure { message: message.into(), upstream_429: None, unsupported: false, local: false, status: None, release_only: false }
+        Failure { message: message.into(), upstream_429: None, unsupported: false, local: false, status: None, no_backoff: false, login_rejected: false }
     }
 
     fn transport(e: TransportError) -> Failure {
@@ -805,9 +809,7 @@ impl Indexer {
     pub async fn grab(&self, ctx: &crate::api::State, ready: &Ready, link: &str, deadline: Instant) -> Result<Grabbed, Failure> {
         let (def, config) = match &ready.engine {
             Engine::Definition { def, config } => (def, config),
-            // A native tracker's file is fetched as it is linked, without the session (AvistaZ:
-            // observed, `native/avistaz.json`), spaced as its searches.
-            Engine::Native(_) => return self.grab_link(ctx, link, ready.gap, deadline).await,
+            Engine::Native(native) => return Box::pin(self.grab_native(ctx, native, ready.gap, link, deadline)).await,
             Engine::Torznab(_) => return Err(Failure { unsupported: true, ..Failure::new("not a definition") }),
         };
         let (mut session, mut seen) = self.session_copy();
@@ -816,6 +818,26 @@ impl Indexer {
         let outcome = {
             let mut run = def.grab(config, &mut session, link, clock);
             self.drive(ctx, &mut run, ready.gap, deadline, &mut seen, &mut SearchTimes::default(), true, GRAB_RETRIES_5XX).await
+        };
+        self.keep_session(session, &before, seen);
+        outcome.and_then(|o| o.grabbed.ok_or_else(|| Failure::new("the grab ended without a file")))
+    }
+
+    /// A native tracker's grab: a file that needs the session (AnimeZ's token) driven as a
+    /// definition's grab, one login at a time, a 5xx not asked again; any other tracker's file
+    /// fetched as it is linked, without the session (AvistaZ: observed, `native/avistaz.json`).
+    /// Both spaced as its searches.
+    async fn grab_native(&self, ctx: &crate::api::State, native: &dredgr_native::Native, gap: Duration, link: &str, deadline: Instant) -> Result<Grabbed, Failure> {
+        let (mut session, mut seen) = self.session_copy();
+        let before = session.clone();
+        let outcome = match native.grab(&mut session, link) {
+            None => return self.grab_link(ctx, link, gap, deadline).await,
+            Some(mut run) => {
+                let outcome = self.drive(ctx, &mut run, gap, deadline, &mut seen, &mut SearchTimes::default(), true, GRAB_RETRIES_5XX).await;
+                // A login the site refused on the way spares the indexer (observed, AnimeZ
+                // `grab-login-fails`); the next search meets the site and backs off for it.
+                outcome.map_err(|f| Failure { no_backoff: f.no_backoff || f.login_rejected, ..f })
+            }
         };
         self.keep_session(session, &before, seen);
         outcome.and_then(|o| o.grabbed.ok_or_else(|| Failure::new("the grab ended without a file")))
@@ -912,7 +934,8 @@ impl Indexer {
                     match e {
                         SearchError::Unsupported(_) => f.unsupported = true,
                         SearchError::Status(s) => f.status = Some(s),
-                        SearchError::NoLink(_) => f.release_only = true,
+                        SearchError::NoLink(_) => f.no_backoff = true,
+                        SearchError::Login(dredgr_engine::login::LoginError::Rejected(_)) => f.login_rejected = true,
                         _ => {}
                     }
                     return Err(f);
@@ -1005,11 +1028,11 @@ impl Indexer {
 
     /// Record a grab's outcome in the back-off (D-205 (4)): a file or magnet link got steps the
     /// ladder down as a search's success does; a release gone at the site ([`gone`]), one whose
-    /// download block found no link (`release_only`) and a grab dredgr's own queue never sent
+    /// download block found no link (`no_backoff`) and a grab dredgr's own queue never sent
     /// change nothing; any other failure backs off as a search's.
     pub fn record_grab(&self, outcome: Result<(), &Failure>, now: i64) {
         match outcome {
-            Err(f) if gone(f) || f.release_only => {}
+            Err(f) if gone(f) || f.no_backoff => {}
             other => self.record_outcome(other, now),
         }
     }

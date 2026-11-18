@@ -1614,7 +1614,7 @@ mod tests {
         let system = System { catalogue: Arc::new(crate::catalogue::Catalogue::new(vec![dir.clone(), RIG_DEFS.into()])), store: Some(store.clone()), ..System::default() };
         let s = state_with("", system, fixture_indexers());
         let now = crate::indexer::unix_now();
-        let fail = |id: u32, at: i64| s.indexer(id).expect("indexer").record(&Err(crate::indexer::Failure { message: "refused".into(), upstream_429: None, unsupported: false, local: false, status: None, release_only: false }), at);
+        let fail = |id: u32, at: i64| s.indexer(id).expect("indexer").record(&Err(crate::indexer::Failure { message: "refused".into(), upstream_429: None, unsupported: false, local: false, status: None, no_backoff: false, login_rejected: false }), at);
         fail(7, now - 60);
         fail(2, now - health::FAILING_LONG_S - 1);
         fail(9, now);
@@ -1639,7 +1639,7 @@ mod tests {
         // Every indexer failing: no search finds anything.
         let s = state_with("", System { catalogue: Arc::new(crate::catalogue::Catalogue::new(vec![RIG_DEFS.into()])), ..System::default() }, healthy.clone());
         for id in [1, 2, 7] {
-            s.indexer(id).expect("indexer").record(&Err(crate::indexer::Failure { message: "refused".into(), upstream_429: None, unsupported: false, local: false, status: None, release_only: false }), now);
+            s.indexer(id).expect("indexer").record(&Err(crate::indexer::Failure { message: "refused".into(), upstream_429: None, unsupported: false, local: false, status: None, no_backoff: false, login_rejected: false }), now);
         }
         assert_eq!(checks(s).await, json!([{ "check": "indexersFailing", "level": "error", "message": "Indexers failing: login, probe, tz; no indexer works.", "indexers": [1, 2, 7], "definitions": [], "apps": [], "proxies": [] }]));
 
@@ -1654,7 +1654,7 @@ mod tests {
         let catalogue = || System { catalogue: Arc::new(crate::catalogue::Catalogue::new(vec![RIG_DEFS.into()])), ..System::default() };
         let failing = |s: &Arc<State>, ids: &[u32]| {
             for &id in ids {
-                s.indexer(id).expect("indexer").record(&Err(crate::indexer::Failure { message: "refused".into(), upstream_429: None, unsupported: false, local: false, status: None, release_only: false }), now);
+                s.indexer(id).expect("indexer").record(&Err(crate::indexer::Failure { message: "refused".into(), upstream_429: None, unsupported: false, local: false, status: None, no_backoff: false, login_rejected: false }), now);
             }
         };
         let s = state_with("", catalogue(), off(&[1]));
@@ -1750,7 +1750,7 @@ mod tests {
 
         // A failure shows in the status, the site's key in its message redacted.
         let now = crate::indexer::unix_now();
-        s.indexer(7).expect("indexer 7").record(&Err(crate::indexer::Failure { message: "500 for /api?apikey=tzk3y-SECRET".into(), upstream_429: None, unsupported: false, local: false, status: None, release_only: false }), now);
+        s.indexer(7).expect("indexer 7").record(&Err(crate::indexer::Failure { message: "500 for /api?apikey=tzk3y-SECRET".into(), upstream_429: None, unsupported: false, local: false, status: None, no_backoff: false, login_rejected: false }), now);
         let failed = ask(&s, "GET", "/dredgr/v1/indexers/7", Some("k/y+1")).await.body;
         assert_valid(&doc, &json!({ "$ref": "#/components/schemas/Indexer" }), &failed, "indexer 7 failed");
         let time = |t: i64| crate::openapi::DateTime(std::time::UNIX_EPOCH + std::time::Duration::from_secs(t as u64));
@@ -1883,7 +1883,7 @@ mod tests {
         let id = made.body["id"].as_u64().expect("id") as u32;
         let path = format!("/dredgr/v1/indexers/{id}");
         let now = crate::indexer::unix_now();
-        s.indexer(id).expect("served").record(&Err(crate::indexer::Failure { message: "down".into(), upstream_429: None, unsupported: false, local: false, status: None, release_only: false }), now);
+        s.indexer(id).expect("served").record(&Err(crate::indexer::Failure { message: "down".into(), upstream_429: None, unsupported: false, local: false, status: None, no_backoff: false, login_rejected: false }), now);
         assert_eq!((&made.body["queryLimit"], &made.body["grabLimit"], &made.body["limitsUnit"]), (&Value::Null, &Value::Null, &json!("day")), "no limits, a day");
         assert_eq!((&made.body["redirect"], &made.body["supportsRedirect"]), (&json!(false), &json!(true)), "redirect off, honoured");
         let set = json!({ "enable": false, "priority": 1, "torrent": { "minimumSeeders": 0, "seedRatio": 2.5, "seedTimeMinutes": 60, "packSeedTimeMinutes": 2147483647, "preferMagnetUrl": true }, "queryLimit": 3, "grabLimit": 2147483647, "limitsUnit": "hour", "redirect": true });
@@ -2374,7 +2374,7 @@ mod tests {
         assert!(held.body["detail"].as_str().expect("detail").contains(&id.to_string()), "{}", held.body);
         // A tag-only change keeps the indexer's back-off.
         let ix = s.indexer(id).expect("served");
-        ix.record(&Err(crate::indexer::Failure { message: "down".into(), upstream_429: None, unsupported: false, local: false, status: None, release_only: false }), crate::indexer::unix_now());
+        ix.record(&Err(crate::indexer::Failure { message: "down".into(), upstream_429: None, unsupported: false, local: false, status: None, no_backoff: false, login_rejected: false }), crate::indexer::unix_now());
         assert!(ix.disabled(crate::indexer::unix_now()).is_some());
         let changed = send_json(s, "PUT", &format!("/dredgr/v1/indexers/{id}"), tz(json!([2]))).await;
         assert_eq!((changed.status, &changed.body["tags"]), (StatusCode::OK, &json!([2])), "{}", changed.body);
@@ -2537,7 +2537,7 @@ mod tests {
         // follow; an unknown profile refuses the change and writes nothing.
         let tz = |profile: Value| json!({ "name": "tz", "kind": "torznab", "baseUrl": "http://127.0.0.1:9/tz/", "generic": { "additionalParameters": "&extended=1" }, "requestTimeoutSeconds": 20, "tags": [2], "syncProfileId": profile });
         let ix = s.indexer(7).expect("served");
-        ix.record(&Err(crate::indexer::Failure { message: "down".into(), upstream_429: None, unsupported: false, local: false, status: None, release_only: false }), crate::indexer::unix_now());
+        ix.record(&Err(crate::indexer::Failure { message: "down".into(), upstream_429: None, unsupported: false, local: false, status: None, no_backoff: false, login_rejected: false }), crate::indexer::unix_now());
         let before = fx.stored().await;
         let got = send_json(s, "PUT", "/dredgr/v1/indexers/7", tz(json!(99))).await;
         assert_problem(&doc, &got, StatusCode::BAD_REQUEST, "unknown profile");
@@ -2770,8 +2770,8 @@ mod tests {
         assert_eq!(ask(s, "GET", "/dredgr/v1/definitions/avistaz", Some("k/y+1")).await.body, az);
         let ids: Vec<&str> = all.body.as_array().unwrap().iter().map(|d| d["id"].as_str().unwrap()).collect();
         assert!(ids.is_sorted(), "{ids:?}");
-        // The rest of the AvistaZ family (NT-b1): listed alike, each with its name and site.
-        for (id, name) in [("cinemaz", "CinemaZ"), ("privatehd", "PrivateHD"), ("exoticaz", "ExoticaZ")] {
+        // The rest of the AvistaZ family (NT-b1, NT-b2): listed alike, each with its name and site.
+        for (id, name) in [("cinemaz", "CinemaZ"), ("privatehd", "PrivateHD"), ("exoticaz", "ExoticaZ"), ("animez", "AnimeZ")] {
             let d = all.body.as_array().unwrap().iter().find(|d| d["id"] == id).unwrap_or_else(|| panic!("{id} listed"));
             assert_eq!((d["kind"].as_str(), d["name"].as_str(), d["links"].clone(), d["settings"].clone(), d["verification"]["level"].as_str()), (Some("native"), Some(name), json!([format!("https://{id}.to/")]), az["settings"].clone(), Some("prowlarrOnly")));
         }

@@ -81,7 +81,7 @@ pub struct Spec {
 }
 
 /// Every native tracker, in the v1 batch's order (D-158 (4)).
-pub const TRACKERS: &[&Spec] = &[&avistaz::AVISTAZ.spec, &avistaz::CINEMAZ.spec, &avistaz::PRIVATEHD.spec, &avistaz::EXOTICAZ.spec];
+pub const TRACKERS: &[&Spec] = &[&avistaz::AVISTAZ.spec, &avistaz::CINEMAZ.spec, &avistaz::PRIVATEHD.spec, &avistaz::EXOTICAZ.spec, &avistaz::ANIMEZ.spec];
 
 /// The tracker of that id.
 pub fn spec(id: &str) -> Option<&'static Spec> {
@@ -91,7 +91,7 @@ pub fn spec(id: &str) -> Option<&'static Spec> {
 /// A configured native tracker: its settings read and checked, its caps built.
 #[derive(Debug)]
 pub enum Native {
-    /// A member of the AvistaZ family (AvistaZ, CinemaZ, PrivateHD, ExoticaZ).
+    /// A member of the AvistaZ family (AvistaZ, CinemaZ, PrivateHD, ExoticaZ, AnimeZ).
     AvistaZ(avistaz::AvistaZ),
 }
 
@@ -169,50 +169,57 @@ impl Native {
             Native::AvistaZ(t) => NativeRun(Inner::AvistaZ(t.search(session, query, clock))),
         }
     }
+
+
+    /// Start a grab of `link` on `session`, for a tracker whose files need its session (AnimeZ's
+    /// token); none for one whose files are fetched as linked (the caller does that).
+    pub fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<NativeRun<'a>> {
+        match self {
+            Native::AvistaZ(t) if t.files_need_token() => Some(NativeRun(Inner::AvistaZGrab(t.grab(session, link)))),
+            Native::AvistaZ(_) => None,
+        }
+    }
 }
 
-/// A native tracker's search in progress; driven as a definition's ([`Run`]).
-pub struct NativeRun<'a>(Inner<'a>);
+/// A native tracker's search or grab in progress; driven as a definition's ([`Run`]).
+pub struct NativeRun<'a>(pub(crate) Inner<'a>);
 
-enum Inner<'a> {
+pub(crate) enum Inner<'a> {
     AvistaZ(avistaz::SearchRun<'a>),
+    AvistaZGrab(avistaz::GrabRun<'a>),
+}
+
+/// The same call on whichever run it is.
+macro_rules! each {
+    ($inner:expr, $r:ident => $call:expr) => {
+        match $inner {
+            Inner::AvistaZ($r) => $call,
+            Inner::AvistaZGrab($r) => $call,
+        }
+    };
 }
 
 impl Run for NativeRun<'_> {
     fn step(&mut self) -> Step {
-        match &mut self.0 {
-            Inner::AvistaZ(r) => r.step(),
-        }
+        each!(&mut self.0, r => r.step())
     }
     fn feed(&mut self, response: Response) {
-        match &mut self.0 {
-            Inner::AvistaZ(r) => r.feed(response),
-        }
+        each!(&mut self.0, r => r.feed(response))
     }
     fn login_due(&self) -> bool {
-        match &self.0 {
-            Inner::AvistaZ(r) => r.login_due(),
-        }
+        each!(&self.0, r => r.login_due())
     }
     fn logging_in(&self) -> bool {
-        match &self.0 {
-            Inner::AvistaZ(r) => r.logging_in(),
-        }
+        each!(&self.0, r => r.logging_in())
     }
     fn adopt_session(&mut self, session: Session) {
-        match &mut self.0 {
-            Inner::AvistaZ(r) => r.adopt_session(session),
-        }
+        each!(&mut self.0, r => r.adopt_session(session))
     }
     fn session(&self) -> &Session {
-        match &self.0 {
-            Inner::AvistaZ(r) => r.session(),
-        }
+        each!(&self.0, r => r.session())
     }
     fn failed(&self) -> bool {
-        match &self.0 {
-            Inner::AvistaZ(r) => r.failed(),
-        }
+        each!(&self.0, r => r.failed())
     }
     /// Prowlarr backs a native tracker off by the `Retry-After` of a login answered 429 as of a
     /// search's (observed, AvistaZ `c-login-429`: `Retry-After: 600` gave 900 s).

@@ -36,6 +36,7 @@ use crate::corpus::hex;
 use crate::http;
 use crate::rig;
 
+mod animez;
 mod avistaz;
 mod family;
 #[cfg(test)]
@@ -89,7 +90,7 @@ impl Phase {
 }
 
 /// Every tracker the harness records, in the v1 batch's order (D-158 (4)).
-pub const TRACKERS: &[Tracker] = &[avistaz::TRACKER, family::CINEMAZ, family::PRIVATEHD, family::EXOTICAZ];
+pub const TRACKERS: &[Tracker] = &[avistaz::TRACKER, family::CINEMAZ, family::PRIVATEHD, family::EXOTICAZ, animez::TRACKER];
 
 /// A group of steps on one host and one indexer, run in order.
 #[derive(Serialize)]
@@ -280,6 +281,7 @@ fn record_group(key: &str, schema: &Value, tracker: &str, group: &Group, host: &
                         "fields": v["fields"].as_array().expect("fields").iter().map(|f| json!([f["name"], f.get("value").cloned().unwrap_or(Value::Null)])).collect::<Vec<_>>()});
                 } else {
                     rec["errors"] = errors(&r.body);
+                    eprintln!("{name}: add refused ({}): {}", r.status, rec["errors"]);
                 }
                 rec
             }

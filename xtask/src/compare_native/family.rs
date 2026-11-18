@@ -7,8 +7,8 @@
 //! categories of a row (read from its `category` object's keys, not its type). So each table
 //! has the modes, categories and rows where they differ, and the base's handshake and failures
 //! once more to show they are AvistaZ's. No clocked groups: the back-off code is the base's,
-//! recorded for AvistaZ (D-238). AnimeZ (own query, parser and an authenticated download) is
-//! NT-b2's.
+//! recorded for AvistaZ (D-238). AnimeZ (own query, parser and an authenticated download) has
+//! its own table (`animez.rs`, NT-b2), which takes [`base`] too.
 
 use serde_json::{Value, json};
 
@@ -25,7 +25,7 @@ fn none() -> Vec<Group> {
 
 /// The groups every member has: the rows and a grab, a token run out (401) with the test
 /// action, a refused login then a working one, an add without credentials, and failures.
-fn base(rows: fn() -> Vec<Value>, site: fn(&str, &[Value]) -> Value) -> Vec<Group> {
+pub(super) fn base(rows: fn() -> Vec<Value>, site: fn(&str, &[Value]) -> Value) -> Vec<Group> {
     let few = move || rows()[..3].to_vec();
     let mut g = vec![
         Group { name: "rows", settings: login(&[]), steps: vec![Step::Site { site: site("tokr", &rows()) }, Step::Add { force: false }, search("rss", &[("t", "search")]), Step::Grab { item: 0 }] },

@@ -1,4 +1,5 @@
-//! The AvistaZ family (NT-a2, D-236; NT-b1, D-239): AvistaZ, CinemaZ, PrivateHD and ExoticaZ,
+//! The AvistaZ family (NT-a2, D-236; NT-b1, D-239; NT-b2, D-240): AvistaZ, CinemaZ, PrivateHD,
+//! ExoticaZ and AnimeZ,
 //! whose protocol Prowlarr 2.7.0.5723's `Indexers/Definitions/Avistaz/` and each member's file
 //! speak (read as data, the custom-code rule); no public API documentation could be read
 //! without an account. Checked against Prowlarr in the mock: goldens `native/<member>.json`
@@ -17,6 +18,10 @@
 //! - The members differ in their caps (the ids each mode takes, the categories), the episode
 //!   term (AvistaZ alone sends `E<ep>` for an episode without a season) and ExoticaZ's
 //!   categories of a row ([`Member`]).
+//! - AnimeZ has its own query (`limit`, `format[]` per category, `freeleech=1`, the term; no
+//!   `in`, `type` or filters), reads a row's categories from its `format` and its title from
+//!   `release_title` before `file_name`, and fetches files with the token ([`GrabRun`]: a 401
+//!   logs in again once; the token follows a redirect, as Prowlarr's).
 //!
 //! Where dredgr differs from Prowlarr (`verify/EXPLAINED.toml`): a search with no token logs in
 //! first, where Prowlarr asks with a bare `Bearer`, is turned away and then logs in.
@@ -29,7 +34,7 @@ use dredgr_engine::definition::Privacy;
 use dredgr_engine::login::{LoginError, Session};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
-use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
+use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 use serde_json::Value;
 
 use crate::{Setting, SettingKind, Spec, push_pair, term};
@@ -55,6 +60,10 @@ pub struct Member {
     /// An episode without a season (or season 0) searched as `E<ep>` (AvistaZ's `Running Man
     /// E323`); the others leave the episode out then (observed, `modes-tv`).
     bare_episode: bool,
+    /// The book search's parameters: AnimeZ offers it (`q`) but asks the site nothing for it.
+    book: &'static [&'static str],
+    /// AnimeZ's own ways (NT-b2): its query, its title rule and its files fetched with the token.
+    animez: bool,
 }
 
 /// Where a row's categories come from.
@@ -62,14 +71,16 @@ pub struct Member {
 enum RowCategories {
     /// Its `type` and `video_quality` (the base's parser); the caps map each tracker type to
     /// these standard categories, with no names.
-    ByType(&'static [(&'static str, &'static [u32])]),
+    Type(&'static [(&'static str, &'static [u32])]),
     /// The keys of its `category` object, each a tracker id mapped to a standard category with
     /// a name (a custom category too), as ExoticaZ's parser reads them.
-    ByKey(&'static [(&'static str, u32, &'static str)]),
+    Keys(&'static [(&'static str, u32, &'static str)]),
+    /// Its `format`, a tracker id mapped as `Keys`'s (AnimeZ).
+    Format(&'static [(&'static str, u32, &'static str)]),
 }
 
 /// The base's type categories: movies and TV, each with its three qualities.
-const BY_TYPE: RowCategories = RowCategories::ByType(&[("1", &[2000, 2045, 2040, 2030]), ("2", &[5000, 5045, 5040, 5030])]);
+const BY_TYPE: RowCategories = RowCategories::Type(&[("1", &[2000, 2045, 2040, 2030]), ("2", &[5000, 5045, 5040, 5030])]);
 
 const fn spec(id: &'static str, name: &'static str, description: &'static str, links: &'static [&'static str]) -> Spec {
     Spec { id, name, description, language: "en-US", links, privacy: Privacy::Private, settings: SETTINGS, compared_with: "2.7.0.5723", declared: DECLARED }
@@ -81,6 +92,8 @@ pub const AVISTAZ: Member = Member {
     movie: &["q", "imdbid", "tmdbid", "genre"],
     rows: BY_TYPE,
     bare_episode: true,
+    book: &[],
+    animez: false,
 };
 
 pub const CINEMAZ: Member = Member {
@@ -89,6 +102,8 @@ pub const CINEMAZ: Member = Member {
     movie: &["q", "imdbid", "genre"],
     rows: BY_TYPE,
     bare_episode: false,
+    book: &[],
+    animez: false,
 };
 
 pub const PRIVATEHD: Member = Member {
@@ -97,13 +112,15 @@ pub const PRIVATEHD: Member = Member {
     movie: &["q", "imdbid", "tmdbid", "genre"],
     rows: BY_TYPE,
     bare_episode: false,
+    book: &[],
+    animez: false,
 };
 
 pub const EXOTICAZ: Member = Member {
     spec: spec("exoticaz", "ExoticaZ", "ExoticaZ (YourExotic) is a Private Torrent Tracker for 3X", &["https://exoticaz.to/"]),
     tv: &[],
     movie: &[],
-    rows: RowCategories::ByKey(&[
+    rows: RowCategories::Keys(&[
         ("1", 6040, "Video Clip"),
         ("2", 6050, "Video Pack"),
         ("3", 6050, "Siterip Pack"),
@@ -114,10 +131,33 @@ pub const EXOTICAZ: Member = Member {
         ("8", 6060, "Books & Magazines"),
     ]),
     bare_episode: false,
+    book: &[],
+    animez: false,
+};
+
+pub const ANIMEZ: Member = Member {
+    spec: spec("animez", "AnimeZ", "AnimeZ (ex-AnimeTorrents) is a Private Torrent Tracker for ANIME / MANGA", &["https://animez.to/"]),
+    tv: &["q", "season", "ep"],
+    movie: &["q"],
+    rows: RowCategories::Format(&[
+        ("TV", 5070, "Anime > TV"),
+        ("TV_SHORT", 5070, "Anime > TV Short"),
+        ("MOVIE", 2000, "Anime > Movie"),
+        ("SPECIAL", 5070, "Anime > Special"),
+        ("OVA", 5070, "Anime > OVA"),
+        ("ONA", 5070, "Anime > ONA"),
+        ("MUSIC", 5070, "Anime > Music"),
+        ("MANGA", 7030, "Manga > Manga"),
+        ("NOVEL", 7060, "Manga > Novel"),
+        ("ONE_SHOT", 7060, "Manga > One-Shot"),
+    ]),
+    bare_episode: false,
+    book: &["q"],
+    animez: true,
 };
 
 /// Every member, in Prowlarr's alphabetical order of the batch (AvistaZ first, D-158 (4)).
-pub const MEMBERS: &[&Member] = &[&AVISTAZ, &CINEMAZ, &PRIVATEHD, &EXOTICAZ];
+pub const MEMBERS: &[&Member] = &[&AVISTAZ, &CINEMAZ, &PRIVATEHD, &EXOTICAZ, &ANIMEZ];
 
 /// The tracker's own limit between requests (Prowlarr's `RateLimit` for the family).
 pub const SPACING: Duration = Duration::from_millis(6100);
@@ -144,14 +184,15 @@ pub struct AvistaZ {
 impl AvistaZ {
     pub(crate) fn new<'s>(member: &'static Member, base: String, get: impl Fn(&str) -> &'s str) -> AvistaZ {
         let mappings = match member.rows {
-            RowCategories::ByType(types) => types.iter().flat_map(|(tracker, cats)| cats.iter().map(move |&standard| Mapping { tracker: (*tracker).to_string(), standard, custom: None, desc: None, default: false })).collect(),
-            RowCategories::ByKey(keys) => keys.iter().map(|&(tracker, standard, desc)| Mapping { tracker: tracker.to_string(), standard, custom: Some(custom_id(tracker)), desc: Some(desc.to_string()), default: false }).collect(),
+            RowCategories::Type(types) => types.iter().flat_map(|(tracker, cats)| cats.iter().map(move |&standard| Mapping { tracker: (*tracker).to_string(), standard, custom: None, desc: None, default: false })).collect(),
+            RowCategories::Keys(keys) | RowCategories::Format(keys) => keys.iter().map(|&(tracker, standard, desc)| Mapping { tracker: tracker.to_string(), standard, custom: Some(custom_id(tracker)), desc: Some(desc.to_string()), default: false }).collect(),
         };
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
             tv: Mode { params: member.tv.to_vec() },
             movie: Mode { params: member.movie.to_vec() },
+            book: Mode { params: member.book.to_vec() },
             map: CategoryMap { mappings },
             ..Caps::default()
         };
@@ -178,6 +219,9 @@ impl AvistaZ {
             return None;
         }
         let mapped = self.caps.map.tracker_categories(&q.categories);
+        if self.member.animez {
+            return self.animez_url(q, &mapped);
+        }
         let genre = match q.kind {
             SearchType::Tv | SearchType::Movie => q.genre.as_deref().filter(|g| !g.trim().is_empty()),
             _ => None,
@@ -233,6 +277,27 @@ impl AvistaZ {
                     push_pair(&mut url, "search", format!("{} {episode}", term()).trim());
                 }
             }
+        }
+        Some(url)
+    }
+
+    /// AnimeZ's query (`AnimeZ.cs`): the limit, a `format[]` per tracker category asked for,
+    /// `freeleech=1`, then the base's term per mode; no `in`, `type`, `tags` or resolution
+    /// filter. The ids and genres its caps lack were answered empty before.
+    fn animez_url(&self, q: &Query, mapped: &[String]) -> Option<String> {
+        let mut url = format!("{}{SEARCH_PATH}?", self.base);
+        push_pair(&mut url, "limit", &PAGE.min(q.limit.unwrap_or(PAGE)).to_string());
+        for c in mapped {
+            push_pair(&mut url, "format[]", c);
+        }
+        if self.freeleech {
+            push_pair(&mut url, "freeleech", "1");
+        }
+        let term = term::sanitized(q.q.as_deref().unwrap_or(""));
+        match q.kind {
+            SearchType::Book => return None,
+            SearchType::Tv => push_pair(&mut url, "search", format!("{term} {}", episode_term(q, self.member.bare_episode)).trim()),
+            SearchType::Search | SearchType::Music | SearchType::Movie => push_pair(&mut url, "search", term.trim()),
         }
         Some(url)
     }
@@ -330,18 +395,12 @@ impl SearchRun<'_> {
     }
 
     fn read_login(&mut self, resp: &Response) {
-        match resp.status {
-            200 => match auth_token(&resp.body) {
-                Ok(Some(t)) if !t.is_empty() => {
-                    self.session.set(TOKEN, &t);
-                    self.logged_in = true;
-                    self.state = State::Search;
-                }
-                Ok(_) => self.fail(SearchError::Login(LoginError::Rejected("the site's login answer holds no token".into()))),
-                Err(_) => self.fail(SearchError::Login(LoginError::Rejected("Invalid response from AvistaZ, the response is not valid JSON".into()))),
-            },
-            401 | 422 => self.fail(SearchError::Login(LoginError::Rejected(message(&resp.body).unwrap_or_else(|| "Unauthorized request to indexer".into())))),
-            s => self.fail(SearchError::Login(LoginError::Status(s))),
+        match read_login(self.session, resp) {
+            Ok(()) => {
+                self.logged_in = true;
+                self.state = State::Search;
+            }
+            Err(e) => self.fail(e),
         }
     }
 
@@ -370,6 +429,143 @@ impl SearchRun<'_> {
     }
 
     /// The login is the next request (no token, or the site turned the search away).
+    pub fn login_due(&self) -> bool {
+        self.state == State::LoginDue
+    }
+
+    pub fn logging_in(&self) -> bool {
+        matches!(self.state, State::LoginDue | State::LoginWait)
+    }
+
+    pub fn adopt_session(&mut self, session: Session) {
+        assert_eq!(self.state, State::LoginDue, "AvistaZ: adopt_session without a login due");
+        *self.session = session;
+        self.logged_in = true;
+        self.state = State::Search;
+    }
+
+    pub fn session(&self) -> &Session {
+        self.session
+    }
+
+    pub fn failed(&self) -> bool {
+        matches!(self.result, Some(Err(_)))
+    }
+}
+
+/// A login's answer: its token kept in `session`, or why it failed (401 or 422: refused, with
+/// the site's message).
+fn read_login(session: &mut Session, resp: &Response) -> Result<(), SearchError> {
+    match resp.status {
+        200 => match auth_token(&resp.body) {
+            Ok(Some(t)) if !t.is_empty() => {
+                session.set(TOKEN, &t);
+                Ok(())
+            }
+            Ok(_) => Err(SearchError::Login(LoginError::Rejected("the site's login answer holds no token".into()))),
+            Err(_) => Err(SearchError::Login(LoginError::Rejected("Invalid response from AvistaZ, the response is not valid JSON".into()))),
+        },
+        401 | 422 => Err(SearchError::Login(LoginError::Rejected(message(&resp.body).unwrap_or_else(|| "Unauthorized request to indexer".into())))),
+        s => Err(SearchError::Login(LoginError::Status(s))),
+    }
+}
+
+/// Redirects a grab follows (Prowlarr's: the fifth ends it, as for any grab, D-205 (2)).
+const MAX_GRAB_REDIRECTS: u32 = 4;
+
+impl AvistaZ {
+    /// Whether the member's files need the token (AnimeZ: `Authorization: Bearer`, JSON
+    /// accepted, observed): its grabs run through [`GrabRun`]; the others' files are fetched as
+    /// linked, without the session (observed, AvistaZ's `rows`).
+    pub fn files_need_token(&self) -> bool {
+        self.member.animez
+    }
+
+    pub(crate) fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> GrabRun<'a> {
+        let state = if token(session).is_none() { State::LoginDue } else { State::Search };
+        GrabRun { t: self, session, url: link.to_string(), hops: 0, state, logged_in: false, result: None }
+    }
+}
+
+/// A grab of a file that needs the token, in progress (AnimeZ): logs in first without a token,
+/// and once more when the site turns the file away with 401 (`AnimeZ.Download`; a second 401
+/// fails it; 412 is not a login's cause here, observed `grab-412`); redirects followed, a magnet
+/// one the grab's answer.
+pub struct GrabRun<'a> {
+    t: &'a AvistaZ,
+    session: &'a mut Session,
+    url: String,
+    hops: u32,
+    state: State,
+    logged_in: bool,
+    result: Option<Result<Grabbed, SearchError>>,
+}
+
+impl GrabRun<'_> {
+    pub fn step(&mut self) -> Step {
+        match self.state {
+            State::LoginDue => {
+                self.state = State::LoginWait;
+                Step::Request(self.t.login_request())
+            }
+            State::Search => {
+                self.state = State::SearchWait;
+                let auth = format!("Bearer {}", token(self.session).unwrap_or(""));
+                Step::Request(Request { method: Method::Get, url: self.url.clone(), headers: vec![("Accept".into(), "application/json".into()), ("Authorization".into(), auth)], body: None })
+            }
+            State::Finished => Step::Done(match self.result.take() {
+                Some(Ok(g)) => Ok(Outcome { releases: Releases::default(), grabbed: Some(g) }),
+                Some(Err(e)) => Err(e),
+                None => Err(SearchError::Response("the grab ended without a file".into())),
+            }),
+            State::LoginWait | State::SearchWait => panic!("AvistaZ: stepped while an answer is owed"),
+        }
+    }
+
+    pub fn feed(&mut self, resp: Response) {
+        match self.state {
+            State::LoginWait => match read_login(self.session, &resp) {
+                Ok(()) => {
+                    self.logged_in = true;
+                    self.state = State::Search;
+                }
+                Err(e) => self.finish(Err(e)),
+            },
+            State::SearchWait => self.read_file(resp),
+            _ => panic!("AvistaZ: an answer nobody asked for"),
+        }
+    }
+
+    fn finish(&mut self, r: Result<Grabbed, SearchError>) {
+        self.result = Some(r);
+        self.state = State::Finished;
+    }
+
+    fn read_file(&mut self, resp: Response) {
+        match resp.status {
+            401 if !self.logged_in => {
+                self.session.clear();
+                self.state = State::LoginDue;
+            }
+            300..=399 => {
+                let Some(location) = resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string) else {
+                    return self.finish(Err(SearchError::Status(resp.status)));
+                };
+                if location.len() > 7 && location[..7].eq_ignore_ascii_case("magnet:") {
+                    return self.finish(Ok(Grabbed::Magnet(location)));
+                }
+                if self.hops >= MAX_GRAB_REDIRECTS {
+                    return self.finish(Err(SearchError::Redirects(format!("the site redirected the grab more than {MAX_GRAB_REDIRECTS} times"))));
+                }
+                self.hops += 1;
+                self.url = dredgr_engine::release::resolve_url(&self.url, &location);
+                self.state = State::Search;
+            }
+            200..=299 => self.finish(Ok(Grabbed::File(resp))),
+            s => self.finish(Err(SearchError::Status(s))),
+        }
+    }
+
     pub fn login_due(&self) -> bool {
         self.state == State::LoginDue
     }
@@ -472,8 +668,8 @@ fn read_rows(member: &Member, map: &CategoryMap, body: &[u8], clock: &Clock<'_>,
     // The `category` keys in the answer's order (`Value` sorts an object's keys), read only by
     // the members whose rows' categories are those keys.
     let keys = match member.rows {
-        RowCategories::ByKey(_) => serde_json::from_slice::<keys::Page>(body).map_err(|e| SearchError::Response(format!("not the API's JSON: {e}")))?.0,
-        RowCategories::ByType(_) => Vec::new(),
+        RowCategories::Keys(_) => serde_json::from_slice::<keys::Page>(body).map_err(|e| SearchError::Response(format!("not the API's JSON: {e}")))?.0,
+        RowCategories::Type(_) | RowCategories::Format(_) => Vec::new(),
     };
     let mut out: Vec<(Release, Option<u64>)> = Vec::with_capacity(rows.len());
     for (n, row) in rows.iter().enumerate() {
@@ -481,11 +677,12 @@ fn read_rows(member: &Member, map: &CategoryMap, body: &[u8], clock: &Clock<'_>,
         // Read for every member (Prowlarr's reader holds each as text, `category` as an object
         // of texts: a value of another kind fails the search, observed `cat-list`,
         // `cat-number-key`), used by one kind of member each.
-        let (kind, quality) = (f.text("type")?, f.text("video_quality")?);
+        let (kind, quality, format) = (f.text("type")?, f.text("video_quality")?, f.text("format")?);
+        let release_title = f.text("release_title")?;
         f.category_object()?;
         let categories = match member.rows {
-            RowCategories::ByType(_) => vec![category(kind.as_deref(), quality.as_deref())?],
-            RowCategories::ByKey(_) => {
+            RowCategories::Type(_) => vec![category(kind.as_deref(), quality.as_deref())?],
+            RowCategories::Keys(_) => {
                 // A row without the object fails the search (observed, `cat-null`); every key's
                 // categories in turn, a category twice when two keys give it (observed, `rows`:
                 // `{"2", "3"}` gave 6050, 100002, 6050, 100003); none mapped drops the row.
@@ -494,6 +691,15 @@ fn read_rows(member: &Member, map: &CategoryMap, body: &[u8], clock: &Clock<'_>,
                 for id in ids {
                     let from = out.len();
                     map.add_release_categories(id, &mut out, from);
+                }
+                out
+            }
+            // Its `format`'s categories (none: no categories, the row then dropped as one
+            // whose key is not mapped).
+            RowCategories::Format(_) => {
+                let mut out = Vec::new();
+                if let Some(format) = &format {
+                    map.add_release_categories(format, &mut out, 0);
                 }
                 out
             }
@@ -508,7 +714,13 @@ fn read_rows(member: &Member, map: &CategoryMap, body: &[u8], clock: &Clock<'_>,
         // Dropped (observed): a row without a size, or without a title (a blank one assumed
         // the same).
         let Some(size) = f.int("file_size")? else { continue };
-        let Some(title) = f.text("file_name")?.filter(|t| !t.trim().is_empty()) else { continue };
+        // AnimeZ's title is its `release_title` unless that is blank.
+        let file_name = f.text("file_name")?;
+        let title = match release_title.filter(|t| member.animez && !t.trim().is_empty()) {
+            Some(t) => Some(t),
+            None => file_name,
+        };
+        let Some(title) = title.filter(|t| !t.trim().is_empty()) else { continue };
         if !dredgr_engine::categories::wanted(&categories, requested) {
             continue;
         }
@@ -722,6 +934,77 @@ mod tests {
         assert!(read(&AVISTAZ, &[row(r#"{"1":5}"#, r#""Movie""#)], &[]).is_err());
         assert_eq!(read(&AVISTAZ, &[row("null", r#""Movie""#)], &[]).expect("read"), [vec![2030]]);
         assert!(read(&CINEMAZ, &[row(r#"{"1":"Movie"}"#, r#""Anime""#)], &[]).is_err(), "the base refuses a type it does not know");
+    }
+
+    fn answer(status: u16, headers: &[(&str, &str)], body: &str) -> Response {
+        Response { status, headers: headers.iter().map(|(k, v)| ((*k).to_string(), (*v).to_string())).collect(), body: body.as_bytes().to_vec() }
+    }
+
+    /// AnimeZ's grab: the file with the token and JSON accepted; without a token a login
+    /// first; a 401 logs in once more and asks again, a second 401 fails; a redirect to a magnet
+    /// link is the grab's answer. The other members' files need no token.
+    #[test]
+    fn animez_grabs_with_the_token_and_logs_in_again_once() {
+        let settings = |_: &str| "v";
+        assert!(!AvistaZ::new(&AVISTAZ, "http://x/".into(), settings).files_need_token());
+        let t = AvistaZ::new(&ANIMEZ, "http://x/".into(), settings);
+        assert!(t.files_need_token());
+        let login = answer(200, &[("content-type", "application/json")], r#"{"token":"tok2"}"#);
+        let file = answer(200, &[("content-type", "application/x-bittorrent")], "d4:infod4:name1:xee");
+        let unauthorized = answer(401, &[("content-type", "application/json")], r#"{"message":"Unauthenticated."}"#);
+        // A token held: the file asked with it; turned away once, a login and the file again.
+        let mut session = Session::default();
+        session.set(TOKEN, "tok1");
+        let mut sent = Vec::new();
+        let mut answers = vec![unauthorized.clone(), login.clone(), file.clone()].into_iter();
+        let got = crate::run_blocking(crate::NativeRun(crate::Inner::AvistaZGrab(t.grab(&mut session, "http://x/rss/download/1/a.torrent"))), |r| {
+            sent.push((r.method, r.url.clone(), r.headers.clone()));
+            answers.next().expect("an answer")
+        });
+        assert!(matches!(got, Ok(Outcome { grabbed: Some(Grabbed::File(_)), .. })), "{got:?}");
+        assert_eq!(sent.len(), 3);
+        assert_eq!(sent[0].2, [("Accept".to_string(), "application/json".to_string()), ("Authorization".to_string(), "Bearer tok1".to_string())]);
+        assert_eq!((sent[1].0, sent[1].1.as_str()), (Method::Post, "http://x/api/v1/jackett/auth"));
+        assert_eq!(sent[2].2[1].1, "Bearer tok2");
+        assert_eq!(token(&session), Some("tok2"));
+        // Turned away after the login too: the grab fails with the site's status.
+        let mut answers = vec![unauthorized.clone(), login.clone(), unauthorized.clone()].into_iter();
+        let got = crate::run_blocking(crate::NativeRun(crate::Inner::AvistaZGrab(t.grab(&mut session, "http://x/f"))), |_| answers.next().expect("an answer"));
+        assert!(matches!(got, Err(SearchError::Status(401))), "{got:?}");
+        // No token: a login first; a redirect to a magnet link is the answer.
+        let mut empty = Session::default();
+        let mut answers = vec![login, answer(302, &[("location", "magnet:?xt=urn:btih:00")], "")].into_iter();
+        let got = crate::run_blocking(crate::NativeRun(crate::Inner::AvistaZGrab(t.grab(&mut empty, "http://x/f"))), |_| answers.next().expect("an answer"));
+        assert!(matches!(&got, Ok(Outcome { grabbed: Some(Grabbed::Magnet(m)), .. }) if m == "magnet:?xt=urn:btih:00"), "{got:?}");
+    }
+
+    /// AnimeZ's query: the limit, a `format[]` per tracker category asked for (a parent asks
+    /// for its children's), `freeleech=1`, the term; no `in`, `type` or resolution filter; ids,
+    /// genres and book searches ask nothing (observed, `native/animez.json`).
+    #[test]
+    fn animez_asks_its_own_query() {
+        let t = AvistaZ::new(&ANIMEZ, "http://x/".into(), |k| if k == "freeleechOnly" { "true" } else { "v" });
+        let q = |kind: SearchType, text: &str, cats: &[u32]| Query { kind, q: Some(text.into()), categories: cats.to_vec(), ..Query::default() };
+        let url = |q: &Query| t.search_url(q).map(|u| u.trim_start_matches("http://x/api/v1/jackett/torrents?").to_string());
+        assert_eq!(url(&q(SearchType::Search, "x", &[7000])).as_deref(), Some("limit=50&format[]=MANGA&format[]=NOVEL&format[]=ONE_SHOT&freeleech=1&search=x"));
+        assert_eq!(url(&Query { season: Some("1".into()), ep: Some("2".into()), ..q(SearchType::Tv, "Show", &[]) }).as_deref(), Some("limit=50&freeleech=1&search=Show+S01E02"));
+        assert_eq!(url(&q(SearchType::Music, "Album", &[])).as_deref(), Some("limit=50&freeleech=1&search=Album"));
+        for asks_nothing in [q(SearchType::Book, "x", &[]), q(SearchType::Search, "x", &[2040]), Query { imdbid: Some("tt1".into()), ..q(SearchType::Movie, "", &[]) }, Query { genre: Some("Drama".into()), ..q(SearchType::Tv, "x", &[]) }] {
+            assert_eq!(url(&asks_nothing), None, "{asks_nothing:?}");
+        }
+    }
+
+    /// AnimeZ's rows: categories from `format` (any case; none mapped drops the row), the title
+    /// from `release_title` unless blank, else `file_name`.
+    #[test]
+    fn animez_reads_format_and_release_title() {
+        let t = AvistaZ::new(&ANIMEZ, "http://x/".into(), |_| "v");
+        let row = |format: &str, release: &str, file: &str| format!(r#"{{"url":"u","download":"d","created_at_iso":"2026-11-10T12:00:00Z","file_name":{file},"release_title":{release},"format":{format},"type":"Anime","file_size":1}}"#);
+        let body = format!(r#"{{"data":[{}]}}"#, [row(r#""TV""#, r#""Release""#, r#""file""#), row(r#""manga""#, r#"" ""#, r#""file2""#), row(r#""MKV""#, r#""a""#, r#""b""#), row("null", r#""a""#, r#""b""#), row(r#""NOVEL""#, r#""only""#, "null")].join(","));
+        let clock = Clock { now: Timestamp(0), zone: &UTC };
+        let got: Vec<(String, Vec<u32>)> = read_rows(&ANIMEZ, &t.caps.map, body.as_bytes(), &clock, &[]).expect("read").iter().map(|r| (r.title().to_string(), r.categories().to_vec())).collect();
+        let custom = |id: &str| custom_id(id);
+        assert_eq!(got, [("Release".to_string(), vec![5070, custom("TV")]), ("file2".to_string(), vec![7030, custom("MANGA")]), ("only".to_string(), vec![7060, custom("NOVEL")])]);
     }
 
     /// The episode term: AvistaZ's `E<ep>` without a season, the others nothing.

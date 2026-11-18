@@ -19,6 +19,8 @@
 //!   Prowlarr names named, and the site's own message wherever Prowlarr quotes one dredgr got
 //!   too; tests working where Prowlarr's did. Declared otherwise ([`DIFFERENT_ADDS`]): an add
 //!   with `forceSave` whose test would fail, and one whose test finds no releases, are saved.
+//! - **A file gone at the site** (EXPLAINED `grab-gone-404`): Prowlarr answers its 404 with 410,
+//!   dredgr with 404.
 //! - **Ids that are not numbers** ([`DIFFERENT`]): Prowlarr's API refuses them for every indexer
 //!   (400); dredgr's API takes them (After v1).
 
@@ -364,7 +366,9 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                 let path = link.split_once("://").and_then(|(_, rest)| rest.split_once('/')).map(|(_, p)| format!("/{p}")).expect("a link with a path");
                 let (status, retry_after, body) = ask(path).await;
                 let theirs_retry = their_retry_after(s);
-                if u64::from(status) != s["status"].as_u64().expect("status") {
+                // A file gone at the site: Prowlarr's 410, dredgr's 404 (EXPLAINED `grab-gone-404`).
+                let gone_declared = s["status"] == 410 && status == 404;
+                if u64::from(status) != s["status"].as_u64().expect("status") && !gone_declared {
                     diffs.push(format!("{label}: status: prowlarr {} | dredgr {status}: {}", s["status"], String::from_utf8_lossy(&body).chars().take(200).collect::<String>()));
                 } else if retry_after.is_some() != theirs_retry.is_some() || theirs_retry.zip(retry_after).is_some_and(|(p, d)| (p - d).abs() > CLOCK_SLACK) {
                     diffs.push(format!("{label}: Retry-After: prowlarr {theirs_retry:?} | dredgr {retry_after:?}"));
@@ -422,11 +426,22 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                 diffs.push(format!("{label}: the login does not ask for JSON"));
             }
         }
-        // A download sends no token (as Prowlarr's).
-        for a in asked.iter().filter(|a| !a.uri.contains("/api/")) {
-            if a.headers.iter().any(|(k, _)| k == "authorization") {
-                diffs.push(format!("{label}: a download carries the token"));
-            }
+        // A download carries the token and asks for JSON where Prowlarr's did (AnimeZ), and
+        // neither elsewhere (AvistaZ).
+        let file_headers = |headers: &mut dyn Iterator<Item = (&str, &str)>| {
+            let mut h: Vec<(String, String)> = headers.filter(|(k, _)| matches!(*k, "authorization" | "accept")).map(|(k, v)| (k.to_string(), v.to_string())).collect();
+            h.sort();
+            h
+        };
+        let theirs_files: Vec<Vec<(String, String)>> = upstream
+            .iter()
+            .filter(|u| !u["uri"].as_str().unwrap_or("").contains("/api/"))
+            .map(|u| file_headers(&mut u["headers"].as_array().into_iter().flatten().map(|kv| (kv[0].as_str().unwrap_or(""), kv[1].as_str().unwrap_or("")))))
+            .collect();
+        let ours_files: Vec<Vec<(String, String)>> = asked.iter().filter(|a| !a.uri.contains("/api/")).map(|a| file_headers(&mut a.headers.iter().map(|(k, v)| (k.as_str(), v.as_str())))).collect();
+        let shape = |files: &[Vec<(String, String)>]| -> Vec<Vec<String>> { files.iter().map(|h| h.iter().map(|(k, v)| if k == "authorization" { format!("{k}: {}", if v.trim() == "Bearer" { "bare" } else { "token" }) } else { format!("{k}: {v}") }).collect()).collect() };
+        if !theirs_files.is_empty() && !ours_files.is_empty() && shape(&theirs_files).last() != shape(&ours_files).last() {
+            diffs.push(format!("{label}: a download's headers: prowlarr {:?} | dredgr {:?}", shape(&theirs_files), shape(&ours_files)));
         }
     }
     if our_logins > their_logins {
@@ -454,7 +469,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
             assert!(explained.contains(&format!("what = \"{d}: ")), "{}: {d} is not in verify/EXPLAINED.toml", t.name);
         }
         let login_path = match t.name {
-            "avistaz" | "cinemaz" | "privatehd" | "exoticaz" => "api/v1/jackett/auth",
+            "avistaz" | "cinemaz" | "privatehd" | "exoticaz" | "animez" => "api/v1/jackett/auth",
             other => panic!("{other}: its login path"),
         };
         let table = phase.groups(t);
