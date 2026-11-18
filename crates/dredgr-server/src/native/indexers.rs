@@ -457,12 +457,13 @@ fn native_definition(spec: &dredgr_native::Spec) -> Definition {
                     SettingKind::Password => "password",
                     SettingKind::Checkbox => "checkbox",
                     SettingKind::MultiSelect(_) => "multi-select",
+                    SettingKind::Select(_) => "select",
                 }
                 .into(),
                 label: Some(d.label.into()),
                 default: (!d.default.is_empty()).then(|| d.default.into()),
                 options: match d.kind {
-                    SettingKind::MultiSelect(options) => options.iter().map(|&(value, label)| SettingOption { value: value.into(), label: label.into() }).collect(),
+                    SettingKind::MultiSelect(options) | SettingKind::Select(options) => options.iter().map(|&(value, label)| SettingOption { value: value.into(), label: label.into() }).collect(),
                     _ => Vec::new(),
                 },
                 secret: d.secret(),
@@ -1043,6 +1044,10 @@ fn native_settings(given: &[SettingInput], held: &[(String, String)], spec: &dre
             (dredgr_native::SettingKind::MultiSelect(options), Some(v)) if !dredgr_native::multi_values(&v).all(|x| options.iter().any(|(o, _)| *o == x)) => {
                 let offered = options.iter().map(|(o, _)| format!("{o:?}")).collect::<Vec<_>>().join(", ");
                 return Err(bad(format!("settings: {:?} takes options among {offered} joined by commas, not {v:?}.", s.name)));
+            }
+            (dredgr_native::SettingKind::Select(options), Some(v)) if !options.iter().any(|(o, _)| *o == v) => {
+                let offered = options.iter().map(|(o, _)| format!("{o:?}")).collect::<Vec<_>>().join(", ");
+                return Err(bad(format!("settings: {:?} takes one of {offered}, not {v:?}.", s.name)));
             }
             (_, v) => v,
         };

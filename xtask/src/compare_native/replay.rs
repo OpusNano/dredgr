@@ -64,11 +64,12 @@ const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
 /// answers each with releases where Prowlarr failed and then held the indexer in back-off.
 const DIFFERENT_GROUPS: &[(&str, &str, &str)] = &[("ptp", "charset", "EXPLAINED ptp-json-charset: Prowlarr refuses a JSON answer whose content type has a charset; dredgr reads it")];
 
-/// Adds Prowlarr refuses and dredgr saves on purpose: (group, why). The site is not asked for
-/// them by dredgr where `forceSave` was given.
-const DIFFERENT_ADDS: &[(&str, &str)] = &[
-    ("force-fails", "EXPLAINED native-force-save: Prowlarr refuses an add whose test fails even with forceSave; dredgr saves it untested"),
-    ("add-empty", "EXPLAINED native-add-empty: Prowlarr refuses an add whose test finds no releases; dredgr saves it (P9)"),
+/// Adds answered with another status than Prowlarr's on purpose: (group, Prowlarr's status,
+/// dredgr's, why). The site is not asked for them by dredgr where `forceSave` was given.
+const DIFFERENT_ADDS: &[(&str, u64, u16, &str)] = &[
+    ("force-fails", 400, 201, "EXPLAINED native-force-save: Prowlarr refuses an add whose test fails even with forceSave; dredgr saves it untested"),
+    ("add-empty", 400, 201, "EXPLAINED native-add-empty: Prowlarr refuses an add whose test finds no releases; dredgr saves it (P9)"),
+    ("add-sort-bad", 201, 400, "EXPLAINED native-select-options: Prowlarr saves a select's value that is none of its options; dredgr refuses it"),
 ];
 
 /// A request the local site got.
@@ -99,13 +100,19 @@ impl Site {
         let (path, query) = target.trim_start_matches('/').split_once('?').unwrap_or((target.trim_start_matches('/'), ""));
         let route = model["routes"].as_array().into_iter().flatten().find(|r| r["path"] == path && r["method"].as_str().is_none_or(|m| m.eq_ignore_ascii_case(method)) && r["query"].as_str().is_none_or(|q| q == query));
         let session = &model["session"];
-        let holds = session["header"].as_array().is_some_and(|h| {
+        let header_held = session["header"].as_array().is_some_and(|h| {
             let (name, want) = (h[0].as_str().unwrap_or(""), h[1].as_str().unwrap_or(""));
             headers.iter().any(|(k, v)| k.eq_ignore_ascii_case(name) && v == want)
         });
+        // The session cookie among the request's cookies (IPTorrents' `pass`), as the mock checks.
+        let cookie_held = session["cookie"].as_str().is_some_and(|want| headers.iter().any(|(k, v)| k == "cookie" && v.split(';').any(|c| c.trim() == want)));
+        let holds = header_held || cookie_held;
         let pick = |r: &Value| {
             let extra = r["headers"].as_array().into_iter().flatten().map(|kv| (kv[0].as_str().unwrap_or("").to_string(), kv[1].as_str().unwrap_or("").to_string())).collect();
-            (r["status"].as_u64().unwrap_or(200) as u16, r["content_type"].as_str().unwrap_or("text/html; charset=utf-8").to_string(), r["body"].as_str().unwrap_or("").as_bytes().to_vec(), extra)
+            // A body in a legacy encoding is one byte a character, as the mock sends it.
+            let text = r["body"].as_str().unwrap_or("");
+            let body = if r["body_latin1"] == true { text.chars().map(|c| c as u32 as u8).collect() } else { text.as_bytes().to_vec() };
+            (r["status"].as_u64().unwrap_or(200) as u16, r["content_type"].as_str().unwrap_or("text/html; charset=utf-8").to_string(), body, extra)
         };
         if session.is_object() && route.is_none_or(|r| r["needs_session"] == true) && !holds {
             return pick(&session["logged_out"]);
@@ -170,6 +177,10 @@ fn golden(t: &Tracker, phase: Phase) -> Value {
 /// How far apart a `Retry-After` or back-off of Prowlarr's and dredgr's may be, in seconds:
 /// Prowlarr's clock moved on while it answered (its 6.1 s spacing, the settle), dredgr's stood.
 const CLOCK_SLACK: i64 = 15;
+
+/// How far apart a date read from a relative text (`2 hours ago`) may be on both sides, in
+/// seconds: Prowlarr read it a moment after the step's `at`, with its fraction of a second.
+const AT_SLACK: i64 = 3;
 
 /// A `Retry-After` in seconds among a recorded answer's headers.
 fn their_retry_after(s: &Value) -> Option<i64> {
@@ -321,8 +332,8 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                 let (status, _, answer) = send("POST", format!("/dredgr/v1/indexers{}", if force { "?forceSave=true" } else { "" }), Some(body)).await;
                 let answer: Value = serde_json::from_slice(&answer).unwrap_or(Value::Null);
                 let theirs = s["status"].as_u64().expect("status");
-                if let Some((_, why)) = DIFFERENT_ADDS.iter().find(|(g, _)| *g == table.name) {
-                    if (theirs, status) != (400, 201) {
+                if let Some((_, want_theirs, want_ours, why)) = DIFFERENT_ADDS.iter().find(|(g, ..)| *g == table.name) {
+                    if (theirs, status) != (*want_theirs, *want_ours) {
                         diffs.push(format!("{label}: declared ({why}) but prowlarr {theirs} | dredgr {status}"));
                     }
                 } else if u64::from(status) != theirs {
@@ -369,6 +380,12 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                     tokio::time::sleep(dredgr_server::transport::HOST_SPACING + Duration::from_millis(100)).await;
                 }
                 last_query = Some(query.clone());
+                // Asked when Prowlarr was, by its clock, where the golden says when (relative
+                // dates: IPTorrents' `2 hours ago`); compared to the second's slack then.
+                let at = s["at"].as_i64();
+                if let Some(at) = at {
+                    state.system.clock.set(at);
+                }
                 let (status, retry_after, body) = ask(query).await;
                 let body = String::from_utf8(body).expect("UTF-8").replace(&base, &theirs_base);
                 if let Some((_, _, why)) = DIFFERENT.iter().find(|(g, c, _)| *g == table.name && c == case) {
@@ -401,10 +418,13 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                     if theirs.len() != ours.len() {
                         diffs.push(format!("{label}: items: prowlarr {} | dredgr {}", theirs.len(), ours.len()));
                     }
+                    // Prowlarr read a relative date after its last request, each 2 s after the one
+                    // before (a redirect's: `redirect-page`).
+                    let slack = if at.is_some() { AT_SLACK + 3 * (upstream.len().max(1) as i64 - 1) } else { 0 };
                     let declared = DIFFERENT_FIELDS.iter().find(|(tr, g, c, ..)| *tr == t.name && *g == table.name && c == case);
                     let mut seen_declared = false;
                     for (n, (p, d)) in theirs.iter().zip(&ours).enumerate() {
-                        for (k, what) in diff_items(p, d, &clock, 0) {
+                        for (k, what) in diff_items(p, d, &clock, slack) {
                             if declared.is_some_and(|(_, _, _, fields, _)| fields.contains(&k.as_str())) {
                                 seen_declared = true;
                                 continue;
@@ -487,9 +507,27 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         let theirs = searches(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["headers"].as_array().and_then(|h| h.iter().find(|kv| kv[0] == "authorization")).and_then(|kv| kv[1].as_str()), u["status"].as_u64().unwrap_or(0) as u16, u["body"].as_str().unwrap_or(""))), login_path, true);
         let ours = searches(asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.headers.iter().find(|(k, _)| k == "authorization").map(|(_, v)| v.as_str()), a.status, a.body.as_str())), login_path, false);
         // An add dredgr saves where Prowlarr refused it (declared) is not compared.
-        let declared_add = matches!(step, Step::Add { .. }) && DIFFERENT_ADDS.iter().any(|(g, _)| *g == table.name);
+        let declared_add = matches!(step, Step::Add { .. }) && DIFFERENT_ADDS.iter().any(|(g, ..)| *g == table.name);
         if theirs != ours && !declared_add {
             diffs.push(format!("{label}: the site's requests:\n    prowlarr {theirs:?}\n    dredgr   {ours:?}"));
+        }
+        // The request headers that are the tracker's protocol (IPTorrents' cookie and agent) on
+        // every request as Prowlarr sent them; a user agent only as the setting's or not.
+        if !t.request_headers.is_empty() && !declared_add {
+            let agent = table.settings.iter().find(|(k, _)| *k == "userAgent").and_then(|(_, v)| v.as_str()).map(str::trim);
+            let shape = |uri: &str, headers: &mut dyn Iterator<Item = (&str, &str)>| -> String {
+                let mut h: Vec<String> = headers
+                    .filter(|(k, _)| t.request_headers.contains(k))
+                    .map(|(k, v)| if k == "user-agent" { format!("{k}: {}", if Some(v.trim()) == agent { "the setting" } else { "its own" }) } else { format!("{k}: {v}") })
+                    .collect();
+                h.sort();
+                format!("{uri} {h:?}")
+            };
+            let theirs_h: Vec<String> = upstream.iter().map(|u| shape(u["uri"].as_str().unwrap_or(""), &mut u["headers"].as_array().into_iter().flatten().map(|kv| (kv[0].as_str().unwrap_or(""), kv[1].as_str().unwrap_or(""))))).collect();
+            let ours_h: Vec<String> = asked.iter().map(|a| shape(&a.uri, &mut a.headers.iter().map(|(k, v)| (k.as_str(), v.as_str())))).collect();
+            if theirs_h != ours_h {
+                diffs.push(format!("{label}: the requests' headers:\n    prowlarr {theirs_h:?}\n    dredgr   {ours_h:?}"));
+            }
         }
         // Every login dredgr sent is Prowlarr's form.
         let to_login = |method: &str, uri: &str| method == "POST" && uri.trim_start_matches('/') == login_path;
@@ -536,7 +574,9 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
 async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
     let mut diffs = Vec::new();
     let mut groups = 0;
-    for t in super::TRACKERS.iter().filter(|t| !phase.groups(t).is_empty()) {
+    // `REPLAY_ONLY=<tracker>` replays that tracker alone (a quicker turn while one is built).
+    let only = std::env::var("REPLAY_ONLY").ok();
+    for t in super::TRACKERS.iter().filter(|t| !phase.groups(t).is_empty() && only.as_deref().is_none_or(|o| o == t.name)) {
         let doc = golden(t, phase);
         assert_eq!(doc["digest"], super::digest(t, phase).as_str(), "{}: the golden is of another model: `cargo xt compare native {}`", t.name, t.name);
         // What the API says of the tracker (`/definitions`) is what this golden shows: the
@@ -550,7 +590,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
         let login_path = match t.name {
             "avistaz" | "cinemaz" | "privatehd" | "exoticaz" | "animez" => "api/v1/jackett/auth",
             // No login: a path no request has.
-            "ptp" | "btn" | "hdbits" | "beyondhd" | "filelist" => "-",
+            "ptp" | "btn" | "hdbits" | "beyondhd" | "filelist" | "iptorrents" => "-",
             other => panic!("{other}: its login path"),
         };
         let table = phase.groups(t);
@@ -570,7 +610,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn every_group_answers_as_prowlarr() {
     let (groups, diffs) = replay_phase(Phase::Cases).await;
-    assert!(groups >= 80, "{groups}");
+    assert!(groups >= 80 || std::env::var_os("REPLAY_ONLY").is_some(), "{groups}");
     assert!(diffs.is_empty(), "{} differences from Prowlarr:\n{}", diffs.len(), diffs.join("\n"));
 }
 
@@ -580,6 +620,6 @@ async fn every_group_answers_as_prowlarr() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn clocked_groups_answer_as_prowlarr() {
     let (groups, diffs) = replay_phase(Phase::Clocked).await;
-    assert!(groups >= 8, "{groups}");
+    assert!(groups >= 8 || std::env::var_os("REPLAY_ONLY").is_some(), "{groups}");
     assert!(diffs.is_empty(), "{} differences from Prowlarr:\n{}", diffs.len(), diffs.join("\n"));
 }

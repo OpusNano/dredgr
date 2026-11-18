@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 use super::avistaz::{BAD_TORRENT, TORRENT, search};
 use super::{Group, Step, Tracker};
 
-pub const TRACKER: Tracker = Tracker { name: "filelist", implementation: "FileList", groups, clocked };
+pub const TRACKER: Tracker = Tracker { name: "filelist", implementation: "FileList", groups, clocked, request_headers: &[] };
 
 pub(super) const USER: &str = "dredgruser";
 pub(super) const PASSKEY: &str = "dredgr-passkey-fake-0000-0001";
@@ -402,7 +402,7 @@ fn groups() -> Vec<Group> {
     }
     // Torrent 3203 (the first) in other shapes, each in a group of its own (a failure backs the
     // indexer off), with two others after it: which fail the search, which are read and how.
-    let variants: [(&'static str, &'static str, Value); 62] = [
+    let variants: [(&'static str, &'static str, Value); 63] = [
         ("id-text", "id", json!("3203")),
         ("id-neg", "id", json!(-1)),
         ("id-null", "id", Value::Null),
@@ -411,6 +411,9 @@ fn groups() -> Vec<Group> {
         ("name-null", "name", Value::Null),
         ("name-number", "name", json!(42)),
         ("name-blank", "name", json!("  ")),
+        // Controls in a name read from JSON: which the feed drops (NT-h: IPTorrents' HTML title
+        // lost its DEL).
+        ("name-controls", "name", json!("Film\u{7f}A\u{85}B\u{1f}C\u{9f}D 2019")),
         ("imdb-number", "imdb", json!(111_161)),
         ("imdb-t", "imdb", json!("t1234")),
         ("imdb-short", "imdb", json!("t1")),

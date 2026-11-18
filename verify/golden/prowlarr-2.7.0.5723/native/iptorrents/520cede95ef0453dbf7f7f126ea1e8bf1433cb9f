@@ -1,0 +1,8 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>IPTorrents</title></head><body>
+<div id="nav"><a href="/u/1234567">dredgruser</a> <a href="/lout.php">Log out</a></div>
+<table id="torrents">
+<thead><tr><th>Type</th><th>Name</th><th>DL</th><th>Comments</th><th>Bookmark</th><th class="ac"><a href="?o=size"><span>Sort by size</span></a> <i class="fa fa-sort"></i></th><th class="ac"><a href="?o=files"><span>Sort by files</span></a> <i class="fa fa-sort"></i></th><th class="ac"><a href="?o=snatches"><span>Sort by snatches</span></a> <i class="fa fa-sort"></i></th><th class="ac"><a href="?o=seeders"><span>Sort by seeders</span></a> <i class="fa fa-sort"></i></th><th class="ac"><a href="?o=leechers"><span>Sort by leechers</span></a> <i class="fa fa-sort"></i></th></tr></thead>
+<tbody>
+<tr><td colspan="10">Nothing found!</td></tr>
+</tbody></table>
+</body></html>

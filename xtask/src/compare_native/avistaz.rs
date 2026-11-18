@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 use super::{Group, Step, Tracker};
 
 
-pub const TRACKER: Tracker = Tracker { name: "avistaz", implementation: "AvistaZ", groups, clocked };
+pub const TRACKER: Tracker = Tracker { name: "avistaz", implementation: "AvistaZ", groups, clocked, request_headers: &[] };
 
 /// Not a torrent: a length that runs past the end (Prowlarr refuses it, `grab-bad`).
 pub(super) const BAD_TORRENT: &str = "d8:announce24:http://tracker.test/annce4:infod4:name1:xee";

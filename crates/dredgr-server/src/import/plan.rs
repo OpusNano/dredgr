@@ -660,6 +660,9 @@ fn native_settings(stored: &Value, spec: &dredgr_native::Spec, changes: &mut Vec
                     }
                 }
             }
+            // A select's value as Prowlarr stores it, a number (IPTorrents' sort order), when
+            // it is one of the options.
+            (SettingKind::Select(options), Value::Number(n)) if options.iter().any(|(o, _)| *o == n.to_string()) => Some(n.to_string()),
             (_, other) => {
                 // A secret's value is never written to the report.
                 let shown = if setting.secret() { "a value".to_string() } else { other.to_string() };
@@ -895,7 +898,7 @@ mod tests {
                 indexer(2, "Mirror", "AvistaZ", json!({"baseUrl": "https://avistaz.example/", "username": "me", "password": "pw", "pid": "p1d", "freeleechOnly": null, "vipExpiration": "2027-01-01"})),
                 indexer(3, "NoPid", "AvistaZ", json!({"username": "me", "password": "pw", "pid": null})),
                 indexer(4, "Odd", "AvistaZ", json!({"username": "me", "password": "pw", "pid": "p1d", "freeleechOnly": "yes"})),
-                indexer(5, "IPT", "IPTorrents", json!({"cookie": "c"})),
+                indexer(5, "TD", "TorrentDay", json!({"cookie": "c"})),
                 // As Prowlarr stores it (`apiUser`, where its schema says `aPIUser`; golden
                 // `native/ptp.json`, `stored_settings`).
                 indexer(6, "PTP", "PassThePopcorn", json!({"apiUser": "me", "apiKey": "k3y", "freeleechOnly": false, "goldenPopcornOnly": true, "baseSettings": {"queryLimit": 150, "limitsUnit": 1}})),
@@ -914,13 +917,19 @@ mod tests {
                 // As Prowlarr stores it (golden `native/filelist.json`, `stored_settings`), with
                 // its query limit (150 an hour, Prowlarr's default for it).
                 indexer(12, "FL", "FileList", json!({"username": "me", "passkey": "pk", "freeleechOnly": false, "baseSettings": {"queryLimit": 150, "limitsUnit": 1}})),
+                // As Prowlarr stores it (golden `native/iptorrents.json`, `stored_settings`): the
+                // sort order a number; one that is no option (Prowlarr's API saves it, observed
+                // `add-sort-bad`) is left unset; one without its user agent refused.
+                indexer(13, "IPT", "IPTorrents", json!({"cookie": "uid=1; pass=p", "userAgent": "Mozilla/5.0", "freeLeechOnly": true, "searchSortBy": 3})),
+                indexer(14, "IPT2", "IPTorrents", json!({"cookie": "uid=1; pass=p", "userAgent": "Mozilla/5.0", "freeLeechOnly": false, "searchSortBy": 9})),
+                indexer(15, "IPT3", "IPTorrents", json!({"cookie": "uid=1; pass=p", "userAgent": null, "searchSortBy": 0})),
             ],
             apps: vec![PApp { id: 1, name: "Sonarr".into(), implementation: "Sonarr".into(), config_contract: String::new(), settings: json!({"baseUrl": "http://sonarr:8989", "apiKey": "sk", "syncCategories": [5000]}), sync_level: 2, tags: vec![] }],
             mappings: vec![Mapping { indexer_id: 1, app_id: 1, remote_indexer_id: 40, remote_indexer_name: None }],
             ..backup()
         };
         let p = plan(&backup, |_| None, 100_000);
-        assert_eq!(p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 4, 6, 7, 8, 9, 10, 12]);
+        assert_eq!(p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 4, 6, 7, 8, 9, 10, 12, 13, 14]);
         let az = &p.indexers[0];
         assert_eq!((az.native.as_deref(), az.base_url.as_str(), az.definition.as_deref()), (Some("avistaz"), "https://avistaz.to/", None));
         assert_eq!(az.settings, [("username".to_string(), "me".to_string()), ("password".into(), "pw".into()), ("pid".into(), "p1d".into()), ("freeleechOnly".into(), "true".into())]);
@@ -939,7 +948,14 @@ mod tests {
         let read = native_settings(&json!({"username": "me", "password": ["secretpart"], "pid": 7}), spec, &mut changes);
         assert_eq!(read.iter().map(|s| (s.name.as_str(), s.value.as_deref())).collect::<Vec<_>>(), [("pid", Some("7")), ("username", Some("me"))]);
         assert_eq!(changes, ["setting \"password\": a value is not what it takes: left unset"]);
-        assert!(notes_of(&p, "indexer 5 (IPT)")[0].1.contains("dredgr has none for it yet"));
+        assert!(notes_of(&p, "indexer 5 (TD)")[0].1.contains("dredgr has none for it yet"));
+        let ipt = p.indexers.iter().find(|i| i.id == 13).expect("IPTorrents taken");
+        assert_eq!((ipt.native.as_deref(), ipt.base_url.as_str()), (Some("iptorrents"), "https://iptorrents.com/"));
+        assert_eq!(ipt.settings, [("cookie".to_string(), "uid=1; pass=p".to_string()), ("userAgent".into(), "Mozilla/5.0".into()), ("freeLeechOnly".into(), "true".into()), ("searchSortBy".into(), "3".into())]);
+        let ipt2 = p.indexers.iter().find(|i| i.id == 14).expect("IPTorrents taken");
+        assert!(!ipt2.settings.iter().any(|(k, _)| k == "searchSortBy"), "{:?}", ipt2.settings);
+        assert_eq!(notes_of(&p, "indexer 14 (IPT2)"), [(Outcome::Changed, "setting \"searchSortBy\": 9 is not what it takes: left unset")]);
+        assert!(notes_of(&p, "indexer 15 (IPT3)")[0].1.contains("userAgent"), "{:?}", notes_of(&p, "indexer 15 (IPT3)"));
         let ptp = &p.indexers[3];
         assert_eq!((ptp.native.as_deref(), ptp.base_url.as_str()), (Some("ptp"), "https://passthepopcorn.me/"));
         assert_eq!(ptp.settings, [("apiUser".to_string(), "me".to_string()), ("apiKey".into(), "k3y".into()), ("freeleechOnly".into(), "false".into()), ("goldenPopcornOnly".into(), "true".into())]);

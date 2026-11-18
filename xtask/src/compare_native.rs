@@ -43,6 +43,7 @@ mod btn;
 mod family;
 mod filelist;
 mod hdbits;
+mod iptorrents;
 mod ptp;
 #[cfg(test)]
 mod replay;
@@ -60,6 +61,9 @@ pub struct Tracker {
     pub groups: fn() -> Vec<Group>,
     /// The groups of the second phase, on the stepped clock (NT-a3); their names start `c-`.
     pub clocked: fn() -> Vec<Group>,
+    /// Request headers that are the tracker's protocol beyond those every golden keeps, kept
+    /// too (IPTorrents' `cookie` and `user-agent`, both settings: NT-h).
+    pub request_headers: &'static [&'static str],
 }
 
 /// The harness's two phases: the cases at once, and the clocked groups one after another.
@@ -95,7 +99,7 @@ impl Phase {
 }
 
 /// Every tracker the harness records, in the v1 batch's order (D-158 (4)).
-pub const TRACKERS: &[Tracker] = &[avistaz::TRACKER, family::CINEMAZ, family::PRIVATEHD, family::EXOTICAZ, animez::TRACKER, ptp::TRACKER, btn::TRACKER, hdbits::TRACKER, beyondhd::TRACKER, filelist::TRACKER];
+pub const TRACKERS: &[Tracker] = &[avistaz::TRACKER, family::CINEMAZ, family::PRIVATEHD, family::EXOTICAZ, animez::TRACKER, ptp::TRACKER, btn::TRACKER, hdbits::TRACKER, beyondhd::TRACKER, filelist::TRACKER, iptorrents::TRACKER];
 
 /// A group of steps on one host and one indexer, run in order.
 #[derive(Serialize)]
@@ -183,12 +187,13 @@ fn logged_bytes(entry: &Value, key: &str) -> Vec<u8> {
 }
 
 /// The requests the site got, as the golden keeps them: method, path and query, the headers
-/// that are the tracker's protocol (not `host`, `traceparent`, the agent or the connection's),
-/// the request body, and the answer the mock gave.
-fn upstream(log: &[Value], bodies: &Path) -> Vec<Value> {
+/// that are the tracker's protocol (not `host`, `traceparent`, the agent or the connection's,
+/// unless the tracker names them in `kept`), the request body, and the answer the mock gave.
+fn upstream(log: &[Value], bodies: &Path, kept: &[&str]) -> Vec<Value> {
     log.iter()
         .map(|e| {
-            let headers: Vec<Value> = e["headers"].as_array().map(|h| h.iter().filter(|kv| !matches!(kv[0].as_str(), Some("traceparent" | "user-agent" | "host" | "connection" | "content-length" | "accept-encoding"))).cloned().collect()).unwrap_or_default();
+            let dropped = |k: &str| matches!(k, "traceparent" | "user-agent" | "host" | "connection" | "content-length" | "accept-encoding") && !kept.contains(&k);
+            let headers: Vec<Value> = e["headers"].as_array().map(|h| h.iter().filter(|kv| !kv[0].as_str().is_some_and(dropped)).cloned().collect()).unwrap_or_default();
             let content_type = e["resp_headers"].as_array().and_then(|h| h.iter().find(|kv| kv[0] == "content-type")).map(|kv| kv[1].clone()).unwrap_or(Value::Null);
             let sent = logged_bytes(e, "body");
             json!({
@@ -258,7 +263,8 @@ const CLOCK_SETTLE: Duration = Duration::from_millis(1500);
 
 /// One group's steps against Prowlarr, recorded; on the stepped `clock` in the second phase.
 #[allow(clippy::too_many_arguments)]
-fn record_group(key: &str, schema: &Value, tracker: &str, group: &Group, host: &str, bodies: &Path, clock: Option<&rig::Clock>) -> Value {
+fn record_group(key: &str, schema: &Value, t: &Tracker, group: &Group, host: &str, bodies: &Path, clock: Option<&rig::Clock>) -> Value {
+    let tracker = t.name;
     let site = site_name(tracker, group.name);
     let base = format!("http://{host}:{}/", rig::MOCK_PORT);
     let name = format!("{tracker}-{}", group.name);
@@ -306,12 +312,15 @@ fn record_group(key: &str, schema: &Value, tracker: &str, group: &Group, host: &
             Step::Search { case, params } => {
                 let id = id.unwrap_or_else(|| panic!("{name}: a search before the add"));
                 let query = format!("/{id}/api?{}&extended=1&apikey={{APIKEY}}", encode(params));
+                // When it was asked, by Prowlarr's clock: a site's relative dates (IPTorrents'
+                // `2 hours ago`) are read against it.
+                let at = clock.map_or_else(|| std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64), rig::Clock::now);
                 let reply = http::get(&rig::prowlarr_url(&query.replace("{APIKEY}", key)), 120).unwrap_or_else(|e| panic!("{case} on {name}: {e}"));
                 let body = scrub_key(&reply.body, key);
                 if reply.status == 200 {
                     last_feed.clone_from(&body);
                 }
-                json!({"step": "search", "case": case, "params": params.iter().map(|(k, v)| json!([k, v])).collect::<Vec<_>>(), "query": query,
+                json!({"step": "search", "case": case, "params": params.iter().map(|(k, v)| json!([k, v])).collect::<Vec<_>>(), "query": query, "at": at,
                     "status": reply.status, "headers": kept_headers(&reply),
                     // A feed as its items (every value and the order; Prowlarr's links change
                     // with every answer); anything else as its text.
@@ -344,7 +353,7 @@ fn record_group(key: &str, schema: &Value, tracker: &str, group: &Group, host: &
         };
         std::thread::sleep(SETTLE);
         rec["ms"] = json!(started.elapsed().as_millis() as u64);
-        rec["upstream"] = json!(upstream(&mock_log(&site, seq), bodies));
+        rec["upstream"] = json!(upstream(&mock_log(&site, seq), bodies, t.request_headers));
         if let (Some(clock), Some(id)) = (clock, id) {
             std::thread::sleep(CLOCK_SETTLE);
             rec["indexer_status"] = status(key, id, clock);
@@ -435,7 +444,7 @@ fn record_phase(phase: Phase, due: &[&Tracker], dir: &Path, version: &str) {
     let started = Instant::now();
     // The clocked groups share one clock: one after another.
     let threads = if clock.is_some() { 1 } else { rig::record_threads(work.len()) };
-    let one = |(t, g, item): &(&Tracker, Group, Value), clock: Option<&rig::Clock>| record_group(&key, item, t.name, g, &hosts[&format!("{}/{}", t.name, g.name)], &dir.join(phase.stem(t)), clock);
+    let one = |(t, g, item): &(&Tracker, Group, Value), clock: Option<&rig::Clock>| record_group(&key, item, t, g, &hosts[&format!("{}/{}", t.name, g.name)], &dir.join(phase.stem(t)), clock);
     let done: Vec<Value> = match &clock {
         Some(clock) => work.iter().map(|w| one(w, Some(clock))).collect(),
         None => crate::corpus_search::par_map(&work, threads, |w| one(w, None)),
@@ -498,7 +507,7 @@ mod tests {
         let t = &TRACKERS[0];
         assert_eq!(digest(t, Phase::Cases), digest(t, Phase::Cases));
         assert_ne!(digest(t, Phase::Cases), digest(t, Phase::Clocked));
-        let other = Tracker { name: t.name, implementation: t.implementation, groups: || vec![Group { name: "x", settings: vec![], steps: vec![Step::Caps] }], clocked: t.clocked };
+        let other = Tracker { name: t.name, implementation: t.implementation, groups: || vec![Group { name: "x", settings: vec![], steps: vec![Step::Caps] }], clocked: t.clocked, request_headers: &[] };
         assert_ne!(digest(t, Phase::Cases), digest(&other, Phase::Cases));
         assert_eq!(digest(t, Phase::Clocked), digest(&other, Phase::Clocked));
     }
@@ -521,14 +530,14 @@ mod tests {
                 let f = fields.iter().find(|f| f["name"].as_str().is_some_and(|n| n.eq_ignore_ascii_case(s.name))).unwrap_or_else(|| panic!("{}: {} is not a field of Prowlarr's schema", t.name, s.name));
                 let want: &[(&str, &str)] = match s.kind {
                     dredgr_native::SettingKind::Text => &[("textbox", "userName"), ("textbox", "normal")],
-                    dredgr_native::SettingKind::Password => &[("password", "password"), ("textbox", "apiKey")],
+                    dredgr_native::SettingKind::Password => &[("password", "password"), ("textbox", "apiKey"), ("textbox", "password")],
                     dredgr_native::SettingKind::Checkbox => &[("checkbox", "normal")],
-                    dredgr_native::SettingKind::MultiSelect(_) => &[("select", "normal")],
+                    dredgr_native::SettingKind::MultiSelect(_) | dredgr_native::SettingKind::Select(_) => &[("select", "normal")],
                 };
                 assert!(want.iter().any(|(ty, privacy)| f["type"] == *ty && f["privacy"] == *privacy), "{}: {}: {} {}", t.name, s.name, f["type"], f["privacy"]);
                 // A multi-select offers Prowlarr's options; a checkbox defaults as Prowlarr's
                 // (HDBits' `useFilenames` is ticked).
-                if let dredgr_native::SettingKind::MultiSelect(options) = s.kind {
+                if let dredgr_native::SettingKind::MultiSelect(options) | dredgr_native::SettingKind::Select(options) = s.kind {
                     let theirs: Vec<String> = f["selectOptions"].as_array().expect("selectOptions").iter().map(|o| o["value"].to_string()).collect();
                     assert_eq!(options.iter().map(|(v, _)| (*v).to_string()).collect::<Vec<_>>(), theirs, "{}: {}", t.name, s.name);
                 }

@@ -258,7 +258,6 @@ pub(crate) fn uri_normalize(url: &str) -> String {
     uri_rewrite(url)
 }
 
-/// [`uri_normalize`] of the end of `buf` from `start`, in place.
 /// An `Accept` value as Prowlarr's HTTP client sends it: media types joined by `, `, parameters
 /// by `; ` (observed 2026-11-13, `cargo xtask corpus`, sexypics: `a,b;q=0.9` is sent as
 /// `a, b; q=0.9`). **Probe**: other headers the client parses (none in the corpus but
@@ -273,7 +272,9 @@ fn accept_as_sent(value: &str) -> String {
         .join(", ")
 }
 
-pub(crate) fn uri_normalize_tail(buf: &mut String, start: usize) {
+/// [`uri_normalize`] of the end of `buf` from `start`, in place: a link as .NET's `Uri` leaves
+/// it, past its host (native trackers' links too, `dredgr-native`).
+pub fn uri_normalize_tail(buf: &mut String, start: usize) {
     if uri_needs_change(&buf[start..]) {
         let fixed = uri_rewrite(&buf[start..]);
         buf.truncate(start);

@@ -31,6 +31,7 @@ pub mod beyondhd;
 pub mod btn;
 pub mod filelist;
 pub mod hdbits;
+pub mod iptorrents;
 mod lenient;
 pub mod ptp;
 mod strict;
@@ -47,6 +48,8 @@ pub enum SettingKind {
     /// Any of these options, `(value, label)`, written as values joined by commas (HDBits'
     /// codecs, NT-e); none chosen is no filter.
     MultiSelect(&'static [(&'static str, &'static str)]),
+    /// One of these options, `(value, label)`, its value as text (IPTorrents' sort order, NT-h).
+    Select(&'static [(&'static str, &'static str)]),
 }
 
 /// A setting a native tracker asks for, as its schema lists it.
@@ -104,7 +107,7 @@ pub struct Spec {
 }
 
 /// Every native tracker, in the v1 batch's order (D-158 (4)).
-pub const TRACKERS: &[&Spec] = &[&avistaz::AVISTAZ.spec, &avistaz::CINEMAZ.spec, &avistaz::PRIVATEHD.spec, &avistaz::EXOTICAZ.spec, &avistaz::ANIMEZ.spec, &ptp::SPEC, &btn::SPEC, &hdbits::SPEC, &beyondhd::SPEC, &filelist::SPEC];
+pub const TRACKERS: &[&Spec] = &[&avistaz::AVISTAZ.spec, &avistaz::CINEMAZ.spec, &avistaz::PRIVATEHD.spec, &avistaz::EXOTICAZ.spec, &avistaz::ANIMEZ.spec, &ptp::SPEC, &btn::SPEC, &hdbits::SPEC, &beyondhd::SPEC, &filelist::SPEC, &iptorrents::SPEC];
 
 /// The tracker of that id.
 pub fn spec(id: &str) -> Option<&'static Spec> {
@@ -126,6 +129,8 @@ pub enum Native {
     BeyondHd(beyondhd::BeyondHd),
     /// FileList.
     FileList(filelist::FileList),
+    /// IPTorrents.
+    IpTorrents(iptorrents::IpTorrents),
 }
 
 impl Native {
@@ -145,6 +150,11 @@ impl Native {
                 && !multi_values(v).all(|x| options.iter().any(|(o, _)| *o == x))
             {
                 return Err(format!("{}: setting {k} takes options among {} joined by commas, not {v:?}", spec.name, options.iter().map(|(o, _)| *o).collect::<Vec<_>>().join(", ")));
+            }
+            if let Some(SettingKind::Select(options)) = spec.settings.iter().find(|s| s.name == k).map(|s| s.kind)
+                && !options.iter().any(|(o, _)| o == v)
+            {
+                return Err(format!("{}: setting {k} takes one of {}, not {v:?}", spec.name, options.iter().map(|(o, _)| *o).collect::<Vec<_>>().join(", ")));
             }
         }
         let missing: Vec<&str> = spec.settings.iter().filter(|s| s.required && settings.iter().find(|(k, _)| k == s.name).is_none_or(|(_, v)| v.trim().is_empty())).map(|s| s.name).collect();
@@ -187,6 +197,9 @@ impl Native {
         if spec.id == filelist::SPEC.id {
             return Ok(Native::FileList(filelist::FileList::new(base, get)));
         }
+        if spec.id == iptorrents::SPEC.id {
+            return Ok(Native::IpTorrents(iptorrents::IpTorrents::new(base, get)));
+        }
         match avistaz::MEMBERS.iter().find(|m| m.spec.id == spec.id) {
             Some(member) => Ok(Native::AvistaZ(avistaz::AvistaZ::new(member, base, get))),
             None => unreachable!("every tracker of TRACKERS is built here"),
@@ -201,6 +214,7 @@ impl Native {
             Native::HdBits(_) => &hdbits::SPEC,
             Native::BeyondHd(_) => &beyondhd::SPEC,
             Native::FileList(_) => &filelist::SPEC,
+            Native::IpTorrents(_) => &iptorrents::SPEC,
         }
     }
 
@@ -213,6 +227,7 @@ impl Native {
             Native::HdBits(t) => &t.caps,
             Native::BeyondHd(t) => &t.caps,
             Native::FileList(t) => &t.caps,
+            Native::IpTorrents(t) => &t.caps,
         }
     }
 
@@ -226,6 +241,7 @@ impl Native {
             Native::HdBits(_) => hdbits::SPACING,
             Native::BeyondHd(_) => beyondhd::SPACING,
             Native::FileList(_) => filelist::SPACING,
+            Native::IpTorrents(_) => iptorrents::SPACING,
         }
     }
 
@@ -238,6 +254,7 @@ impl Native {
             Native::HdBits(t) => &t.base,
             Native::BeyondHd(t) => &t.base,
             Native::FileList(t) => &t.base,
+            Native::IpTorrents(t) => &t.base,
         }
     }
 
@@ -250,6 +267,7 @@ impl Native {
             Native::HdBits(t) => t.secrets(),
             Native::BeyondHd(t) => t.secrets(),
             Native::FileList(t) => t.secrets(),
+            Native::IpTorrents(t) => t.secrets(),
         }
     }
 
@@ -262,6 +280,7 @@ impl Native {
             Native::HdBits(t) => NativeRun(Inner::HdBits(t.search(query, clock), session)),
             Native::BeyondHd(t) => NativeRun(Inner::BeyondHd(t.search(query), session)),
             Native::FileList(t) => NativeRun(Inner::FileList(t.search(query), session)),
+            Native::IpTorrents(t) => NativeRun(Inner::IpTorrents(t.search(query, clock), session)),
         }
     }
 
@@ -282,6 +301,8 @@ impl Native {
             Native::BeyondHd(_) => None,
             // Files at `download.php`, the passkey in the link (observed `rows`: no header).
             Native::FileList(_) => None,
+            // Files with the cookie (observed `rows`).
+            Native::IpTorrents(t) => Some(NativeRun(Inner::IpTorrentsGrab(t.grab(link), session))),
         }
     }
 }
@@ -303,6 +324,9 @@ pub(crate) enum Inner<'a> {
     BeyondHd(beyondhd::SearchRun<'a>, &'a mut Session),
     /// A FileList search (no login).
     FileList(filelist::SearchRun<'a>, &'a mut Session),
+    /// An IPTorrents search (no login: the user's cookie).
+    IpTorrents(iptorrents::SearchRun<'a>, &'a mut Session),
+    IpTorrentsGrab(iptorrents::GrabRun<'a>, &'a mut Session),
 }
 
 impl NativeRun<'_> {
@@ -315,6 +339,7 @@ impl NativeRun<'_> {
             Inner::HdBits(..) => "HDBits",
             Inner::BeyondHd(..) => "BeyondHD",
             Inner::FileList(..) => "FileList.io",
+            Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) => "IPTorrents",
         }
     }
 }
@@ -336,6 +361,8 @@ macro_rules! each {
             Inner::HdBits($r, _) => $call,
             Inner::BeyondHd($r, _) => $call,
             Inner::FileList($r, _) => $call,
+            Inner::IpTorrents($r, _) => $call,
+            Inner::IpTorrentsGrab($r, _) => $call,
         }
     };
 }
@@ -351,28 +378,28 @@ impl Run for NativeRun<'_> {
         match &self.0 {
             Inner::AvistaZ(r) => r.login_due(),
             Inner::AvistaZGrab(r) => r.login_due(),
-            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) => false,
+            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) => false,
         }
     }
     fn logging_in(&self) -> bool {
         match &self.0 {
             Inner::AvistaZ(r) => r.logging_in(),
             Inner::AvistaZGrab(r) => r.logging_in(),
-            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) => false,
+            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) => false,
         }
     }
     fn adopt_session(&mut self, session: Session) {
         match &mut self.0 {
             Inner::AvistaZ(r) => r.adopt_session(session),
             Inner::AvistaZGrab(r) => r.adopt_session(session),
-            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) => panic!("{}: no login to adopt", self.name()),
+            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) => panic!("{}: no login to adopt", self.name()),
         }
     }
     fn session(&self) -> &Session {
         match &self.0 {
             Inner::AvistaZ(r) => r.session(),
             Inner::AvistaZGrab(r) => r.session(),
-            Inner::Ptp(_, s) | Inner::PtpGrab(_, s) | Inner::Btn(_, s) | Inner::HdBits(_, s) | Inner::BeyondHd(_, s) | Inner::FileList(_, s) => s,
+            Inner::Ptp(_, s) | Inner::PtpGrab(_, s) | Inner::Btn(_, s) | Inner::HdBits(_, s) | Inner::BeyondHd(_, s) | Inner::FileList(_, s) | Inner::IpTorrents(_, s) | Inner::IpTorrentsGrab(_, s) => s,
         }
     }
     fn failed(&self) -> bool {

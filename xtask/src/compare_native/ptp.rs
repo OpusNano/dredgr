@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 use super::avistaz::{BAD_TORRENT, TORRENT, search};
 use super::{Group, Step, Tracker};
 
-pub const TRACKER: Tracker = Tracker { name: "ptp", implementation: "PassThePopcorn", groups, clocked };
+pub const TRACKER: Tracker = Tracker { name: "ptp", implementation: "PassThePopcorn", groups, clocked, request_headers: &[] };
 
 pub(super) const TORRENTS: &str = "torrents.php";
 

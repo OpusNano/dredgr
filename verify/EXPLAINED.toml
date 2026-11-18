@@ -598,3 +598,10 @@ prowlarr = "casts them to a signed 32-bit number and writes it negative (`files`
 dredgr = "writes the site's number (3000000000; peers 2147483665)"
 reason = "The site's count is the right answer; a negative count is an overflow in Prowlarr's cast, not a value. Real counts this large do not occur, so the apps see no difference in practice. D-246."
 compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:files of `files-big`, attr:grabs of `times-big`, attr:peers of `leechers-sum`, the rest equal); dredgr-native filelist::tests"
+
+[[difference]]
+what = "native-select-options: adding or changing a native tracker with a select setting whose value is none of its options (IPTorrents' sort order 9; its options are 0 to 5)"
+prowlarr = "saves it (201; verify/golden/.../native/iptorrents.json: `add-sort-bad`), and then searches in the site's default order"
+dredgr = "refuses it (400, the setting and its options named); the importer leaves such a value of a Prowlarr backup unset (the default order) and reports it"
+reason = "A value no option names is a mistake of the caller; saying so at once is the right answer, and searches are the same as Prowlarr's for every value it offers. As dredgr's API treats a definition's select. D-247."
+compared = "xtask compare_native::replay (DIFFERENT_ADDS: Prowlarr 201, dredgr 400); import::plan::tests::native_trackers_imported (searchSortBy 9 left unset)"

@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 use super::avistaz::{BAD_TORRENT, TORRENT, search};
 use super::{Group, Step, Tracker};
 
-pub const TRACKER: Tracker = Tracker { name: "btn", implementation: "BroadcastheNet", groups, clocked };
+pub const TRACKER: Tracker = Tracker { name: "btn", implementation: "BroadcastheNet", groups, clocked, request_headers: &[] };
 
 /// The settings every group adds with (fake: the site's answers do not depend on it).
 pub(super) fn key(value: &str) -> Vec<(&'static str, Value)> {
