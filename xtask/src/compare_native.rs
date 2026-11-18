@@ -39,12 +39,13 @@ use crate::rig;
 mod animez;
 mod avistaz;
 mod family;
+mod ptp;
 #[cfg(test)]
 mod replay;
 
 /// Bumped when what a step records or how a group runs changes: every tracker is then recorded
 /// again.
-const FORMAT: u32 = 1;
+const FORMAT: u32 = 2;
 
 /// A tracker's model and case table.
 pub struct Tracker {
@@ -90,7 +91,7 @@ impl Phase {
 }
 
 /// Every tracker the harness records, in the v1 batch's order (D-158 (4)).
-pub const TRACKERS: &[Tracker] = &[avistaz::TRACKER, family::CINEMAZ, family::PRIVATEHD, family::EXOTICAZ, animez::TRACKER];
+pub const TRACKERS: &[Tracker] = &[avistaz::TRACKER, family::CINEMAZ, family::PRIVATEHD, family::EXOTICAZ, animez::TRACKER, ptp::TRACKER];
 
 /// A group of steps on one host and one indexer, run in order.
 #[derive(Serialize)]
@@ -217,7 +218,7 @@ fn item_for(schema: &Value, group: &Group, name: &str, base: &str) -> Value {
         }
     }
     for (k, _) in &group.settings {
-        assert!(item["fields"].as_array().expect("fields").iter().any(|f| f["name"] == *k), "{}: no field {k} in Prowlarr's schema", group.name);
+        assert!(item["fields"].as_array().expect("fields").iter().any(|f| f["name"] == *k), "{}: no field {k} in Prowlarr's schema (its fields: {})", group.name, item["fields"].as_array().expect("fields").iter().filter_map(|f| f["name"].as_str()).collect::<Vec<_>>().join(", "));
     }
     item
 }
@@ -382,6 +383,16 @@ pub fn run() -> bool {
     true
 }
 
+/// The names Prowlarr stores a tracker's settings under (the `Settings` of its first indexer in
+/// `prowlarr.db`, as a backup holds them; FORMAT 2): what the importer reads, which is not always
+/// the schema's field name (PassThePopcorn's `apiUser` is `aPIUser` in the schema).
+fn stored_settings(data: &Path, implementation: &str) -> Value {
+    let db = dredgr_server::store::rusqlite::Connection::open_with_flags(data.join("prowlarr.db"), dredgr_server::store::rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).expect("Prowlarr's database");
+    let settings: Option<String> = db.query_row("SELECT Settings FROM Indexers WHERE Implementation = ?1 ORDER BY Id LIMIT 1", [implementation], |r| r.get(0)).ok();
+    let v: Value = settings.and_then(|s| serde_json::from_str(&s).ok()).unwrap_or(Value::Null);
+    json!(v.as_object().map(|o| o.keys().cloned().collect::<Vec<_>>()).unwrap_or_default())
+}
+
 /// One phase of the trackers `due`, in a Prowlarr of its own, written to their goldens.
 fn record_phase(phase: Phase, due: &[&Tracker], dir: &Path, version: &str) {
     for t in due {
@@ -436,7 +447,7 @@ fn record_phase(phase: Phase, due: &[&Tracker], dir: &Path, version: &str) {
                 .collect();
             println!("{}/{:<12} {}", t.name, g["name"].as_str().unwrap_or(""), line.join(" "));
         }
-        let mut doc = json!({"prowlarr": version, "tracker": t.name, "implementation": t.implementation, "digest": digest(t, phase), "schema": item, "groups": groups});
+        let mut doc = json!({"prowlarr": version, "tracker": t.name, "implementation": t.implementation, "digest": digest(t, phase), "schema": item, "stored_settings": stored_settings(&data, t.implementation), "groups": groups});
         if let Some(clock) = &clock {
             doc["clock_offset_s"] = json!(clock.offset());
         }
@@ -482,27 +493,31 @@ mod tests {
         assert_eq!(digest(t, Phase::Clocked), digest(&other, Phase::Clocked));
     }
 
-    /// Every native tracker's settings are fields of Prowlarr's schema for it (the golden's
-    /// `schema`, its API) by name and kind, so a Prowlarr backup's settings, stored by those
-    /// names, are read by the importer as they are (`import::plan`, NT-a3).
+    /// Every native tracker's settings are those Prowlarr stores (`stored_settings`, the names a
+    /// backup holds) by name, and fields of Prowlarr's schema for it (the golden's `schema`, its
+    /// API) by kind, the schema's name matched without case (PassThePopcorn's stored `apiUser` is
+    /// the schema's `aPIUser`), so a Prowlarr backup's settings are read by the importer as they
+    /// are (`import::plan`, NT-a3). An API key is a secret in dredgr where Prowlarr's schema has a
+    /// text box marked `apiKey`.
     #[test]
     fn native_settings_are_prowlarrs_fields() {
         for t in TRACKERS {
             let doc: Value = serde_json::from_str(&std::fs::read_to_string(rig::root().join(format!("verify/golden/prowlarr-{}/native/{}.json", rig::pin("PROWLARR_VERSION"), t.name))).expect("golden")).expect("JSON");
             let spec = dredgr_native::TRACKERS.iter().find(|s| s.name == t.implementation).unwrap_or_else(|| panic!("{}: no native tracker named {}", t.name, t.implementation));
             let fields = doc["schema"]["fields"].as_array().expect("fields");
+            let stored = doc["stored_settings"].as_array().expect("stored_settings");
             for s in spec.settings {
-                let f = fields.iter().find(|f| f["name"] == s.name).unwrap_or_else(|| panic!("{}: {} is not a field of Prowlarr's schema", t.name, s.name));
-                let want = match s.kind {
-                    dredgr_native::SettingKind::Text => "textbox",
-                    dredgr_native::SettingKind::Password => "password",
-                    dredgr_native::SettingKind::Checkbox => "checkbox",
+                assert!(stored.iter().any(|n| n == s.name), "{}: Prowlarr stores no setting {} ({stored:?})", t.name, s.name);
+                let f = fields.iter().find(|f| f["name"].as_str().is_some_and(|n| n.eq_ignore_ascii_case(s.name))).unwrap_or_else(|| panic!("{}: {} is not a field of Prowlarr's schema", t.name, s.name));
+                let want: &[(&str, &str)] = match s.kind {
+                    dredgr_native::SettingKind::Text => &[("textbox", "userName"), ("textbox", "normal")],
+                    dredgr_native::SettingKind::Password => &[("password", "password"), ("textbox", "apiKey")],
+                    dredgr_native::SettingKind::Checkbox => &[("checkbox", "normal")],
                 };
-                assert_eq!(f["type"], want, "{}: {}", t.name, s.name);
+                assert!(want.iter().any(|(ty, privacy)| f["type"] == *ty && f["privacy"] == *privacy), "{}: {}: {} {}", t.name, s.name, f["type"], f["privacy"]);
             }
-            // Prowlarr's own fields dredgr does not take are the shared ones only.
             for f in fields.iter().filter_map(|f| f["name"].as_str()) {
-                assert!(spec.settings.iter().any(|s| s.name == f) || f == "baseUrl" || f.starts_with("baseSettings.") || f.starts_with("torrentBaseSettings."), "{}: Prowlarr's field {f} is not one of dredgr's settings", t.name);
+                assert!(spec.settings.iter().any(|s| s.name.eq_ignore_ascii_case(f)) || f == "baseUrl" || f.starts_with("baseSettings.") || f.starts_with("torrentBaseSettings."), "{}: Prowlarr's field {f} is not one of dredgr's settings", t.name);
             }
         }
     }

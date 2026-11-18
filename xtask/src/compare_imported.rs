@@ -177,13 +177,15 @@ fn unix_now() -> i64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64)
 }
 
-/// The jobs: every indexer of the plan, in id order.
+/// The jobs: every indexer of the plan but the native trackers (compared by `compare native`,
+/// their backup rows pointing at the real sites), in id order.
 fn jobs(plan: &plan::Plan, custom: &Path) -> Vec<Job> {
     let generic = crate::compare_sync::generic_sites();
     let matrix: Vec<(String, Vec<(String, String)>)> =
         crate::compare::matrix().into_iter().filter(|(n, _)| !matches!(*n, "path-chars" | "enc-keyword")).map(|(n, p)| (n.to_string(), pairs(&p))).collect();
     plan.indexers
         .iter()
+        .filter(|ix| ix.native.is_none())
         .map(|ix| {
             if let Some(file) = &ix.definition {
                 let n = DEFINITIONS.iter().position(|(id, _)| file.file_stem().is_some_and(|s| s == *id)).unwrap_or_else(|| panic!("{}: not a recorded definition", file.display()));
@@ -413,10 +415,10 @@ pub fn run() -> bool {
     let backup = import::read(&zip, &dir.join("scratch.db")).expect("the derived backup reads");
     let catalogue = Catalogue::new(vec![custom.clone()]);
     let planned = plan::plan(&backup, |id| catalogue.find(id), unix_now());
-    let off: Vec<u32> = planned.indexers.iter().filter(|i| !i.options.enable).map(|i| i.id).collect();
+    let off: Vec<u32> = planned.indexers.iter().filter(|i| !i.options.enable && i.native.is_none()).map(|i| i.id).collect();
     assert!(off.is_empty(), "the derived backup's indexers {off:?} are imported switched off");
     let jobs = jobs(&planned, &custom);
-    let not_imported: Vec<String> = backup.indexers.iter().filter(|i| !jobs.iter().any(|j| j.id == i.id)).map(|i| format!("{} {}", i.id, i.name)).collect();
+    let not_imported: Vec<String> = backup.indexers.iter().filter(|i| !planned.indexers.iter().any(|p| p.id == i.id)).map(|i| format!("{} {}", i.id, i.name)).collect();
     eprintln!("indexers compared: {:?}; not imported (reported by the import): {not_imported:?}", jobs.iter().map(|j| (j.id, j.name.as_str())).collect::<Vec<_>>());
 
     // The sites.

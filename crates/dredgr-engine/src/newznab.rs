@@ -134,6 +134,9 @@ pub struct Caps {
     /// The same as tracker mappings: every site category is also offered as the custom category
     /// `100000 + id` (observed, `add-tzcustom.json`).
     pub map: CategoryMap,
+    /// The flags the indexer's releases may carry, as (name, description): the caps' `<tags>`
+    /// (a native tracker's, PassThePopcorn's; none read from a site's caps).
+    pub tags: Vec<(&'static str, &'static str)>,
 }
 
 /// Why the caps or a feed could not be used.

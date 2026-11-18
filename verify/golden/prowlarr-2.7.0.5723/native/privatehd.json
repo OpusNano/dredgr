@@ -1,5 +1,5 @@
 {
-  "digest": "098de579575fec730e66e4d6bda5619370038cc3",
+  "digest": "3ba7c410983b30c0d9cf8ba45512123987b4896d",
   "groups": [
     {
       "base": "http://127.11.68.221:18100/",
@@ -26,7 +26,7 @@
         {
           "force": false,
           "indexer_id": 49,
-          "ms": 18617,
+          "ms": 18615,
           "status": 201,
           "step": "add",
           "stored": {
@@ -314,7 +314,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6115,
+          "ms": 6102,
           "params": [
             [
               "t",
@@ -422,7 +422,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6089,
+          "ms": 6098,
           "params": [
             [
               "t",
@@ -542,7 +542,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6136,
+          "ms": 6101,
           "params": [
             [
               "t",
@@ -658,7 +658,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6071,
+          "ms": 6106,
           "params": [
             [
               "t",
@@ -778,7 +778,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6111,
+          "ms": 6091,
           "params": [
             [
               "t",
@@ -894,7 +894,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6075,
+          "ms": 6136,
           "params": [
             [
               "t",
@@ -1010,7 +1010,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6099,
+          "ms": 6073,
           "params": [
             [
               "t",
@@ -1130,7 +1130,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6099,
+          "ms": 6093,
           "params": [
             [
               "t",
@@ -1246,7 +1246,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6099,
+          "ms": 6102,
           "params": [
             [
               "t",
@@ -1362,7 +1362,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6093,
+          "ms": 6120,
           "params": [
             [
               "t",
@@ -1478,7 +1478,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6105,
+          "ms": 6090,
           "params": [
             [
               "t",
@@ -1549,7 +1549,7 @@
         {
           "force": false,
           "indexer_id": 50,
-          "ms": 18622,
+          "ms": 18613,
           "status": 201,
           "step": "add",
           "stored": {
@@ -1837,7 +1837,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6103,
+          "ms": 6106,
           "params": [
             [
               "t",
@@ -1949,7 +1949,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6110,
+          "ms": 6097,
           "params": [
             [
               "t",
@@ -2061,7 +2061,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6107,
+          "ms": 6111,
           "params": [
             [
               "t",
@@ -2173,7 +2173,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6076,
+          "ms": 6087,
           "params": [
             [
               "t",
@@ -2289,7 +2289,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6103,
+          "ms": 6101,
           "params": [
             [
               "t",
@@ -2347,7 +2347,7 @@
             ]
           ],
           "items": [],
-          "ms": 319,
+          "ms": 330,
           "params": [
             [
               "t",
@@ -2390,7 +2390,7 @@
         {
           "force": false,
           "indexer_id": 51,
-          "ms": 18615,
+          "ms": 18612,
           "status": 201,
           "step": "add",
           "stored": {
@@ -2622,7 +2622,7 @@
               "Kestrel"
             ]
           ],
-          "ms": 301,
+          "ms": 304,
           "status": 200,
           "step": "caps",
           "upstream": []
@@ -2676,7 +2676,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 5820,
+          "ms": 5814,
           "params": [
             [
               "t",
@@ -2766,7 +2766,7 @@
               "title": "Running Man E323 720p WEB-DL"
             }
           ],
-          "ms": 6100,
+          "ms": 6085,
           "params": [
             [
               "t",
@@ -2855,7 +2855,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6103,
+          "ms": 6102,
           "params": [
             [
               "t",
@@ -2917,7 +2917,7 @@
             ]
           ],
           "items": [],
-          "ms": 6096,
+          "ms": 6101,
           "params": [
             [
               "t",
@@ -2979,7 +2979,7 @@
             ]
           ],
           "items": [],
-          "ms": 316,
+          "ms": 311,
           "params": [
             [
               "t",
@@ -3021,7 +3021,7 @@
             ]
           ],
           "items": [],
-          "ms": 311,
+          "ms": 310,
           "params": [
             [
               "t",
@@ -3121,7 +3121,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 5452,
+          "ms": 5501,
           "params": [
             [
               "t",
@@ -3188,7 +3188,7 @@
         {
           "force": false,
           "indexer_id": 52,
-          "ms": 18619,
+          "ms": 18617,
           "status": 201,
           "step": "add",
           "stored": {
@@ -3704,7 +3704,7 @@
               "title": "No Quality At All"
             }
           ],
-          "ms": 6101,
+          "ms": 6107,
           "params": [
             [
               "t",
@@ -3761,7 +3761,7 @@
             ]
           ],
           "item": 0,
-          "ms": 6096,
+          "ms": 6093,
           "status": 200,
           "step": "grab",
           "upstream": [
@@ -3804,7 +3804,7 @@
         {
           "force": false,
           "indexer_id": 53,
-          "ms": 18612,
+          "ms": 18611,
           "status": 201,
           "step": "add",
           "stored": {
@@ -4092,7 +4092,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6102,
+          "ms": 6107,
           "params": [
             [
               "t",
@@ -4207,7 +4207,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 18309,
+          "ms": 18292,
           "params": [
             [
               "t",
@@ -4283,7 +4283,7 @@
         },
         {
           "errors": null,
-          "ms": 24384,
+          "ms": 24399,
           "status": 200,
           "step": "test",
           "upstream": [
@@ -4428,7 +4428,7 @@
         {
           "force": false,
           "indexer_id": 54,
-          "ms": 24404,
+          "ms": 24406,
           "status": 201,
           "step": "retry",
           "stored": {
@@ -4716,7 +4716,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6100,
+          "ms": 6099,
           "params": [
             [
               "t",
@@ -4779,7 +4779,7 @@
             }
           ],
           "force": false,
-          "ms": 306,
+          "ms": 305,
           "status": 400,
           "step": "add",
           "upstream": []
@@ -4815,7 +4815,7 @@
         {
           "force": false,
           "indexer_id": 55,
-          "ms": 18612,
+          "ms": 18618,
           "status": 201,
           "step": "add",
           "stored": {
@@ -5103,7 +5103,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6109,
+          "ms": 6100,
           "params": [
             [
               "t",
@@ -5166,7 +5166,7 @@
         {
           "force": false,
           "indexer_id": 56,
-          "ms": 18621,
+          "ms": 18612,
           "status": 201,
           "step": "add",
           "stored": {
@@ -5382,7 +5382,7 @@
           "step": "site"
         },
         {
-          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 03:48:06 due to recent failures.\" />",
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 04:39:49 due to recent failures.\" />",
           "case": "keyword",
           "headers": [
             [
@@ -5407,7 +5407,7 @@
             ]
           ],
           "items": null,
-          "ms": 20632,
+          "ms": 19454,
           "params": [
             [
               "t",
@@ -5508,7 +5508,7 @@
         {
           "force": false,
           "indexer_id": 57,
-          "ms": 18624,
+          "ms": 18622,
           "status": 201,
           "step": "add",
           "stored": {
@@ -5724,7 +5724,7 @@
           "step": "site"
         },
         {
-          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 04:46:52 due to recent failures.\" />",
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 05:38:35 due to recent failures.\" />",
           "case": "keyword",
           "headers": [
             [
@@ -5749,7 +5749,7 @@
             ]
           ],
           "items": null,
-          "ms": 6101,
+          "ms": 6095,
           "params": [
             [
               "t",
@@ -5812,7 +5812,7 @@
         {
           "force": false,
           "indexer_id": 58,
-          "ms": 18942,
+          "ms": 18615,
           "status": 201,
           "step": "add",
           "stored": {
@@ -6028,7 +6028,7 @@
           "step": "site"
         },
         {
-          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 03:47:57 due to recent failures.\" />",
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 04:39:42 due to recent failures.\" />",
           "case": "keyword",
           "headers": [
             [
@@ -6053,7 +6053,7 @@
             ]
           ],
           "items": null,
-          "ms": 5784,
+          "ms": 6110,
           "params": [
             [
               "t",
@@ -6345,5 +6345,15 @@
     "supportsSearch": true,
     "tags": []
   },
+  "stored_settings": [
+    "baseSettings",
+    "baseUrl",
+    "freeleechOnly",
+    "password",
+    "pid",
+    "token",
+    "torrentBaseSettings",
+    "username"
+  ],
   "tracker": "privatehd"
 }

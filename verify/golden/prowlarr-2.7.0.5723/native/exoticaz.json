@@ -1,5 +1,5 @@
 {
-  "digest": "3148a8d90f60a2d9f53903ce2eeb9b3b5dac2156",
+  "digest": "12826e87b948f0f28fc7b82f6e4f65485fd233fe",
   "groups": [
     {
       "base": "http://127.11.173.48:18100/",
@@ -25,8 +25,8 @@
         },
         {
           "force": false,
-          "indexer_id": 1,
-          "ms": 18743,
+          "indexer_id": 59,
+          "ms": 18622,
           "status": 201,
           "step": "add",
           "stored": {
@@ -270,7 +270,7 @@
               "Kestrel"
             ]
           ],
-          "ms": 345,
+          "ms": 301,
           "status": 200,
           "step": "caps",
           "upstream": []
@@ -351,14 +351,14 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6209,
+          "ms": 5792,
           "params": [
             [
               "t",
               "search"
             ]
           ],
-          "query": "/1/api?t=search&extended=1&apikey={APIKEY}",
+          "query": "/59/api?t=search&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -459,7 +459,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 5588,
+          "ms": 6107,
           "params": [
             [
               "t",
@@ -470,7 +470,7 @@
               "Some Clip"
             ]
           ],
-          "query": "/1/api?t=search&q=Some+Clip&extended=1&apikey={APIKEY}",
+          "query": "/59/api?t=search&q=Some+Clip&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -571,7 +571,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6131,
+          "ms": 6097,
           "params": [
             [
               "t",
@@ -590,7 +590,7 @@
               "2"
             ]
           ],
-          "query": "/1/api?t=tvsearch&q=Show&season=1&ep=2&extended=1&apikey={APIKEY}",
+          "query": "/59/api?t=tvsearch&q=Show&season=1&ep=2&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -691,7 +691,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6068,
+          "ms": 6098,
           "params": [
             [
               "t",
@@ -706,7 +706,7 @@
               "323"
             ]
           ],
-          "query": "/1/api?t=tvsearch&q=Show&ep=323&extended=1&apikey={APIKEY}",
+          "query": "/59/api?t=tvsearch&q=Show&ep=323&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -807,7 +807,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6090,
+          "ms": 6156,
           "params": [
             [
               "t",
@@ -818,7 +818,7 @@
               "Film"
             ]
           ],
-          "query": "/1/api?t=movie&q=Film&extended=1&apikey={APIKEY}",
+          "query": "/59/api?t=movie&q=Film&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -865,7 +865,7 @@
             ]
           ],
           "items": [],
-          "ms": 307,
+          "ms": 322,
           "params": [
             [
               "t",
@@ -876,7 +876,7 @@
               "tt0111161"
             ]
           ],
-          "query": "/1/api?t=movie&imdbid=tt0111161&extended=1&apikey={APIKEY}",
+          "query": "/59/api?t=movie&imdbid=tt0111161&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": []
@@ -957,7 +957,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 5791,
+          "ms": 5732,
           "params": [
             [
               "t",
@@ -968,7 +968,7 @@
               "Album"
             ]
           ],
-          "query": "/1/api?t=music&q=Album&extended=1&apikey={APIKEY}",
+          "query": "/59/api?t=music&q=Album&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -1015,7 +1015,7 @@
             ]
           ],
           "items": [],
-          "ms": 307,
+          "ms": 317,
           "params": [
             [
               "t",
@@ -1026,7 +1026,7 @@
               "Magazine"
             ]
           ],
-          "query": "/1/api?t=book&q=Magazine&extended=1&apikey={APIKEY}",
+          "query": "/59/api?t=book&q=Magazine&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": []
@@ -1057,8 +1057,8 @@
         },
         {
           "force": false,
-          "indexer_id": 3,
-          "ms": 18753,
+          "indexer_id": 60,
+          "ms": 18625,
           "status": 201,
           "step": "add",
           "stored": {
@@ -1331,7 +1331,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6511,
+          "ms": 6092,
           "params": [
             [
               "t",
@@ -1346,7 +1346,7 @@
               "6040"
             ]
           ],
-          "query": "/3/api?t=search&q=x&cat=6040&extended=1&apikey={APIKEY}",
+          "query": "/60/api?t=search&q=x&cat=6040&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -1393,7 +1393,7 @@
             ]
           ],
           "items": [],
-          "ms": 5662,
+          "ms": 6100,
           "params": [
             [
               "t",
@@ -1408,7 +1408,7 @@
               "6010"
             ]
           ],
-          "query": "/3/api?t=search&q=x&cat=6010&extended=1&apikey={APIKEY}",
+          "query": "/60/api?t=search&q=x&cat=6010&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -1509,7 +1509,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6104,
+          "ms": 6097,
           "params": [
             [
               "t",
@@ -1524,7 +1524,7 @@
               "6000"
             ]
           ],
-          "query": "/3/api?t=search&q=x&cat=6000&extended=1&apikey={APIKEY}",
+          "query": "/60/api?t=search&q=x&cat=6000&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -1571,7 +1571,7 @@
             ]
           ],
           "items": [],
-          "ms": 6062,
+          "ms": 6107,
           "params": [
             [
               "t",
@@ -1586,7 +1586,7 @@
               "100005"
             ]
           ],
-          "query": "/3/api?t=search&q=x&cat=100005&extended=1&apikey={APIKEY}",
+          "query": "/60/api?t=search&q=x&cat=100005&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -1676,7 +1676,7 @@
               "100003"
             ]
           ],
-          "query": "/3/api?t=search&q=x&cat=100003&extended=1&apikey={APIKEY}",
+          "query": "/60/api?t=search&q=x&cat=100003&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -1723,7 +1723,7 @@
             ]
           ],
           "items": [],
-          "ms": 6102,
+          "ms": 6096,
           "params": [
             [
               "t",
@@ -1738,7 +1738,7 @@
               "2040,6010"
             ]
           ],
-          "query": "/3/api?t=search&q=x&cat=2040%2C6010&extended=1&apikey={APIKEY}",
+          "query": "/60/api?t=search&q=x&cat=2040%2C6010&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -1785,7 +1785,7 @@
             ]
           ],
           "items": [],
-          "ms": 304,
+          "ms": 312,
           "params": [
             [
               "t",
@@ -1800,7 +1800,7 @@
               "2000"
             ]
           ],
-          "query": "/3/api?t=search&q=x&cat=2000&extended=1&apikey={APIKEY}",
+          "query": "/60/api?t=search&q=x&cat=2000&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": []
@@ -1827,7 +1827,7 @@
             ]
           ],
           "items": [],
-          "ms": 305,
+          "ms": 313,
           "params": [
             [
               "t",
@@ -1846,7 +1846,7 @@
               "40"
             ]
           ],
-          "query": "/3/api?t=search&q=x&limit=20&offset=40&extended=1&apikey={APIKEY}",
+          "query": "/60/api?t=search&q=x&limit=20&offset=40&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": []
@@ -1877,8 +1877,8 @@
         },
         {
           "force": false,
-          "indexer_id": 7,
-          "ms": 18779,
+          "indexer_id": 61,
+          "ms": 18612,
           "status": 201,
           "step": "add",
           "stored": {
@@ -2175,7 +2175,7 @@
               "title": "Lower Case Type 1080i"
             }
           ],
-          "ms": 6498,
+          "ms": 6277,
           "params": [
             [
               "t",
@@ -2190,7 +2190,7 @@
               "6060"
             ]
           ],
-          "query": "/7/api?t=search&q=x&cat=6060&extended=1&apikey={APIKEY}",
+          "query": "/61/api?t=search&q=x&cat=6060&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -2467,7 +2467,7 @@
               "title": "No Quality At All"
             }
           ],
-          "ms": 5654,
+          "ms": 5927,
           "params": [
             [
               "t",
@@ -2482,7 +2482,7 @@
               "6000"
             ]
           ],
-          "query": "/7/api?t=search&q=y&cat=6000&extended=1&apikey={APIKEY}",
+          "query": "/61/api?t=search&q=y&cat=6000&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -2583,7 +2583,7 @@
               "title": "Upper Case Show S02 2160p"
             }
           ],
-          "ms": 6076,
+          "ms": 6098,
           "params": [
             [
               "t",
@@ -2598,7 +2598,7 @@
               "100006"
             ]
           ],
-          "query": "/7/api?t=search&q=z&cat=100006&extended=1&apikey={APIKEY}",
+          "query": "/61/api?t=search&q=z&cat=100006&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -2649,8 +2649,8 @@
         },
         {
           "force": false,
-          "indexer_id": 4,
-          "ms": 18753,
+          "indexer_id": 62,
+          "ms": 18622,
           "status": 201,
           "step": "add",
           "stored": {
@@ -2878,7 +2878,7 @@
           "step": "site"
         },
         {
-          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 03:44:46 due to recent failures.\" />",
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 04:39:43 due to recent failures.\" />",
           "case": "cat-null",
           "headers": [
             [
@@ -2903,7 +2903,7 @@
             ]
           ],
           "items": null,
-          "ms": 6501,
+          "ms": 6111,
           "params": [
             [
               "t",
@@ -2914,7 +2914,7 @@
               "cat-null"
             ]
           ],
-          "query": "/4/api?t=search&q=cat-null&extended=1&apikey={APIKEY}",
+          "query": "/62/api?t=search&q=cat-null&extended=1&apikey={APIKEY}",
           "status": 429,
           "step": "search",
           "upstream": [
@@ -2965,8 +2965,8 @@
         },
         {
           "force": false,
-          "indexer_id": 6,
-          "ms": 18768,
+          "indexer_id": 63,
+          "ms": 18613,
           "status": 201,
           "step": "add",
           "stored": {
@@ -3194,7 +3194,7 @@
           "step": "site"
         },
         {
-          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 03:44:46 due to recent failures.\" />",
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 04:39:43 due to recent failures.\" />",
           "case": "cat-list",
           "headers": [
             [
@@ -3219,7 +3219,7 @@
             ]
           ],
           "items": null,
-          "ms": 6496,
+          "ms": 6124,
           "params": [
             [
               "t",
@@ -3230,7 +3230,7 @@
               "cat-list"
             ]
           ],
-          "query": "/6/api?t=search&q=cat-list&extended=1&apikey={APIKEY}",
+          "query": "/63/api?t=search&q=cat-list&extended=1&apikey={APIKEY}",
           "status": 429,
           "step": "search",
           "upstream": [
@@ -3281,8 +3281,8 @@
         },
         {
           "force": false,
-          "indexer_id": 11,
-          "ms": 18830,
+          "indexer_id": 64,
+          "ms": 18635,
           "status": 201,
           "step": "add",
           "stored": {
@@ -3510,7 +3510,7 @@
           "step": "site"
         },
         {
-          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 03:44:46 due to recent failures.\" />",
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 04:39:48 due to recent failures.\" />",
           "case": "cat-number-key",
           "headers": [
             [
@@ -3535,7 +3535,7 @@
             ]
           ],
           "items": null,
-          "ms": 6427,
+          "ms": 6125,
           "params": [
             [
               "t",
@@ -3546,7 +3546,7 @@
               "cat-number-key"
             ]
           ],
-          "query": "/11/api?t=search&q=cat-number-key&extended=1&apikey={APIKEY}",
+          "query": "/64/api?t=search&q=cat-number-key&extended=1&apikey={APIKEY}",
           "status": 429,
           "step": "search",
           "upstream": [
@@ -3597,8 +3597,8 @@
         },
         {
           "force": false,
-          "indexer_id": 10,
-          "ms": 18804,
+          "indexer_id": 65,
+          "ms": 18620,
           "status": 201,
           "step": "add",
           "stored": {
@@ -4074,14 +4074,14 @@
               "title": "No Quality At All"
             }
           ],
-          "ms": 6519,
+          "ms": 6099,
           "params": [
             [
               "t",
               "search"
             ]
           ],
-          "query": "/10/api?t=search&extended=1&apikey={APIKEY}",
+          "query": "/65/api?t=search&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -4131,7 +4131,7 @@
             ]
           ],
           "item": 0,
-          "ms": 5616,
+          "ms": 6093,
           "status": 200,
           "step": "grab",
           "upstream": [
@@ -4173,8 +4173,8 @@
         },
         {
           "force": false,
-          "indexer_id": 5,
-          "ms": 18768,
+          "indexer_id": 66,
+          "ms": 18614,
           "status": 201,
           "step": "add",
           "stored": {
@@ -4474,7 +4474,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6498,
+          "ms": 6107,
           "params": [
             [
               "t",
@@ -4485,7 +4485,7 @@
               "x"
             ]
           ],
-          "query": "/5/api?t=search&q=x&extended=1&apikey={APIKEY}",
+          "query": "/66/api?t=search&q=x&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -4589,7 +4589,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 17897,
+          "ms": 18302,
           "params": [
             [
               "t",
@@ -4600,7 +4600,7 @@
               "x"
             ]
           ],
-          "query": "/5/api?t=search&q=x&extended=1&apikey={APIKEY}",
+          "query": "/66/api?t=search&q=x&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -4665,7 +4665,7 @@
         },
         {
           "errors": null,
-          "ms": 24391,
+          "ms": 24387,
           "status": 200,
           "step": "test",
           "upstream": [
@@ -4779,7 +4779,7 @@
             }
           ],
           "force": false,
-          "ms": 740,
+          "ms": 312,
           "status": 400,
           "step": "add",
           "upstream": [
@@ -4809,8 +4809,8 @@
         },
         {
           "force": false,
-          "indexer_id": 13,
-          "ms": 24683,
+          "indexer_id": 69,
+          "ms": 24407,
           "status": 201,
           "step": "retry",
           "stored": {
@@ -5110,7 +5110,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 5487,
+          "ms": 6098,
           "params": [
             [
               "t",
@@ -5121,7 +5121,7 @@
               "x"
             ]
           ],
-          "query": "/13/api?t=search&q=x&extended=1&apikey={APIKEY}",
+          "query": "/69/api?t=search&q=x&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -5173,7 +5173,7 @@
             }
           ],
           "force": false,
-          "ms": 386,
+          "ms": 307,
           "status": 400,
           "step": "add",
           "upstream": []
@@ -5208,8 +5208,8 @@
         },
         {
           "force": false,
-          "indexer_id": 9,
-          "ms": 18792,
+          "indexer_id": 67,
+          "ms": 18628,
           "status": 201,
           "step": "add",
           "stored": {
@@ -5509,7 +5509,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 6566,
+          "ms": 6107,
           "params": [
             [
               "t",
@@ -5520,7 +5520,7 @@
               "x"
             ]
           ],
-          "query": "/9/api?t=search&q=x&extended=1&apikey={APIKEY}",
+          "query": "/67/api?t=search&q=x&extended=1&apikey={APIKEY}",
           "status": 200,
           "step": "search",
           "upstream": [
@@ -5571,8 +5571,8 @@
         },
         {
           "force": false,
-          "indexer_id": 2,
-          "ms": 18742,
+          "indexer_id": 68,
+          "ms": 18620,
           "status": 201,
           "step": "add",
           "stored": {
@@ -5800,7 +5800,7 @@
           "step": "site"
         },
         {
-          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 03:44:59 due to recent failures.\" />",
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 04:40:07 due to recent failures.\" />",
           "case": "keyword",
           "headers": [
             [
@@ -5825,7 +5825,7 @@
             ]
           ],
           "items": null,
-          "ms": 19841,
+          "ms": 20026,
           "params": [
             [
               "t",
@@ -5836,7 +5836,7 @@
               "x"
             ]
           ],
-          "query": "/2/api?t=search&q=x&extended=1&apikey={APIKEY}",
+          "query": "/68/api?t=search&q=x&extended=1&apikey={APIKEY}",
           "status": 429,
           "step": "search",
           "upstream": [
@@ -5925,8 +5925,8 @@
         },
         {
           "force": false,
-          "indexer_id": 8,
-          "ms": 18788,
+          "indexer_id": 70,
+          "ms": 18621,
           "status": 201,
           "step": "add",
           "stored": {
@@ -6154,7 +6154,7 @@
           "step": "site"
         },
         {
-          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 04:43:46 due to recent failures.\" />",
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 05:38:56 due to recent failures.\" />",
           "case": "keyword",
           "headers": [
             [
@@ -6179,7 +6179,7 @@
             ]
           ],
           "items": null,
-          "ms": 6432,
+          "ms": 6102,
           "params": [
             [
               "t",
@@ -6190,7 +6190,7 @@
               "x"
             ]
           ],
-          "query": "/8/api?t=search&q=x&extended=1&apikey={APIKEY}",
+          "query": "/70/api?t=search&q=x&extended=1&apikey={APIKEY}",
           "status": 429,
           "step": "search",
           "upstream": [
@@ -6241,8 +6241,8 @@
         },
         {
           "force": false,
-          "indexer_id": 12,
-          "ms": 18838,
+          "indexer_id": 71,
+          "ms": 18616,
           "status": 201,
           "step": "add",
           "stored": {
@@ -6470,7 +6470,7 @@
           "step": "site"
         },
         {
-          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 03:44:46 due to recent failures.\" />",
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 04:39:59 due to recent failures.\" />",
           "case": "keyword",
           "headers": [
             [
@@ -6495,7 +6495,7 @@
             ]
           ],
           "items": null,
-          "ms": 6542,
+          "ms": 6184,
           "params": [
             [
               "t",
@@ -6506,7 +6506,7 @@
               "x"
             ]
           ],
-          "query": "/12/api?t=search&q=x&extended=1&apikey={APIKEY}",
+          "query": "/71/api?t=search&q=x&extended=1&apikey={APIKEY}",
           "status": 429,
           "step": "search",
           "upstream": [
@@ -6799,5 +6799,15 @@
     "supportsSearch": true,
     "tags": []
   },
+  "stored_settings": [
+    "baseSettings",
+    "baseUrl",
+    "freeleechOnly",
+    "password",
+    "pid",
+    "token",
+    "torrentBaseSettings",
+    "username"
+  ],
   "tracker": "exoticaz"
 }

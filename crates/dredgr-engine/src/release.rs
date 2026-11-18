@@ -60,7 +60,9 @@ pub struct Release {
     /// attributes, NT-a2).
     pub subs: Option<String>,
     /// Indexer flags the site states itself ([`tags`]); 0 when they are derived from the
-    /// description and the factors, as for definitions.
+    /// description and the factors, as for definitions. Without [`tags::STATED`] a native
+    /// tracker's own flags ([`tags::GOLDEN`], [`tags::APPROVED`], [`tags::SCENE`]) are written
+    /// around the derived ones.
     pub tags: u8,
 }
 
@@ -75,6 +77,12 @@ pub mod tags {
     pub const SCENE: u8 = 16;
     /// Each flag with its tag text, in the order they are written.
     pub const NAMES: [(u8, &str); 5] = [(DOUBLE_UPLOAD, "doubleupload"), (HALF_LEECH, "halfleech"), (FREELEECH, "freeleech"), (INTERNAL, "internal"), (SCENE, "scene")];
+    /// A native tracker's flags, set without [`STATED`] (PassThePopcorn's, NT-c1): written
+    /// `golden`, `approved` before the tags derived from the factors and `scene` after them
+    /// (observed, `native/ptp.json` `rows`: `golden,approved,freeleech,neutralleech`,
+    /// `approved,halfleech,scene`).
+    pub const GOLDEN: u8 = 32;
+    pub const APPROVED: u8 = 64;
 }
 
 impl Release {

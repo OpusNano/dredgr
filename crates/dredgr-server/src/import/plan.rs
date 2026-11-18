@@ -883,13 +883,16 @@ mod tests {
                 indexer(3, "NoPid", "AvistaZ", json!({"username": "me", "password": "pw", "pid": null})),
                 indexer(4, "Odd", "AvistaZ", json!({"username": "me", "password": "pw", "pid": "p1d", "freeleechOnly": "yes"})),
                 indexer(5, "FileList", "FileList", json!({"username": "me", "passkey": "pk"})),
+                // As Prowlarr stores it (`apiUser`, where its schema says `aPIUser`; golden
+                // `native/ptp.json`, `stored_settings`).
+                indexer(6, "PTP", "PassThePopcorn", json!({"apiUser": "me", "apiKey": "k3y", "freeleechOnly": false, "goldenPopcornOnly": true, "baseSettings": {"queryLimit": 150, "limitsUnit": 1}})),
             ],
             apps: vec![PApp { id: 1, name: "Sonarr".into(), implementation: "Sonarr".into(), config_contract: String::new(), settings: json!({"baseUrl": "http://sonarr:8989", "apiKey": "sk", "syncCategories": [5000]}), sync_level: 2, tags: vec![] }],
             mappings: vec![Mapping { indexer_id: 1, app_id: 1, remote_indexer_id: 40, remote_indexer_name: None }],
             ..backup()
         };
         let p = plan(&backup, |_| None, 100_000);
-        assert_eq!(p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 4]);
+        assert_eq!(p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 4, 6]);
         let az = &p.indexers[0];
         assert_eq!((az.native.as_deref(), az.base_url.as_str(), az.definition.as_deref()), (Some("avistaz"), "https://avistaz.to/", None));
         assert_eq!(az.settings, [("username".to_string(), "me".to_string()), ("password".into(), "pw".into()), ("pid".into(), "p1d".into()), ("freeleechOnly".into(), "true".into())]);
@@ -909,6 +912,11 @@ mod tests {
         assert_eq!(read.iter().map(|s| (s.name.as_str(), s.value.as_deref())).collect::<Vec<_>>(), [("pid", Some("7")), ("username", Some("me"))]);
         assert_eq!(changes, ["setting \"password\": a value is not what it takes: left unset"]);
         assert!(notes_of(&p, "indexer 5 (FileList)")[0].1.contains("dredgr has none for it yet"));
+        let ptp = &p.indexers[3];
+        assert_eq!((ptp.native.as_deref(), ptp.base_url.as_str()), (Some("ptp"), "https://passthepopcorn.me/"));
+        assert_eq!(ptp.settings, [("apiUser".to_string(), "me".to_string()), ("apiKey".into(), "k3y".into()), ("freeleechOnly".into(), "false".into()), ("goldenPopcornOnly".into(), "true".into())]);
+        assert_eq!((ptp.options.query_limit, ptp.options.limits_unit), (Some(150), crate::config::LimitsUnit::Hour));
+        assert!(notes_of(&p, "indexer 6 (PTP)").is_empty(), "{:?}", p.notes);
     }
 
     fn proxy(id: u32, name: &str, implementation: &str, settings: Value, tags: Vec<u32>) -> super::super::Proxy {

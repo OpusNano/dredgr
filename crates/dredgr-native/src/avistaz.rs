@@ -83,7 +83,7 @@ enum RowCategories {
 const BY_TYPE: RowCategories = RowCategories::Type(&[("1", &[2000, 2045, 2040, 2030]), ("2", &[5000, 5045, 5040, 5030])]);
 
 const fn spec(id: &'static str, name: &'static str, description: &'static str, links: &'static [&'static str]) -> Spec {
-    Spec { id, name, description, language: "en-US", links, privacy: Privacy::Private, settings: SETTINGS, compared_with: "2.7.0.5723", declared: DECLARED }
+    Spec { id, name, description, language: "en-US", links, privacy: Privacy::Private, settings: SETTINGS, compared_with: "2.7.0.5723", declared: DECLARED, pages: false }
 }
 
 pub const AVISTAZ: Member = Member {

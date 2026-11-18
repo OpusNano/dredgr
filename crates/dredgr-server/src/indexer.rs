@@ -935,6 +935,11 @@ impl Indexer {
                         SearchError::Unsupported(_) => f.unsupported = true,
                         SearchError::Status(s) => f.status = Some(s),
                         SearchError::NoLink(_) => f.no_backoff = true,
+                        // Prowlarr's hour, as for a 429 without `Retry-After`.
+                        SearchError::RequestLimit(s) => {
+                            f.upstream_429 = Some(None);
+                            f.status = Some(s);
+                        }
                         SearchError::Login(dredgr_engine::login::LoginError::Rejected(_)) => f.login_rejected = true,
                         _ => {}
                     }

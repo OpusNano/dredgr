@@ -27,6 +27,7 @@ use dredgr_engine::newznab::Caps;
 use dredgr_engine::search::{Query, Response, Run, Step};
 
 pub mod avistaz;
+pub mod ptp;
 pub mod term;
 
 /// What kind of value a setting takes.
@@ -78,10 +79,14 @@ pub struct Spec {
     pub compared_with: &'static str,
     /// The differences from Prowlarr kept deliberately, as `verify/EXPLAINED.toml` names them.
     pub declared: &'static [&'static str],
+    /// The site pages itself: a search past the first page (`offset`) is asked of it
+    /// (PassThePopcorn's `page`); otherwise it is answered empty without asking (AvistaZ,
+    /// observed).
+    pub pages: bool,
 }
 
 /// Every native tracker, in the v1 batch's order (D-158 (4)).
-pub const TRACKERS: &[&Spec] = &[&avistaz::AVISTAZ.spec, &avistaz::CINEMAZ.spec, &avistaz::PRIVATEHD.spec, &avistaz::EXOTICAZ.spec, &avistaz::ANIMEZ.spec];
+pub const TRACKERS: &[&Spec] = &[&avistaz::AVISTAZ.spec, &avistaz::CINEMAZ.spec, &avistaz::PRIVATEHD.spec, &avistaz::EXOTICAZ.spec, &avistaz::ANIMEZ.spec, &ptp::SPEC];
 
 /// The tracker of that id.
 pub fn spec(id: &str) -> Option<&'static Spec> {
@@ -93,6 +98,8 @@ pub fn spec(id: &str) -> Option<&'static Spec> {
 pub enum Native {
     /// A member of the AvistaZ family (AvistaZ, CinemaZ, PrivateHD, ExoticaZ, AnimeZ).
     AvistaZ(avistaz::AvistaZ),
+    /// PassThePopcorn.
+    Ptp(ptp::Ptp),
 }
 
 impl Native {
@@ -122,6 +129,9 @@ impl Native {
             return Err(format!("base URL {base} is not an absolute http or https URL"));
         }
         let get = |name: &str| settings.iter().find(|(k, _)| k == name).map_or("", |(_, v)| v.as_str());
+        if spec.id == ptp::SPEC.id {
+            return Ok(Native::Ptp(ptp::Ptp::new(base, get)));
+        }
         match avistaz::MEMBERS.iter().find(|m| m.spec.id == spec.id) {
             Some(member) => Ok(Native::AvistaZ(avistaz::AvistaZ::new(member, base, get))),
             None => unreachable!("every tracker of TRACKERS is built here"),
@@ -131,6 +141,7 @@ impl Native {
     pub fn spec(&self) -> &'static Spec {
         match self {
             Native::AvistaZ(t) => &t.member.spec,
+            Native::Ptp(_) => &ptp::SPEC,
         }
     }
 
@@ -138,6 +149,7 @@ impl Native {
     pub fn caps(&self) -> &Caps {
         match self {
             Native::AvistaZ(t) => &t.caps,
+            Native::Ptp(t) => &t.caps,
         }
     }
 
@@ -146,6 +158,7 @@ impl Native {
     pub fn spacing(&self) -> Duration {
         match self {
             Native::AvistaZ(_) => avistaz::SPACING,
+            Native::Ptp(_) => ptp::SPACING,
         }
     }
 
@@ -153,6 +166,7 @@ impl Native {
     pub fn base_url(&self) -> &str {
         match self {
             Native::AvistaZ(t) => &t.base,
+            Native::Ptp(t) => &t.base,
         }
     }
 
@@ -160,6 +174,7 @@ impl Native {
     pub fn secrets(&self) -> Vec<&str> {
         match self {
             Native::AvistaZ(t) => t.secrets(),
+            Native::Ptp(t) => t.secrets(),
         }
     }
 
@@ -167,6 +182,7 @@ impl Native {
     pub fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> NativeRun<'a> {
         match self {
             Native::AvistaZ(t) => NativeRun(Inner::AvistaZ(t.search(session, query, clock))),
+            Native::Ptp(t) => NativeRun(Inner::Ptp(t.search(query, clock), session)),
         }
     }
 
@@ -177,6 +193,7 @@ impl Native {
         match self {
             Native::AvistaZ(t) if t.files_need_token() => Some(NativeRun(Inner::AvistaZGrab(t.grab(session, link)))),
             Native::AvistaZ(_) => None,
+            Native::Ptp(t) => Some(NativeRun(Inner::PtpGrab(t.grab(link), session))),
         }
     }
 }
@@ -187,6 +204,9 @@ pub struct NativeRun<'a>(pub(crate) Inner<'a>);
 pub(crate) enum Inner<'a> {
     AvistaZ(avistaz::SearchRun<'a>),
     AvistaZGrab(avistaz::GrabRun<'a>),
+    /// A PassThePopcorn search or grab, with the indexer's session left as it is (no login).
+    Ptp(ptp::SearchRun<'a>, &'a mut Session),
+    PtpGrab(ptp::GrabRun<'a>, &'a mut Session),
 }
 
 /// The same call on whichever run it is.
@@ -195,6 +215,8 @@ macro_rules! each {
         match $inner {
             Inner::AvistaZ($r) => $call,
             Inner::AvistaZGrab($r) => $call,
+            Inner::Ptp($r, _) => $call,
+            Inner::PtpGrab($r, _) => $call,
         }
     };
 }
@@ -207,16 +229,32 @@ impl Run for NativeRun<'_> {
         each!(&mut self.0, r => r.feed(response))
     }
     fn login_due(&self) -> bool {
-        each!(&self.0, r => r.login_due())
+        match &self.0 {
+            Inner::AvistaZ(r) => r.login_due(),
+            Inner::AvistaZGrab(r) => r.login_due(),
+            Inner::Ptp(..) | Inner::PtpGrab(..) => false,
+        }
     }
     fn logging_in(&self) -> bool {
-        each!(&self.0, r => r.logging_in())
+        match &self.0 {
+            Inner::AvistaZ(r) => r.logging_in(),
+            Inner::AvistaZGrab(r) => r.logging_in(),
+            Inner::Ptp(..) | Inner::PtpGrab(..) => false,
+        }
     }
     fn adopt_session(&mut self, session: Session) {
-        each!(&mut self.0, r => r.adopt_session(session))
+        match &mut self.0 {
+            Inner::AvistaZ(r) => r.adopt_session(session),
+            Inner::AvistaZGrab(r) => r.adopt_session(session),
+            Inner::Ptp(..) | Inner::PtpGrab(..) => panic!("PassThePopcorn: no login to adopt"),
+        }
     }
     fn session(&self) -> &Session {
-        each!(&self.0, r => r.session())
+        match &self.0 {
+            Inner::AvistaZ(r) => r.session(),
+            Inner::AvistaZGrab(r) => r.session(),
+            Inner::Ptp(_, s) | Inner::PtpGrab(_, s) => s,
+        }
     }
     fn failed(&self) -> bool {
         each!(&self.0, r => r.failed())

@@ -14,14 +14,14 @@ use super::{Group, Step, Tracker};
 pub const TRACKER: Tracker = Tracker { name: "avistaz", implementation: "AvistaZ", groups, clocked };
 
 /// Not a torrent: a length that runs past the end (Prowlarr refuses it, `grab-bad`).
-const BAD_TORRENT: &str = "d8:announce24:http://tracker.test/annce4:infod4:name1:xee";
+pub(super) const BAD_TORRENT: &str = "d8:announce24:http://tracker.test/annce4:infod4:name1:xee";
 
 pub(super) const AUTH: &str = "api/v1/jackett/auth";
 pub(super) const TORRENTS: &str = "api/v1/jackett/torrents";
 
 /// A small, well-formed torrent file the site serves for a grab (one piece: Prowlarr checks the
 /// piece hashes cover the length).
-const TORRENT: &str = "d8:announce25:http://tracker.test/annce4:infod6:lengthi262144e4:name12:avistaz1.mkv12:piece lengthi262144e6:pieces20:aaaaaaaaaaaaaaaaaaaaee";
+pub(super) const TORRENT: &str = "d8:announce25:http://tracker.test/annce4:infod6:lengthi262144e4:name12:avistaz1.mkv12:piece lengthi262144e6:pieces20:aaaaaaaaaaaaaaaaaaaaee";
 
 /// The settings every group adds with (fake: the mock only checks that they are sent).
 pub(super) fn login(extra: &[(&'static str, Value)]) -> Vec<(&'static str, Value)> {

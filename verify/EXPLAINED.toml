@@ -537,15 +537,22 @@ reason = "One rule for every search: a passing 5xx is as likely after a login as
 compared = "xtask compare_native::replay::every_group_answers_as_prowlarr (Prowlarr's GET right after a login answered 5xx counts three times)"
 
 [[difference]]
-what = "native-force-save: adding or changing a native tracker with `forceSave` when its test would fail (the AvistaZ family: AvistaZ, CinemaZ, PrivateHD, ExoticaZ, AnimeZ, one base, D-239, D-240)"
-prowlarr = "tests it anyway and refuses it (400, the test's error), `forceSave` or not; a disabled one is saved untested (verify/golden/.../native/avistaz.json: `force-fails`)"
+what = "native-force-save: adding or changing a native tracker with `forceSave` when its test would fail (the AvistaZ family: AvistaZ, CinemaZ, PrivateHD, ExoticaZ, AnimeZ, one base, D-239, D-240; PassThePopcorn, D-241)"
+prowlarr = "tests it anyway and refuses it (400, the test's error), `forceSave` or not; a disabled one is saved untested (verify/golden/.../native/avistaz.json and ptp.json: `force-fails`)"
 dredgr = "saves it untested (`POST /dredgr/v1/indexers?forceSave=true`), as dredgr's `forceSave` does for apps and proxies; without it, tests and refuses as Prowlarr"
 reason = "The user asked for it by name: a tracker in maintenance can be set up now and serve when it is back, without the disable-then-enable detour Prowlarr needs; a failing search then backs off as any. NT-a2b."
 compared = "xtask compare_native::replay (DIFFERENT_ADDS: Prowlarr 400, dredgr 201 and the site not asked); native::tests::native_trackers_are_listed_made_and_tested"
 
 [[difference]]
-what = "native-add-empty: adding or changing a native tracker whose test the site answers with no releases (the AvistaZ family, D-239; AvistaZ freeleech only)"
-prowlarr = "refuses it (400 \"Query successful, but no results were returned from your indexer...\"; verify/golden/.../native/avistaz.json: `add-empty`)"
+what = "native-add-empty: adding or changing a native tracker whose test the site answers with no releases (the AvistaZ family, D-239; AvistaZ freeleech only; PassThePopcorn, D-241)"
+prowlarr = "refuses it (400 \"Query successful, but no results were returned from your indexer...\"; verify/golden/.../native/avistaz.json and ptp.json: `add-empty`)"
 dredgr = "saves it; the test action (`POST /dredgr/v1/indexers/{id}/test`) still says `ok` false with the reason"
 reason = "P9: an empty answer is a right answer (no freeleech release now is a fact about the site, not a failure); refusing it would keep a working tracker out until something is free. As dredgr's test does not back off on it (D-166 (4)). NT-a2b."
 compared = "xtask compare_native::replay (DIFFERENT_ADDS: Prowlarr 400, dredgr 201); native::tests::native_trackers_are_listed_made_and_tested (a change to freeleech only on an empty site saved)"
+
+[[difference]]
+what = "ptp-json-charset: a PassThePopcorn search answered with JSON whose content type carries a parameter (`application/json; charset=utf-8`)"
+prowlarr = "fails the search (\"Unexpected response header application/json; charset=utf-8 from indexer request, expected application/json\": it compares the whole header) and backs the indexer off (verify/golden/.../native/ptp.json: `charset`)"
+dredgr = "reads the answer: any `application/json` media type, parameters ignored, as RFC 8259 and RFC 9110 have it"
+reason = "The body is the API's JSON either way; refusing it on a charset parameter would give the user no releases and a back-off for a site that works. D-241."
+compared = "xtask compare_native::replay (DIFFERENT_GROUPS: Prowlarr 429, dredgr 200 with the releases); dredgr-native ptp::tests"

@@ -488,17 +488,19 @@ where
     let mut body = String::new();
     // Prowlarr answers a page past the first one empty, without asking the site (measured), for
     // definitions; a Torznab or Newznab site pages itself, so there `offset` goes to the site
-    // (D-133 (5)).
-    if !generic && query.offset.is_some_and(|o| o > 0) {
+    // (D-133 (5)), as it does to a native tracker that pages (PassThePopcorn, observed `paging`).
+    let pages = generic || ix.cfg.native.as_deref().and_then(dredgr_native::spec).is_some_and(|s| s.pages);
+    if !pages && query.offset.is_some_and(|o| o > 0) {
         torznab::write_feed(&mut body, &indexer, &dredgr_engine::release::Releases::default(), &mut |_, _| {}, &state.zone);
         // Counted as a query let through (assumed: Prowlarr's paging of a Generic site counted).
         ix.count(Use::Query, state.now());
         return answer(StatusCode::OK, Some(RSS), body);
     }
     let deadline = Instant::now() + state.deadline.get();
-    // A Torznab or Newznab site is asked for `limit` and `offset` too, so they are part of what
-    // is shared; a native tracker is asked for `limit` (AvistaZ, observed: `limit=20`).
-    let key = if generic {
+    // A Torznab or Newznab site (and a native tracker that pages) is asked for `limit` and
+    // `offset` too, so they are part of what is shared; another native tracker is asked for
+    // `limit` (AvistaZ, observed: `limit=20`).
+    let key = if pages {
         query.clone()
     } else if ix.cfg.native.is_some() {
         Query { offset: None, ..query.clone() }

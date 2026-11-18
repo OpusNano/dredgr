@@ -1,6 +1,6 @@
 {
-  "clock_offset_s": 18508,
-  "digest": "cc6429f020dab1147b8079d7725b40fce83ca872",
+  "clock_offset_s": 29391,
+  "digest": "05ef4188b626235cffe006d7c7e83da65eb819bc",
   "groups": [
     {
       "base": "http://127.12.203.175:18100/",
@@ -34,7 +34,7 @@
             "initialFailure": null,
             "mostRecentFailure": null
           },
-          "ms": 18869,
+          "ms": 18771,
           "status": 201,
           "step": "add",
           "stored": {
@@ -329,7 +329,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 5091,
+          "ms": 4603,
           "params": [
             [
               "t",
@@ -369,7 +369,7 @@
           "step": "site"
         },
         {
-          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 03:41:18 due to recent failures.\" />",
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 05:01:47 due to recent failures.\" />",
           "case": "limited",
           "headers": [
             [
@@ -396,12 +396,12 @@
           "indexer_status": {
             "backoff_s": 300,
             "disabled": true,
-            "disabledTill": "2026-11-18T02:41:18Z",
-            "initialFailure": "2026-11-18T02:36:18Z",
-            "mostRecentFailure": "2026-11-18T02:36:18Z"
+            "disabledTill": "2026-11-18T04:01:47Z",
+            "initialFailure": "2026-11-18T03:56:47Z",
+            "mostRecentFailure": "2026-11-18T03:56:47Z"
           },
           "items": null,
-          "ms": 3908,
+          "ms": 4493,
           "params": [
             [
               "t",
@@ -443,7 +443,7 @@
           ]
         },
         {
-          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 03:41:18 due to recent failures.\" />",
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 05:01:47 due to recent failures.\" />",
           "case": "held",
           "headers": [
             [
@@ -470,9 +470,9 @@
           "indexer_status": {
             "backoff_s": 300,
             "disabled": true,
-            "disabledTill": "2026-11-18T02:41:18Z",
-            "initialFailure": "2026-11-18T02:36:18Z",
-            "mostRecentFailure": "2026-11-18T02:36:18Z"
+            "disabledTill": "2026-11-18T04:01:47Z",
+            "initialFailure": "2026-11-18T03:56:47Z",
+            "mostRecentFailure": "2026-11-18T03:56:47Z"
           },
           "items": null,
           "ms": 303,
@@ -492,7 +492,7 @@
           "upstream": []
         },
         {
-          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 03:41:18 due to recent failures.\" />",
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 05:01:47 due to recent failures.\" />",
           "headers": [
             [
               "cache-control",
@@ -518,17 +518,17 @@
           "indexer_status": {
             "backoff_s": 300,
             "disabled": true,
-            "disabledTill": "2026-11-18T02:41:18Z",
-            "initialFailure": "2026-11-18T02:36:18Z",
-            "mostRecentFailure": "2026-11-18T02:36:18Z"
+            "disabledTill": "2026-11-18T04:01:47Z",
+            "initialFailure": "2026-11-18T03:56:47Z",
+            "mostRecentFailure": "2026-11-18T03:56:47Z"
           },
-          "ms": 304,
+          "ms": 303,
           "status": 429,
           "step": "caps",
           "upstream": []
         },
         {
-          "body_file": "avistaz-clock/326659dd0aa3c9bdd96e11f529ae23f7506fb22d",
+          "body_file": "avistaz-clock/13eaa864f168df9ae77a21b24e92550bbafca977",
           "headers": [
             [
               "cache-control",
@@ -554,9 +554,9 @@
           "indexer_status": {
             "backoff_s": 300,
             "disabled": true,
-            "disabledTill": "2026-11-18T02:41:18Z",
-            "initialFailure": "2026-11-18T02:36:18Z",
-            "mostRecentFailure": "2026-11-18T02:36:18Z"
+            "disabledTill": "2026-11-18T04:01:47Z",
+            "initialFailure": "2026-11-18T03:56:47Z",
+            "mostRecentFailure": "2026-11-18T03:56:47Z"
           },
           "item": 0,
           "ms": 309,
@@ -576,7 +576,7 @@
             "mostRecentFailure": null
           },
           "moved": true,
-          "ms": 3526,
+          "ms": 2501,
           "step": "past",
           "upstream": []
         },
@@ -663,7 +663,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 536,
+          "ms": 337,
           "params": [
             [
               "t",
@@ -733,7 +733,7 @@
             "initialFailure": null,
             "mostRecentFailure": null
           },
-          "ms": 18621,
+          "ms": 18628,
           "status": 201,
           "step": "add",
           "stored": {
@@ -949,7 +949,7 @@
           "step": "site"
         },
         {
-          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 04:41:50 due to recent failures.\" />",
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 06:02:18 due to recent failures.\" />",
           "case": "limited",
           "headers": [
             [
@@ -976,12 +976,12 @@
           "indexer_status": {
             "backoff_s": 3600,
             "disabled": true,
-            "disabledTill": "2026-11-18T03:41:50Z",
-            "initialFailure": "2026-11-18T02:41:50Z",
-            "mostRecentFailure": "2026-11-18T02:41:50Z"
+            "disabledTill": "2026-11-18T05:02:18Z",
+            "initialFailure": "2026-11-18T04:02:18Z",
+            "mostRecentFailure": "2026-11-18T04:02:18Z"
           },
           "items": null,
-          "ms": 4592,
+          "ms": 4598,
           "params": [
             [
               "t",
@@ -1029,7 +1029,7 @@
             "mostRecentFailure": null
           },
           "moved": true,
-          "ms": 3507,
+          "ms": 3502,
           "step": "past",
           "upstream": []
         },
@@ -1116,7 +1116,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 325,
+          "ms": 340,
           "params": [
             [
               "t",
@@ -1186,7 +1186,7 @@
             "initialFailure": null,
             "mostRecentFailure": null
           },
-          "ms": 18625,
+          "ms": 18624,
           "status": 201,
           "step": "add",
           "stored": {
@@ -1402,7 +1402,7 @@
           "step": "site"
         },
         {
-          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 07:42:21 due to recent failures.\" />",
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 09:02:49 due to recent failures.\" />",
           "case": "limited",
           "headers": [
             [
@@ -1429,12 +1429,12 @@
           "indexer_status": {
             "backoff_s": 10800,
             "disabled": true,
-            "disabledTill": "2026-11-18T06:42:21Z",
-            "initialFailure": "2026-11-18T03:42:21Z",
-            "mostRecentFailure": "2026-11-18T03:42:21Z"
+            "disabledTill": "2026-11-18T08:02:49Z",
+            "initialFailure": "2026-11-18T05:02:49Z",
+            "mostRecentFailure": "2026-11-18T05:02:49Z"
           },
           "items": null,
-          "ms": 4600,
+          "ms": 4604,
           "params": [
             [
               "t",
@@ -1487,7 +1487,7 @@
             "mostRecentFailure": null
           },
           "moved": true,
-          "ms": 3507,
+          "ms": 3501,
           "step": "past",
           "upstream": []
         },
@@ -1574,7 +1574,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 470,
+          "ms": 342,
           "params": [
             [
               "t",
@@ -1644,7 +1644,7 @@
             "initialFailure": null,
             "mostRecentFailure": null
           },
-          "ms": 18635,
+          "ms": 18619,
           "status": 201,
           "step": "add",
           "stored": {
@@ -1860,7 +1860,7 @@
           "step": "site"
         },
         {
-          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 07:44:06 due to recent failures.\" />",
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 09:04:32 due to recent failures.\" />",
           "case": "fail1",
           "headers": [
             [
@@ -1887,12 +1887,12 @@
           "indexer_status": {
             "backoff_s": 60,
             "disabled": true,
-            "disabledTill": "2026-11-18T06:44:06Z",
-            "initialFailure": "2026-11-18T06:43:06Z",
-            "mostRecentFailure": "2026-11-18T06:43:06Z"
+            "disabledTill": "2026-11-18T08:04:32Z",
+            "initialFailure": "2026-11-18T08:03:32Z",
+            "mostRecentFailure": "2026-11-18T08:03:32Z"
           },
           "items": null,
-          "ms": 19017,
+          "ms": 16803,
           "params": [
             [
               "t",
@@ -1975,12 +1975,12 @@
             "mostRecentFailure": null
           },
           "moved": true,
-          "ms": 3511,
+          "ms": 3504,
           "step": "past",
           "upstream": []
         },
         {
-          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 07:49:27 due to recent failures.\" />",
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 09:09:50 due to recent failures.\" />",
           "case": "fail2",
           "headers": [
             [
@@ -2007,12 +2007,12 @@
           "indexer_status": {
             "backoff_s": 300,
             "disabled": true,
-            "disabledTill": "2026-11-18T06:49:27Z",
-            "initialFailure": "2026-11-18T06:43:06Z",
-            "mostRecentFailure": "2026-11-18T06:44:27Z"
+            "disabledTill": "2026-11-18T08:09:50Z",
+            "initialFailure": "2026-11-18T08:03:32Z",
+            "mostRecentFailure": "2026-11-18T08:04:50Z"
           },
           "items": null,
-          "ms": 16104,
+          "ms": 13192,
           "params": [
             [
               "t",
@@ -2100,7 +2100,7 @@
           "upstream": []
         },
         {
-          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 08:04:44 due to recent failures.\" />",
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 09:25:07 due to recent failures.\" />",
           "case": "fail3",
           "headers": [
             [
@@ -2127,12 +2127,12 @@
           "indexer_status": {
             "backoff_s": 900,
             "disabled": true,
-            "disabledTill": "2026-11-18T07:04:44Z",
-            "initialFailure": "2026-11-18T06:43:06Z",
-            "mostRecentFailure": "2026-11-18T06:49:44Z"
+            "disabledTill": "2026-11-18T08:25:07Z",
+            "initialFailure": "2026-11-18T08:03:32Z",
+            "mostRecentFailure": "2026-11-18T08:10:07Z"
           },
           "items": null,
-          "ms": 12584,
+          "ms": 12530,
           "params": [
             [
               "t",
@@ -2218,7 +2218,7 @@
             "mostRecentFailure": null
           },
           "moved": true,
-          "ms": 3506,
+          "ms": 3504,
           "step": "past",
           "upstream": []
         },
@@ -2305,7 +2305,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 339,
+          "ms": 328,
           "params": [
             [
               "t",
@@ -2345,7 +2345,7 @@
           "step": "site"
         },
         {
-          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 08:20:09 due to recent failures.\" />",
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 09:40:33 due to recent failures.\" />",
           "case": "fail4",
           "headers": [
             [
@@ -2372,12 +2372,12 @@
           "indexer_status": {
             "backoff_s": 900,
             "disabled": true,
-            "disabledTill": "2026-11-18T07:20:09Z",
-            "initialFailure": "2026-11-18T06:43:06Z",
-            "mostRecentFailure": "2026-11-18T07:05:09Z"
+            "disabledTill": "2026-11-18T08:40:33Z",
+            "initialFailure": "2026-11-18T08:03:32Z",
+            "mostRecentFailure": "2026-11-18T08:25:33Z"
           },
           "items": null,
-          "ms": 18539,
+          "ms": 19326,
           "params": [
             [
               "t",
@@ -2485,7 +2485,7 @@
             "initialFailure": null,
             "mostRecentFailure": null
           },
-          "ms": 18624,
+          "ms": 18625,
           "status": 201,
           "step": "add",
           "stored": {
@@ -2780,7 +2780,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 4606,
+          "ms": 4602,
           "params": [
             [
               "t",
@@ -2820,7 +2820,7 @@
           "step": "site"
         },
         {
-          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 08:20:48 due to recent failures.\" />",
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 09:41:11 due to recent failures.\" />",
           "case": "limited",
           "headers": [
             [
@@ -2847,12 +2847,12 @@
           "indexer_status": {
             "backoff_s": 900,
             "disabled": true,
-            "disabledTill": "2026-11-18T07:20:48Z",
-            "initialFailure": "2026-11-18T07:05:48Z",
-            "mostRecentFailure": "2026-11-18T07:05:48Z"
+            "disabledTill": "2026-11-18T08:41:11Z",
+            "initialFailure": "2026-11-18T08:26:11Z",
+            "mostRecentFailure": "2026-11-18T08:26:11Z"
           },
           "items": null,
-          "ms": 10709,
+          "ms": 10686,
           "params": [
             [
               "t",
@@ -2924,7 +2924,7 @@
             "mostRecentFailure": null
           },
           "moved": true,
-          "ms": 2501,
+          "ms": 3504,
           "step": "past",
           "upstream": []
         },
@@ -2942,7 +2942,7 @@
             ],
             [
               "last-modified",
-              "Mon, 26 Oct 2026 23:03:38 GMT"
+              "Mon, 26 Oct 2026 23:03:37 GMT"
             ],
             [
               "server",
@@ -3011,7 +3011,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 12541,
+          "ms": 12532,
           "params": [
             [
               "t",
@@ -3119,7 +3119,7 @@
             "initialFailure": null,
             "mostRecentFailure": null
           },
-          "ms": 18626,
+          "ms": 18622,
           "status": 201,
           "step": "add",
           "stored": {
@@ -3345,7 +3345,7 @@
             ],
             [
               "last-modified",
-              "Mon, 26 Oct 2026 23:03:38 GMT"
+              "Mon, 26 Oct 2026 23:03:37 GMT"
             ],
             [
               "server",
@@ -3454,7 +3454,7 @@
           "step": "site"
         },
         {
-          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 08:22:43 due to recent failures.\" />",
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 09:43:06 due to recent failures.\" />",
           "case": "refused",
           "headers": [
             [
@@ -3467,7 +3467,7 @@
             ],
             [
               "last-modified",
-              "Mon, 26 Oct 2026 23:03:38 GMT"
+              "Mon, 26 Oct 2026 23:03:37 GMT"
             ],
             [
               "retry-after",
@@ -3481,12 +3481,12 @@
           "indexer_status": {
             "backoff_s": 60,
             "disabled": true,
-            "disabledTill": "2026-11-18T07:22:43Z",
-            "initialFailure": "2026-11-18T07:21:43Z",
-            "mostRecentFailure": "2026-11-18T07:21:43Z"
+            "disabledTill": "2026-11-18T08:43:06Z",
+            "initialFailure": "2026-11-18T08:42:06Z",
+            "mostRecentFailure": "2026-11-18T08:42:06Z"
           },
           "items": null,
-          "ms": 10676,
+          "ms": 10693,
           "params": [
             [
               "t",
@@ -3555,7 +3555,7 @@
           "upstream": []
         },
         {
-          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 08:27:54 due to recent failures.\" />",
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 09:48:17 due to recent failures.\" />",
           "case": "again",
           "headers": [
             [
@@ -3568,7 +3568,7 @@
             ],
             [
               "last-modified",
-              "Mon, 26 Oct 2026 23:04:36 GMT"
+              "Mon, 26 Oct 2026 23:04:35 GMT"
             ],
             [
               "retry-after",
@@ -3582,12 +3582,12 @@
           "indexer_status": {
             "backoff_s": 300,
             "disabled": true,
-            "disabledTill": "2026-11-18T07:27:54Z",
-            "initialFailure": "2026-11-18T07:21:43Z",
-            "mostRecentFailure": "2026-11-18T07:22:54Z"
+            "disabledTill": "2026-11-18T08:48:17Z",
+            "initialFailure": "2026-11-18T08:42:06Z",
+            "mostRecentFailure": "2026-11-18T08:43:17Z"
           },
           "items": null,
-          "ms": 6427,
+          "ms": 6425,
           "params": [
             [
               "t",
@@ -3654,7 +3654,7 @@
             "mostRecentFailure": null
           },
           "moved": true,
-          "ms": 3503,
+          "ms": 3501,
           "step": "past",
           "upstream": []
         },
@@ -3672,7 +3672,7 @@
             ],
             [
               "last-modified",
-              "Mon, 26 Oct 2026 23:09:34 GMT"
+              "Mon, 26 Oct 2026 23:09:33 GMT"
             ],
             [
               "server",
@@ -3741,7 +3741,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 12550,
+          "ms": 12529,
           "params": [
             [
               "t",
@@ -3849,7 +3849,7 @@
             "initialFailure": null,
             "mostRecentFailure": null
           },
-          "ms": 18633,
+          "ms": 18619,
           "status": 201,
           "step": "add",
           "stored": {
@@ -4065,7 +4065,7 @@
           "step": "site"
         },
         {
-          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 08:29:49 due to recent failures.\" />",
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 09:50:13 due to recent failures.\" />",
           "case": "turned-away",
           "headers": [
             [
@@ -4078,7 +4078,7 @@
             ],
             [
               "last-modified",
-              "Mon, 26 Oct 2026 23:09:34 GMT"
+              "Mon, 26 Oct 2026 23:09:33 GMT"
             ],
             [
               "retry-after",
@@ -4092,12 +4092,12 @@
           "indexer_status": {
             "backoff_s": 60,
             "disabled": true,
-            "disabledTill": "2026-11-18T07:29:49Z",
-            "initialFailure": "2026-11-18T07:28:49Z",
-            "mostRecentFailure": "2026-11-18T07:28:49Z"
+            "disabledTill": "2026-11-18T08:50:13Z",
+            "initialFailure": "2026-11-18T08:49:13Z",
+            "mostRecentFailure": "2026-11-18T08:49:13Z"
           },
           "items": null,
-          "ms": 16789,
+          "ms": 16841,
           "params": [
             [
               "t",
@@ -4180,12 +4180,12 @@
             "mostRecentFailure": null
           },
           "moved": true,
-          "ms": 3502,
+          "ms": 3501,
           "step": "past",
           "upstream": []
         },
         {
-          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 08:35:06 due to recent failures.\" />",
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 09:55:30 due to recent failures.\" />",
           "case": "again",
           "headers": [
             [
@@ -4198,7 +4198,7 @@
             ],
             [
               "last-modified",
-              "Mon, 26 Oct 2026 23:10:32 GMT"
+              "Mon, 26 Oct 2026 23:10:31 GMT"
             ],
             [
               "retry-after",
@@ -4212,12 +4212,12 @@
           "indexer_status": {
             "backoff_s": 300,
             "disabled": true,
-            "disabledTill": "2026-11-18T07:35:06Z",
-            "initialFailure": "2026-11-18T07:28:49Z",
-            "mostRecentFailure": "2026-11-18T07:30:06Z"
+            "disabledTill": "2026-11-18T08:55:30Z",
+            "initialFailure": "2026-11-18T08:49:13Z",
+            "mostRecentFailure": "2026-11-18T08:50:30Z"
           },
           "items": null,
-          "ms": 12534,
+          "ms": 12527,
           "params": [
             [
               "t",
@@ -4325,7 +4325,7 @@
             "initialFailure": null,
             "mostRecentFailure": null
           },
-          "ms": 18629,
+          "ms": 18625,
           "status": 201,
           "step": "add",
           "stored": {
@@ -4551,7 +4551,7 @@
             ],
             [
               "last-modified",
-              "Mon, 26 Oct 2026 23:10:32 GMT"
+              "Mon, 26 Oct 2026 23:10:31 GMT"
             ],
             [
               "server",
@@ -4620,7 +4620,7 @@
               "title": "The Host 2006 1080p BluRay x264-GRP"
             }
           ],
-          "ms": 4599,
+          "ms": 4598,
           "params": [
             [
               "t",
@@ -4672,7 +4672,7 @@
             ],
             [
               "last-modified",
-              "Mon, 26 Oct 2026 23:10:32 GMT"
+              "Mon, 26 Oct 2026 23:10:31 GMT"
             ],
             [
               "retry-after",
@@ -4686,12 +4686,12 @@
           "indexer_status": {
             "backoff_s": 300,
             "disabled": true,
-            "disabledTill": "2026-11-18T07:35:39Z",
-            "initialFailure": "2026-11-18T07:30:39Z",
-            "mostRecentFailure": "2026-11-18T07:30:39Z"
+            "disabledTill": "2026-11-18T08:56:02Z",
+            "initialFailure": "2026-11-18T08:51:02Z",
+            "mostRecentFailure": "2026-11-18T08:51:02Z"
           },
           "item": 1,
-          "ms": 4619,
+          "ms": 4598,
           "status": 429,
           "step": "grab",
           "upstream": [
@@ -4713,7 +4713,7 @@
           ]
         },
         {
-          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 08:35:39 due to recent failures.\" />",
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 09:56:02 due to recent failures.\" />",
           "case": "held",
           "headers": [
             [
@@ -4726,7 +4726,7 @@
             ],
             [
               "last-modified",
-              "Mon, 26 Oct 2026 23:10:32 GMT"
+              "Mon, 26 Oct 2026 23:10:31 GMT"
             ],
             [
               "retry-after",
@@ -4740,12 +4740,12 @@
           "indexer_status": {
             "backoff_s": 300,
             "disabled": true,
-            "disabledTill": "2026-11-18T07:35:39Z",
-            "initialFailure": "2026-11-18T07:30:39Z",
-            "mostRecentFailure": "2026-11-18T07:30:39Z"
+            "disabledTill": "2026-11-18T08:56:02Z",
+            "initialFailure": "2026-11-18T08:51:02Z",
+            "mostRecentFailure": "2026-11-18T08:51:02Z"
           },
           "items": null,
-          "ms": 304,
+          "ms": 305,
           "params": [
             [
               "t",
@@ -4762,7 +4762,7 @@
           "upstream": []
         },
         {
-          "body_file": "avistaz-clock/a7f30f96bf69d77349d472270776958d54e64003",
+          "body_file": "avistaz-clock/bb9f78fa623348c09aef6f1e0c11ccfa1e49d5c6",
           "headers": [
             [
               "cache-control",
@@ -4774,7 +4774,7 @@
             ],
             [
               "last-modified",
-              "Mon, 26 Oct 2026 23:10:32 GMT"
+              "Mon, 26 Oct 2026 23:10:31 GMT"
             ],
             [
               "retry-after",
@@ -4788,9 +4788,9 @@
           "indexer_status": {
             "backoff_s": 300,
             "disabled": true,
-            "disabledTill": "2026-11-18T07:35:39Z",
-            "initialFailure": "2026-11-18T07:30:39Z",
-            "mostRecentFailure": "2026-11-18T07:30:39Z"
+            "disabledTill": "2026-11-18T08:56:02Z",
+            "initialFailure": "2026-11-18T08:51:02Z",
+            "mostRecentFailure": "2026-11-18T08:51:02Z"
           },
           "item": 1,
           "ms": 303,
@@ -4831,7 +4831,7 @@
             ],
             [
               "last-modified",
-              "Mon, 26 Oct 2026 23:15:27 GMT"
+              "Mon, 26 Oct 2026 23:15:25 GMT"
             ],
             [
               "server",
@@ -4846,7 +4846,7 @@
             "mostRecentFailure": null
           },
           "item": 1,
-          "ms": 353,
+          "ms": 354,
           "status": 200,
           "step": "grab",
           "upstream": [
@@ -5118,5 +5118,15 @@
     "supportsSearch": true,
     "tags": []
   },
+  "stored_settings": [
+    "baseSettings",
+    "baseUrl",
+    "freeleechOnly",
+    "password",
+    "pid",
+    "token",
+    "torrentBaseSettings",
+    "username"
+  ],
   "tracker": "avistaz"
 }

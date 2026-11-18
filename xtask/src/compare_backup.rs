@@ -694,10 +694,11 @@ pub(crate) mod plan_replay {
         let (b, doc, p, _catalogue) = planned();
         let api = &doc["api"];
         let mut diffs = Vec::new();
-        // Indexers: all but the two native trackers, each on or off as in Prowlarr: the proxies
-        // that carried them are imported (PX-c1, D-225).
+        // Indexers: all but FileList (a native tracker dredgr has not yet; PassThePopcorn, 8, is
+        // dredgr's since NT-c1, D-241), each on or off as in Prowlarr: the proxies that carried
+        // them are imported (PX-c1, D-225).
         let ids: Vec<u32> = p.indexers.iter().map(|i| i.id).collect();
-        assert_eq!(ids, [1, 2, 3, 4, 5, 6, 9, 10, 11]);
+        assert_eq!(ids, [1, 2, 3, 4, 5, 6, 8, 9, 10, 11]);
         let switched_off: [u32; 0] = [];
         for got in &p.indexers {
             let want = api["indexers"].as_array().unwrap().iter().find(|i| i["id"] == got.id).expect("in the API view");
@@ -713,7 +714,8 @@ pub(crate) mod plan_replay {
                 ("profile", want["appProfileId"].as_u64() == Some(u64::from(got.sync_profile))),
                 ("tags", want["tags"].as_array().unwrap().iter().map(|t| t.as_u64().unwrap() as u32).collect::<Vec<_>>() == got.tags),
                 ("redirect", want["redirect"].as_bool() == Some(o.redirect_on(usenet))),
-                ("baseUrl", value(want, "baseUrl") == got.base_url.as_str()),
+                // A native tracker's null is its first address (Prowlarr's default).
+                ("baseUrl", value(want, "baseUrl") == got.base_url.as_str() || (value(want, "baseUrl").is_null() && got.native.as_deref().and_then(dredgr_native::spec).is_some_and(|s| s.links[0] == got.base_url))),
                 ("queryLimit", num("baseSettings.queryLimit") == o.query_limit),
                 ("grabLimit", num("baseSettings.grabLimit") == o.grab_limit),
                 ("limitsUnit", value(want, "baseSettings.limitsUnit").as_u64() == Some(if o.limits_unit == dredgr_server::config::LimitsUnit::Hour { 1 } else { 0 })),
@@ -725,6 +727,25 @@ pub(crate) mod plan_replay {
             ];
             diffs.extend(checks.into_iter().filter(|(_, ok)| !ok).map(|(n, _)| format!("{what}: {n}: API {want:?}", want = field(want, n).map(|f| &f["value"]).unwrap_or(&want[n]))));
             match (&got.torznab, &got.newznab, &got.definition) {
+                // A native tracker: each of its settings as Prowlarr's API shows it (the field's
+                // name without case: `aPIUser` is the stored `apiUser`), a masked one the backup's.
+                (None, None, None) if got.native.is_some() => {
+                    let spec = dredgr_native::spec(got.native.as_deref().unwrap()).expect("a native tracker");
+                    assert_eq!(want["implementation"], spec.name, "{what}: kind");
+                    for st in spec.settings {
+                        let f = want["fields"].as_array().unwrap().iter().find(|f| f["name"].as_str().is_some_and(|n| n.eq_ignore_ascii_case(st.name))).unwrap_or_else(|| panic!("{what}: Prowlarr shows no field {}", st.name));
+                        let theirs = shown(&f["value"], &raw[st.name]);
+                        let theirs = match &theirs {
+                            Value::Bool(b) => Some(b.to_string()),
+                            Value::String(t) if !t.is_empty() => Some(t.clone()),
+                            _ => None,
+                        };
+                        let ours = got.settings.iter().find(|(n, _)| n == st.name).map(|(_, v)| v.clone());
+                        if ours != theirs {
+                            diffs.push(format!("{what}: setting {}: API {theirs:?}, imported {ours:?}", st.name));
+                        }
+                    }
+                }
                 (t, n, None) => {
                     let g = t.as_ref().or(n.as_ref()).expect("a generic kind");
                     assert_eq!((t.is_some(), n.is_some()), (want["implementation"] == "Torznab", want["implementation"] == "Newznab"), "{what}: kind");
@@ -859,7 +880,6 @@ pub(crate) mod plan_replay {
             ("config.xml LogLevel", not),
             ("indexer 4 (0DayFiles)", changed),
             ("indexer 7 (FileList)", not),
-            ("indexer 8 (PassThePopcorn)", not),
             ("table DownloadClients", not),
             ("table Notifications", not),
             ("table Users", not),

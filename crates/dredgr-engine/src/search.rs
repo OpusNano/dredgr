@@ -690,6 +690,10 @@ pub enum SearchError {
     /// A grab through a `download` block whose selectors found no link that gave a file: that
     /// release's failure, not the site's (Prowlarr does not back off for it, `dl-login-away-*`).
     NoLink(String),
+    /// The site says its query or request limit is reached (a native tracker's 403 or 429, with
+    /// this status): an hour's back-off, whatever `Retry-After` says (observed, PassThePopcorn
+    /// `c-403`, `c-429-after`).
+    RequestLimit(u16),
 }
 
 impl fmt::Display for SearchError {
@@ -705,6 +709,7 @@ impl fmt::Display for SearchError {
             SearchError::Row(m) => write!(f, "row: {m}"),
             SearchError::Redirects(m) => write!(f, "redirects: {m}"),
             SearchError::NoLink(m) => write!(f, "{m}"),
+            SearchError::RequestLimit(s) => write!(f, "the site's request limit is reached (HTTP {s})"),
         }
     }
 }

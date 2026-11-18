@@ -2934,7 +2934,9 @@ mod tests {
         let custom = crate::config::custom_dir(&s.system.data_dir);
         assert_eq!(of("definitions"), Some(format!("{}, asked just now, holds none for the 1 indexer(s) that lack theirs (Prowlarr ran a definition its source has since dropped, or one of its own): put their files into {} and add those indexers through the API", src.url, custom.display())));
         let refused: Vec<&str> = notes.iter().filter(|n| n["outcome"] == "notImported").filter_map(|n| n["subject"].as_str()).filter(|s| s.starts_with("indexer ")).collect();
-        assert_eq!(refused, ["indexer 4 (0DayFiles)", "indexer 7 (FileList)", "indexer 8 (PassThePopcorn)"]);
+        // PassThePopcorn is imported as dredgr's native tracker (NT-c1, D-241).
+        assert_eq!(refused, ["indexer 4 (0DayFiles)", "indexer 7 (FileList)"]);
+        assert!(ids.contains(&8), "{ids:?}");
         // Both asks went through the file's HTTP proxy (absolute form), none straight.
         let heads = src.heads.lock().expect("heads").clone();
         assert_eq!(heads.len(), 2, "{heads:?}");

@@ -452,7 +452,8 @@ fn write_item<const USENET: bool>(out: &mut String, source: &str, r: &ReleaseRef
     // internal; freeleech, scene). Otherwise (observed, D-106): `internal` for a description that
     // starts with `Internal` (case counts: `Internals` too, `internal` and `x | Internal` not),
     // then from the download factor 0 freeleech and 0.5 halfleech (0.25 and 0.75 none), from the
-    // upload factor 0 neutralleech and 2 doubleupload (1.5 and 3 none).
+    // upload factor 0 neutralleech and 2 doubleupload (1.5 and 3 none). A native tracker's own
+    // flags (set without `STATED`): `golden`, `approved` first, `scene` last.
     if USENET {
         // An nzb has no tags (Prowlarr's Newznab items carry none).
     } else if r.tags & tags::STATED != 0 {
@@ -463,8 +464,17 @@ fn write_item<const USENET: bool>(out: &mut String, source: &str, r: &ReleaseRef
                 out.push_str(ATTR_END);
             }
         }
-    } else if r.description().is_some_and(|d| d.starts_with("Internal")) {
-        out.push_str(whole_attr!("tag", "internal"));
+    } else {
+        // A native tracker's own flags first (PassThePopcorn's, observed `native/ptp.json`).
+        if r.tags & tags::GOLDEN != 0 {
+            out.push_str(whole_attr!("tag", "golden"));
+        }
+        if r.tags & tags::APPROVED != 0 {
+            out.push_str(whole_attr!("tag", "approved"));
+        }
+        if r.description().is_some_and(|d| d.starts_with("Internal")) {
+            out.push_str(whole_attr!("tag", "internal"));
+        }
     }
     if !USENET && r.tags & tags::STATED == 0 {
         match r.download_volume_factor {
@@ -476,6 +486,10 @@ fn write_item<const USENET: bool>(out: &mut String, source: &str, r: &ReleaseRef
             Some(0.0) => out.push_str(whole_attr!("tag", "neutralleech")),
             Some(2.0) => out.push_str(whole_attr!("tag", "doubleupload")),
             _ => {}
+        }
+        // A native tracker's scene flag, after the derived tags (observed, PassThePopcorn).
+        if r.tags & tags::SCENE != 0 {
+            out.push_str(whole_attr!("tag", "scene"));
         }
     }
     // Languages the site names, one attribute each (Generic Torznab; observed after the tags).
@@ -575,7 +589,7 @@ fn culture_key(name: &str) -> (String, Vec<bool>) {
 
 /// The caps document of a definition.
 pub fn write_caps(out: &mut String, def: &Definition, map: &CategoryMap) {
-    write_caps_of(out, (100, 100), &def.caps.modes, def.caps.allow_raw_search, map);
+    write_caps_of(out, (100, 100), &def.caps.modes, def.caps.allow_raw_search, map, &[]);
 }
 
 /// The caps document of a Generic Torznab indexer, as Prowlarr writes it from the site's caps
@@ -587,11 +601,11 @@ pub fn write_torznab_caps(out: &mut String, caps: &dredgr_engine::newznab::Caps)
         m.available().then(|| std::iter::once("q").chain(m.params.iter().copied().filter(|&p| p != "q")).map(str::to_string).collect::<Vec<String>>())
     };
     let modes = Modes { search: mode(&caps.search), tv_search: mode(&caps.tv), movie_search: mode(&caps.movie), music_search: mode(&caps.music), book_search: mode(&caps.book) };
-    write_caps_of(out, caps.limits.unwrap_or((100, 100)), &modes, caps.raw_search, &caps.map);
+    write_caps_of(out, caps.limits.unwrap_or((100, 100)), &modes, caps.raw_search, &caps.map, &caps.tags);
 }
 
 /// A caps document: `limits` as (default, max).
-fn write_caps_of(out: &mut String, limits: (u32, u32), modes: &Modes, raw: bool, map: &CategoryMap) {
+fn write_caps_of(out: &mut String, limits: (u32, u32), modes: &Modes, raw: bool, map: &CategoryMap, tags: &[(&str, &str)]) {
     out.push_str(DECLARATION);
     out.push_str("<caps>\n");
     let _ = writeln!(out, "  <server title=\"{SERVER_TITLE}\" />");
@@ -608,7 +622,8 @@ fn write_caps_of(out: &mut String, limits: (u32, u32), modes: &Modes, raw: bool,
     out.push_str("  </searching>\n");
     // Without categories the element is empty (observed: a Torznab site whose caps list none).
     if map.mappings.is_empty() {
-        out.push_str("  <categories />\n  <tags />\n</caps>");
+        out.push_str("  <categories />\n");
+        write_tags(out, tags);
         return;
     }
     out.push_str("  <categories>\n");
@@ -647,7 +662,26 @@ fn write_caps_of(out: &mut String, limits: (u32, u32), modes: &Modes, raw: bool,
         push_attr(out, n);
         out.push_str("\" />\n");
     }
-    out.push_str("  </categories>\n  <tags />\n</caps>");
+    out.push_str("  </categories>\n");
+    write_tags(out, tags);
+}
+
+/// The caps' `<tags>` and the document's end: each flag the releases may carry, in the
+/// indexer's order (observed, PassThePopcorn's `freeleech`, `golden`, `approved`); empty for most.
+fn write_tags(out: &mut String, tags: &[(&str, &str)]) {
+    if tags.is_empty() {
+        out.push_str("  <tags />\n</caps>");
+        return;
+    }
+    out.push_str("  <tags>\n");
+    for (name, description) in tags {
+        out.push_str("    <tag name=\"");
+        push_attr(out, name);
+        out.push_str("\" description=\"");
+        push_attr(out, description);
+        out.push_str("\" />\n");
+    }
+    out.push_str("  </tags>\n</caps>");
 }
 
 /// The caps dredgr answers for indexer id 0, the one the apps' connection test asks for (FEATURES

@@ -41,6 +41,10 @@ const DIFFERENT: &[(&str, &str, &str)] = &[
     ("terms-b", "tv-season-text", "Prowlarr's API refuses a season that is not a number (400, every indexer); dredgr's takes it (After v1)"),
 ];
 
+/// Groups whose searches differ from Prowlarr's on purpose: (tracker, group, why). dredgr
+/// answers each with releases where Prowlarr failed and then held the indexer in back-off.
+const DIFFERENT_GROUPS: &[(&str, &str, &str)] = &[("ptp", "charset", "EXPLAINED ptp-json-charset: Prowlarr refuses a JSON answer whose content type has a charset; dredgr reads it")];
+
 /// Adds Prowlarr refuses and dredgr saves on purpose: (group, why). The site is not asked for
 /// them by dredgr where `forceSave` was given.
 const DIFFERENT_ADDS: &[(&str, &str)] = &[
@@ -69,12 +73,12 @@ struct Site {
 
 impl Site {
     /// The answer of the model to a request, as the mock gives it: the first route of that path
-    /// (and method, when the route names one); without the session (its header) the logged-out
+    /// (and method and query, when the route names them); without the session (its header) the logged-out
     /// answer where the route needs it, or no route matched.
     fn answer(&self, method: &str, target: &str, headers: &[(String, String)]) -> (u16, String, Vec<u8>, Vec<(String, String)>) {
         let model = self.model.lock().unwrap().clone();
-        let path = target.trim_start_matches('/').split('?').next().unwrap_or("");
-        let route = model["routes"].as_array().into_iter().flatten().find(|r| r["path"] == path && r["method"].as_str().is_none_or(|m| m.eq_ignore_ascii_case(method)));
+        let (path, query) = target.trim_start_matches('/').split_once('?').unwrap_or((target.trim_start_matches('/'), ""));
+        let route = model["routes"].as_array().into_iter().flatten().find(|r| r["path"] == path && r["method"].as_str().is_none_or(|m| m.eq_ignore_ascii_case(method)) && r["query"].as_str().is_none_or(|q| q == query));
         let session = &model["session"];
         let holds = session["header"].as_array().is_some_and(|h| {
             let (name, want) = (h[0].as_str().unwrap_or(""), h[1].as_str().unwrap_or(""));
@@ -180,9 +184,17 @@ fn site_message(body: &str) -> Option<String> {
     serde_json::from_str::<Value>(body).ok()?.get("message")?.as_str().map(str::to_string)
 }
 
-/// The text form of a group's settings.
-fn settings(g: &Group) -> Vec<(String, String)> {
-    g.settings.iter().map(|(k, v)| ((*k).to_string(), v.as_str().map_or_else(|| v.to_string(), str::to_string))).collect()
+/// The text form of a group's settings, by dredgr's names: the table has Prowlarr's schema
+/// names, which differ only in case (PassThePopcorn's `aPIUser` is dredgr's `apiUser`, the name
+/// Prowlarr stores).
+fn settings(g: &Group, spec: &dredgr_native::Spec) -> Vec<(String, String)> {
+    g.settings
+        .iter()
+        .map(|(k, v)| {
+            let name = spec.settings.iter().find(|s| s.name.eq_ignore_ascii_case(k)).map_or(*k, |s| s.name);
+            (name.to_string(), v.as_str().map_or_else(|| v.to_string(), str::to_string))
+        })
+        .collect()
 }
 
 /// One group through dredgr: the differences from Prowlarr's recording.
@@ -261,7 +273,7 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
             Step::Add { .. } | Step::Retry => {
                 let force = matches!(step, Step::Add { force: true });
                 let body = serde_json::json!({"name": name, "kind": "native", "definition": t.name, "baseUrl": base,
-                    "settings": settings(table).into_iter().map(|(k, v)| serde_json::json!({"name": k, "value": v})).collect::<Vec<_>>()});
+                    "settings": settings(table, dredgr_native::spec(t.name).expect("a native tracker")).into_iter().map(|(k, v)| serde_json::json!({"name": k, "value": v})).collect::<Vec<_>>()});
                 let (status, _, answer) = send("POST", format!("/dredgr/v1/indexers{}", if force { "?forceSave=true" } else { "" }), Some(body)).await;
                 let answer: Value = serde_json::from_slice(&answer).unwrap_or(Value::Null);
                 let theirs = s["status"].as_u64().expect("status");
@@ -317,6 +329,12 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                 let body = String::from_utf8(body).expect("UTF-8").replace(&base, &theirs_base);
                 if let Some((_, _, why)) = DIFFERENT.iter().find(|(g, c, _)| *g == table.name && c == case) {
                     assert_eq!(s["status"], 400, "{label}: declared ({why}) but Prowlarr answered {}", s["status"]);
+                    continue;
+                }
+                if let Some((_, _, why)) = DIFFERENT_GROUPS.iter().find(|(tr, g, _)| *tr == t.name && *g == table.name) {
+                    if s["status"] == 200 || status != 200 || feed_items(&body).is_empty() {
+                        diffs.push(format!("{label}: declared ({why}) but prowlarr {} | dredgr {status}", s["status"]));
+                    }
                     continue;
                 }
                 if u64::from(status) != s["status"].as_u64().expect("status") {
@@ -427,9 +445,10 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
             }
         }
         // A download carries the token and asks for JSON where Prowlarr's did (AnimeZ), and
-        // neither elsewhere (AvistaZ).
+        // neither elsewhere (AvistaZ); PassThePopcorn's requests, searches too, carry the key's
+        // headers as Prowlarr's.
         let file_headers = |headers: &mut dyn Iterator<Item = (&str, &str)>| {
-            let mut h: Vec<(String, String)> = headers.filter(|(k, _)| matches!(*k, "authorization" | "accept")).map(|(k, v)| (k.to_string(), v.to_string())).collect();
+            let mut h: Vec<(String, String)> = headers.filter(|(k, _)| matches!(*k, "authorization" | "accept" | "apiuser" | "apikey")).map(|(k, v)| (k.to_string(), v.to_string())).collect();
             h.sort();
             h
         };
@@ -470,6 +489,8 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
         }
         let login_path = match t.name {
             "avistaz" | "cinemaz" | "privatehd" | "exoticaz" | "animez" => "api/v1/jackett/auth",
+            // No login: a path no request has.
+            "ptp" => "-",
             other => panic!("{other}: its login path"),
         };
         let table = phase.groups(t);
