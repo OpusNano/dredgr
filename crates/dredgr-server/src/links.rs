@@ -134,6 +134,78 @@ impl Sealer {
     }
 }
 
+/// The key of the download links Prowlarr minted (R9, D-290), from its `Config` table's
+/// `downloadprotectionkey` (in its backup), so that the links the apps still hold after the
+/// switch (a release waiting in a delay profile, the interactive-search cache) are served. A
+/// Prowlarr link's `link` is base64url (no padding) of the base64 text of a 16-byte IV and the
+/// AES-CBC (PKCS#7) encryption of the site's link under the key's UTF-8 bytes; read in
+/// Prowlarr's `ProtectionService`, checked against its recorded links. There is no MAC: a link
+/// can be altered, so the download route takes one only with the API key, as Prowlarr does.
+pub struct ProwlarrLinks(aes::Aes256);
+
+impl std::fmt::Debug for ProwlarrLinks {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("ProwlarrLinks(..)")
+    }
+}
+
+impl ProwlarrLinks {
+    /// The key as Prowlarr stores it: 32 characters (it makes them, a GUID's hex digits) are
+    /// AES-256's 32 bytes; anything else is not a key Prowlarr made.
+    pub fn new(key: &str) -> Option<ProwlarrLinks> {
+        use aes::cipher::KeyInit as _;
+        aes::Aes256::new_from_slice(key.as_bytes()).ok().map(ProwlarrLinks)
+    }
+
+    /// The site's link inside a `link` value Prowlarr minted with this key; `None` for any
+    /// other value (another key's, altered, not Prowlarr's form).
+    pub fn open(&self, link: &str) -> Option<String> {
+        use aes::cipher::BlockCipherDecrypt as _;
+        let text = base64url_decode(link.trim_end_matches('='))?;
+        // Prowlarr turns spaces back into `+` (a query decoded once too often) before reading.
+        let text = String::from_utf8(text).ok()?.replace(' ', "+");
+        let raw = dredgr_engine::filter::base64_decode(&text)?;
+        if raw.len() < 32 || !raw.len().is_multiple_of(16) {
+            return None;
+        }
+        let (iv, sealed) = raw.split_at(16);
+        let mut plain = Vec::with_capacity(sealed.len());
+        let mut before = iv;
+        for block in sealed.as_chunks::<16>().0 {
+            let mut b = aes::Block::from(*block);
+            self.0.decrypt_block(&mut b);
+            plain.extend(b.iter().zip(before).map(|(x, y)| x ^ y));
+            before = block;
+        }
+        let pad = usize::from(*plain.last()?);
+        if !(1..=16).contains(&pad) || plain[plain.len() - pad..].iter().any(|&b| usize::from(b) != pad) {
+            return None;
+        }
+        plain.truncate(plain.len() - pad);
+        String::from_utf8(plain).ok()
+    }
+}
+
+#[cfg(test)]
+impl ProwlarrLinks {
+    /// A `link` value as Prowlarr mints it ([`ProwlarrLinks::open`]'s form), with the IV given.
+    pub(crate) fn seal(&self, iv: [u8; 16], site: &str) -> String {
+        use aes::cipher::BlockCipherEncrypt as _;
+        let mut plain = site.as_bytes().to_vec();
+        let pad = 16 - plain.len() % 16;
+        plain.extend(std::iter::repeat_n(pad as u8, pad));
+        let mut raw = iv.to_vec();
+        for block in plain.as_chunks::<16>().0 {
+            let before = &raw[raw.len() - 16..];
+            let mut b = aes::Block::from(*block);
+            b.iter_mut().zip(before).for_each(|(x, y)| *x ^= y);
+            self.0.encrypt_block(&mut b);
+            raw.extend_from_slice(&b);
+        }
+        base64url(dredgr_engine::filter::base64_encode(&raw).as_bytes())
+    }
+}
+
 /// The download links of one feed, `{base}?link={token}&file={title}` (D-043), written as XML
 /// text: escaped once here so that the feed copies a link into its `link` element and its
 /// `enclosure` attribute as it is ([`crate::torznab::write_feed`]). The token (base64url) and the
@@ -285,6 +357,39 @@ mod tests {
         }
         let base = "https://tracker.invalid/";
         assert_ne!(key.seal(3, base, "magnet:?xt=urn:btih:a"), key.seal(3, base, "magnet:?xt=urn:btih:b"));
+    }
+
+    /// A link Prowlarr minted (recorded: `verify/golden/prowlarr-2.7.0.5723/feed/
+    /// probeenc1255bytes-enc-keyword.json`; the key from that rig Prowlarr's `Config` table,
+    /// loopback only) opens to the site's link; another key, an altered link, a link of dredgr's
+    /// own and a key Prowlarr does not make open nothing (D-290).
+    #[test]
+    fn prowlarrs_links_open_with_its_key() {
+        const KEY: &str = "18b401d57d3b46f5a533c78e2ff7904b";
+        const LINK: &str = "VzlDMTRRL1lIam00dmJtQ3cvVlhxY25YRjcvYnRxdDdnNUFCeXJLSnN5OEVUL3ZscE50RVFTOEJZLzFMSnhjWHdEM1RPdlN3TGNTTjJNcjloTmd6V25wb0FvbkNoUHQ1ZitGQS9xR29xYUQ1dDdFdzRkNUVvY29QZmJ1TnZNelA";
+        let site = "http://127.0.8.106:18100/site/probeenc1255bytes/probe/bytes/dl.php?id=1";
+        let key = ProwlarrLinks::new(KEY).expect("Prowlarr's key");
+        assert_eq!(key.open(LINK).as_deref(), Some(site));
+        assert_eq!(key.open(&format!("{LINK}=")).as_deref(), Some(site), "padded");
+        assert_eq!(ProwlarrLinks::new("28b401d57d3b46f5a533c78e2ff7904b").expect("key").open(LINK), None, "another key");
+        // The inner text with a space where Prowlarr's reader puts back a `+`.
+        let inner = String::from_utf8(base64url_decode(LINK).expect("outer")).expect("text");
+        assert!(inner.contains('+'));
+        // The tests' sealer mints Prowlarr's own link from the same IV.
+        let iv: [u8; 16] = dredgr_engine::filter::base64_decode(&inner).expect("inner")[..16].try_into().expect("IV");
+        assert_eq!(key.seal(iv, site), LINK);
+        assert_eq!(key.open(&base64url(inner.replace('+', " ").as_bytes())).as_deref(), Some(site));
+        // Altered: the last block's padding no longer reads; a block cut off; not base64.
+        let mut raw = dredgr_engine::filter::base64_decode(&inner).expect("inner");
+        *raw.last_mut().expect("bytes") ^= 1;
+        assert_eq!(key.open(&base64url(dredgr_engine::filter::base64_encode(&raw).as_bytes())), None);
+        raw.truncate(raw.len() - 1);
+        assert_eq!(key.open(&base64url(dredgr_engine::filter::base64_encode(&raw).as_bytes())), None);
+        assert_eq!(key.open(&base64url(dredgr_engine::filter::base64_encode(&raw[..16]).as_bytes())), None, "an IV alone");
+        assert_eq!(key.open("not base64!"), None);
+        assert_eq!(key.open(&LinkKey::from_bytes([7; KEY_LEN]).seal(3, "", site)), None, "dredgr's own token");
+        assert!(ProwlarrLinks::new("").is_none() && ProwlarrLinks::new(&KEY[..31]).is_none() && ProwlarrLinks::new(&format!("{KEY}0")).is_none());
+        assert_eq!(format!("{key:?}"), "ProwlarrLinks(..)");
     }
 
     /// A link under the indexer's base URL is sealed without it and opens under the base of the

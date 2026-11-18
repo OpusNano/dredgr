@@ -160,6 +160,7 @@ pub(super) async fn import_backup(call: Call) -> Result<ImportReport, Problem> {
     let report = report(&call, &plan, notes);
     // What is put in use after the write; the plan itself goes into the store's thread.
     let (settings, apps): (Vec<(crate::settings::Name, String)>, Vec<u32>) = (plan.settings.clone(), plan.apps.iter().map(|a| a.id).collect());
+    let link_key = plan.prowlarr_link_key.clone();
     let loaded = store
         .call(move |c| {
             if let Err(refused) = apply::apply(c, &plan, now) {
@@ -178,7 +179,7 @@ pub(super) async fn import_backup(call: Call) -> Result<ImportReport, Problem> {
                 Problem::new(StatusCode::INTERNAL_SERVER_ERROR, refused.to_string())
             }
         })?;
-    let made = serve(&call, loaded, &settings, &apps);
+    let made = serve(&call, loaded, &settings, &apps, link_key.as_deref());
     drop(edit);
     crate::log!(Info, "Prowlarr backup imported through the API: {} indexer(s), {} app(s), {} tag(s), {} sync profile(s), {} prox{}", report.indexers, report.apps, report.tags, report.sync_profiles, report.proxies, if report.proxies == 1 { "y" } else { "ies" });
     // Compiled now, as an indexer added through the API is, so its first search does not wait.
@@ -191,11 +192,15 @@ pub(super) async fn import_backup(call: Call) -> Result<ImportReport, Problem> {
 type Loaded = (Vec<crate::config::IndexerConfig>, std::collections::HashMap<u32, crate::limits::Uses>, std::collections::HashMap<u32, crate::indexer::Backoff>, Vec<crate::proxy::Configured>, std::collections::HashMap<u32, crate::store::sessions::Cookies>);
 
 /// Put what the import wrote in use, as a start reads it from the store: the indexers (returned,
-/// to be compiled), the live settings, the apps' health. Under the edit lock. Kept out of
-/// [`import_backup`]'s future, which it would grow (D-193).
+/// to be compiled), the live settings, the apps' health, the key of Prowlarr's download links.
+/// Under the edit lock. Kept out of [`import_backup`]'s future, which it would grow (D-193).
 #[inline(never)]
-fn serve(call: &Call, loaded: Loaded, settings: &[(crate::settings::Name, String)], apps: &[u32]) -> Vec<Arc<crate::indexer::Indexer>> {
+fn serve(call: &Call, loaded: Loaded, settings: &[(crate::settings::Name, String)], apps: &[u32], link_key: Option<&str>) -> Vec<Arc<crate::indexer::Indexer>> {
     let sys = &call.state.system;
+    // The links the apps still hold from Prowlarr are served at once (D-290).
+    if let Some(key) = link_key.and_then(crate::links::ProwlarrLinks::new) {
+        *sys.prowlarr_links.write().expect("Prowlarr links lock") = Some(key);
+    }
     let (configs, mut uses, mut statuses, proxies, mut sessions) = loaded;
     // The proxies first: each indexer is built carried as they say.
     *sys.proxies.lock().expect("proxies lock") = crate::proxy::Proxies::new(proxies);

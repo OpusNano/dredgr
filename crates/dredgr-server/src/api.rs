@@ -184,6 +184,9 @@ pub struct System {
     /// Rung once a restore is staged and its answer sent: `main` stops serving, stores what is
     /// pending, closes the store and starts dredgr again (D-259).
     pub restart: tokio::sync::Notify,
+    /// The key of the download links Prowlarr minted, once an import brought it (D-290): the
+    /// download route opens the links the apps still hold with it.
+    pub prowlarr_links: std::sync::RwLock<Option<crate::links::ProwlarrLinks>>,
 }
 
 impl System {
@@ -218,6 +221,7 @@ impl Default for System {
             limits: Default::default(),
             launch: None,
             restart: tokio::sync::Notify::new(),
+            prowlarr_links: Default::default(),
         }
     }
 }
@@ -509,7 +513,8 @@ where
     if route == "download" {
         // Boxed: grabs are rare, and their future (a whole upstream exchange) would otherwise
         // make this one, which hyper copies and keeps per request, half again as large (D-101).
-        return Box::pin(download(&state, id, &p, user_agent(&req), t0)).await;
+        let keyed = authorized(&state, &p, &req);
+        return Box::pin(download(&state, id, &p, keyed, user_agent(&req), t0)).await;
     }
     if !authorized(&state, &p, &req) {
         return answer(StatusCode::UNAUTHORIZED, None, "");
@@ -704,10 +709,12 @@ fn failure_answer(state: &State, ix: &Indexer, f: &crate::indexer::Failure) -> A
 
 /// A grab: the site's torrent or nzb file through dredgr, or a redirect to the magnet link or,
 /// with the indexer's redirect on, to the site's link. The token is the authorisation
-/// (`crate::links`). A failed grab is answered by D-205 (4)'s rule ([`grab_failed`]).
-async fn download(state: &Arc<State>, id: u32, p: &HashMap<String, String>, source: String, started: std::time::Instant) -> Answer {
+/// (`crate::links`). A link Prowlarr minted, which an app still holds after the switch, is
+/// opened with Prowlarr's key when the request carries the API key (`keyed`), as Prowlarr's
+/// route takes it (R9, D-290). A failed grab is answered by D-205 (4)'s rule ([`grab_failed`]).
+async fn download(state: &Arc<State>, id: u32, p: &HashMap<String, String>, keyed: bool, source: String, started: std::time::Instant) -> Answer {
     let Some(ix) = state.indexer(id) else { return answer(StatusCode::NOT_FOUND, None, "") };
-    let Some(link) = p.get("link").and_then(|t| state.links.open(id, t)) else {
+    let Some(link) = p.get("link").and_then(|t| state.links.open(id, t).or_else(|| if keyed { prowlarrs_link(state, t) } else { None })) else {
         return answer(StatusCode::NOT_FOUND, None, "");
     };
     // Its own link (the token checked first), but the indexer is switched off: not even a
@@ -742,6 +749,11 @@ async fn download(state: &Arc<State>, id: u32, p: &HashMap<String, String>, sour
         });
     }
     answer
+}
+
+/// The site's link inside a link Prowlarr minted, if an import brought Prowlarr's key (D-290).
+fn prowlarrs_link(state: &State, link: &str) -> Option<SiteLink> {
+    state.system.prowlarr_links.read().expect("Prowlarr links lock").as_ref()?.open(link).map(SiteLink::Whole)
 }
 
 /// How a grab counts against the grab limit and what the history says of it: whether the site
@@ -882,9 +894,11 @@ fn location(link: &str) -> HeaderValue {
 mod tests {
     use super::*;
 
-    /// A grab as the route runs it, asked without a `User-Agent`.
+    /// A grab as the route runs it, asked without a `User-Agent`; keyed when `apikey` is the
+    /// service's.
     async fn download(state: &Arc<State>, id: u32, p: &HashMap<String, String>) -> Answer {
-        super::download(state, id, p, String::new(), std::time::Instant::now()).await
+        let keyed = p.get("apikey").is_some_and(|k| *k == state.api_key);
+        super::download(state, id, p, keyed, String::new(), std::time::Instant::now()).await
     }
     use crate::indexer::unix_now;
 
@@ -1056,9 +1070,9 @@ mod tests {
         assert_eq!(r.status(), StatusCode::NOT_FOUND, "a token of another indexer");
 
         // A link Prowlarr minted, as the apps still hold it after the switch (R9; recorded by
-        // `cargo xt arr switch`, D-196): its data-protection token opens with no key of dredgr's.
-        // 404 without a request to the site, on which the apps drop the release and count no
-        // failure against the indexer.
+        // `cargo xt arr switch`, D-196), in a dredgr that holds no Prowlarr key (D-290): 404
+        // without a request to the site, on which the apps drop the release and count no failure
+        // against the indexer.
         let prowlarrs = HashMap::from([
             ("apikey".to_string(), "prowlarrs-own-key".to_string()),
             ("link".to_string(), "ek1QWUNVZTduSkZHalVLRzJCSkZQNUVkS01yYmRVS0VXM3NrN2RnTlBtTk5TMVJlbkowWHg4TFZjMFlGa0ZkSTZYYlZZOXNDQ3RaZXcrK1ZJeGxmZ3AwcEMrOWppcnhYNGNaU2ZuM1pjdFk9".to_string()),
@@ -1066,6 +1080,47 @@ mod tests {
         ]);
         let r = download(&state, 3, &prowlarrs).await;
         assert_eq!(r.status(), StatusCode::NOT_FOUND, "a link Prowlarr minted");
+    }
+
+    /// A link Prowlarr minted, which an app still holds after the switch (R9, D-290): once an
+    /// import brought Prowlarr's key, and with the API key in the request as Prowlarr's route
+    /// takes it, it is served as dredgr's own link to the same site link (the site's file, a
+    /// magnet's redirect); before that, without the API key or with another, or minted with
+    /// another key: 404, the site not asked.
+    #[tokio::test]
+    async fn a_link_prowlarr_minted_is_served_with_its_key() {
+        use crate::links::ProwlarrLinks;
+        use http_body_util::BodyExt as _;
+        const KEY: &str = "0123456789abcdef0123456789abcdef";
+        let (base, count) = fixed_site(b"HTTP/1.1 200 OK\r\ncontent-type: application/x-bittorrent\r\ncontent-length: 21\r\n\r\nd4:infod6:lengthi1eee").await;
+        let state = one_indexer(base.clone(), Duration::from_secs(5));
+        let prowlarr = ProwlarrLinks::new(KEY).expect("key");
+        let link = prowlarr.seal([3; 16], &format!("{base}download.php?id=5"));
+        let ask = |apikey: Option<&str>, link: &str| {
+            let mut p = HashMap::from([("link".to_string(), link.to_string()), ("file".to_string(), "Some.Release.1080p".to_string())]);
+            if let Some(k) = apikey {
+                p.insert("apikey".into(), k.into());
+            }
+            p
+        };
+        assert_eq!(download(&state, 1, &ask(Some("k"), &link)).await.status(), StatusCode::NOT_FOUND, "no key imported");
+        *state.system.prowlarr_links.write().expect("lock") = ProwlarrLinks::new(KEY);
+        assert_eq!(download(&state, 1, &ask(None, &link)).await.status(), StatusCode::NOT_FOUND, "without the API key");
+        assert_eq!(download(&state, 1, &ask(Some("other"), &link)).await.status(), StatusCode::NOT_FOUND, "another API key");
+        let another = ProwlarrLinks::new("1123456789abcdef0123456789abcdef").expect("key").seal([3; 16], &format!("{base}download.php?id=5"));
+        assert_eq!(download(&state, 1, &ask(Some("k"), &another)).await.status(), StatusCode::NOT_FOUND, "another key's link");
+        assert_eq!(count.load(std::sync::atomic::Ordering::SeqCst), 0, "the site not asked");
+
+        let r = download(&state, 1, &ask(Some("k"), &link)).await;
+        assert_eq!(r.status(), StatusCode::OK);
+        assert_eq!(r.into_body().collect().await.expect("body").to_bytes(), "d4:infod6:lengthi1eee");
+        assert_eq!(count.load(std::sync::atomic::Ordering::SeqCst), 1);
+        let magnet = "magnet:?xt=urn:btih:a&dn=b";
+        let r = download(&state, 1, &ask(Some("k"), &prowlarr.seal([9; 16], magnet))).await;
+        assert_eq!((r.status(), r.headers().get(LOCATION).map(|v| v.to_str().expect("text").to_string())), (StatusCode::MOVED_PERMANENTLY, Some(magnet.to_string())));
+        // dredgr's own tokens still need no API key.
+        let own = state.links.seal(1, &base, "magnet:?xt=urn:btih:c");
+        assert_eq!(download(&state, 1, &ask(None, &own)).await.status(), StatusCode::MOVED_PERMANENTLY);
     }
 
     /// A local site answering every request with `answer` on kept-alive connections; counts

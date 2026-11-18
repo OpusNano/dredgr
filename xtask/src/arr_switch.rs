@@ -14,11 +14,12 @@
 //! What must hold:
 //! - the download links the apps still hold from Prowlarr (R9: their grab history, a release
 //!   waiting in a delay profile, the last release of each RSS sync; read from their databases)
-//!   answer 404 at dredgr without a request to any site (Prowlarr served them): the one status
-//!   on which the apps drop the release without counting a failure against the indexer;
+//!   are served by dredgr with Prowlarr's imported key as Prowlarr served them (D-290): the same
+//!   status, file length and redirect, the site asked what Prowlarr asked or less (a download
+//!   block's repeats left out, EXPLAINED `download-block-requests`);
 //! - the release waiting in the delay profile, grabbed at the next RSS sync through its held
-//!   link, is dropped by the app (no file, no failure recorded, no longer pending) and grabbed
-//!   through dredgr's own link at the RSS sync after, once the site lists it again;
+//!   link, its site no longer listing it, is grabbed (the site's file in the folder, the site
+//!   asked once, no failure, no longer pending) and not grabbed again once the site lists it;
 //! - dredgr's first sync writes nothing to either app (the entries carry the digest of
 //!   Prowlarr's key, D-191 (3)) and the entries stay as they were;
 //! - through dredgr every entry passes the app's test, every RSS-enabled entry's feed is asked,
@@ -582,8 +583,42 @@ fn strings(v: &Value, out: &mut Vec<String>) {
 fn ask_link(link: &str) -> Value {
     let mark = log_mark();
     let (r, body) = http::request_bytes("GET", link, &[("Accept", "application/x-bittorrent")], None, 60).unwrap_or_else(|e| panic!("{link}: {e}"));
-    let hits: Vec<String> = mock_log_since(mark).iter().map(|e| format!("{} {}", e["site"].as_str().unwrap_or("?"), e["uri"].as_str().unwrap_or("?"))).collect();
+    let hits: Vec<String> = mock_log_since(mark)
+        .iter()
+        .map(|e| {
+            let via = e["via"].as_str().map(|v| format!(" via {v}")).unwrap_or_default();
+            format!("{} {} -> {}{via}", e["site"].as_str().unwrap_or("?"), e["uri"].as_str().unwrap_or("?"), e["status"])
+        })
+        .collect();
     json!({"status": r.status, "location": r.header("location"), "bytes": body.len(), "siteRequests": hits})
+}
+
+/// Whether a site request `ask_link` recorded is a bot check's rather than the grab's: an answer
+/// that is a challenge (403 or 503 from the mock's check) or a page the solver's browser fetched.
+/// Prowlarr's clearance and the solver's agent do not come over the switch, so dredgr's first
+/// request to such a site solves the check once (EXPLAINED `solver-clearance-after-the-switch`;
+/// the check itself is compared by `cargo xt compare flare`).
+fn bot_check(request: &str) -> bool {
+    request.contains(" -> 403") || request.contains(" -> 503") || request.contains(" via solver ")
+}
+
+/// Why dredgr's answer to a held link is not Prowlarr's (`ask_link`'s), if it is not: the same
+/// status, file length and redirect, and dredgr's site requests Prowlarr's or fewer, in its
+/// order (a download block's repeats left out, EXPLAINED `download-block-requests`), none only
+/// where Prowlarr asked none; a bot check's requests ([`bot_check`]) aside.
+fn served_alike(prowlarr: &Value, dredgr: &Value) -> Option<String> {
+    for field in ["status", "bytes", "location"] {
+        if prowlarr[field] != dredgr[field] {
+            return Some(format!("{field} differs"));
+        }
+    }
+    let list = |v: &Value| -> Vec<Value> { v["siteRequests"].as_array().map(|a| a.iter().filter(|r| !r.as_str().is_some_and(bot_check)).cloned().collect()).unwrap_or_default() };
+    let (theirs, ours) = (list(prowlarr), list(dredgr));
+    let mut rest = theirs.iter();
+    if !ours.iter().all(|r| rest.any(|t| t == r)) {
+        return Some("site requests not Prowlarr's or a part of them in order".into());
+    }
+    (ours.is_empty() != theirs.is_empty()).then(|| "the site asked by one and not the other".into())
 }
 
 /// How many grabs of `title` the app's history holds.
@@ -822,13 +857,14 @@ pub fn run() -> bool {
     sut.key = pk.clone();
     eprintln!("dredgr {} is up on Prowlarr's address ({})", sut.version, bin.display());
 
-    // The held links through dredgr.
+    // The held links through dredgr, served with Prowlarr's imported key as Prowlarr served them
+    // (D-290); the release waiting in the delay profile is asked last by the app, not here.
     for (a, links) in apps.iter().zip(held.iter_mut()) {
         for l in links.iter_mut() {
             let url = l["url"].as_str().expect("url").to_string();
             let answer = ask_link(&url);
-            if answer["status"] != 404 || answer["siteRequests"] != json!([]) {
-                findings.push(format!("{}: the held link in {} answers {answer} at dredgr, due 404 without a site request", a.name, l["in"]));
+            if let Some(why) = served_alike(&l["prowlarr"], &answer) {
+                findings.push(format!("{}: the held link in {} answers {answer} at dredgr, Prowlarr's {}: {why}", a.name, l["in"], l["prowlarr"]));
             }
             l["dredgr"] = answer;
             l.as_object_mut().expect("link").remove("url");
@@ -836,9 +872,9 @@ pub fn run() -> bool {
     }
 
     // The releases in the delay profile, their delay over, grabbed at the next RSS sync through
-    // their held links, the sites no longer listing them: dropped (the Usenet Blackhole: the
-    // 404 is "no longer available"; the Torrent Blackhole records the grab without a file,
-    // whatever the failure, when the release has no magnet), nothing counted against an indexer.
+    // their held links, the sites no longer listing them: the files are still there, so dredgr
+    // serves them (a torrent fetched by dredgr, an nzb the app fetches after dredgr's redirect),
+    // nothing counted against an indexer.
     let ready = fresh_at + DELAY_MIN * 60 + 5;
     let wait = ready.saturating_sub(unix_now());
     eprintln!("waiting {wait} s for the delay profile's minute");
@@ -859,26 +895,30 @@ pub fn run() -> bool {
         let hits = site_files(mark);
         let log = arr::app_log(a, from);
         let (files, waiting, failures) = (files_in(&folders[n]).len(), pending(a), arr::indexer_failures(a));
-        if files != 0 || !hits.is_empty() || !waiting.is_empty() || !failures.is_empty() {
-            findings.push(format!("{}: the held releases: {files} files, site file requests {hits:?}, still waiting {waiting:?}, indexer failures {failures:?}", a.name));
+        let due = FRESH.iter().filter(|f| f.2 == a.name).count();
+        if files != due || !waiting.is_empty() || !failures.is_empty() {
+            findings.push(format!("{}: the held releases: {files} files (due {due}), site file requests {hits:?}, still waiting {waiting:?}, indexer failures {failures:?}", a.name));
         }
+        let contents: Vec<Vec<u8>> = files_in(&folders[n]).iter().map(|f| std::fs::read(f).expect("grabbed file")).collect();
         let mut each = Vec::new();
-        for (site, _, _, title) in FRESH.iter().filter(|f| f.2 == a.name) {
+        for (site, item, _, title) in FRESH.iter().filter(|f| f.2 == a.name) {
             let lines: Vec<String> = log.lines().filter(|l| l.contains(title) && (l.contains("|Warn|") || l.contains("|Error|") || l.contains("|Info|"))).map(|l| l.chars().take(240).collect()).collect();
             let gone = lines.iter().any(|l| l.contains("no longer"));
             let grabbed = grabs_of(a, title);
-            eprintln!("  {}: {title} held at the RSS sync ({}): dropped as gone {gone}, recorded as grabbed {grabbed}", a.name, sync.status);
-            // An nzb: dropped as gone, no grab recorded. A torrent: as the Torrent Blackhole does.
-            if !gone || (*site == "syncnzb" && grabbed != 0) {
-                findings.push(format!("{}: {title} held: dropped as gone {gone}, recorded as grabbed {grabbed}: {lines:?}", a.name));
+            let newznab = *site == "syncnzb";
+            let want = if newznab { nzb(site, *item).into_bytes() } else { torrent(site, *item).into_bytes() };
+            let path = format!("/site/{site}/{}", file_path(*item, newznab));
+            let (got, asked) = (contents.contains(&want), hits.iter().filter(|h| **h == path).count());
+            eprintln!("  {}: {title} held at the RSS sync ({}): file {got}, site asked {asked} times, dropped as gone {gone}, recorded as grabbed {grabbed}", a.name, sync.status);
+            if gone || grabbed != 1 || !got || asked != 1 {
+                findings.push(format!("{}: {title} held: file {got}, site asked {asked} times, dropped as gone {gone}, recorded as grabbed {grabbed}, due the file, one request, one grab: {lines:?}", a.name));
             }
-            each.push(json!({"title": title, "droppedAsGone": gone, "recordedAsGrabbed": grabbed, "log": lines}));
+            each.push(json!({"title": title, "file": got, "siteRequests": asked, "droppedAsGone": gone, "recordedAsGrabbed": grabbed, "log": lines}));
         }
         delayed.push(json!({"app": a.name, "rss": sync.status, "files": files, "siteFileRequests": hits, "waiting": waiting, "failures": failures, "releases": each}));
     }
-    // The sites list them again: the next RSS sync grabs the nzbs through dredgr's own links (the
-    // app follows dredgr's redirect to the site); the torrents only where the app did not record
-    // a grab.
+    // The sites list them again: grabbed already through the held links, the next RSS sync
+    // grabs none of them again.
     fresh_sites(true);
     for (n, a) in apps.iter().enumerate() {
         empty(&folders[n]);
@@ -894,9 +934,12 @@ pub fn run() -> bool {
             let path = format!("/site/{site}/{}", file_path(*item, newznab));
             let (got, asked) = (files.contains(&want), hits.iter().filter(|h| **h == path).count());
             eprintln!("  {}: {title} at the next RSS sync ({}): grabbed {got}, site asked {asked} times", a.name, sync.status);
-            let due = newznab || delayed[n]["releases"][k]["recordedAsGrabbed"] == 0;
+            let due = delayed[n]["releases"][k]["recordedAsGrabbed"] == 0;
             if due && (!got || asked != 1) {
                 findings.push(format!("{}: {title} not grabbed through dredgr at the RSS sync: file {got}, {asked} site requests ({hits:?})", a.name));
+            }
+            if !due && (got || asked != 0) {
+                findings.push(format!("{}: {title} grabbed again at the RSS sync: file {got}, {asked} site requests ({hits:?})", a.name));
             }
             again.push(json!({"title": title, "grabbed": got, "siteRequests": asked, "due": due}));
         }
@@ -951,7 +994,7 @@ pub fn run() -> bool {
     let ok = findings.is_empty();
     eprintln!(
         "\n{}; the run's record: {}",
-        if ok { "the switch works: the apps use dredgr as they used Prowlarr; the links they held from Prowlarr answer 404, the release waiting on one dropped and grabbed again through dredgr" } else { "the switch FAILED (see above)" },
+        if ok { "the switch works: the apps use dredgr as they used Prowlarr; the links they held from Prowlarr are served as Prowlarr served them, the releases waiting on them grabbed" } else { "the switch FAILED (see above)" },
         path.display()
     );
     ok
@@ -960,6 +1003,28 @@ pub fn run() -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn held_links_served_alike() {
+        let at = |status: u16, bytes: u64, requests: &[&str]| json!({"status": status, "location": null, "bytes": bytes, "siteRequests": requests});
+        let prowlarr = at(200, 51200, &["accdl /thanks.php -> 200", "accdl /details.php?id=1 -> 200", "accdl /1.torrent -> 200", "accdl /1.torrent -> 200"]);
+        assert_eq!(served_alike(&prowlarr, &prowlarr), None);
+        assert_eq!(served_alike(&prowlarr, &at(200, 51200, &["accdl /thanks.php -> 200", "accdl /details.php?id=1 -> 200", "accdl /1.torrent -> 200"])), None, "repeats left out");
+        assert!(served_alike(&prowlarr, &at(200, 51200, &["accdl /1.torrent -> 200", "accdl /thanks.php -> 200"])).is_some(), "out of order");
+        assert!(served_alike(&prowlarr, &at(200, 51200, &["accdl /other -> 200"])).is_some());
+        assert!(served_alike(&prowlarr, &at(200, 51200, &["accdl /thanks.php -> 200", "accdl /details.php?id=1 -> 500", "accdl /1.torrent -> 200"])).is_some(), "another status");
+        // The bot check solved on the first request after the switch: the grab's request alike.
+        let flare = at(200, 140, &["accflare /dl/1.torrent -> 200"]);
+        let solved = at(200, 140, &["accflare /dl/1.torrent -> 403", "accflare /dl/1.torrent -> 403 via solver 127.0.22.50", "accflare /dl/1.torrent -> 200 via solver 127.0.22.50", "accflare /dl/1.torrent -> 200"]);
+        assert_eq!(served_alike(&flare, &solved), None);
+        assert!(served_alike(&flare, &at(200, 140, &["accflare /dl/1.torrent -> 403"])).is_some(), "only the check: the grab not asked");
+        assert!(served_alike(&prowlarr, &at(200, 51200, &[])).is_some(), "not asked");
+        assert!(served_alike(&prowlarr, &at(404, 0, &[])).is_some());
+        assert!(served_alike(&prowlarr, &at(200, 140, &["accdl /1.torrent"])).is_some(), "another file");
+        let moved = json!({"status": 301, "location": "http://127.0.0.1:1/dl/5.nzb", "bytes": 0, "siteRequests": []});
+        assert_eq!(served_alike(&moved, &moved), None);
+        assert!(served_alike(&moved, &json!({"status": 301, "location": "http://127.0.0.1:1/dl/6.nzb", "bytes": 0, "siteRequests": []})).is_some());
+    }
 
     #[test]
     fn dates_and_files() {

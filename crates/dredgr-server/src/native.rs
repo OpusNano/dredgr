@@ -737,7 +737,7 @@ pub static ROUTES: &[Route] = &[
         id: "importProwlarrBackup", tag: "import", public: false,
         raw: ("application/zip", import::BODY_LIMIT),
         summary: "Make dredgr what a Prowlarr backup holds.",
-        description: "The body is a backup Prowlarr made (System, Backup: the zip itself, as the file's bytes). Into a dredgr without indexers, apps, tags or sync profiles of its own, it writes Prowlarr's indexers, apps (with the indexer entries Prowlarr made in them, adopted at their first sync), tags, sync profiles, the last day's queries and grabs (counted against the indexers' limits) and settings, every one with Prowlarr's id, in one go or not at all; then serves them at once. The deadline and certificate validation are in use at once; the address, the URL base and Prowlarr's API key from dredgr's next start (until then the key in use stays). What is not imported, or imported with a difference, is in the answer's notes. When indexers of the backup run on definitions dredgr does not have yet (none downloaded so far, or older ones), the definitions source (`definitionsUrl`) is asked first, through the global proxy and under the certificate validation the import brings; with no source set, those indexers are not imported and the notes say so. No app is synced by the import: each is at its next scheduled sync, or `POST /apps/{id}/sync`. From the command line, with dredgr stopped: `dredgr import <backup.zip> --config <file>`.",
+        description: "The body is a backup Prowlarr made (System, Backup: the zip itself, as the file's bytes). Into a dredgr without indexers, apps, tags or sync profiles of its own, it writes Prowlarr's indexers, apps (with the indexer entries Prowlarr made in them, adopted at their first sync), tags, sync profiles, the last day's queries and grabs (counted against the indexers' limits), settings and the key of Prowlarr's download links (so the links the apps still hold from Prowlarr are served, given the API key as Prowlarr took them), every one with Prowlarr's id, in one go or not at all; then serves them at once. The deadline and certificate validation are in use at once; the address, the URL base and Prowlarr's API key from dredgr's next start (until then the key in use stays). What is not imported, or imported with a difference, is in the answer's notes. When indexers of the backup run on definitions dredgr does not have yet (none downloaded so far, or older ones), the definitions source (`definitionsUrl`) is asked first, through the global proxy and under the certificate validation the import brings; with no source set, those indexers are not imported and the notes say so. No app is synced by the import: each is at its next scheduled sync, or `POST /apps/{id}/sync`. From the command line, with dredgr stopped: `dredgr import <backup.zip> --config <file>`.",
         errors: [
             (400, "The backup could not be read (not a Prowlarr backup, or from a Prowlarr on Postgres); the detail says why."),
             (409, "dredgr already holds indexers, apps, tags or sync profiles (the detail names them): nothing was imported."),
@@ -3520,8 +3520,8 @@ mod tests {
 
     /// A backup posted to a dredgr holding nothing is in the store and served at once: the
     /// indexers in the snapshot as a start reads them (their uses counted), the apps, tags and
-    /// profiles listed, the live settings in use where the file does not set them; the API key
-    /// at the next start, said so. A body that is no backup, a dredgr that holds something and a
+    /// profiles listed, the live settings in use where the file does not set them, the key of
+    /// Prowlarr's download links (D-290); the API key at the next start, said so. A body that is no backup, a dredgr that holds something and a
     /// second import at the same time are refused, nothing written.
     #[tokio::test]
     async fn a_prowlarr_backup_is_imported_and_served() {
@@ -3569,6 +3569,13 @@ mod tests {
         assert!(!r.to_string().contains(plan.api_key.as_deref().expect("key")), "the key is never shown");
         let global = plan.settings.iter().find(|(n, _)| *n == crate::settings::Name::GlobalProxy).map(|(_, v)| crate::proxy::Global::from_text(v).expect("a proxy")).expect("the recorded backup's global proxy");
         assert!(!global.proxy.password.is_empty() && !r.to_string().contains(&global.proxy.password), "the global proxy's password is never shown");
+        // Prowlarr's download-link key (D-290): never shown, in its own row, in use at once.
+        let link_key = plan.prowlarr_link_key.clone().expect("the recorded backup's download-link key");
+        assert!(!r.to_string().contains(&link_key), "the link key is never shown");
+        assert_eq!(fx.store.call(|c| crate::store::settings::prowlarr_link_key(c)).await.expect("read").as_deref(), Some(link_key.as_str()));
+        let site = "http://site.invalid/dl/1.torrent";
+        let link = crate::links::ProwlarrLinks::new(&link_key).expect("key").seal([1; 16], site);
+        assert_eq!(s.system.prowlarr_links.read().expect("lock").as_ref().and_then(|k| k.open(&link)).as_deref(), Some(site));
 
         // Served as a start reads the store: every indexer, its uses counted.
         assert_eq!(fx.stored().await, plan.indexers);
