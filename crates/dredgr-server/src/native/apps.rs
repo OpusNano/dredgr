@@ -187,8 +187,7 @@ api_input! {
 api_object! {
     /// What a test of an app found: whether it answers as the app it is said to be, at a
     /// version dredgr syncs (Sonarr 3.0.5 and later, Radarr 3.1.1 and later but 4.0.0 to
-    /// 4.0.3), takes
-    /// its API key, and reaches dredgr (the app's own test of an indexer entry at dredgr's test
+    /// 4.0.3, Lidarr 1.0.2 and later, any Whisparr), takes its API key, and reaches dredgr (the app's own test of an indexer entry at dredgr's test
     /// feed, `{dredgrUrl}/0/api`).
     pub struct AppTest {
         /// Whether the app works with dredgr.

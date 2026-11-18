@@ -47,15 +47,17 @@ use crate::store::apps::{self as stored, Entry, key_digest};
 
 /// Whether dredgr syncs `kind` at `version` (as its `X-Application-Version` header says it);
 /// why not when it does not. The versions Prowlarr syncs (recorded by `cargo xt compare
-/// arrversion`, D-180): Sonarr 3.0.5 and later; Radarr 3.1.1 to 3.x, and 4.0.4 and later
-/// (Radarr 4.0.0 to 4.0.3 are refused). Lidarr and Whisparr: any version for now; AR-a3
-/// records the ones Prowlarr syncs. A version that is not numbers between dots is refused.
+/// arrversion`, D-180, D-264): Sonarr 3.0.5 and later; Radarr 3.1.1 to 3.x, and 4.0.4 and
+/// later (Radarr 4.0.0 to 4.0.3 are refused); Lidarr 1.0.2 and later; Whisparr any version,
+/// whatever it says (Prowlarr reads none of it). Other than Whisparr's, a version that is not
+/// numbers between dots is refused (Prowlarr fails its test).
 pub fn supported(kind: AppKind, version: &str) -> Result<(), String> {
     let name = kind.name();
     let synced = match kind {
         AppKind::Sonarr => "3.0.5 and later",
         AppKind::Radarr => "3.1.1 to 3.x and 4.0.4 and later",
-        AppKind::Lidarr | AppKind::Whisparr => "",
+        AppKind::Lidarr => "1.0.2 and later",
+        AppKind::Whisparr => return Ok(()),
     };
     let parts: Option<Vec<u32>> = version.trim().split('.').map(|p| p.parse().ok()).collect();
     let Some(parts) = parts else {
@@ -68,7 +70,8 @@ pub fn supported(kind: AppKind, version: &str) -> Result<(), String> {
         AppKind::Sonarr => [3, 0, 5],
         AppKind::Radarr if v[0] == 3 => [3, 1, 1],
         AppKind::Radarr => [4, 0, 4],
-        AppKind::Lidarr | AppKind::Whisparr => [0, 0, 0],
+        AppKind::Lidarr => [1, 0, 2],
+        AppKind::Whisparr => [0, 0, 0],
     };
     if v < oldest {
         return Err(format!("{name} {version} is too old: dredgr syncs {name} {synced}"));

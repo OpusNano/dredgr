@@ -261,7 +261,7 @@
         "type": "object"
       },
       "AppTest": {
-        "description": "What a test of an app found: whether it answers as the app it is said to be, at a version dredgr syncs (Sonarr 3.0.5 and later, Radarr 3.1.1 and later but 4.0.0 to 4.0.3), takes its API key, and reaches dredgr (the app's own test of an indexer entry at dredgr's test feed, `{dredgrUrl}/0/api`).",
+        "description": "What a test of an app found: whether it answers as the app it is said to be, at a version dredgr syncs (Sonarr 3.0.5 and later, Radarr 3.1.1 and later but 4.0.0 to 4.0.3, Lidarr 1.0.2 and later, any Whisparr), takes its API key, and reaches dredgr (the app's own test of an indexer entry at dredgr's test feed, `{dredgrUrl}/0/api`).",
         "properties": {
           "ok": {
             "description": "Whether the app works with dredgr.",

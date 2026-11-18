@@ -488,27 +488,42 @@ async fn apps_that_cannot_be_synced_say_why() {
 }
 
 /// The versions dredgr syncs are the versions Prowlarr syncs: each version `cargo xt compare
-/// arrversion` made the apps say (D-180), accepted by dredgr exactly when Prowlarr's app test
-/// passed; and a version that is not numbers is refused.
+/// arrversion` made the apps say (D-180, D-264), accepted by dredgr exactly when Prowlarr's app
+/// test passed; and a version that is not numbers is refused, but Whisparr's (Prowlarr reads
+/// none of it).
 #[test]
 fn the_versions_synced_are_prowlarrs() {
     let path = format!("{}/../../verify/golden/prowlarr-{}/sync/versions.json", env!("CARGO_MANIFEST_DIR"), pin("PROWLARR_VERSION"));
     let golden: Value = serde_json::from_str(&std::fs::read_to_string(&path).expect("versions golden: run `cargo xt compare arrversion`")).expect("json");
     let tests = golden["tests"].as_array().expect("tests");
-    assert!(tests.len() >= 20, "{} recorded versions", tests.len());
+    assert!(tests.len() >= 40, "{} recorded versions", tests.len());
+    let mut seen = Vec::new();
     for t in tests {
         let kind = match t["app"].as_str() {
             Some("sonarr") => AppKind::Sonarr,
             Some("radarr") => AppKind::Radarr,
+            Some("lidarr") => AppKind::Lidarr,
+            Some("whisparr") => AppKind::Whisparr,
             other => panic!("app {other:?}"),
         };
+        if !seen.contains(&kind) {
+            seen.push(kind);
+        }
         let version = t["version"].as_str().expect("version");
         let prowlarr = t["test"]["status"] == 200;
         let dredgr = supported(kind, version);
         assert_eq!(dredgr.is_ok(), prowlarr, "{kind:?} {version}: Prowlarr {}, dredgr {dredgr:?}", t["test"]);
         if let Err(why) = dredgr {
-            assert!(why.contains("is too old") && why.contains(version), "{why}");
+            // Prowlarr's test failing on a version it cannot read says so ("cannot connect").
+            let unreadable = t["test"]["answer"].to_string().contains("cannot connect");
+            assert!(if unreadable { why.contains("cannot read") } else { why.contains("is too old") } && why.contains(version), "{why}");
         }
+    }
+    assert_eq!(seen.len(), 4, "every app's versions recorded: {seen:?}");
+    // Each app's own version, as its answers say it, is synced.
+    for (app, kind) in [("sonarr", AppKind::Sonarr), ("radarr", AppKind::Radarr), ("lidarr", AppKind::Lidarr), ("whisparr", AppKind::Whisparr)] {
+        let header = golden[format!("{app}_header")].as_str().unwrap_or_else(|| panic!("{app}'s header in the golden"));
+        assert!(supported(kind, header).is_ok(), "{app} {header}");
     }
     assert!(supported(AppKind::Sonarr, "4.0.20.3014").is_ok() && supported(AppKind::Radarr, "6.4.4.10685").is_ok());
     for odd in ["", "v4.0.1", "4.0.x", "4..0"] {

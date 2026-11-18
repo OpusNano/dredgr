@@ -35,29 +35,28 @@ const QUIET: Duration = Duration::from_millis(1000);
 const SETTLE_LIMIT: Duration = Duration::from_secs(120);
 
 /// dredgr's API key in this run (not a secret: loopback, a throwaway store).
-const KEY: &str = "syncdredgrkey0123456789ab";
+pub(crate) const KEY: &str = "syncdredgrkey0123456789ab";
 
 /// What dredgr cannot do yet, and the substep that removes each from this list (none since
 /// SY-d2, D-184: Sonarr refuses the user's entry at the disabled indexer 8's feed as with
 /// Prowlarr).
 const PENDING: &[(&str, &str)] = &[];
 
-struct Run {
-    sonarr: Arr,
-    radarr: Arr,
+pub(crate) struct Run {
+    /// The two apps, in the golden's order: the first plays Sonarr's part (the user's own
+    /// entries, tags), the second Radarr's (add and remove only, narrower categories).
+    apps: [Arr; 2],
     log: Log,
     golden: Vec<Value>,
     /// Each app's entries in the golden as of the last step compared.
     expected: [Vec<Value>; 2],
     /// Names dredgr keeps (feed URL, name) per app: adopted entries and those the user renamed.
-    kept: [Vec<(String, String)>; 2],
+    pub(crate) kept: [Vec<(String, String)>; 2],
     differences: Vec<String>,
     /// Entries that failed the app's own test.
     failing: Vec<String>,
     record: Vec<Value>,
 }
-
-const APPS: [&str; 2] = ["sonarr", "radarr"];
 
 fn dredgr(method: &str, path: &str, body: Option<&Value>) -> (u16, Value) {
     call(KEY, method, path, body)
@@ -72,7 +71,7 @@ pub(crate) fn call(key: &str, method: &str, path: &str, body: Option<&Value>) ->
 }
 
 /// A call to dredgr's API that must answer `want`; its answer.
-fn must(method: &str, path: &str, body: Option<Value>, want: u16) -> Value {
+pub(crate) fn must(method: &str, path: &str, body: Option<Value>, want: u16) -> Value {
     let (status, answer) = dredgr(method, path, body.as_ref());
     eprintln!("  dredgr {method} {path} -> {status}");
     assert_eq!(status, want, "{method} {path}: {answer}");
@@ -169,12 +168,22 @@ pub(crate) fn settle(key: &str, log: &Log) -> Duration {
 }
 
 impl Run {
-    /// Each app tests all its entries (`POST /api/v3/indexer/testall`), as its user can: every
+    /// A run against `apps` (as named in `golden`, Prowlarr's recorded steps), dredgr reaching
+    /// them through the proxies logging into `log`.
+    pub(crate) fn new(apps: [Arr; 2], log: Log, golden: &Value) -> Run {
+        for app in &apps {
+            assert_eq!(golden[app.name], app.version.as_str(), "{} is not the version Prowlarr's golden was recorded with", app.name);
+        }
+        let steps = golden["steps"].as_array().expect("steps").clone();
+        Run { apps, log, golden: steps, expected: [vec![], vec![]], kept: [vec![], vec![]], differences: vec![], failing: vec![], record: vec![] }
+    }
+
+    /// Each app tests all its entries (`POST <api>/indexer/testall`), as its user can: every
     /// entry must work, dredgr's key included. Failures go into `failing`.
-    fn test_all(&mut self, after: &str) {
+    pub(crate) fn test_all(&mut self, after: &str) {
         for n in 0..2 {
             let a = self.app(n);
-            let r = api(&a.url(""), &a.key, "POST", "/api/v3/indexer/testall", None);
+            let r = api(&a.url(""), &a.key, "POST", &format!("{}/indexer/testall", a.api()), None);
             let results = r.json();
             let list = results.as_array().unwrap_or_else(|| panic!("{} testall: {} {}", a.name, r.status, r.body));
             eprintln!("  {}: all {} entries tested", a.name, list.len());
@@ -183,13 +192,13 @@ impl Run {
         }
     }
 
-    fn app(&self, n: usize) -> &Arr {
-        if n == 0 { &self.sonarr } else { &self.radarr }
+    pub(crate) fn app(&self, n: usize) -> &Arr {
+        &self.apps[n]
     }
 
     fn entries(&self, n: usize) -> Vec<Value> {
         let a = self.app(n);
-        api(&a.url(""), &a.key, "GET", "/api/v3/indexer", None).json().as_array().expect("indexer list").iter().map(recorded::entry).collect()
+        api(&a.url(""), &a.key, "GET", &format!("{}/indexer", a.api()), None).json().as_array().expect("indexer list").iter().map(recorded::entry).collect()
     }
 
     fn settle(&self) -> Duration {
@@ -204,7 +213,13 @@ impl Run {
     /// One step: `act` runs it through dredgr's API (or an app's, as its user), then the step
     /// settles and each app's entries are compared with the golden's after step `label` (or
     /// after `compare_with`), but for the apps in `not_compared`.
-    fn step(&mut self, label: &str, compare_with: Option<&str>, not_compared: &[&str], act: impl FnOnce(&mut Run)) {
+    pub(crate) fn step(&mut self, label: &str, compare_with: Option<&str>, not_compared: &[&str], act: impl FnOnce(&mut Run)) {
+        self.step_expecting(label, compare_with, not_compared, |_, _| {}, act);
+    }
+
+    /// [`Run::step`], the golden's entries for app `n` changed by `expect(n, entries)` first
+    /// (a declared difference the golden's steps do not hold as such).
+    pub(crate) fn step_expecting(&mut self, label: &str, compare_with: Option<&str>, not_compared: &[&str], expect: impl Fn(usize, &mut Vec<Value>), act: impl FnOnce(&mut Run)) {
         let from = self.log.lock().expect("log").len();
         act(self);
         let settled = self.settle();
@@ -214,10 +229,11 @@ impl Run {
         let mut found = Vec::new();
         let mut lists = Vec::new();
         for a in 0..2 {
-            let name = APPS[a];
+            let name = self.apps[a].name;
             if let Value::Array(after) = &self.golden[with][name] {
                 self.expected[a] = after.clone();
             }
+            expect(a, &mut self.expected[a]);
             let got = self.entries(a);
             // A kept name lasts while Prowlarr's entry at that feed does.
             let expected = self.expected[a].clone();
@@ -236,7 +252,11 @@ impl Run {
             self.golden[n]["sent_to_apps"].as_array().map_or(0, Vec::len),
             if found.is_empty() { "the apps' entries are Prowlarr's".to_string() } else { found.join("\n  ") },
         );
-        self.record.push(json!({"step": label, "compared_with": self.golden[with]["step"], "not_compared": not_compared, "settled_ms": settled.as_millis() as u64, "sent_to_apps": sent, "differences": found, "sonarr": lists[0], "radarr": lists[1]}));
+        let mut record = json!({"step": label, "compared_with": self.golden[with]["step"], "not_compared": not_compared, "settled_ms": settled.as_millis() as u64, "sent_to_apps": sent, "differences": found});
+        for (app, list) in self.apps.iter().zip(lists) {
+            record[app.name] = Value::Array(list);
+        }
+        self.record.push(record);
         self.differences.extend(found.into_iter().map(|d| format!("{label}: {d}")));
     }
 }
@@ -254,14 +274,14 @@ fn indexer_input(v: &Value) -> Value {
     i
 }
 
-fn edit_indexer(id: u64, change: impl FnOnce(&mut Value)) {
+pub(crate) fn edit_indexer(id: u64, change: impl FnOnce(&mut Value)) {
     let mut i = indexer_input(&must("GET", &format!("/indexers/{id}"), None, 200));
     change(&mut i);
     must("PUT", &format!("/indexers/{id}"), Some(i), 200);
 }
 
 /// dredgr's app as its API's input to change it (the app's key left out: kept).
-fn edit_app(id: u64, change: impl FnOnce(&mut Value)) {
+pub(crate) fn edit_app(id: u64, change: impl FnOnce(&mut Value)) {
     let v = must("GET", &format!("/apps/{id}"), None, 200);
     let mut a = json!({"name": v["name"], "kind": v["kind"], "baseUrl": v["baseUrl"], "dredgrUrl": v["dredgrUrl"], "syncLevel": v["syncLevel"], "syncCategories": v["syncCategories"], "tags": v["tags"], "rejectBlocklistedTorrentHashes": v["rejectBlocklistedTorrentHashes"]});
     if v["kind"] == "sonarr" {
@@ -273,7 +293,7 @@ fn edit_app(id: u64, change: impl FnOnce(&mut Value)) {
 }
 
 /// Prowlarr's full sync (`ApplicationIndexerSync`): every app dredgr has, synced now.
-fn full_sync() {
+pub(crate) fn full_sync() {
     let apps = must("GET", "/apps", None, 200);
     for a in apps.as_array().expect("apps") {
         must("POST", &format!("/apps/{}/sync", a["id"]), None, 200);
@@ -281,18 +301,59 @@ fn full_sync() {
 }
 
 /// The app's entry at dredgr's feed for indexer `id`.
-fn app_entry_for(app: &Arr, id: u64) -> Value {
-    let list = api(&app.url(""), &app.key, "GET", "/api/v3/indexer", None).json();
+pub(crate) fn app_entry_for(app: &Arr, id: u64) -> Value {
+    let list = api(&app.url(""), &app.key, "GET", &format!("{}/indexer", app.api()), None).json();
     let feed = format!("{PROWLARR_URL}/{id}/");
     list.as_array().and_then(|l| l.iter().find(|e| feed_of(e) == feed)).cloned().unwrap_or_else(|| panic!("{} has no entry for indexer {id}", app.name))
+}
+
+/// Prowlarr's recorded sync golden `file` (written by `cargo xt compare <command>`).
+pub(crate) fn golden(file: &str, command: &str) -> Value {
+    let version = rig::pin("PROWLARR_VERSION");
+    let path = rig::root().join(format!("verify/golden/prowlarr-{version}/sync/{file}"));
+    let text = std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("Prowlarr's sync golden {}: cargo xt compare {command}", path.display()));
+    serde_json::from_str(&text).expect("golden json")
+}
+
+/// dredgr (`DREDGR_BIN`) on Prowlarr's address with API key [`KEY`], a fresh store in the run
+/// directory's `name`, the rig's definitions, no upstream refresh; its folder is `dir`.
+pub(crate) fn start_dredgr(name: &str) -> (rig::Sut, std::path::PathBuf) {
+    let dir = rig::run_dir().join(name);
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("run dir");
+    let config = json!({"listen": format!("127.0.0.1:{}", rig::PROWLARR_PORT), "api_key": KEY, "data_dir": dir.join("dredgr"), "definitions_url": "", "definitions": [rig::root().join("rig/defs")]});
+    let config_path = dir.join("dredgr.json");
+    std::fs::write(&config_path, config.to_string()).expect("dredgr config");
+    let sut = rig::start_dredgr_at(&rig::dredgr_bin(), &config_path, &format!("{name}-dredgr.log"));
+    eprintln!("dredgr {} is up ({})", sut.version, rig::dredgr_bin().display());
+    (sut, dir)
+}
+
+impl Run {
+    /// Every step of the golden run, the record written to the run directory's `record`; whether
+    /// dredgr left the apps as Prowlarr did and every entry passed the apps' tests.
+    pub(crate) fn finish(self, dredgr: &str, record: &str) -> bool {
+        assert_eq!(self.record.len(), self.golden.len(), "every step of Prowlarr's golden run");
+        let doc = json!({"dredgr": dredgr, "prowlarr_golden": rig::pin("PROWLARR_VERSION"), "pending": PENDING.iter().map(|(what, by)| json!({"what": what, "until": by})).collect::<Vec<_>>(), "steps": self.record, "testall_failures": self.failing});
+        let path = rig::run_dir().join(record);
+        std::fs::write(&path, serde_json::to_string_pretty(&doc).expect("json")).expect("write the record");
+        eprintln!("\nNot checked yet (PENDING):");
+        for (what, by) in PENDING {
+            eprintln!("  - {what} (until {by})");
+        }
+        let ok = self.differences.is_empty() && self.failing.is_empty();
+        for d in self.differences.iter().chain(&self.failing) {
+            eprintln!("DIFFERENT: {d}");
+        }
+        eprintln!("{}; the run's record: {}", if ok { "dredgr's sync left the apps as Prowlarr's did (but for the declared differences)" } else { "differences from Prowlarr's sync" }, path.display());
+        ok
+    }
 }
 
 pub fn run() -> bool {
     rig::ensure_contained();
     let _mock = rig::start_mock();
-    let version = rig::pin("PROWLARR_VERSION");
-    let golden_path = rig::root().join(format!("verify/golden/prowlarr-{version}/sync/sync.json"));
-    let golden: Value = serde_json::from_str(&std::fs::read_to_string(&golden_path).expect("Prowlarr's sync golden: cargo xt compare sync")).expect("golden json");
+    let golden = golden("sync.json", "sync");
 
     let cardigann = arr::sites();
     for s in &cardigann {
@@ -302,14 +363,7 @@ pub fn run() -> bool {
     for g in &generic {
         set_site(g.name, recorded::mock_site(g));
     }
-    let dir = rig::run_dir().join("arrsync");
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).expect("run dir");
-    let config = json!({"listen": format!("127.0.0.1:{}", rig::PROWLARR_PORT), "api_key": KEY, "data_dir": dir.join("dredgr"), "definitions_url": "", "definitions": [rig::root().join("rig/defs")]});
-    let config_path = dir.join("dredgr.json");
-    std::fs::write(&config_path, config.to_string()).expect("dredgr config");
-    let sut = rig::start_dredgr_at(&rig::dredgr_bin(), &config_path, "arr-sync-dredgr.log");
-    eprintln!("dredgr {} is up ({})", sut.version, rig::dredgr_bin().display());
+    let (sut, dir) = start_dredgr("arrsync");
 
     let log: Log = Arc::default();
     Proxy::start("sonarr", 18989, 8989, Arc::clone(&log));
@@ -317,11 +371,7 @@ pub fn run() -> bool {
     let sonarr = rig::start_arr("sonarr", &dir.join("sonarr"), true);
     let radarr = rig::start_arr("radarr", &dir.join("radarr"), true);
     eprintln!("Sonarr {} and Radarr {} are up", sonarr.version, radarr.version);
-    for (app, recorded_as) in [(&sonarr, &golden["sonarr"]), (&radarr, &golden["radarr"])] {
-        assert_eq!(recorded_as, app.version.as_str(), "{} is not the version Prowlarr's golden was recorded with", app.name);
-    }
-    let steps = golden["steps"].as_array().expect("steps").clone();
-    let mut run = Run { sonarr, radarr, log, golden: steps, expected: [vec![], vec![]], kept: [vec![], vec![]], differences: vec![], failing: vec![], record: vec![] };
+    let mut run = Run::new([sonarr, radarr], log, &golden);
 
     for s in &cardigann {
         let a = must("POST", "/indexers", Some(json!({"name": s.name, "kind": "definition", "definition": format!("dredgrbench{}", s.kind), "baseUrl": s.url})), 201);
@@ -352,13 +402,13 @@ pub fn run() -> bool {
             ("Disabled (Prowlarr)", format!("{PROWLARR_URL}/8/"), KEY.to_string(), vec![5000]),
         ];
         for (name, url, key, cats) in entries {
-            recorded::user_entry(&run.sonarr, name, &url, &key, &cats);
+            recorded::user_entry(run.app(0), name, &url, &key, &cats);
         }
         // Adopted: dredgr keeps the user's name (P1).
         run.kept[0].push((format!("{PROWLARR_URL}/7/"), "Mine (Prowlarr)".into()));
     });
     let app_input = |kind: &str, port: u16, key: &str| json!({"name": if kind == "sonarr" { "Sonarr" } else { "Radarr" }, "kind": kind, "syncLevel": "fullSync", "baseUrl": format!("http://127.0.0.1:{port}"), "apiKey": key, "dredgrUrl": PROWLARR_URL});
-    let (sonarr_key, radarr_key) = (run.sonarr.key.clone(), run.radarr.key.clone());
+    let (sonarr_key, radarr_key) = (run.app(0).key.clone(), run.app(1).key.clone());
     run.step("Sonarr added (full sync)", None, &[], |_| {
         let a = must("POST", "/apps", Some(app_input("sonarr", 18989, &sonarr_key)), 201);
         assert_eq!(a["id"].as_u64(), Some(1), "Sonarr: {a}");
@@ -387,22 +437,22 @@ pub fn run() -> bool {
         must("DELETE", "/indexers/6", None, 204);
     });
     run.step("Sonarr's entry for indexer 3 edited in Sonarr, then a full sync", None, &[], |run| {
-        let mut e = app_entry_for(&run.sonarr, 3);
+        let mut e = app_entry_for(run.app(0), 3);
         let id = e["id"].as_u64().expect("id");
         e["name"] = json!("edited in Sonarr");
         e["priority"] = json!(50);
         e["enableRss"] = json!(false);
         let cats = e["fields"].as_array_mut().expect("fields").iter_mut().find(|f| f["name"] == "categories").expect("categories");
         cats["value"] = json!([5040]);
-        let r = api(&run.sonarr.url(""), &run.sonarr.key, "PUT", &format!("/api/v3/indexer/{id}?forceSave=true"), Some(&e.to_string()));
+        let r = api(&run.app(0).url(""), &run.app(0).key, "PUT", &format!("/api/v3/indexer/{id}?forceSave=true"), Some(&e.to_string()));
         assert_eq!(r.status, 202, "Sonarr's own edit: {}", r.body);
         // A name the user gave is kept (P1).
         run.kept[0].push((format!("{PROWLARR_URL}/3/"), "edited in Sonarr".into()));
         full_sync();
     });
     run.step("Radarr's entry for indexer 4 deleted in Radarr, then a full sync", None, &[], |run| {
-        let id = app_entry_for(&run.radarr, 4)["id"].as_u64().expect("id");
-        let r = api(&run.radarr.url(""), &run.radarr.key, "DELETE", &format!("/api/v3/indexer/{id}"), None);
+        let id = app_entry_for(run.app(1), 4)["id"].as_u64().expect("id");
+        let r = api(&run.app(1).url(""), &run.app(1).key, "DELETE", &format!("/api/v3/indexer/{id}"), None);
         assert_eq!(r.status, 200, "Radarr's own delete: {}", r.body);
         full_sync();
     });
@@ -445,21 +495,7 @@ pub fn run() -> bool {
     run.step("Radarr removed from Prowlarr", None, &[], |_| {
         must("DELETE", "/apps/2", None, 204);
     });
-    assert_eq!(run.record.len(), run.golden.len(), "every step of Prowlarr's golden run");
-
-    let record = json!({"dredgr": sut.version, "prowlarr_golden": version, "pending": PENDING.iter().map(|(what, by)| json!({"what": what, "until": by})).collect::<Vec<_>>(), "steps": run.record, "testall_failures": run.failing});
-    let path = rig::run_dir().join("arr-sync.json");
-    std::fs::write(&path, serde_json::to_string_pretty(&record).expect("json")).expect("write the record");
-    eprintln!("\nNot checked yet (PENDING):");
-    for (what, by) in PENDING {
-        eprintln!("  - {what} (until {by})");
-    }
-    let ok = run.differences.is_empty() && run.failing.is_empty();
-    for d in run.differences.iter().chain(&run.failing) {
-        eprintln!("DIFFERENT: {d}");
-    }
-    eprintln!("{}; the run's record: {}", if ok { "dredgr's sync left the apps as Prowlarr's did (but for the declared differences)" } else { "differences from Prowlarr's sync" }, path.display());
-    ok
+    run.finish(&sut.version, "arr-sync.json")
 }
 
 #[cfg(test)]

@@ -8,6 +8,7 @@ mod arr_limits;
 mod arr_grabfail;
 mod arr_switch;
 mod arr_sync;
+mod arr_syncmore;
 mod baseline;
 mod compare;
 mod compare_newznab;
@@ -90,6 +91,7 @@ fn main() -> std::process::ExitCode {
             let ok = match std::env::args().nth(2).as_deref() {
                 Some("bench") => arr_bench::run(),
                 Some("sync") => arr_sync::run(),
+                Some("syncmore") => arr_syncmore::run(),
                 Some("adopt") => arr_adopt::run(),
                 Some("switch") => arr_switch::run(),
                 Some("limits") => arr_limits::run(),

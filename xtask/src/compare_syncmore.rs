@@ -34,7 +34,7 @@ use crate::rig::{self, Arr};
 pub(crate) const APPS: [&str; 2] = ["lidarr", "whisparr"];
 
 /// Prowlarr's implementation name of an app.
-fn implementation(app: &str) -> &'static str {
+pub(crate) fn implementation(app: &str) -> &'static str {
     match app {
         "lidarr" => "Lidarr",
         "whisparr" => "Whisparr",
@@ -43,7 +43,7 @@ fn implementation(app: &str) -> &'static str {
 }
 
 /// The proxy port in front of an app (Prowlarr's `baseUrl` for it), and the app's own.
-fn ports(app: &str) -> (u16, u16) {
+pub(crate) fn ports(app: &str) -> (u16, u16) {
     match app {
         "lidarr" => (18686, 8686),
         "whisparr" => (16969, 6969),
@@ -121,7 +121,7 @@ pub(crate) fn feed(g: &Generic) -> String {
 }
 
 /// The mock site of `g`: its caps at `api?t=caps`, [`feed`] to everything else.
-fn mock_site(g: &Generic) -> Value {
+pub(crate) fn mock_site(g: &Generic) -> Value {
     let query = if g.implementation == "Newznab" { format!("t=caps&apikey={SITE_KEY}") } else { "t=caps".to_string() };
     json!({"kind": "xml", "total": 0, "record": true,
         "routes": [{"path": "api", "query": query, "content_type": "application/xml", "body": g.caps}],

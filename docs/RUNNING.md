@@ -161,6 +161,9 @@ cargo xt arr sync            # dredgr's app sync with real Sonarr 4 and Radarr 6
                              # through dredgr's API, the apps' entries after each compared with
                              # Prowlarr's golden; the apps' own test of every entry twice (~80 s;
                              # D-179; DREDGR_BIN=$PWD/target/debug/dredgr; record in .rig/run/arr-sync.json)
+cargo xt arr syncmore        # the same with real Lidarr and Whisparr, AR-a1's 20 steps against
+                             # sync/syncmore.json (D-264; DREDGR_BIN=$PWD/target/debug/dredgr;
+                             # record in .rig/run/arr-syncmore.json)
 cargo xt arr adopt           # the takeover: Prowlarr syncs real Sonarr 4 (full) and Radarr 6
                              # (add-only) and stops; dredgr on its address adopts the entries (same
                              # ids, values, names; its key), then Test, RSS, search, grabs (~2.5 min;
@@ -197,8 +200,9 @@ cargo xt compare sync     # Prowlarr's app sync into real Sonarr and Radarr, 24 
 cargo xt compare syncmore # the same for Lidarr and Whisparr, 18 steps (~2 min, D-262); rewrites
                              # verify/golden/.../sync/syncmore.json
 cargo xt compare arrversion # the app versions Prowlarr syncs: its app test with the real apps'
-                             # version header rewritten (22 versions), an add as Sonarr v3 (~70 s,
-                             # D-180); rewrites verify/golden/.../sync/versions.json
+                             # version header rewritten (Sonarr, Radarr, Lidarr, Whisparr: 45
+                             # versions), an add as Sonarr v3 (~2 min, D-180, D-264); rewrites
+                             # verify/golden/.../sync/versions.json
 cargo xt compare appdown closed|refused|error # Prowlarr with Sonarr down (closed without an
                              # answer, refused, 503) on the stepped clock: syncs, tests, back-off,
                              # health, catch-up, the 6 h schedule (~3.7 min each, D-181); rewrites

@@ -307,10 +307,14 @@
       "version": "2.0.0.5344"
     }
   ],
+  "lidarr": "3.1.6.5079",
+  "lidarr_header": "3.1.6.5079",
   "prowlarr": "2.7.0.5723",
   "prowlarr_url": "http://127.0.0.1:9696",
   "radarr": "6.4.4.10685",
+  "radarr_header": "6.4.4.10685",
   "sonarr": "4.0.20.3014",
+  "sonarr_header": "4.0.20.3014",
   "tests": [
     {
       "app": "sonarr",
@@ -609,6 +613,299 @@
         "status": 200
       },
       "version": "6.4.4.10685"
+    },
+    {
+      "app": "lidarr",
+      "sent_to_app": [
+        "GET /api/v1/indexer/schema -> 200",
+        "POST /api/v1/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": [
+          {
+            "errorMessage": "Lidarr version should be at least 1.0.2. Version reported is 0.2.0.371",
+            "isWarning": false,
+            "propertyName": ""
+          }
+        ],
+        "status": 400
+      },
+      "version": "0.2.0.371"
+    },
+    {
+      "app": "lidarr",
+      "sent_to_app": [
+        "POST /api/v1/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": [
+          {
+            "errorMessage": "Lidarr version should be at least 1.0.2. Version reported is 0.8.1.2135",
+            "isWarning": false,
+            "propertyName": ""
+          }
+        ],
+        "status": 400
+      },
+      "version": "0.8.1.2135"
+    },
+    {
+      "app": "lidarr",
+      "sent_to_app": [
+        "POST /api/v1/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": [
+          {
+            "errorMessage": "Lidarr version should be at least 1.0.2. Version reported is 1.0.0.2255",
+            "isWarning": false,
+            "propertyName": ""
+          }
+        ],
+        "status": 400
+      },
+      "version": "1.0.0.2255"
+    },
+    {
+      "app": "lidarr",
+      "sent_to_app": [
+        "POST /api/v1/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": [
+          {
+            "errorMessage": "Lidarr version should be at least 1.0.2. Version reported is 1.0.1.99999",
+            "isWarning": false,
+            "propertyName": ""
+          }
+        ],
+        "status": 400
+      },
+      "version": "1.0.1.99999"
+    },
+    {
+      "app": "lidarr",
+      "sent_to_app": [
+        "POST /api/v1/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "1.0.2.0"
+    },
+    {
+      "app": "lidarr",
+      "sent_to_app": [
+        "POST /api/v1/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "1.0.2.2592"
+    },
+    {
+      "app": "lidarr",
+      "sent_to_app": [
+        "POST /api/v1/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "1.4.5.3639"
+    },
+    {
+      "app": "lidarr",
+      "sent_to_app": [
+        "POST /api/v1/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "2.0.0.0"
+    },
+    {
+      "app": "lidarr",
+      "sent_to_app": [
+        "POST /api/v1/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "2.13.3.4711"
+    },
+    {
+      "app": "lidarr",
+      "sent_to_app": [
+        "POST /api/v1/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "3.0.0.0"
+    },
+    {
+      "app": "lidarr",
+      "sent_to_app": [
+        "POST /api/v1/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": [
+          {
+            "errorMessage": "Unable to complete application test, cannot connect to Lidarr. The input string '6-release' was not in a correct format.",
+            "isWarning": false,
+            "propertyName": "BaseUrl"
+          }
+        ],
+        "status": 400
+      },
+      "version": "3.1.6-release.5079"
+    },
+    {
+      "app": "lidarr",
+      "sent_to_app": [
+        "POST /api/v1/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": [
+          {
+            "errorMessage": "Unable to complete application test, cannot connect to Lidarr. Version string portion was too short or too long. (Parameter 'input')",
+            "isWarning": false,
+            "propertyName": "BaseUrl"
+          }
+        ],
+        "status": 400
+      },
+      "version": "not-a-version"
+    },
+    {
+      "app": "lidarr",
+      "sent_to_app": [
+        "POST /api/v1/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "3.1.6.5079"
+    },
+    {
+      "app": "whisparr",
+      "sent_to_app": [
+        "GET /api/v3/indexer/schema -> 200",
+        "POST /api/v3/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "0.1.0.0"
+    },
+    {
+      "app": "whisparr",
+      "sent_to_app": [
+        "POST /api/v3/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "1.0.0.0"
+    },
+    {
+      "app": "whisparr",
+      "sent_to_app": [
+        "POST /api/v3/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "2.0.0.0"
+    },
+    {
+      "app": "whisparr",
+      "sent_to_app": [
+        "POST /api/v3/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "2.0.0.168"
+    },
+    {
+      "app": "whisparr",
+      "sent_to_app": [
+        "POST /api/v3/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "2.2.0-release.231"
+    },
+    {
+      "app": "whisparr",
+      "sent_to_app": [
+        "POST /api/v3/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "3.0.0.0"
+    },
+    {
+      "app": "whisparr",
+      "sent_to_app": [
+        "POST /api/v3/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "3.0.0.1000"
+    },
+    {
+      "app": "whisparr",
+      "sent_to_app": [
+        "POST /api/v3/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "4.0.0.0"
+    },
+    {
+      "app": "whisparr",
+      "sent_to_app": [
+        "POST /api/v3/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "not-a-version"
+    },
+    {
+      "app": "whisparr",
+      "sent_to_app": [
+        "POST /api/v3/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "2.2.0.231"
     }
-  ]
+  ],
+  "whisparr": "2.2.0-release.231",
+  "whisparr_header": "2.2.0.231"
 }

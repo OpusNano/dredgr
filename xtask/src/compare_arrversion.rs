@@ -1,5 +1,5 @@
-//! `cargo xt compare arrversion` (SY-b3b, D-180): which app versions the pinned Prowlarr syncs,
-//! and what it sends an app that says it is Sonarr v3.
+//! `cargo xt compare arrversion` (SY-b3b, D-180; Lidarr and Whisparr since AR-a3, D-264): which
+//! app versions the pinned Prowlarr syncs, and what it sends an app that says it is Sonarr v3.
 //!
 //! Sonarr v3 runs on Mono only, which the rig does not have; its source (fetched as data, D-180)
 //! settles its API. What remains is Prowlarr's side: the app's version is read from the
@@ -24,9 +24,11 @@ use crate::rig;
 /// The versions each app is made to say, oldest first (the pinned version itself follows): the
 /// last release before `/api/v3`, releases of each major version since, and each side of every
 /// boundary the first run found (Sonarr 3.0.5; Radarr 3.1.1 and 4.0.4).
-const VERSIONS: [(&str, &[&str]); 2] = [
+const VERSIONS: [(&str, &[&str]); 4] = [
     ("sonarr", &["2.0.0.5344", "3.0.0.4204", "3.0.4.994", "3.0.4.99999", "3.0.5.0", "3.0.5.1144", "3.0.6.1342", "3.0.10.1567", "4.0.0.0"]),
     ("radarr", &["0.2.0.1504", "3.0.0.4235", "3.1.0.99999", "3.1.1.0", "3.2.2.5080", "3.9.0.0", "4.0.0.5831", "4.0.3.99999", "4.0.4.0", "4.0.4.5922", "5.0.0.0"]),
+    ("lidarr", &["0.2.0.371", "0.8.1.2135", "1.0.0.2255", "1.0.1.99999", "1.0.2.0", "1.0.2.2592", "1.4.5.3639", "2.0.0.0", "2.13.3.4711", "3.0.0.0", "3.1.6-release.5079", "not-a-version"]),
+    ("whisparr", &["0.1.0.0", "1.0.0.0", "2.0.0.0", "2.0.0.168", "2.2.0-release.231", "3.0.0.0", "3.0.0.1000", "4.0.0.0", "not-a-version"]),
 ];
 
 /// The version Sonarr says for the recorded add: the last v3 release.
@@ -38,6 +40,8 @@ struct App {
     arr: rig::Arr,
     proxy_port: u16,
     version: Version,
+    /// What the app itself says in its answers' `X-Application-Version`.
+    header: String,
 }
 
 pub fn run() -> bool {
@@ -57,12 +61,17 @@ pub fn run() -> bool {
 
     let log: Log = Arc::default();
     let mut apps = Vec::new();
-    for (name, implementation, port, upstream) in [("sonarr", "Sonarr", 18989, 8989), ("radarr", "Radarr", 17878, 7878)] {
+    for (name, implementation, port, upstream) in [("sonarr", "Sonarr", 18989, 8989), ("radarr", "Radarr", 17878, 7878), ("lidarr", "Lidarr", 18686, 8686), ("whisparr", "Whisparr", 16969, 6969)] {
         let version: Version = Arc::new(Mutex::new(None));
         Proxy::start_as(name, port, upstream, Arc::clone(&log), Arc::clone(&version));
         let arr = rig::start_arr(name, &rig::run_dir().join(format!("arrversion/{name}")), true);
         eprintln!("{implementation} {} is up", arr.version);
-        apps.push(App { name, implementation, arr, proxy_port: port, version });
+        apps.push(App { name, implementation, arr, proxy_port: port, version, header: String::new() });
+    }
+    for app in &mut apps {
+        let r = api(&app.arr.url(""), &app.arr.key, "GET", &format!("{}/system/status", app.arr.api()), None);
+        app.header = r.header("X-Application-Version").unwrap_or_else(|| panic!("{} answers without X-Application-Version", app.name)).to_string();
+        eprintln!("{} says it is {}", app.implementation, app.header);
     }
     let item = |app: &App| -> Value {
         let mut item = app_schema.as_array().and_then(|a| a.iter().find(|i| i["implementation"] == app.implementation)).expect("app in Prowlarr's schema").clone();
@@ -99,7 +108,7 @@ pub fn run() -> bool {
             *app.version.lock().expect("version") = said.clone();
             let from = log.lock().expect("log").len();
             let r = api(&base, &key, "POST", "/api/v1/applications/test", Some(&item(app).to_string()));
-            let shown = said.clone().unwrap_or_else(|| app.arr.version.clone());
+            let shown = said.clone().unwrap_or_else(|| app.header.clone());
             let outcome = reply(r.status, &r.body);
             eprintln!("{} {shown}: test {} {}", app.implementation, r.status, outcome["answer"]);
             let sent: Vec<Value> = sent_since(from).iter().map(|s| json!(format!("{} {} -> {}", s["method"].as_str().unwrap_or(""), s["path"].as_str().unwrap_or(""), s["status"]))).collect();
@@ -140,16 +149,19 @@ pub fn run() -> bool {
         add(v, "/api/v1/applications?forceSave=true");
     }
 
-    let doc = json!({
-        "prowlarr": prowlarr_version,
-        "sonarr": apps[0].arr.version,
-        "radarr": apps[1].arr.version,
-        "prowlarr_url": PROWLARR_URL,
-        "tests": tests,
-        "adds": adds,
-    });
+    let mut doc = json!({"prowlarr": prowlarr_version});
+    for app in &apps {
+        doc[app.name] = json!(app.arr.version);
+        doc[format!("{}_header", app.name)] = json!(app.header);
+    }
+    doc["prowlarr_url"] = json!(PROWLARR_URL);
+    doc["tests"] = json!(tests);
+    doc["adds"] = json!(adds);
     let mut text = serde_json::to_string_pretty(&doc).expect("json");
-    text = text.replace(&key, "{PROWLARR_KEY}").replace(&apps[0].arr.key, "{SONARR_KEY}").replace(&apps[1].arr.key, "{RADARR_KEY}");
+    text = text.replace(&key, "{PROWLARR_KEY}");
+    for app in &apps {
+        text = text.replace(&app.arr.key, &format!("{{{}_KEY}}", app.name.to_uppercase()));
+    }
     std::fs::create_dir_all(&dir).expect("golden dir");
     std::fs::write(dir.join("versions.json"), text + "\n").expect("write golden");
     eprintln!("\nwritten to {}", dir.join("versions.json").display());
