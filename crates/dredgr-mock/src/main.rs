@@ -205,6 +205,9 @@ struct Route {
     /// When set, the request's query (without `?`, empty when there is none) must be exactly
     /// this: a login request and a search may share a path (`index.php`, `api/v1/torrents`).
     query: Option<String>,
+    /// When set, the request's body must contain this text: a login that checks what was sent
+    /// (a captcha's answer, `code=ACC7Q`) and a route after it for every other body.
+    body_has: Option<String>,
     status: u16,
     content_type: String,
     headers: Vec<(String, String)>,
@@ -224,6 +227,7 @@ impl Default for Route {
             method: None,
             path: String::new(),
             query: None,
+            body_has: None,
             status: 200,
             content_type: "text/html; charset=utf-8".into(),
             headers: Vec::new(),
@@ -264,6 +268,17 @@ impl Route {
             Bytes::from(self.body.clone())
         }
     }
+}
+
+/// The first of the site's routes a request matches: path, query, method and body as the route
+/// asks.
+fn route_for<'c>(cfg: &'c SiteConfig, method: &str, rest: &str, query: &str, body: &[u8]) -> Option<&'c Route> {
+    cfg.routes.iter().find(|r| {
+        r.path == rest
+            && r.query.as_deref().is_none_or(|q| q == query)
+            && r.method.as_deref().is_none_or(|m| m.eq_ignore_ascii_case(method))
+            && r.body_has.as_deref().is_none_or(|t| t.is_empty() || body.windows(t.len()).any(|w| w == t.as_bytes()))
+    })
 }
 
 fn route_response(route: &Route, session: Option<&Session>) -> MockResponse {
@@ -909,7 +924,7 @@ async fn serve_site(state: Arc<State>, conn: u64, conn_req: u64, tls: bool, via:
 
     let host = parts.headers.get(HOST).and_then(|h| h.to_str().ok()).unwrap_or("127.0.0.1");
     let origin = format!("{}://{host}", if tls { "https" } else { "http" });
-    let route = cfg.routes.iter().find(|r| r.path == rest && r.query.as_deref().is_none_or(|q| q == query) && r.method.as_deref().is_none_or(|m| m.eq_ignore_ascii_case(parts.method.as_str())));
+    let route = route_for(&cfg, parts.method.as_str(), rest, query, &body);
     let logged_out = cfg.session.as_ref().filter(|s| route.is_none_or(|r| r.needs_session) && !s.holds(&parts.headers));
     let challenged = cfg.clearance.as_ref().filter(|c| !c.holds(&parts.headers));
     let mut recorded_body: Option<Bytes> = None;
@@ -1355,6 +1370,29 @@ mod tests {
         assert!(h.proxied && h.name == "10.77.0.1" && !h.sni && h.error.is_none(), "{:?} {} {} {:?}", h.name, h.proxied, h.sni, h.error);
         drop(log);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(test)]
+mod route_tests {
+    use super::*;
+
+    /// A login that checks the captcha's answer: the route with `body_has` only for a body that
+    /// holds the text, the next route for every other one.
+    #[test]
+    fn a_route_can_ask_for_text_in_the_body() {
+        let cfg: SiteConfig = serde_json::from_str(
+            r#"{"routes": [{"method": "POST", "path": "takelogin.php", "body_has": "code=ACC7Q", "status": 302},
+                           {"method": "POST", "path": "takelogin.php", "body": "wrong"},
+                           {"path": "x", "body_has": ""}]}"#,
+        )
+        .unwrap();
+        let status = |body: &[u8]| route_for(&cfg, "POST", "takelogin.php", "", body).map(|r| r.status);
+        assert_eq!(status(b"username=u&code=ACC7Q&submit=1"), Some(302));
+        assert_eq!(status(b"username=u&code=ACC7&submit=1"), Some(200));
+        assert_eq!(status(b""), Some(200));
+        assert_eq!(route_for(&cfg, "GET", "takelogin.php", "", b"code=ACC7Q").map(|r| r.status), None);
+        assert!(route_for(&cfg, "GET", "x", "", b"").is_some(), "an empty text asks for nothing");
     }
 }
 

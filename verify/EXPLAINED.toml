@@ -132,9 +132,9 @@ compared = "xtask login.rs: every cap-* scenario on a definition of its own (iso
 
 [[difference]]
 what = "captcha-session-kept: the session of the login that sends a captcha's answer (CA-a, D-253)"
-prowlarr = "the answer is typed into the indexer's settings and sent by the add's (or save's) test, whose session is then dropped (D-040): the first search logs in again and, where the site shows the captcha again, fails at it and backs the indexer off (cap-ok, cap-test; a captcha site works in Prowlarr only until the next login)"
+prowlarr = "the answer is typed into the indexer's settings and sent by the add's or save's test; the add's session is dropped (D-040): the first search logs in again and, where the site shows the captcha again, fails at it and backs the indexer off (cap-ok, cap-test); a save of the added indexer with a new answer keeps its session (`cargo xt arr captcha`, D-269), so a captcha site works in Prowlarr once answered twice, until the site ends the session"
 dredgr = "the answer is sent by `POST /dredgr/v1/indexers/{id}/captcha/answer`, which tests the indexer at once; the session that login gets is the indexer's, kept and saved, so its searches need no login until the site ends the session"
-reason = "A captcha answered once must serve the user, not one test: Prowlarr's way makes every captcha site fail at its first search. D-040's one login fewer, D-128 (6)."
+reason = "A captcha answered once must serve the user, not one test: Prowlarr's way makes every captcha site fail at its first search after the add. D-040's one login fewer, D-128 (6)."
 compared = "xtask login_server::captchas_through_the_api_as_prowlarr: a step after the answer is dredgr's single request, answered by the site's session (the recording's own answer with that cookie), and works where Prowlarr logged in again (cap-ok, cap-noimg, cap-test); native::tests::a_captcha_is_offered_answered_and_its_session_kept"
 
 [[difference]]

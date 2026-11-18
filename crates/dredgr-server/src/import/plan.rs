@@ -710,7 +710,9 @@ fn definition_settings(extra: Option<&Value>, def: &Summary, changes: &mut Vec<S
     let Some(extra) = extra.and_then(Value::as_object) else { return out };
     for (name, v) in extra {
         let Some(d) = def.settings.iter().find(|d| &d.name == name) else {
-            if !name.starts_with("info") && !v.is_null() && v != "" {
+            // `CAPTCHA`: the answer Prowlarr's add or edit form sent with its test (`cardigannCaptcha`,
+            // AC-b3b), good for that one login only; dredgr shows its own captcha (D-253).
+            if !name.starts_with("info") && name != "CAPTCHA" && !v.is_null() && v != "" {
                 changes.push(format!("setting {name:?}: the definition has no such setting now: dropped"));
             }
             continue;
@@ -828,7 +830,7 @@ mod tests {
             sync_profiles: vec![PProfile { id: 1, name: "Standard".into(), enable_rss: true, enable_interactive_search: true, enable_automatic_search: true, minimum_seeders: 1 }],
             tags: vec![(1, "tv".into()), (2, "not a label".into()), (3, "TV".into())],
             indexers: vec![
-                indexer(1, "Site", "Cardigann", json!({"definitionFile": "site", "extraFieldData": {"username": "me", "freeleech": true, "sort": 0, "order": 5, "info_x": "text", "gone": "x"}, "baseSettings": {"limitsUnit": 1, "grabLimit": 3}})),
+                indexer(1, "Site", "Cardigann", json!({"definitionFile": "site", "extraFieldData": {"username": "me", "freeleech": true, "sort": 0, "order": 5, "info_x": "text", "gone": "x", "CAPTCHA": "ACC7Q"}, "baseSettings": {"limitsUnit": 1, "grabLimit": 3}})),
                 indexer(2, "Gone", "Cardigann", json!({"definitionFile": "nowhere"})),
                 indexer(3, "Native", "FileList", json!({})),
                 indexer(4, "Nzb", "Newznab", json!({"baseUrl": "https://nzb.example", "apiPath": "/api", "apiKey": "k", "additionalParameters": ""})),
@@ -883,6 +885,7 @@ mod tests {
         assert!(site_notes.iter().any(|(o, w)| *o == Outcome::Changed && w.contains("\"order\"") && w.contains("option 5")), "{site_notes:?}");
         assert!(site_notes.iter().any(|(_, w)| w.contains("\"gone\"")), "{site_notes:?}");
         assert!(!site_notes.iter().any(|(_, w)| w.contains("info_x")));
+        assert!(!site_notes.iter().any(|(_, w)| w.contains("CAPTCHA")), "the captcha's answer is no setting: {site_notes:?}");
         assert!(notes_of(&p, "indexer 2 (Gone)")[0].1.contains("\"nowhere\""));
         assert_eq!(notes_of(&p, "indexer 5 (Bad)"), [(Outcome::NotImported, "priority: give 1 (the first choice) to 50.")]);
         // Newznab: redirect is its default (on), no torrent options.

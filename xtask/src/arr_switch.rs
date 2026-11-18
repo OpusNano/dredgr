@@ -317,18 +317,18 @@ fn delay_torrents(app: &Arr) {
     assert_eq!(r.status / 100, 2, "{}: the delay profile: {} {:.300}", app.name, r.status, r.body);
 }
 
-fn entries(app: &Arr) -> Vec<Value> {
+pub(crate) fn entries(app: &Arr) -> Vec<Value> {
     api(&app.url(""), &app.key, "GET", "/api/v3/indexer", None).json().as_array().expect("indexer list").iter().map(recorded::entry).collect()
 }
 
 /// The manager's indexer id of an entry at Prowlarr's (later dredgr's) address.
-fn indexer_of(e: &Value) -> Option<u64> {
+pub(crate) fn indexer_of(e: &Value) -> Option<u64> {
     feed_of(e).strip_prefix(&format!("{PROWLARR_URL}/"))?.strip_suffix('/')?.parse().ok()
 }
 
 /// What an indexer of the rehearsal is, as far as its grabs go.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Kind {
+pub(crate) enum Kind {
     /// The bench JSON site (`dredgrbenchjson`): the file at `download/{id}.torrent`.
     Json,
     /// The bench HTML site (`dredgrbenchhtml`, `dredgrbenchlogin`): `download.php?id={id}`.
@@ -343,16 +343,16 @@ enum Kind {
 
 /// One indexer of the rehearsal: its id in both managers, its site, and the requests a grab
 /// makes there.
-struct Indexer {
-    id: u64,
-    site: String,
-    url: String,
-    kind: Kind,
-    newznab: bool,
+pub(crate) struct Indexer {
+    pub id: u64,
+    pub site: String,
+    pub url: String,
+    pub kind: Kind,
+    pub newznab: bool,
     /// The mock proxy every request to the site goes through (its address).
-    via: Option<&'static str>,
+    pub via: Option<&'static str>,
     /// Headers that get past the site's login, to fetch a file to compare.
-    pass: Vec<(&'static str, &'static str)>,
+    pub pass: Vec<(&'static str, &'static str)>,
 }
 
 impl Indexer {
@@ -414,7 +414,7 @@ fn target(app: &Arr) -> (&'static str, u64) {
 
 /// What one manager's turn with one app came to, per entry: its test, whether the RSS sync asked
 /// its feed, the releases the interactive search found through it, the grab.
-fn use_app(app: &Arr, manager: &str, indexers: &[Indexer], list: &[Value], folders: &(PathBuf, PathBuf), findings: &mut Vec<String>) -> Value {
+pub(crate) fn use_app(app: &Arr, manager: &str, indexers: &[Indexer], list: &[Value], folders: &(PathBuf, PathBuf), findings: &mut Vec<String>) -> Value {
     let label = format!("{} through {manager}", app.name);
     let mut per_entry = serde_json::Map::new();
     // The app's test of every entry.
@@ -607,7 +607,7 @@ fn keyless(e: &Value) -> Vec<(String, Value)> {
 }
 
 /// The two turns compared per app and entry: tests, RSS, releases found, grabs.
-fn compare_turns(app: &str, before: &Value, after: &Value, findings: &mut Vec<String>) {
+pub(crate) fn compare_turns(app: &str, before: &Value, after: &Value, findings: &mut Vec<String>) {
     let (b, a) = (before["entries"].as_object().expect("entries"), after["entries"].as_object().expect("entries"));
     if b.keys().ne(a.keys()) {
         findings.push(format!("{app}: entries used through Prowlarr {:?}, through dredgr {:?}", b.keys().collect::<Vec<_>>(), a.keys().collect::<Vec<_>>()));
@@ -644,7 +644,7 @@ fn find(dir: &Path, name: &str) -> Option<PathBuf> {
 
 /// Prowlarr's own backup: its `Backup` command, then the zip it wrote into its data directory
 /// (what a user downloads from its System > Backup page).
-fn prowlarr_backup(key: &str, data: &Path) -> PathBuf {
+pub(crate) fn prowlarr_backup(key: &str, data: &Path) -> PathBuf {
     let base = rig::prowlarr_url("");
     let r = api(&base, key, "POST", "/api/v1/command", Some(&json!({"name": "Backup"}).to_string()));
     assert_eq!(r.status / 100, 2, "Prowlarr's backup command: {} {:.300}", r.status, r.body);
