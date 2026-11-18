@@ -58,7 +58,7 @@ fn add_indexer(dredgr: &Sut, prowlarr: &Sut, url: &str) {
     ]);
     set_site(SITE, json!({"kind": "xml", "total": 0, "record": true, "routes": routes, "fallback": answer(200, RSS, &site_page(url))}));
     let body = json!({"name": SITE, "kind": "torznab", "baseUrl": url, "queryLimit": QUERY_LIMIT, "grabLimit": GRAB_LIMIT, "limitsUnit": "hour"});
-    let r = api(&dredgr.base, &dredgr.key, "POST", "/dredgr/v1/indexers", Some(&body.to_string()));
+    let r = api(&dredgr.base, &dredgr.key, "POST", "/dredgr/v1/indexers?forceSave=true", Some(&body.to_string()));
     assert_eq!((r.status, r.json()["id"].as_u64()), (201, Some(1)), "dredgr: adding {SITE}: {:.400}", r.body);
     let base = rig::prowlarr_url("");
     let schema = api(&base, &prowlarr.key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");

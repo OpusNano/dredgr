@@ -1158,10 +1158,12 @@ pub(super) async fn update_indexer(call: Call, input: IndexerInput) -> Result<In
 }
 
 /// Make an indexer, or change the one the path names: checked, written to the store, then
-/// served (one future for both routes: each async handler is ~12 KB of binary, D-165). A native
-/// tracker that is enabled is tested first unless the request says `forceSave` (NT-a2b, as
-/// Prowlarr tests it), outside the edit lock: on an indexer of its own that saves nothing, whose
-/// session (the token of its login) and back-off the saved one takes over.
+/// served (one future for both routes: each async handler is ~12 KB of binary, D-165). An
+/// indexer that is enabled, of any kind, is tested first unless the request says `forceSave`
+/// (NT-a2b, D-282, as Prowlarr tests every enabled indexer it saves), outside the edit lock: on an
+/// indexer of its own that saves nothing, whose session (a login's cookies, a native tracker's
+/// token) and back-off the saved one takes over. A site that answers with no releases worked
+/// (P9); one whose login shows a captcha is refused with the way to answer it.
 async fn save(call: Call, input: IndexerInput, change: bool) -> Result<Indexer, Problem> {
     let force = call.flag("forceSave")?;
     let store = store_of(&call)?;
@@ -1181,12 +1183,16 @@ async fn save(call: Call, input: IndexerInput, change: bool) -> Result<Indexer, 
         drop(edit);
         return Ok(indexer_of(old, summary.as_deref()));
     }
-    let tested = if cfg.native.is_some() && cfg.options.enable && !force {
+    let tested = if cfg.options.enable && !force {
         let tested = made(&call.state, cfg.clone(), old.as_deref(), false);
         drop(edit);
         let deadline = tokio::time::Instant::now() + call.state.deadline.get();
         if let Err(f) = tested.test(&call.state, deadline).await {
             crate::log!(Warn, "indexer {} not {} through the API: its test failed", cfg.name, if change { "changed" } else { "added" });
+            if tested.captcha().is_some() {
+                // The answer belongs to a saved indexer's session (`/indexers/{id}/captcha`).
+                return Err(bad("The indexer's test met a captcha at the site's login, so it was not saved. Send the request again with ?forceSave=true to save it untested, then fetch the captcha with POST /indexers/{id}/captcha and answer it with POST /indexers/{id}/captcha/answer."));
+            }
             return Err(bad(format!("The indexer's test failed, so it was not saved: {}. Correct it, or send the request again with ?forceSave=true to save it as it is.", tested.redact(&f.message))));
         }
         edit = call.state.system.edit.lock().await;

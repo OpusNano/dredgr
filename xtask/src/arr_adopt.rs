@@ -221,7 +221,7 @@ pub fn run() -> bool {
     };
     let p = must("POST", "/syncprofiles", json!({"name": "Interactive", "enableRss": false, "enableAutomaticSearch": false, "enableInteractiveSearch": true, "minimumSeeders": 7}), 201);
     for s in &cardigann {
-        let a = must("POST", "/indexers", json!({"name": s.name, "kind": "definition", "definition": format!("dredgrbench{}", s.kind), "baseUrl": s.url}), 201);
+        let a = must("POST", "/indexers?forceSave=true", json!({"name": s.name, "kind": "definition", "definition": format!("dredgrbench{}", s.kind), "baseUrl": s.url}), 201);
         assert_eq!(a["id"].as_u64(), Some(s.id), "dredgr's id for {}", s.name);
     }
     for (n, &g) in GENERIC.iter().enumerate().take(GENERIC.len() - 1) {
@@ -236,7 +236,7 @@ pub fn run() -> bool {
             "syncmovies" => input["syncProfileId"] = p["id"].clone(),
             _ => {}
         }
-        let a = must("POST", "/indexers", input, 201);
+        let a = must("POST", "/indexers?forceSave=true", input, 201);
         assert_eq!(a["id"].as_u64(), Some(n as u64 + 3), "dredgr's id for {}", site.name);
     }
     let from = log.lock().expect("log").len();

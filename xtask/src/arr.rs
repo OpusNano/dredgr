@@ -423,7 +423,7 @@ fn add_magnet_indexer(dredgr: &Sut, prowlarr: &Sut, s: &Site) {
     let routes = json!([{"path": "api", "query": "t=caps", "content_type": "application/xml", "body": page("tzcaps-all.xml")}, {"path": "dl/2.torrent", "content_type": "application/x-bittorrent", "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee"}]);
     set_site(&s.name, json!({"kind": "xml", "total": 0, "record": true, "routes": routes, "fallback": answer(200, RSS, &magnet_page(&s.url))}));
     let body = json!({"name": s.name, "kind": "torznab", "baseUrl": s.url, "torrent": {"preferMagnetUrl": true}});
-    let r = api(&dredgr.base, &dredgr.key, "POST", "/dredgr/v1/indexers", Some(&body.to_string()));
+    let r = api(&dredgr.base, &dredgr.key, "POST", "/dredgr/v1/indexers?forceSave=true", Some(&body.to_string()));
     assert_eq!((r.status, r.json()["id"].as_u64()), (201, Some(s.id)), "dredgr: adding {}: {:.400}", s.name, r.body);
     let base = rig::prowlarr_url("");
     let schema = api(&base, &prowlarr.key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");

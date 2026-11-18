@@ -140,7 +140,7 @@ compared = "xtask login_server::captchas_through_the_api_as_prowlarr: a step aft
 [[difference]]
 what = "captcha-on-a-saved-indexer: where the captcha is shown and answered (CA-a, D-253)"
 prowlarr = "in the add or edit form: `POST /api/v1/indexer/action/checkCaptcha` with the unsaved indexer fetches page and image, the answer is a settings field (`cardigannCaptcha`) sent with the save, whose test logs in with it"
-dredgr = "on the saved indexer: a definition's indexer is saved without a login (D-166), then `POST /dredgr/v1/indexers/{id}/captcha` fetches page and image, `GET` shows the one waiting (also one a search or test met: the test's answer carries it), and the answer route takes the answer for that image only (its `id`; 409 when another one waits) and logs in at once"
+dredgr = "on the saved indexer: an enabled indexer's add or change is tested first (D-282) and refused at a captcha with the way on (send it again with `forceSave`, then answer on the saved indexer); then `POST /dredgr/v1/indexers/{id}/captcha` fetches page and image, `GET` shows the one waiting (also one a search or test met: the test's answer carries it), and the answer route takes the answer for that image only (its `id`; 409 when another one waits) and logs in at once"
 reason = "The answer belongs to the image the user saw (D-128 (6)): a search meeting a new captcha meanwhile must not get the old answer. Nothing to keep for an unsaved indexer, and no second login path: the answer route is the test action. The requests to the site are Prowlarr's, step for step."
 compared = "xtask login_server::captchas_through_the_api_as_prowlarr (all 11 cap-* recordings: image, requests with bodies, outcome, the site's refusal)"
 
@@ -497,9 +497,9 @@ compared = "xtask compare_flare::replay::the_generic_cases_through_the_server_by
 [[difference]]
 what = "solver-for-the-indexer-being-added: which FlareSolverr an indexer's test uses while it is added"
 prowlarr = "tests the indexer before saving it, and that test uses the first FlareSolverr whatever the indexer's tags; once saved, its searches use only a solver sharing a tag, so an indexer with none passes its add behind a site's check and its first search fails (verify/golden/.../flare/flare.json: `tnone: add` and `cnone: add` called solver 1 and answered 201; `tnone: search 1`, `cnone: search 1` 429 without a call); an indexer whose search is a POST fails its add behind the check without calling the solver (`cpost: add`: its test's search sends an empty form; 400 with a null-reference message, `forceSave` too) although its searches then pass it"
-dredgr = "saves an indexer without a test (D-166: the test is its own action); the test action and every request after use the proxy and FlareSolverr the indexer is bound to (of each kind the lowest id sharing a tag, D-223), none when none, so a test passes only where its searches will; a POST search's test asks the solver with `request.post` and its (empty) form"
+dredgr = "tests an enabled indexer before saving it too (D-282), but its test, the test action and every request after use the proxy and FlareSolverr the indexer is bound to (of each kind the lowest id sharing a tag, D-223), none when none, so a test passes only where its searches will; a POST search's test asks the solver with `request.post` and its (empty) form"
 reason = "A test that passes where the searches then fail tells the user the opposite of what is true (D-220 (4)). D-222."
-compared = "dredgr-server native::tests::a_flaresolverr_carries_the_indexers_sharing_its_tags (the test action fails behind the check without a solver, passes once one shares its tag); xtask compare_flare::replay::the_cardigann_cases_and_adds_through_the_api_by_the_rule (cjson, cpost, clogin pass their test through their solver, each call as Prowlarr's for that page or as its rule makes it; cnone fails at the check without a call)"
+compared = "dredgr-server native::tests::a_flaresolverr_carries_the_indexers_sharing_its_tags (the test action fails behind the check without a solver, passes once one shares its tag); xtask compare_flare::replay::the_cardigann_cases_and_adds_through_the_api_by_the_rule (cjson, cpost, clogin are added, their add's test passing through their solver, each call as Prowlarr's for that page or as its rule makes it, so cpost is saved where Prowlarr refused it; cnone's add fails at the check without a call and is refused where Prowlarr saved it)"
 
 [[difference]]
 what = "solver-test-without-a-page: how a FlareSolverr is tested, before a save and on demand, and `forceSave`"
@@ -556,6 +556,20 @@ prowlarr = "tests it anyway and refuses it (400, the test's error), `forceSave` 
 dredgr = "saves it untested (`POST /dredgr/v1/indexers?forceSave=true`), as dredgr's `forceSave` does for apps and proxies; without it, tests and refuses as Prowlarr"
 reason = "The user asked for it by name: a tracker in maintenance can be set up now and serve when it is back, without the disable-then-enable detour Prowlarr needs; a failing search then backs off as any. NT-a2b."
 compared = "xtask compare_native::replay (DIFFERENT_ADDS: Prowlarr 400, dredgr 201 and the site not asked); native::tests::native_trackers_are_listed_made_and_tested"
+
+[[difference]]
+what = "force-save: adding or changing a definition or Generic Torznab or Newznab indexer with `forceSave` when its test would fail (D-282; native trackers: `native-force-save`)"
+prowlarr = "tests every enabled indexer it saves and refuses one whose test fails, `forceSave` or not (D-103 (3): the corpus's adds; verify/golden/.../native/avistaz.json `force-fails`); a disabled one is saved untested"
+dredgr = "saves it untested (`?forceSave=true`), as for native trackers, apps and proxies; without it, tests and refuses (400, the test's reason) as Prowlarr; a disabled one untested"
+reason = "The user asked for it by name: a site down for maintenance, or one whose login needs a captcha answered on the saved indexer, can be set up now; a failing search then backs off as any. D-282."
+compared = "dredgr-server native::tests::every_enabled_indexer_is_tested_before_it_is_saved; xtask compare_test::replay::generic_test_action_as_prowlarr (the add's requests, caps and search, as Prowlarr's)"
+
+[[difference]]
+what = "add-empty: adding or changing a definition or Generic Torznab or Newznab indexer whose test the site answers with no releases (D-282; native trackers: `native-add-empty`)"
+prowlarr = "refuses it (400 \"Query successful, but no results were returned from your indexer...\"; login/test-empty.json, D-103 (3))"
+dredgr = "saves it; the test action still says `ok` false with the reason"
+reason = "P9: an empty answer is a right answer; refusing it would keep a working site out until it lists something in the indexer's categories. As dredgr's test does not back off on it (D-166 (4)). D-282."
+compared = "dredgr-server native::tests::every_enabled_indexer_is_tested_before_it_is_saved (a change on an empty site and a Generic add on one, saved)"
 
 [[difference]]
 what = "native-add-empty: adding or changing a native tracker whose test the site answers with no releases (the AvistaZ family, D-239; AvistaZ freeleech only; PassThePopcorn, D-241)"

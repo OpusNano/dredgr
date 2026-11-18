@@ -1517,8 +1517,9 @@ mod replay {
 
     /// A Cardigann case through the API: its solver (when its indexer has one) added as a
     /// proxy with a tag of the case's own, the indexer added on its definition copy with that
-    /// tag, its test action run (where Prowlarr tested it while adding it), then its steps as
-    /// recorded; the differences.
+    /// tag (tested before it is saved, as Prowlarr's add; one without a solver refused, then
+    /// saved with `forceSave` and its test action run), then its steps as recorded; the
+    /// differences.
     async fn cardigann(doc: Arc<Value>, state: Arc<State>, c: Case, site: Arc<Site>, base: String, name: String) -> Vec<String> {
         let mut out = Vec::new();
         let solver = start_solver(&c, &site).await;
@@ -1536,9 +1537,6 @@ mod replay {
         if c.shape == Shape::Login {
             body["settings"] = json!([{"name": "username", "value": "alice"}, {"name": "password", "value": "secret"}]);
         }
-        let (st, made) = native(&state, "POST", "/indexers", Some(body)).await;
-        assert_eq!(st, 201, "{}: {made}", c.site);
-        let id = made["id"].as_u64().expect("id");
         let timeout_ms = solver.as_ref().map_or(0, |s| u64::try_from(s.1.timeout.as_millis()).expect("ms"));
         let take = || {
             let hits = std::mem::take(&mut *site.hits.lock().unwrap());
@@ -1546,18 +1544,26 @@ mod replay {
             (hits, calls)
         };
 
-        // The add: Prowlarr tests before saving; dredgr saves untested and its test action runs
-        // as the indexer is bound (EXPLAINED `solver-for-the-indexer-being-added`): past the
-        // check through its own solver, each call as Prowlarr's for that page; without one, it
-        // fails at the check.
-        let (_, test) = native(&state, "POST", &format!("/indexers/{id}/test"), None).await;
+        // The add: tested before it is saved, as Prowlarr's, but as the indexer will be bound
+        // (EXPLAINED `solver-for-the-indexer-being-added`): past the check through its own
+        // solver, each call as Prowlarr's for that page; without one, it fails at the check and
+        // is refused, then saved untested and its test action run (it backs the indexer off).
+        let (st, made) = native(&state, "POST", "/indexers", Some(body.clone())).await;
         let theirs = step(&doc, &format!("{}: add", c.site));
         let (hits, calls) = take();
         let label = format!("{}: add's test", c.site);
+        let id = match &solver {
+            Some(_) => made["id"].as_u64().unwrap_or(0),
+            None => {
+                let (forced, made) = native(&state, "POST", "/indexers?forceSave=true", Some(body)).await;
+                assert_eq!(forced, 201, "{}: {made}", c.site);
+                made["id"].as_u64().expect("id")
+            }
+        };
         match &solver {
             Some(_) => {
-                if test["ok"] != true || test["releases"].as_u64().unwrap_or(0) == 0 {
-                    out.push(format!("{label}: {test}"));
+                if st != 201 || !hits.iter().any(|h| h.status == 200 && h.target.contains("api/torrents")) {
+                    out.push(format!("{label}: {st} {made}, {hits:?}"));
                 }
                 // The calls Prowlarr made while adding; where it made none (the POST search
                 // with an empty form: its add failed before calling, `cpost: add`), the calls
@@ -1571,8 +1577,11 @@ mod replay {
                 out.extend(compare(&label, &theirs, &hits, &calls, timeout_ms, false, false));
             }
             None => {
-                if test["ok"] != false || !calls.is_empty() || hits.iter().any(|h| h.status == 200) {
-                    out.push(format!("{label}: without a solver: {test}, {hits:?}"));
+                let (_, test) = native(&state, "POST", &format!("/indexers/{id}/test"), None).await;
+                let (test_hits, test_calls) = take();
+                let refused = st == 400 && made["detail"].as_str().is_some_and(|d| d.contains("test failed"));
+                if !refused || test["ok"] != false || !calls.is_empty() || !test_calls.is_empty() || hits.iter().chain(&test_hits).any(|h| h.status == 200) {
+                    out.push(format!("{label}: without a solver: {st} {made}, {test}, {hits:?}, {test_hits:?}"));
                 }
             }
         }

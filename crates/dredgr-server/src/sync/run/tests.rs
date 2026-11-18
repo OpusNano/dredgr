@@ -725,7 +725,7 @@ async fn changes_sync_the_apps() {
     assert_eq!(fx.log(), ["GET /api/v3/indexer/schema", "GET /api/v3/indexer", "POST /api/v3/indexer", "POST /api/v3/indexer"], "the first sync");
     let entry_of = |indexer: u32| fx.entries().into_values().find(|e| value(e, "baseUrl") == &json!(format!("http://127.0.0.1:9696/{indexer}/")));
 
-    let (status, made) = api(s, "POST", "/indexers", Some(json!({ "name": "json", "kind": "definition", "definition": "dredgrbenchjson" }))).await;
+    let (status, made) = api(s, "POST", "/indexers?forceSave=true", Some(json!({ "name": "json", "kind": "definition", "definition": "dredgrbenchjson" }))).await;
     assert_eq!((status, &made["id"]), (201, &json!(4)), "{made}");
     settled(s).await;
     assert_eq!(entry_of(4).map(|e| e["name"].clone()), Some(json!("json (dredgr)")), "added");
@@ -759,7 +759,7 @@ async fn changes_sync_the_apps() {
 
     // Nothing changed: no sync. A disabled app: not asked.
     fx.log();
-    let (status, _) = api(s, "PUT", "/indexers/2", Some(json!({ "name": "nzb", "kind": "newznab", "baseUrl": s.indexer(2).expect("nzb").cfg.base_url }))).await;
+    let (status, _) = api(s, "PUT", "/indexers/2?forceSave=true", Some(json!({ "name": "nzb", "kind": "newznab", "baseUrl": s.indexer(2).expect("nzb").cfg.base_url }))).await;
     assert_eq!(status, 200);
     settled(s).await;
     assert!(fx.log().is_empty(), "an unchanged indexer syncs nothing");
@@ -787,13 +787,13 @@ async fn an_indexers_options_reach_the_app() {
     let mut opts = def.clone();
     opts["priority"] = json!(5);
     opts["torrent"] = json!({ "minimumSeeders": 7, "seedRatio": 1.5, "seedTimeMinutes": 90, "packSeedTimeMinutes": 300 });
-    let (status, body) = api(s, "PUT", "/indexers/1", Some(opts)).await;
+    let (status, body) = api(s, "PUT", "/indexers/1?forceSave=true", Some(opts)).await;
     assert_eq!(status, 200, "{body}");
     settled(s).await;
     let e = entry_of(1).expect("indexer 1's entry");
     assert_eq!(e["priority"], 5);
     assert_eq!((value(&e, "minimumSeeders"), value(&e, "seedCriteria.seedRatio"), value(&e, "seedCriteria.seedTime"), value(&e, "seedCriteria.seasonPackSeedTime")), (&json!(7), &json!(1.5), &json!(90), &json!(300)), "the indexer's over the profile's 3");
-    assert_eq!(api(s, "PUT", "/indexers/1", Some(def)).await.0, 200);
+    assert_eq!(api(s, "PUT", "/indexers/1?forceSave=true", Some(def)).await.0, 200);
     settled(s).await;
     let e = entry_of(1).expect("indexer 1's entry");
     assert_eq!((&e["priority"], value(&e, "minimumSeeders"), value(&e, "seedCriteria.seedRatio")), (&json!(25), &json!(3), &Value::Null), "unset: the profile's and the client's");
@@ -814,7 +814,7 @@ async fn an_indexers_options_reach_the_app() {
     settled(s).await;
     assert!(entry_of(4).is_none(), "a disabled indexer is not added");
 
-    let (status, _) = api(s, "PUT", "/indexers/2", Some(json!({ "name": "nzb", "kind": "newznab", "baseUrl": nzb_url }))).await;
+    let (status, _) = api(s, "PUT", "/indexers/2?forceSave=true", Some(json!({ "name": "nzb", "kind": "newznab", "baseUrl": nzb_url }))).await;
     assert_eq!(status, 200);
     settled(s).await;
     let e = entry_of(2).expect("kept");

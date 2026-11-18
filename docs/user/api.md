@@ -241,11 +241,11 @@ Answers:
 
 **Add an indexer.**
 
-Saves a new indexer and serves it at once; its id is given by dredgr and never given again, even after it is deleted. A definition or native indexer's settings are checked against its definition. A native tracker (`kind` `native`) that is enabled is tested first, as `POST /indexers/{id}/test` does, and not saved when the test fails (the detail says why), unless `forceSave` is true; the session of its test's login is kept. Every app not disabled is then synced in the background (`POST /apps/{id}/sync`). The answer is the indexer as `GET /indexers/{id}` shows it.
+Saves a new indexer and serves it at once; its id is given by dredgr and never given again, even after it is deleted. A definition or native indexer's settings are checked against its definition. An indexer that is enabled is tested first, as `POST /indexers/{id}/test` does, and not saved when the test fails (the detail says why; a site that answers with no releases worked), unless `forceSave` is true; the session of its test's login is kept. A site whose login shows a captcha is saved with `forceSave`, then its captcha answered (`/indexers/{id}/captcha`). Every app not disabled is then synced in the background (`POST /apps/{id}/sync`). The answer is the indexer as `GET /indexers/{id}` shows it.
 
 Parameters:
 
-- `forceSave` (query, boolean): Save a native tracker without testing it (Prowlarr refuses one whose test fails even so). Left out: false.
+- `forceSave` (query, boolean): Save the indexer without testing it (Prowlarr refuses one whose test fails even so). Left out: false.
 
 Body (`application/json`): [IndexerInput](#indexerinput)
 
@@ -281,12 +281,12 @@ Answers:
 
 **Change an indexer.**
 
-Saves the indexer as the body gives it and serves it so at once: values left out take their default, except secrets (secret settings and the API key), which keep their value unless given. Unless the body changes nothing, a native tracker that is enabled is tested first and not saved when the test fails, unless `forceSave` is true, as for `POST /indexers`. A search under way finishes as it started. The session is kept only while the definition, base URL and settings stay the same, and so is a back-off the site caused. An indexer the config file lists is changed in the file, not here. When anything changed, every app not disabled is then synced in the background.
+Saves the indexer as the body gives it and serves it so at once: values left out take their default, except secrets (secret settings and the API key), which keep their value unless given. Unless the body changes nothing, an indexer that is enabled is tested first and not saved when the test fails, unless `forceSave` is true, as for `POST /indexers`. A search under way finishes as it started. The session is kept only while the definition, base URL and settings stay the same, and so is a back-off the site caused. An indexer the config file lists is changed in the file, not here. When anything changed, every app not disabled is then synced in the background.
 
 Parameters:
 
 - `id` (path, integer, required): The indexer's id, as in its feed's URL (`/{id}/api`).
-- `forceSave` (query, boolean): Save a native tracker without testing it (Prowlarr refuses one whose test fails even so). Left out: false.
+- `forceSave` (query, boolean): Save the indexer without testing it (Prowlarr refuses one whose test fails even so). Left out: false.
 
 Body (`application/json`): [IndexerInput](#indexerinput)
 

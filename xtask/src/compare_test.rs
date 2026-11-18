@@ -199,7 +199,7 @@ mod replay {
     use std::sync::{Arc, Mutex};
 
     use dredgr_server::api::{self, Snapshot, State};
-    use dredgr_server::config::{IndexerConfig, TorznabConfig};
+    use dredgr_server::config::IndexerConfig;
     use dredgr_server::indexer::Indexer;
     use http_body_util::BodyExt as _;
     use serde_json::Value;
@@ -226,6 +226,24 @@ mod replay {
         })
     }
 
+    /// A dredgr with a store and no indexer, its requests 20 ms apart: indexers are added
+    /// through the API, tested before they are saved (D-282).
+    async fn stored_state(tag: &str) -> (Arc<State>, dredgr_server::store::Store, std::path::PathBuf) {
+        let dir = std::env::temp_dir().join(format!("dredgr-compare-test-{}-{tag}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let store = dredgr_server::store::Store::open(&dir).expect("store");
+        let system = dredgr_server::api::System {
+            store: Some(store.clone()),
+            saver: Some(dredgr_server::store::Saver::new(store.clone())),
+            data_dir: dir.clone(),
+            limits: dredgr_server::transport::Limits { spacing: std::time::Duration::from_millis(20), ..Default::default() },
+            ..Default::default()
+        };
+        let mut state = Arc::try_unwrap(state(Vec::new())).ok().expect("unshared");
+        state.system = system;
+        (Arc::new(state), store, dir)
+    }
+
     struct Got {
         status: u16,
         content_type: Option<String>,
@@ -233,7 +251,16 @@ mod replay {
     }
 
     async fn ask(state: &Arc<State>, method: &str, uri: &str) -> Got {
-        let req = hyper::Request::builder().method(method).uri(uri).header("host", "localhost:9696").body(http_body_util::Empty::<hyper::body::Bytes>::new()).expect("request");
+        ask_with(state, method, uri, None).await
+    }
+
+    /// [`ask`] with a JSON body.
+    async fn ask_with(state: &Arc<State>, method: &str, uri: &str, json: Option<&Value>) -> Got {
+        let mut req = hyper::Request::builder().method(method).uri(uri).header("host", "localhost:9696");
+        if json.is_some() {
+            req = req.header("content-type", "application/json");
+        }
+        let req = req.body(http_body_util::Full::new(hyper::body::Bytes::from(json.map(Value::to_string).unwrap_or_default()))).expect("request");
         let answer = api::handle(Arc::clone(state), req).await;
         let status = answer.status().as_u16();
         let content_type = answer.headers().get("content-type").and_then(|v| v.to_str().ok()).map(str::to_string);
@@ -349,9 +376,7 @@ mod replay {
         let g = golden("torznab.json");
         let site = Arc::new(Site { caps: crate::compare_newznab::page(g["caps_page"].as_str().expect("caps_page")), mode: Mutex::new("ok"), ..Site::default() });
         let addr = serve(Arc::clone(&site)).await;
-        let generic = TorznabConfig { api_path: "/api".into(), api_key: None, additional_parameters: None };
-        let cfg = IndexerConfig { id: 1, name: "tztest".into(), definition: None, torznab: Some(generic), native: None, newznab: None, base_url: format!("http://{addr}/site/tztest"), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
-        let s = state(vec![cfg]);
+        let (s, store, dir) = stored_state("generic").await;
         let mut modes = ["failing", "ok", "empty", "ok"].into_iter();
         let mut found = BTreeSet::new();
         for (n, step) in g["steps"].as_array().expect("steps").iter().enumerate() {
@@ -361,8 +386,15 @@ mod replay {
             let theirs: Vec<&str> = step["upstream"].as_array().expect("upstream").iter().filter_map(|u| u["uri"].as_str()).collect();
             site.asked.lock().unwrap().clear();
             match what {
-                // dredgr adds without asking the site (the test is the user's to start).
-                "add" => continue,
+                // Tested before it is saved, as Prowlarr's add (D-282).
+                "add" => {
+                    let body = serde_json::json!({ "name": "tztest", "kind": "torznab", "baseUrl": format!("http://{addr}/site/tztest") });
+                    let got = ask_with(&s, "POST", "/dredgr/v1/indexers?apikey=k", Some(&body)).await;
+                    let ours: Value = serde_json::from_str(&got.body).expect("json");
+                    if got.status != answer["status"] || ours["id"] != 1 {
+                        found.insert(format!("{label}: prowlarr {} | dredgr {} {}", answer["status"], got.status, got.body));
+                    }
+                }
                 "site change" => {
                     *site.mode.lock().unwrap() = modes.next().expect("a mode for each site change");
                     continue;
@@ -407,11 +439,13 @@ mod replay {
                 found.insert(format!("{label}: requests: prowlarr {theirs:?} | dredgr {ours:?}"));
             }
             // Prowlarr's searches fetch its caps again now and then (its cache); dredgr keeps them,
-            // so only a test's are compared.
-            if what == "test" && caps.len() != their_caps {
+            // so only an add's and a test's are compared.
+            if (what == "test" || what == "add") && caps.len() != their_caps {
                 found.insert(format!("{label}: caps fetched: prowlarr {their_caps} | dredgr {}", caps.len()));
             }
         }
+        store.close().await;
+        let _ = std::fs::remove_dir_all(&dir);
         let expected: BTreeSet<String> = DIFFERENT.iter().map(|d| d.to_string()).collect();
         assert_eq!(found, expected, "differences other than the declared ones");
     }

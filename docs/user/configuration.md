@@ -135,8 +135,13 @@ curl -H "X-Api-Key: $KEY" -H 'Content-Type: application/json' $API/indexers -d '
 - Options as in Prowlarr: `enable`, `priority` (1 to 50, default 25), `tags`, `syncProfileId`,
   `queryLimit` and `grabLimit` per `limitsUnit` (`hour` or `day`), `redirect`, `torrent`
   (minimum seeders, seed ratio and times, magnet links), `requestTimeoutSeconds`.
-- `POST $API/indexers/<id>/test` tests one. A site with a captcha shows it at
-  `GET $API/indexers/<id>/captcha`; answer it with `POST $API/indexers/<id>/captcha/answer`.
+- An enabled indexer is tested before it is added or changed, as in Prowlarr: when the site
+  turns the login away or the search fails, nothing is saved and the answer says why. Add
+  `?forceSave=true` to the URL to save it untested (a site that is down for now). A site that
+  answers with no releases is saved.
+- `POST $API/indexers/<id>/test` tests one. A site with a captcha: add it with
+  `?forceSave=true`, then `POST $API/indexers/<id>/captcha` shows it; answer it with
+  `POST $API/indexers/<id>/captcha/answer`.
 - Secrets (passwords, API keys, cookies) are written, never shown again: a change that leaves
   one out keeps it.
 
