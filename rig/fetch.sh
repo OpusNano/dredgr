@@ -5,6 +5,7 @@
 #   rig/fetch.sh            # everything
 #   rig/fetch.sh prowlarr   # one item: prowlarr | sonarr | radarr | definitions | html5lib-tests
 #                           #   | sonarr3-src (not in `all`: read as data for D-180 only)
+#                           #   | prowlarr-src (not in `all`: the native trackers, read as data, D-235)
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=rig/pins.env
@@ -62,6 +63,21 @@ fetch_sonarr3_src() {
   echo "sonarr 3 source: fetched"
 }
 
+# Prowlarr's indexer sources (src/NzbDrone.Core/Indexers/ only) into
+# vendor/prowlarr-src/<version>/: data to read for the native trackers (custom-code rule), never
+# built or run.
+fetch_prowlarr_src() {
+  local dir="$root/vendor/prowlarr-src/$PROWLARR_VERSION" name="src.tar.gz"
+  if [ -d "$dir/src/NzbDrone.Core/Indexers/Definitions" ]; then echo "prowlarr source: present"; return; fi
+  mkdir -p "$dir"
+  curl -fsSL --http1.1 --retry 5 --retry-all-errors -o "$dir/$name" \
+    "https://codeload.github.com/Prowlarr/Prowlarr/tar.gz/$PROWLARR_SRC_COMMIT"
+  echo "$PROWLARR_SRC_SHA256  $dir/$name" | sha256sum -c - >/dev/null \
+    || { echo "prowlarr source: checksum mismatch (got $(sha256sum "$dir/$name" | cut -d' ' -f1))" >&2; exit 1; }
+  tar -xzf "$dir/$name" -C "$dir" --strip-components=1 --wildcards '*/src/NzbDrone.Core/Indexers/*'
+  echo "prowlarr source: fetched"
+}
+
 fetch_definitions() {
   local dir="$root/vendor/indexers"
   if [ ! -d "$dir/.git" ]; then git clone -q https://github.com/Prowlarr/Indexers.git "$dir"; fi
@@ -84,6 +100,7 @@ case "${1:-all}" in
   radarr) fetch_radarr ;;
   arr) fetch_sonarr; fetch_radarr ;;
   sonarr3-src) fetch_sonarr3_src ;;
+  prowlarr-src) fetch_prowlarr_src ;;
   definitions) fetch_definitions ;;
   html5lib-tests) fetch_html5lib_tests ;;
   all) fetch_prowlarr; fetch_sonarr; fetch_radarr; fetch_definitions; fetch_html5lib_tests ;;

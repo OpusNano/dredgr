@@ -1,0 +1,510 @@
+//! AvistaZ (NT-a1, D-235): the model of its site and the first case table. The protocol as
+//! Prowlarr 2.7.0.5723's `Indexers/Definitions/Avistaz/*.cs` and `AvistaZ.cs` speak it (read as
+//! data, custom-code rule): a form login (`POST api/v1/jackett/auth`: `username`, `password`,
+//! `pid`) answering `{"token": ...}`, then `GET api/v1/jackett/torrents?...` with
+//! `Authorization: Bearer <token>` answering `{"data": [rows]}`; 401 or 412 means log in again,
+//! 404 no releases, 429 the site's own limit. No public API documentation could be read without
+//! an account. The rest of the family (CinemaZ, PrivateHD, ExoticaZ, AnimeZ) is NT-b's.
+
+use serde_json::{Value, json};
+
+use super::{Group, Step, Tracker};
+
+pub const TRACKER: Tracker = Tracker { name: "avistaz", implementation: "AvistaZ", groups };
+
+/// Not a torrent: a length that runs past the end (Prowlarr refuses it, `grab-bad`).
+const BAD_TORRENT: &str = "d8:announce24:http://tracker.test/annce4:infod4:name1:xee";
+
+const AUTH: &str = "api/v1/jackett/auth";
+const TORRENTS: &str = "api/v1/jackett/torrents";
+
+/// A small, well-formed torrent file the site serves for a grab (one piece: Prowlarr checks the
+/// piece hashes cover the length).
+const TORRENT: &str = "d8:announce25:http://tracker.test/annce4:infod6:lengthi262144e4:name12:avistaz1.mkv12:piece lengthi262144e6:pieces20:aaaaaaaaaaaaaaaaaaaaee";
+
+/// The settings every group adds with (fake: the mock only checks that they are sent).
+fn login(extra: &[(&'static str, Value)]) -> Vec<(&'static str, Value)> {
+    let mut s = vec![("username", json!("dredgruser")), ("password", json!("dredgrpass")), ("pid", json!("dredgrpid"))];
+    s.extend(extra.iter().cloned());
+    s
+}
+
+/// A row as the site's API sends it (the fields Prowlarr's `AvistazRelease` reads, and two it
+/// does not: `category`, `release_title`, `format`).
+fn row(n: u32, kind: &str, quality: Option<&str>, title: &str, created: &str) -> Value {
+    json!({
+        "id": n, "url": format!("{{BASE}}torrents/{n}"),
+        "download": format!("{{BASE}}rss/download/{n}/fakerow{n}.torrent"),
+        "category": {"1": "Movie"}, "movie_tv": {"tmdb": "278", "tvdb": null, "imdb": "tt0111161"},
+        "created_at_iso": created, "file_name": title, "release_title": format!("{title} (release title)"),
+        "info_hash": format!("{n:040x}"), "leech": 3, "completed": 120, "seed": 25,
+        "file_size": 4_294_967_296_u64, "file_count": 3, "download_multiply": 1.0, "upload_multiply": 1.0,
+        "video_quality": quality, "type": kind, "format": "MKV",
+        "audio": [{"id": 1, "language": "English"}, {"id": 9, "language": "Korean"}],
+        "subtitle": [{"id": 1, "language": "English"}],
+    })
+}
+
+/// The rows of the `rows` group: every type, quality and missing or odd field Prowlarr's parser
+/// has a branch for.
+fn rows() -> Vec<Value> {
+    let mut r = vec![
+        row(101, "Movie", Some("1080p"), "The Host 2006 1080p BluRay x264-GRP", "2026-11-10T12:34:56+00:00"),
+        row(102, "TV-Show", Some("720p"), "Running Man E323 720p WEB-DL", "2026-11-11T08:00:00+09:00"),
+        row(103, "Movie", Some("2160p"), "Parasite 2019 2160p UHD", "2026-11-09T23:59:59Z"),
+        row(104, "TV-Show", Some("480p"), "Old Show S01E01 480p", "2026-11-08T10:00:00-05:00"),
+        row(105, "Music", None, "Some Album 2020 FLAC", "2026-11-07T00:00:00+00:00"),
+        row(106, "movie", Some("1080i"), "Lower Case Type 1080i", "2026-11-06T06:06:06+00:00"),
+        row(107, "TV-SHOW", Some("2160p"), "Upper Case Show S02 2160p", "2026-11-05 14:30:00"),
+        row(108, "Movie", Some("720p"), "Café & <Spécial> \"Quoted\" 720p", "2026-11-04T04:04:04.123+01:00"),
+        row(109, "TV-Show", Some("1080p"), "Huge Pack S01-S10 1080p", "2026-11-03T03:03:03+00:00"),
+        row(110, "Movie", Some("SD"), "Nothing Known", "2026-11-02T02:02:02+00:00"),
+        row(111, "Movie", Some("1080p"), "Zero Size", "2026-11-01T01:01:01+00:00"),
+        row(112, "TV-Show", None, "No Quality At All", "2026-10-31T00:00:00+00:00"),
+    ];
+    // 102: an IMDb id without `tt`, a TVDb id, no TMDb id; freeleech, double upload; 60 GiB.
+    r[1]["movie_tv"] = json!({"imdb": "1234567", "tvdb": "81189", "tmdb": ""});
+    r[1]["download_multiply"] = json!(0);
+    r[1]["upload_multiply"] = json!(2);
+    r[1]["file_size"] = json!(64_424_509_440_u64);
+    // 103: no ids, no languages, nothing counted.
+    r[2]["movie_tv"] = Value::Null;
+    r[2]["audio"] = Value::Null;
+    r[2]["subtitle"] = Value::Null;
+    for k in ["file_size", "file_count", "seed", "leech", "completed"] {
+        r[2][k] = Value::Null;
+    }
+    // 104: half freeleech; ids that are not numbers.
+    r[3]["download_multiply"] = json!(0.5);
+    r[3]["movie_tv"] = json!({"imdb": "tt12345678", "tvdb": "abc", "tmdb": "12x"});
+    // 106: empty language lists.
+    r[5]["audio"] = json!([]);
+    r[5]["subtitle"] = json!([]);
+    // 109: 600 GiB (the seed time's large-size formula).
+    r[8]["file_size"] = json!(644_245_094_400_u64);
+    // 110: factors and the hash missing.
+    r[9]["download_multiply"] = Value::Null;
+    r[9]["upload_multiply"] = Value::Null;
+    r[9]["info_hash"] = Value::Null;
+    r[9]["movie_tv"] = json!({"imdb": null, "tvdb": null, "tmdb": null});
+    // 111: a size of 0.
+    r[10]["file_size"] = json!(0);
+    r
+}
+
+fn json_route(method: Option<&str>, path: &str, status: u16, body: &Value, needs_session: bool) -> Value {
+    json!({"method": method, "path": path, "status": status, "content_type": "application/json", "body": body.to_string(), "needs_session": needs_session})
+}
+
+/// The site with `token` its session, `data` its rows for every search, and a torrent file at
+/// each row's download link.
+fn site(token: &str, data: &[Value]) -> Value {
+    site_with(token, json_route(None, TORRENTS, 200, &json!({"data": data}), true), 401)
+}
+
+/// The site answering searches with `search` (a route), and a request without the session with
+/// `logged_out` (401 as the site does, or 412).
+fn site_with(token: &str, search: Value, logged_out: u16) -> Value {
+    let mut routes = vec![json_route(Some("POST"), AUTH, 200, &json!({"token": token, "expires_in": 3600}), false), search];
+    for n in 101..=112 {
+        routes.push(json!({"path": format!("rss/download/{n}/fakerow{n}.torrent"), "status": 200, "content_type": "application/x-bittorrent", "body": TORRENT}));
+    }
+    json!({"kind": "json", "total": 0, "routes": routes,
+        "session": {"cookie": "avistaz_unused=1", "header": ["authorization", format!("Bearer {token}")],
+            "logged_out": {"status": logged_out, "content_type": "application/json", "body": json!({"message": "Unauthenticated."}).to_string()}}})
+}
+
+/// The site whose login answers `status` with `body` (`content_type`).
+fn site_login_fails(status: u16, content_type: &str, body: &str) -> Value {
+    let mut s = site("tokgood", &rows()[..2]);
+    s["routes"][0] = json!({"method": "POST", "path": AUTH, "status": status, "content_type": content_type, "body": body});
+    s
+}
+
+fn search(case: &'static str, params: &[(&'static str, &'static str)]) -> Step {
+    Step::Search { case, params: params.to_vec() }
+}
+
+fn groups() -> Vec<Group> {
+    let few = || rows()[..3].to_vec();
+    let mut g = vec![
+        // The search modes, split in three groups that run at once (6.1 s between requests).
+        Group {
+            name: "modes-tv",
+            settings: login(&[]),
+            steps: vec![
+                Step::Site { site: site("tok1", &few()) },
+                Step::Add { force: false },
+                search("rss", &[("t", "search")]),
+                search("tv-q-season-ep", &[("t", "tvsearch"), ("q", "Running Man"), ("season", "1"), ("ep", "2")]),
+                search("tv-q-ep-only", &[("t", "tvsearch"), ("q", "Running Man"), ("ep", "323")]),
+                search("tv-q-season", &[("t", "tvsearch"), ("q", "Old Show"), ("season", "2")]),
+                search("tv-imdb", &[("t", "tvsearch"), ("imdbid", "tt1234567"), ("season", "1"), ("ep", "2")]),
+                search("tv-tvdb", &[("t", "tvsearch"), ("tvdbid", "81189"), ("season", "1")]),
+                search("tv-tvdb-q", &[("t", "tvsearch"), ("tvdbid", "81189"), ("q", "ignored")]),
+                search("tv-genre", &[("t", "tvsearch"), ("q", "Drama Show"), ("genre", "Drama")]),
+            ],
+        },
+        Group {
+            name: "modes-movie",
+            settings: login(&[]),
+            steps: vec![
+                Step::Site { site: site("tok2", &few()) },
+                Step::Add { force: false },
+                search("movie-imdb", &[("t", "movie"), ("imdbid", "tt0111161")]),
+                search("movie-imdb-bare", &[("t", "movie"), ("imdbid", "0111161")]),
+                search("movie-tmdb", &[("t", "movie"), ("tmdbid", "278")]),
+                search("movie-imdb-tmdb", &[("t", "movie"), ("imdbid", "tt0111161"), ("tmdbid", "278")]),
+                search("movie-q", &[("t", "movie"), ("q", "The Host")]),
+                search("movie-genre", &[("t", "movie"), ("q", "The Host"), ("genre", "Horror")]),
+                search("music", &[("t", "music"), ("q", "Some Album")]),
+                search("book", &[("t", "book"), ("q", "Some Book")]),
+            ],
+        },
+        Group {
+            name: "modes-cats",
+            settings: login(&[]),
+            steps: vec![
+                Step::Site { site: site("tok3", &few()) },
+                Step::Add { force: false },
+                Step::Caps,
+                search("cat-movies-hd", &[("t", "search"), ("q", "x"), ("cat", "2040")]),
+                search("cat-uhd-tvhd", &[("t", "search"), ("q", "x"), ("cat", "2045,5040")]),
+                search("cat-movies", &[("t", "search"), ("q", "x"), ("cat", "2000")]),
+                search("cat-movies-sd-tv", &[("t", "search"), ("q", "x"), ("cat", "2030,5000")]),
+                search("cat-tv-sd", &[("t", "tvsearch"), ("q", "x"), ("cat", "5030")]),
+                search("cat-other", &[("t", "search"), ("q", "x"), ("cat", "8000")]),
+                search("limit-offset", &[("t", "search"), ("q", "x"), ("limit", "20"), ("offset", "40")]),
+                search("limit-big", &[("t", "search"), ("q", "x"), ("limit", "100")]),
+                search("q-special", &[("t", "search"), ("q", "Café & co +1 \"quoted\"")]),
+            ],
+        },
+        // Every row shape Prowlarr's parser has a branch for; two grabs.
+        Group {
+            name: "rows",
+            settings: login(&[]),
+            steps: vec![Step::Site { site: site("tok4", &rows()) }, Step::Add { force: false }, search("rss", &[("t", "search")]), Step::Grab { item: 0 }, Step::Grab { item: 5 }],
+        },
+        // The site's file is not a torrent: the grab fails (and the indexer backs off).
+        Group {
+            name: "grab-bad",
+            settings: login(&[]),
+            steps: vec![
+                Step::Site { site: {
+                    let mut s = site("tok11", &few());
+                    // Row 101's file (the feed's second item: 102 is newer).
+                    s["routes"][2]["body"] = json!(BAD_TORRENT);
+                    s
+                } },
+                Step::Add { force: false },
+                search("rss", &[("t", "search")]),
+                Step::Grab { item: 0 },
+                Step::Grab { item: 1 },
+            ],
+        },
+        // Row 101 with one field null at a time (row 103, with all of them null, is not in
+        // Prowlarr's feed): which one drops a release. Each search asks for the field's name, so
+        // no answer is shared.
+        Group {
+            name: "nulls",
+            settings: login(&[]),
+            steps: {
+                let mut s = vec![Step::Site { site: site("tok12", &few()) }, Step::Add { force: false }];
+                for field in ["movie_tv", "audio", "subtitle", "file_size", "file_count", "seed", "leech", "completed", "info_hash", "download_multiply"] {
+                    let mut r = rows()[0].clone();
+                    r[field] = Value::Null;
+                    s.push(Step::Site { site: site("tok12", &[r, rows()[1].clone()]) });
+                    s.push(search(field, &[("t", "search"), ("q", field)]));
+                }
+                s
+            },
+        },
+        // A row of a type Prowlarr does not know.
+        Group {
+            name: "row-type",
+            settings: login(&[]),
+            steps: vec![
+                Step::Site { site: site("tok5", &few()) },
+                Step::Add { force: false },
+                Step::Site { site: site("tok5", &[rows()[0].clone(), {
+                    let mut r = rows()[1].clone();
+                    r["type"] = json!("Anime");
+                    r
+                }]) },
+                search("keyword", &[("t", "search"), ("q", "x")]),
+            ],
+        },
+        Group {
+            name: "freeleech",
+            settings: login(&[("freeleechOnly", json!(true))]),
+            steps: vec![Step::Site { site: site("tok6", &few()) }, Step::Add { force: false }, search("keyword", &[("t", "search"), ("q", "x"), ("cat", "5040")])],
+        },
+        Group {
+            name: "pid-spaces",
+            settings: vec![("username", json!(" spaced user ")), ("password", json!(" spaced pass ")), ("pid", json!("  pid123  "))],
+            steps: vec![Step::Site { site: site("tok7", &few()) }, Step::Add { force: false }, search("rss", &[("t", "search")])],
+        },
+        // The token runs out (the site hands out a new one): 401, and 412.
+        Group {
+            name: "expired",
+            settings: login(&[]),
+            steps: vec![
+                Step::Site { site: site("tok8a", &few()) },
+                Step::Add { force: false },
+                search("before", &[("t", "search"), ("q", "x")]),
+                Step::Site { site: site("tok8b", &few()) },
+                search("after", &[("t", "search"), ("q", "x")]),
+                Step::Test,
+                search("again", &[("t", "search"), ("q", "y")]),
+            ],
+        },
+        Group {
+            name: "expired412",
+            settings: login(&[]),
+            steps: vec![
+                Step::Site { site: site("tok9a", &few()) },
+                Step::Add { force: false },
+                Step::Site { site: site_with("tok9b", json_route(None, TORRENTS, 200, &json!({"data": few()}), true), 412) },
+                search("after", &[("t", "search"), ("q", "x")]),
+            ],
+        },
+        // An add whose test fails, then the same add on a site that works.
+        Group {
+            name: "test-fails",
+            settings: login(&[]),
+            steps: vec![
+                Step::Site { site: site_with("tok10", json_route(None, TORRENTS, 500, &json!({"message": "Server Error"}), true), 401) },
+                Step::Add { force: false },
+                Step::Site { site: site("tok10", &few()) },
+                Step::Retry,
+            ],
+        },
+    ];
+    // The login refused or broken, then right again.
+    for (name, status, ctype, body) in [
+        ("auth401", 401, "application/json", r#"{"message":"Invalid username or password."}"#),
+        ("auth422", 422, "application/json", r#"{"message":"The pid field is required."}"#),
+        ("auth401-bare", 401, "text/html", "<html><body>Unauthorized</body></html>"),
+        ("auth500", 500, "text/html", "<html><body>Server Error</body></html>"),
+        ("auth-notjson", 200, "text/html", "<html><body>Login</body></html>"),
+        ("auth-notoken", 200, "application/json", r#"{"message":"ok"}"#),
+    ] {
+        g.push(Group {
+            name,
+            settings: login(&[]),
+            steps: vec![
+                Step::Site { site: site_login_fails(status, ctype, body) },
+                Step::Add { force: false },
+                Step::Site { site: site(&format!("tok{name}"), &few()) },
+                Step::Retry,
+                search("keyword", &[("t", "search"), ("q", "x")]),
+            ],
+        });
+    }
+    // A search answered with an error: each the last step of its group (the back-off that
+    // follows is NT-a3's, on the stepped clock).
+    let failing: [(&'static str, Value); 8] = [
+        ("e404", json_route(None, TORRENTS, 404, &json!({"message": "Not found"}), true)),
+        ("e429", json_route(None, TORRENTS, 429, &json!({"message": "Too Many Attempts."}), true)),
+        ("e500", json_route(None, TORRENTS, 500, &json!({"message": "Server Error"}), true)),
+        ("e503-html", json!({"path": TORRENTS, "status": 503, "content_type": "text/html", "body": "<html>down</html>", "needs_session": true})),
+        ("html", json!({"path": TORRENTS, "status": 200, "content_type": "text/html; charset=utf-8", "body": "<html>maintenance</html>", "needs_session": true})),
+        ("notjson", json!({"path": TORRENTS, "status": 200, "content_type": "application/json", "body": "{\"data\": [", "needs_session": true})),
+        ("nodata", json_route(None, TORRENTS, 200, &json!({"message": "nothing"}), true)),
+        ("empty", json_route(None, TORRENTS, 200, &json!({"data": []}), true)),
+    ];
+    for (n, (name, route)) in failing.into_iter().enumerate() {
+        let token = format!("tokf{n}");
+        g.push(Group {
+            name,
+            settings: login(&[]),
+            steps: vec![
+                Step::Site { site: site(&token, &few()) },
+                Step::Add { force: false },
+                Step::Site { site: site_with(&token, route, 401) },
+                search("keyword", &[("t", "search"), ("q", "x")]),
+            ],
+        });
+    }
+    g
+}
+
+/// What the recording shows of Prowlarr's AvistaZ (golden `native/avistaz.json`): the rule
+/// dredgr's AvistaZ follows (NT-a2) unless a difference is declared.
+#[cfg(test)]
+mod tests {
+    use serde_json::Value;
+
+    use crate::rig;
+
+    fn golden() -> Value {
+        let path = rig::root().join(format!("verify/golden/prowlarr-{}/native/avistaz.json", rig::pin("PROWLARR_VERSION")));
+        serde_json::from_str(&std::fs::read_to_string(path).expect("avistaz.json")).expect("JSON")
+    }
+
+    fn group<'a>(doc: &'a Value, name: &str) -> &'a Value {
+        doc["groups"].as_array().expect("groups").iter().find(|g| g["name"] == name).unwrap_or_else(|| panic!("no group {name}"))
+    }
+
+    fn steps<'a>(g: &'a Value, kind: &'a str) -> impl Iterator<Item = &'a Value> + 'a {
+        g["steps"].as_array().expect("steps").iter().filter(move |s| s["step"] == kind)
+    }
+
+    fn header<'a>(u: &'a Value, name: &str) -> Option<&'a str> {
+        u["headers"].as_array().expect("headers").iter().find(|kv| kv[0] == name).and_then(|kv| kv[1].as_str())
+    }
+
+    /// The golden was recorded from today's model and table.
+    #[test]
+    fn the_golden_is_of_this_model() {
+        assert_eq!(golden()["digest"], super::super::digest(&super::TRACKER).as_str(), "the model changed: `cargo xt compare native avistaz`");
+    }
+
+    /// A login is a form POST of `username`, `password` and the PID (only the PID trimmed),
+    /// asking for JSON; every search carries `Authorization: Bearer <token>` of the indexer's
+    /// last login (bare `Bearer` before any), asks for JSON and has no body. Downloads carry
+    /// neither.
+    #[test]
+    fn logins_are_forms_and_searches_carry_the_last_token() {
+        let doc = golden();
+        let mut searches = 0;
+        for g in doc["groups"].as_array().expect("groups") {
+            let mut token: Option<String> = None;
+            for s in g["steps"].as_array().expect("steps") {
+                // A test action logs in with settings of its own: its token is not the indexer's.
+                let before_test = token.clone();
+                // An add's or test's first search goes out before any token is kept.
+                let mut bare_first = matches!(s["step"].as_str(), Some("add" | "retry" | "test"));
+                for u in s["upstream"].as_array().into_iter().flatten() {
+                    let uri = u["uri"].as_str().expect("uri");
+                    if uri == "/api/v1/jackett/auth" {
+                        assert_eq!((u["method"].as_str(), header(u, "accept"), header(u, "content-type")), (Some("POST"), Some("application/json"), Some("application/x-www-form-urlencoded")), "{}", g["name"]);
+                        let want = if g["name"] == "pid-spaces" { "username=+spaced+user+&password=+spaced+pass+&pid=pid123" } else { "username=dredgruser&password=dredgrpass&pid=dredgrpid" };
+                        assert_eq!(u["body"], want, "{}", g["name"]);
+                        if u["status"] == 200 && u["content_type"] == "application/json" {
+                            let dir = rig::root().join(format!("verify/golden/prowlarr-{}/native", rig::pin("PROWLARR_VERSION")));
+                            let answer: Value = serde_json::from_str(&std::fs::read_to_string(dir.join(u["body_file"].as_str().expect("file"))).expect("body")).expect("JSON");
+                            token = answer["token"].as_str().map(str::to_string);
+                        }
+                    } else if uri.starts_with("/api/v1/jackett/torrents?") {
+                        searches += 1;
+                        let sent = header(u, "authorization").expect("authorization");
+                        let ours = token.as_deref().filter(|_| !std::mem::take(&mut bare_first));
+                        assert_eq!(sent, ours.map_or("Bearer".to_string(), |t| format!("Bearer {t}")), "{} {}", g["name"], s["step"]);
+                        assert_eq!((u["method"].as_str(), header(u, "accept"), &u["body"]), (Some("GET"), Some("application/json"), &Value::Null), "{}", g["name"]);
+                    } else {
+                        assert!(uri.starts_with("/rss/download/"), "{uri}");
+                        assert_eq!(u["headers"].as_array().map(Vec::len), Some(0), "a download sends no token: {}", g["name"]);
+                    }
+                }
+                if s["step"] == "test" {
+                    token = before_test.or(token);
+                }
+            }
+        }
+        assert!(searches > 60, "{searches}");
+    }
+
+    /// An add (and the test action) logs in, then searches with a bare `Bearer` (the login's
+    /// token is not kept), is turned away (401), logs in again and searches once more: four
+    /// requests. A login refused (401, 422) or broken ends it after one request with the site's
+    /// `message`, or Prowlarr's own words.
+    #[test]
+    fn an_add_logs_in_twice() {
+        let doc = golden();
+        let ok = |q: &str| ["POST /api/v1/jackett/auth 200".to_string(), format!("GET /api/v1/jackett/torrents?{q} 401"), "POST /api/v1/jackett/auth 200".to_string(), format!("GET /api/v1/jackett/torrents?{q} 200")];
+        let seq = |s: &Value| -> Vec<String> { s["upstream"].as_array().expect("upstream").iter().map(|u| format!("{} {} {}", u["method"].as_str().unwrap(), u["uri"].as_str().unwrap(), u["status"])).collect() };
+        for g in doc["groups"].as_array().expect("groups") {
+            for s in steps(g, "add").chain(steps(g, "retry")).chain(steps(g, "test")).filter(|s| s["status"] == 201 || s["status"] == 200) {
+                let q = if g["name"] == "freeleech" { "in=1&type=0&limit=50&discount[]=1&search=" } else { "in=1&type=0&limit=50&search=" };
+                assert_eq!(seq(s), ok(q), "{}", g["name"]);
+            }
+        }
+        for (name, message) in [
+            ("auth401", "Invalid username or password."),
+            ("auth422", "The pid field is required."),
+            ("auth401-bare", "Unauthorized request to indexer"),
+            ("auth-notjson", "Unable to connect to indexer, check the log above the ValidationFailure for more details. Invalid response from AvistaZ, the response is not valid JSON"),
+        ] {
+            let add = steps(group(&doc, name), "add").next().expect("add");
+            assert_eq!((add["status"].as_u64(), add["upstream"].as_array().map(Vec::len), add["errors"][0]["errorMessage"].as_str()), (Some(400), Some(1), Some(message)), "{name}");
+        }
+        // A login answering 200 without a token: the searches go out with a bare `Bearer`.
+        let add = steps(group(&doc, "auth-notoken"), "add").next().expect("add");
+        assert_eq!(add["errors"][0]["errorMessage"], "Indexer returned result for RSS URL, Credentials appears to be invalid. Response: Unauthenticated.");
+        assert_eq!(seq(add).len(), 4);
+    }
+
+    /// The search request of each case (Prowlarr's 50 a page, no paging: an offset asks nothing;
+    /// a category outside the caps asks nothing; a book search asks nothing).
+    #[test]
+    fn each_case_asks_its_query() {
+        let doc = golden();
+        let base = "/api/v1/jackett/torrents?in=1&";
+        let want: &[(&str, &str, Option<&str>)] = &[
+            ("modes-tv", "rss", Some("type=0&limit=50&search=")),
+            ("modes-tv", "tv-q-season-ep", Some("type=0&limit=50&search=Running+Man+S01E02")),
+            ("modes-tv", "tv-q-ep-only", Some("type=0&limit=50&search=Running+Man+E323")),
+            ("modes-tv", "tv-q-season", Some("type=0&limit=50&search=Old+Show+S02")),
+            ("modes-tv", "tv-imdb", Some("type=0&limit=50&imdb=tt1234567&search=S01E02")),
+            ("modes-tv", "tv-tvdb", Some("type=0&limit=50&tvdb=81189&search=S01")),
+            ("modes-tv", "tv-tvdb-q", Some("type=0&limit=50&tvdb=81189&search=")),
+            ("modes-tv", "tv-genre", Some("type=0&limit=50&tags=Drama&search=Drama+Show")),
+            ("modes-movie", "movie-imdb", Some("type=0&limit=50&imdb=tt0111161")),
+            ("modes-movie", "movie-imdb-bare", Some("type=0&limit=50&imdb=tt0111161")),
+            ("modes-movie", "movie-tmdb", Some("type=0&limit=50&tmdb=278")),
+            ("modes-movie", "movie-imdb-tmdb", Some("type=0&limit=50&imdb=tt0111161")),
+            ("modes-movie", "movie-q", Some("type=0&limit=50&search=The+Host")),
+            ("modes-movie", "movie-genre", Some("type=0&limit=50&tags=Horror&search=The+Host")),
+            ("modes-movie", "music", Some("type=0&limit=50&search=Some+Album")),
+            ("modes-movie", "book", None),
+            ("modes-cats", "cat-movies-hd", Some("type=1&limit=50&video_quality[]=2&video_quality[]=7&video_quality[]=3&search=x")),
+            ("modes-cats", "cat-uhd-tvhd", Some("type=0&limit=50&video_quality[]=6&video_quality[]=2&video_quality[]=7&video_quality[]=3&search=x")),
+            ("modes-cats", "cat-movies", Some("type=1&limit=50&search=x")),
+            ("modes-cats", "cat-movies-sd-tv", Some("type=0&limit=50&search=x")),
+            ("modes-cats", "cat-tv-sd", Some("type=2&limit=50&video_quality[]=1&search=x")),
+            ("modes-cats", "cat-other", None),
+            ("modes-cats", "limit-offset", None),
+            ("modes-cats", "limit-big", Some("type=0&limit=50&search=x")),
+            ("modes-cats", "q-special", Some("type=0&limit=50&search=Caf%C3%A9++co+%2B1+quoted")),
+            ("freeleech", "keyword", Some("type=2&limit=50&discount[]=1&video_quality[]=2&video_quality[]=7&video_quality[]=3&search=x")),
+        ];
+        for (g, case, query) in want {
+            let s = steps(group(&doc, g), "search").find(|s| s["case"] == *case).unwrap_or_else(|| panic!("{g} {case}"));
+            let asked: Vec<&str> = s["upstream"].as_array().expect("upstream").iter().filter_map(|u| u["uri"].as_str()).collect();
+            assert_eq!(asked, query.map(|q| format!("{base}{q}")).into_iter().collect::<Vec<_>>(), "{g} {case}");
+            assert_eq!(s["status"], 200, "{g} {case}");
+        }
+    }
+
+    /// A row without a size is not in the feed (row 103, and row 101 with only `file_size`
+    /// null); no other null drops one. Rows are newest first.
+    #[test]
+    fn a_row_without_a_size_is_dropped() {
+        let doc = golden();
+        let rows = steps(group(&doc, "rows"), "search").next().expect("rss");
+        let titles: Vec<&str> = rows["items"].as_array().expect("items").iter().filter_map(|i| i["title"].as_str()).collect();
+        assert_eq!(titles.len(), 11);
+        assert!(!titles.contains(&"Parasite 2019 2160p UHD"));
+        for s in steps(group(&doc, "nulls"), "search") {
+            let n = s["items"].as_array().expect("items").len();
+            assert_eq!(n, if s["case"] == "file_size" { 1 } else { 2 }, "{}", s["case"]);
+        }
+    }
+
+    /// Failures: 404 is no releases; a 500 or 503 is asked three times; anything else (429,
+    /// HTML, a broken or `data`-less document, an unknown row type) fails at once. Every failure
+    /// answers 429 "Indexer is disabled till ..." with `Retry-After`.
+    #[test]
+    fn failures_answer_as_a_back_off() {
+        let doc = golden();
+        for (name, asked) in [("e404", 1), ("e429", 1), ("e500", 3), ("e503-html", 3), ("html", 1), ("notjson", 1), ("nodata", 1), ("row-type", 1), ("empty", 1)] {
+            let s = steps(group(&doc, name), "search").next().expect("search");
+            assert_eq!(s["upstream"].as_array().map(Vec::len), Some(asked), "{name}");
+            let ok = matches!(name, "e404" | "empty");
+            assert_eq!(s["status"], if ok { 200 } else { 429 }, "{name}");
+            let retry_after = s["headers"].as_array().expect("headers").iter().any(|h| h[0] == "retry-after");
+            assert_eq!(retry_after, !ok, "{name}");
+        }
+    }
+}

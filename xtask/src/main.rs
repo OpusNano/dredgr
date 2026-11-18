@@ -21,6 +21,7 @@ mod compare_sync;
 mod compare_tags;
 mod compare_upstream;
 mod compare_presets;
+mod compare_native;
 mod compare_options;
 mod compare_limits;
 mod compare_redirect;
@@ -118,6 +119,7 @@ fn main() -> std::process::ExitCode {
                 Some("flare") => compare_flare::run(),
                 Some("upstream") => compare_upstream::run(),
                 Some("presets") => compare_presets::run(),
+                Some("native") => compare_native::run(),
                 _ => compare::run(),
             };
             if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }

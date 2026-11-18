@@ -278,6 +278,13 @@ cargo xt compare presets  # Prowlarr's Generic Newznab and Torznab presets (its 
                              # proxy: adds with and without a key, caps, six searches, the key rule's
                              # probes (~1 min; D-233); to verify/golden/.../presets/presets.json,
                              # replayed by `cargo test -p xtask compare_presets`
+cargo xt compare native [<tracker>...] # Prowlarr's native trackers (NT-a1, D-235): per tracker
+                             # a mock model and case table (xtask/src/compare_native/<tracker>.rs),
+                             # each group on its own host and indexer, all groups at once (avistaz:
+                             # 26 groups, ~80 s); to verify/golden/.../native/<tracker>.json and
+                             # native/<tracker>/; a tracker whose digest is unchanged is skipped
+                             # (NATIVE_FRESH=1 records it anyway); rule in `cargo test -p xtask
+                             # compare_native`
 cargo xt arr grabfail        # real Sonarr 4 and Radarr 6 straight on mock Torznab sites: which grab
                              # answers (404, 410, 5xx, 429, not a torrent) count as the indexer's
                              # failure (~2 min; D-205); to verify/golden/.../grab/apps.json, checked
@@ -375,6 +382,8 @@ cargo xtask floor-ab A B [rounds] [iters]   # two saved floor builds in turn, pe
                              #  cp target/release/examples/floor /somewhere/floor-before)
 cargo xt entities         # regenerate html/entities.rs from vendor/html5lib-tests
 rig/fetch.sh html5lib-tests  # conformance tests the HTML parser's `cargo test` needs
+rig/fetch.sh prowlarr-src    # Prowlarr's Indexers/ source at the pinned tag into vendor/prowlarr-src/
+                             # (data to read for the native trackers only, D-235; not in `all`)
 FLOOR_PROFILE=html-search target/prof/release/examples/floor   # CPU profile of one stage
                              # (build: CARGO_TARGET_DIR=target/prof RUSTFLAGS="-C force-frame-pointers=yes
                              #  -C llvm-args=-align-loops=64" cargo build --release -p dredgr-server --example floor);
