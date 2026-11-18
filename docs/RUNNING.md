@@ -115,6 +115,9 @@ cargo xtask bench f2         # only F2, paging as the apps page, on a start with
                              # indexer (about 32 s; `f2-prowlarr`: Prowlarr, 37 s; D-133)
 cargo xtask bench b3         # only B3, B3-first, B3-paged, B3-restart: 30 Generic Torznab indexers
                              # (about 65 s; `b3-prowlarr`: Prowlarr, 75 s; D-141)
+cargo xtask bench b6         # only B6: 30 native PassThePopcorn indexers of the mock's PTP-style site
+                             # (`style` `ptp`, a host each), rounds every 4.5 s (about 80 s;
+                             # `b6-prowlarr`: Prowlarr, 85 s; D-242)
 cargo xtask bench e-prowlarr # only E1, E1-hang: one search over 50 indexers through Prowlarr's
                              # `/api/v1/search` (about 3.5 min, E1-hang's first search waits 100 s;
                              # `bench e`: dredgr has none yet, D-142). BENCH_NO_LOG=1 on any bench

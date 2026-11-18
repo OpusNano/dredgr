@@ -561,6 +561,84 @@ pub fn json_page_unit3d(site: &str, base: &str, total: usize, range: std::ops::R
     out
 }
 
+/// The film of torrent `i` on a PassThePopcorn-style site: films hold 3, 2, 1 and 4 torrents in
+/// turn (10 torrents in 4 films), as a search groups a film's encodes together.
+pub fn ptp_film(i: usize) -> usize {
+    const IN_CYCLE: [usize; 10] = [0, 0, 0, 1, 1, 2, 3, 3, 3, 3];
+    i / 10 * 4 + IN_CYCLE[i % 10]
+}
+
+/// A PassThePopcorn API answer (`torrents.php?action=advanced&json=noredirect`, row B6): films
+/// with their torrents, every field of the shape Prowlarr reads (`PassThePopcornResponse`),
+/// numbers as texts where the site sends texts, the freeleech kinds, golden and checked flags,
+/// tags and covers. A film of the range's first or last torrent may hold only part of its
+/// torrents. Roughly 0.5 kB per torrent.
+pub fn json_page_ptp(site: &str, total: usize, range: std::ops::Range<usize>) -> String {
+    let mut out = String::with_capacity(range.len() * 600 + 256);
+    let _ = write!(out, "{{\"TotalResults\":\"{total}\",\"Page\":\"{}\",\"Movies\":[", range.start / range.len().max(1) + 1);
+    let mut film: Option<usize> = None;
+    for i in range {
+        let r = release(site, i);
+        let f = ptp_film(i);
+        if film != Some(f) {
+            if film.is_some() {
+                out.push_str("]},");
+            }
+            film = Some(f);
+            let n = f as u64;
+            let _ = write!(
+                out,
+                "{{\"GroupId\":\"{}\",\"CategoryId\":\"{}\",\"Title\":",
+                40_000 + n,
+                ["1", "1", "1", "2", "3", "6"][f % 6]
+            );
+            json_str(&format!("Mock Film {:04}", n + 1), &mut out);
+            let _ = write!(out, ",\"Year\":\"{}\",\"Cover\":", 1960 + n % 66);
+            json_str(&format!("https://ptpimg.mock.invalid/{:x}.jpg", r.unix ^ n), &mut out);
+            let _ = write!(
+                out,
+                ",\"Tags\":[\"{}\",\"{}\"],\"ImdbId\":\"{:07}\",\"Torrents\":[",
+                ["drama", "comedy", "thriller", "horror", "documentary"][f % 5],
+                ["crime", "romance", "science.fiction", "animation"][f % 4],
+                100_000 + n * 7
+            );
+        } else {
+            out.push(',');
+        }
+        let resolution = ["1080p", "720p", "2160p", "576p"][i % 4];
+        let _ = write!(
+            out,
+            "{{\"Id\":{},\"Quality\":\"{}\",\"Source\":\"{}\",\"Container\":\"MKV\",\"Codec\":\"{}\",\"Resolution\":\"{resolution}\",\
+             \"Scene\":{},\"Size\":\"{}\",\"UploadTime\":\"{}\",\"RemasterTitle\":\"{}\",\"Snatched\":\"{}\",\"Seeders\":\"{}\",\
+             \"Leechers\":\"{}\",\"ReleaseName\":",
+            r.id,
+            if resolution == "576p" { "Standard Definition" } else { "High Definition" },
+            ["Blu-ray", "WEB", "Blu-ray", "DVD"][i % 4],
+            ["x264", "x264", "x265", "XviD"][i % 4],
+            r.id.is_multiple_of(4),
+            r.size,
+            fmt_datetime(r.unix),
+            if r.id.is_multiple_of(6) { "Director's Cut" } else { "" },
+            r.grabs,
+            r.seeders,
+            r.leechers
+        );
+        json_str(&format!("Mock.Film.{:04}.{}.{resolution}.{}.{}-MOCK", f + 1, 1960 + f % 66, ["BluRay", "WEB-DL", "BluRay", "DVDRip"][i % 4], ["x264", "x264", "x265", "XviD"][i % 4]), &mut out);
+        let free = match r.id % 7 {
+            0 => "\"Freeleech\"",
+            3 => "\"Half Leech\"",
+            5 => "\"Neutral Leech\"",
+            _ => "null",
+        };
+        let _ = write!(out, ",\"Checked\":{},\"GoldenPopcorn\":{},\"FreeleechType\":{free}}}", !r.id.is_multiple_of(9), r.id.is_multiple_of(5));
+    }
+    if film.is_some() {
+        out.push_str("]}");
+    }
+    out.push_str("],\"AuthKey\":\"mockauthkey\",\"PassKey\":\"mockpasskey\"}");
+    out
+}
+
 pub fn torznab_caps() -> String {
     "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server version=\"1.0\" title=\"Mock Torznab\"/>\n  \
      <limits max=\"100\" default=\"100\"/>\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\"/>\n    \
@@ -688,6 +766,25 @@ mod tests {
         assert_eq!(page_range(150, 100, 0), 0..100);
         assert_eq!(page_range(150, 100, 1), 100..150);
         assert_eq!(page_range(150, 100, 2), 150..150);
+    }
+
+    #[test]
+    fn ptp_page_groups_torrents_into_films() {
+        let v: serde_json::Value = serde_json::from_str(&json_page_ptp("s", 100, 0..100)).unwrap();
+        let films = v["Movies"].as_array().unwrap();
+        assert_eq!(films.len(), 40);
+        let counts: Vec<usize> = films.iter().take(4).map(|f| f["Torrents"].as_array().unwrap().len()).collect();
+        assert_eq!(counts, [3, 2, 1, 4]);
+        let ids: Vec<u64> = films.iter().flat_map(|f| f["Torrents"].as_array().unwrap().iter().map(|t| t["Id"].as_u64().unwrap())).collect();
+        assert_eq!(ids, (1..=100).collect::<Vec<_>>());
+        assert_eq!(v["TotalResults"], "100");
+        let t = &films[0]["Torrents"][0];
+        assert!(t["Size"].is_string() && t["Seeders"].is_string() && t["Scene"].is_boolean());
+        // A range starting inside a film opens it again with the rest of its torrents.
+        let v: serde_json::Value = serde_json::from_str(&json_page_ptp("s", 100, 1..4)).unwrap();
+        let counts: Vec<usize> = v["Movies"].as_array().unwrap().iter().map(|f| f["Torrents"].as_array().unwrap().len()).collect();
+        assert_eq!(counts, [2, 1]);
+        assert_eq!(json_page_ptp("s", 100, 0..0), "{\"TotalResults\":\"100\",\"Page\":\"1\",\"Movies\":[],\"AuthKey\":\"mockauthkey\",\"PassKey\":\"mockpasskey\"}");
     }
 
     #[test]

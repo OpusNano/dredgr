@@ -79,6 +79,10 @@ enum Style {
     Classic,
     /// UNIT3D: its JSON API (`api/torrents/filter`) or its HTML torrent list.
     Unit3d,
+    /// PassThePopcorn's JSON API (kind `json` only, row B6): `torrents.php` answers films with
+    /// their torrents (`sites::json_page_ptp`), its `page` counted from 1;
+    /// `torrents.php?action=download&id=<id>` is a torrent's file.
+    Ptp,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -727,6 +731,7 @@ fn page_key(name: &str, cfg: &SiteConfig, origin: &str, rest: &str, query: &str)
     // The UNIT3D JSON page holds absolute links, so it depends on the scheme and host too.
     let origin = if cfg.style == Style::Unit3d && cfg.kind == Kind::Json { origin } else { "" };
     let listing = match cfg.kind {
+        Kind::Json if cfg.style == Style::Ptp => query_param(query, "action") != Some("download"),
         Kind::Json => !rest.starts_with("download/") && rest != "details.php",
         Kind::Html => !rest.starts_with("download.php"),
         Kind::Xml => false,
@@ -745,6 +750,13 @@ fn site_page(name: &str, cfg: &SiteConfig, origin: &str, rest: &str, query: &str
     };
     let page = query_usize(query, "page").unwrap_or(0);
     match cfg.kind {
+        Kind::Json if cfg.style == Style::Ptp => {
+            if query_param(query, "action") == Some("download") {
+                return torrent(query_param(query, "id").and_then(|v| v.parse().ok()));
+            }
+            let range = sites::page_range(cfg.total, cfg.page_size, page.saturating_sub(1));
+            (StatusCode::OK, "application/json", Bytes::from(sites::json_page_ptp(name, cfg.total, range)))
+        }
         Kind::Json => {
             if let Some(file) = rest.strip_prefix("download/") {
                 return torrent(file.trim_end_matches(".torrent").parse().ok());
@@ -758,7 +770,7 @@ fn site_page(name: &str, cfg: &SiteConfig, origin: &str, rest: &str, query: &str
             }
             let range = sites::page_range(cfg.total, cfg.page_size, page);
             let body = match cfg.style {
-                Style::Classic => sites::json_page(name, cfg.total, range),
+                Style::Classic | Style::Ptp => sites::json_page(name, cfg.total, range),
                 Style::Unit3d => sites::json_page_unit3d(name, &format!("{origin}/site/{name}/"), cfg.total, range),
             };
             (StatusCode::OK, "application/json", Bytes::from(body))
@@ -769,7 +781,7 @@ fn site_page(name: &str, cfg: &SiteConfig, origin: &str, rest: &str, query: &str
             }
             let range = sites::page_range(cfg.total, cfg.page_size, page);
             let body = match cfg.style {
-                Style::Classic => sites::html_page(name, cfg.total, range),
+                Style::Classic | Style::Ptp => sites::html_page(name, cfg.total, range),
                 Style::Unit3d => sites::html_page_unit3d(name, cfg.total, range),
             };
             (StatusCode::OK, "text/html; charset=utf-8", Bytes::from(body))
@@ -1343,5 +1355,28 @@ mod tests {
         assert!(h.proxied && h.name == "10.77.0.1" && !h.sni && h.error.is_none(), "{:?} {} {} {:?}", h.name, h.proxied, h.sni, h.error);
         drop(log);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(test)]
+mod ptp_tests {
+    use super::*;
+    use serde_json::Value;
+
+    /// A PassThePopcorn-style site (row B6): its search page counted from 1, its files at
+    /// `torrents.php?action=download&id=<id>`, which are not listings (not cached as pages).
+    #[test]
+    fn ptp_site_serves_pages_and_files() {
+        let cfg: SiteConfig = serde_json::from_str(r#"{"kind": "json", "style": "ptp", "total": 120, "page_size": 50}"#).unwrap();
+        let first = |query: &str| -> Value { serde_json::from_slice(&site_page("p", &cfg, "", "torrents.php", query).2).unwrap() };
+        let ids = |v: &Value| -> Vec<u64> { v["Movies"].as_array().unwrap().iter().flat_map(|f| f["Torrents"].as_array().unwrap().iter().map(|t| t["Id"].as_u64().unwrap())).collect() };
+        assert_eq!(ids(&first("action=advanced&json=noredirect&searchstr=x")), (1..=50).collect::<Vec<_>>());
+        assert_eq!(ids(&first("action=advanced&searchstr=x&page=1")), (1..=50).collect::<Vec<_>>());
+        assert_eq!(ids(&first("action=advanced&searchstr=x&page=3")), (101..=120).collect::<Vec<_>>());
+        let (status, kind, _) = site_page("p", &cfg, "", "torrents.php", "action=download&id=7");
+        assert_eq!((status, kind), (StatusCode::OK, "application/x-bittorrent"));
+        assert_eq!(site_page("p", &cfg, "", "torrents.php", "action=download&id=121").0, StatusCode::NOT_FOUND);
+        assert!(page_key("p", &cfg, "", "torrents.php", "action=download&id=7").is_none());
+        assert!(page_key("p", &cfg, "", "torrents.php", "action=advanced&searchstr=x").is_some());
     }
 }
