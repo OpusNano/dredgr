@@ -46,6 +46,7 @@ mod lines;
 mod login;
 #[cfg(test)]
 mod login_server;
+mod package;
 mod pgo;
 mod rig;
 mod soak;
@@ -68,7 +69,7 @@ fn main() -> std::process::ExitCode {
         return std::process::ExitCode::from(2);
     }
     // Timed measurements keep the soak quiet while they run (D-143).
-    let _quiet = matches!(task.as_str(), "baseline" | "bench" | "ab" | "arr" | "floor" | "floor-ab" | "pgo" | "decode").then(rig::hold_quiet);
+    let _quiet = (matches!(task.as_str(), "baseline" | "bench" | "ab" | "arr" | "floor" | "floor-ab" | "pgo" | "decode") || (task == "package" && sub.is_empty())).then(rig::hold_quiet);
     match task.as_str() {
         "baseline" => {
             match std::env::args().nth(2).as_deref() {
@@ -152,6 +153,9 @@ fn main() -> std::process::ExitCode {
         "pgo" => {
             if pgo::run(&std::env::args().skip(2).collect::<Vec<_>>()) { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
         }
+        "package" => {
+            if package::run(&std::env::args().skip(2).collect::<Vec<_>>()) { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
+        }
         "soak" => {
             if soak::main(&std::env::args().skip(2).collect::<Vec<_>>()) { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
         }
@@ -191,7 +195,9 @@ fn main() -> std::process::ExitCode {
                  soak       row I1: dredgr for a day under light faulted load in a namespace of its own (D-143):\n  \
                             `soak run` (foreground, SOAK_MINUTES, 45), `soak start` (detached, 1440), `status`, `stop`, `report`\n  \
                  pgo        profile-guided build: instrumented server trained in the rig, then target/pgo/use;\n  \
-                            `pgo bench` or `pgo shapes` trains on one set only (default all, D-088)\n\n\
+                            `pgo bench` or `pgo shapes` trains on one set only (default all, D-088)\n  \
+                 package    the release package in target/package (D-265): the PGO build from a clean tree,\n  \
+                            stripped, its debug file apart, checked and started in the rig; `cargo xt package <binary>`\n\n\
                  Tasks that start a system under test re-run themselves inside the rig's isolated\n\
                  network namespace (rig/ns.sh, rig/in.sh). Build first: cargo build --release"
             );
@@ -207,6 +213,8 @@ fn timed(task: &str, sub: &str) -> bool {
     match task {
         "baseline" | "bench" | "ab" | "floor" | "floor-ab" | "decode" => true,
         "pgo" => sub != "train",
+        // Without a binary it makes the PGO build (trained in the rig).
+        "package" => sub.is_empty(),
         "soak" => matches!(sub, "run" | "start"),
         "arr" => sub == "bench",
         _ => false,
@@ -225,11 +233,11 @@ mod tests {
     /// dev builds; `pgo train` (run by `pgo` itself) and the soak's reading tasks do not.
     #[test]
     fn the_timed_tasks_are_the_ones_refused_outside_the_release_build() {
-        let timed = [("baseline", ""), ("baseline", "startup"), ("bench", ""), ("bench", "b"), ("bench", "c2-prowlarr"), ("ab", "x"), ("floor", ""), ("floor-ab", "a"), ("decode", ""), ("pgo", ""), ("pgo", "bench+shapes"), ("soak", "run"), ("soak", "start"), ("arr", "bench")];
+        let timed = [("baseline", ""), ("baseline", "startup"), ("bench", ""), ("bench", "b"), ("bench", "c2-prowlarr"), ("ab", "x"), ("floor", ""), ("floor-ab", "a"), ("decode", ""), ("pgo", ""), ("pgo", "bench+shapes"), ("package", ""), ("soak", "run"), ("soak", "start"), ("arr", "bench")];
         for (task, sub) in timed {
             assert!(super::timed(task, sub), "{task} {sub}");
         }
-        let untimed = [("pgo", "train"), ("soak", "status"), ("soak", "stop"), ("soak", "report"), ("soak", "inner"), ("arr", ""), ("compare", ""), ("compare", "ladder"), ("corpus", ""), ("login", "cap-"), ("defs", ""), ("lines", "html"), ("entities", ""), ("", "")];
+        let untimed = [("pgo", "train"), ("package", "smoke"), ("package", "target/release/dredgr"), ("soak", "status"), ("soak", "stop"), ("soak", "report"), ("soak", "inner"), ("arr", ""), ("compare", ""), ("compare", "ladder"), ("corpus", ""), ("login", "cap-"), ("defs", ""), ("lines", "html"), ("entities", ""), ("", "")];
         for (task, sub) in untimed {
             assert!(!super::timed(task, sub), "{task} {sub}");
         }

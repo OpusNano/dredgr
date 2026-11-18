@@ -27,6 +27,8 @@ pub enum Command {
     Restore(PathBuf),
     /// `dredgr --version`.
     Version,
+    /// `dredgr --help` or `-h`: the usage on stdout, exit 0.
+    Help,
 }
 
 /// What the command line and the environment give at start (OP-a3, D-261): the config file,
@@ -121,6 +123,7 @@ impl Launch {
             }
             match flag.as_str() {
                 "--version" if inline.is_none() => command = Command::Version,
+                "--help" | "-h" if inline.is_none() => command = Command::Help,
                 "--config" => launch.config = Some(path(&flag, value()?)?),
                 "--data-dir" => launch.data_dir = Some(path(&flag, value()?)?),
                 "--api-key" => return Err("the API key is not taken as a flag (every user of this machine can read a process's command line): set DREDGR_API_KEY or api_key in the config file".into()),
@@ -917,6 +920,9 @@ mod tests {
         assert!(!format!("{l:?}").contains("envkey"), "the key in Debug");
         assert_eq!(Launch::read(os(&["restore", "r.zip"]), env(&[])).expect("reads").0, Command::Restore("r.zip".into()));
         assert_eq!(Launch::read(os(&["--version"]), env(&[])).expect("reads").0, Command::Version);
+        assert_eq!(Launch::read(os(&["--help"]), env(&[])).expect("reads").0, Command::Help);
+        assert_eq!(Launch::read(os(&["-h"]), env(&[])).expect("reads").0, Command::Help);
+        assert!(Launch::read(os(&["--help=x"]), env(&[])).is_err(), "--help takes no value");
         let proxy = r#"{"kind":"http","host":"p","port":1}"#;
         assert_eq!(Launch::read(os(&["--global-proxy", proxy]), env(&[])).expect("no password").1.given, [(Name::GlobalProxy, proxy.into(), Flag)]);
         for (args, vars, says) in [

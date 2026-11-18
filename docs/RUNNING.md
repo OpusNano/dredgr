@@ -371,6 +371,10 @@ cargo xtask floor            # local stage costs of one search, appends L rows (
                              # pages and the UNIT3D training pages (FLOOR_PAGES=bench: bench only,
                              # FLOOR_PAGES=train: UNIT3D only);
                              # FLOOR_BIN=<saved floor build> logs that build instead (a pgo one)
+cargo xtask package          # the release package (D-265): the PGO build of a clean tree with its
+                             # commit, stripped, debug file apart, checked, started in the rig;
+                             # target/package/*.tar.gz and SHA256SUMS (~PGO's time)
+cargo xt package <binary>    # the same for a build already made (named by its --version)
 cargo xtask pgo [all|bench|shapes|corpus, joined by +]  # the release build: instrumented server
                              # trained in the rig (default all = shapes+bench: bench load + UNIT3D-style
                              # pages, D-088; corpus: not in all, D-111), then target/pgo/use/release/dredgr

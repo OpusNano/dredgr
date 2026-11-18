@@ -1,0 +1,396 @@
+//! `cargo xtask package`: the release package (AC-a, D-265).
+//!
+//! The binary that ships is the profile-guided build the milestone benches measure (`cargo
+//! xtask pgo`), linked against the system's glibc (not static: D-265 (2)), stripped, with its
+//! debug line tables in a separate file the binary names (`.gnu_debuglink`) and shares a build
+//! id with, so a crash's addresses can be read back to source lines without shipping them to
+//! every user. Into `target/package/`:
+//!
+//! - `dredgr-<version>-<commit>-x86_64-linux-gnu.tar.gz`: `dredgr-<version>-<commit>/` with
+//!   `dredgr` and `LICENSE`;
+//! - `dredgr-<version>-<commit>-x86_64-linux-gnu.debug.tar.gz`: `dredgr.debug` (compressed
+//!   sections);
+//! - `SHA256SUMS` of both.
+//!
+//! The archives are reproducible from the same binary: names sorted, owner 0, the commit's time,
+//! gzip without a name or time. Before anything is written the package is checked ([`check`]):
+//! stripped, the link and build id agreeing, the line tables readable through the debug file
+//! (`main` read back to `main.rs`), only the C library's own libraries needed, no glibc symbol
+//! version newer than [`GLIBC_FLOOR`], `--version` naming the commit, `--help`; then the packaged
+//! binary is started in the rig (`package smoke`): `/ping`, the API key asked, the version in the
+//! log, a clean stop on SIGTERM.
+//!
+//! `cargo xtask package` builds from a clean tree (the PGO build with `DREDGR_COMMIT`, ~10 min);
+//! `cargo xt package <binary>` packages a build already made (its own `--version` names it).
+
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use crate::rig;
+
+/// The newest glibc symbol version the binary may need: what it needs today (`GLIBC_2.34`,
+/// RHEL 9; Debian 12 has 2.36, Ubuntu 22.04 2.35). A dependency that asks for a newer one would
+/// silently drop those systems; the package refuses it instead (D-265 (3)).
+pub const GLIBC_FLOOR: (u32, u32) = (2, 34);
+
+/// The shared libraries the binary may need: the C library's own, present on every glibc system.
+const ALLOWED_NEEDED: [&str; 4] = ["libc.so.6", "libm.so.6", "libgcc_s.so.1", "ld-linux-x86-64.so.2"];
+
+const TRIPLE: &str = "x86_64-linux-gnu";
+
+pub fn run(args: &[String]) -> bool {
+    if args.first().map(String::as_str) == Some("smoke") {
+        return smoke(Path::new(args.get(1).map_or("", String::as_str)));
+    }
+    let root = rig::root();
+    let bin = match args.first() {
+        Some(given) => PathBuf::from(given),
+        None => {
+            let dirty = Command::new("git").args(["status", "--porcelain"]).current_dir(&root).output().map(|o| !o.stdout.is_empty()).unwrap_or(true);
+            if dirty {
+                eprintln!("package: the tree has changes; commit first (the package is named after the commit)");
+                return false;
+            }
+            let commit = rig::git_commit();
+            // SAFETY: nothing else runs yet; the PGO build's cargo inherits it, and
+            // `option_env!("DREDGR_COMMIT")` puts it into `dredgr --version`.
+            unsafe { std::env::set_var("DREDGR_COMMIT", &commit) };
+            if !crate::pgo::run(&[]) {
+                return false;
+            }
+            root.join("target/pgo/use/release/dredgr")
+        }
+    };
+    match package(&root, &bin) {
+        Ok(lines) => {
+            for l in lines {
+                println!("{l}");
+            }
+            true
+        }
+        Err(e) => {
+            eprintln!("package: {e}");
+            false
+        }
+    }
+}
+
+fn package(root: &Path, bin: &Path) -> Result<Vec<String>, String> {
+    if !bin.is_file() {
+        return Err(format!("no binary at {}", bin.display()));
+    }
+    let version_line = output(Command::new(bin).arg("--version"))?;
+    let label = label(&version_line).ok_or_else(|| format!("{} --version said {version_line:?}", bin.display()))?;
+    let out = root.join("target/package");
+    let work = out.join("work");
+    let _ = std::fs::remove_dir_all(&work);
+    let dir = work.join(format!("dredgr-{label}"));
+    let debug_dir = work.join("debug");
+    mkdir(&dir)?;
+    mkdir(&debug_dir)?;
+
+    // The debug file first, from the binary as built; then the binary stripped of everything
+    // not loaded, then the link to the debug file (its name and CRC) added.
+    let shipped = dir.join("dredgr");
+    let debug = debug_dir.join("dredgr.debug");
+    run_tool(Command::new("objcopy").args(["--only-keep-debug", "--compress-debug-sections=zlib"]).arg(bin).arg(&debug))?;
+    run_tool(Command::new("strip").args(["--strip-all", "-o"]).arg(&shipped).arg(bin))?;
+    run_tool(Command::new("objcopy").arg("--add-gnu-debuglink=dredgr.debug").arg(&shipped).current_dir(&debug_dir))?;
+    std::fs::copy(root.join("LICENSE"), dir.join("LICENSE")).map_err(|e| format!("LICENSE: {e}"))?;
+
+    let mut lines = check(&shipped, &debug, &version_line)?;
+    // The packaged binary started in the rig.
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    if !Command::new(root.join("rig/ns.sh")).arg("up").status().is_ok_and(|s| s.success()) {
+        return Err("could not bring the rig namespace up".into());
+    }
+    if !Command::new(root.join("rig/in.sh")).arg(exe).args(["package", "smoke"]).arg(&shipped).status().is_ok_and(|s| s.success()) {
+        return Err("the packaged binary's start in the rig failed (above)".into());
+    }
+    lines.push("started in the rig: /ping, the API key asked, the version logged, stopped on SIGTERM".into());
+
+    let mtime = output(Command::new("git").args(["log", "-1", "--format=%ct"]).current_dir(root))?;
+    let name = format!("dredgr-{label}-{TRIPLE}");
+    let main_archive = format!("{name}.tar.gz");
+    let debug_archive = format!("{name}.debug.tar.gz");
+    for f in [&main_archive, &debug_archive, &"SHA256SUMS".to_string()] {
+        let _ = std::fs::remove_file(out.join(f));
+    }
+    tar(&work, &format!("dredgr-{label}"), &mtime, &out.join(&main_archive))?;
+    tar(&debug_dir, "dredgr.debug", &mtime, &out.join(&debug_archive))?;
+    let sums = output(Command::new("sha256sum").args([&main_archive, &debug_archive]).current_dir(&out))?;
+    std::fs::write(out.join("SHA256SUMS"), format!("{sums}\n")).map_err(|e| format!("SHA256SUMS: {e}"))?;
+    for f in [&main_archive, &debug_archive] {
+        let len = std::fs::metadata(out.join(f)).map_or(0, |m| m.len());
+        lines.push(format!("{}: {} bytes", out.join(f).display(), len));
+    }
+    lines.push(format!(
+        "binary {} bytes, debug file {} bytes",
+        std::fs::metadata(&shipped).map_or(0, |m| m.len()),
+        std::fs::metadata(&debug).map_or(0, |m| m.len())
+    ));
+    let _ = std::fs::remove_dir_all(&work);
+    Ok(lines)
+}
+
+/// What makes the package right, read from the files themselves.
+fn check(shipped: &Path, debug: &Path, version_line: &str) -> Result<Vec<String>, String> {
+    let mut lines = Vec::new();
+    let sections = output(Command::new("readelf").args(["-S", "-W"]).arg(shipped))?;
+    let names = section_names(&sections);
+    // `.debug_gdb_scripts` is loaded (Rust's request for its gdb printers, a few bytes), so
+    // strip keeps it; it holds no debug information.
+    if let Some(bad) = names.iter().find(|n| (n.starts_with(".debug_") && *n != ".debug_gdb_scripts") || *n == ".symtab" || *n == ".strtab") {
+        return Err(format!("the binary is not stripped: it has {bad}"));
+    }
+    if !names.iter().any(|n| n == ".gnu_debuglink") {
+        return Err("the binary does not name its debug file (.gnu_debuglink)".into());
+    }
+    let link = output(Command::new("readelf").args(["--string-dump=.gnu_debuglink"]).arg(shipped))?;
+    if !link.contains("dredgr.debug") {
+        return Err(format!("the debug link names another file: {link}"));
+    }
+    let debug_names = section_names(&output(Command::new("readelf").args(["-S", "-W"]).arg(debug))?);
+    for want in [".debug_line", ".debug_info"] {
+        if !debug_names.iter().any(|n| n == want) {
+            return Err(format!("the debug file has no {want}"));
+        }
+    }
+    let id = build_id(&output(Command::new("readelf").arg("-n").arg(shipped))?).ok_or("the binary has no build id")?;
+    let debug_id = build_id(&output(Command::new("readelf").arg("-n").arg(debug))?).ok_or("the debug file has no build id")?;
+    if id != debug_id {
+        return Err(format!("build ids differ: binary {id}, debug file {debug_id}"));
+    }
+    lines.push(format!("stripped; debug file linked, build id {id}"));
+
+    // The line tables answer for the shipped binary's addresses: `main` read back to main.rs.
+    let symbols = output(Command::new("nm").arg(debug))?;
+    let main = symbols.lines().find_map(|l| {
+        let mut f = l.split_whitespace();
+        let (addr, kind, name) = (f.next()?, f.next()?, f.next()?);
+        (kind.eq_ignore_ascii_case("t") && name.contains("6dredgr4main")).then(|| addr.to_string())
+    });
+    let main = main.ok_or("no dredgr::main in the debug file's symbols")?;
+    let place = output(Command::new("addr2line").arg("-e").arg(debug).arg(format!("0x{main}")))?;
+    if !place.contains("dredgr-server/src/main.rs:") {
+        return Err(format!("dredgr::main at 0x{main} reads back as {place:?}, not main.rs"));
+    }
+    lines.push(format!("line tables: dredgr::main at 0x{main} is {}", place.rsplit('/').next().unwrap_or(&place)));
+
+    let dynamic = output(Command::new("readelf").args(["-d", "-W"]).arg(shipped))?;
+    let needed = needed(&dynamic);
+    if let Some(bad) = needed.iter().find(|n| !ALLOWED_NEEDED.contains(&n.as_str())) {
+        return Err(format!("the binary needs {bad}, which is not the C library's own"));
+    }
+    let syms = output(Command::new("readelf").args(["--dyn-syms", "-W"]).arg(shipped))?;
+    let newest = newest_glibc(&syms).ok_or("no glibc symbol versions found")?;
+    if newest > GLIBC_FLOOR {
+        return Err(format!("the binary needs GLIBC_{}.{}, newer than the floor {}.{} (D-265 (3))", newest.0, newest.1, GLIBC_FLOOR.0, GLIBC_FLOOR.1));
+    }
+    lines.push(format!("needs {} only; glibc {}.{} or later", needed.join(", "), newest.0, newest.1));
+
+    let said = output(Command::new(shipped).arg("--version"))?;
+    if said != version_line {
+        return Err(format!("the stripped binary says {said:?}, the build {version_line:?}"));
+    }
+    let help = Command::new(shipped).arg("--help").output().map_err(|e| e.to_string())?;
+    if !help.status.success() || !String::from_utf8_lossy(&help.stdout).starts_with("usage: dredgr") {
+        return Err("`dredgr --help` does not print the usage".into());
+    }
+    lines.push(format!("{said}; --help prints the usage"));
+    Ok(lines)
+}
+
+/// Inside the rig: the packaged binary started with no config file (variables only, as in a
+/// container), asked, and stopped.
+fn smoke(bin: &Path) -> bool {
+    rig::ensure_contained();
+    let dir = rig::run_dir().join("package");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("data")).expect("package run dir");
+    let key = "0123456789abcdef0123456789abcdef";
+    let listen = format!("127.0.0.1:{}", rig::DREDGR_PORT);
+    let log = dir.join("dredgr.log");
+    let mut child = match Command::new(bin)
+        .env("DREDGR_DATA_DIR", dir.join("data"))
+        .env("DREDGR_API_KEY", key)
+        .env("DREDGR_LISTEN", &listen)
+        .stdout(std::fs::File::create(&log).expect("log"))
+        .stderr(std::fs::File::create(dir.join("dredgr.err")).expect("err"))
+        .spawn()
+    {
+        Ok(c) => c,
+        Err(e) => {
+            eprintln!("package smoke: cannot start {}: {e}", bin.display());
+            return false;
+        }
+    };
+    let base = format!("http://{listen}");
+    let started = std::time::Instant::now();
+    let mut up = false;
+    while started.elapsed() < std::time::Duration::from_secs(20) {
+        if crate::http::get(&format!("{base}/ping"), 1).is_ok_and(|r| r.status == 200) {
+            up = true;
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    let mut problems = Vec::new();
+    if !up {
+        problems.push("no /ping answer in 20 s".to_string());
+    } else {
+        let without = crate::http::get(&format!("{base}/dredgr/v1/settings"), 5).map(|r| r.status);
+        let with = crate::http::request("GET", &format!("{base}/dredgr/v1/settings"), &[("X-Api-Key", key)], None, 5).map(|r| r.status);
+        if without != Ok(401) {
+            problems.push(format!("/dredgr/v1/settings without the key: {without:?}, not 401"));
+        }
+        if with != Ok(200) {
+            problems.push(format!("/dredgr/v1/settings with the key: {with:?}, not 200"));
+        }
+    }
+    // SAFETY: a plain signal to our own child.
+    unsafe { libc::kill(child.id() as i32, libc::SIGTERM) };
+    let mut code = None;
+    while started.elapsed() < std::time::Duration::from_secs(40) {
+        if let Ok(Some(s)) = child.try_wait() {
+            code = Some(s);
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    if code.is_none() {
+        let _ = child.kill();
+        let _ = child.wait();
+    }
+    if !code.is_some_and(|s| s.success()) {
+        problems.push(format!("SIGTERM: exit {code:?}, not 0"));
+    }
+    let text = std::fs::read_to_string(&log).unwrap_or_default();
+    let version = Command::new(bin).arg("--version").output().map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_default();
+    if !text.contains(&format!("{version}: listening on {listen}")) {
+        problems.push(format!("the log does not say \"{version}: listening on {listen}\""));
+    }
+    if !text.contains("stopping on signal") {
+        problems.push("the log does not say it stopped on the signal".into());
+    }
+    for p in &problems {
+        eprintln!("package smoke: {p} (log: {})", log.display());
+    }
+    problems.is_empty()
+}
+
+/// `dredgr 0.0.0 (4c196789)` gives `0.0.0-4c196789`; a build without a commit `0.0.0`.
+fn label(version_line: &str) -> Option<String> {
+    let rest = version_line.trim().strip_prefix("dredgr ")?;
+    let (version, commit) = match rest.split_once(' ') {
+        Some((v, c)) => (v, Some(c.strip_prefix('(')?.strip_suffix(')')?)),
+        None => (rest, None),
+    };
+    let fine = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '+'));
+    if !fine(version) || commit.is_some_and(|c| !fine(c)) {
+        return None;
+    }
+    Some(commit.map_or_else(|| version.to_string(), |c| format!("{version}-{c}")))
+}
+
+/// Section names from `readelf -S -W`: the word after `[ n]`, but the header and the null
+/// section 0.
+fn section_names(readelf: &str) -> Vec<String> {
+    readelf
+        .lines()
+        .filter_map(|l| {
+            let (index, rest) = l.trim_start().strip_prefix('[')?.split_once(']')?;
+            let index: u32 = index.trim().parse().ok()?;
+            (index > 0).then(|| rest.split_whitespace().next().map(str::to_string))?
+        })
+        .collect()
+}
+
+/// `Build ID: <hex>` from `readelf -n`.
+fn build_id(readelf: &str) -> Option<String> {
+    readelf.lines().find_map(|l| l.trim().strip_prefix("Build ID: ").map(|s| s.trim().to_string()))
+}
+
+/// The `(NEEDED)` libraries from `readelf -d`.
+fn needed(readelf: &str) -> Vec<String> {
+    readelf.lines().filter(|l| l.contains("(NEEDED)")).filter_map(|l| Some(l.split_once("[")?.1.split_once(']')?.0.to_string())).collect()
+}
+
+/// The newest `GLIBC_x.y` among the symbol versions named in `readelf --dyn-syms`.
+fn newest_glibc(readelf: &str) -> Option<(u32, u32)> {
+    readelf
+        .split("GLIBC_")
+        .skip(1)
+        .filter_map(|rest| {
+            let v: String = rest.chars().take_while(|c| c.is_ascii_digit() || *c == '.').collect();
+            let mut parts = v.split('.');
+            Some((parts.next()?.parse().ok()?, parts.next().and_then(|m| m.parse().ok()).unwrap_or(0)))
+        })
+        .max()
+}
+
+fn mkdir(p: &Path) -> Result<(), String> {
+    std::fs::create_dir_all(p).map_err(|e| format!("{}: {e}", p.display()))
+}
+
+fn run_tool(cmd: &mut Command) -> Result<(), String> {
+    let out = cmd.output().map_err(|e| format!("{:?}: {e}", cmd.get_program()))?;
+    if out.status.success() { Ok(()) } else { Err(format!("{:?} failed: {}", cmd.get_program(), String::from_utf8_lossy(&out.stderr).trim())) }
+}
+
+fn output(cmd: &mut Command) -> Result<String, String> {
+    let out = cmd.output().map_err(|e| format!("{:?}: {e}", cmd.get_program()))?;
+    if !out.status.success() {
+        return Err(format!("{:?} failed: {}", cmd.get_program(), String::from_utf8_lossy(&out.stderr).trim()));
+    }
+    Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
+}
+
+/// A reproducible archive of `name` under `dir`: GNU tar, sorted, owner 0, the commit's time;
+/// gzip without the file's name or time.
+fn tar(dir: &Path, name: &str, mtime: &str, to: &Path) -> Result<(), String> {
+    let tarball = to.with_extension("");
+    run_tool(
+        Command::new("tar")
+            .args(["--sort=name", "--owner=0", "--group=0", "--numeric-owner", "--mode=u+rwX,go+rX,go-w", "--format=gnu"])
+            .arg(format!("--mtime=@{mtime}"))
+            .arg("-C")
+            .arg(dir)
+            .arg("-cf")
+            .arg(&tarball)
+            .arg(name),
+    )?;
+    run_tool(Command::new("gzip").args(["-9", "-n", "-f"]).arg(&tarball))?;
+    if !to.is_file() {
+        return Err(format!("gzip did not write {}", to.display()));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_label_comes_from_the_version_line() {
+        assert_eq!(label("dredgr 0.0.0 (4c196789)\n").as_deref(), Some("0.0.0-4c196789"));
+        assert_eq!(label("dredgr 1.0.0").as_deref(), Some("1.0.0"));
+        for bad in ["", "dredgr", "dredgr 1.0 (x y)", "dredgr 1.0 (../x)", "prowlarr 1.0", "dredgr 1.0 4c19"] {
+            assert_eq!(label(bad), None, "{bad:?}");
+        }
+    }
+
+    #[test]
+    fn readelf_is_read() {
+        let sections = "There are 3 section headers:\n\nSection Headers:\n  [Nr] Name              Type\n  [ 0]                   NULL\n  [ 1] .text             PROGBITS\n  [27] .gnu_debuglink    PROGBITS\n";
+        assert_eq!(section_names(sections), [".text", ".gnu_debuglink"]);
+        let notes = "Displaying notes found in: .note.gnu.build-id\n  Owner                Data size \tDescription\n  GNU                  0x00000014\tNT_GNU_BUILD_ID (unique build ID bitstring)\n    Build ID: d3f01531467d8e9cb46fe8046b1eacada785a08d\n";
+        assert_eq!(build_id(notes).as_deref(), Some("d3f01531467d8e9cb46fe8046b1eacada785a08d"));
+        let dynamic = " 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]\n 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]\n 0x000000000000000c (INIT)               0x5000\n";
+        assert_eq!(needed(dynamic), ["libgcc_s.so.1", "libc.so.6"]);
+        let syms = "     1: 0000000000000000     0 FUNC    GLOBAL DEFAULT  UND memcpy@GLIBC_2.14 (2)\n     2: 0000000000000000     0 FUNC    GLOBAL DEFAULT  UND __libc_start_main@GLIBC_2.34 (3)\n     3: 0000000000000000     0 FUNC    GLOBAL DEFAULT  UND free@GLIBC_2.2.5 (4)\n";
+        assert_eq!(newest_glibc(syms), Some((2, 34)));
+        assert!(newest_glibc("     4: 0 FUNC GLOBAL DEFAULT UND __isoc23_strtol@GLIBC_2.38 (5)\n").is_some_and(|v| v > GLIBC_FLOOR), "a newer symbol is refused");
+        assert_eq!(newest_glibc("no versions"), None);
+    }
+}

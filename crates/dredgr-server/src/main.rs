@@ -37,9 +37,21 @@ use dredgr_server::store::{Current, Saver, Store};
 use dredgr_server::transport::HostQueue;
 use dredgr_server::tz::LocalZone;
 
+/// What `--help` prints and a refused command line is told.
+const USAGE: &str = "usage: dredgr [--config <file.json>] [flags]\n       dredgr import <prowlarr-backup.zip> [--config <file.json>] [flags]\n       dredgr restore <dredgr-backup.zip> [--config <file.json>] [flags]\nflags: --data-dir <dir> --listen <address:port> --url-base <path> --deadline-s <s> --certificate-validation <enabled|disabledForLocalAddresses|disabled> --global-proxy <json> --definitions-url <url> --history-days <days> --log-level <error|warn|info|debug>; each also DREDGR_<NAME> (DREDGR_CONFIG, DREDGR_DATA_DIR, DREDGR_LISTEN, ...) and, with DREDGR_API_KEY, the config file's keys; a flag wins over a variable, a variable over the file";
+
 fn usage(why: &str) -> ! {
-    eprintln!("dredgr: {why}\nusage: dredgr [--config <file.json>] [flags]\n       dredgr import <prowlarr-backup.zip> [--config <file.json>] [flags]\n       dredgr restore <dredgr-backup.zip> [--config <file.json>] [flags]\nflags: --data-dir <dir> --listen <address:port> --url-base <path> --deadline-s <s> --certificate-validation <enabled|disabledForLocalAddresses|disabled> --global-proxy <json> --definitions-url <url> --history-days <days> --log-level <error|warn|info|debug>; each also DREDGR_<NAME> (DREDGR_CONFIG, DREDGR_DATA_DIR, DREDGR_LISTEN, ...) and, with DREDGR_API_KEY, the config file's keys; a flag wins over a variable, a variable over the file");
+    eprintln!("dredgr: {why}\n{USAGE}");
     std::process::exit(2);
+}
+
+/// `dredgr --version`: the crate's version, and the commit when the build was given one
+/// (`DREDGR_COMMIT`, set by `cargo xtask package`, D-265).
+fn version() -> String {
+    match option_env!("DREDGR_COMMIT") {
+        Some(commit) if !commit.is_empty() => format!("dredgr {} ({commit})", env!("CARGO_PKG_VERSION")),
+        _ => format!("dredgr {}", env!("CARGO_PKG_VERSION")),
+    }
 }
 
 fn main() {
@@ -48,7 +60,11 @@ fn main() {
     dredgr_server::alloc::tune();
     let (command, launch) = Launch::read(std::env::args_os().skip(1), std::env::vars_os()).unwrap_or_else(|why| usage(&why));
     if command == Command::Version {
-        println!("dredgr {}", env!("CARGO_PKG_VERSION"));
+        println!("{}", version());
+        return;
+    }
+    if command == Command::Help {
+        println!("{USAGE}\nalso: dredgr --version, dredgr --help");
         return;
     }
     let config = match ServiceConfig::assemble(&launch) {
@@ -213,7 +229,7 @@ async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, starte
     let state = Arc::new(State { api_key, deadline: values.deadline().into(), url_base: values.url_base, config: Current::new(Snapshot { indexers }), hosts: HostQueue::default(), zone, links, system });
     // The worker count follows the cores the process may use (its affinity mask), which the
     // one-core bench row checks here (D-115).
-    dredgr_server::log!(Info, "dredgr {}: listening on {}, {} indexer(s), zone {}, {workers} worker(s)", env!("CARGO_PKG_VERSION"), values.listen, state.config.with(|c| c.indexers.len()), state.zone.name);
+    dredgr_server::log!(Info, "{}: listening on {}, {} indexer(s), zone {}, {workers} worker(s)", version(), values.listen, state.config.with(|c| c.indexers.len()), state.zone.name);
 
     // SIGTERM and SIGINT end the process through `exit`, so exit handlers run (the training
     // build of profile-guided optimisation writes its profile there, D-075; the sessions and
