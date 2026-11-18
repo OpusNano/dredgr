@@ -605,3 +605,10 @@ prowlarr = "saves it (201; verify/golden/.../native/iptorrents.json: `add-sort-b
 dredgr = "refuses it (400, the setting and its options named); the importer leaves such a value of a Prowlarr backup unset (the default order) and reports it"
 reason = "A value no option names is a mistake of the caller; saying so at once is the right answer, and searches are the same as Prowlarr's for every value it offers. As dredgr's API treats a definition's select. D-247."
 compared = "xtask compare_native::replay (DIFFERENT_ADDS: Prowlarr 201, dredgr 400); import::plan::tests::native_trackers_imported (searchSortBy 9 left unset)"
+
+[[difference]]
+what = "torrentday-out-of-range: a TorrentDay torrent whose seeders, files or times completed are below 0, or whose seeders and leechers add up beyond 2,147,483,647"
+prowlarr = "writes the negative count as it is (seeders -3 with peers 1) and the sum cast to a signed 32-bit number (peers -294967296 for 2000000000 and 2000000000; verify/golden/.../native/torrentday.json: `seeders-neg`, `peers-sum`)"
+dredgr = "writes a count below 0 as 0 and the sum as it is (peers 4000000000); peers is never below 0"
+reason = "No torrent has fewer than no seeders, and a negative sum is an overflow in Prowlarr's addition, not a value; as BTN, HDBits, BeyondHD and FileList. Real counts this large do not occur. D-248."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:seeders of `seeders-neg`, attr:peers of `peers-sum`, the rest equal); dredgr-native torrentday::tests"

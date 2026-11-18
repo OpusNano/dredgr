@@ -36,6 +36,8 @@ pub const STANDARD: &[(u32, &str)] = &[
     (2060, "Movies/3D"),
     (2070, "Movies/DVD"),
     (2080, "Movies/WEB-DL"),
+    // Prowlarr's, as 5090 below.
+    (2090, "Movies/x265"),
     (3000, "Audio"),
     (3010, "Audio/MP3"),
     (3020, "Audio/Video"),
@@ -61,6 +63,9 @@ pub const STANDARD: &[(u32, &str)] = &[
     (5060, "TV/Sport"),
     (5070, "TV/Anime"),
     (5080, "TV/Documentary"),
+    // Prowlarr's, though not in the definitions' schema (observed: TorrentDay's caps, NT-i; the
+    // caps of indexer 0, `test/id0.json`).
+    (5090, "TV/x265"),
     (6000, "XXX"),
     (6010, "XXX/DVD"),
     (6020, "XXX/WMV"),

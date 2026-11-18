@@ -695,8 +695,8 @@ fn write_tags(out: &mut String, tags: &[(&str, &str)]) {
 
 /// The caps dredgr answers for indexer id 0, the one the apps' connection test asks for (FEATURES
 /// B; Prowlarr's, observed, `verify/golden/<prowlarr>/test/id0.json`): every mode with `q`
-/// (`tv-search` also `season` and `ep`), and every standard category, also two no definition
-/// maps (2090 Movies/x265, 5090 TV/x265) and `0 Other` with `10` and `20`.
+/// (`tv-search` also `season` and `ep`), and every standard category (2090 Movies/x265 and 5090
+/// TV/x265 among them, which no definition maps) and `0 Other` with `10` and `20`.
 pub fn write_test_caps(out: &mut String) {
     out.push_str(DECLARATION);
     out.push_str("<caps>\n");
@@ -706,7 +706,7 @@ pub fn write_test_caps(out: &mut String) {
         let _ = writeln!(out, "    <{element} available=\"yes\" supportedParams=\"{params}\" />");
     }
     out.push_str("  </searching>\n  <categories>\n");
-    let mut all: Vec<(u32, &str)> = vec![(0, "Other"), (10, "Other/Misc"), (20, "Other/Hashed"), (2090, "Movies/x265"), (5090, "TV/x265")];
+    let mut all: Vec<(u32, &str)> = vec![(0, "Other"), (10, "Other/Misc"), (20, "Other/Hashed")];
     all.extend_from_slice(categories::STANDARD);
     all.sort_unstable_by_key(|&(id, _)| id);
     for &(p, name) in all.iter().filter(|(id, _)| id % 1000 == 0) {

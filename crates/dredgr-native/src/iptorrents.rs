@@ -254,7 +254,7 @@ impl IpTorrents {
 
     /// A torrent's file, fetched with the cookie (not the agent: observed `rows`).
     pub(crate) fn grab(&self, link: &str) -> GrabRun<'_> {
-        GrabRun { t: self, url: link.to_string(), hops: 0, state: State::Ask, result: None }
+        GrabRun::with_cookie(&self.cookie, link)
     }
 }
 
@@ -275,7 +275,7 @@ pub(crate) fn cookie_header(cookie: &str) -> String {
 }
 
 /// Redirects followed for one request, as .NET's client allows.
-const MAX_REDIRECTS: u32 = 5;
+pub(crate) const MAX_REDIRECTS: u32 = 5;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum State {
@@ -527,21 +527,27 @@ pub(crate) fn time_ago(text: &str, clock: &Clock<'_>) -> Result<dredgr_engine::d
 }
 
 /// An IPTorrents grab: the file at its link with the cookie, redirects followed (a magnet given
-/// as it is: `grab-magnet`).
+/// as it is: `grab-magnet`). TorrentDay's too (observed `rows`, `grab-*`: the same).
 pub struct GrabRun<'a> {
-    t: &'a IpTorrents,
+    /// The cookie setting, sent as [`cookie_header`] writes it.
+    cookie: &'a str,
     url: String,
     hops: u32,
     state: State,
     result: Option<Result<Grabbed, SearchError>>,
 }
 
-impl GrabRun<'_> {
+impl<'a> GrabRun<'a> {
+    /// The file at `link`, fetched with the user's `cookie` setting.
+    pub(crate) fn with_cookie(cookie: &'a str, link: &str) -> GrabRun<'a> {
+        GrabRun { cookie, url: link.to_string(), hops: 0, state: State::Ask, result: None }
+    }
+
     pub fn step(&mut self) -> Step {
         match self.state {
             State::Ask => {
                 self.state = State::Wait;
-                Step::Request(Request { method: Method::Get, url: self.url.clone(), headers: vec![("Cookie".into(), cookie_header(&self.t.cookie))], body: None })
+                Step::Request(Request { method: Method::Get, url: self.url.clone(), headers: vec![("Cookie".into(), cookie_header(self.cookie))], body: None })
             }
             State::Done => Step::Done(match self.result.take() {
                 Some(Ok(g)) => Ok(Outcome { releases: Releases::default(), grabbed: Some(g) }),
