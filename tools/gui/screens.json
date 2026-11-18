@@ -14,6 +14,94 @@
  },
  "screens": [
   {
+   "name": "indexers",
+   "path": "#/indexers",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready]",
+   "interact": [
+    {
+     "click": "th[data-key=priority] .sort"
+    },
+    {
+     "press": "/"
+    },
+    {
+     "press": "t"
+    },
+    {
+     "click": "tr[data-id='2'] td.c-status"
+    }
+   ],
+   "budget": {
+    "ready_ms": 200,
+    "ready_ms_throttled": 500,
+    "render_after": "/dredgr/v1/indexers",
+    "render_ms": 50
+   }
+  },
+  {
+   "name": "indexers-detail",
+   "path": "#/indexers/2",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #ix-detail-title"
+  },
+  {
+   "name": "indexers-failing",
+   "path": "#/indexers?status=failing",
+   "scenario": "failing",
+   "ready": "#content[data-state=ready]"
+  },
+  {
+   "name": "indexers-failing-detail",
+   "path": "#/indexers/5",
+   "scenario": "failing",
+   "ready": "#content[data-state=ready] #ix-detail-title"
+  },
+  {
+   "name": "indexers-stress",
+   "path": "#/indexers",
+   "scenario": "stress",
+   "ready": "#content[data-state=ready]",
+   "interact": [
+    {
+     "click": "#ix-filter"
+    },
+    {
+     "press": "7"
+    },
+    {
+     "click": "th[data-key=status] .sort"
+    },
+    {
+     "click": "tbody tr:first-child td.c-kind"
+    }
+   ],
+   "budget": {
+    "ready_ms": 200,
+    "ready_ms_throttled": 500,
+    "render_after": "/dredgr/v1/indexers",
+    "render_ms": 100
+   }
+  },
+  {
+   "name": "indexers-stress-page",
+   "path": "#/indexers/180?sort=-priority&page=2",
+   "scenario": "stress",
+   "ready": "#content[data-state=ready] #ix-detail-title"
+  },
+  {
+   "name": "indexers-nomatch",
+   "path": "#/indexers?q=nothing-matches-this",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] .ix-none:not([hidden])"
+  },
+  {
+   "name": "indexers-empty",
+   "path": "#/indexers",
+   "scenario": "empty",
+   "ready": "#content[data-state=ready] .ix-none:not([hidden])"
+  },
+  {
    "name": "system",
    "path": "#/system",
    "scenario": "imported",

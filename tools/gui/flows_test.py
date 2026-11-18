@@ -6,7 +6,11 @@ G0f, U-7), in the `gui` namespace's Chromium against the `imported` scenario thr
 - the theme setting: pinned dark survives a reload (theme.js before the first paint), System
   hands back to prefers-color-scheme;
 - "Forget key": asks first (Cancel keeps it); then the gate, the key entered, the screen again;
-- under 768 px the menu button opens the navigation and following a link closes it.
+- under 768 px the menu button opens the navigation and following a link closes it;
+- Indexers (G2a, U-8): `/` focuses the filter; typing, the status and the sort go into the URL
+  without a history entry and survive a reload; a row opens the detail beside the list (focus on
+  its title, the list kept), Escape closes it (focus back on the row), Back reopens it; a bare
+  #/ opens Indexers.
 
     tools/gui/shots.sh flows      # (check.sh) or, in the namespace:
     RIG_NS=gui rig/in.sh ~/tools/pw/bin/python -I tools/gui/flows_test.py
@@ -148,6 +152,61 @@ class Flows(unittest.TestCase):
         p.wait_for_selector(READY)
         self.assertTrue(p.is_hidden(".nav-link"))
         self.assertEqual(p.get_attribute(".menu-button", "aria-expanded"), "false")
+        self.assertEqual(self.errors, [])
+
+    def test_indexers_filter_sort_url(self):
+        p = self.page()
+        p.goto(self.base + "#/")
+        p.wait_for_selector(READY)
+        self.assertTrue(p.url.endswith("#/indexers"))
+        rows = "#content tbody tr"
+        self.assertEqual(p.locator(rows).count(), 11)
+        depth = p.evaluate("history.length")
+        p.keyboard.press("/")
+        self.assertTrue(p.evaluate("document.activeElement.id === 'ix-filter'"))
+        p.keyboard.type("feed")
+        p.wait_for_url("**q=feed")  # the list follows the keystroke's paint (U-8)
+        self.assertEqual(p.locator(rows).count(), 4)
+        self.assertIn("q=feed", p.url)
+        self.assertIn("4 of 11 indexers", p.text_content(".ix-count"))
+        p.click("th[data-key=priority] .sort")
+        p.click("th[data-key=priority] .sort")
+        self.assertEqual(p.get_attribute("th[data-key=priority]", "aria-sort"), "descending")
+        self.assertIn("sort=-priority", p.url)
+        p.click(".segment[data-status=disabled]")
+        self.assertEqual(p.locator(".ix-none:not([hidden])").count(), 1)  # no disabled feed
+        p.click(".ix-none button")  # Clear filters
+        self.assertEqual(p.locator(rows).count(), 11)
+        self.assertEqual(p.evaluate("history.length"), depth)  # replaced, never pushed
+        p.click(".segment[data-status=disabled]")
+        p.reload()
+        p.wait_for_selector(READY)
+        self.assertEqual(p.locator(rows).count(), 1)
+        self.assertEqual(p.get_attribute(".segment[data-status=disabled]", "aria-pressed"), "true")
+        self.assertEqual(p.get_attribute("th[data-key=priority]", "aria-sort"), "descending")
+        self.assertEqual(self.errors, [])
+
+    def test_indexers_detail(self):
+        p = self.page()
+        p.goto(self.base + "#/indexers")
+        p.wait_for_selector(READY)
+        p.click("tr[data-id='2'] td.c-kind")  # anywhere on the row
+        p.wait_for_selector("#ix-detail:not([hidden])")
+        self.assertTrue(p.url.endswith("#/indexers/2"))
+        self.assertEqual(p.text_content("#ix-detail-title"), "TorrentLeech")
+        self.assertTrue(p.evaluate("document.activeElement.id === 'ix-detail-title'"))
+        self.assertEqual(p.locator("#content tbody tr").count(), 11)  # the list stays
+        self.assertIn("/2/api", p.input_value("#ix-feed"))
+        p.keyboard.press("Escape")
+        p.wait_for_selector("#ix-detail", state="hidden")
+        self.assertTrue(p.url.endswith("#/indexers"))
+        self.assertEqual(p.evaluate("document.activeElement.closest('tr')?.dataset.id"), "2")
+        p.go_back()
+        p.wait_for_selector("#ix-detail:not([hidden])")
+        self.assertEqual(p.text_content("#ix-detail-title"), "TorrentLeech")
+        p.goto(self.base + "#/indexers/999")
+        p.wait_for_selector("#ix-detail:not([hidden])")
+        self.assertEqual(p.text_content("#ix-detail-title"), "Not found")
         self.assertEqual(self.errors, [])
 
 

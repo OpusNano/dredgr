@@ -204,8 +204,10 @@ def tag(api, label):
     return api.ok("POST", f"{V1}/tags", {"label": label})["id"]
 
 
+# Saved without the test an enabled indexer gets first (D-282): the failing sites are meant to fail,
+# the captcha site's test meets its captcha, and 500 tests would only slow the fill.
 def indexer(api, name, kind, url, **extra):
-    return api.ok("POST", f"{V1}/indexers", {"name": name, "kind": kind, "baseUrl": url, **extra})["id"]
+    return api.ok("POST", f"{V1}/indexers?forceSave=true", {"name": name, "kind": kind, "baseUrl": url, **extra})["id"]
 
 
 def search(api, ids=None, query=None, agent=None):
@@ -289,7 +291,7 @@ def fill_failing(api, mock):
     out["proxied"] = indexer(api, "Behind a dead proxy", "torznab", site(mock, "proxied")(8), tags=[via])
     # The captcha site (rig/defs/dredgrbenchcaptcha.yml at its link: /site/benchcaptcha/).
     mock.ok("PUT", "/__mock/sites/benchcaptcha", captcha_site(), want=(200,))
-    out["captcha"] = api.ok("POST", f"{V1}/indexers", {
+    out["captcha"] = api.ok("POST", f"{V1}/indexers?forceSave=true", {
         "name": "Captcha site", "kind": "definition", "definition": "dredgrbenchcaptcha",
         "settings": [{"name": "username", "value": "gui"}, {"name": "password", "value": "fixture"}]})["id"]
     # Sonarr down: saved without its test, then a sync asked for (fails, the app goes into back-off).

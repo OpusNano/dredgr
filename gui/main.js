@@ -5,7 +5,9 @@
 // Routing is by hash (#/system, #/indexers/12?tag=3): the document is always {base}/, so relative
 // URLs hold under any URL base and dredgr serves one file for every screen. A screen is a module
 // under screens/ exporting `title` and `render({el, params, query, signal})`, loaded when first
-// shown; it throws ApiError on failure and the shell shows the state.
+// shown; it throws ApiError on failure and the shell shows the state. A screen that also exports
+// `update({params, query})` takes a change of its own URL (a filter, a selection) in place: it
+// returns true when it did, and the shell then leaves the screen, its data and the focus alone.
 
 import {h, icon, fill} from "./dom.js";
 import {api, events, ApiError} from "./api.js";
@@ -15,14 +17,15 @@ import * as openapi from "./openapi.js";
 
 // The screens, in navigation order; each hidden when dredgr lacks its operation (openapi.js).
 const SCREENS = [
+  {route: "indexers", label: "Indexers", icon: "list", op: "GET /indexers", load: () => import("./screens/indexers.js")},
   {route: "system", label: "System", icon: "server", op: "GET /system/status", load: () => import("./screens/system.js")},
 ];
-const HOME = SCREENS[0].route;
+const home = () => (SCREENS.find(s => openapi.has(s.op)) || SCREENS[0]);
 const RETRY = [2, 4, 8, 15, 30]; // seconds between tries while dredgr does not answer
 
 const root = document.body;
 let frame = null; // the frame's parts while it shows
-let shown = null; // {abort} of the screen on show
+let shown = null; // {abort, name, mod} of the screen on show
 let focusTitle = false; // after the first screen, a navigation moves focus to the new title
 let gating = false;
 
@@ -128,8 +131,9 @@ function openFrame() {
     main));
   frame = {nav, menu, body, title, health, conn, content, retry: 0, retryTimer: 0, tick: 0, status: false};
   renderNav();
-  show();
-  health.poll();
+  // Health after the screen's own data: dredgr's first health check after a start holds other
+  // answers back (GET /indexers waited 0.36 s behind it, release build; U-8).
+  show().finally(() => frame?.health.poll());
   loadStatus();
 }
 
@@ -154,7 +158,7 @@ async function loadStatus() {
 }
 
 function renderNav() {
-  const current = route().name || HOME;
+  const current = route().name || home().route;
   fill(frame.nav, SCREENS.filter(s => openapi.has(s.op)).map(s => h("li", null,
     h("a", {href: `#/${s.route}`, class: "nav-link", "aria-current": s.route === current ? "page" : null},
       icon(s.icon), h("span", null, s.label)))));
@@ -176,31 +180,35 @@ async function show() {
   if (!frame) return;
   const r = route();
   if (!r.name) {
-    location.replace(`#/${HOME}`);
+    location.replace(`#/${home().route}`);
     return;
   }
-  shown?.abort.abort();
-  const mine = shown = {abort: new AbortController()};
-  renderNav();
+  if (frame.health.panel.matches(":popover-open")) frame.health.panel.hidePopover();
   if (frame.menu.getAttribute("aria-expanded") === "true") {
     frame.menu.setAttribute("aria-expanded", "false");
     frame.menu.replaceChildren(icon("menu"));
     frame.body.classList.remove("open");
   }
-  const def = SCREENS.find(s => s.route === r.name);
   const el = frame.content;
+  if (shown?.name === r.name && shown.mod?.update && el.dataset.state === "ready"
+      && shown.mod.update({params: r.params, query: r.query})) return;
+  shown?.abort.abort();
+  const mine = shown = {abort: new AbortController(), name: r.name, mod: null};
+  renderNav();
+  const def = SCREENS.find(s => s.route === r.name);
   el.dataset.screen = r.name;
   el.dataset.state = "loading";
   el.replaceChildren();
   if (!def || !openapi.has(def.op)) {
     setTitle("Not found");
     state("missing", h("p", null, "There is no screen at ", h("code", null, location.hash), "."),
-      h("a", {class: "btn primary", href: `#/${HOME}`}, `Go to ${SCREENS[0].label}`));
+      h("a", {class: "btn primary", href: `#/${home().route}`}, `Go to ${home().label}`));
   } else {
     setTitle(def.label);
     try {
       const mod = await def.load();
       if (shown !== mine) return;
+      mine.mod = mod;
       await mod.render({el, params: r.params, query: r.query, signal: mine.abort.signal});
       if (shown !== mine) return;
       el.dataset.state = "ready";

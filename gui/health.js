@@ -13,6 +13,14 @@ const EVERY = 30_000;
 const LEVELS = {error: "Error", warning: "Warning", notice: "Notice"};
 const ORDER = ["error", "warning", "notice"];
 
+// Where an issue's indexers are seen: the one indexer, or the list's failing ones (screen 2).
+function show(issue) {
+  const ids = issue.indexers || [];
+  const to = ids.length === 1 ? `#/indexers/${ids[0]}`
+    : ids.length && (issue.check === "indexersFailing" || issue.check === "indexersFailingLong") ? "#/indexers?status=failing" : null;
+  return to ? [" ", h("a", {href: to, class: "issue-link"}, ids.length === 1 ? "Show it" : "Show them")] : null;
+}
+
 export function healthIndicator() {
   const button = h("button", {type: "button", class: "health", id: "health-button", popovertarget: "health-panel",
     hidden: true});
@@ -53,7 +61,7 @@ export function healthIndicator() {
     button.setAttribute("aria-label", `Health: ${plural(issues.length, "issue")} (${n.map(([l, c]) => plural(c, l)).join(", ")})`);
     fill(panel, title(`Health: ${plural(issues.length, "issue")}`),
       h("ul", {class: "issues"}, issues.map(i => h("li", {class: "issue " + i.level},
-        icon(i.level), h("span", {class: "level"}, LEVELS[i.level] || i.level), h("span", {class: "message"}, i.message)))));
+        icon(i.level), h("span", {class: "level"}, LEVELS[i.level] || i.level), h("span", {class: "message"}, i.message, show(i))))));
   }
 
   async function poll() {
