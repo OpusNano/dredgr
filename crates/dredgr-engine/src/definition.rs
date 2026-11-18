@@ -288,6 +288,30 @@ pub struct Setting {
     pub defaults: Vec<String>,
 }
 
+impl Setting {
+    /// Whether a select's or multi-select's default is among its options (any other kind: true).
+    /// Upstream, korsar's `sort` (default `t`) and rousi-pro's `type` (`DESC`; options `desc`,
+    /// `asc`) are not: Prowlarr fails every search of such an indexer until the user picks an
+    /// option, so an indexer of them must choose one (D-165 (4), D-281).
+    pub fn default_offered(&self) -> bool {
+        let offered = |v: &str| self.options.iter().any(|(o, _)| o == v);
+        match self.kind.as_str() {
+            "select" => self.default.as_deref().is_some_and(offered),
+            "multi-select" => self.defaults.iter().all(|v| offered(v)),
+            _ => true,
+        }
+    }
+}
+
+impl Definition {
+    /// The first select or multi-select whose default is not among its options and that
+    /// `is_set` says the indexer leaves unset ([`Setting::default_offered`]): the definition gives
+    /// no value to search with, so the indexer cannot run until one is chosen.
+    pub fn unchosen(&self, is_set: impl Fn(&str) -> bool) -> Option<&Setting> {
+        self.settings.as_deref()?.iter().find(|s| !s.default_offered() && !is_set(&s.name))
+    }
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct Filter {
     pub name: String,

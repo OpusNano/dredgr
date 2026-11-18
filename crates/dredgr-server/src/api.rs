@@ -1162,6 +1162,46 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// An indexer from the config file that leaves unset a select whose default is not one of
+    /// its options (upstream: korsar's `sort: t`, rousi-pro's `type: DESC`) cannot run: every
+    /// search and caps request answers the reason, the site is asked nothing, and no back-off is
+    /// held against it (D-281; the API refuses such an indexer, D-165 (4)). Chosen, it searches.
+    #[tokio::test]
+    async fn an_unchosen_select_fails_the_indexer_unsent() {
+        let (base, count) = fixed_site(b"HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: 13\r\n\r\n<html></html>").await;
+        let dir = std::env::temp_dir().join(format!("dredgr-unchosen-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("dir");
+        let def = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchhtml.yml")).expect("definition");
+        let settings = "settings:\n  - {name: sort, type: select, label: Sort, default: t, options: {time: Time, size: Size}}\n  - {name: cats, type: multi-select, label: Cats, defaults: [a], options: {a: A, b: B}}\n";
+        let path = dir.join("unchosen.yml");
+        std::fs::write(&path, def.replace("settings: []\n", settings)).expect("write");
+        let state_with = |settings: &[(&str, &str)]| {
+            let settings = settings.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+            state_of(Indexer::new(crate::config::IndexerConfig { id: 1, name: "x".into(), definition: Some(path.clone()), torznab: None, native: None, newznab: None, base_url: base.clone(), settings, request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() }))
+        };
+        let state = state_with(&[]);
+        let why = "setting \"sort\" must be set: the definition's default \"t\" is not one of its options (\"time\", \"size\")";
+        for uri in ["/1/api?t=search&q=x&apikey=k", "/1/api?t=search&apikey=k", "/1/api?t=caps&apikey=k"] {
+            let (status, body) = get(&state, uri).await;
+            assert_eq!(status, StatusCode::OK, "{uri}");
+            assert!(body.contains("code=\"900\"") && body.contains(&why.replace('"', "&quot;")), "{uri}: {body}");
+        }
+        assert_eq!(count.load(std::sync::atomic::Ordering::SeqCst), 0, "requests that reached the site");
+        assert!(state.indexer(1).expect("indexer").disabled(crate::indexer::UnixMs::now()).is_none(), "no back-off");
+        // A multi-select's defaults that are not all options must be chosen too.
+        std::fs::write(&path, def.replace("settings: []\n", &settings.replace("default: t,", "default: time,").replace("defaults: [a]", "defaults: [a, c]"))).expect("write");
+        let (_, body) = get(&state_with(&[]), "/1/api?t=search&q=x&apikey=k").await;
+        let why = "setting \"cats\" must be set: the definition's default \"a,c\" is not one of its options (\"a\", \"b\")";
+        assert!(body.contains(&why.replace('"', "&quot;")), "{body}");
+        std::fs::write(&path, def.replace("settings: []\n", settings)).expect("write");
+        // Any value given counts as chosen (the API checks values; a refresh may change options).
+        let (status, body) = get(&state_with(&[("sort", "size")]), "/1/api?t=search&q=x&apikey=k").await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(!body.contains("error"), "{body}");
+        assert_eq!(count.load(std::sync::atomic::Ordering::SeqCst), 1, "the chosen indexer searched");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     fn search_for(q: &str) -> Query {
         query_from(&params(Some(&format!("t=search&q={q}"))), SearchType::Search)
     }

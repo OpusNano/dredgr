@@ -92,6 +92,21 @@ fn empty_settings_list_is_not_absent() {
     assert_eq!(def.settings, Some(vec![]));
 }
 
+/// A select or multi-select whose default is not among its options (korsar's `sort: t`) gives no
+/// value to search with: the indexer must choose it (D-165 (4), D-281); every other kind, and a
+/// definition without `settings`, leaves nothing to choose.
+#[test]
+fn a_default_not_among_the_options_must_be_chosen() {
+    let settings = "settings:\n  - {name: user, type: text, label: User}\n  - {name: order, type: select, label: Order, default: asc, options: {asc: Up, desc: Down}}\n  - {name: sort, type: select, label: Sort, default: t, options: {time: Time, size: Size}}\n  - {name: cats, type: multi-select, label: Cats, defaults: [a, c], options: {a: A, b: B}}\n  - {name: none, type: select, label: None, options: {x: X}}\nsearch:\n";
+    let def = clean(&with("search:\n", settings));
+    let offered: Vec<bool> = def.settings.as_deref().expect("settings").iter().map(|s| s.default_offered()).collect();
+    assert_eq!(offered, [true, true, false, false, false]);
+    assert_eq!(def.unchosen(|_| false).map(|s| s.name.as_str()), Some("sort"));
+    assert_eq!(def.unchosen(|n| n == "sort").map(|s| s.name.as_str()), Some("cats"));
+    assert_eq!(def.unchosen(|n| n != "order").map(|s| s.name.as_str()), None);
+    assert_eq!(clean(MINIMAL).unchosen(|_| false), None);
+}
+
 #[test]
 fn unknown_keys_are_errors_with_path_and_line() {
     let yaml = with("  rows:\n    selector: tr\n", "  rows:\n    selector: tr\n    selectr: td\n");

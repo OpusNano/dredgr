@@ -189,13 +189,14 @@ mod replay {
                     ask(&state, method, &format!("/tags/{id}"), body.as_ref()).await
                 }
                 ("POST", ["indexer"]) => {
+                    // A stand-in at a closed port, saved untested: the steps are about tags.
                     let mut body = json!({ "name": request["name"], "kind": "torznab", "baseUrl": "http://127.0.0.1:9/", "tags": request["tags"] });
-                    let mut got = ask(&state, "POST", "/indexers", Some(&body)).await;
+                    let mut got = ask(&state, "POST", "/indexers?forceSave=true", Some(&body)).await;
                     if name == "add an indexer with an unknown tag" {
                         // Declared: dredgr refuses a tag id no tag has, where Prowlarr keeps it.
                         assert_eq!(got.0, 400, "{name}: {}", got.1);
                         body["tags"] = known(&request["tags"], &all_tags);
-                        got = ask(&state, "POST", "/indexers", Some(&body)).await;
+                        got = ask(&state, "POST", "/indexers?forceSave=true", Some(&body)).await;
                     }
                     if let (Some(p), Some(d)) = (want["id"].as_u64(), got.1["id"].as_u64()) {
                         indexers.push((p, d));

@@ -1319,6 +1319,14 @@ fn compile(path: &std::path::Path, base: &str, settings: &[(String, String)], sp
         base.push('/');
     }
     host_of(&base).ok_or_else(|| format!("base URL {base} is not an absolute URL"))?;
+    // The API refuses such an indexer (D-165 (4)); one from the config file, or one whose
+    // definition a refresh changed, fails here instead of sending a value the site never offered
+    // (D-281).
+    if let Some(s) = def.definition.unchosen(|name| settings.iter().any(|(k, _)| k == name)) {
+        let options = s.options.iter().map(|(o, _)| format!("{o:?}")).collect::<Vec<_>>().join(", ");
+        let default = if s.kind == "multi-select" { format!("{:?}", s.defaults.join(",")) } else { format!("{:?}", s.default.as_deref().unwrap_or_default()) };
+        return Err(format!("setting {:?} must be set: the definition's default {default} is not one of its options ({options})", s.name));
+    }
     let mut config = Config::new(&def.definition, &base);
     for (k, v) in settings {
         config.set(k, v);

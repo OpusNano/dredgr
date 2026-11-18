@@ -52,7 +52,7 @@ pub fn run() -> bool {
     let [first, second] = APPS;
 
     for s in &cardigann {
-        let a = must("POST", "/indexers", Some(json!({"name": s.name, "kind": "definition", "definition": format!("dredgrbench{}", s.kind), "baseUrl": s.url})), 201);
+        let a = must("POST", "/indexers?forceSave=true", Some(json!({"name": s.name, "kind": "definition", "definition": format!("dredgrbench{}", s.kind), "baseUrl": s.url})), 201);
         assert_eq!(a["id"].as_u64(), Some(s.id), "dredgr's id for {}", s.name);
     }
     // The generic sites, in `sites` order, with Prowlarr's ids (3 on), set as
@@ -70,7 +70,7 @@ pub fn run() -> bool {
             "syncoff" => input["enable"] = json!(false),
             _ => {}
         }
-        let a = must("POST", "/indexers", Some(input), 201);
+        let a = must("POST", "/indexers?forceSave=true", Some(input), 201);
         assert_eq!(a["id"].as_u64(), Some(n as u64 + 3), "dredgr's id for {}", g.name);
     };
     run.step("indexers added, no apps yet", None, &[], |_| (0..6).for_each(add_generic));

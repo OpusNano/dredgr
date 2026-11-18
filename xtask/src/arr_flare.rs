@@ -72,7 +72,7 @@ fn add_both(dredgr: &Sut, prowlarr: &Sut, url: &str) {
     };
     let tag = d("POST", "/dredgr/v1/tags", json!({"label": TAG}));
     d("POST", "/dredgr/v1/proxies", json!({"name": "fs", "kind": "flaresolverr", "url": solver_url(), "tags": [tag]}));
-    assert_eq!(d("POST", "/dredgr/v1/indexers", json!({"name": SITE, "kind": "torznab", "baseUrl": url, "tags": [tag]})), 1);
+    assert_eq!(d("POST", "/dredgr/v1/indexers?forceSave=true", json!({"name": SITE, "kind": "torznab", "baseUrl": url, "tags": [tag]})), 1);
 
     let base = rig::prowlarr_url("");
     let p = |method: &str, path: &str, body: &Value| api(&base, &prowlarr.key, method, path, Some(&body.to_string()));

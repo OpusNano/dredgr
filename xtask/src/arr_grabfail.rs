@@ -114,7 +114,7 @@ impl Via<'_> {
             Via::Sites => (site_url(site).trim_end_matches('/').to_string(), None),
             Via::Dredgr(d) => {
                 let body = json!({"name": format!("{site}-{app}"), "kind": "torznab", "baseUrl": site_url(site)});
-                let r = api(&d.base, &d.key, "POST", "/dredgr/v1/indexers", Some(&body.to_string()));
+                let r = api(&d.base, &d.key, "POST", "/dredgr/v1/indexers?forceSave=true", Some(&body.to_string()));
                 assert_eq!(r.status, 201, "dredgr: adding {site}: {:.400}", r.body);
                 (format!("{}/{}", d.base, r.json()["id"].as_u64().expect("id")), Some(d.key.clone()))
             }
