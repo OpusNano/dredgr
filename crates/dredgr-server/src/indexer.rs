@@ -3,7 +3,7 @@
 //!
 //! - The definition is compiled once, in the background after start or on the first request
 //!   that needs it (D-030); requests wait on that one compilation.
-//! - Identical searches share one run while it is in flight and for [`HOST_SPACING`] after it
+//! - Identical searches share one run while it is in flight and for [`HOST_SPACING`](crate::transport::HOST_SPACING) after it
 //!   finished (D-022): three apps asking for the same RSS page at once cause one upstream
 //!   request, where Prowlarr sends three, 2 s apart.
 //! - A failed search puts the indexer in back-off, as Prowlarr does (measured): the first failure
@@ -39,7 +39,7 @@ use tokio::time::Instant;
 
 use crate::config::IndexerConfig;
 use crate::limits::{Refused, Use, Uses};
-use crate::transport::{GRAB_RETRIES_5XX, HOST_SPACING, Limits, RETRIES_5XX, SendTimes, Stop, Transport, TransportError, host_of};
+use crate::transport::{GRAB_RETRIES_5XX, Limits, RETRIES_5XX, SendTimes, Stop, Transport, TransportError, host_of};
 
 /// The back-off ladder in seconds: each failure (a search's, a caps fetch's or a test's) takes
 /// the indexer one step up, each success one step down. Measured in Prowlarr 2.7.0 (`cargo xtask
@@ -269,9 +269,10 @@ pub struct Indexer {
     uses: Arc<Mutex<Uses>>,
 }
 
-/// Drop the flights finished longer than [`HOST_SPACING`] ago (their results are shared no more).
-fn forget_finished(flights: &mut HashMap<Query, Arc<Flight>>) {
-    flights.retain(|_, f| f.finished.lock().expect("flight lock").is_none_or(|t| t.elapsed() < HOST_SPACING));
+/// Drop the flights finished longer than `window` ago (their results are shared no more): the
+/// transport's spacing (D-022), [`HOST_SPACING`](crate::transport::HOST_SPACING) unless a test set a shorter one.
+fn forget_finished(flights: &mut HashMap<Query, Arc<Flight>>, window: Duration) {
+    flights.retain(|_, f| f.finished.lock().expect("flight lock").is_none_or(|t| t.elapsed() < window));
 }
 
 pub fn unix_now() -> i64 {
@@ -575,13 +576,13 @@ impl Indexer {
     }
 
     /// Close idle connections to the site that are past their time or closed by it, and forget
-    /// the searches finished longer than [`HOST_SPACING`] ago: a search only drops them when the
+    /// the searches finished longer than [`HOST_SPACING`](crate::transport::HOST_SPACING) ago: a search only drops them when the
     /// indexer is next searched, so the results of its last busy moment were kept for as long as
     /// it then stayed idle (the soak, D-195). Run by `main`'s sweep. How many connections closed.
     pub fn close_idle(&self, now: Instant) -> usize {
         {
             let mut flights = self.flights.lock().expect("flights lock");
-            forget_finished(&mut flights);
+            forget_finished(&mut flights, self.transport.spacing());
             if flights.is_empty() {
                 // The table a burst grew (a query is ~500 bytes) goes too; never on the request path.
                 flights.shrink_to_fit();
@@ -590,7 +591,7 @@ impl Indexer {
         self.transport.close_idle(now)
     }
 
-    /// Searches in flight or finished within [`HOST_SPACING`] (tests).
+    /// Searches in flight or finished within [`HOST_SPACING`](crate::transport::HOST_SPACING) (tests).
     #[cfg(test)]
     pub(crate) fn flights_kept(&self) -> usize {
         self.flights.lock().expect("flights lock").len()
@@ -739,7 +740,7 @@ impl Indexer {
     pub fn search(self: &Arc<Self>, ctx: &Arc<crate::api::State>, query: Query, key: Query, deadline: Instant) -> impl Future<Output = (Arc<Searched>, bool)> + Send + use<> {
         let flight = {
             let mut flights = self.flights.lock().expect("flights lock");
-            forget_finished(&mut flights);
+            forget_finished(&mut flights, self.transport.spacing());
             flights.entry(key).or_insert_with(|| Arc::new(Flight { result: OnceCell::new(), finished: Mutex::new(None) })).clone()
         };
         let me = Arc::clone(self);

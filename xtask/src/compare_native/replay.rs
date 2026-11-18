@@ -257,8 +257,38 @@ fn settings(g: &Group, spec: &dredgr_native::Spec) -> Vec<(String, String)> {
         .collect()
 }
 
+/// The spacing between requests to one host in the replays (Prowlarr's is 2 s): also how long
+/// a finished search is shared (D-022), so an identical search waits out only this.
+const SPACING: Duration = Duration::from_millis(5);
+
+/// A data directory's store as a new one's, made once a phase and copied for each group: its
+/// migrations' syncs cost ~90 ms a group in a dev build (D-252).
+async fn template_store() -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!("dredgr-replay-native-template-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    dredgr_server::store::Store::open(&dir).expect("store").close().await;
+    dir
+}
+
+/// A copy of the template's files in `to`, a new data directory.
+fn copy_store(template: &std::path::Path, to: &std::path::Path) {
+    std::fs::create_dir_all(to).expect("data dir");
+    for e in std::fs::read_dir(template).expect("template") {
+        let e = e.expect("template entry");
+        std::fs::copy(e.path(), to.join(e.file_name())).expect("copy the template");
+    }
+}
+
+/// How many lanes of groups run at once: `REPLAY_THREADS` (16 unless set); `SERIAL=1` one.
+fn replay_threads() -> usize {
+    if std::env::var_os("SERIAL").is_some_and(|v| v == "1") {
+        return 1;
+    }
+    std::env::var("REPLAY_THREADS").ok().and_then(|v| v.parse().ok()).unwrap_or(16).max(1)
+}
+
 /// One group through dredgr: the differences from Prowlarr's recording.
-async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str, phase: Phase) -> Vec<String> {
+async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str, phase: Phase, template: &std::path::Path) -> Vec<String> {
     use dredgr_server::api::{self, State};
     use http_body_util::BodyExt as _;
 
@@ -271,12 +301,16 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
     // short spacing and no tracker spacing (replays only).
     let dir = std::env::temp_dir().join(format!("dredgr-replay-native-{}-{}", std::process::id(), name));
     let _ = std::fs::remove_dir_all(&dir);
+    copy_store(template, &dir);
     let store = dredgr_server::store::Store::open(&dir).expect("store");
+    // No syncs: nothing here must outlast a power cut, and 973 groups' syncs queue on one disk
+    // (D-252).
+    store.call(|c| c.pragma_update(None, "synchronous", "OFF")).await.expect("synchronous=OFF");
     let system = dredgr_server::api::System {
         store: Some(store.clone()),
         saver: Some(dredgr_server::store::Saver::new(store.clone())),
         data_dir: dir.clone(),
-        limits: dredgr_server::transport::Limits { spacing: Duration::from_millis(5), tracker_spacing: false, ..Default::default() },
+        limits: dredgr_server::transport::Limits { spacing: SPACING, tracker_spacing: false, ..Default::default() },
         ..Default::default()
     };
     let berlin = dredgr_server::tz::LocalZone::from_tzif("Europe/Berlin", &std::fs::read("/usr/share/zoneinfo/Europe/Berlin").expect("Europe/Berlin zone file")).expect("zone");
@@ -382,7 +416,7 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                 // Prowlarr's searches were 6.1 s apart: one identical to the last would share its
                 // result here (D-022) unless it waits out the spacing too.
                 if last_query.as_deref() == Some(query.as_str()) {
-                    tokio::time::sleep(dredgr_server::transport::HOST_SPACING + Duration::from_millis(100)).await;
+                    tokio::time::sleep(SPACING + Duration::from_millis(100)).await;
                 }
                 last_query = Some(query.clone());
                 // Asked when Prowlarr was, by its clock, where the golden says when (relative
@@ -575,9 +609,15 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
 }
 
 /// Every group of one phase of every tracker through dredgr's server: the differences beyond
-/// the declared ones, and how many groups ran.
+/// the declared ones (in the trackers' and groups' order), and how many groups ran.
+///
+/// The groups run side by side ([`replay_threads`] lanes at once): each is its own site (a port
+/// of its own for the whole run), store, server state and clock. AnimeBytes' groups share one
+/// lane, one after another: its kept answers are the process's, dropped by the clock of whoever
+/// searches, and a group must not get another's.
 async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
-    let mut diffs = Vec::new();
+    type Lane = Vec<(&'static Tracker, Group, Value, &'static str)>;
+    let mut lanes: Vec<Lane> = Vec::new();
     let mut groups = 0;
     // `REPLAY_ONLY=<tracker>` replays that tracker alone (a quicker turn while one is built).
     let only = std::env::var("REPLAY_ONLY").ok();
@@ -599,17 +639,42 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
             other => panic!("{other}: its login path"),
         };
         let table = phase.groups(t);
-        let recs = doc["groups"].as_array().expect("groups");
-        // One group after another: each is its own site and indexer and takes milliseconds.
-        for g in &table {
-            let rec = recs.iter().find(|r| r["name"] == g.name).unwrap_or_else(|| panic!("{}: no group {} in the golden", t.name, g.name));
-            // AnimeBytes' kept answers are the process's: a group's site may get an earlier
-            // group's port, and must not get its answers.
-            dredgr_native::animebytes::forget_kept();
-            diffs.extend(replay_group(t, g, rec, login_path, phase).await);
-        }
         groups += table.len();
+        let recs = doc["groups"].as_array().expect("groups");
+        let jobs = table.into_iter().map(|g| {
+            let rec = recs.iter().find(|r| r["name"] == g.name).unwrap_or_else(|| panic!("{}: no group {} in the golden", t.name, g.name)).clone();
+            (t, g, rec, login_path)
+        });
+        if t.name == "animebytes" {
+            lanes.push(jobs.collect());
+        } else {
+            lanes.extend(jobs.map(|j| vec![j]));
+        }
     }
+    let template = Arc::new(template_store().await);
+    let gate = Arc::new(tokio::sync::Semaphore::new(replay_threads()));
+    let runs: Vec<_> = lanes
+        .into_iter()
+        .map(|lane| {
+            let (gate, template) = (Arc::clone(&gate), Arc::clone(&template));
+            tokio::spawn(async move {
+                let _turn = gate.acquire_owned().await.expect("gate");
+                let mut diffs = Vec::new();
+                for (t, g, rec, login_path) in &lane {
+                    if t.name == "animebytes" {
+                        dredgr_native::animebytes::forget_kept();
+                    }
+                    diffs.extend(replay_group(t, g, rec, login_path, phase, &template).await);
+                }
+                diffs
+            })
+        })
+        .collect();
+    let mut diffs = Vec::new();
+    for run in runs {
+        diffs.extend(run.await.unwrap_or_else(|e| std::panic::resume_unwind(e.into_panic())));
+    }
+    let _ = std::fs::remove_dir_all(&*template);
     (groups, diffs)
 }
 

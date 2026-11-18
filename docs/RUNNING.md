@@ -4,13 +4,19 @@ Moved here from `docs/PROGRESS.md` (D-170); grep it for the command you need.
 
 ## Builds, tests and checks (D-170)
 
-- **Tests and clippy run in dev builds**, as `tools/loop.sh` runs them after each step:
-  `cargo nextest run --workspace` (cargo-nextest 0.9.152 in ~/.cargo/bin; the test binaries side
-  by side, 26 s against 46 s for `cargo test --workspace`), then `cargo test --workspace --doc`
-  (nextest skips doc tests; there is one), then `cargo clippy --workspace --all-targets -- -D
-  warnings`; `cargo test --workspace` where nextest is not installed. Filters: `cargo nextest run
-  -p <crate> <name>`. `cargo test --release` only at MB steps.
-- **G3 once, at the end of the step**: `tools/g3.sh` (release build, stripped, compared with the
+- **The final check is `tools/check.sh`** (D-252), after committing, on the clean tree that gets
+  pushed: exactly the loop's checks (`cargo nextest run --workspace`, then `cargo test --workspace
+  --doc`, then `cargo clippy --workspace --all-targets -- -D warnings`, then `tools/g3.sh`;
+  `cargo test --workspace` where nextest is not installed; TMPDIR `.scratch/tmp`; logs in
+  `.scratch/check.*`). A pass on a clean tree stamps `.rig/check/stamp` (a key of HEAD's tree and
+  the toolchain, then G3's output); `tools/loop.sh` runs `tools/check.sh --stamped` and skips its
+  own checks when the stamp matches, else runs `tools/check.sh` itself. A fix after it: commit,
+  run it again. **While working, run only targeted tests**: `cargo nextest run -p <crate>
+  <name>` (cargo-nextest 0.9.152 in ~/.cargo/bin). The whole dev suite takes about 1 min (59 s,
+  D-252); `cargo test --release` only at MB steps.
+- **Native replays** (`compare_native::replay`) run their groups in 16 lanes at once
+  (`REPLAY_THREADS=n`, `SERIAL=1` one at a time; `REPLAY_ONLY=<tracker>` one tracker).
+- **G3 once, at the end of the step** (`tools/check.sh` runs it): `tools/g3.sh` (release build, stripped, compared with the
   size recorded for HEAD or the nearest earlier commit in `.rig/g3/<sha>`; with uncommitted
   changes it compares and records nothing). The loop runs it again after the commit and records
   it. No per-change size builds unless a dependency is added; no `git stash` builds of the old
@@ -46,7 +52,7 @@ Moved here from `docs/PROGRESS.md` (D-170); grep it for the command you need.
   `tools/fan.py` defaults to `.scratch/fan`; a temporary folder for a tool:
   `TMPDIR=$PWD/.scratch/tmp`. What a later step needs (soak, G3 records, saved baselines) goes in
   `.rig/`.
-- `tools/loop.sh` runs its checks with `TMPDIR=.scratch/tmp` and after each step (and when it
+- `tools/check.sh` (the loop's checks) runs with `TMPDIR=.scratch/tmp`; `tools/loop.sh` after each step (and when it
   stops) empties `.scratch/`, runs `git worktree prune`, and removes from the top level of `/tmp`
   what the step left: entries owned by the user, absent when the step started (inode not in
   `.loop/tmp-before`) and changed since (ctime newer than `.loop/step-start`), except `tmux-*`,
