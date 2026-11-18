@@ -1,0 +1,158 @@
+# Installing dredgr
+
+dredgr is one program, `dredgr`, with nothing else to install or run beside it: no database
+server, no runtime, no web server. It keeps its state in one folder, the data directory.
+
+## What it runs on
+
+- Linux on x86-64 with glibc 2.34 or newer: Debian 12, Ubuntu 22.04, RHEL 9 and their
+  relatives, and newer. Every release is checked to need nothing newer.
+- About 12 MB of memory when idle, around 20 MB with a few dozen indexers in use; a few MB of
+  disk for the program and the data directory (plus the log, at most 5 MB).
+- Alpine and other musl systems, ARM and other systems are not built yet.
+
+## Getting it
+
+A release is three files:
+
+- `dredgr-<version>-<commit>-x86_64-linux-gnu.tar.gz`: the program, these guides and the
+  licence;
+- `dredgr-<version>-<commit>-x86_64-linux-gnu.debug.tar.gz`: the program's line tables, only
+  needed to read a crash report; leave it out otherwise;
+- `SHA256SUMS`.
+
+Check and unpack:
+
+```sh
+sha256sum --check --ignore-missing SHA256SUMS
+tar -xzf dredgr-*-x86_64-linux-gnu.tar.gz
+sudo install -m 755 dredgr-*/dredgr /usr/local/bin/dredgr
+dredgr --version
+```
+
+`dredgr --version` names the version and the commit it was built from.
+
+## Starting it
+
+dredgr needs two things to start: a data directory and an API key. The API key is what Sonarr,
+Radarr and the other apps send with every request (the same as Prowlarr's API key); pick a long
+random one, for example with `openssl rand -hex 16`.
+
+```sh
+mkdir -p /var/lib/dredgr
+DREDGR_DATA_DIR=/var/lib/dredgr DREDGR_API_KEY=<your key> dredgr
+```
+
+If you are moving from Prowlarr, do not pick a key: import Prowlarr's backup first, which brings
+Prowlarr's key, indexers and apps with it ([switching.md](switching.md)).
+
+dredgr then answers on `http://127.0.0.1:9696` (Prowlarr's port). `GET /ping` answers
+`{"status":"OK"}` without a key. Only this machine can reach that address; when the apps run
+elsewhere (another machine, another container), listen on every address:
+
+```sh
+DREDGR_LISTEN=0.0.0.0:9696 DREDGR_DATA_DIR=/var/lib/dredgr DREDGR_API_KEY=<your key> dredgr
+```
+
+Every setting, and the config file that can hold them instead: [configuration.md](configuration.md).
+
+dredgr stops cleanly on SIGTERM or SIGINT (Ctrl-C): login sessions and indexer status not
+saved yet are saved first, and the store is closed.
+
+## As a systemd service
+
+`/etc/systemd/system/dredgr.service`:
+
+```ini
+[Unit]
+Description=dredgr indexer manager
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=dredgr
+Group=dredgr
+Environment=DREDGR_DATA_DIR=/var/lib/dredgr
+Environment=DREDGR_LISTEN=0.0.0.0:9696
+EnvironmentFile=/etc/dredgr/env
+ExecStart=/usr/local/bin/dredgr
+Restart=on-failure
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/dredgr
+
+[Install]
+WantedBy=multi-user.target
+```
+
+`/etc/dredgr/env` (readable by root only: `chmod 600`) holds the key, so it is not in the
+unit file every user can read:
+
+```sh
+DREDGR_API_KEY=<your key>
+```
+
+Then:
+
+```sh
+sudo useradd --system --home /var/lib/dredgr --shell /usr/sbin/nologin dredgr
+sudo install -d -o dredgr -g dredgr /var/lib/dredgr
+sudo systemctl daemon-reload
+sudo systemctl enable --now dredgr
+```
+
+After an import of a Prowlarr backup the key is in the store and `/etc/dredgr/env` can be left
+out (drop the `EnvironmentFile=` line).
+
+## In a container
+
+dredgr needs no config file in a container: the variables give everything. Mount the data
+directory and give the address and key:
+
+```sh
+docker run -d --name dredgr \
+  -v /srv/dredgr:/data \
+  -e DREDGR_DATA_DIR=/data -e DREDGR_LISTEN=0.0.0.0:9696 -e DREDGR_API_KEY=<your key> \
+  -p 9696:9696 \
+  <an image with glibc 2.34 or newer, e.g. debian:12-slim, with dredgr copied in>
+```
+
+The image needs the system's CA certificates (`ca-certificates` on Debian) to reach sites over
+HTTPS, and a time zone (`/etc/localtime`, or `TZ=Europe/Amsterdam`) when sites show dates in
+local time.
+
+## What is in the data directory
+
+- `dredgr.db` (and, while dredgr runs, its journal `dredgr.db-wal`): the store: indexers, apps,
+  tags, proxies, settings set through the API, login sessions, history. Only its owner can read
+  it: it holds the indexers' credentials. It must be on a local disk, not a network share;
+- `link.key`: the key that seals the download links dredgr gives the apps; without it, the
+  links the apps hold stop working;
+- `definitions/custom/`: your own definition files (they come before the downloaded ones);
+- `definitions/upstream/`: the definitions dredgr downloads every 24 h;
+- `logs/`: `dredgr.txt` and up to four older files of 1 MB each (`dredgr.1.txt` the newest).
+
+Back it all up with `GET /dredgr/v1/backup` (a zip; [api.md](api.md)), restore with
+`POST /dredgr/v1/restore` or, with dredgr stopped, `dredgr restore <backup.zip>`. Copying the
+folder while dredgr is stopped works too.
+
+## Upgrading
+
+Stop dredgr, replace the program, start it. A newer version brings the store up to date at its
+first start, after copying it to `dredgr.db.v<N>.bak`. An older version refuses a store a newer
+one has changed (it says so and changes nothing): to go back, start the older version on that
+copy or restore a backup made before.
+
+## HTTPS and reverse proxies
+
+dredgr serves plain HTTP. For HTTPS, or to serve it under a path such as `/dredgr`, put a
+reverse proxy (nginx, Caddy, Traefik) in front and set the URL base to that path
+(`DREDGR_URL_BASE=/dredgr`). dredgr reaches the sites themselves over HTTPS, checking their
+certificates against the system's CA certificates.
+
+## The log
+
+Lines go to standard output and to `logs/dredgr.txt` in the data directory. `info` is the
+default level; `DREDGR_LOG_LEVEL=debug` adds a line for every request the apps make and every
+query and grab an indexer is asked. API keys, passwords, cookies and passkeys are not written to
+the log.

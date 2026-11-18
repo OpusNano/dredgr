@@ -26,7 +26,8 @@ api_enum! {
         Torznab = "torznab",
         /// The site answers the Newznab API itself (Generic Newznab, nzb files).
         Newznab = "newznab",
-        /// A tracker dredgr runs from its own code (AvistaZ), verified against Prowlarr only.
+        /// A tracker dredgr runs from its own code (AvistaZ, PassThePopcorn and the others
+        /// `/definitions` lists of this kind), verified against Prowlarr only.
         Native = "native",
     }
 }

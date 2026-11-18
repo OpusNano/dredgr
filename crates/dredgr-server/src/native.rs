@@ -1330,13 +1330,38 @@ mod tests {
     /// test -p dredgr-server --lib native` writes it anew; commit the file with the change.
     #[test]
     fn the_served_document_is_the_generated_one() {
-        let generated = serde_json::to_string_pretty(&document("")).expect("JSON") + "\n";
+        let doc = document("");
+        let generated = serde_json::to_string_pretty(&doc).expect("JSON") + "\n";
+        // The users' reference, `docs/user/api.md`, is the same document in words (D-275).
+        let reference = crate::api_doc::markdown(&doc) + "\n";
+        const REFERENCE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/user/api.md");
         if std::env::var_os("DREDGR_WRITE_OPENAPI").is_some() {
             std::fs::write(concat!(env!("CARGO_MANIFEST_DIR"), "/src/openapi.json"), &generated).expect("write openapi.json");
+            std::fs::write(REFERENCE, &reference).expect("write docs/user/api.md");
             return;
         }
         assert!(OPENAPI == generated, "src/openapi.json is not the document the code describes: run DREDGR_WRITE_OPENAPI=1 cargo test -p dredgr-server --lib native, check its diff, commit it");
+        assert!(std::fs::read_to_string(REFERENCE).is_ok_and(|r| r == reference), "docs/user/api.md is not the document in words: run DREDGR_WRITE_OPENAPI=1 cargo test -p dredgr-server --lib native, check its diff, commit it");
         assert_eq!(OPENAPI.matches(OPENAPI_SERVER).count(), 1, "the server entry is not where the URL base goes in");
+    }
+
+    /// Every request body the users' guides send (`curl ... -d '...'` in `docs/user/`, D-275)
+    /// is one the API takes: valid against its route's input schema, closed to unknown names.
+    #[test]
+    fn the_guides_request_bodies_match_the_schema() {
+        let doc = document("");
+        let mut seen = 0;
+        for guide in [include_str!("../../../docs/user/configuration.md"), include_str!("../../../docs/user/switching.md")] {
+            for (i, part) in guide.split(" -d '").enumerate().skip(1) {
+                let body = part.split('\'').next().expect("a body ends");
+                let before = guide.split(" -d '").nth(i - 1).expect("before").lines().last().unwrap_or("");
+                let schema = ["indexers", "apps"].into_iter().find(|r| before.contains(&format!("/{r}"))).map(|r| if r == "apps" { "AppInput" } else { "IndexerInput" }).unwrap_or_else(|| panic!("a body for no known route: {before}"));
+                let value: Value = serde_json::from_str(body).unwrap_or_else(|e| panic!("not JSON ({e}): {body}"));
+                assert_valid(&doc, &json!({ "$ref": format!("#/components/schemas/{schema}") }), &value, "a guide's body");
+                seen += 1;
+            }
+        }
+        assert!(seen >= 3, "the guides' examples are gone");
     }
 
     #[test]

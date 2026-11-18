@@ -7,7 +7,8 @@
 //! every user. Into `target/package/`:
 //!
 //! - `dredgr-<version>-<commit>-x86_64-linux-gnu.tar.gz`: `dredgr-<version>-<commit>/` with
-//!   `dredgr` and `LICENSE`;
+//!   `dredgr`, `LICENSE` and the users' guides in `docs/` ([`USER_DOCS`], from `docs/user/`,
+//!   D-275);
 //! - `dredgr-<version>-<commit>-x86_64-linux-gnu.debug.tar.gz`: `dredgr.debug` (compressed
 //!   sections);
 //! - `SHA256SUMS` of both.
@@ -37,6 +38,10 @@ pub const GLIBC_FLOOR: (u32, u32) = (2, 34);
 const ALLOWED_NEEDED: [&str; 4] = ["libc.so.6", "libm.so.6", "libgcc_s.so.1", "ld-linux-x86-64.so.2"];
 
 const TRIPLE: &str = "x86_64-linux-gnu";
+
+/// The users' guides the package carries in `docs/`, from `docs/user/` (AC-a, D-275): exactly
+/// that folder's files, linking only to each other (`tests::the_user_docs_are_the_folder`).
+pub const USER_DOCS: [&str; 5] = ["README.md", "install.md", "switching.md", "configuration.md", "api.md"];
 
 pub fn run(args: &[String]) -> bool {
     if args.first().map(String::as_str) == Some("smoke") {
@@ -97,6 +102,10 @@ fn package(root: &Path, bin: &Path) -> Result<Vec<String>, String> {
     run_tool(Command::new("strip").args(["--strip-all", "-o"]).arg(&shipped).arg(bin))?;
     run_tool(Command::new("objcopy").arg("--add-gnu-debuglink=dredgr.debug").arg(&shipped).current_dir(&debug_dir))?;
     std::fs::copy(root.join("LICENSE"), dir.join("LICENSE")).map_err(|e| format!("LICENSE: {e}"))?;
+    mkdir(&dir.join("docs"))?;
+    for doc in USER_DOCS {
+        std::fs::copy(root.join("docs/user").join(doc), dir.join("docs").join(doc)).map_err(|e| format!("docs/user/{doc}: {e}"))?;
+    }
 
     let mut lines = check(&shipped, &debug, &version_line)?;
     // The packaged binary started in the rig.
@@ -370,6 +379,33 @@ fn tar(dir: &Path, name: &str, mtime: &str, to: &Path) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The package carries every file of `docs/user/` and only those, and their links between
+    /// each other land (a link to the repository's other files would be dead in the package).
+    #[test]
+    fn the_user_docs_are_the_folder() {
+        let folder = rig::root().join("docs/user");
+        let mut found: Vec<String> = std::fs::read_dir(&folder).expect("docs/user").map(|e| e.expect("entry").file_name().to_string_lossy().into_owned()).collect();
+        found.sort();
+        let mut listed: Vec<String> = USER_DOCS.iter().map(|d| d.to_string()).collect();
+        listed.sort();
+        assert_eq!(found, listed, "docs/user and USER_DOCS differ");
+        for doc in USER_DOCS {
+            let text = std::fs::read_to_string(folder.join(doc)).expect("doc");
+            let mut rest = text.as_str();
+            while let Some(i) = rest.find("](") {
+                let tail = &rest[i + 2..];
+                let end = tail.find(')').expect("a link ends");
+                let target = &tail[..end];
+                rest = &tail[end..];
+                if target.starts_with('#') || target.starts_with("http") {
+                    continue;
+                }
+                let file = target.split('#').next().unwrap_or(target);
+                assert!(USER_DOCS.contains(&file), "{doc} links to {target}, which the package does not carry");
+            }
+        }
+    }
 
     #[test]
     fn the_label_comes_from_the_version_line() {

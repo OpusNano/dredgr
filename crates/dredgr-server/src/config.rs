@@ -767,6 +767,24 @@ mod tests {
 
     /// A native tracker by its id, its settings checked when the file is read (NT-a2): an
     /// unknown tracker, an unknown setting, a missing credential are refused; one kind only.
+    /// Every config file the users' guide shows (`docs/user/configuration.md`, D-275) loads,
+    /// and its settings are taken.
+    #[test]
+    fn the_guides_config_files_load() {
+        let guide = include_str!("../../../docs/user/configuration.md");
+        let blocks: Vec<&str> = guide.split("```json\n").skip(1).map(|b| b.split("```").next().expect("a block ends")).collect();
+        assert!(blocks.len() >= 2, "the guide's examples are gone");
+        let dir = std::env::temp_dir().join(format!("dredgr-config-{}-guide", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("dir");
+        for (i, block) in blocks.iter().enumerate() {
+            let path = dir.join(format!("{i}.json"));
+            std::fs::write(&path, block).expect("write");
+            let c = ServiceConfig::load(&path).unwrap_or_else(|e| panic!("the guide's example {i} does not load: {e}"));
+            crate::settings::Settings::resolve(&c.settings(), &[]).unwrap_or_else(|e| panic!("the guide's example {i}'s settings: {e}"));
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     #[test]
     fn a_native_indexer_is_read_and_checked() {
         let ok = r#"{"id": 1, "name": "a", "base_url": "https://avistaz.to/", "native": "avistaz", "settings": [["username", "u"], ["password", "p"], ["pid", "x"], ["freeleechOnly", "true"]]}"#;

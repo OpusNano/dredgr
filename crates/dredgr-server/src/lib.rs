@@ -9,6 +9,8 @@
 
 pub mod alloc;
 pub mod api;
+#[cfg(test)]
+mod api_doc;
 pub mod backup;
 pub mod catalogue;
 pub mod config;

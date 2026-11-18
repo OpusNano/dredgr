@@ -461,6 +461,29 @@ mod tests {
         assert_eq!((Name::GlobalProxy.env_key(), Name::GlobalProxy.flag()), ("DREDGR_GLOBAL_PROXY".to_string(), "--global-proxy".to_string()));
     }
 
+    /// The users' guide (`docs/user/configuration.md`, D-275) has a row for every setting with
+    /// each of its names and its default, so a setting added or renamed without the guide
+    /// fails here.
+    #[test]
+    fn the_configuration_guide_names_every_setting() {
+        let guide = include_str!("../../../docs/user/configuration.md");
+        let defaults = Values::default();
+        for name in Name::ALL {
+            let row = guide.lines().find(|l| l.starts_with('|') && l.contains(&format!("| `{}` |", name.file_key()))).unwrap_or_else(|| panic!("no row for {}", name.file_key()));
+            for text in [name.env_key(), name.flag(), name.key().to_string()] {
+                assert!(row.contains(&format!("| `{text}` |")), "{}'s row lacks {text}: {row}", name.file_key());
+            }
+            let default = defaults.text(name);
+            let shown = if default.is_empty() { "| none |".to_string() } else { format!("| `{default}` |") };
+            assert!(row.contains(&shown), "{}'s row does not give the default {default:?}: {row}", name.file_key());
+            let when = if name.live() { "| at once |" } else { "| next start |" };
+            assert!(row.ends_with(when), "{}'s row does not say it takes effect {when}: {row}", name.file_key());
+        }
+        for given in ["`DREDGR_CONFIG`", "`--config`", "`DREDGR_DATA_DIR`", "`--data-dir`", "`DREDGR_API_KEY`"] {
+            assert!(guide.contains(given), "the guide does not name {given}");
+        }
+    }
+
     #[test]
     fn names_are_one_to_one() {
         for n in Name::ALL {

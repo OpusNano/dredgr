@@ -1551,7 +1551,7 @@
         "type": "object"
       },
       "IndexerKind": {
-        "description": "How dredgr searches the site.\n\n- `definition`: Through a definition (a Cardigann YAML file).\n- `torznab`: The site answers the Torznab API itself (Generic Torznab).\n- `newznab`: The site answers the Newznab API itself (Generic Newznab, nzb files).\n- `native`: A tracker dredgr runs from its own code (AvistaZ), verified against Prowlarr only.",
+        "description": "How dredgr searches the site.\n\n- `definition`: Through a definition (a Cardigann YAML file).\n- `torznab`: The site answers the Torznab API itself (Generic Torznab).\n- `newznab`: The site answers the Newznab API itself (Generic Newznab, nzb files).\n- `native`: A tracker dredgr runs from its own code (AvistaZ, PassThePopcorn and the others `/definitions` lists of this kind), verified against Prowlarr only.",
         "enum": [
           "definition",
           "torznab",
