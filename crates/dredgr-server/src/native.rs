@@ -39,7 +39,7 @@ mod tags;
 use apps::{create_app, create_sync_profile, delete_app, delete_sync_profile, get_app, get_sync_profile, list_apps, list_sync_profiles, sync_app, test_app, test_apps, update_app, update_sync_profile};
 use health::health_checks;
 use import::import_backup;
-use indexers::{create_indexer, delete_indexer, get_definition, get_definition_refresh, refresh_definitions, get_indexer, list_definition_files, list_definitions, list_indexers, list_presets, test_indexer, update_indexer};
+use indexers::{answer_captcha, create_indexer, delete_indexer, fetch_captcha, get_captcha, get_definition, get_definition_refresh, refresh_definitions, get_indexer, list_definition_files, list_definitions, list_indexers, list_presets, test_indexer, update_indexer};
 use proxies::{create_proxy, delete_proxy, get_proxy, list_proxies, test_proxy, update_proxy};
 use settings::{get_settings, reset_setting, update_settings};
 use tags::{create_tag, delete_tag, get_tag, list_tags, update_tag};
@@ -331,9 +331,39 @@ pub static ROUTES: &[Route] = &[
         "POST" "/indexers/{id}/test" => test_indexer -> indexers::IndexerTest,
         id: "testIndexer", tag: "indexers", public: false,
         summary: "Test an indexer now.",
-        description: "Asks the site what an app's RSS check asks (a search without terms) and answers whether it gave releases, also when the test fails (`ok` false and the reason). Sent even while the indexer is in back-off: a test that works ends the back-off, one that fails starts one. A Generic Torznab or Newznab site's capabilities are fetched again first. Takes as long as the site does, up to the search deadline.",
+        description: "Asks the site what an app's RSS check asks (a search without terms) and answers whether it gave releases, also when the test fails (`ok` false and the reason). Sent even while the indexer is in back-off: a test that works ends the back-off, one that fails starts one. A Generic Torznab or Newznab site's capabilities are fetched again first. When the site's login shows a captcha, the answer carries it (`captcha`): answer it with `POST /indexers/{id}/captcha/answer`. Takes as long as the site does, up to the search deadline.",
         params: [("id", u32, "The indexer's id, as in its feed's URL (`/{id}/api`).")],
         errors: [(404, "No indexer has this id.")],
+    },
+    route! {
+        "GET" "/indexers/{id}/captcha" => get_captcha -> indexers::CaptchaCheck,
+        id: "getIndexerCaptcha", tag: "indexers", public: false,
+        summary: "The captcha waiting for an answer.",
+        description: "For an indexer whose definition's login can show a captcha: the captcha its last login met (a search, a grab or a test, which then failed) or the last `POST /indexers/{id}/captcha` fetched, until it is answered or replaced; null when none waits. Nothing is asked of the site.",
+        params: [("id", u32, "The indexer's id, as in its feed's URL (`/{id}/api`).")],
+        errors: [(400, "The indexer's login shows no captcha (not a definition, or its definition has none), or its definition cannot be used."), (404, "No indexer has this id.")],
+    },
+    route! {
+        "POST" "/indexers/{id}/captcha" => fetch_captcha -> indexers::CaptchaCheck,
+        id: "fetchIndexerCaptcha", tag: "indexers", public: false,
+        summary: "Fetch the site's login page and its captcha now.",
+        description: "Asks the site for its login page and the captcha image it shows, and keeps both in the indexer's session in place of any captcha kept before; the indexer's cookies stay as they were. The next login (`POST /indexers/{id}/captcha/answer`, or a search when the session ends) submits that page with the answer, without asking for the page again. Null when the page shows no captcha this time: the next login then submits it as it is. Sent even while the indexer is in back-off, and changes no back-off. Use it when an indexer is added (dredgr saves a definition's indexer without logging in) or when the captcha shown is unreadable.",
+        params: [("id", u32, "The indexer's id, as in its feed's URL (`/{id}/api`).")],
+        errors: [(400, "The indexer's login shows no captcha (not a definition, or its definition has none), or its definition cannot be used."), (404, "No indexer has this id."), (502, "The site did not give the login page or the image; the detail says why.")],
+    },
+    route! {
+        "POST" "/indexers/{id}/captcha/answer" => answer_captcha(indexers::CaptchaAnswer) -> indexers::IndexerTest,
+        id: "answerIndexerCaptcha", tag: "indexers", public: false,
+        summary: "Answer the captcha and log in with it.",
+        description: "Takes the answer to the captcha waiting under `captchaId`, then tests the indexer at once as `POST /indexers/{id}/test` does: the test's login submits the kept login page with the answer, and the session it gets is the indexer's from then on (kept and saved, so its searches need no new login until the site ends the session). The answer is the test's; when the site refused the answer, the test failed and, if the site showed a new captcha, it is in `captcha`.",
+        params: [("id", u32, "The indexer's id, as in its feed's URL (`/{id}/api`).")],
+        errors: [
+            (400, "The body is not an answer, the answer is empty, or the indexer's login shows no captcha."),
+            (404, "No indexer has this id."),
+            (409, "The captcha `captchaId` names waits no more: another login met a new one, or it was answered. Nothing was sent; the detail says what to do."),
+            (413, "The body is too large."),
+            (415, "The body is not sent as JSON."),
+        ],
     },
     route! {
         "GET" "/tags" => list_tags -> Vec<tags::Tag>,
@@ -959,6 +989,8 @@ mod tests {
         let profile = if method == "GET" { "1" } else { "2" };
         let path = path
             .replace("/definitions/{id}", "/definitions/dredgrbenchlogin")
+            // The captcha routes on the captcha site's indexer the route test puts in.
+            .replace("/indexers/{id}/captcha", "/indexers/3/captcha")
             .replace("/indexers/{id}", &format!("/indexers/{id}"))
             .replace("/tags/{id}", "/tags/1")
             .replace("/settings/{name}", "/settings/deadlineSeconds")
@@ -978,6 +1010,8 @@ mod tests {
         let body = match (method, path.as_str()) {
             ("POST", "/indexers") => Some(json!({ "name": "made", "kind": "definition", "definition": "dredgrprobejson", "settings": [{ "name": "mode", "value": "failfield" }, { "name": "word", "value": "w-SECRET" }], "tags": [2], "syncProfileId": 1 })),
             ("PUT", "/indexers/7") => Some(json!({ "name": "tz changed", "kind": "torznab", "baseUrl": "http://127.0.0.1:9/tz2/", "generic": { "apiPath": "/torznab/api" } })),
+            // The captcha's id is the one the fetch before it gave (the route test puts it in).
+            ("POST", "/indexers/3/captcha/answer") => Some(json!({ "captchaId": "", "answer": "XK7P2" })),
             ("POST", "/tags") => Some(json!({ "label": "New-One" })),
             ("PUT", "/tags/1") => Some(json!({ "label": "renamed" })),
             ("PATCH", "/settings") => Some(json!({ "deadlineSeconds": 30, "urlBase": "x", "listen": null })),
@@ -1200,8 +1234,17 @@ mod tests {
         // "Refresh now" asks a closed local port, never the real source (it answers the failure).
         s.system.settings.lock().expect("settings").set(crate::settings::Name::DefinitionsUrl, "http://127.0.0.1:9/package.zip", crate::settings::Source::Api).expect("url");
         let doc = document("/base");
+        // The captcha routes' indexer, on a site of its own, in the snapshot only while they run.
+        let site = CaptchaSite::start().await;
+        let mut captcha_id = Value::Null;
         for r in ROUTES {
-            let (path, body) = example(r.op.method, r.op.path);
+            let (path, mut body) = example(r.op.method, r.op.path);
+            if path.starts_with("/indexers/3/captcha") && s.indexer(3).is_none() {
+                crate::native::indexers::swap(s, 3, Some(site.indexer(3)));
+            }
+            if let Some(b) = body.as_mut().filter(|_| path.ends_with("/captcha/answer")) {
+                b["captchaId"] = captcha_id.clone();
+            }
             let uri = format!("/base{PREFIX}{path}");
             assert!(!uri.contains('{'), "{uri}: no example for its parameters");
             let operation = &doc["paths"][r.op.path][r.op.method.to_ascii_lowercase()];
@@ -1229,6 +1272,12 @@ mod tests {
                 assert_eq!(got.content_type, "application/json", "{uri}");
                 let schema = &operation["responses"][r.op.status.to_string()]["content"]["application/json"]["schema"];
                 assert_valid(&doc, schema, &got.body, &uri);
+            }
+            if r.op.method == "POST" && path.ends_with("/captcha") {
+                captcha_id = got.body["captcha"]["id"].clone();
+            }
+            if path.ends_with("/captcha/answer") {
+                crate::native::indexers::swap(s, 3, None);
             }
 
             let anon = ask(s, r.op.method, &uri, None).await;
@@ -3089,5 +3138,190 @@ mod tests {
         assert_eq!((set["certificateValidation"].as_str(), set["sources"]["certificateValidation"].as_str()), (Some(file_value), Some("file")));
         assert_eq!(fx.state.system.validation.get().word(), file_value);
         fx.done().await;
+    }
+
+    /// A site for `dredgrlogincaptcha` (CA-a, D-253): the login page with a captcha that is a
+    /// new image at each fetch (numbered, with a cookie of its own), a login that takes `XK7P2`
+    /// only for the last image shown, a search answered with one release with the session's
+    /// cookie and sent to the login page without it.
+    struct CaptchaSite {
+        port: u16,
+        images: Arc<std::sync::atomic::AtomicUsize>,
+        logins: Arc<std::sync::atomic::AtomicUsize>,
+        asked: Arc<std::sync::Mutex<Vec<String>>>,
+    }
+
+    impl CaptchaSite {
+        async fn start() -> CaptchaSite {
+            use std::sync::atomic::Ordering::SeqCst;
+            use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+            const PAGE: &str = "<html><body><form id=\"loginform\" action=\"takelogin.php\" method=\"post\"><input type=\"text\" name=\"username\"><input type=\"password\" name=\"password\"><img class=\"captcha\" src=\"captcha.php?r=1\"><input type=\"text\" name=\"code\" value=\"\"></form></body></html>";
+            const ROWS: &str = r#"{"data":[{"id":1,"name":"Some.Show.S01E01.1080p","category_id":2,"size":1000,"seeders":3,"leechers":0,"created_unix":1700000000}]}"#;
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
+            let port = listener.local_addr().expect("addr").port();
+            let site = CaptchaSite { port, images: Default::default(), logins: Default::default(), asked: Default::default() };
+            let (images, logins, asked) = (Arc::clone(&site.images), Arc::clone(&site.logins), Arc::clone(&site.asked));
+            tokio::spawn(async move {
+                while let Ok((mut sock, _)) = listener.accept().await {
+                    let (images, logins, asked) = (Arc::clone(&images), Arc::clone(&logins), Arc::clone(&asked));
+                    tokio::spawn(async move {
+                        let mut buf = Vec::new();
+                        let mut chunk = [0u8; 4096];
+                        loop {
+                            while let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
+                                let head = String::from_utf8_lossy(&buf[..end]).to_string();
+                                let length = head.lines().find_map(|l| l.to_ascii_lowercase().strip_prefix("content-length:").map(|v| v.trim().parse::<usize>().unwrap_or(0))).unwrap_or(0);
+                                if buf.len() < end + 4 + length {
+                                    break;
+                                }
+                                let body = String::from_utf8_lossy(&buf[end + 4..end + 4 + length]).to_string();
+                                buf.drain(..end + 4 + length);
+                                let target = head.split(' ').nth(1).unwrap_or("").to_string();
+                                let cookie = head.lines().find_map(|l| l.get(..7).filter(|h| h.eq_ignore_ascii_case("cookie:")).map(|_| l[7..].trim().to_string())).unwrap_or_default();
+                                asked.lock().expect("asked").push(target.clone());
+                                let path = target.trim_start_matches("/site/").split('?').next().unwrap_or("").to_string();
+                                let session = cookie.contains("sid=good");
+                                let (status, headers, body): (u16, String, Vec<u8>) = match path.as_str() {
+                                    "login.php" => (200, "set-cookie: pre=1; path=/\r\ncontent-type: text/html\r\n".into(), PAGE.into()),
+                                    "captcha.php" => {
+                                        let n = images.fetch_add(1, SeqCst) + 1;
+                                        (200, format!("set-cookie: capsess=c{n}; path=/\r\ncontent-type: image/gif\r\n"), [b"GIF89a".as_slice(), &[n as u8]].concat())
+                                    }
+                                    "takelogin.php" if body.contains("code=XK7P2") && cookie.contains(&format!("capsess=c{}", images.load(SeqCst))) => {
+                                        logins.fetch_add(1, SeqCst);
+                                        (302, "location: index.php\r\nset-cookie: sid=good; path=/\r\n".into(), Vec::new())
+                                    }
+                                    "takelogin.php" => (200, "content-type: text/html\r\n".into(), b"<html><body><div class=\"error\"><span class=\"reason\">Wrong captcha</span></div></body></html>".to_vec()),
+                                    "index.php" if session => (200, "content-type: text/html\r\n".into(), b"<html><body><a href=\"logout.php\">Logout</a></body></html>".to_vec()),
+                                    "api/torrents" if session => (200, "content-type: application/json\r\n".into(), ROWS.into()),
+                                    _ => (302, "location: login.php\r\n".into(), Vec::new()),
+                                };
+                                let mut out = format!("HTTP/1.1 {status} X\r\ncontent-length: {}\r\n{headers}\r\n", body.len()).into_bytes();
+                                out.extend_from_slice(&body);
+                                if sock.write_all(&out).await.is_err() {
+                                    return;
+                                }
+                            }
+                            match sock.read(&mut chunk).await {
+                                Ok(0) | Err(_) => return,
+                                Ok(n) => buf.extend_from_slice(&chunk[..n]),
+                            }
+                        }
+                    });
+                }
+            });
+            site
+        }
+
+        /// The indexer of `dredgrlogincaptcha` on this site, its requests 1 ms apart.
+        fn indexer(&self, id: u32) -> Arc<crate::indexer::Indexer> {
+            let cfg = IndexerConfig {
+                id,
+                name: format!("captcha{id}"),
+                definition: Some(rig_def("dredgrlogincaptcha")),
+                torznab: None,
+                native: None,
+                newznab: None,
+                base_url: format!("http://127.0.0.1:{}/site/", self.port),
+                settings: setting_pairs(&[("username", "bob"), ("password", "s3cret")]),
+                request_timeout_s: None,
+                tags: Vec::new(),
+                sync_profile: 1,
+                options: Default::default(),
+                source: crate::config::Source::Api,
+            };
+            let limits = crate::transport::Limits { spacing: Duration::from_millis(1), ..crate::transport::Limits::default() };
+            Arc::new(crate::indexer::Indexer::with_limits(cfg, limits))
+        }
+
+        fn asked(&self) -> Vec<String> {
+            std::mem::take(&mut *self.asked.lock().expect("asked"))
+        }
+    }
+
+    /// CA-a (D-253): the captcha offered by a test that met it and by a fetch, an answer taken
+    /// only for the image still waiting, the login it makes kept for the searches after it.
+    #[tokio::test]
+    async fn a_captcha_is_offered_answered_and_its_session_kept() {
+        use std::sync::atomic::Ordering::SeqCst;
+        let site = CaptchaSite::start().await;
+        let s = fixture("");
+        crate::native::indexers::swap(&s, 3, Some(site.indexer(3)));
+        let doc = document("");
+        let check = |got: &Got, path: &str, method: &str| {
+            assert_eq!(got.status, StatusCode::OK, "{method} {path}: {}", got.body);
+            let route = ROUTES.iter().find(|r| r.op.path == path && r.op.method == method).expect("route");
+            assert_valid(&doc, &doc["paths"][route.op.path][method.to_ascii_lowercase()]["responses"]["200"]["content"]["application/json"]["schema"], &got.body, path);
+        };
+        let answer = |id: &Value, text: &str| json!({ "captchaId": id, "answer": text });
+
+        // Nothing waits before any login; nothing is asked of the site.
+        let got = ask(&s, "GET", "/dredgr/v1/indexers/3/captcha", Some("k/y+1")).await;
+        check(&got, "/indexers/{id}/captcha", "GET");
+        assert_eq!(got.body["captcha"], Value::Null);
+        assert!(site.asked().is_empty());
+
+        // The test meets the captcha: it fails, and offers the image it fetched.
+        let test = ask(&s, "POST", "/dredgr/v1/indexers/3/test", Some("k/y+1")).await;
+        check(&test, "/indexers/{id}/test", "POST");
+        assert_eq!(test.body["ok"], false);
+        assert!(test.body["reason"].as_str().is_some_and(|r| r.contains("captcha")), "{}", test.body);
+        assert_eq!((test.body["captcha"]["contentType"].as_str(), test.body["captcha"]["imageData"].as_str()), (Some("image/gif"), Some("R0lGODlhAQ==")));
+        assert_eq!(site.asked(), ["/site/api/torrents", "/site/login.php", "/site/captcha.php?r=1"]);
+        let first = test.body["captcha"]["id"].clone();
+        let got = ask(&s, "GET", "/dredgr/v1/indexers/3/captcha", Some("k/y+1")).await;
+        assert_eq!(got.body["captcha"], test.body["captcha"]);
+
+        // A fetch replaces it with a new one (page and image): the first's answer is refused
+        // unsent, as is an empty answer.
+        let fetched = ask(&s, "POST", "/dredgr/v1/indexers/3/captcha", Some("k/y+1")).await;
+        check(&fetched, "/indexers/{id}/captcha", "POST");
+        assert_eq!(site.asked(), ["/site/login.php", "/site/captcha.php?r=1"]);
+        let second = fetched.body["captcha"]["id"].clone();
+        assert!(second.is_string() && second != first, "{first} {second}");
+        assert_eq!(fetched.body["captcha"]["imageData"], "R0lGODlhAg==");
+        let stale = send_json(&s, "POST", "/dredgr/v1/indexers/3/captcha/answer", answer(&first, "XK7P2")).await;
+        assert_problem(&doc, &stale, StatusCode::CONFLICT, "a stale captcha");
+        assert!(stale.body["detail"].as_str().is_some_and(|d| d.contains("Another captcha")), "{}", stale.body);
+        let empty = send_json(&s, "POST", "/dredgr/v1/indexers/3/captcha/answer", answer(&second, "")).await;
+        assert_problem(&doc, &empty, StatusCode::BAD_REQUEST, "an empty answer");
+        assert!(site.asked().is_empty());
+
+        // A wrong answer: the test's login sends the kept page (not asked again) and fails with
+        // the site's message; the captcha is used once, so none waits after it.
+        let wrong = send_json(&s, "POST", "/dredgr/v1/indexers/3/captcha/answer", answer(&second, "WRONG")).await;
+        check(&wrong, "/indexers/{id}/captcha/answer", "POST");
+        assert_eq!(wrong.body["ok"], false);
+        assert!(wrong.body["reason"].as_str().is_some_and(|r| r.contains("Wrong captcha")), "{}", wrong.body);
+        assert_eq!(wrong.body["captcha"], Value::Null);
+        assert_eq!(site.asked(), ["/site/api/torrents", "/site/takelogin.php"]);
+        let none = send_json(&s, "POST", "/dredgr/v1/indexers/3/captcha/answer", answer(&second, "XK7P2")).await;
+        assert_problem(&doc, &none, StatusCode::CONFLICT, "no captcha waiting");
+        assert!(none.body["detail"].as_str().is_some_and(|d| d.contains("No captcha waits")), "{}", none.body);
+
+        // Fetched again and answered right: the test logs in with it and works.
+        let third = ask(&s, "POST", "/dredgr/v1/indexers/3/captcha", Some("k/y+1")).await.body["captcha"]["id"].clone();
+        site.asked();
+        let right = send_json(&s, "POST", "/dredgr/v1/indexers/3/captcha/answer", answer(&third, "XK7P2")).await;
+        check(&right, "/indexers/{id}/captcha/answer", "POST");
+        assert_eq!((right.body["ok"].as_bool(), right.body["releases"].as_u64(), &right.body["captcha"]), (Some(true), Some(1), &Value::Null), "{}", right.body);
+        assert_eq!(site.asked(), ["/site/api/torrents", "/site/takelogin.php", "/site/index.php", "/site/api/torrents"]);
+        assert_eq!(site.logins.load(SeqCst), 1);
+
+        // The session that login got is the indexer's: an app's search needs no login (D-040).
+        let req = hyper::Request::builder().uri("/3/api?t=search&q=show&apikey=k%2Fy%2B1").body(Full::new(Bytes::new())).expect("request");
+        let feed = serve(Arc::clone(&s), req).await;
+        assert_eq!(feed.status(), StatusCode::OK);
+        let feed = feed.into_body().collect().await.expect("body").to_bytes();
+        assert!(String::from_utf8_lossy(&feed).contains("Some.Show.S01E01.1080p"));
+        assert_eq!(site.asked(), ["/site/api/torrents?q=show"]);
+        assert_eq!(ask(&s, "GET", "/dredgr/v1/indexers/3/captcha", Some("k/y+1")).await.body["captcha"], Value::Null);
+
+        // Indexers whose login shows no captcha, and no indexer.
+        for (id, status) in [(2, StatusCode::BAD_REQUEST), (7, StatusCode::BAD_REQUEST), (1, StatusCode::BAD_REQUEST), (99, StatusCode::NOT_FOUND)] {
+            for method in ["GET", "POST"] {
+                assert_problem(&doc, &ask(&s, method, &format!("/dredgr/v1/indexers/{id}/captcha"), Some("k/y+1")).await, status, &format!("{method} indexer {id}"));
+            }
+        }
     }
 }

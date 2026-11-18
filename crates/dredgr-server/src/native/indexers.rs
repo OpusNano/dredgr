@@ -1268,6 +1268,9 @@ api_object! {
         /// back-off notice meanwhile); null when it is not in back-off. A test that works ends a
         /// back-off; one that fails starts one.
         pub disabled_until: Option<DateTime>,
+        /// The captcha the site's login showed, when the test met one: answer it with `POST
+        /// /indexers/{id}/captcha/answer`. Null when none waits.
+        pub captcha: Option<Captcha>,
     }
 }
 
@@ -1289,15 +1292,114 @@ pub(super) async fn test_indexer(call: Call) -> Result<IndexerTest, Problem> {
     } else {
         call.state.indexer(id).ok_or_else(missing)?
     };
+    tested(&call, &ix).await
+}
+
+/// Run the test action on `ix` and say what it found, with the captcha it met.
+async fn tested(call: &Call, ix: &crate::indexer::Indexer) -> Result<IndexerTest, Problem> {
     let deadline = tokio::time::Instant::now() + call.state.deadline.get();
     let result = ix.test(&call.state, deadline).await;
     let now = crate::indexer::unix_now();
     let disabled_until = ix.disabled(now).map(|(_, until)| at(until));
+    let captcha = ix.captcha().map(captcha_of);
     let test = match &result {
-        Ok(r) if r.is_empty() => IndexerTest { ok: false, releases: 0, reason: Some("The site answered, but with no releases: check the indexer's settings (categories, freeleech only and the like) and the site itself.".into()), disabled_until },
-        Ok(r) => IndexerTest { ok: true, releases: u32::try_from(r.len()).unwrap_or(u32::MAX), reason: None, disabled_until },
-        Err(f) => IndexerTest { ok: false, releases: 0, reason: Some(ix.redact(&f.message).into_owned()), disabled_until },
+        Ok(r) if r.is_empty() => IndexerTest { ok: false, releases: 0, reason: Some("The site answered, but with no releases: check the indexer's settings (categories, freeleech only and the like) and the site itself.".into()), disabled_until, captcha },
+        Ok(r) => IndexerTest { ok: true, releases: u32::try_from(r.len()).unwrap_or(u32::MAX), reason: None, disabled_until, captcha },
+        Err(f) => IndexerTest { ok: false, releases: 0, reason: Some(ix.redact(&f.message).into_owned()), disabled_until, captcha },
     };
     eprintln!("dredgr: indexer {} ({}) tested through the API: {}", ix.id, ix.name, if test.ok { "works" } else { "does not work" });
     Ok(test)
+}
+
+api_object! {
+    /// A captcha the site's login page shows, waiting for the user's answer.
+    pub struct Captcha {
+        /// Names this captcha (its page, cookies and image): the answer gives it back, and is
+        /// taken only while this captcha still waits.
+        pub id: String,
+        /// The image's type as the site sent it (`image/gif`): show `imageData` as a `data:` URL
+        /// of this type.
+        pub content_type: String,
+        /// The image as the site sent it, in base64 (standard alphabet, padded).
+        pub image_data: String,
+    }
+}
+
+api_object! {
+    /// The captcha waiting for an answer, if any.
+    pub struct CaptchaCheck {
+        /// The captcha; null when none waits (or, after a fetch, when the login page shows none
+        /// this time: the next login then sends that page without one).
+        pub captcha: Option<Captcha>,
+    }
+}
+
+api_input! {
+    /// The answer to the captcha an indexer's login page shows.
+    pub struct CaptchaAnswer {
+        /// The captcha's `id`, as dredgr gave it with the image.
+        pub captcha_id: String,
+        /// What the image shows, as the user read it.
+        pub answer: String,
+    }
+}
+
+fn captcha_of(c: crate::indexer::Captcha) -> Captcha {
+    Captcha { id: c.id, content_type: c.content_type, image_data: dredgr_engine::filter::base64_encode(&c.image) }
+}
+
+/// The indexer the path names, when its login can show a captcha: 404 for no such indexer,
+/// 400 for one whose login shows none (compiled first: no request to the site).
+async fn captcha_indexer(call: &Call) -> Result<Arc<crate::indexer::Indexer>, Problem> {
+    let raw = call.param("id");
+    let ix = raw.parse::<u32>().ok().filter(|_| !raw.starts_with('+')).and_then(|id| call.state.indexer(id)).ok_or_else(|| Problem::new(StatusCode::NOT_FOUND, format!("No indexer has the id {raw:?}.")))?;
+    if ix.cfg.definition.is_none() {
+        return Err(bad(format!("Indexer {} is not run from a definition: its site shows no captcha.", ix.id)));
+    }
+    if let Err(e) = ix.ready().await {
+        return Err(bad(format!("Indexer {}'s definition cannot be used: {}", ix.id, ix.redact(&e))));
+    }
+    if ix.takes_captcha() != Some(true) {
+        return Err(bad(format!("Indexer {}'s definition has no captcha in its login.", ix.id)));
+    }
+    Ok(ix)
+}
+
+/// The captcha waiting in the indexer's session (CA-a, D-253): what its last login met, or the
+/// last fetch got. Nothing is asked of the site.
+pub(super) async fn get_captcha(call: Call) -> Result<CaptchaCheck, Problem> {
+    let ix = captcha_indexer(&call).await?;
+    Ok(CaptchaCheck { captcha: ix.captcha().map(captcha_of) })
+}
+
+/// Fetch the login page and its captcha now (Prowlarr's `checkCaptcha`, D-128 (3a)), kept for
+/// the next login in place of any captcha kept before.
+pub(super) async fn fetch_captcha(call: Call) -> Result<CaptchaCheck, Problem> {
+    let ix = captcha_indexer(&call).await?;
+    let deadline = tokio::time::Instant::now() + call.state.deadline.get();
+    match ix.fetch_captcha(&call.state, deadline).await {
+        Ok(c) => {
+            eprintln!("dredgr: indexer {} ({}): captcha fetched through the API: {}", ix.id, ix.name, if c.is_some() { "one shown" } else { "none shown" });
+            Ok(CaptchaCheck { captcha: c.map(captcha_of) })
+        }
+        Err(f) => Err(Problem::new(StatusCode::BAD_GATEWAY, format!("The site's login page or captcha could not be fetched: {}", ix.redact(&f.message)))),
+    }
+}
+
+/// Answer the waiting captcha and log in with it at once, through the test action: the session
+/// that login gets is the indexer's from then on (D-128 (6), D-040).
+pub(super) async fn answer_captcha(call: Call, input: CaptchaAnswer) -> Result<IndexerTest, Problem> {
+    let ix = captcha_indexer(&call).await?;
+    if input.answer.is_empty() {
+        return Err(bad("answer: empty; type what the image shows."));
+    }
+    if let Err(now) = ix.answer_captcha(&input.captcha_id, &input.answer) {
+        let detail = match now {
+            Some(_) => format!("Another captcha waits for indexer {} now (a login met a new one since this one was shown): nothing was sent. `GET /indexers/{}/captcha` shows it.", ix.id, ix.id),
+            None => format!("No captcha waits for indexer {}: nothing was sent. `POST /indexers/{}/captcha` fetches one.", ix.id, ix.id),
+        };
+        return Err(Problem::new(StatusCode::CONFLICT, detail));
+    }
+    eprintln!("dredgr: indexer {} ({}): captcha answered through the API", ix.id, ix.name);
+    tested(&call, &ix).await
 }

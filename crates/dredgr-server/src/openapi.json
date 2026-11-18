@@ -327,6 +327,68 @@
         ],
         "type": "object"
       },
+      "Captcha": {
+        "description": "A captcha the site's login page shows, waiting for the user's answer.",
+        "properties": {
+          "contentType": {
+            "description": "The image's type as the site sent it (`image/gif`): show `imageData` as a `data:` URL of this type.",
+            "type": "string"
+          },
+          "id": {
+            "description": "Names this captcha (its page, cookies and image): the answer gives it back, and is taken only while this captcha still waits.",
+            "type": "string"
+          },
+          "imageData": {
+            "description": "The image as the site sent it, in base64 (standard alphabet, padded).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "contentType",
+          "imageData"
+        ],
+        "type": "object"
+      },
+      "CaptchaAnswer": {
+        "additionalProperties": false,
+        "description": "The answer to the captcha an indexer's login page shows.",
+        "properties": {
+          "answer": {
+            "description": "What the image shows, as the user read it.",
+            "type": "string"
+          },
+          "captchaId": {
+            "description": "The captcha's `id`, as dredgr gave it with the image.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "captchaId",
+          "answer"
+        ],
+        "type": "object"
+      },
+      "CaptchaCheck": {
+        "description": "The captcha waiting for an answer, if any.",
+        "properties": {
+          "captcha": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Captcha"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The captcha; null when none waits (or, after a fetch, when the login page shows none this time: the next login then sends that page without one)."
+          }
+        },
+        "required": [
+          "captcha"
+        ],
+        "type": "object"
+      },
       "Definition": {
         "description": "A definition: a site dredgr can search, and the settings an indexer of it takes. Most are definition files; a native tracker is one dredgr runs from its own code.",
         "properties": {
@@ -1370,6 +1432,17 @@
       "IndexerTest": {
         "description": "What a test of an indexer found: whether the site answered a search as the apps' RSS check asks it (`t=search` without terms) with releases.",
         "properties": {
+          "captcha": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Captcha"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The captcha the site's login showed, when the test met one: answer it with `POST /indexers/{id}/captcha/answer`. Null when none waits."
+          },
           "disabledUntil": {
             "description": "Until when dredgr leaves the site alone after the test (searches are answered with a back-off notice meanwhile); null when it is not in back-off. A test that works ends a back-off; one that fails starts one.",
             "format": "date-time",
@@ -1400,7 +1473,8 @@
           "ok",
           "releases",
           "reason",
-          "disabledUntil"
+          "disabledUntil",
+          "captcha"
         ],
         "type": "object"
       },
@@ -3959,9 +4033,282 @@
         ]
       }
     },
+    "/indexers/{id}/captcha": {
+      "get": {
+        "description": "For an indexer whose definition's login can show a captcha: the captcha its last login met (a search, a grab or a test, which then failed) or the last `POST /indexers/{id}/captcha` fetched, until it is answered or replaced; null when none waits. Nothing is asked of the site.",
+        "operationId": "getIndexerCaptcha",
+        "parameters": [
+          {
+            "description": "The indexer's id, as in its feed's URL (`/{id}/api`).",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaptchaCheck"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The indexer's login shows no captcha (not a definition, or its definition has none), or its definition cannot be used."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No indexer has this id."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "The captcha waiting for an answer.",
+        "tags": [
+          "indexers"
+        ]
+      },
+      "post": {
+        "description": "Asks the site for its login page and the captcha image it shows, and keeps both in the indexer's session in place of any captcha kept before; the indexer's cookies stay as they were. The next login (`POST /indexers/{id}/captcha/answer`, or a search when the session ends) submits that page with the answer, without asking for the page again. Null when the page shows no captcha this time: the next login then submits it as it is. Sent even while the indexer is in back-off, and changes no back-off. Use it when an indexer is added (dredgr saves a definition's indexer without logging in) or when the captcha shown is unreadable.",
+        "operationId": "fetchIndexerCaptcha",
+        "parameters": [
+          {
+            "description": "The indexer's id, as in its feed's URL (`/{id}/api`).",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaptchaCheck"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The indexer's login shows no captcha (not a definition, or its definition has none), or its definition cannot be used."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No indexer has this id."
+          },
+          "502": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The site did not give the login page or the image; the detail says why."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Fetch the site's login page and its captcha now.",
+        "tags": [
+          "indexers"
+        ]
+      }
+    },
+    "/indexers/{id}/captcha/answer": {
+      "post": {
+        "description": "Takes the answer to the captcha waiting under `captchaId`, then tests the indexer at once as `POST /indexers/{id}/test` does: the test's login submits the kept login page with the answer, and the session it gets is the indexer's from then on (kept and saved, so its searches need no new login until the site ends the session). The answer is the test's; when the site refused the answer, the test failed and, if the site showed a new captcha, it is in `captcha`.",
+        "operationId": "answerIndexerCaptcha",
+        "parameters": [
+          {
+            "description": "The indexer's id, as in its feed's URL (`/{id}/api`).",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaptchaAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndexerTest"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is not an answer, the answer is empty, or the indexer's login shows no captcha."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No indexer has this id."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The captcha `captchaId` names waits no more: another login met a new one, or it was answered. Nothing was sent; the detail says what to do."
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is too large."
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is not sent as JSON."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Answer the captcha and log in with it.",
+        "tags": [
+          "indexers"
+        ]
+      }
+    },
     "/indexers/{id}/test": {
       "post": {
-        "description": "Asks the site what an app's RSS check asks (a search without terms) and answers whether it gave releases, also when the test fails (`ok` false and the reason). Sent even while the indexer is in back-off: a test that works ends the back-off, one that fails starts one. A Generic Torznab or Newznab site's capabilities are fetched again first. Takes as long as the site does, up to the search deadline.",
+        "description": "Asks the site what an app's RSS check asks (a search without terms) and answers whether it gave releases, also when the test fails (`ok` false and the reason). Sent even while the indexer is in back-off: a test that works ends the back-off, one that fails starts one. A Generic Torznab or Newznab site's capabilities are fetched again first. When the site's login shows a captcha, the answer carries it (`captcha`): answer it with `POST /indexers/{id}/captcha/answer`. Takes as long as the site does, up to the search deadline.",
         "operationId": "testIndexer",
         "parameters": [
           {

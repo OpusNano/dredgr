@@ -69,6 +69,30 @@ pub fn in_grace(now: i64) -> bool {
     now < GRACE_UNTIL.load(std::sync::atomic::Ordering::Relaxed)
 }
 
+/// A captcha waiting for the user's answer (CA-a, D-253).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Captcha {
+    /// Names this captcha: its page, cookies and image (32 hex digits of their SHA-256). An
+    /// answer is taken only for the captcha still waiting under the id the user was shown.
+    pub id: String,
+    /// The image's `Content-Type` as the site sent it.
+    pub content_type: String,
+    pub image: Vec<u8>,
+}
+
+impl Captcha {
+    fn of(session: &Session) -> Option<Captcha> {
+        let image = session.captcha()?;
+        let mut d = ring::digest::Context::new(&ring::digest::SHA256);
+        session.captcha_identity(|part| {
+            d.update(&(part.len() as u64).to_le_bytes());
+            d.update(part);
+        });
+        let id = d.finish().as_ref()[..16].iter().map(|b| format!("{b:02x}")).collect();
+        Some(Captcha { id, content_type: image.content_type.clone(), image: image.data.clone() })
+    }
+}
+
 /// Why a search failed, in the terms the server answers with.
 #[derive(Clone, Debug)]
 pub struct Failure {
@@ -717,6 +741,62 @@ impl Indexer {
                 }
             }
             Err(_) => self.record(result, now),
+        }
+    }
+
+    /// The captcha waiting for an answer in the indexer's session (CA-a, D-253): kept by the
+    /// last login that met one (a search, a test, a grab) or by [`Indexer::fetch_captcha`];
+    /// none once answered. Asks nothing of the site.
+    pub fn captcha(&self) -> Option<Captcha> {
+        Captcha::of(&self.session.lock().expect("session lock").session)
+    }
+
+    /// Whether the indexer's login can show a captcha (a definition's `form` login with
+    /// `login.captcha`); None until its definition is compiled.
+    pub fn takes_captcha(&self) -> Option<bool> {
+        let ready = self.ready_now()?;
+        Some(match &ready.engine {
+            Engine::Definition { def, .. } => def.definition.login.as_ref().is_some_and(|l| l.captcha.is_some() && l.method.as_deref() == Some("form")),
+            _ => false,
+        })
+    }
+
+    /// Fetch the login page and the captcha it shows now, as Prowlarr's `checkCaptcha` does
+    /// (D-128 (3a)): kept in the indexer's session in place of any kept before, for the next
+    /// login to submit with the answer. Its cookies are left as they were; the back-off neither
+    /// stops it nor records it (a user's action, as the test). None: the page shows no captcha
+    /// this time (it is kept all the same, and the next login submits it, as Prowlarr's).
+    pub async fn fetch_captcha(&self, ctx: &crate::api::State, deadline: Instant) -> Result<Option<Captcha>, Failure> {
+        let ready = self.ready_for(ctx, deadline, false).await?;
+        let Engine::Definition { def, config } = &ready.engine else {
+            return Err(Failure { unsupported: true, ..Failure::new("only a definition's login shows a captcha") });
+        };
+        let (mut session, mut seen) = self.session_copy();
+        let clock = Clock { now: Timestamp(ctx.now()), zone: &ctx.zone };
+        {
+            let mut run = def.captcha(config, &mut session, clock);
+            self.drive(ctx, &mut run, ready.gap, deadline, &mut seen, &mut SearchTimes::default(), false, RETRIES_5XX).await?;
+        }
+        // Into the session as it stands now, whatever another run stored meanwhile: the page
+        // the user is shown is the one the next login sends.
+        let mut shared = self.session.lock().expect("session lock");
+        if let Some(p) = session.take_pending() {
+            shared.session.keep_pending(p);
+        }
+        Ok(Captcha::of(&shared.session))
+    }
+
+    /// Answer the waiting captcha if it is the one the user saw (`id`, [`Captcha::id`]); the
+    /// next login sends the answer with that captcha's page (D-128 (6)). Err: another captcha
+    /// waits (the one given, a search met a new one meanwhile) or none does (None).
+    pub fn answer_captcha(&self, id: &str, answer: &str) -> Result<(), Option<Captcha>> {
+        let mut shared = self.session.lock().expect("session lock");
+        match Captcha::of(&shared.session) {
+            Some(c) if c.id == id => {
+                shared.session.answer_captcha(answer);
+                Ok(())
+            }
+            other => Err(other),
         }
     }
 

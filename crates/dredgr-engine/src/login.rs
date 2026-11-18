@@ -78,6 +78,24 @@ impl Session {
         self.pending.as_ref().filter(|p| p.answer.is_none()).and_then(|p| p.captcha.as_ref())
     }
 
+    /// What makes the waiting captcha the one it is, for a caller to tell whether an answer
+    /// belongs to the image a user saw (D-253): the kept page's address and bytes, its cookies
+    /// and the image, each fed to `part`; nothing is fed when no captcha waits.
+    pub fn captcha_identity(&self, mut part: impl FnMut(&[u8])) {
+        if let Some(p) = self.pending.as_ref().filter(|p| p.answer.is_none())
+            && let Some(c) = &p.captcha
+        {
+            part(p.url.as_bytes());
+            part(&p.body);
+            for (k, v) in &p.cookies {
+                part(k.as_bytes());
+                part(v.as_bytes());
+            }
+            part(c.content_type.as_bytes());
+            part(&c.data);
+        }
+    }
+
     /// Answer the kept login page's captcha; the next login sends it. False when no captcha is
     /// kept (the answer is then dropped: it belongs to one image).
     pub fn answer_captcha(&mut self, text: &str) -> bool {

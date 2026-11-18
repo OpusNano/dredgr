@@ -1592,7 +1592,7 @@ fn names_unescaped(body: &str) -> Vec<u8> {
 
 /// The message at the end of Prowlarr's answer to adding an indexer whose login failed
 /// (`... for more details. Error: Wrong password`).
-fn prowlarr_login_message(answer: &Value) -> Option<String> {
+pub(crate) fn prowlarr_login_message(answer: &Value) -> Option<String> {
     let body: Value = serde_json::from_str(answer["body"].as_str()?).ok()?;
     let message = body[0]["errorMessage"].as_str()?;
     message.split_once(". Error: ").map(|(_, m)| m.to_string())
