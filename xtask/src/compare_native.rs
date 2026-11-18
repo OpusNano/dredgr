@@ -38,6 +38,7 @@ use crate::rig;
 
 mod animez;
 mod avistaz;
+mod beyondhd;
 mod btn;
 mod family;
 mod hdbits;
@@ -93,7 +94,7 @@ impl Phase {
 }
 
 /// Every tracker the harness records, in the v1 batch's order (D-158 (4)).
-pub const TRACKERS: &[Tracker] = &[avistaz::TRACKER, family::CINEMAZ, family::PRIVATEHD, family::EXOTICAZ, animez::TRACKER, ptp::TRACKER, btn::TRACKER, hdbits::TRACKER];
+pub const TRACKERS: &[Tracker] = &[avistaz::TRACKER, family::CINEMAZ, family::PRIVATEHD, family::EXOTICAZ, animez::TRACKER, ptp::TRACKER, btn::TRACKER, hdbits::TRACKER, beyondhd::TRACKER];
 
 /// A group of steps on one host and one indexer, run in order.
 #[derive(Serialize)]

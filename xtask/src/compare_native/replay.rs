@@ -51,6 +51,8 @@ const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, &str)] = &[("btn", "downl
 const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
     ("btn", "seeders-neg", "seeders-neg", &["attr:seeders"], "EXPLAINED btn-negative-count: dredgr writes a negative count as 0"),
     ("hdbits", "seeders-neg", "seeders-neg", &["attr:seeders"], "EXPLAINED hdbits-negative-count: dredgr writes a negative count as 0"),
+    ("beyondhd", "seeders-neg", "seeders-neg", &["attr:seeders"], "EXPLAINED beyondhd-negative-count: dredgr writes a negative count as 0"),
+    ("beyondhd", "times-neg", "times-neg", &["attr:grabs"], "EXPLAINED beyondhd-negative-count: dredgr writes a negative count as 0"),
 ];
 
 /// Groups whose searches differ from Prowlarr's on purpose: (tracker, group, why). dredgr
@@ -541,7 +543,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
         let login_path = match t.name {
             "avistaz" | "cinemaz" | "privatehd" | "exoticaz" | "animez" => "api/v1/jackett/auth",
             // No login: a path no request has.
-            "ptp" | "btn" | "hdbits" => "-",
+            "ptp" | "btn" | "hdbits" | "beyondhd" => "-",
             other => panic!("{other}: its login path"),
         };
         let table = phase.groups(t);

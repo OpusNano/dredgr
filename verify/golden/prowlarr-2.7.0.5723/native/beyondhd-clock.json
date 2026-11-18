@@ -1,0 +1,4148 @@
+{
+  "clock_offset_s": 1515,
+  "digest": "ad0a26b1f43072124786829041a378ed91ac6087",
+  "groups": [
+    {
+      "base": "http://127.12.243.213:18100/",
+      "host": "127.12.243.213",
+      "name": "c-403",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 1,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 569,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": []
+                },
+                {
+                  "id": 100001,
+                  "name": "Movies",
+                  "subCategories": []
+                },
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": []
+                },
+                {
+                  "id": 100002,
+                  "name": "TV",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q",
+                "imdbId",
+                "tmdbId"
+              ],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep",
+                "imdbId"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.243.213:18100/"
+              ],
+              [
+                "apiKey",
+                "********"
+              ],
+              [
+                "rssKey",
+                "********"
+              ],
+              [
+                "freeleechOnly",
+                false
+              ],
+              [
+                "limitedOnly",
+                false
+              ],
+              [
+                "refundOnly",
+                false
+              ],
+              [
+                "rewindOnly",
+                false
+              ],
+              [
+                "searchTypes",
+                []
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": true,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": "{\n  \"action\": \"search\",\n  \"rsskey\": \"dredgr-rss-key-fake-0000-0000-01\"\n}",
+              "body_file": "beyondhd-clock/d3f5082178641c8abd2e9226e25f517e6b19e0e9",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/torrents/dredgr-api-key-fake-0000-0000-01"
+            }
+          ]
+        },
+        {
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:infohash": "00000000000000000000000000000000010a32b5",
+              "attr:language": "English,French",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:subs": "English,Spanish",
+              "attr:tmdbid": "278",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,100001",
+              "comments": "http://127.12.243.213:18100/torrents/some-film-2019-1080p-bluray-x264-grp.2203",
+              "description": "",
+              "enclosure": "length=8589936795 type=application/x-bittorrent",
+              "guid": "http://127.12.243.213:18100/torrents/some-film-2019-1080p-bluray-x264-grp.2203",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:language attr:language attr:subs attr:subs attr:genre attr:imdb attr:tmdbid attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private beyondhd-c-403",
+              "pubDate": "Tue, 10 Nov 2026 13:34:56 +0100",
+              "size": "8589936795",
+              "title": "Some Film 2019 1080p BluRay x264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:infohash": "00000000000000000000000000000000011685ef",
+              "attr:language": "English,French",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:subs": "English,Spanish",
+              "attr:tag": "freeleech",
+              "attr:tmdbid": "278",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,100001",
+              "comments": "http://127.12.243.213:18100/torrents/some-film-2019-2160p-remux.2305",
+              "description": "",
+              "enclosure": "length=8589936897 type=application/x-bittorrent",
+              "guid": "http://127.12.243.213:18100/torrents/some-film-2019-2160p-remux.2305",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:language attr:language attr:subs attr:subs attr:genre attr:imdb attr:tmdbid attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private beyondhd-c-403",
+              "pubDate": "Sun, 01 Nov 2026 01:00:00 +0100",
+              "size": "8589936897",
+              "title": "Some Film 2019 2160p Remux"
+            }
+          ],
+          "ms": 410,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/1/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": "{\n  \"action\": \"search\",\n  \"rsskey\": \"dredgr-rss-key-fake-0000-0000-01\",\n  \"search\": \"film\"\n}",
+              "body_file": "beyondhd-clock/d3f5082178641c8abd2e9226e25f517e6b19e0e9",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/torrents/dredgr-api-key-fake-0000-0000-01"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 06:36:33 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-18T05:36:33Z",
+            "initialFailure": "2026-11-18T05:35:33Z",
+            "mostRecentFailure": "2026-11-18T05:35:33Z"
+          },
+          "items": null,
+          "ms": 466,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/1/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": "{\n  \"action\": \"search\",\n  \"rsskey\": \"dredgr-rss-key-fake-0000-0000-01\",\n  \"search\": \"film\"\n}",
+              "body_file": "beyondhd-clock/ed3f8ac849db4af7d62282503f29109701b3ecd7",
+              "content_type": "text/html",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 403,
+              "uri": "/api/torrents/dredgr-api-key-fake-0000-0000-01"
+            }
+          ]
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 06:36:33 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-18T05:36:33Z",
+            "initialFailure": "2026-11-18T05:35:33Z",
+            "mostRecentFailure": "2026-11-18T05:35:33Z"
+          },
+          "items": null,
+          "ms": 304,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/1/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 06:36:33 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-18T05:36:33Z",
+            "initialFailure": "2026-11-18T05:35:33Z",
+            "mostRecentFailure": "2026-11-18T05:35:33Z"
+          },
+          "ms": 303,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "beyondhd-clock/50d9efc52088880d83e461e3741665f25a85215d",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:22:56 GMT"
+            ],
+            [
+              "retry-after",
+              "55"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-18T05:36:33Z",
+            "initialFailure": "2026-11-18T05:35:33Z",
+            "mostRecentFailure": "2026-11-18T05:35:33Z"
+          },
+          "item": 0,
+          "ms": 312,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 2501,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:23:49 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:infohash": "00000000000000000000000000000000010a32b5",
+              "attr:language": "English,French",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:subs": "English,Spanish",
+              "attr:tmdbid": "278",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,100001",
+              "comments": "http://127.12.243.213:18100/torrents/some-film-2019-1080p-bluray-x264-grp.2203",
+              "description": "",
+              "enclosure": "length=8589936795 type=application/x-bittorrent",
+              "guid": "http://127.12.243.213:18100/torrents/some-film-2019-1080p-bluray-x264-grp.2203",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:language attr:language attr:subs attr:subs attr:genre attr:imdb attr:tmdbid attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private beyondhd-c-403",
+              "pubDate": "Tue, 10 Nov 2026 13:34:56 +0100",
+              "size": "8589936795",
+              "title": "Some Film 2019 1080p BluRay x264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:infohash": "00000000000000000000000000000000011685ef",
+              "attr:language": "English,French",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:subs": "English,Spanish",
+              "attr:tag": "freeleech",
+              "attr:tmdbid": "278",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,100001",
+              "comments": "http://127.12.243.213:18100/torrents/some-film-2019-2160p-remux.2305",
+              "description": "",
+              "enclosure": "length=8589936897 type=application/x-bittorrent",
+              "guid": "http://127.12.243.213:18100/torrents/some-film-2019-2160p-remux.2305",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:language attr:language attr:subs attr:subs attr:genre attr:imdb attr:tmdbid attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private beyondhd-c-403",
+              "pubDate": "Sun, 01 Nov 2026 01:00:00 +0100",
+              "size": "8589936897",
+              "title": "Some Film 2019 2160p Remux"
+            }
+          ],
+          "ms": 332,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/1/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": "{\n  \"action\": \"search\",\n  \"rsskey\": \"dredgr-rss-key-fake-0000-0000-01\",\n  \"search\": \"film\"\n}",
+              "body_file": "beyondhd-clock/d3f5082178641c8abd2e9226e25f517e6b19e0e9",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/torrents/dredgr-api-key-fake-0000-0000-01"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.123.81:18100/",
+      "host": "127.12.123.81",
+      "name": "c-429-after",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 2,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 337,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": []
+                },
+                {
+                  "id": 100001,
+                  "name": "Movies",
+                  "subCategories": []
+                },
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": []
+                },
+                {
+                  "id": 100002,
+                  "name": "TV",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q",
+                "imdbId",
+                "tmdbId"
+              ],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep",
+                "imdbId"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.123.81:18100/"
+              ],
+              [
+                "apiKey",
+                "********"
+              ],
+              [
+                "rssKey",
+                "********"
+              ],
+              [
+                "freeleechOnly",
+                false
+              ],
+              [
+                "limitedOnly",
+                false
+              ],
+              [
+                "refundOnly",
+                false
+              ],
+              [
+                "rewindOnly",
+                false
+              ],
+              [
+                "searchTypes",
+                []
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": true,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": "{\n  \"action\": \"search\",\n  \"rsskey\": \"dredgr-rss-key-fake-0000-0000-01\"\n}",
+              "body_file": "beyondhd-clock/50460491ca91df8750f8466f817ad44e81b22995",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/torrents/dredgr-api-key-fake-0000-0000-01"
+            }
+          ]
+        },
+        {
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:23:49 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:infohash": "00000000000000000000000000000000010a32b5",
+              "attr:language": "English,French",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:subs": "English,Spanish",
+              "attr:tmdbid": "278",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,100001",
+              "comments": "http://127.12.123.81:18100/torrents/some-film-2019-1080p-bluray-x264-grp.2203",
+              "description": "",
+              "enclosure": "length=8589936795 type=application/x-bittorrent",
+              "guid": "http://127.12.123.81:18100/torrents/some-film-2019-1080p-bluray-x264-grp.2203",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:language attr:language attr:subs attr:subs attr:genre attr:imdb attr:tmdbid attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private beyondhd-c-429-after",
+              "pubDate": "Tue, 10 Nov 2026 13:34:56 +0100",
+              "size": "8589936795",
+              "title": "Some Film 2019 1080p BluRay x264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:infohash": "00000000000000000000000000000000011685ef",
+              "attr:language": "English,French",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:subs": "English,Spanish",
+              "attr:tag": "freeleech",
+              "attr:tmdbid": "278",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,100001",
+              "comments": "http://127.12.123.81:18100/torrents/some-film-2019-2160p-remux.2305",
+              "description": "",
+              "enclosure": "length=8589936897 type=application/x-bittorrent",
+              "guid": "http://127.12.123.81:18100/torrents/some-film-2019-2160p-remux.2305",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:language attr:language attr:subs attr:subs attr:genre attr:imdb attr:tmdbid attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private beyondhd-c-429-after",
+              "pubDate": "Sun, 01 Nov 2026 01:00:00 +0100",
+              "size": "8589936897",
+              "title": "Some Film 2019 2160p Remux"
+            }
+          ],
+          "ms": 486,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/2/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": "{\n  \"action\": \"search\",\n  \"rsskey\": \"dredgr-rss-key-fake-0000-0000-01\",\n  \"search\": \"film\"\n}",
+              "body_file": "beyondhd-clock/50460491ca91df8750f8466f817ad44e81b22995",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/torrents/dredgr-api-key-fake-0000-0000-01"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 06:41:43 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:23:49 GMT"
+            ],
+            [
+              "retry-after",
+              "300"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-11-18T05:41:43Z",
+            "initialFailure": "2026-11-18T05:36:43Z",
+            "mostRecentFailure": "2026-11-18T05:36:43Z"
+          },
+          "items": null,
+          "ms": 496,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/2/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": "{\n  \"action\": \"search\",\n  \"rsskey\": \"dredgr-rss-key-fake-0000-0000-01\",\n  \"search\": \"film\"\n}",
+              "body_file": "beyondhd-clock/1f55c90d5ce61c6447e923443d496b137be35c63",
+              "content_type": "text/plain",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [
+                [
+                  "retry-after",
+                  "120"
+                ]
+              ],
+              "status": 429,
+              "uri": "/api/torrents/dredgr-api-key-fake-0000-0000-01"
+            }
+          ]
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 06:41:43 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:23:49 GMT"
+            ],
+            [
+              "retry-after",
+              "298"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-11-18T05:41:43Z",
+            "initialFailure": "2026-11-18T05:36:43Z",
+            "mostRecentFailure": "2026-11-18T05:36:43Z"
+          },
+          "items": null,
+          "ms": 303,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/2/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 06:41:43 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:23:49 GMT"
+            ],
+            [
+              "retry-after",
+              "296"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-11-18T05:41:43Z",
+            "initialFailure": "2026-11-18T05:36:43Z",
+            "mostRecentFailure": "2026-11-18T05:36:43Z"
+          },
+          "ms": 306,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "beyondhd-clock/5f9a7284a53a15704c9cf507bc3c693d2bcb2fd0",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:23:49 GMT"
+            ],
+            [
+              "retry-after",
+              "295"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-11-18T05:41:43Z",
+            "initialFailure": "2026-11-18T05:36:43Z",
+            "mostRecentFailure": "2026-11-18T05:36:43Z"
+          },
+          "item": 0,
+          "ms": 302,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 2501,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:28:42 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:infohash": "00000000000000000000000000000000010a32b5",
+              "attr:language": "English,French",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:subs": "English,Spanish",
+              "attr:tmdbid": "278",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,100001",
+              "comments": "http://127.12.123.81:18100/torrents/some-film-2019-1080p-bluray-x264-grp.2203",
+              "description": "",
+              "enclosure": "length=8589936795 type=application/x-bittorrent",
+              "guid": "http://127.12.123.81:18100/torrents/some-film-2019-1080p-bluray-x264-grp.2203",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:language attr:language attr:subs attr:subs attr:genre attr:imdb attr:tmdbid attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private beyondhd-c-429-after",
+              "pubDate": "Tue, 10 Nov 2026 13:34:56 +0100",
+              "size": "8589936795",
+              "title": "Some Film 2019 1080p BluRay x264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:infohash": "00000000000000000000000000000000011685ef",
+              "attr:language": "English,French",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:subs": "English,Spanish",
+              "attr:tag": "freeleech",
+              "attr:tmdbid": "278",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,100001",
+              "comments": "http://127.12.123.81:18100/torrents/some-film-2019-2160p-remux.2305",
+              "description": "",
+              "enclosure": "length=8589936897 type=application/x-bittorrent",
+              "guid": "http://127.12.123.81:18100/torrents/some-film-2019-2160p-remux.2305",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:language attr:language attr:subs attr:subs attr:genre attr:imdb attr:tmdbid attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private beyondhd-c-429-after",
+              "pubDate": "Sun, 01 Nov 2026 01:00:00 +0100",
+              "size": "8589936897",
+              "title": "Some Film 2019 2160p Remux"
+            }
+          ],
+          "ms": 331,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/2/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": "{\n  \"action\": \"search\",\n  \"rsskey\": \"dredgr-rss-key-fake-0000-0000-01\",\n  \"search\": \"film\"\n}",
+              "body_file": "beyondhd-clock/50460491ca91df8750f8466f817ad44e81b22995",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/torrents/dredgr-api-key-fake-0000-0000-01"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.52.92:18100/",
+      "host": "127.12.52.92",
+      "name": "c-503",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 3,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 327,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": []
+                },
+                {
+                  "id": 100001,
+                  "name": "Movies",
+                  "subCategories": []
+                },
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": []
+                },
+                {
+                  "id": 100002,
+                  "name": "TV",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q",
+                "imdbId",
+                "tmdbId"
+              ],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep",
+                "imdbId"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.52.92:18100/"
+              ],
+              [
+                "apiKey",
+                "********"
+              ],
+              [
+                "rssKey",
+                "********"
+              ],
+              [
+                "freeleechOnly",
+                false
+              ],
+              [
+                "limitedOnly",
+                false
+              ],
+              [
+                "refundOnly",
+                false
+              ],
+              [
+                "rewindOnly",
+                false
+              ],
+              [
+                "searchTypes",
+                []
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": true,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": "{\n  \"action\": \"search\",\n  \"rsskey\": \"dredgr-rss-key-fake-0000-0000-01\"\n}",
+              "body_file": "beyondhd-clock/e70cfcbedb3516d766ac9d7566ab1d81d5416000",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/torrents/dredgr-api-key-fake-0000-0000-01"
+            }
+          ]
+        },
+        {
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:28:42 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:infohash": "00000000000000000000000000000000010a32b5",
+              "attr:language": "English,French",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:subs": "English,Spanish",
+              "attr:tmdbid": "278",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,100001",
+              "comments": "http://127.12.52.92:18100/torrents/some-film-2019-1080p-bluray-x264-grp.2203",
+              "description": "",
+              "enclosure": "length=8589936795 type=application/x-bittorrent",
+              "guid": "http://127.12.52.92:18100/torrents/some-film-2019-1080p-bluray-x264-grp.2203",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:language attr:language attr:subs attr:subs attr:genre attr:imdb attr:tmdbid attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private beyondhd-c-503",
+              "pubDate": "Tue, 10 Nov 2026 13:34:56 +0100",
+              "size": "8589936795",
+              "title": "Some Film 2019 1080p BluRay x264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:infohash": "00000000000000000000000000000000011685ef",
+              "attr:language": "English,French",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:subs": "English,Spanish",
+              "attr:tag": "freeleech",
+              "attr:tmdbid": "278",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,100001",
+              "comments": "http://127.12.52.92:18100/torrents/some-film-2019-2160p-remux.2305",
+              "description": "",
+              "enclosure": "length=8589936897 type=application/x-bittorrent",
+              "guid": "http://127.12.52.92:18100/torrents/some-film-2019-2160p-remux.2305",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:language attr:language attr:subs attr:subs attr:genre attr:imdb attr:tmdbid attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private beyondhd-c-503",
+              "pubDate": "Sun, 01 Nov 2026 01:00:00 +0100",
+              "size": "8589936897",
+              "title": "Some Film 2019 2160p Remux"
+            }
+          ],
+          "ms": 502,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/3/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": "{\n  \"action\": \"search\",\n  \"rsskey\": \"dredgr-rss-key-fake-0000-0000-01\",\n  \"search\": \"film\"\n}",
+              "body_file": "beyondhd-clock/e70cfcbedb3516d766ac9d7566ab1d81d5416000",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/torrents/dredgr-api-key-fake-0000-0000-01"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 06:42:58 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:28:42 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-18T05:42:58Z",
+            "initialFailure": "2026-11-18T05:41:58Z",
+            "mostRecentFailure": "2026-11-18T05:41:58Z"
+          },
+          "items": null,
+          "ms": 4808,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/3/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": "{\n  \"action\": \"search\",\n  \"rsskey\": \"dredgr-rss-key-fake-0000-0000-01\",\n  \"search\": \"film\"\n}",
+              "body_file": "beyondhd-clock/096b02d83b4f653404a6a4dad5971fff29e2373e",
+              "content_type": "text/html",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 503,
+              "uri": "/api/torrents/dredgr-api-key-fake-0000-0000-01"
+            },
+            {
+              "body": "{\n  \"action\": \"search\",\n  \"rsskey\": \"dredgr-rss-key-fake-0000-0000-01\",\n  \"search\": \"film\"\n}",
+              "body_file": "beyondhd-clock/096b02d83b4f653404a6a4dad5971fff29e2373e",
+              "content_type": "text/html",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 503,
+              "uri": "/api/torrents/dredgr-api-key-fake-0000-0000-01"
+            },
+            {
+              "body": "{\n  \"action\": \"search\",\n  \"rsskey\": \"dredgr-rss-key-fake-0000-0000-01\",\n  \"search\": \"film\"\n}",
+              "body_file": "beyondhd-clock/096b02d83b4f653404a6a4dad5971fff29e2373e",
+              "content_type": "text/html",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 503,
+              "uri": "/api/torrents/dredgr-api-key-fake-0000-0000-01"
+            }
+          ]
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 06:42:58 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:28:42 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-18T05:42:58Z",
+            "initialFailure": "2026-11-18T05:41:58Z",
+            "mostRecentFailure": "2026-11-18T05:41:58Z"
+          },
+          "items": null,
+          "ms": 302,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/3/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 06:42:58 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:28:42 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-18T05:42:58Z",
+            "initialFailure": "2026-11-18T05:41:58Z",
+            "mostRecentFailure": "2026-11-18T05:41:58Z"
+          },
+          "ms": 303,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "beyondhd-clock/5cde6b6a961faf0bd41b19180e182631ba073835",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:28:42 GMT"
+            ],
+            [
+              "retry-after",
+              "55"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-18T05:42:58Z",
+            "initialFailure": "2026-11-18T05:41:58Z",
+            "mostRecentFailure": "2026-11-18T05:41:58Z"
+          },
+          "item": 0,
+          "ms": 303,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3503,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:29:35 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:infohash": "00000000000000000000000000000000010a32b5",
+              "attr:language": "English,French",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:subs": "English,Spanish",
+              "attr:tmdbid": "278",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,100001",
+              "comments": "http://127.12.52.92:18100/torrents/some-film-2019-1080p-bluray-x264-grp.2203",
+              "description": "",
+              "enclosure": "length=8589936795 type=application/x-bittorrent",
+              "guid": "http://127.12.52.92:18100/torrents/some-film-2019-1080p-bluray-x264-grp.2203",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:language attr:language attr:subs attr:subs attr:genre attr:imdb attr:tmdbid attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private beyondhd-c-503",
+              "pubDate": "Tue, 10 Nov 2026 13:34:56 +0100",
+              "size": "8589936795",
+              "title": "Some Film 2019 1080p BluRay x264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:infohash": "00000000000000000000000000000000011685ef",
+              "attr:language": "English,French",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:subs": "English,Spanish",
+              "attr:tag": "freeleech",
+              "attr:tmdbid": "278",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,100001",
+              "comments": "http://127.12.52.92:18100/torrents/some-film-2019-2160p-remux.2305",
+              "description": "",
+              "enclosure": "length=8589936897 type=application/x-bittorrent",
+              "guid": "http://127.12.52.92:18100/torrents/some-film-2019-2160p-remux.2305",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:language attr:language attr:subs attr:subs attr:genre attr:imdb attr:tmdbid attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private beyondhd-c-503",
+              "pubDate": "Sun, 01 Nov 2026 01:00:00 +0100",
+              "size": "8589936897",
+              "title": "Some Film 2019 2160p Remux"
+            }
+          ],
+          "ms": 340,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/3/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": "{\n  \"action\": \"search\",\n  \"rsskey\": \"dredgr-rss-key-fake-0000-0000-01\",\n  \"search\": \"film\"\n}",
+              "body_file": "beyondhd-clock/e70cfcbedb3516d766ac9d7566ab1d81d5416000",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/torrents/dredgr-api-key-fake-0000-0000-01"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.84.7:18100/",
+      "host": "127.12.84.7",
+      "name": "c-401",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 4,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 338,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": []
+                },
+                {
+                  "id": 100001,
+                  "name": "Movies",
+                  "subCategories": []
+                },
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": []
+                },
+                {
+                  "id": 100002,
+                  "name": "TV",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q",
+                "imdbId",
+                "tmdbId"
+              ],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep",
+                "imdbId"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.84.7:18100/"
+              ],
+              [
+                "apiKey",
+                "********"
+              ],
+              [
+                "rssKey",
+                "********"
+              ],
+              [
+                "freeleechOnly",
+                false
+              ],
+              [
+                "limitedOnly",
+                false
+              ],
+              [
+                "refundOnly",
+                false
+              ],
+              [
+                "rewindOnly",
+                false
+              ],
+              [
+                "searchTypes",
+                []
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": true,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": "{\n  \"action\": \"search\",\n  \"rsskey\": \"dredgr-rss-key-fake-0000-0000-01\"\n}",
+              "body_file": "beyondhd-clock/0822071c4a8ab0210aeae572901bd50e730c9d49",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/torrents/dredgr-api-key-fake-0000-0000-01"
+            }
+          ]
+        },
+        {
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:29:35 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:infohash": "00000000000000000000000000000000010a32b5",
+              "attr:language": "English,French",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:subs": "English,Spanish",
+              "attr:tmdbid": "278",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,100001",
+              "comments": "http://127.12.84.7:18100/torrents/some-film-2019-1080p-bluray-x264-grp.2203",
+              "description": "",
+              "enclosure": "length=8589936795 type=application/x-bittorrent",
+              "guid": "http://127.12.84.7:18100/torrents/some-film-2019-1080p-bluray-x264-grp.2203",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:language attr:language attr:subs attr:subs attr:genre attr:imdb attr:tmdbid attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private beyondhd-c-401",
+              "pubDate": "Tue, 10 Nov 2026 13:34:56 +0100",
+              "size": "8589936795",
+              "title": "Some Film 2019 1080p BluRay x264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:infohash": "00000000000000000000000000000000011685ef",
+              "attr:language": "English,French",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:subs": "English,Spanish",
+              "attr:tag": "freeleech",
+              "attr:tmdbid": "278",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,100001",
+              "comments": "http://127.12.84.7:18100/torrents/some-film-2019-2160p-remux.2305",
+              "description": "",
+              "enclosure": "length=8589936897 type=application/x-bittorrent",
+              "guid": "http://127.12.84.7:18100/torrents/some-film-2019-2160p-remux.2305",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:language attr:language attr:subs attr:subs attr:genre attr:imdb attr:tmdbid attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private beyondhd-c-401",
+              "pubDate": "Sun, 01 Nov 2026 01:00:00 +0100",
+              "size": "8589936897",
+              "title": "Some Film 2019 2160p Remux"
+            }
+          ],
+          "ms": 491,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/4/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": "{\n  \"action\": \"search\",\n  \"rsskey\": \"dredgr-rss-key-fake-0000-0000-01\",\n  \"search\": \"film\"\n}",
+              "body_file": "beyondhd-clock/0822071c4a8ab0210aeae572901bd50e730c9d49",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/torrents/dredgr-api-key-fake-0000-0000-01"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 06:44:11 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:29:35 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-18T05:44:11Z",
+            "initialFailure": "2026-11-18T05:43:11Z",
+            "mostRecentFailure": "2026-11-18T05:43:11Z"
+          },
+          "items": null,
+          "ms": 2523,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/4/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": "{\n  \"action\": \"search\",\n  \"rsskey\": \"dredgr-rss-key-fake-0000-0000-01\",\n  \"search\": \"film\"\n}",
+              "body_file": "beyondhd-clock/0fecaedd4e061914977d3a52a97d631abbd90318",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 401,
+              "uri": "/api/torrents/dredgr-api-key-fake-0000-0000-01"
+            },
+            {
+              "body": "{\n  \"action\": \"search\",\n  \"rsskey\": \"dredgr-rss-key-fake-0000-0000-01\",\n  \"search\": \"film\"\n}",
+              "body_file": "beyondhd-clock/0fecaedd4e061914977d3a52a97d631abbd90318",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 401,
+              "uri": "/api/torrents/dredgr-api-key-fake-0000-0000-01"
+            }
+          ]
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 06:44:11 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:29:35 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-18T05:44:11Z",
+            "initialFailure": "2026-11-18T05:43:11Z",
+            "mostRecentFailure": "2026-11-18T05:43:11Z"
+          },
+          "items": null,
+          "ms": 302,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/4/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 06:44:11 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:29:35 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-18T05:44:11Z",
+            "initialFailure": "2026-11-18T05:43:11Z",
+            "mostRecentFailure": "2026-11-18T05:43:11Z"
+          },
+          "ms": 303,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "beyondhd-clock/a8eac7fa5df0c369cd71408be11a49327602e4bd",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:29:35 GMT"
+            ],
+            [
+              "retry-after",
+              "55"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-18T05:44:11Z",
+            "initialFailure": "2026-11-18T05:43:11Z",
+            "mostRecentFailure": "2026-11-18T05:43:11Z"
+          },
+          "item": 0,
+          "ms": 304,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3501,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:30:28 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:infohash": "00000000000000000000000000000000010a32b5",
+              "attr:language": "English,French",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:subs": "English,Spanish",
+              "attr:tmdbid": "278",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,100001",
+              "comments": "http://127.12.84.7:18100/torrents/some-film-2019-1080p-bluray-x264-grp.2203",
+              "description": "",
+              "enclosure": "length=8589936795 type=application/x-bittorrent",
+              "guid": "http://127.12.84.7:18100/torrents/some-film-2019-1080p-bluray-x264-grp.2203",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:language attr:language attr:subs attr:subs attr:genre attr:imdb attr:tmdbid attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private beyondhd-c-401",
+              "pubDate": "Tue, 10 Nov 2026 13:34:56 +0100",
+              "size": "8589936795",
+              "title": "Some Film 2019 1080p BluRay x264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:infohash": "00000000000000000000000000000000011685ef",
+              "attr:language": "English,French",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:subs": "English,Spanish",
+              "attr:tag": "freeleech",
+              "attr:tmdbid": "278",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,100001",
+              "comments": "http://127.12.84.7:18100/torrents/some-film-2019-2160p-remux.2305",
+              "description": "",
+              "enclosure": "length=8589936897 type=application/x-bittorrent",
+              "guid": "http://127.12.84.7:18100/torrents/some-film-2019-2160p-remux.2305",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:language attr:language attr:subs attr:subs attr:genre attr:imdb attr:tmdbid attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private beyondhd-c-401",
+              "pubDate": "Sun, 01 Nov 2026 01:00:00 +0100",
+              "size": "8589936897",
+              "title": "Some Film 2019 2160p Remux"
+            }
+          ],
+          "ms": 336,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/4/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": "{\n  \"action\": \"search\",\n  \"rsskey\": \"dredgr-rss-key-fake-0000-0000-01\",\n  \"search\": \"film\"\n}",
+              "body_file": "beyondhd-clock/0822071c4a8ab0210aeae572901bd50e730c9d49",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/torrents/dredgr-api-key-fake-0000-0000-01"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.94.228:18100/",
+      "host": "127.12.94.228",
+      "name": "c-invalid-key",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 5,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 329,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": []
+                },
+                {
+                  "id": 100001,
+                  "name": "Movies",
+                  "subCategories": []
+                },
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": []
+                },
+                {
+                  "id": 100002,
+                  "name": "TV",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q",
+                "imdbId",
+                "tmdbId"
+              ],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep",
+                "imdbId"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.94.228:18100/"
+              ],
+              [
+                "apiKey",
+                "********"
+              ],
+              [
+                "rssKey",
+                "********"
+              ],
+              [
+                "freeleechOnly",
+                false
+              ],
+              [
+                "limitedOnly",
+                false
+              ],
+              [
+                "refundOnly",
+                false
+              ],
+              [
+                "rewindOnly",
+                false
+              ],
+              [
+                "searchTypes",
+                []
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": true,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": "{\n  \"action\": \"search\",\n  \"rsskey\": \"dredgr-rss-key-fake-0000-0000-01\"\n}",
+              "body_file": "beyondhd-clock/c149b9de05fe62de9cdd6ed585e5d092a56918b8",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/torrents/dredgr-api-key-fake-0000-0000-01"
+            }
+          ]
+        },
+        {
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:30:28 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:infohash": "00000000000000000000000000000000010a32b5",
+              "attr:language": "English,French",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:subs": "English,Spanish",
+              "attr:tmdbid": "278",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,100001",
+              "comments": "http://127.12.94.228:18100/torrents/some-film-2019-1080p-bluray-x264-grp.2203",
+              "description": "",
+              "enclosure": "length=8589936795 type=application/x-bittorrent",
+              "guid": "http://127.12.94.228:18100/torrents/some-film-2019-1080p-bluray-x264-grp.2203",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:language attr:language attr:subs attr:subs attr:genre attr:imdb attr:tmdbid attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private beyondhd-c-invalid-key",
+              "pubDate": "Tue, 10 Nov 2026 13:34:56 +0100",
+              "size": "8589936795",
+              "title": "Some Film 2019 1080p BluRay x264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:infohash": "00000000000000000000000000000000011685ef",
+              "attr:language": "English,French",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:subs": "English,Spanish",
+              "attr:tag": "freeleech",
+              "attr:tmdbid": "278",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,100001",
+              "comments": "http://127.12.94.228:18100/torrents/some-film-2019-2160p-remux.2305",
+              "description": "",
+              "enclosure": "length=8589936897 type=application/x-bittorrent",
+              "guid": "http://127.12.94.228:18100/torrents/some-film-2019-2160p-remux.2305",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:language attr:language attr:subs attr:subs attr:genre attr:imdb attr:tmdbid attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private beyondhd-c-invalid-key",
+              "pubDate": "Sun, 01 Nov 2026 01:00:00 +0100",
+              "size": "8589936897",
+              "title": "Some Film 2019 2160p Remux"
+            }
+          ],
+          "ms": 498,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/5/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": "{\n  \"action\": \"search\",\n  \"rsskey\": \"dredgr-rss-key-fake-0000-0000-01\",\n  \"search\": \"film\"\n}",
+              "body_file": "beyondhd-clock/c149b9de05fe62de9cdd6ed585e5d092a56918b8",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/torrents/dredgr-api-key-fake-0000-0000-01"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 06:45:22 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:30:28 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-18T05:45:22Z",
+            "initialFailure": "2026-11-18T05:44:22Z",
+            "mostRecentFailure": "2026-11-18T05:44:22Z"
+          },
+          "items": null,
+          "ms": 493,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/5/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": "{\n  \"action\": \"search\",\n  \"rsskey\": \"dredgr-rss-key-fake-0000-0000-01\",\n  \"search\": \"film\"\n}",
+              "body_file": "beyondhd-clock/eb2da6597187f1951442787f6b646bf0392de385",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/torrents/dredgr-api-key-fake-0000-0000-01"
+            }
+          ]
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 06:45:22 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:30:28 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-18T05:45:22Z",
+            "initialFailure": "2026-11-18T05:44:22Z",
+            "mostRecentFailure": "2026-11-18T05:44:22Z"
+          },
+          "items": null,
+          "ms": 303,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/5/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 06:45:22 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:30:28 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-18T05:45:22Z",
+            "initialFailure": "2026-11-18T05:44:22Z",
+            "mostRecentFailure": "2026-11-18T05:44:22Z"
+          },
+          "ms": 306,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "beyondhd-clock/5530686da5dd1e7bc10b4e1100ccba20cb94c2d1",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:30:28 GMT"
+            ],
+            [
+              "retry-after",
+              "55"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-18T05:45:22Z",
+            "initialFailure": "2026-11-18T05:44:22Z",
+            "mostRecentFailure": "2026-11-18T05:44:22Z"
+          },
+          "item": 0,
+          "ms": 307,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3501,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:31:21 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:infohash": "00000000000000000000000000000000010a32b5",
+              "attr:language": "English,French",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:subs": "English,Spanish",
+              "attr:tmdbid": "278",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,100001",
+              "comments": "http://127.12.94.228:18100/torrents/some-film-2019-1080p-bluray-x264-grp.2203",
+              "description": "",
+              "enclosure": "length=8589936795 type=application/x-bittorrent",
+              "guid": "http://127.12.94.228:18100/torrents/some-film-2019-1080p-bluray-x264-grp.2203",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:language attr:language attr:subs attr:subs attr:genre attr:imdb attr:tmdbid attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private beyondhd-c-invalid-key",
+              "pubDate": "Tue, 10 Nov 2026 13:34:56 +0100",
+              "size": "8589936795",
+              "title": "Some Film 2019 1080p BluRay x264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:infohash": "00000000000000000000000000000000011685ef",
+              "attr:language": "English,French",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:subs": "English,Spanish",
+              "attr:tag": "freeleech",
+              "attr:tmdbid": "278",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,100001",
+              "comments": "http://127.12.94.228:18100/torrents/some-film-2019-2160p-remux.2305",
+              "description": "",
+              "enclosure": "length=8589936897 type=application/x-bittorrent",
+              "guid": "http://127.12.94.228:18100/torrents/some-film-2019-2160p-remux.2305",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:language attr:language attr:subs attr:subs attr:genre attr:imdb attr:tmdbid attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private beyondhd-c-invalid-key",
+              "pubDate": "Sun, 01 Nov 2026 01:00:00 +0100",
+              "size": "8589936897",
+              "title": "Some Film 2019 2160p Remux"
+            }
+          ],
+          "ms": 339,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/5/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": "{\n  \"action\": \"search\",\n  \"rsskey\": \"dredgr-rss-key-fake-0000-0000-01\",\n  \"search\": \"film\"\n}",
+              "body_file": "beyondhd-clock/c149b9de05fe62de9cdd6ed585e5d092a56918b8",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/torrents/dredgr-api-key-fake-0000-0000-01"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.200.49:18100/",
+      "host": "127.12.200.49",
+      "name": "c-status-0",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 6,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 329,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": []
+                },
+                {
+                  "id": 100001,
+                  "name": "Movies",
+                  "subCategories": []
+                },
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": []
+                },
+                {
+                  "id": 100002,
+                  "name": "TV",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q",
+                "imdbId",
+                "tmdbId"
+              ],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep",
+                "imdbId"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.200.49:18100/"
+              ],
+              [
+                "apiKey",
+                "********"
+              ],
+              [
+                "rssKey",
+                "********"
+              ],
+              [
+                "freeleechOnly",
+                false
+              ],
+              [
+                "limitedOnly",
+                false
+              ],
+              [
+                "refundOnly",
+                false
+              ],
+              [
+                "rewindOnly",
+                false
+              ],
+              [
+                "searchTypes",
+                []
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": true,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": "{\n  \"action\": \"search\",\n  \"rsskey\": \"dredgr-rss-key-fake-0000-0000-01\"\n}",
+              "body_file": "beyondhd-clock/4c2aa188e4e24bc6f6360b63ae08662874e06356",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/torrents/dredgr-api-key-fake-0000-0000-01"
+            }
+          ]
+        },
+        {
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:31:21 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:infohash": "00000000000000000000000000000000010a32b5",
+              "attr:language": "English,French",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:subs": "English,Spanish",
+              "attr:tmdbid": "278",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,100001",
+              "comments": "http://127.12.200.49:18100/torrents/some-film-2019-1080p-bluray-x264-grp.2203",
+              "description": "",
+              "enclosure": "length=8589936795 type=application/x-bittorrent",
+              "guid": "http://127.12.200.49:18100/torrents/some-film-2019-1080p-bluray-x264-grp.2203",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:language attr:language attr:subs attr:subs attr:genre attr:imdb attr:tmdbid attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private beyondhd-c-status-0",
+              "pubDate": "Tue, 10 Nov 2026 13:34:56 +0100",
+              "size": "8589936795",
+              "title": "Some Film 2019 1080p BluRay x264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:infohash": "00000000000000000000000000000000011685ef",
+              "attr:language": "English,French",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:subs": "English,Spanish",
+              "attr:tag": "freeleech",
+              "attr:tmdbid": "278",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,100001",
+              "comments": "http://127.12.200.49:18100/torrents/some-film-2019-2160p-remux.2305",
+              "description": "",
+              "enclosure": "length=8589936897 type=application/x-bittorrent",
+              "guid": "http://127.12.200.49:18100/torrents/some-film-2019-2160p-remux.2305",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:language attr:language attr:subs attr:subs attr:genre attr:imdb attr:tmdbid attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private beyondhd-c-status-0",
+              "pubDate": "Sun, 01 Nov 2026 01:00:00 +0100",
+              "size": "8589936897",
+              "title": "Some Film 2019 2160p Remux"
+            }
+          ],
+          "ms": 501,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/6/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": "{\n  \"action\": \"search\",\n  \"rsskey\": \"dredgr-rss-key-fake-0000-0000-01\",\n  \"search\": \"film\"\n}",
+              "body_file": "beyondhd-clock/4c2aa188e4e24bc6f6360b63ae08662874e06356",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/torrents/dredgr-api-key-fake-0000-0000-01"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 06:46:33 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:31:21 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-18T05:46:33Z",
+            "initialFailure": "2026-11-18T05:45:33Z",
+            "mostRecentFailure": "2026-11-18T05:45:33Z"
+          },
+          "items": null,
+          "ms": 516,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/6/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": "{\n  \"action\": \"search\",\n  \"rsskey\": \"dredgr-rss-key-fake-0000-0000-01\",\n  \"search\": \"film\"\n}",
+              "body_file": "beyondhd-clock/4241a2b95adf0875591cf5cd69022bbb358ec17a",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/torrents/dredgr-api-key-fake-0000-0000-01"
+            }
+          ]
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 06:46:33 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:31:21 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-18T05:46:33Z",
+            "initialFailure": "2026-11-18T05:45:33Z",
+            "mostRecentFailure": "2026-11-18T05:45:33Z"
+          },
+          "items": null,
+          "ms": 304,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/6/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 11/18/2026 06:46:33 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:31:21 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-18T05:46:33Z",
+            "initialFailure": "2026-11-18T05:45:33Z",
+            "mostRecentFailure": "2026-11-18T05:45:33Z"
+          },
+          "ms": 302,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "beyondhd-clock/46ada2b8094e046434d2160b56f851d1a1428592",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:31:21 GMT"
+            ],
+            [
+              "retry-after",
+              "55"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-11-18T05:46:33Z",
+            "initialFailure": "2026-11-18T05:45:33Z",
+            "mostRecentFailure": "2026-11-18T05:45:33Z"
+          },
+          "item": 0,
+          "ms": 303,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3502,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 26 Oct 2026 18:32:14 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:infohash": "00000000000000000000000000000000010a32b5",
+              "attr:language": "English,French",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:subs": "English,Spanish",
+              "attr:tmdbid": "278",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,100001",
+              "comments": "http://127.12.200.49:18100/torrents/some-film-2019-1080p-bluray-x264-grp.2203",
+              "description": "",
+              "enclosure": "length=8589936795 type=application/x-bittorrent",
+              "guid": "http://127.12.200.49:18100/torrents/some-film-2019-1080p-bluray-x264-grp.2203",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:language attr:language attr:subs attr:subs attr:genre attr:imdb attr:tmdbid attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private beyondhd-c-status-0",
+              "pubDate": "Tue, 10 Nov 2026 13:34:56 +0100",
+              "size": "8589936795",
+              "title": "Some Film 2019 1080p BluRay x264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:infohash": "00000000000000000000000000000000011685ef",
+              "attr:language": "English,French",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:subs": "English,Spanish",
+              "attr:tag": "freeleech",
+              "attr:tmdbid": "278",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,100001",
+              "comments": "http://127.12.200.49:18100/torrents/some-film-2019-2160p-remux.2305",
+              "description": "",
+              "enclosure": "length=8589936897 type=application/x-bittorrent",
+              "guid": "http://127.12.200.49:18100/torrents/some-film-2019-2160p-remux.2305",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:language attr:language attr:subs attr:subs attr:genre attr:imdb attr:tmdbid attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private beyondhd-c-status-0",
+              "pubDate": "Sun, 01 Nov 2026 01:00:00 +0100",
+              "size": "8589936897",
+              "title": "Some Film 2019 2160p Remux"
+            }
+          ],
+          "ms": 328,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/6/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": "{\n  \"action\": \"search\",\n  \"rsskey\": \"dredgr-rss-key-fake-0000-0000-01\",\n  \"search\": \"film\"\n}",
+              "body_file": "beyondhd-clock/4c2aa188e4e24bc6f6360b63ae08662874e06356",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/torrents/dredgr-api-key-fake-0000-0000-01"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "implementation": "BeyondHD",
+  "prowlarr": "2.7.0.5723",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [],
+      "categories": [
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": []
+        },
+        {
+          "id": 100001,
+          "name": "Movies",
+          "subCategories": []
+        },
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": []
+        },
+        {
+          "id": 100002,
+          "name": "TV",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q",
+        "imdbId",
+        "tmdbId"
+      ],
+      "musicSearchParams": [],
+      "searchParams": [
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep",
+        "imdbId"
+      ]
+    },
+    "configContract": "BeyondHDSettings",
+    "definitionName": "BeyondHD",
+    "description": "BeyondHD (BHD) is a Private Torrent Tracker for HD MOVIES / TV",
+    "downloadClientId": 0,
+    "enable": false,
+    "encoding": "Unicode (UTF-8)",
+    "fields": [
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 0,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": false,
+        "helpText": "API Key from the Site (Found in My Security => API Key)",
+        "isFloat": false,
+        "label": "API Key",
+        "name": "apiKey",
+        "order": 1,
+        "privacy": "apiKey",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "helpText": "RSS Key from the Site (Found in My Security => RSS Key)",
+        "isFloat": false,
+        "label": "RSS Key",
+        "name": "rssKey",
+        "order": 2,
+        "privacy": "apiKey",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "helpText": "Search freeleech releases only",
+        "isFloat": false,
+        "label": "Freeleech Only",
+        "name": "freeleechOnly",
+        "order": 3,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "helpText": "Search freeleech only (Limited UL)",
+        "isFloat": false,
+        "label": "Limited Only",
+        "name": "limitedOnly",
+        "order": 4,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "helpText": "Search refund only",
+        "isFloat": false,
+        "label": "Refund Only",
+        "name": "refundOnly",
+        "order": 5,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "helpText": "Search rewind only",
+        "isFloat": false,
+        "label": "Rewind Only",
+        "name": "rewindOnly",
+        "order": 6,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": true,
+        "helpText": "Select the types of releases that you are interested in. If none selected, all options are used.",
+        "isFloat": false,
+        "label": "Search Types",
+        "name": "searchTypes",
+        "order": 7,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "UHD 100",
+            "order": 403,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "UHD 66",
+            "order": 406,
+            "value": 1
+          },
+          {
+            "hint": "(2)",
+            "name": "UHD 50",
+            "order": 409,
+            "value": 2
+          },
+          {
+            "hint": "(3)",
+            "name": "UHD Remux",
+            "order": 412,
+            "value": 3
+          },
+          {
+            "hint": "(4)",
+            "name": "BD 50",
+            "order": 415,
+            "value": 4
+          },
+          {
+            "hint": "(5)",
+            "name": "BD 25",
+            "order": 418,
+            "value": 5
+          },
+          {
+            "hint": "(6)",
+            "name": "BD Remux",
+            "order": 421,
+            "value": 6
+          },
+          {
+            "hint": "(7)",
+            "name": "2160p",
+            "order": 424,
+            "value": 7
+          },
+          {
+            "hint": "(8)",
+            "name": "1080p",
+            "order": 427,
+            "value": 8
+          },
+          {
+            "hint": "(9)",
+            "name": "1080i",
+            "order": 430,
+            "value": 9
+          },
+          {
+            "hint": "(10)",
+            "name": "720p",
+            "order": 433,
+            "value": 10
+          },
+          {
+            "hint": "(11)",
+            "name": "576p",
+            "order": 436,
+            "value": 11
+          },
+          {
+            "hint": "(12)",
+            "name": "540p",
+            "order": 439,
+            "value": 12
+          },
+          {
+            "hint": "(13)",
+            "name": "DVD 9",
+            "order": 442,
+            "value": 13
+          },
+          {
+            "hint": "(14)",
+            "name": "DVD 5",
+            "order": 445,
+            "value": 14
+          },
+          {
+            "hint": "(15)",
+            "name": "DVD Remux",
+            "order": 448,
+            "value": 15
+          },
+          {
+            "hint": "(16)",
+            "name": "480p",
+            "order": 451,
+            "value": 16
+          },
+          {
+            "hint": "(17)",
+            "name": "Other",
+            "order": 454,
+            "value": 17
+          }
+        ],
+        "type": "select",
+        "value": []
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 9,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 10,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 11,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 12,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 13,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 14,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 15,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      }
+    ],
+    "implementation": "BeyondHD",
+    "implementationName": "BeyondHD",
+    "indexerUrls": [
+      "https://beyond-hd.me/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#beyondhd",
+    "language": "en-US",
+    "legacyUrls": [],
+    "name": "BeyondHD",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "beyondhd",
+    "supportsPagination": true,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "stored_settings": [
+    "apiKey",
+    "baseSettings",
+    "baseUrl",
+    "freeleechOnly",
+    "limitedOnly",
+    "refundOnly",
+    "rewindOnly",
+    "rssKey",
+    "searchTypes",
+    "torrentBaseSettings"
+  ],
+  "tracker": "beyondhd"
+}

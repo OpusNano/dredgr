@@ -44,6 +44,7 @@ pub const SPEC: Spec = Spec {
     compared_with: "2.7.0.5723",
     declared: &["native-force-save", "native-add-empty", "btn-negative-count", "btn-relative-link"],
     pages: true,
+    lengths: &[],
 };
 
 /// The tracker's own limit between requests (Prowlarr's `RateLimit`).

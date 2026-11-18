@@ -27,6 +27,7 @@ use dredgr_engine::newznab::Caps;
 use dredgr_engine::search::{Query, Response, Run, Step};
 
 pub mod avistaz;
+pub mod beyondhd;
 pub mod btn;
 pub mod hdbits;
 mod lenient;
@@ -95,10 +96,13 @@ pub struct Spec {
     /// (PassThePopcorn's `page`); otherwise it is answered empty without asking (AvistaZ,
     /// observed).
     pub pages: bool,
+    /// Settings whose value must be exactly this long, counted as .NET counts (UTF-16 units),
+    /// when set (BeyondHD's keys, 32): Prowlarr's validator.
+    pub lengths: &'static [(&'static str, usize)],
 }
 
 /// Every native tracker, in the v1 batch's order (D-158 (4)).
-pub const TRACKERS: &[&Spec] = &[&avistaz::AVISTAZ.spec, &avistaz::CINEMAZ.spec, &avistaz::PRIVATEHD.spec, &avistaz::EXOTICAZ.spec, &avistaz::ANIMEZ.spec, &ptp::SPEC, &btn::SPEC, &hdbits::SPEC];
+pub const TRACKERS: &[&Spec] = &[&avistaz::AVISTAZ.spec, &avistaz::CINEMAZ.spec, &avistaz::PRIVATEHD.spec, &avistaz::EXOTICAZ.spec, &avistaz::ANIMEZ.spec, &ptp::SPEC, &btn::SPEC, &hdbits::SPEC, &beyondhd::SPEC];
 
 /// The tracker of that id.
 pub fn spec(id: &str) -> Option<&'static Spec> {
@@ -116,6 +120,8 @@ pub enum Native {
     Btn(btn::Btn),
     /// HDBits.
     HdBits(hdbits::HdBits),
+    /// BeyondHD.
+    BeyondHd(beyondhd::BeyondHd),
 }
 
 impl Native {
@@ -143,6 +149,16 @@ impl Native {
             [one] => return Err(format!("{}: setting {one} is required", spec.name)),
             _ => return Err(format!("{}: settings {} are required", spec.name, missing.join(", "))),
         }
+        let wrong: Vec<String> = spec
+            .lengths
+            .iter()
+            .filter_map(|&(name, len)| settings.iter().find(|(k, _)| k == name).map(|(_, v)| (name, len, v.encode_utf16().count())))
+            .filter(|&(_, len, got)| got != len)
+            .map(|(name, len, got)| format!("setting {name} must be {len} characters long, not {got}"))
+            .collect();
+        if !wrong.is_empty() {
+            return Err(format!("{}: {}", spec.name, wrong.join("; ")));
+        }
         let mut base = base_url.trim().to_string();
         if !base.ends_with('/') {
             base.push('/');
@@ -161,6 +177,9 @@ impl Native {
         if spec.id == hdbits::SPEC.id {
             return Ok(Native::HdBits(hdbits::HdBits::new(base, get)));
         }
+        if spec.id == beyondhd::SPEC.id {
+            return Ok(Native::BeyondHd(beyondhd::BeyondHd::new(base, get)));
+        }
         match avistaz::MEMBERS.iter().find(|m| m.spec.id == spec.id) {
             Some(member) => Ok(Native::AvistaZ(avistaz::AvistaZ::new(member, base, get))),
             None => unreachable!("every tracker of TRACKERS is built here"),
@@ -173,6 +192,7 @@ impl Native {
             Native::Ptp(_) => &ptp::SPEC,
             Native::Btn(_) => &btn::SPEC,
             Native::HdBits(_) => &hdbits::SPEC,
+            Native::BeyondHd(_) => &beyondhd::SPEC,
         }
     }
 
@@ -183,6 +203,7 @@ impl Native {
             Native::Ptp(t) => &t.caps,
             Native::Btn(t) => &t.caps,
             Native::HdBits(t) => &t.caps,
+            Native::BeyondHd(t) => &t.caps,
         }
     }
 
@@ -194,6 +215,7 @@ impl Native {
             Native::Ptp(_) => ptp::SPACING,
             Native::Btn(_) => btn::SPACING,
             Native::HdBits(_) => hdbits::SPACING,
+            Native::BeyondHd(_) => beyondhd::SPACING,
         }
     }
 
@@ -204,6 +226,7 @@ impl Native {
             Native::Ptp(t) => &t.base,
             Native::Btn(t) => &t.base,
             Native::HdBits(t) => &t.base,
+            Native::BeyondHd(t) => &t.base,
         }
     }
 
@@ -214,6 +237,7 @@ impl Native {
             Native::Ptp(t) => t.secrets(),
             Native::Btn(t) => t.secrets(),
             Native::HdBits(t) => t.secrets(),
+            Native::BeyondHd(t) => t.secrets(),
         }
     }
 
@@ -224,6 +248,7 @@ impl Native {
             Native::Ptp(t) => NativeRun(Inner::Ptp(t.search(query, clock), session)),
             Native::Btn(t) => NativeRun(Inner::Btn(t.search(query), session)),
             Native::HdBits(t) => NativeRun(Inner::HdBits(t.search(query, clock), session)),
+            Native::BeyondHd(t) => NativeRun(Inner::BeyondHd(t.search(query), session)),
         }
     }
 
@@ -239,6 +264,9 @@ impl Native {
             Native::Btn(_) => None,
             // Files at the link, the passkey in it (observed `rows`: no header).
             Native::HdBits(_) => None,
+            // Files at the torrent's `download_url`, the RSS key in it (observed `rows`: no
+            // header).
+            Native::BeyondHd(_) => None,
         }
     }
 }
@@ -256,6 +284,8 @@ pub(crate) enum Inner<'a> {
     Btn(btn::SearchRun<'a>, &'a mut Session),
     /// An HDBits search (no login).
     HdBits(hdbits::SearchRun<'a>, &'a mut Session),
+    /// A BeyondHD search (no login).
+    BeyondHd(beyondhd::SearchRun<'a>, &'a mut Session),
 }
 
 impl NativeRun<'_> {
@@ -266,6 +296,7 @@ impl NativeRun<'_> {
             Inner::Ptp(..) | Inner::PtpGrab(..) => "PassThePopcorn",
             Inner::Btn(..) => "BroadcasTheNet",
             Inner::HdBits(..) => "HDBits",
+            Inner::BeyondHd(..) => "BeyondHD",
         }
     }
 }
@@ -285,6 +316,7 @@ macro_rules! each {
             Inner::PtpGrab($r, _) => $call,
             Inner::Btn($r, _) => $call,
             Inner::HdBits($r, _) => $call,
+            Inner::BeyondHd($r, _) => $call,
         }
     };
 }
@@ -300,28 +332,28 @@ impl Run for NativeRun<'_> {
         match &self.0 {
             Inner::AvistaZ(r) => r.login_due(),
             Inner::AvistaZGrab(r) => r.login_due(),
-            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) => false,
+            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) => false,
         }
     }
     fn logging_in(&self) -> bool {
         match &self.0 {
             Inner::AvistaZ(r) => r.logging_in(),
             Inner::AvistaZGrab(r) => r.logging_in(),
-            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) => false,
+            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) => false,
         }
     }
     fn adopt_session(&mut self, session: Session) {
         match &mut self.0 {
             Inner::AvistaZ(r) => r.adopt_session(session),
             Inner::AvistaZGrab(r) => r.adopt_session(session),
-            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) => panic!("{}: no login to adopt", self.name()),
+            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) => panic!("{}: no login to adopt", self.name()),
         }
     }
     fn session(&self) -> &Session {
         match &self.0 {
             Inner::AvistaZ(r) => r.session(),
             Inner::AvistaZGrab(r) => r.session(),
-            Inner::Ptp(_, s) | Inner::PtpGrab(_, s) | Inner::Btn(_, s) | Inner::HdBits(_, s) => s,
+            Inner::Ptp(_, s) | Inner::PtpGrab(_, s) | Inner::Btn(_, s) | Inner::HdBits(_, s) | Inner::BeyondHd(_, s) => s,
         }
     }
     fn failed(&self) -> bool {

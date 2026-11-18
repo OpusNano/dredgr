@@ -55,6 +55,7 @@ pub const SPEC: Spec = Spec {
     compared_with: "2.7.0.5723",
     declared: &["native-force-save", "native-add-empty", "hdbits-negative-count"],
     pages: true,
+    lengths: &[],
 };
 
 /// Least time between two requests: Prowlarr's default (HDBits sets none of its own).
@@ -136,7 +137,7 @@ impl HdBits {
             SearchType::Movie => {
                 imdb = q.imdbid.as_deref().and_then(term::imdb_number);
                 if imdb.is_none() && !blank {
-                    search = Some(non_words(&words()));
+                    search = Some(term::non_words(&words()));
                 }
             }
             SearchType::Tv => {
@@ -212,16 +213,6 @@ impl HdBits {
         push_pair(&mut url, "passkey", &self.passkey);
         url
     }
-}
-
-/// Every run of characters that are not word characters a space, trimmed (Prowlarr's
-/// `Regex.Replace(term, "[\W]+", " ").Trim()`, observed `movie-q-special`).
-fn non_words(text: &str) -> String {
-    static RUNS: std::sync::OnceLock<dredgr_engine::regex::Regex> = std::sync::OnceLock::new();
-    let runs = RUNS.get_or_init(|| dredgr_engine::regex::Regex::new(r"[^\w]+").expect("the pattern compiles"));
-    let space = dredgr_engine::regex::Replacement::new(" ", runs);
-    // A character class: it cannot give up on any input.
-    runs.replace_all(text, &space).map_or_else(|_| text.to_string(), |c| c.into_owned()).trim().to_string()
 }
 
 /// A value of the request's body.

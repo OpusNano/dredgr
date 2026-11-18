@@ -577,3 +577,10 @@ prowlarr = "writes the negative number (`seeders` -3, peers 1; verify/golden/...
 dredgr = "writes 0 for it; the peers stay the sum the site gives (1 for -3 and 4, as Prowlarr's)"
 reason = "As btn-negative-count: a count of people below zero is no count, and dredgr's releases hold counts as unsigned numbers. D-244."
 compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:seeders of `seeders-neg`, the rest equal); dredgr-native hdbits::tests"
+
+[[difference]]
+what = "beyondhd-negative-count: a BeyondHD torrent whose seeders or times completed the API gives as a negative number"
+prowlarr = "writes the negative number (`seeders` -3, peers 1; `grabs` -1; verify/golden/.../native/beyondhd.json: `seeders-neg`, `times-neg`)"
+dredgr = "writes 0 for it; the peers stay the sum the site gives (1 for -3 and 4, as Prowlarr's)"
+reason = "As btn-negative-count and hdbits-negative-count: a count of people or downloads below zero is no count, and dredgr's releases hold counts as unsigned numbers. D-245."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:seeders of `seeders-neg`, attr:grabs of `times-neg`, the rest equal); dredgr-native beyondhd::tests"

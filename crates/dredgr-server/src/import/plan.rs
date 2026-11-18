@@ -907,13 +907,17 @@ mod tests {
                 // option.
                 indexer(8, "HDB", "HDBits", json!({"username": "me", "apiKey": "pk", "codecs": [1, 5], "mediums": [], "origins": [0, 1], "freeleechOnly": false, "useFilenames": true})),
                 indexer(9, "HDB2", "HDBits", json!({"username": "me", "apiKey": "pk", "codecs": [9], "mediums": [3]})),
+                // As Prowlarr stores it (golden `native/beyondhd.json`, `stored_settings`); keys of
+                // the 32 characters its validator wants, and one of 31.
+                indexer(10, "BHD", "BeyondHD", json!({"apiKey": "k".repeat(32), "rssKey": "r".repeat(32), "freeleechOnly": true, "limitedOnly": false, "refundOnly": false, "rewindOnly": false, "searchTypes": [8, 0]})),
+                indexer(11, "BHD2", "BeyondHD", json!({"apiKey": "k".repeat(31), "rssKey": "r".repeat(32)})),
             ],
             apps: vec![PApp { id: 1, name: "Sonarr".into(), implementation: "Sonarr".into(), config_contract: String::new(), settings: json!({"baseUrl": "http://sonarr:8989", "apiKey": "sk", "syncCategories": [5000]}), sync_level: 2, tags: vec![] }],
             mappings: vec![Mapping { indexer_id: 1, app_id: 1, remote_indexer_id: 40, remote_indexer_name: None }],
             ..backup()
         };
         let p = plan(&backup, |_| None, 100_000);
-        assert_eq!(p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 4, 6, 7, 8, 9]);
+        assert_eq!(p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 4, 6, 7, 8, 9, 10]);
         let az = &p.indexers[0];
         assert_eq!((az.native.as_deref(), az.base_url.as_str(), az.definition.as_deref()), (Some("avistaz"), "https://avistaz.to/", None));
         assert_eq!(az.settings, [("username".to_string(), "me".to_string()), ("password".into(), "pw".into()), ("pid".into(), "p1d".into()), ("freeleechOnly".into(), "true".into())]);
@@ -950,6 +954,11 @@ mod tests {
         assert!(notes_of(&p, "indexer 8 (HDB)").is_empty(), "{:?}", p.notes);
         assert_eq!(notes_of(&p, "indexer 9 (HDB2)"), [(Outcome::Changed, "setting \"codecs\": [9] is not among its options: left unset")]);
         assert!(p.indexers[6].settings.iter().any(|(k, v)| k == "mediums" && v == "3"));
+        let bhd = &p.indexers[7];
+        assert_eq!((bhd.id, bhd.native.as_deref(), bhd.base_url.as_str()), (10, Some("beyondhd"), "https://beyond-hd.me/"));
+        assert!(bhd.settings.iter().any(|(k, v)| k == "searchTypes" && v == "8,0"), "{:?}", bhd.settings);
+        assert!(notes_of(&p, "indexer 10 (BHD)").is_empty(), "{:?}", p.notes);
+        assert_eq!(notes_of(&p, "indexer 11 (BHD2)"), [(Outcome::NotImported, "settings: BeyondHD: setting apiKey must be 32 characters long, not 31.")]);
     }
 
     fn proxy(id: u32, name: &str, implementation: &str, settings: Value, tags: Vec<u32>) -> super::super::Proxy {

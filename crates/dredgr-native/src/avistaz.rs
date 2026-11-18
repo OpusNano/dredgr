@@ -83,7 +83,7 @@ enum RowCategories {
 const BY_TYPE: RowCategories = RowCategories::Type(&[("1", &[2000, 2045, 2040, 2030]), ("2", &[5000, 5045, 5040, 5030])]);
 
 const fn spec(id: &'static str, name: &'static str, description: &'static str, links: &'static [&'static str]) -> Spec {
-    Spec { id, name, implementation: name, description, language: "en-US", links, privacy: Privacy::Private, settings: SETTINGS, compared_with: "2.7.0.5723", declared: DECLARED, pages: false }
+    Spec { id, name, implementation: name, description, language: "en-US", links, privacy: Privacy::Private, settings: SETTINGS, compared_with: "2.7.0.5723", declared: DECLARED, pages: false, lengths: &[] }
 }
 
 pub const AVISTAZ: Member = Member {
@@ -315,7 +315,7 @@ impl AvistaZ {
 
 /// The episode part of a TV search (observed, `modes-tv`, `terms-a`, `terms-b`): `S01E02` (an
 /// episode read as a number: `2a` is 2), `S01`, or `2024.01.15` for a daily show
-/// (`season=2024&ep=01/15`). Season 0 is no season. An episode with no season is left out (CinemaZ,
+/// (`season=2024&ep=01/15`, a date that exists). Season 0 is no season. An episode with no season is left out (CinemaZ,
 /// PrivateHD, ExoticaZ: `Running Man`), except where the member has episodes without a season
 /// (`bare`, AvistaZ's `Running Man E323`): `E<ep>` as given.
 pub(crate) fn episode_term(q: &Query, bare: bool) -> String {
@@ -326,7 +326,9 @@ pub(crate) fn episode_term(q: &Query, bare: bool) -> String {
         // Season 0 is no season (observed, `tv-season0-only`: `season=0` alone is the term
         // alone, not `S00`).
         (None | Some(0), _) => String::new(),
-        (Some(s), Some(e)) if e.contains('/') => format!("{s:04}.{}", e.replace('/', ".")),
+        // A date that exists only (observed BeyondHD `tv-daily-bad`: `2024` and `13/45` are
+        // `S2024E1345`).
+        (Some(s), Some(e)) if i32::try_from(s).is_ok_and(|y| crate::btn::daily(y, e).is_some()) => format!("{s:04}.{}", e.replace('/', ".")),
         (Some(s), Some(e)) => match term::number(Some(e)) {
             Some(n) => format!("S{s:02}E{n:02}"),
             None => format!("S{s:02}E{e}"),
