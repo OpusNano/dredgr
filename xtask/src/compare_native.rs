@@ -38,6 +38,7 @@ use crate::rig;
 
 mod animez;
 mod avistaz;
+mod btn;
 mod family;
 mod ptp;
 #[cfg(test)]
@@ -91,7 +92,7 @@ impl Phase {
 }
 
 /// Every tracker the harness records, in the v1 batch's order (D-158 (4)).
-pub const TRACKERS: &[Tracker] = &[avistaz::TRACKER, family::CINEMAZ, family::PRIVATEHD, family::EXOTICAZ, animez::TRACKER, ptp::TRACKER];
+pub const TRACKERS: &[Tracker] = &[avistaz::TRACKER, family::CINEMAZ, family::PRIVATEHD, family::EXOTICAZ, animez::TRACKER, ptp::TRACKER, btn::TRACKER];
 
 /// A group of steps on one host and one indexer, run in order.
 #[derive(Serialize)]
@@ -147,6 +148,12 @@ const CLOCK_FORMAT: u32 = 1;
 pub fn hosts(trackers: &[&Tracker], phase: Phase) -> BTreeMap<String, String> {
     let names: Vec<String> = trackers.iter().flat_map(|t| phase.groups(t).into_iter().map(move |g| format!("{}/{}", t.name, g.name))).collect();
     crate::corpus::hosts_in(phase.net(), names.iter().map(String::as_str))
+}
+
+/// A model's text with the group's base URL in place of `{BASE}`, and of `{SBASE}` the same
+/// URL with `https` (a link the site gives in another scheme than it is asked in: BTN's).
+pub fn with_base(model: &str, base: &str) -> String {
+    model.replace("{SBASE}", &base.replacen("http://", "https://", 1)).replace("{BASE}", base)
 }
 
 /// The mock site's name of a group (the mock's log is read by it).
@@ -261,7 +268,7 @@ fn record_group(key: &str, schema: &Value, tracker: &str, group: &Group, host: &
         let started = Instant::now();
         let mut rec = match step {
             Step::Site { site: model } => {
-                let mut cfg: Value = serde_json::from_str(&model.to_string().replace("{BASE}", &base)).expect("site JSON");
+                let mut cfg: Value = serde_json::from_str(&with_base(&model.to_string(), &base)).expect("site JSON");
                 cfg["host"] = json!(host);
                 cfg["record"] = json!(true);
                 let r = mock("PUT", &format!("/__mock/sites/{site}"), Some(&cfg.to_string()));
@@ -503,7 +510,7 @@ mod tests {
     fn native_settings_are_prowlarrs_fields() {
         for t in TRACKERS {
             let doc: Value = serde_json::from_str(&std::fs::read_to_string(rig::root().join(format!("verify/golden/prowlarr-{}/native/{}.json", rig::pin("PROWLARR_VERSION"), t.name))).expect("golden")).expect("JSON");
-            let spec = dredgr_native::TRACKERS.iter().find(|s| s.name == t.implementation).unwrap_or_else(|| panic!("{}: no native tracker named {}", t.name, t.implementation));
+            let spec = dredgr_native::TRACKERS.iter().find(|s| s.implementation == t.implementation).unwrap_or_else(|| panic!("{}: no native tracker named {}", t.name, t.implementation));
             let fields = doc["schema"]["fields"].as_array().expect("fields");
             let stored = doc["stored_settings"].as_array().expect("stored_settings");
             for s in spec.settings {

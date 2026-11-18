@@ -731,7 +731,7 @@ pub(crate) mod plan_replay {
                 // name without case: `aPIUser` is the stored `apiUser`), a masked one the backup's.
                 (None, None, None) if got.native.is_some() => {
                     let spec = dredgr_native::spec(got.native.as_deref().unwrap()).expect("a native tracker");
-                    assert_eq!(want["implementation"], spec.name, "{what}: kind");
+                    assert_eq!(want["implementation"], spec.implementation, "{what}: kind");
                     for st in spec.settings {
                         let f = want["fields"].as_array().unwrap().iter().find(|f| f["name"].as_str().is_some_and(|n| n.eq_ignore_ascii_case(st.name))).unwrap_or_else(|| panic!("{what}: Prowlarr shows no field {}", st.name));
                         let theirs = shown(&f["value"], &raw[st.name]);

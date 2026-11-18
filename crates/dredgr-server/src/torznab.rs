@@ -472,7 +472,9 @@ fn write_item<const USENET: bool>(out: &mut String, source: &str, r: &ReleaseRef
         if r.tags & tags::APPROVED != 0 {
             out.push_str(whole_attr!("tag", "approved"));
         }
-        if r.description().is_some_and(|d| d.starts_with("Internal")) {
+        // A native tracker's internal flag (BroadcasTheNet's origin, observed `native/btn.json`
+        // `rows`: `internal,freeleech`), or a description that says so.
+        if r.tags & tags::INTERNAL != 0 || r.description().is_some_and(|d| d.starts_with("Internal")) {
             out.push_str(whole_attr!("tag", "internal"));
         }
     }

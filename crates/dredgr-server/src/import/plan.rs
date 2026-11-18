@@ -314,7 +314,7 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
         };
         // A tracker Prowlarr runs with its own code that dredgr has as a native tracker (NT-a3):
         // Prowlarr's implementation is the tracker's name.
-        let native = dredgr_native::TRACKERS.iter().copied().find(|t| t.name == ix.implementation);
+        let native = dredgr_native::TRACKERS.iter().copied().find(|t| t.implementation == ix.implementation);
         let kind = match ix.implementation.as_str() {
             CARDIGANN => IndexerKind::Definition,
             "Torznab" => IndexerKind::Torznab,
@@ -886,13 +886,16 @@ mod tests {
                 // As Prowlarr stores it (`apiUser`, where its schema says `aPIUser`; golden
                 // `native/ptp.json`, `stored_settings`).
                 indexer(6, "PTP", "PassThePopcorn", json!({"apiUser": "me", "apiKey": "k3y", "freeleechOnly": false, "goldenPopcornOnly": true, "baseSettings": {"queryLimit": 150, "limitsUnit": 1}})),
+                // By Prowlarr's implementation name, which is not the name it shows
+                // (`BroadcasTheNet`; golden `native/btn.json`, `schema`).
+                indexer(7, "BTN", "BroadcastheNet", json!({"apiKey": "btnk3y", "baseSettings": {"queryLimit": 150, "limitsUnit": 1}})),
             ],
             apps: vec![PApp { id: 1, name: "Sonarr".into(), implementation: "Sonarr".into(), config_contract: String::new(), settings: json!({"baseUrl": "http://sonarr:8989", "apiKey": "sk", "syncCategories": [5000]}), sync_level: 2, tags: vec![] }],
             mappings: vec![Mapping { indexer_id: 1, app_id: 1, remote_indexer_id: 40, remote_indexer_name: None }],
             ..backup()
         };
         let p = plan(&backup, |_| None, 100_000);
-        assert_eq!(p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 4, 6]);
+        assert_eq!(p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(), [1, 2, 4, 6, 7]);
         let az = &p.indexers[0];
         assert_eq!((az.native.as_deref(), az.base_url.as_str(), az.definition.as_deref()), (Some("avistaz"), "https://avistaz.to/", None));
         assert_eq!(az.settings, [("username".to_string(), "me".to_string()), ("password".into(), "pw".into()), ("pid".into(), "p1d".into()), ("freeleechOnly".into(), "true".into())]);
@@ -917,6 +920,9 @@ mod tests {
         assert_eq!(ptp.settings, [("apiUser".to_string(), "me".to_string()), ("apiKey".into(), "k3y".into()), ("freeleechOnly".into(), "false".into()), ("goldenPopcornOnly".into(), "true".into())]);
         assert_eq!((ptp.options.query_limit, ptp.options.limits_unit), (Some(150), crate::config::LimitsUnit::Hour));
         assert!(notes_of(&p, "indexer 6 (PTP)").is_empty(), "{:?}", p.notes);
+        let btn = &p.indexers[4];
+        assert_eq!((btn.native.as_deref(), btn.base_url.as_str(), btn.settings.as_slice()), (Some("btn"), "https://api.broadcasthe.net/", &[("apiKey".to_string(), "btnk3y".to_string())][..]));
+        assert!(notes_of(&p, "indexer 7 (BTN)").is_empty(), "{:?}", p.notes);
     }
 
     fn proxy(id: u32, name: &str, implementation: &str, settings: Value, tags: Vec<u32>) -> super::super::Proxy {

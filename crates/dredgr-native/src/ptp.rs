@@ -36,6 +36,7 @@ const SETTINGS: &[Setting] = &[
 pub const SPEC: Spec = Spec {
     id: "ptp",
     name: "PassThePopcorn",
+    implementation: "PassThePopcorn",
     description: "PassThePopcorn (PTP) is a Private site for MOVIES / TV",
     language: "en-US",
     links: &["https://passthepopcorn.me/"],

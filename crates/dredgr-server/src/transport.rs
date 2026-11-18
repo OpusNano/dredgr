@@ -954,15 +954,18 @@ impl Transport {
             Method::Get => "GET",
             Method::Post => "POST",
         };
-        let headers = req.headers.iter().map(|(k, v)| (k.as_str(), v.as_str()));
-        self.build_parts(method, &req.url, headers, req.body.as_deref().map(|b| ("application/x-www-form-urlencoded", b.as_bytes())), site, via)
+        // A body is a form unless the request names its type (a native tracker's JSON-RPC call,
+        // BroadcasTheNet's), which then is not written twice.
+        let own_type = req.body.as_ref().and_then(|_| req.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("content-type"))).map(|(_, v)| v.as_str());
+        let headers = req.headers.iter().filter(|(k, _)| own_type.is_none() || !k.eq_ignore_ascii_case("content-type")).map(|(k, v)| (k.as_str(), v.as_str()));
+        self.build_parts(method, &req.url, headers, req.body.as_deref().map(|b| (own_type.unwrap_or("application/x-www-form-urlencoded"), b.as_bytes())), site, via)
     }
 
     /// [`Transport::build`] of any method and a body of any type (`body`: its type and bytes;
     /// the type is sent even for an empty body, the length for a body that is not and for any
     /// POST).
     #[allow(clippy::too_many_arguments)]
-    fn build_parts<'h>(&self, method: &str, url: &str, headers: impl Iterator<Item = (&'h str, &'h str)> + Clone, body: Option<(&'static str, &[u8])>, site: &Site<'_>, via: Option<&Proxy>) -> Result<Vec<u8>, TransportError> {
+    fn build_parts<'h>(&self, method: &str, url: &str, headers: impl Iterator<Item = (&'h str, &'h str)> + Clone, body: Option<(&str, &[u8])>, site: &Site<'_>, via: Option<&Proxy>) -> Result<Vec<u8>, TransportError> {
         let refuse = |e: &dyn std::fmt::Display| TransportError::Unsupported(format!("cannot send {}: {e}", without_query(url)));
         let rest = url.split_once("://").map_or("", |(_, r)| r);
         let target = match rest.find(['/', '?']) {
@@ -1672,7 +1675,7 @@ pub(crate) mod tests {
         let seen = tokio::spawn(async move {
             let (mut s, _) = listener.accept().await.expect("accept");
             let mut heads = Vec::new();
-            for _ in 0..3 {
+            for _ in 0..4 {
                 let mut buf = Vec::new();
                 let mut chunk = [0u8; 4096];
                 loop {
@@ -1701,6 +1704,9 @@ pub(crate) mod tests {
         // A POST without a body (a download block's `method: post`, D-202).
         let empty = Request { method: Method::Post, url: format!("http://{addr}/dl.php?id=1"), headers: Vec::new(), body: None };
         t.send_once(&empty, &mut SendTimes::default()).await.expect("empty post");
+        // A body of the type the request names (BroadcasTheNet's JSON-RPC call), written once.
+        let json = Request { method: Method::Post, url: format!("http://{addr}/"), headers: vec![("Content-Type".into(), "application/json".into())], body: Some("{}".into()) };
+        t.send_once(&json, &mut SendTimes::default()).await.expect("json post");
         let ua = format!("dredgr/{}", env!("CARGO_PKG_VERSION"));
         assert_eq!(
             seen.await.expect("site"),
@@ -1708,6 +1714,7 @@ pub(crate) mod tests {
                 format!("GET /a/b?q=x%20y HTTP/1.1\r\nhost: {addr}\r\nuser-agent: {ua}\r\ncookie: k=v\r\naccept-encoding: gzip, br\r\n\r\n"),
                 format!("POST /?z=1 HTTP/1.1\r\nhost: {addr}\r\nuser-agent: Def/1.0\r\naccept-encoding: identity\r\ncontent-type: application/x-www-form-urlencoded\r\ncontent-length: 7\r\n\r\na=1&b=2"),
                 format!("POST /dl.php?id=1 HTTP/1.1\r\nhost: {addr}\r\nuser-agent: {ua}\r\naccept-encoding: gzip, br\r\ncontent-length: 0\r\n\r\n"),
+                format!("POST / HTTP/1.1\r\nhost: {addr}\r\nuser-agent: {ua}\r\naccept-encoding: gzip, br\r\ncontent-type: application/json\r\ncontent-length: 2\r\n\r\n{{}}"),
             ]
         );
     }

@@ -556,3 +556,17 @@ prowlarr = "fails the search (\"Unexpected response header application/json; cha
 dredgr = "reads the answer: any `application/json` media type, parameters ignored, as RFC 8259 and RFC 9110 have it"
 reason = "The body is the API's JSON either way; refusing it on a charset parameter would give the user no releases and a back-off for a site that works. D-241."
 compared = "xtask compare_native::replay (DIFFERENT_GROUPS: Prowlarr 429, dredgr 200 with the releases); dredgr-native ptp::tests"
+
+[[difference]]
+what = "btn-negative-count: a BroadcasTheNet torrent whose seeders, leechers or snatches the API gives as a negative number"
+prowlarr = "writes the negative number (`seeders` -3; verify/golden/.../native/btn.json: `seeders-neg`)"
+dredgr = "writes 0 for it; the peers stay the sum the site gives (6 for -3 and 9, as Prowlarr's)"
+reason = "A count of people below zero is no count; dredgr's releases hold counts as unsigned numbers, as Generic Newznab's negatives already are read as 0. The apps rank by seeders: 0 says what -3 means. D-243."
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:seeders of `seeders-neg`, the rest equal); dredgr-native btn::tests"
+
+[[difference]]
+what = "btn-relative-link: a BroadcasTheNet torrent whose `DownloadURL` is not an absolute URL"
+prowlarr = "the search fails inside its API with HTTP 500 (\"Invalid URI: The format of the URI could not be determined.\", a stack trace in the body; verify/golden/.../native/btn.json: `download-relative`)"
+dredgr = "the search fails as a site's unreadable answer does: the indexer backs off and the apps get Prowlarr's back-off answer (429)"
+reason = "The site's answer is broken; an unhandled error with a stack trace tells the apps nothing and leaves the indexer to be asked again at once. Resolving the link against the API's address would point at the wrong host (the files are on broadcasthe.net, the API on api.broadcasthe.net). D-243."
+compared = "xtask compare_native::replay (DIFFERENT: Prowlarr 500, dredgr 429); dredgr-native btn::tests::links_take_the_requests_scheme"

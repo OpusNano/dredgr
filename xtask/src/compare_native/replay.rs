@@ -41,6 +41,14 @@ const DIFFERENT: &[(&str, &str, &str)] = &[
     ("terms-b", "tv-season-text", "Prowlarr's API refuses a season that is not a number (400, every indexer); dredgr's takes it (After v1)"),
 ];
 
+/// Searches answered with another status than Prowlarr's on purpose: (tracker, group, case,
+/// Prowlarr's status, dredgr's, why).
+const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, &str)] = &[("btn", "download-relative", "download-relative", 500, 429, "EXPLAINED btn-relative-link: Prowlarr's API fails with 500 on a link that is not absolute; dredgr fails the search and backs off")];
+
+/// Searches whose items differ from Prowlarr's in these attributes only, on purpose: (tracker,
+/// group, case, attributes, why). The attributes must differ; the rest is compared.
+const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[("btn", "seeders-neg", "seeders-neg", &["attr:seeders"], "EXPLAINED btn-negative-count: dredgr writes a negative count as 0")];
+
 /// Groups whose searches differ from Prowlarr's on purpose: (tracker, group, why). dredgr
 /// answers each with releases where Prowlarr failed and then held the indexer in back-off.
 const DIFFERENT_GROUPS: &[(&str, &str, &str)] = &[("ptp", "charset", "EXPLAINED ptp-json-charset: Prowlarr refuses a JSON answer whose content type has a charset; dredgr reads it")];
@@ -162,21 +170,37 @@ fn their_retry_after(s: &Value) -> Option<i64> {
 /// Prowlarr sends a token it lacks, or one a failed login left stale, to be turned away first).
 /// With `prowlarr`, a GET right after a login answered 5xx counts as many times as dredgr asks it
 /// (EXPLAINED `native-5xx-asked-again`).
-fn searches<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, Option<&'a str>, u16)>, login: &str, prowlarr: bool) -> Vec<String> {
+///
+/// A search's body is part of it (BroadcasTheNet's JSON-RPC calls all go to `POST /`), the
+/// call's `id`, new for every call on both sides, left out.
+fn searches<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, Option<&'a str>, u16, &'a str)>, login: &str, prowlarr: bool) -> Vec<String> {
     let is_login = |method: &str, uri: &str| method == "POST" && uri.trim_start_matches('/') == login;
     let all: Vec<_> = upstream.collect();
     let mut out = Vec::new();
     let mut after_login = false;
-    for (n, &(method, uri, auth, status)) in all.iter().enumerate() {
+    for (n, &(method, uri, auth, status, body)) in all.iter().enumerate() {
         let was_after = std::mem::replace(&mut after_login, is_login(method, uri));
-        let before_login = all.get(n + 1).is_some_and(|&(m, u, _, _)| is_login(m, u));
+        let before_login = all.get(n + 1).is_some_and(|&(m, u, _, _, _)| is_login(m, u));
         if is_login(method, uri) || (matches!(status, 401 | 412) && (before_login || auth.is_some_and(|a| a.trim() == "Bearer"))) {
             continue;
         }
         let times = if prowlarr && was_after && status >= 500 && method == "GET" { 1 + dredgr_server::transport::RETRIES_5XX } else { 1 };
-        out.extend((0..times).map(|_| format!("{method} {uri}")));
+        let body = if body.is_empty() { String::new() } else { format!(" {}", without_call_id(body)) };
+        out.extend((0..times).map(|_| format!("{method} {uri}{body}")));
     }
     out
+}
+
+/// A JSON-RPC call's text without its `id`'s value (`"id": "0ba718c4"`).
+fn without_call_id(body: &str) -> String {
+    match body.rfind("\"id\": \"") {
+        Some(i) => {
+            let start = i + "\"id\": \"".len();
+            let end = body[start..].find('"').map_or(body.len(), |e| start + e);
+            format!("{}*{}", &body[..start], &body[end..])
+        }
+        None => body.to_string(),
+    }
 }
 
 /// The `message` of a JSON answer of the site, if it has one.
@@ -267,7 +291,7 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         let label = format!("{}/{} {}{}", t.name, table.name, s["step"].as_str().unwrap_or(""), s["case"].as_str().map(|c| format!(":{c}")).unwrap_or_default());
         match step {
             Step::Site { site: model } => {
-                *site.model.lock().unwrap() = serde_json::from_str(&model.to_string().replace("{BASE}", &base)).expect("site JSON");
+                *site.model.lock().unwrap() = serde_json::from_str(&super::with_base(&model.to_string(), &base)).expect("site JSON");
                 continue;
             }
             Step::Add { .. } | Step::Retry => {
@@ -337,6 +361,12 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                     }
                     continue;
                 }
+                if let Some((_, _, _, theirs, ours, why)) = DIFFERENT_STATUS.iter().find(|(tr, g, c, ..)| *tr == t.name && *g == table.name && c == case) {
+                    if (s["status"].as_u64(), status) != (Some(u64::from(*theirs)), *ours) {
+                        diffs.push(format!("{label}: declared ({why}) but prowlarr {} | dredgr {status}", s["status"]));
+                    }
+                    continue;
+                }
                 if u64::from(status) != s["status"].as_u64().expect("status") {
                     diffs.push(format!("{label}: status: prowlarr {} | dredgr {status}: {}", s["status"], body.chars().take(200).collect::<String>()));
                     continue;
@@ -351,10 +381,19 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                     if theirs.len() != ours.len() {
                         diffs.push(format!("{label}: items: prowlarr {} | dredgr {}", theirs.len(), ours.len()));
                     }
+                    let declared = DIFFERENT_FIELDS.iter().find(|(tr, g, c, ..)| *tr == t.name && *g == table.name && c == case);
+                    let mut seen_declared = false;
                     for (n, (p, d)) in theirs.iter().zip(&ours).enumerate() {
                         for (k, what) in diff_items(p, d, &clock, 0) {
+                            if declared.is_some_and(|(_, _, _, fields, _)| fields.contains(&k.as_str())) {
+                                seen_declared = true;
+                                continue;
+                            }
                             diffs.push(format!("{label}: item {n} ({}): {k}: {what}", p.get("title").map_or("", String::as_str)));
                         }
+                    }
+                    if let Some((.., why)) = declared.filter(|_| !seen_declared) {
+                        diffs.push(format!("{label}: declared ({why}) but equal"));
                     }
                     last_feed = body;
                 }
@@ -425,16 +464,17 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         }
         let asked = site.asked.lock().unwrap().clone();
         our_logins += asked.iter().filter(|a| a.method == "POST" && a.uri.trim_start_matches('/') == login_path).count();
-        let theirs = searches(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["headers"].as_array().and_then(|h| h.iter().find(|kv| kv[0] == "authorization")).and_then(|kv| kv[1].as_str()), u["status"].as_u64().unwrap_or(0) as u16)), login_path, true);
-        let ours = searches(asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.headers.iter().find(|(k, _)| k == "authorization").map(|(_, v)| v.as_str()), a.status)), login_path, false);
+        let theirs = searches(upstream.iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["headers"].as_array().and_then(|h| h.iter().find(|kv| kv[0] == "authorization")).and_then(|kv| kv[1].as_str()), u["status"].as_u64().unwrap_or(0) as u16, u["body"].as_str().unwrap_or(""))), login_path, true);
+        let ours = searches(asked.iter().map(|a| (a.method.as_str(), a.uri.as_str(), a.headers.iter().find(|(k, _)| k == "authorization").map(|(_, v)| v.as_str()), a.status, a.body.as_str())), login_path, false);
         // An add dredgr saves where Prowlarr refused it (declared) is not compared.
         let declared_add = matches!(step, Step::Add { .. }) && DIFFERENT_ADDS.iter().any(|(g, _)| *g == table.name);
         if theirs != ours && !declared_add {
             diffs.push(format!("{label}: the site's requests:\n    prowlarr {theirs:?}\n    dredgr   {ours:?}"));
         }
         // Every login dredgr sent is Prowlarr's form.
-        for a in asked.iter().filter(|a| a.method == "POST") {
-            let want = upstream.iter().chain(steps.iter().flat_map(|s| s["upstream"].as_array().into_iter().flatten())).find(|u| u["method"] == "POST").map(|u| (u["body"].as_str().unwrap_or(""), u["headers"].clone()));
+        let to_login = |method: &str, uri: &str| method == "POST" && uri.trim_start_matches('/') == login_path;
+        for a in asked.iter().filter(|a| to_login(&a.method, &a.uri)) {
+            let want = upstream.iter().chain(steps.iter().flat_map(|s| s["upstream"].as_array().into_iter().flatten())).find(|u| to_login(u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""))).map(|u| (u["body"].as_str().unwrap_or(""), u["headers"].clone()));
             if let Some((body, _)) = want
                 && body != a.body
             {
@@ -490,7 +530,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
         let login_path = match t.name {
             "avistaz" | "cinemaz" | "privatehd" | "exoticaz" | "animez" => "api/v1/jackett/auth",
             // No login: a path no request has.
-            "ptp" => "-",
+            "ptp" | "btn" => "-",
             other => panic!("{other}: its login path"),
         };
         let table = phase.groups(t);
