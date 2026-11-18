@@ -1321,12 +1321,27 @@ pub(crate) mod tests {
     /// The same, listening at `bind` and reached in its URL as `host`.
     fn tls_site_at(bind: &str, host: &str, config: Arc<rustls::ServerConfig>, answer: &'static [u8]) -> (String, Heads, Arc<std::sync::atomic::AtomicUsize>) {
         use std::io::{Read as _, Write as _};
-        let listener = std::net::TcpListener::bind((bind, 0)).expect("bind");
+        // A name (`localhost`) resolves to `::1` first: the same port there is held bound and not
+        // listening for as long as the site runs, so a connection there is refused and goes on
+        // to this site, never to another test's site that holds that port on `::1` (session 185:
+        // a `[::1]` site of the same test answered a `localhost` request).
+        let (listener, v6_held) = loop {
+            let listener = std::net::TcpListener::bind((bind, 0)).expect("bind");
+            if host.parse::<std::net::IpAddr>().is_ok() || host.starts_with('[') {
+                break (listener, None);
+            }
+            let port = listener.local_addr().expect("addr").port();
+            let held = tokio::net::TcpSocket::new_v6().expect("socket");
+            if held.bind(std::net::SocketAddr::from((std::net::Ipv6Addr::LOCALHOST, port))).is_ok() {
+                break (listener, Some(held));
+            }
+        };
         let url = format!("https://{host}:{}/x?a=1", listener.local_addr().expect("addr").port());
         let heads = Arc::new(Mutex::new(Vec::new()));
         let accepted = Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let (seen, count) = (Arc::clone(&heads), Arc::clone(&accepted));
         std::thread::spawn(move || {
+            let _v6_held = v6_held;
             for s in listener.incoming() {
                 let Ok(s) = s else { return };
                 count.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
