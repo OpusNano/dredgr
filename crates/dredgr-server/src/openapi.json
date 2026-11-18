@@ -2094,6 +2094,84 @@
         ],
         "type": "string"
       },
+      "RestoreReport": {
+        "description": "What a staged restore brings; dredgr starts again with it once this answer is sent.",
+        "properties": {
+          "apps": {
+            "description": "Its apps.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "configFile": {
+            "$ref": "#/components/schemas/RestoredConfigFile"
+          },
+          "customDefinitions": {
+            "description": "Custom definitions restored (those in the data directory now are replaced).",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "indexers": {
+            "description": "The restored store's indexers, with the config file's written to it as at every start (the backup's file indexers the file no longer lists gone).",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "linkKey": {
+            "description": "Whether the backup brought the download-link key: links the apps hold from before keep working.",
+            "type": "boolean"
+          },
+          "made": {
+            "description": "When the backup was made, as it says.",
+            "type": "string"
+          },
+          "madeBy": {
+            "description": "The version of dredgr that made it.",
+            "type": "string"
+          },
+          "proxies": {
+            "description": "Its proxies and FlareSolverrs, the config file's as at every start.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "tags": {
+            "description": "Its tags.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "upstreamDefinitions": {
+            "description": "Downloaded definitions the backup's indexers run on that the data directory lacked, put back (one it holds is kept: the newer download).",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "made",
+          "madeBy",
+          "indexers",
+          "apps",
+          "tags",
+          "proxies",
+          "linkKey",
+          "customDefinitions",
+          "upstreamDefinitions",
+          "configFile"
+        ],
+        "type": "object"
+      },
+      "RestoredConfigFile": {
+        "description": "The config file in the backup against the one dredgr reads (a restore never writes it).\n\n- `same`: The same bytes.\n- `differs`: Different: the file as it is now stays in use; the backup's copy is in the archive.\n- `absent`: The backup holds none.",
+        "enum": [
+          "same",
+          "differs",
+          "absent"
+        ],
+        "type": "string"
+      },
       "Route": {
         "description": "Which of dredgr's routes asked.\n\n- `feed`: The indexer's feed (`/{id}/api`, `/api/v1/indexer/{id}/newznab`) or its download link: what the apps use.\n- `search`: dredgr's own search over many indexers (`/dredgr/v1/search`).",
         "enum": [
@@ -3917,6 +3995,70 @@
         "summary": "Test every app now, all at once.",
         "tags": [
           "apps"
+        ]
+      }
+    },
+    "/backup": {
+      "get": {
+        "description": "Made now: a consistent copy of the store (indexers with their credentials, apps, tags, sync profiles, proxies, the settings set through the API, sessions, back-off, history, the limits' counts), with what was waiting to be stored; the download-link key, so the links the apps hold work after a restore; the config file; the custom definitions and the downloaded definitions the indexers run on (one the definitions source has dropped since is in no later download). Sent as it is read, with its length; while the store is copied (a second or so for a large history) changes through the API wait. The archive holds every credential dredgr holds: keep it as safe as the data directory. `POST /restore` takes it back.",
+        "operationId": "getBackup",
+        "responses": {
+          "200": {
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "contentMediaType": "application/zip",
+                  "description": "The backup: a zip archive of `dredgr-backup.json` (dredgr's version, the time, the data directory), `dredgr.db` (the store), `link.key` (the download-link key), `config.json` (the config file), `definitions/custom/*.yml` and the downloaded definitions the indexers run on (`definitions/upstream/*.yml`). It holds every credential dredgr holds.",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The backup could not be made (the data directory could not be read or written); the detail says why."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr's store has stopped."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "A backup of dredgr: everything a restore needs, as a zip archive.",
+        "tags": [
+          "system"
         ]
       }
     },
@@ -5843,6 +5985,105 @@
         "summary": "Test a proxy now.",
         "tags": [
           "proxies"
+        ]
+      }
+    },
+    "/restore": {
+      "post": {
+        "description": "The body is a backup `GET /backup` made, by this dredgr or another (another data directory too: the definitions' paths are moved to this one's). It is checked first: its store must be dredgr's, undamaged and not from a newer dredgr (an older one is migrated), and dredgr must be able to start with it and the config file as it is now (the file's indexers and proxies against the backup's, an API key from the file or the backup). Then, once this answer is sent, dredgr starts again (the same process, the same arguments) and takes it: the store, the download-link key and the custom definitions replaced, the downloaded definitions the backup's indexers run on put back where missing. The replaced files are kept beside, named `*.before-restore-<time>`, until the next restore. The config file is never written: the file's settings stay over the backup's, and the file's indexers replace the backup's file indexers, as at every start; the answer says whether the backup's copy of the file differs. Changes through the API wait from the check to the new start. The API key in use after is the config file's, else the backup's. From the command line, with dredgr stopped: `dredgr restore <backup.zip> --config <file>`.",
+        "operationId": "restoreBackup",
+        "requestBody": {
+          "content": {
+            "application/zip": {}
+          },
+          "description": "The file's bytes, at most 268435456 bytes.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestoreReport"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is not a dredgr backup, or one this dredgr cannot take (its store is damaged, not dredgr's or from a newer dredgr); the detail says why. Nothing was changed."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr would not start with this backup and the config file as they are (the file's indexers clash with the backup's, no API key, the file names another data directory or does not load); the detail says why. Nothing was changed."
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The body is larger than the route takes: restore from the command line."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The data directory could not be written; the detail says why. Nothing was changed."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "dredgr's store has stopped."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Make dredgr what a backup holds, then start again.",
+        "tags": [
+          "system"
         ]
       }
     },

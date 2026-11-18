@@ -170,6 +170,12 @@ pub struct System {
     /// The transport limits of the indexers the API builds (`native::indexers::build`): the
     /// defaults, an indexer's own request timeout over them; replays use shorter spacing.
     pub limits: crate::transport::Limits,
+    /// The config file dredgr started with (none in tests): put in a backup, read again by a
+    /// restore to check the next start (`crate::backup`).
+    pub config_path: Option<std::path::PathBuf>,
+    /// Rung once a restore is staged and its answer sent: `main` stops serving, stores what is
+    /// pending, closes the store and starts dredgr again (D-259).
+    pub restart: tokio::sync::Notify,
 }
 
 impl System {
@@ -202,6 +208,8 @@ impl Default for System {
             global_proxy,
             definitions: Default::default(),
             limits: Default::default(),
+            config_path: None,
+            restart: tokio::sync::Notify::new(),
         }
     }
 }
@@ -239,6 +247,9 @@ pub type Answer = Response<Reply>;
 pub enum Reply {
     Whole(Option<Bytes>),
     Pieces(tokio::sync::mpsc::Receiver<Bytes>),
+    /// Whole, and the sender dropped with the body once hyper is done with it: the restore's
+    /// answer, after which dredgr starts again (`native::backup`).
+    Signalling(Option<Bytes>, tokio::sync::oneshot::Sender<()>),
 }
 
 impl Reply {
@@ -254,18 +265,18 @@ impl hyper::body::Body for Reply {
 
     fn poll_frame(self: std::pin::Pin<&mut Self>, cx: &mut std::task::Context<'_>) -> std::task::Poll<Option<Result<hyper::body::Frame<Bytes>, Self::Error>>> {
         match self.get_mut() {
-            Reply::Whole(body) => std::task::Poll::Ready(body.take().map(|b| Ok(hyper::body::Frame::data(b)))),
+            Reply::Whole(body) | Reply::Signalling(body, _) => std::task::Poll::Ready(body.take().map(|b| Ok(hyper::body::Frame::data(b)))),
             Reply::Pieces(rx) => rx.poll_recv(cx).map(|piece| piece.map(|b| Ok(hyper::body::Frame::data(b)))),
         }
     }
 
     fn is_end_stream(&self) -> bool {
-        matches!(self, Reply::Whole(None))
+        matches!(self, Reply::Whole(None) | Reply::Signalling(None, _))
     }
 
     fn size_hint(&self) -> hyper::body::SizeHint {
         match self {
-            Reply::Whole(body) => hyper::body::SizeHint::with_exact(body.as_ref().map_or(0, |b| b.len() as u64)),
+            Reply::Whole(body) | Reply::Signalling(body, _) => hyper::body::SizeHint::with_exact(body.as_ref().map_or(0, |b| b.len() as u64)),
             Reply::Pieces(_) => hyper::body::SizeHint::default(),
         }
     }

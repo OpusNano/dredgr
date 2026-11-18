@@ -28,6 +28,7 @@ type Answer = crate::api::Answer;
 type Pending = Pin<Box<dyn Future<Output = Answer> + Send>>;
 
 pub(crate) mod apps;
+mod backup;
 pub(crate) mod health;
 mod history;
 mod import;
@@ -39,6 +40,7 @@ mod stats;
 mod tags;
 
 use apps::{create_app, create_sync_profile, delete_app, delete_sync_profile, get_app, get_sync_profile, list_apps, list_sync_profiles, sync_app, test_app, test_apps, update_app, update_sync_profile};
+use backup::{get_backup, restore};
 use health::health_checks;
 use history::list_history;
 use import::import_backup;
@@ -710,6 +712,27 @@ pub static ROUTES: &[Route] = &[
         ],
     },
     route! {
+        "GET" "/backup" => get_backup -> backup::BackupFile,
+        id: "getBackup", tag: "system", public: false,
+        summary: "A backup of dredgr: everything a restore needs, as a zip archive.",
+        description: "Made now: a consistent copy of the store (indexers with their credentials, apps, tags, sync profiles, proxies, the settings set through the API, sessions, back-off, history, the limits' counts), with what was waiting to be stored; the download-link key, so the links the apps hold work after a restore; the config file; the custom definitions and the downloaded definitions the indexers run on (one the definitions source has dropped since is in no later download). Sent as it is read, with its length; while the store is copied (a second or so for a large history) changes through the API wait. The archive holds every credential dredgr holds: keep it as safe as the data directory. `POST /restore` takes it back.",
+        errors: [(500, "The backup could not be made (the data directory could not be read or written); the detail says why."), (503, "dredgr's store has stopped.")],
+    },
+    route! {
+        "POST" "/restore" => restore -> backup::Restarting,
+        id: "restoreBackup", tag: "system", public: false,
+        raw: ("application/zip", crate::backup::BODY_LIMIT),
+        summary: "Make dredgr what a backup holds, then start again.",
+        description: "The body is a backup `GET /backup` made, by this dredgr or another (another data directory too: the definitions' paths are moved to this one's). It is checked first: its store must be dredgr's, undamaged and not from a newer dredgr (an older one is migrated), and dredgr must be able to start with it and the config file as it is now (the file's indexers and proxies against the backup's, an API key from the file or the backup). Then, once this answer is sent, dredgr starts again (the same process, the same arguments) and takes it: the store, the download-link key and the custom definitions replaced, the downloaded definitions the backup's indexers run on put back where missing. The replaced files are kept beside, named `*.before-restore-<time>`, until the next restore. The config file is never written: the file's settings stay over the backup's, and the file's indexers replace the backup's file indexers, as at every start; the answer says whether the backup's copy of the file differs. Changes through the API wait from the check to the new start. The API key in use after is the config file's, else the backup's. From the command line, with dredgr stopped: `dredgr restore <backup.zip> --config <file>`.",
+        errors: [
+            (400, "The body is not a dredgr backup, or one this dredgr cannot take (its store is damaged, not dredgr's or from a newer dredgr); the detail says why. Nothing was changed."),
+            (409, "dredgr would not start with this backup and the config file as they are (the file's indexers clash with the backup's, no API key, the file names another data directory or does not load); the detail says why. Nothing was changed."),
+            (413, "The body is larger than the route takes: restore from the command line."),
+            (500, "The data directory could not be written; the detail says why. Nothing was changed."),
+            (503, "dredgr's store has stopped."),
+        ],
+    },
+    route! {
         "POST" "/import" => import_backup -> import::ImportReport,
         id: "importProwlarrBackup", tag: "import", public: false,
         raw: ("application/zip", import::BODY_LIMIT),
@@ -1124,6 +1147,8 @@ mod tests {
         content_type: String,
         headers: hyper::HeaderMap,
         body: Value,
+        /// The body as sent (a backup's archive).
+        bytes: Bytes,
     }
 
     async fn ask(state: &Arc<State>, method: &str, uri: &str, key: Option<&str>) -> Got {
@@ -1160,10 +1185,12 @@ mod tests {
             Value::Null
         } else if content_type.starts_with("text/plain") {
             Value::String(String::from_utf8(bytes.to_vec()).expect("UTF-8"))
+        } else if content_type == "application/zip" {
+            Value::String(format!("{} bytes", bytes.len()))
         } else {
             serde_json::from_slice(&bytes).expect("JSON")
         };
-        Got { status, content_type, headers, body }
+        Got { status, content_type, headers, body, bytes }
     }
 
     /// The fixture with a store holding its indexers (the file's written as at start, the
@@ -1348,10 +1375,12 @@ mod tests {
             assert!(!uri.contains('{'), "{uri}: no example for its parameters");
             let operation = &doc["paths"][r.op.path][r.op.method.to_ascii_lowercase()];
             if let Some((content_type, _)) = r.op.raw {
-                // A route taking a file: the recorded backup, into a dredgr holding nothing.
+                // A route taking a file: the recorded backup (Prowlarr's for an import, this
+                // fixture's for a restore), into a dredgr holding nothing.
                 assert!(operation["requestBody"]["content"][content_type].is_object(), "{uri}: its body documented");
                 let empty = Stored::empty("every-raw").await;
-                let got = send_bytes(&empty.state, r.op.method, &format!("{PREFIX}{path}"), Some("k/y+1"), Some((content_type, backup()))).await;
+                let file = if path == "/restore" { ask(s, "GET", &format!("/base{PREFIX}/backup"), Some("k/y+1")).await.bytes } else { backup() };
+                let got = send_bytes(&empty.state, r.op.method, &format!("{PREFIX}{path}"), Some("k/y+1"), Some((content_type, file))).await;
                 assert_eq!((got.status.as_u16(), got.content_type.as_str()), (r.op.status, "application/json"), "{uri}: {}", got.body);
                 assert_valid(&doc, &operation["responses"][r.op.status.to_string()]["content"]["application/json"]["schema"], &got.body, &uri);
                 assert_problem(&doc, &ask(&empty.state, r.op.method, &format!("{PREFIX}{path}"), None).await, StatusCode::UNAUTHORIZED, &uri);
@@ -3039,6 +3068,57 @@ mod tests {
         let version = pins.lines().find_map(|l| l.strip_prefix("PROWLARR_VERSION=")).expect("pinned").trim().trim_matches('"').to_string();
         let path = format!("{}/../../verify/golden/prowlarr-{version}/import/backup.zip", env!("CARGO_MANIFEST_DIR"));
         Bytes::from(std::fs::read(&path).unwrap_or_else(|_| panic!("{path} is missing: run `cargo xt compare backup`")))
+    }
+
+    /// OP-a1 (D-259): `GET /backup` sends the archive with its length and a file name; `POST
+    /// /restore` of it into another dredgr answers what it brings, stages it and rings the
+    /// restart once the answer is sent; the next start puts it in place: the indexers, apps, tags,
+    /// proxies and settings set through the API as they were, the download-link key and the
+    /// custom definitions with them. A Prowlarr backup is refused (it is imported), nothing staged.
+    #[tokio::test]
+    async fn a_backup_restores_through_the_api() {
+        let from = Stored::new("", "backup-from").await;
+        crate::links::LinkKey::load_or_create(&from.dir.join("link.key")).expect("key");
+        let custom = crate::config::custom_dir(&from.dir);
+        std::fs::create_dir_all(&custom).expect("dir");
+        std::fs::write(custom.join("mine.yml"), "id: mine").expect("custom");
+        assert_eq!(send_json(&from.state, "PATCH", "/dredgr/v1/settings", json!({ "deadlineSeconds": 30 })).await.status, StatusCode::OK);
+        let got = ask(&from.state, "GET", "/dredgr/v1/backup", Some("k/y+1")).await;
+        assert_eq!((got.status, got.content_type.as_str()), (StatusCode::OK, "application/zip"));
+        assert_eq!(got.headers[hyper::header::CONTENT_LENGTH].to_str().expect("length"), got.bytes.len().to_string());
+        let disposition = got.headers[hyper::header::CONTENT_DISPOSITION].to_str().expect("disposition");
+        assert!(disposition.starts_with("attachment; filename=\"dredgr_backup_v") && disposition.ends_with(".zip\""), "{disposition}");
+        let names: Vec<String> = crate::import::zip::entries(&got.bytes).expect("zip").into_iter().map(|e| e.name).collect();
+        assert_eq!(names, ["dredgr-backup.json", "dredgr.db", "link.key", "definitions/custom/mine.yml"]);
+
+        let to = Stored::empty("backup-to").await;
+        let refused = send_bytes(&to.state, "POST", "/dredgr/v1/restore", Some("k/y+1"), Some(("application/zip", backup()))).await;
+        assert_eq!(refused.status, StatusCode::BAD_REQUEST, "{}", refused.body);
+        assert!(refused.body["detail"].as_str().expect("detail").contains("POST /import"), "{}", refused.body);
+        assert!(!to.dir.join("restore").exists());
+        let restored = send_bytes(&to.state, "POST", "/dredgr/v1/restore", Some("k/y+1"), Some(("application/zip", got.bytes.clone()))).await;
+        assert_eq!(restored.status, StatusCode::OK, "{}", restored.body);
+        // No config file here: the file's indexers go, as at a start whose file lists none.
+        let api: Vec<IndexerConfig> = from.stored().await.into_iter().filter(|i| i.source == crate::config::Source::Api).collect();
+        assert_eq!(
+            restored.body,
+            json!({ "made": restored.body["made"], "madeBy": env!("CARGO_PKG_VERSION"), "indexers": api.len(), "apps": 1, "tags": 2, "proxies": 1, "linkKey": true, "customDefinitions": 1, "upstreamDefinitions": 0, "configFile": "absent" })
+        );
+        tokio::time::timeout(Duration::from_secs(5), to.state.system.restart.notified()).await.expect("the restart rung once the answer was sent");
+
+        to.store.close().await;
+        assert!(crate::backup::apply_staged(&to.dir).expect("applied").is_some());
+        let store = Store::open(&to.dir).expect("restored store");
+        assert_eq!(store.call(|c| crate::store::indexers::load(c)).await.expect("load"), api);
+        let settings = store.call(|c| crate::store::settings::load(c)).await.expect("settings");
+        assert!(settings.iter().any(|(n, v)| n == "deadlineSeconds" && v == "30"), "{settings:?}");
+        let counted = store.call(|c| c.query_row("SELECT (SELECT count(*) FROM app) || ',' || (SELECT count(*) FROM proxy)", [], |r| r.get::<_, String>(0))).await.expect("counts");
+        assert_eq!(counted, "1,1");
+        store.close().await;
+        assert_eq!(std::fs::read(to.dir.join("link.key")).expect("key"), std::fs::read(from.dir.join("link.key")).expect("key"));
+        assert_eq!(std::fs::read(crate::config::custom_dir(&to.dir).join("mine.yml")).expect("custom"), b"id: mine");
+        let _ = std::fs::remove_dir_all(&to.dir);
+        from.done().await;
     }
 
     /// DF-a2c (D-232): a backup whose definition indexers lack their definitions (none downloaded

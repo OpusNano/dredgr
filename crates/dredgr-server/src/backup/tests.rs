@@ -1,0 +1,250 @@
+use super::*;
+use crate::store::Store;
+
+/// A temporary folder of the test's own, removed when the test ends (passing or not).
+struct Scratch(PathBuf);
+
+impl std::ops::Deref for Scratch {
+    type Target = PathBuf;
+    fn deref(&self) -> &PathBuf {
+        &self.0
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+fn scratch(name: &str) -> Scratch {
+    let d = std::env::temp_dir().join(format!("dredgr-backup-{}-{name}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(&d).expect("dir");
+    Scratch(d)
+}
+
+fn put(path: &Path, data: &[u8]) {
+    std::fs::create_dir_all(path.parent().expect("parent")).expect("dir");
+    std::fs::write(path, data).expect("write");
+}
+
+fn bytes(a: Archive) -> Vec<u8> {
+    let mut out = Vec::new();
+    assert!(a.write(&mut |b| {
+        out.extend_from_slice(&b);
+        true
+    })
+    .expect("written"));
+    out
+}
+
+fn names(zip: &[u8]) -> Vec<String> {
+    zip::entries(zip).expect("entries").into_iter().map(|e| e.name).collect()
+}
+
+fn member(z: &[u8], name: &str) -> Vec<u8> {
+    let e = zip::entries(z).expect("entries").into_iter().find(|e| e.name == name).expect(name);
+    zip::read(z, &e, usize::MAX).expect("read")
+}
+
+fn sorted(dir: &Path) -> Vec<String> {
+    let mut n: Vec<String> = std::fs::read_dir(dir).map(|r| r.map(|e| e.expect("entry").file_name().to_string_lossy().into_owned()).collect()).unwrap_or_default();
+    n.sort();
+    n
+}
+
+fn config(data_dir: &Path, rest: &str) -> Next {
+    let text = format!(r#"{{"data_dir": {}{rest}}}"#, serde_json::Value::from(data_dir.to_string_lossy()));
+    Next { config: serde_json::from_str(&text).expect("config"), bytes: text.into_bytes() }
+}
+
+/// A dredgr's data directory `a`: its store with an indexer on a downloaded definition, one on a
+/// definition gone from the folder, a Generic Torznab one, a tag, an app's key; the link key;
+/// custom and downloaded definitions; the config file `a.json`. Its backup.
+async fn backed_up(a: &Path) -> Vec<u8> {
+    let store = Store::open(a).expect("store");
+    let def = |name: &str| crate::upstream::dir(a).join(name).to_string_lossy().into_owned();
+    let (x, gone) = (def("x.yml"), def("gone.yml"));
+    store
+        .call(move |c| {
+            c.execute("INSERT INTO indexer (id, name, kind, definition, base_url, source) VALUES (3, 'x', 'definition', ?1, 'https://x.example/', 'api')", [&x])?;
+            c.execute("INSERT INTO indexer (id, name, kind, definition, base_url, source) VALUES (4, 'gone', 'definition', ?1, 'https://g.example/', 'api')", [&gone])?;
+            c.execute_batch(
+                "INSERT INTO indexer (id, name, kind, base_url, api_path, source) VALUES (9, 'tz', 'torznab', 'http://t.example/', '/api', 'api');
+                INSERT INTO tag (id, label) VALUES (5, 'held');
+                INSERT INTO setting (name, value) VALUES ('apiKey', 'from-the-backup');",
+            )
+        })
+        .await
+        .expect("rows");
+    put(&a.join("link.key"), &[7; crate::links::KEY_LEN]);
+    put(&crate::config::custom_dir(a).join("mine.yml"), b"id: mine");
+    put(&crate::config::custom_dir(a).join(".hidden.yml"), b"no");
+    put(&crate::upstream::dir(a).join("x.yml"), b"id: x (the backup's)");
+    put(&crate::upstream::dir(a).join("unused.yml"), b"id: unused");
+    let config_path = a.join("a.json");
+    put(&config_path, b"{\"data_dir\": \"a\"}");
+    let archive = make(&store, None, a, Some(&config_path), 1_763_469_296).await.expect("backup");
+    store.close().await;
+    assert!(!a.join(COPY).exists(), "the store's copy is gone once open");
+    let size = archive.size();
+    let z = bytes(archive);
+    assert_eq!(z.len() as u64, size, "the length sent is the archive's");
+    z
+}
+
+/// The archive: the files a restore needs, in order, readable by the zip reader (each CRC-32
+/// checked), the time of the backup in each entry and the offered name, the files owner-only.
+#[tokio::test]
+async fn a_backup_holds_the_store_and_the_files_beside_it() {
+    let a = scratch("holds");
+    let z = backed_up(&a).await;
+    assert_eq!(names(&z), ["dredgr-backup.json", "dredgr.db", "link.key", "config.json", "definitions/custom/mine.yml", "definitions/upstream/x.yml"]);
+    let manifest: serde_json::Value = serde_json::from_slice(&member(&z, MANIFEST)).expect("JSON");
+    assert_eq!(manifest, serde_json::json!({ "dredgr": env!("CARGO_PKG_VERSION"), "made": "2025-11-18T12:34:56Z", "dataDir": a.to_string_lossy() }));
+    assert_eq!(&member(&z, DB)[..16], b"SQLite format 3\0");
+    assert_eq!(member(&z, LINK_KEY), [7; crate::links::KEY_LEN]);
+    assert_eq!(member(&z, "definitions/upstream/x.yml"), b"id: x (the backup's)");
+    // The first local header: the time (12:34:56 -> 12:34:56 in two-second steps) and date.
+    assert_eq!(u16::from_le_bytes([z[10], z[11]]), (12 << 11) | (34 << 5) | 28);
+    assert_eq!(u16::from_le_bytes([z[12], z[13]]), (45 << 9) | (11 << 5) | 18);
+    // Every central directory entry says Unix, mode 0600.
+    let dir = u32::from_le_bytes(z[z.len() - 6..z.len() - 2].try_into().expect("4")) as usize;
+    assert_eq!(u16::from_le_bytes([z[dir + 4], z[dir + 5]]) >> 8, 3);
+    assert_eq!(u32::from_le_bytes(z[dir + 38..dir + 42].try_into().expect("4")) >> 16, 0o100_600);
+    assert_eq!(Archive::new(1_763_469_296).name, format!("dredgr_backup_v{}_2025.11.18_12.34.56.zip", env!("CARGO_PKG_VERSION")));
+    // Stopped when the client goes away.
+    let store = Store::open(&a).expect("store");
+    let archive = make(&store, None, &a, None, 0).await.expect("backup");
+    let mut pieces = 0;
+    assert!(!archive.write(&mut |_| {
+        pieces += 1;
+        pieces < 3
+    })
+    .expect("written"));
+    assert_eq!(pieces, 3);
+    store.close().await;
+}
+
+/// Restored into another data directory holding a dredgr of its own: staged with the checks of a
+/// start, then put in place at the start; definition paths moved to this data directory, the
+/// replaced files kept beside, a downloaded definition there kept (the newer download).
+#[tokio::test]
+async fn a_backup_restores_into_another_data_directory() {
+    let (a, b) = (scratch("from"), scratch("to"));
+    let z = backed_up(&a).await;
+    let store = Store::open(&b).expect("store");
+    store.call(|c| c.execute("INSERT INTO indexer (id, name, kind, base_url, api_path, source) VALUES (1, 'mine', 'torznab', 'http://m.example/', '/api', 'api')", [])).await.expect("row");
+    store.close().await;
+    put(&b.join("link.key"), &[1; crate::links::KEY_LEN]);
+    put(&crate::config::custom_dir(&b).join("old.yml"), b"id: old");
+    put(&crate::upstream::dir(&b).join("x.yml"), b"id: x (downloaded since)");
+
+    let staged = stage(z.clone().into(), &b, Some(config(&b, "")), 1_800_000_000).await.expect("staged");
+    assert_eq!(staged, Staged { made: "2025-11-18T12:34:56Z".into(), made_by: env!("CARGO_PKG_VERSION").into(), indexers: 3, apps: 0, tags: 1, proxies: 0, link_key: true, custom_definitions: 1, upstream_definitions: 0, config_file: ConfigFile::Differs });
+    assert!(b.join("restore/ready").exists());
+    // Nothing is replaced until the start.
+    assert_eq!(std::fs::read(b.join("link.key")).expect("key"), [1; crate::links::KEY_LEN]);
+
+    let applied = apply_staged(&b).expect("applied").expect("a restore");
+    assert_eq!(applied.kept_as, ".before-restore-1800000000");
+    assert_eq!(apply_staged(&b), Ok(None), "done once");
+    assert_eq!(sorted(&b), ["definitions", "dredgr.db", "dredgr.db.before-restore-1800000000", "link.key", "link.key.before-restore-1800000000"]);
+    assert_eq!(sorted(&b.join("definitions")), ["custom", "custom.before-restore-1800000000", "upstream"]);
+    assert_eq!(sorted(&crate::config::custom_dir(&b)), ["mine.yml"]);
+    assert_eq!(std::fs::read(crate::upstream::dir(&b).join("x.yml")).expect("x"), b"id: x (downloaded since)");
+    assert_eq!(std::fs::read(b.join("link.key")).expect("key"), [7; crate::links::KEY_LEN]);
+    let store = Store::open(&b).expect("restored store");
+    let ix = store.call(|c| crate::store::indexers::load(c)).await.expect("indexers");
+    assert_eq!(ix.iter().map(|i| (i.id, i.definition.clone())).collect::<Vec<_>>(), [(3, Some(crate::upstream::dir(&b).join("x.yml"))), (4, Some(crate::upstream::dir(&b).join("gone.yml"))), (9, None)]);
+    store.close().await;
+    let before = rusqlite::Connection::open(b.join("dredgr.db.before-restore-1800000000")).expect("kept");
+    assert_eq!(before.query_row("SELECT name FROM indexer", [], |r| r.get::<_, String>(0)).expect("row"), "mine");
+    drop(before);
+
+    // A second restore: the first one's copies go once it is in; a downloaded definition the
+    // data directory lacks is put back.
+    std::fs::remove_file(crate::upstream::dir(&b).join("x.yml")).expect("rm");
+    let staged = stage(z.into(), &b, None, 1_800_000_100).await.expect("staged");
+    assert_eq!((staged.upstream_definitions, staged.config_file), (1, ConfigFile::Differs));
+    apply_staged(&b).expect("applied");
+    assert_eq!(sorted(&b), ["definitions", "dredgr.db", "dredgr.db.before-restore-1800000100", "link.key", "link.key.before-restore-1800000100"]);
+    assert_eq!(sorted(&b.join("definitions")), ["custom", "custom.before-restore-1800000100", "upstream"]);
+    assert_eq!(std::fs::read(crate::upstream::dir(&b).join("x.yml")).expect("x"), b"id: x (the backup's)");
+}
+
+/// What the start would refuse is refused before anything is replaced, and nothing is left
+/// staged: not a dredgr backup (a Prowlarr one, damaged, a newer dredgr's store), the config
+/// file naming another data directory, no API key, the file's indexer ids taken by the backup's.
+#[tokio::test]
+async fn refuses_what_the_start_would_refuse() {
+    let (a, b) = (scratch("refused-from"), scratch("refused-to"));
+    let z = backed_up(&a).await;
+    let unreadable = |r: Result<Staged, Refused>, why: &str| match r {
+        Err(Refused::Unreadable(w)) => assert!(w.contains(why), "{w}"),
+        other => panic!("{other:?}"),
+    };
+    let would_not_start = |r: Result<Staged, Refused>, why: &str| match r {
+        Err(Refused::WouldNotStart(w)) => assert!(w.contains(why), "{w}"),
+        other => panic!("{other:?}"),
+    };
+    unreadable(stage(Bytes::from_static(b"not a zip"), &b, None, 1).await, "zip");
+    let prowlarr = crate::import::zip::tests::archive(&[("prowlarr.db", &b"x"[..]), ("config.xml", &b"<Config/>"[..])]);
+    unreadable(stage(prowlarr.into(), &b, None, 1).await, "POST /import");
+    let mut damaged = z.clone();
+    let db_at = z.windows(15).position(|w| w == b"SQLite format 3").expect("db bytes");
+    damaged[db_at + 100] ^= 0xff;
+    unreadable(stage(damaged.into(), &b, None, 1).await, "CRC-32");
+    // A newer dredgr's store.
+    let newer = scratch("refused-newer");
+    let p = newer.join(DB);
+    let c = rusqlite::Connection::open(&p).expect("db");
+    c.execute_batch(&format!("PRAGMA application_id = {}; PRAGMA user_version = 999; CREATE TABLE t (x);", crate::store::APPLICATION_ID)).expect("newer");
+    drop(c);
+    let manifest = member(&z, MANIFEST);
+    let archive = crate::import::zip::tests::archive(&[(MANIFEST, manifest.clone()), (DB, std::fs::read(&p).expect("db"))]);
+    unreadable(stage(archive.into(), &b, None, 1).await, "newer dredgr");
+    let other = crate::import::zip::tests::archive(&[(MANIFEST, manifest), (DB, b"not a database at all, not even close to one".repeat(100))]);
+    unreadable(stage(other.into(), &b, None, 1).await, "not a dredgr database");
+
+    would_not_start(stage(z.clone().into(), &b, Some(config(&a, r#", "api_key": "k""#)), 1).await, "names the data directory");
+    // The backup's store holds an API key; one without, with a file without one, would not start.
+    let no_key = scratch("refused-nokey");
+    let store = Store::open(&no_key).expect("store");
+    let archive = make(&store, None, &no_key, None, 0).await.expect("backup");
+    store.close().await;
+    would_not_start(stage(bytes(archive).into(), &b, Some(config(&b, "")), 1).await, "no API key");
+    let clash = r#", "indexers": [{"id": 3, "name": "file's", "torznab": {"api_path": "/api"}, "base_url": "http://f.example/"}]"#;
+    would_not_start(stage(z.clone().into(), &b, Some(config(&b, clash)), 1).await, "belongs to an indexer added through the API");
+    assert_eq!(sorted(&b), Vec::<String>::new(), "nothing staged, nothing replaced");
+    // The file's indexers as at a start: written into the restored store.
+    let ok = r#", "indexers": [{"id": 12, "name": "file's", "torznab": {"api_path": "/api"}, "base_url": "http://f.example/"}]"#;
+    assert_eq!(stage(z.into(), &b, Some(config(&b, ok)), 1).await.expect("staged").indexers, 4);
+}
+
+/// A start cut short in the middle of putting a restore in place finishes it at the next (the
+/// store already moved aside is not moved again); a staging that never finished is removed.
+#[tokio::test]
+async fn a_start_cut_short_finishes_the_restore() {
+    let (a, b) = (scratch("cut-from"), scratch("cut-to"));
+    let z = backed_up(&a).await;
+    Store::open(&b).expect("store").close().await;
+    put(&b.join("link.key"), &[1; crate::links::KEY_LEN]);
+    stage(z.clone().into(), &b, None, 77).await.expect("staged");
+    // The first moves done, then the start stopped.
+    std::fs::rename(b.join(DB), b.join("dredgr.db.before-restore-77")).expect("aside");
+    std::fs::rename(b.join(STAGE).join(DB), b.join(DB)).expect("in");
+    apply_staged(&b).expect("finished");
+    assert_eq!(sorted(&b), ["definitions", "dredgr.db", "dredgr.db.before-restore-77", "link.key", "link.key.before-restore-77"]);
+    let store = Store::open(&b).expect("restored");
+    assert_eq!(store.call(|c| crate::store::indexers::load(c)).await.expect("load").len(), 3);
+    store.close().await;
+
+    // Staged without `ready` (a crash while staging): removed, nothing replaced.
+    stage(z.into(), &b, None, 78).await.expect("staged");
+    std::fs::remove_file(b.join(STAGE).join(READY)).expect("rm");
+    assert_eq!(apply_staged(&b), Ok(None));
+    assert!(!b.join(STAGE).exists());
+    assert!(b.join("dredgr.db.before-restore-77").exists());
+}

@@ -3,11 +3,14 @@
 //! ```text
 //! dredgr --config dredgr.json
 //! dredgr import <prowlarr-backup.zip> --config dredgr.json
+//! dredgr restore <dredgr-backup.zip> --config dredgr.json
 //! ```
 //!
 //! `import` writes a Prowlarr backup into the store of a dredgr that holds no indexers or apps
 //! yet (dredgr stopped: a running one holds the store), prints what it imported and what not,
-//! and exits (IM-b2, D-192).
+//! and exits (IM-b2, D-192). `restore` puts a backup `GET /backup` made in place of the store,
+//! with dredgr stopped, after the checks `POST /restore` makes (OP-a1, D-259): for a backup too
+//! large for the route, or a store that no longer opens.
 //!
 //! Start-up order (`docs/DESIGN.md` 2, "Startup rule", and 3.8): read the small configuration
 //! file, open the store (migrating it if this build's schema is newer), write the file's
@@ -25,12 +28,12 @@ use dredgr_server::config::ServiceConfig;
 use dredgr_server::indexer::Indexer;
 use dredgr_server::links::LinkKey;
 use dredgr_server::settings::{Name, Settings, Source};
-use dredgr_server::store::{Current, Saver, Store, sessions, status};
+use dredgr_server::store::{Current, Saver, Store};
 use dredgr_server::transport::HostQueue;
 use dredgr_server::tz::LocalZone;
 
 fn usage() -> ! {
-    eprintln!("usage: dredgr --config <file.json>\n       dredgr import <prowlarr-backup.zip> --config <file.json>");
+    eprintln!("usage: dredgr --config <file.json>\n       dredgr import <prowlarr-backup.zip> --config <file.json>\n       dredgr restore <dredgr-backup.zip> --config <file.json>");
     std::process::exit(2);
 }
 
@@ -41,6 +44,7 @@ fn main() {
     let mut args = std::env::args().skip(1);
     let mut config_path = None;
     let mut import = None;
+    let mut restore = None;
     while let Some(a) = args.next() {
         match a.as_str() {
             "--config" => config_path = args.next(),
@@ -48,7 +52,8 @@ fn main() {
                 println!("dredgr {}", env!("CARGO_PKG_VERSION"));
                 return;
             }
-            "import" if import.is_none() => import = Some(args.next().unwrap_or_else(|| usage())),
+            "import" if import.is_none() && restore.is_none() => import = Some(args.next().unwrap_or_else(|| usage())),
+            "restore" if import.is_none() && restore.is_none() => restore = Some(args.next().unwrap_or_else(|| usage())),
             _ => usage(),
         }
     }
@@ -71,42 +76,95 @@ fn main() {
         }
         return;
     }
+    if let Some(backup) = restore {
+        let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().expect("tokio runtime");
+        match runtime.block_on(restore_command(config, std::path::Path::new(&config_path), std::path::Path::new(&backup))) {
+            Ok(report) => print!("{report}"),
+            Err(e) => {
+                eprintln!("dredgr: restore: {e}");
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
     let workers = std::thread::available_parallelism().map_or(2, |n| n.get());
     let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(workers).enable_all().build().expect("tokio runtime");
-    if let Err(e) = runtime.block_on(serve(config, workers, started)) {
-        eprintln!("dredgr: {e}");
-        std::process::exit(1);
+    match runtime.block_on(serve(config, std::path::PathBuf::from(config_path), workers, started)) {
+        Err(e) => {
+            eprintln!("dredgr: {e}");
+            std::process::exit(1);
+        }
+        Ok(()) => restart(),
     }
 }
 
-async fn serve(mut config: ServiceConfig, workers: usize, started: std::time::SystemTime) -> Result<(), String> {
+/// Start again: the same program with the same arguments and environment, in this process
+/// (a restore, D-259). The sockets and files are closed on the way (all opened close-on-exec).
+fn restart() -> ! {
+    use std::os::unix::process::CommandExt as _;
+    let mut args = std::env::args_os();
+    let argv0 = args.next().unwrap_or_else(|| "dredgr".into());
+    // The running program's file, also when a new version has replaced it on disk since.
+    let program = if cfg!(target_os = "linux") { std::path::PathBuf::from("/proc/self/exe") } else { std::env::current_exe().unwrap_or_else(|_| argv0.clone().into()) };
+    let e = std::process::Command::new(program).arg0(argv0).args(args).exec();
+    eprintln!("dredgr: starting again: {e}");
+    std::process::exit(1);
+}
+
+/// `dredgr restore`: with no dredgr running on the data directory, the backup checked and
+/// staged as `POST /restore` does, then put in place at once.
+async fn restore_command(config: ServiceConfig, config_path: &std::path::Path, backup: &std::path::Path) -> Result<String, String> {
+    use dredgr_server::backup;
+    // A running dredgr holds the store; one that does not open (damaged) is what a restore is for.
+    match Store::open(&config.data_dir) {
+        Ok(store) => store.close().await,
+        Err(e @ dredgr_server::store::Error::InUse) => return Err(e.to_string()),
+        Err(e) => eprintln!("dredgr: restore: the store as it is: {e}; replacing it"),
+    }
+    let zip = std::fs::read(backup).map_err(|e| format!("{}: {e}", backup.display()))?;
+    let bytes = std::fs::read(config_path).map_err(|e| format!("{}: {e}", config_path.display()))?;
+    let data_dir = config.data_dir.clone();
+    let now = dredgr_server::indexer::unix_now();
+    let s = backup::stage(zip.into(), &data_dir, Some(backup::Next { config, bytes }), now).await.map_err(|e| e.to_string())?;
+    let applied = backup::apply_staged(&data_dir)?.ok_or("the staged backup is gone")?;
+    let config_file = match s.config_file {
+        backup::ConfigFile::Same => "the same as the one in use",
+        backup::ConfigFile::Differs => "different from the one in use, which stays",
+        backup::ConfigFile::Absent => "not in the backup",
+    };
+    Ok(format!(
+        "restored the backup made {} by dredgr {}: {} indexer(s), {} app(s), {} tag(s), {} proxy(ies); download-link key {}; {} custom and {} downloaded definition(s); its config file {config_file}; the replaced files kept as *{}\n",
+        s.made,
+        s.made_by,
+        s.indexers,
+        s.apps,
+        s.tags,
+        s.proxies,
+        if s.link_key { "restored" } else { "kept (not in the backup)" },
+        s.custom_definitions,
+        s.upstream_definitions,
+        applied.kept_as
+    ))
+}
+
+/// Serve until a restore asks to start again (`Ok`), or fail.
+async fn serve(mut config: ServiceConfig, config_path: std::path::PathBuf, workers: usize, started: std::time::SystemTime) -> Result<(), String> {
+    // A restore staged before (D-259) is put in place before anything is read.
+    if let Some(applied) = dredgr_server::backup::apply_staged(&config.data_dir).map_err(|e| format!("restoring the staged backup: {e}"))? {
+        eprintln!("dredgr: the staged backup restored; the files it replaced are kept as *{}", applied.kept_as);
+    }
     let store = Store::open(&config.data_dir).map_err(|e| e.to_string())?;
     // The file's indexers into the store; the snapshot from everything the store holds.
     let file = std::mem::take(&mut config.indexers);
     let file_proxies: Vec<_> = config.proxies.iter().map(|p| p.configured()).collect();
-    let (stored, done, proxies, sessions, mut statuses, mut uses, settings, stored_key) = store
-        .call(move |c| {
-            let (stored, done) = match dredgr_server::store::indexers::sync_file(c, &file) {
-                Ok(synced) => synced,
-                Err(e) => return Ok(Err(e.to_string())),
-            };
-            let proxies = match dredgr_server::store::proxies::sync_file(c, &file_proxies) {
-                Ok(synced) => synced,
-                Err(e) => return Ok(Err(format!("proxies from the config file: {e}"))),
-            };
-            let loaded = sessions::load(c, &stored)?;
-            let statuses = status::load(c)?;
-            let uses = dredgr_server::store::uses::load(c, dredgr_server::indexer::unix_now())?;
-            let settings = dredgr_server::store::settings::load(c)?;
-            let key = dredgr_server::store::settings::api_key(c)?;
-            Ok(Ok((stored, done, proxies, loaded, statuses, uses, settings, key)))
-        })
+    let start = store
+        .call(move |c| dredgr_server::store::read_start(c, &file, &file_proxies, dredgr_server::indexer::unix_now()))
         .await
         .map_err(|e| e.to_string())??;
+    let dredgr_server::store::Start { indexers: stored, indexers_done: done, proxies, proxies_done, sessions, mut statuses, mut uses, settings, api_key: stored_key } = start;
     if !done.is_empty() {
         eprintln!("dredgr: indexers from the config file: {} added, {} changed, {} removed", done.added, done.changed, done.removed);
     }
-    let (proxies, proxies_done) = proxies;
     if proxies_done != Default::default() {
         eprintln!("dredgr: proxies from the config file: {} added, {} changed, {} removed", proxies_done.added, proxies_done.changed, proxies_done.removed);
     }
@@ -139,7 +197,7 @@ async fn serve(mut config: ServiceConfig, workers: usize, started: std::time::Sy
             (id, Arc::new(Indexer::new(c).validating(validation.clone()).globally(global_proxy.clone()).by(by).saving(&saver, kept.remove(&id), statuses.remove(&id), uses.remove(&id))))
         })
         .collect();
-    let system = System { limits: Default::default(), started, data_dir: config.data_dir.clone(), store: Some(store.clone()), catalogue: Arc::new(Catalogue::new(definition_dirs)), saver: Some(Arc::clone(&saver)), apps: dredgr_server::transport::Transport::default().validating(validation.clone()).globally(global_proxy.clone()), validation, settings: std::sync::Mutex::new(settings), listen: values.listen, edit: Default::default(), sync: Default::default(), syncs: Default::default(), app_status: std::sync::Mutex::new(dredgr_server::sync::status::Apps::new(started.duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64))), clock: Default::default(), api_key_in_file: config.api_key.is_some(), proxies: std::sync::Mutex::new(proxies), global_proxy, definitions: Default::default() };
+    let system = System { limits: Default::default(), started, data_dir: config.data_dir.clone(), store: Some(store.clone()), catalogue: Arc::new(Catalogue::new(definition_dirs)), saver: Some(Arc::clone(&saver)), apps: dredgr_server::transport::Transport::default().validating(validation.clone()).globally(global_proxy.clone()), validation, settings: std::sync::Mutex::new(settings), listen: values.listen, edit: Default::default(), sync: Default::default(), syncs: Default::default(), app_status: std::sync::Mutex::new(dredgr_server::sync::status::Apps::new(started.duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64))), clock: Default::default(), api_key_in_file: config.api_key.is_some(), proxies: std::sync::Mutex::new(proxies), global_proxy, definitions: Default::default(), config_path: Some(config_path), restart: Default::default() };
     let state = Arc::new(State { api_key, deadline: values.deadline().into(), url_base: values.url_base, config: Current::new(Snapshot { indexers }), hosts: HostQueue::default(), zone, links, system });
     // The worker count follows the cores the process may use (its affinity mask), which the
     // one-core bench row checks here (D-115).
@@ -216,7 +274,11 @@ async fn serve(mut config: ServiceConfig, workers: usize, started: std::time::Sy
     });
 
     loop {
-        let (stream, _) = match listener.accept().await {
+        let accepted = tokio::select! {
+            a = listener.accept() => a,
+            () = state.system.restart.notified() => break,
+        };
+        let (stream, _) = match accepted {
             Ok(s) => s,
             Err(e) => {
                 eprintln!("dredgr: accept: {e}");
@@ -225,4 +287,13 @@ async fn serve(mut config: ServiceConfig, workers: usize, started: std::time::Sy
         };
         tokio::spawn(api::serve_connection(Arc::clone(&state), stream, api::CLIENT_QUIET_LIMIT));
     }
+    // A restore is staged: what is pending is stored (into the store it replaces, kept beside)
+    // and the store closed, then `main` starts dredgr again.
+    drop(listener);
+    eprintln!("dredgr: starting again");
+    if let Some(saver) = &state.system.saver {
+        saver.flush().await;
+    }
+    store.close().await;
+    Ok(())
 }

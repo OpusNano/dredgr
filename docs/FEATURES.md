@@ -91,7 +91,7 @@ indexers working in the apps, and lose nothing they rely on daily.
 | Configuration by file and environment variables | V1 | |
 | API key authentication | V1 | |
 | Import from an existing Prowlarr (indexers with ids, credentials, apps, profiles, tags, proxies, API key) | V1 | Confirmed (P1) |
-| Backup and restore through the API | V1 | |
+| Backup and restore through the API | V1 | Built (D-259): `GET /dredgr/v1/backup`, `POST /dredgr/v1/restore` (dredgr starts again with it), `dredgr restore` with dredgr stopped |
 | Scheduled backups | V1.x | |
 | Built-in TLS | V1.x | Most installs sit behind a reverse proxy |
 | Login forms, "disabled for local addresses", external auth modes | With the GUI | Only meaningful for a browser client. Not started until the owner has discussed the GUI (D-158 (10)) |

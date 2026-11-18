@@ -1,0 +1,205 @@
+//! `GET /backup` and `POST /restore` (OP-a1, D-259): what goes in a backup and how a restore is
+//! staged and taken is `crate::backup`.
+//!
+//! A backup holds the edit lock while the store is copied (so two backups never share the copy's
+//! file, and a staged restore's lock keeps further backups of a store about to be replaced out),
+//! then streams the archive from a blocking task. A restore stages under the edit lock in a task
+//! of its own that keeps the lock to the end: no change made through the API after it can be lost
+//! with the store it replaces. Once the answer has been sent (hyper drops its body) or the client
+//! is gone, `System::restart` rings and `main` starts dredgr again.
+
+use std::sync::Arc;
+
+use bytes::Bytes;
+use hyper::StatusCode;
+use hyper::header::{CONTENT_DISPOSITION, CONTENT_LENGTH, CONTENT_TYPE, HeaderValue};
+use serde_json::{Value, json};
+
+use super::{Body, Call, Problem};
+use crate::backup::{self, ConfigFile, Refused, Staged};
+use crate::openapi::{Components, Schema, api_enum, api_object};
+
+/// Pieces of the archive waiting for the client.
+const PIECES_WAITING: usize = 4;
+
+/// How long a staged restore waits for its answer to be sent before dredgr starts again anyway.
+const ANSWER_WAIT: std::time::Duration = std::time::Duration::from_secs(30);
+
+/// A backup on its way: a zip archive.
+pub struct BackupFile {
+    name: String,
+    size: u64,
+    pieces: tokio::sync::mpsc::Receiver<Bytes>,
+}
+
+const ZIP: &str = "application/zip";
+
+impl Body for BackupFile {
+    fn into_answer(self, status: u16) -> crate::api::Answer {
+        let mut r = hyper::Response::new(crate::api::Reply::Pieces(self.pieces));
+        *r.status_mut() = StatusCode::from_u16(status).unwrap_or(StatusCode::OK);
+        let h = r.headers_mut();
+        h.insert(CONTENT_TYPE, HeaderValue::from_static(ZIP));
+        h.insert(CONTENT_LENGTH, HeaderValue::from(self.size));
+        if let Ok(v) = HeaderValue::from_str(&format!("attachment; filename=\"{}\"", self.name)) {
+            h.insert(CONTENT_DISPOSITION, v);
+        }
+        r
+    }
+}
+
+impl Schema for BackupFile {
+    const CONTENT_TYPE: &'static str = ZIP;
+
+    fn schema(_: &mut Components) -> Value {
+        json!({ "type": "string", "contentMediaType": ZIP, "description": "The backup: a zip archive of `dredgr-backup.json` (dredgr's version, the time, the data directory), `dredgr.db` (the store), `link.key` (the download-link key), `config.json` (the config file), `definitions/custom/*.yml` and the downloaded definitions the indexers run on (`definitions/upstream/*.yml`). It holds every credential dredgr holds." })
+    }
+}
+
+pub(super) async fn get_backup(call: Call) -> Result<BackupFile, Problem> {
+    let store = super::indexers::store_of(&call)?;
+    let sys = &call.state.system;
+    let archive = {
+        let _edit = sys.edit.lock().await;
+        backup::make(&store, sys.saver.as_ref(), &sys.data_dir, sys.config_path.as_deref(), call.state.now_ms().0 / 1000).await
+    };
+    let archive = archive.map_err(|e| {
+        eprintln!("dredgr: backup: {e}");
+        Problem::new(StatusCode::INTERNAL_SERVER_ERROR, format!("The backup could not be made: {e}."))
+    })?;
+    let (name, size) = (archive.name.clone(), archive.size());
+    let (tx, pieces) = tokio::sync::mpsc::channel(PIECES_WAITING);
+    tokio::task::spawn_blocking(move || {
+        if let Err(e) = archive.write(&mut |b| tx.blocking_send(b).is_ok()) {
+            eprintln!("dredgr: backup: {e}");
+        }
+    });
+    Ok(BackupFile { name, size, pieces })
+}
+
+api_enum! {
+    /// The config file in the backup against the one dredgr reads (a restore never writes it).
+    pub enum RestoredConfigFile {
+        /// The same bytes.
+        Same = "same",
+        /// Different: the file as it is now stays in use; the backup's copy is in the archive.
+        Differs = "differs",
+        /// The backup holds none.
+        Absent = "absent",
+    }
+}
+
+api_object! {
+    /// What a staged restore brings; dredgr starts again with it once this answer is sent.
+    pub struct RestoreReport {
+        /// When the backup was made, as it says.
+        pub made: String,
+        /// The version of dredgr that made it.
+        pub made_by: String,
+        /// The restored store's indexers, with the config file's written to it as at every
+        /// start (the backup's file indexers the file no longer lists gone).
+        pub indexers: u32,
+        /// Its apps.
+        pub apps: u32,
+        /// Its tags.
+        pub tags: u32,
+        /// Its proxies and FlareSolverrs, the config file's as at every start.
+        pub proxies: u32,
+        /// Whether the backup brought the download-link key: links the apps hold from before
+        /// keep working.
+        pub link_key: bool,
+        /// Custom definitions restored (those in the data directory now are replaced).
+        pub custom_definitions: u32,
+        /// Downloaded definitions the backup's indexers run on that the data directory lacked,
+        /// put back (one it holds is kept: the newer download).
+        pub upstream_definitions: u32,
+        pub config_file: RestoredConfigFile,
+    }
+}
+
+/// A restore's answer, which rings `System::restart` once sent.
+pub struct Restarting {
+    report: RestoreReport,
+    sent: tokio::sync::oneshot::Sender<()>,
+}
+
+impl Body for Restarting {
+    fn into_answer(self, status: u16) -> crate::api::Answer {
+        let body = serde_json::to_vec(&self.report).unwrap_or_default();
+        let mut r = hyper::Response::new(crate::api::Reply::Signalling(Some(Bytes::from(body)), self.sent));
+        *r.status_mut() = StatusCode::from_u16(status).unwrap_or(StatusCode::OK);
+        r.headers_mut().insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
+        r
+    }
+}
+
+impl Schema for Restarting {
+    fn schema(c: &mut Components) -> Value {
+        RestoreReport::schema(c)
+    }
+}
+
+fn count(n: usize) -> u32 {
+    u32::try_from(n).unwrap_or(u32::MAX)
+}
+
+fn report(s: Staged) -> RestoreReport {
+    let config_file = match s.config_file {
+        ConfigFile::Same => RestoredConfigFile::Same,
+        ConfigFile::Differs => RestoredConfigFile::Differs,
+        ConfigFile::Absent => RestoredConfigFile::Absent,
+    };
+    RestoreReport { made: s.made, made_by: s.made_by, indexers: count(s.indexers), apps: count(s.apps), tags: count(s.tags), proxies: count(s.proxies), link_key: s.link_key, custom_definitions: count(s.custom_definitions), upstream_definitions: count(s.upstream_definitions), config_file }
+}
+
+/// The configuration the next start reads, read now.
+fn next(path: &std::path::Path) -> Result<backup::Next, Refused> {
+    let bytes = std::fs::read(path).map_err(|e| Refused::WouldNotStart(format!("{}: {e}", path.display())))?;
+    let config = crate::config::ServiceConfig::load(path).map_err(Refused::WouldNotStart)?;
+    Ok(backup::Next { config, bytes })
+}
+
+pub(super) async fn restore(call: Call) -> Result<Restarting, Problem> {
+    super::indexers::store_of(&call)?;
+    let state = Arc::clone(&call.state);
+    let body = call.body.clone();
+    let (told, answer) = tokio::sync::oneshot::channel();
+    tokio::spawn(async move {
+        let sys = &state.system;
+        let _edit = sys.edit.lock().await;
+        let staged = match sys.config_path.as_deref().map(next).transpose() {
+            Ok(next) => backup::stage(body, &sys.data_dir, next, state.now_ms().0 / 1000).await,
+            Err(refused) => Err(refused),
+        };
+        let staged = match staged {
+            Ok(s) => s,
+            Err(refused) => {
+                let _ = told.send(Err(refused));
+                return;
+            }
+        };
+        eprintln!("dredgr: restore: the backup made {} by dredgr {} is staged; starting again with it", staged.made, staged.made_by);
+        let (sent, gone) = tokio::sync::oneshot::channel();
+        // A client gone before its answer drops it, and `sent` with it: dredgr starts again at once.
+        let _ = told.send(Ok((staged, sent)));
+        let _ = tokio::time::timeout(ANSWER_WAIT, gone).await;
+        sys.restart.notify_one();
+        // The edit lock is kept until the process is replaced.
+        std::future::pending::<()>().await;
+    });
+    match answer.await {
+        Ok(Ok((staged, sent))) => Ok(Restarting { report: report(staged), sent }),
+        Ok(Err(refused)) => {
+            let status = match refused {
+                Refused::Unreadable(_) => StatusCode::BAD_REQUEST,
+                Refused::WouldNotStart(_) => StatusCode::CONFLICT,
+                Refused::Io(_) => {
+                    eprintln!("dredgr: {refused}");
+                    StatusCode::INTERNAL_SERVER_ERROR
+                }
+            };
+            Err(Problem::new(status, format!("{refused}. Nothing was changed.")))
+        }
+        Err(_) => Err(Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "The restore stopped; dredgr's log says why. Nothing was changed.")),
+    }
+}

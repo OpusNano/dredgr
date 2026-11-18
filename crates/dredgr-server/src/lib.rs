@@ -9,6 +9,7 @@
 
 pub mod alloc;
 pub mod api;
+pub mod backup;
 pub mod catalogue;
 pub mod config;
 pub mod coverage;

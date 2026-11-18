@@ -371,6 +371,11 @@ async fn fetch_now(transport: &Transport, data_dir: &Path, url: &str, meta: Opti
 /// The names of the files in `folder` the configured indexers run on.
 fn used_in(state: &crate::api::State, folder: &Path) -> std::collections::HashSet<String> {
     let paths: Vec<PathBuf> = state.config.with(|c| c.indexers.values().filter_map(|ix| ix.cfg.definition.clone()).collect());
+    files_in(&paths, folder)
+}
+
+/// The names of the files of `paths` that lie in `folder` (also through another spelling of it).
+pub(crate) fn files_in(paths: &[PathBuf], folder: &Path) -> std::collections::HashSet<String> {
     let canonical = folder.canonicalize().ok();
     paths
         .iter()

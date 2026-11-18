@@ -333,6 +333,40 @@ pub const MIGRATIONS: &[&str] = &[
     CREATE INDEX history_by_indexer ON history (indexer, id);",
 ];
 
+/// What a start reads from the store, after writing the config file's indexers and proxies to
+/// it (D-160, D-209).
+pub struct Start {
+    pub indexers: Vec<crate::config::IndexerConfig>,
+    pub indexers_done: indexers::FileSync,
+    pub proxies: Vec<crate::proxy::Configured>,
+    pub proxies_done: proxies::FileSync,
+    pub sessions: sessions::Loaded,
+    pub statuses: std::collections::HashMap<u32, crate::indexer::Backoff>,
+    pub uses: std::collections::HashMap<u32, crate::limits::Uses>,
+    pub settings: Vec<(String, String)>,
+    pub api_key: Option<String>,
+}
+
+/// The start's reads (`main`), also run by a restore on the store it stages, so a backup the
+/// next start would refuse is refused before anything is replaced (D-259). `Err` inside: why
+/// the start would be refused (the config file's indexers or proxies against the store's).
+pub fn read_start(c: &mut Connection, file: &[crate::config::IndexerConfig], file_proxies: &[crate::proxy::Configured], now: i64) -> rusqlite::Result<Result<Start, String>> {
+    let (indexers, indexers_done) = match indexers::sync_file(c, file) {
+        Ok(synced) => synced,
+        Err(e) => return Ok(Err(e.to_string())),
+    };
+    let (proxies, proxies_done) = match proxies::sync_file(c, file_proxies) {
+        Ok(synced) => synced,
+        Err(e) => return Ok(Err(format!("proxies from the config file: {e}"))),
+    };
+    let sessions = sessions::load(c, &indexers)?;
+    let statuses = status::load(c)?;
+    let uses = uses::load(c, now)?;
+    let settings = settings::load(c)?;
+    let api_key = settings::api_key(c)?;
+    Ok(Ok(Start { indexers, indexers_done, proxies, proxies_done, sessions, statuses, uses, settings, api_key }))
+}
+
 /// Work queued for the writer thread before senders wait (each job is small; the API awaits its
 /// answer, so the queue rarely holds more than a few).
 const QUEUE: usize = 256;
@@ -505,7 +539,7 @@ fn open_file(path: &Path) -> Result<Connection, Error> {
 }
 
 /// Create `path` empty with mode 0600 if it does not exist; tighten it to 0600 if it does.
-fn owner_only(path: &Path) -> std::io::Result<()> {
+pub(crate) fn owner_only(path: &Path) -> std::io::Result<()> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::OpenOptionsExt as _;
