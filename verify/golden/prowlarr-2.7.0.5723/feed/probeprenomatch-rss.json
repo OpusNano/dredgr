@@ -20,9 +20,9 @@
       "Kestrel"
     ]
   ],
-  "indexer_id": 466,
+  "indexer_id": 523,
   "prowlarr": "2.7.0.5723",
-  "query": "/466/api?t=search&extended=1&apikey={APIKEY}",
+  "query": "/523/api?t=search&extended=1&apikey={APIKEY}",
   "site": "probeprenomatch",
   "status": 200
 }

@@ -261,8 +261,10 @@ impl CategoryMap {
 }
 
 /// Whether two names are equal without regard to case, one character against one by their
-/// simple upper-case forms (`ß` stays itself, as in .NET's `ToUpperInvariant`). **Probe**: which
-/// fold Prowlarr uses beyond the letters probed (`Ä`, `É`; D-110).
+/// simple lower-case forms, `İ` (U+0130) kept as it is (.NET's invariant `ToLower`). Observed
+/// (D-110, D-280, `dredgrprobefilter`): `ärger` and `ÄRGER` found `Ärger`, `straße` and `STRAẞE`
+/// found `Straße`, the Kelvin sign `\u{212a}ino` found `Kino`; `STRASSE` (not `Straße`), dotless
+/// `ıris` and dotted `İRİS` (not `Iris`), long `ſub` (not `Sub`) found nothing.
 fn eq_ignore_case(a: &str, b: &str) -> bool {
     if a.eq_ignore_ascii_case(b) {
         return true;
@@ -270,14 +272,15 @@ fn eq_ignore_case(a: &str, b: &str) -> bool {
     if a.is_ascii() && b.is_ascii() {
         return false;
     }
-    let up = |c: char| {
-        let mut u = c.to_uppercase();
-        match (u.next(), u.next()) {
+    // Only U+0130 lowers to two characters (`i` and a combining dot): it stays itself.
+    let low = |c: char| {
+        let mut l = c.to_lowercase();
+        match (l.next(), l.next()) {
             (Some(one), None) => one,
             _ => c,
         }
     };
-    a.chars().map(up).eq(b.chars().map(up))
+    a.chars().map(low).eq(b.chars().map(low))
 }
 
 #[cfg(test)]
@@ -292,6 +295,11 @@ mod tests {
         assert!(eq_ignore_case("Séries HD", "SÉRIES hd"));
         assert!(!eq_ignore_case("Ärger", "Arger"));
         assert!(!eq_ignore_case("ß", "SS"));
+        assert!(eq_ignore_case("Straße", "STRAẞE"));
+        assert!(eq_ignore_case("Kino", "\u{212a}ino"));
+        assert!(!eq_ignore_case("Iris", "ıris"));
+        assert!(!eq_ignore_case("Iris", "İRİS"));
+        assert!(!eq_ignore_case("Sub", "ſub"));
         assert!(!eq_ignore_case("Ärger", "Ärge"));
     }
 

@@ -16,12 +16,12 @@
       "guid": "http://127.0.8.44:18100/site/probefilter44/api/dl.php?id=1",
       "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
       "prowlarrindexer": "type=private probefilter44",
-      "pubDate": "Sun, 04 Oct 2026 21:29:10 +0200",
+      "pubDate": "Mon, 19 Oct 2026 22:01:51 +0200",
       "size": "1073741824",
       "title": "Filter probe 1"
     }
   ],
-  "now": 1795033750,
+  "now": 1795035711,
   "params": [
     [
       "t",
@@ -30,7 +30,7 @@
   ],
   "prowlarr": "2.7.0.5723",
   "responses": [
-    "{\"data\":[{\"ct\":1,\"id\":1,\"ta\":\"1.5 months ago\"}]}"
+    "{\"data\":[{\"ct\":1,\"id\":1,\"ta\":\"1 month ago\"}]}"
   ],
   "settings": [],
   "status": 200,

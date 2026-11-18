@@ -20,9 +20,9 @@
       "Kestrel"
     ]
   ],
-  "indexer_id": 533,
+  "indexer_id": 590,
   "prowlarr": "2.7.0.5723",
-  "query": "/533/api?t=search&q=CAF%C3%89+strasse&extended=1&apikey={APIKEY}",
+  "query": "/590/api?t=search&q=CAF%C3%89+strasse&extended=1&apikey={APIKEY}",
   "site": "probeandmatchkw",
   "status": 200
 }
