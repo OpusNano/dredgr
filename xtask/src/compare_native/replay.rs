@@ -262,9 +262,13 @@ pub(crate) fn settings(g: &Group, spec: &dredgr_native::Spec) -> Vec<(String, St
 const SPACING: Duration = Duration::from_millis(5);
 
 /// A data directory's store as a new one's, made once a phase and copied for each group: its
-/// migrations' syncs cost ~90 ms a group in a dev build (D-252).
+/// migrations' syncs cost ~90 ms a group in a dev build (D-252). Named apart per call: both
+/// phases' tests run at once in one `cargo test` process, and one's must not remove the other's
+/// (D-272).
 async fn template_store() -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("dredgr-replay-native-template-{}", std::process::id()));
+    static MADE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let n = MADE.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let dir = std::env::temp_dir().join(format!("dredgr-replay-native-template-{}-{n}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     dredgr_server::store::Store::open(&dir).expect("store").close().await;
     dir
@@ -299,7 +303,8 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
     let name = format!("{}-{}", t.name, table.name);
     // A store of the group's own, as a new data directory's; the API builds the indexer with
     // short spacing and no tracker spacing (replays only).
-    let dir = std::env::temp_dir().join(format!("dredgr-replay-native-{}-{}", std::process::id(), name));
+    // Named after the phase's template, so the phases' groups never share a directory.
+    let dir = template.with_file_name(format!("{}-{name}", template.file_name().and_then(|f| f.to_str()).expect("template name")));
     let _ = std::fs::remove_dir_all(&dir);
     copy_store(template, &dir);
     let store = dredgr_server::store::Store::open(&dir).expect("store");

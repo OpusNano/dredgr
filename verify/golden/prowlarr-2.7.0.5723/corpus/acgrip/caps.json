@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"no\" supportedParams=\"q\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"5000\" name=\"TV\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "acgrip",
   "file": "v11/acgrip.yml",
-  "inputs": "2398362f54ec6dd71353cecb9d67cc9dd0616023",
+  "inputs": "23016906fa270b496db2e9ea0d4a5d41ab483556",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

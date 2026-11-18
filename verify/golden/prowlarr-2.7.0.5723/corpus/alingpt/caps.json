@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,doubanid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,doubanid\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n      <subcat id=\"5080\" name=\"TV/Documentary\" />\n    </category>\n    <category id=\"100405\" name=\"Animations/动画\" />\n    <category id=\"100404\" name=\"Documentary/纪录片\" />\n    <category id=\"100401\" name=\"Movies/电影\" />\n    <category id=\"100402\" name=\"TV Series/电视剧\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "alingpt",
   "file": "v11/alingpt.yml",
-  "inputs": "c2cd5853b0c294e9c0ad18682f8f5561aa5d5fad",
+  "inputs": "486f5c294860e4aa2804e2715e38b6b9f2c88ee2",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

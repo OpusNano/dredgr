@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2010\" name=\"Movies/Foreign\" />\n      <subcat id=\"2020\" name=\"Movies/Other\" />\n    </category>\n    <category id=\"4000\" name=\"PC\" />\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5020\" name=\"TV/Foreign\" />\n    </category>\n    <category id=\"100006\" name=\"Asian Film\" />\n    <category id=\"100001\" name=\"Film\" />\n    <category id=\"100003\" name=\"Foreign Film\" />\n    <category id=\"100004\" name=\"Foreign TV\" />\n    <category id=\"100005\" name=\"Opera &amp; Musical\" />\n    <category id=\"100008\" name=\"Ripping Apps\" />\n    <category id=\"100002\" name=\"TV\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "cinematik",
   "file": "v11/cinematik.yml",
-  "inputs": "47bac2b333105e5e02fc5505f3cf24e3e57a4c0c",
+  "inputs": "9a4de40baa5103466c7bb4a0d90a966ed7e283eb",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

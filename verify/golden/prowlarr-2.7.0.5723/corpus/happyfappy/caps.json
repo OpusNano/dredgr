@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"no\" supportedParams=\"q\" />\n    <movie-search available=\"no\" supportedParams=\"q\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"6000\" name=\"XXX\" />\n    <category id=\"100015\" name=\"AI\" />\n    <category id=\"100011\" name=\"Asian\" />\n    <category id=\"100006\" name=\"Fansite\" />\n    <category id=\"100013\" name=\"Games\" />\n    <category id=\"100003\" name=\"Gay / Bi\" />\n    <category id=\"100004\" name=\"Interracial\" />\n    <category id=\"100005\" name=\"Lesbian\" />\n    <category id=\"100009\" name=\"Packs\" />\n    <category id=\"100010\" name=\"Pics\" />\n    <category id=\"100001\" name=\"Pron\" />\n    <category id=\"100008\" name=\"Retro\" />\n    <category id=\"100014\" name=\"Scat\" />\n    <category id=\"100012\" name=\"Transsexual\" />\n    <category id=\"100007\" name=\"VR\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "happyfappy",
   "file": "v11/happyfappy.yml",
-  "inputs": "ddc46117c92be99331e795dfd13c7693e84be810",
+  "inputs": "b7a142966f4297bebf2289ae5b73bb7ad03be5cf",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

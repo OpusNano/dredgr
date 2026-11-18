@@ -843,9 +843,20 @@ pub fn fuzzytime(input: &str, clock: &Clock<'_>) -> Result<Timestamp, DateError>
         // unlike a zone in a full date below. The day is the local one, not the text's (observed
         // the same way at 19:18 local, when it was already the next day at +08:00: `Today 22:30
         // +08:00` was 15:30 local that day). **Probe**: the local day or the UTC day.
-        return match time_and_offset(rest).ok_or_else(|| DateError(format!("`{input}`: unreadable time")))? {
-            (tod, Some(offset)) => Ok(Timestamp(day * 86_400 + tod - offset)),
-            (tod, None) => Ok(Timestamp(clock.local_to_utc(day * 86_400 + tod))),
+        return match time_and_offset(rest) {
+            Some((tod, Some(offset))) => Ok(Timestamp(day * 86_400 + tod - offset)),
+            Some((tod, None)) => Ok(Timestamp(clock.local_to_utc(day * 86_400 + tod))),
+            // Any other text the general reader reads, its zone honoured: the local time of day
+            // of that instant, on the word's day; its date is dropped (observed 2026-11-18, `cargo
+            // xtask corpus` L3, D-272: `Today 2026-07-15T22:30:05.000000Z` was 00:30:05 local
+            // today, July's 22:30 UTC at summer time's +02:00; `Yesterday` the same the day
+            // before; `Today 2026-01-03T08:05:09.000000Z` 09:05:09). **Probe**: a zone name or
+            // no zone after the time alone (`Today 22:30 GMT`).
+            None => {
+                let at = parse_loose(rest, clock).map_err(|_| DateError(format!("`{input}`: unreadable time")))?;
+                let tod = (at.0 + i64::from(clock.zone.offset_at(at.0))).rem_euclid(86_400);
+                Ok(Timestamp(clock.local_to_utc(day * 86_400 + tod)))
+            }
         };
     }
     if let Some(wd) = DAYS.iter().position(|d| first == d.to_lowercase() || first == d[..3].to_lowercase())
@@ -1231,17 +1242,18 @@ mod tests {
         assert_eq!(parse("yy", "50"), Ok(ts(1950, 1, 1, 0, 0, 0)));
     }
 
+    /// The rig's zone in 2026: summer time from 29 March to 25 October, 01:00 UTC.
+    struct Cet;
+    impl Zone for Cet {
+        fn offset_at(&self, utc: i64) -> i32 {
+            if (1_774_746_000..1_792_890_000).contains(&utc) { 7200 } else { 3600 }
+        }
+    }
+
     /// Prowlarr's reader (`cargo xt compare`, `dredgrprobefilter`, AC-b1), on its recorded
     /// clock: 2026-11-18 16:46:39 in the rig's zone, after the end of summer time.
     #[test]
     fn timeago_as_prowlarr_reads_it() {
-        struct Cet;
-        impl Zone for Cet {
-            fn offset_at(&self, utc: i64) -> i32 {
-                // Summer time in 2026: from 29 March to 25 October, 01:00 UTC.
-                if (1_774_746_000..1_792_890_000).contains(&utc) { 7200 } else { 3600 }
-            }
-        }
         let now = 1_795_016_799;
         let c = Clock { now: Timestamp(now), zone: &Cet };
         let at = |t: &str| timeago(t, &c).map(|t| t.0);
@@ -1286,6 +1298,26 @@ mod tests {
         assert_eq!(fuzzytime("4 years ago", &c), Ok(ts(2013, 9, 19, 19, 17, 24)));
         assert!(fuzzytime("3 days", &c).is_err(), "no `ago`: no time-ago text");
         assert!(fuzzytime("not a date", &c).is_err());
+    }
+
+    /// A day word before a full date and time (corpus L3, D-272: the goldens of bitturk,
+    /// abtorrents, btnext, korsar, torrent-turk, turktorrent), on that run's clock, Wed 18 Nov
+    /// 2026 20:03:23 +01:00: that instant's local time of day on the word's day, its date
+    /// dropped.
+    #[test]
+    fn fuzzytime_day_word_before_a_full_date() {
+        let c = Clock { now: Timestamp(1_795_028_603), zone: &Cet };
+        let at = |t: &str| fuzzytime(t, &c).map(|t| t.0);
+        // Wed, 18 Nov 2026 00:30:05 +0100: 22:30:05 UTC in July is 00:30:05 at +02:00.
+        assert_eq!(at("Today 2026-07-15T22:30:05.000000Z"), Ok(1_794_958_205));
+        assert_eq!(at("Today at 2026-07-15T22:30:05.000000Z"), Ok(1_794_958_205));
+        // Wed, 18 Nov 2026 00:59:59 +0100.
+        assert_eq!(at("Today 2026-11-10T23:59:59.000000Z"), Ok(1_794_959_999));
+        // Wed, 18 Nov 2026 09:05:09 +0100.
+        assert_eq!(at("Today 2026-01-03T08:05:09.000000Z"), Ok(1_794_989_109));
+        // Tue, 17 Nov 2026 00:30:05 +0100.
+        assert_eq!(at("Yesterday 2026-07-15T22:30:05.000000Z"), Ok(1_794_871_805));
+        assert!(at("Today sometime").is_err());
     }
 
     #[test]

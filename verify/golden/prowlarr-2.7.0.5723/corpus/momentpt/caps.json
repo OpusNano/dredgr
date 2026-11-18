@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"no\" supportedParams=\"q\" />\n    <movie-search available=\"no\" supportedParams=\"q\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100402\" name=\"人像(Portrait)\" />\n    <category id=\"100405\" name=\"人文(Humanity)\" />\n    <category id=\"100414\" name=\"儿童(Children)\" />\n    <category id=\"100401\" name=\"写真(Portraiture)\" />\n    <category id=\"100411\" name=\"动物(Animals)\" />\n    <category id=\"100416\" name=\"杂志(Magazine)\" />\n    <category id=\"100404\" name=\"纪实(Documentary)\" />\n    <category id=\"100412\" name=\"美食(Cuisine)\" />\n    <category id=\"100413\" name=\"超现实(Surreal)\" />\n    <category id=\"100415\" name=\"静物(Still Life)\" />\n    <category id=\"100403\" name=\"风光(Landscape)\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "momentpt",
   "file": "v11/momentpt.yml",
-  "inputs": "23e5551c634e1c7960f017eef1309cc96ed95c99",
+  "inputs": "6e7c4e1354fd40b7b704b865cfeb753b96de318b",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

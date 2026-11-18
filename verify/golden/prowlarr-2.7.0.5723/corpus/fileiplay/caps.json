@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid,year\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"3000\" name=\"Audio\" />\n    <category id=\"4000\" name=\"PC\" />\n    <category id=\"5000\" name=\"TV\" />\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"103000\" name=\"Audio\" />\n    <category id=\"102000\" name=\"Movies\" />\n    <category id=\"107000\" name=\"Other\" />\n    <category id=\"104000\" name=\"PC\" />\n    <category id=\"105000\" name=\"TV\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "fileiplay",
   "file": "v11/fileiplay.yml",
-  "inputs": "d3f820879f763b3d9d75829785c0343bf7754d49",
+  "inputs": "dcb05978605a824a5d8c436f89e7a857b1fafa8d",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

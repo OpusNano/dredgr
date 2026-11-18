@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,doubanid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,doubanid\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n      <subcat id=\"5080\" name=\"TV/Documentary\" />\n    </category>\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100405\" name=\"Animations\" />\n    <category id=\"100404\" name=\"Documentaries\" />\n    <category id=\"100401\" name=\"Movies\" />\n    <category id=\"100416\" name=\"Music Video\" />\n    <category id=\"100417\" name=\"Other\" />\n    <category id=\"100402\" name=\"TV Series\" />\n    <category id=\"100403\" name=\"TV Shows\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "ultrahd",
   "file": "v11/ultrahd.yml",
-  "inputs": "edc0b81c7b1f7f3f105d33dac6b9858410b3381b",
+  "inputs": "90e6995867072f3764693fc4e233430e7364ccc2",
   "prowlarr": "2.7.0.5723",
   "schema": {
     "added": "0001-01-01T00:00:00Z",
