@@ -1784,8 +1784,10 @@ impl<'a> SearchRun<'a> {
             self.site_says = self.page_says_failed(&doc)?;
             return Ok(());
         }
+        // An incomplete last group of `after` rows, left out after the others are read (P14).
+        let mut short = None;
         if let Some(after) = rows_def.after.filter(|&n| n > 0) {
-            rows = merge_rows(&mut doc, &rows, after as usize)?;
+            short = merge_rows(&mut doc, &mut rows, after as usize);
         }
         let mut out = std::mem::take(&mut self.outcome.releases);
         out.reserve(rows.len(), TEXT_PER_RELEASE);
@@ -1815,6 +1817,10 @@ impl<'a> SearchRun<'a> {
             };
             let read = self.row(&mut out, &mut scratch, &mut RowSrc::Html { doc: &mut doc, row }, header, page_url);
             page.count(i, read, &mut out, mark);
+        }
+        if let Some((i, why)) = short {
+            let mark = out.mark();
+            page.count(i, Err(why), &mut out, mark);
         }
         self.outcome.releases = out;
         page.end(&mut self.outcome)
@@ -2749,14 +2755,17 @@ fn select_first_inclusive(sel: &css::Selector, doc: &Document, el: NodeId) -> Op
 
 /// `after`: each row takes in the `after` rows that follow it (their children are moved to the
 /// end of it, so `td:nth-child()` counts on), and those rows are no longer rows of their own
-/// (observed). A last row without enough rows after it fails the search, as in Prowlarr
-/// ("Index was out of range").
-fn merge_rows(doc: &mut Document, rows: &[NodeId], after: usize) -> Result<Vec<NodeId>, SearchError> {
-    if !rows.len().is_multiple_of(after + 1) {
-        return Err(SearchError::Response(format!("rows.after is {after}, but the page has {} rows", rows.len())));
-    }
-    let mut out = Vec::with_capacity(rows.len() / (after + 1));
-    for group in rows.chunks(after + 1) {
+/// (observed). `rows` becomes the merged rows. A last row without enough rows after it is not
+/// merged but left out, as a row that cannot be read: returned as its index among the merged
+/// rows and why (P14, D-288). Prowlarr fails the whole search on it ("Index was out of range",
+/// `dredgrprobeafter` `odd`); a page of only such a row still fails, as one of only unreadable
+/// rows does.
+fn merge_rows(doc: &mut Document, rows: &mut Vec<NodeId>, after: usize) -> Option<(usize, String)> {
+    let group = after + 1;
+    let full = rows.len() / group;
+    let left = rows.len() % group;
+    let mut out = Vec::with_capacity(full);
+    for group in rows.chunks_exact(group) {
         let head = group[0];
         for &next in &group[1..] {
             let kids: Vec<NodeId> = doc.children(next).collect();
@@ -2766,7 +2775,8 @@ fn merge_rows(doc: &mut Document, rows: &[NodeId], after: usize) -> Result<Vec<N
         }
         out.push(head);
     }
-    Ok(out)
+    *rows = out;
+    (left > 0).then(|| (full, format!("rows.after is {after}, but the page ends with {left} of the torrent's {group} rows")))
 }
 
 /// For each row, the last element before it in document order that the `dateheaders` selector

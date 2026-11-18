@@ -532,7 +532,8 @@ const READ_WHERE_PROWLARR_FAILS: &[(&str, usize)] = &[("rss on probexmlbom", 2),
 /// such rows out and answers the others (`verify/EXPLAINED.toml` `rows-left-out`, P11, D-286):
 /// (case, releases dredgr keeps, rows it leaves out). `probefailfield`: a required field that
 /// finds something on one row of twelve (Prowlarr refuses even to add the indexer).
-const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, usize, usize)] = &[("rss on probefailfield", 1, 11)];
+/// `probeafterodd`: `rows.after: 1` and a last torrent without its second row (P14, D-288).
+const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, usize, usize)] = &[("rss on probefailfield", 1, 11), ("rss on probeafterodd", 2, 1)];
 
 /// Whether dredgr's answer is the one [`READ_WHERE_PROWLARR_FAILS`] or
 /// [`LEFT_OUT_WHERE_PROWLARR_FAILS`] holds for `case`, where Prowlarr failed; `None` when the case

@@ -94,9 +94,31 @@ fn after_moves_the_next_rows_children_into_the_row() {
     let def = compile(&format!("{fields}{BASE}"), "    selector: tr\n    after: 1");
     let p = page("<tr><td class=\"t\">A</td><td>a</td></tr><tr><td>A2</td></tr><tr><td class=\"t\">B</td><td>b</td></tr><tr><td>B2</td></tr>");
     assert_eq!(titles(&def, &p), ["A|A2", "B|B2"]);
-    // A last row without its partner fails the search, as in Prowlarr ("Index was out of range").
-    let odd = page("<tr><td class=\"t\">A</td><td>a</td></tr><tr><td>A2</td></tr><tr><td class=\"t\">C</td></tr>");
-    assert!(matches!(run(&def, &odd), Err(SearchError::Response(_))));
+}
+
+/// P14, D-288: a last row without enough rows after it is left out as a row that cannot be read,
+/// the full groups before it kept; Prowlarr fails the whole search ("Index was out of range",
+/// `dredgrprobeafter` `odd`). A page of only such a row fails, with its reason.
+#[test]
+fn an_incomplete_last_group_of_after_rows_is_left_out() {
+    let fields = "    _nth:\n      selector: \"td:nth-child(3)\"\n    title:\n      selector: td.t\n      filters:\n        - name: append\n          args: \"|{{ .Result._nth }}\"\n";
+    let def = compile(&format!("{fields}{BASE}"), "    selector: tr\n    after: 2");
+    let odd = page(
+        "<tr><td class=\"t\">A</td><td>a</td></tr><tr><td>A2</td></tr><tr><td>A3</td></tr>\
+         <tr><td class=\"t\">C</td><td>c</td></tr><tr><td>C2</td></tr>",
+    );
+    let out = run(&def, &odd).unwrap();
+    assert_eq!(out.releases.iter().map(|r| r.title().to_string()).collect::<Vec<_>>(), ["A|A2"]);
+    let unread = out.unread.expect("the last group left out");
+    assert_eq!((unread.rows, unread.first.as_str()), (1, "row 1: rows.after is 2, but the page ends with 2 of the torrent's 3 rows"));
+    // Its rows were not merged into the row before it.
+    assert!(!out.releases.iter().any(|r| r.title().contains('C')));
+
+    let alone = page("<tr><td class=\"t\">C</td><td>c</td></tr>");
+    assert!(matches!(run(&def, &alone), Err(SearchError::Row(m)) if m == "row 0: rows.after is 2, but the page ends with 1 of the torrent's 3 rows"));
+    // An unreadable full group before it: the page has no readable row and fails with the first.
+    let need = compile(&format!("    _need:\n      selector: td.need\n{fields}{BASE}"), "    selector: tr\n    after: 2");
+    assert!(matches!(run(&need, &odd), Err(SearchError::Row(m)) if m.starts_with("row 0: ") && m.contains("_need")));
 }
 
 #[test]
