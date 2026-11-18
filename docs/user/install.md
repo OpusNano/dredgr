@@ -130,7 +130,9 @@ local time.
   links the apps hold stop working;
 - `definitions/custom/`: your own definition files (they come before the downloaded ones);
 - `definitions/upstream/`: the definitions dredgr downloads every 24 h;
-- `logs/`: `dredgr.txt` and up to four older files of 1 MB each (`dredgr.1.txt` the newest).
+- `logs/`: `dredgr.txt` and up to four older files of 1 MB each (`dredgr.1.txt` the newest);
+- `backups/`: the scheduled backups, one a week kept four weeks by default
+  ([configuration.md](configuration.md#backups)).
 
 Back it all up with `GET /dredgr/v1/backup` (a zip; [api.md](api.md)), restore with
 `POST /dredgr/v1/restore` or, with dredgr stopped, `dredgr restore <backup.zip>`. Copying the

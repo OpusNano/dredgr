@@ -343,7 +343,7 @@ cargo xt arr grabfail dredgr # the same sites through dredgr (Generic Torznab in
                              # .rig/run/arr-grabfail-dredgr.json, nothing to verify/)
 cargo xt compare backup   # a Prowlarr backup to import: tags, profiles, proxies, a client, a
                              # notification, 11 indexers of every kind, real Sonarr and Radarr
-                             # synced, host settings (history days 45), a grab; its Backup zip and API view to
+                             # synced, host settings (history days 45, backups every 3 days kept 60 in RigBackups), a grab; its Backup zip and API view to
                              # verify/golden/.../import/ (~60 s, D-188); replayed by `cargo test
                              # -p xtask compare_backup`
 cargo xt compare imported # IM-b3, PX-c2: the recorded backup (proxies pointed at the mock's,

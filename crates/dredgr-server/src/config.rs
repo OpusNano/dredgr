@@ -212,6 +212,19 @@ pub struct ServiceConfig {
     /// Left out: the default, or the one set through the API.
     #[serde(default)]
     pub log_level: Option<String>,
+    /// Where scheduled backups are written (D-283): `""` is `backups` in the data directory, a
+    /// relative path is relative to the data directory. Left out: the default, or the one set
+    /// through the API.
+    #[serde(default)]
+    pub backup_folder: Option<String>,
+    /// Days between scheduled backups (D-283), 7 by default; 0 makes none. Left out: the
+    /// default, or the one set through the API.
+    #[serde(default)]
+    pub backup_interval_days: Option<u32>,
+    /// Days a scheduled backup is kept (D-283), 28 by default. Left out: the default, or the one
+    /// set through the API.
+    #[serde(default)]
+    pub backup_retention_days: Option<u32>,
     /// The settings the environment and the flags give over the file's ([`Launch`]).
     #[serde(skip)]
     pub given: Vec<(Name, String, crate::settings::Source)>,
@@ -567,6 +580,9 @@ impl std::fmt::Debug for ServiceConfig {
             .field("definitions_url", &self.definitions_url)
             .field("history_days", &self.history_days)
             .field("log_level", &self.log_level)
+            .field("backup_folder", &self.backup_folder)
+            .field("backup_interval_days", &self.backup_interval_days)
+            .field("backup_retention_days", &self.backup_retention_days)
             .field("given", &self.given.iter().map(|(n, t, s)| (n, if *n == Name::GlobalProxy { SET } else { t.as_str() }, s)).collect::<Vec<_>>())
             .finish()
     }
@@ -710,6 +726,9 @@ impl ServiceConfig {
         out.extend(self.definitions_url.clone().map(|u| (Name::DefinitionsUrl, u)));
         out.extend(self.history_days.map(|d| (Name::HistoryDays, d.to_string())));
         out.extend(self.log_level.clone().map(|l| (Name::LogLevel, l)));
+        out.extend(self.backup_folder.clone().map(|f| (Name::BackupFolder, f)));
+        out.extend(self.backup_interval_days.map(|d| (Name::BackupIntervalDays, d.to_string())));
+        out.extend(self.backup_retention_days.map(|d| (Name::BackupRetentionDays, d.to_string())));
         out.into_iter().map(|(n, t)| (n, t, crate::settings::Source::File)).chain(self.given.iter().cloned()).collect()
     }
 

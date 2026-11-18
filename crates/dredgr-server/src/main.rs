@@ -38,7 +38,7 @@ use dredgr_server::transport::HostQueue;
 use dredgr_server::tz::LocalZone;
 
 /// What `--help` prints and a refused command line is told.
-const USAGE: &str = "usage: dredgr [--config <file.json>] [flags]\n       dredgr import <prowlarr-backup.zip> [--config <file.json>] [flags]\n       dredgr restore <dredgr-backup.zip> [--config <file.json>] [flags]\nflags: --data-dir <dir> --listen <address:port> --url-base <path> --deadline-s <s> --certificate-validation <enabled|disabledForLocalAddresses|disabled> --global-proxy <json> --definitions-url <url> --history-days <days> --log-level <error|warn|info|debug>; each also DREDGR_<NAME> (DREDGR_CONFIG, DREDGR_DATA_DIR, DREDGR_LISTEN, ...) and, with DREDGR_API_KEY, the config file's keys; a flag wins over a variable, a variable over the file";
+const USAGE: &str = "usage: dredgr [--config <file.json>] [flags]\n       dredgr import <prowlarr-backup.zip> [--config <file.json>] [flags]\n       dredgr restore <dredgr-backup.zip> [--config <file.json>] [flags]\nflags: --data-dir <dir> --listen <address:port> --url-base <path> --deadline-s <s> --certificate-validation <enabled|disabledForLocalAddresses|disabled> --global-proxy <json> --definitions-url <url> --history-days <days> --log-level <error|warn|info|debug> --backup-folder <dir> --backup-interval-days <days> --backup-retention-days <days>; each also DREDGR_<NAME> (DREDGR_CONFIG, DREDGR_DATA_DIR, DREDGR_LISTEN, ...) and, with DREDGR_API_KEY, the config file's keys; a flag wins over a variable, a variable over the file";
 
 fn usage(why: &str) -> ! {
     eprintln!("dredgr: {why}\n{USAGE}");
@@ -270,6 +270,7 @@ async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, starte
         // task type of its own cost 15 KB of binary.
         let mut trim = dredgr_server::alloc::Trim::new(std::time::Instant::now());
         let mut pruned: Option<std::time::Instant> = None;
+        let mut backed_up: Option<std::time::Instant> = None;
         loop {
             tokio::time::sleep(dredgr_server::transport::IDLE_SWEEP).await;
             let now = tokio::time::Instant::now();
@@ -286,6 +287,21 @@ async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, starte
                 pruned = Some(std::time::Instant::now());
                 let days = bg.system.settings.lock().expect("settings lock").values.history_days;
                 dredgr_server::store::history::prune_old(&history_store, days, bg.now_ms().0);
+            }
+            // Scheduled backups, once an hour (D-283).
+            if backed_up.is_none_or(|t| t.elapsed() >= dredgr_server::backup::scheduled::CHECK_EVERY) {
+                backed_up = Some(std::time::Instant::now());
+                match dredgr_server::backup::scheduled::check(&bg).await {
+                    Ok(done) => {
+                        if let Some(p) = &done.written {
+                            dredgr_server::log!(Info, "scheduled backup written: {}", p.display());
+                        }
+                        if !done.removed.is_empty() {
+                            dredgr_server::log!(Info, "scheduled backups past their retention removed: {}", done.removed.join(", "));
+                        }
+                    }
+                    Err(e) => dredgr_server::log!(Error, "scheduled backup: {e}; tried again within the hour"),
+                }
             }
             // The apps' schedule and the syncs they missed in back-off (D-182).
             dredgr_server::sync::run::tick(&bg);

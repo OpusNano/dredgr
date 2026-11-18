@@ -28,10 +28,13 @@ pub enum Name {
     DefinitionsUrl,
     HistoryDays,
     LogLevel,
+    BackupFolder,
+    BackupIntervalDays,
+    BackupRetentionDays,
 }
 
 impl Name {
-    pub const ALL: [Name; 8] = [Name::DeadlineSeconds, Name::CertificateValidation, Name::Listen, Name::UrlBase, Name::GlobalProxy, Name::DefinitionsUrl, Name::HistoryDays, Name::LogLevel];
+    pub const ALL: [Name; 11] = [Name::DeadlineSeconds, Name::CertificateValidation, Name::Listen, Name::UrlBase, Name::GlobalProxy, Name::DefinitionsUrl, Name::HistoryDays, Name::LogLevel, Name::BackupFolder, Name::BackupIntervalDays, Name::BackupRetentionDays];
 
     /// The name in the API and the store.
     pub fn key(self) -> &'static str {
@@ -44,6 +47,9 @@ impl Name {
             Name::DefinitionsUrl => "definitionsUrl",
             Name::HistoryDays => "historyDays",
             Name::LogLevel => "logLevel",
+            Name::BackupFolder => "backupFolder",
+            Name::BackupIntervalDays => "backupIntervalDays",
+            Name::BackupRetentionDays => "backupRetentionDays",
         }
     }
 
@@ -58,6 +64,9 @@ impl Name {
             Name::DefinitionsUrl => "definitions_url",
             Name::HistoryDays => "history_days",
             Name::LogLevel => "log_level",
+            Name::BackupFolder => "backup_folder",
+            Name::BackupIntervalDays => "backup_interval_days",
+            Name::BackupRetentionDays => "backup_retention_days",
         }
     }
 
@@ -89,7 +98,7 @@ impl Name {
 
     /// Whether a change takes effect at once; otherwise at the next start.
     pub fn live(self) -> bool {
-        matches!(self, Name::DeadlineSeconds | Name::CertificateValidation | Name::GlobalProxy | Name::DefinitionsUrl | Name::HistoryDays | Name::LogLevel)
+        !matches!(self, Name::Listen | Name::UrlBase)
     }
 
     /// `value` (this setting's text) as a report may show it: the global proxy's password
@@ -145,6 +154,14 @@ pub const DEADLINE_S: std::ops::RangeInclusive<u64> = 1..=600;
 /// past any use.
 pub const HISTORY_DAYS: std::ops::RangeInclusive<u32> = 0..=36_500;
 
+/// The days between scheduled backups taken (D-283): 0 makes none; a year at most (Prowlarr's
+/// own form takes 1 to 7).
+pub const BACKUP_INTERVAL_DAYS: std::ops::RangeInclusive<u32> = 0..=365;
+
+/// The days a scheduled backup is kept (D-283): at least one (the newest is kept anyway); ten
+/// years at most (Prowlarr's own form takes 1 to 90).
+pub const BACKUP_RETENTION_DAYS: std::ops::RangeInclusive<u32> = 1..=3650;
+
 /// The settings' values.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Values {
@@ -168,11 +185,18 @@ pub struct Values {
     pub history_days: u32,
     /// How much is logged (OP-a2, D-260): `info` by default.
     pub log_level: crate::log::Level,
+    /// Where scheduled backups are written (D-283): empty is `backups` in the data directory; a
+    /// relative path is relative to the data directory.
+    pub backup_folder: String,
+    /// Days between scheduled backups, Prowlarr's 7 by default; 0 makes none.
+    pub backup_interval_days: u32,
+    /// Days a scheduled backup is kept, Prowlarr's 28 by default.
+    pub backup_retention_days: u32,
 }
 
 impl Default for Values {
     fn default() -> Values {
-        Values { deadline_s: 95, certificate_validation: Validation::Enabled, listen: SocketAddr::from(([127, 0, 0, 1], 9696)), url_base: String::new(), global_proxy: None, definitions_url: crate::upstream::DEFAULT_URL.to_string(), history_days: 30, log_level: crate::log::Level::Info }
+        Values { deadline_s: 95, certificate_validation: Validation::Enabled, listen: SocketAddr::from(([127, 0, 0, 1], 9696)), url_base: String::new(), global_proxy: None, definitions_url: crate::upstream::DEFAULT_URL.to_string(), history_days: 30, log_level: crate::log::Level::Info, backup_folder: String::new(), backup_interval_days: 7, backup_retention_days: 28 }
     }
 }
 
@@ -209,6 +233,14 @@ impl Values {
                 self.history_days = d;
             }
             Name::LogLevel => self.log_level = crate::log::Level::from_word(text).ok_or_else(|| format!("{text:?} is not error, warn, info or debug"))?,
+            Name::BackupFolder => {
+                if text.chars().any(char::is_control) {
+                    return Err(format!("{text:?} holds a control character"));
+                }
+                self.backup_folder = text.to_string();
+            }
+            Name::BackupIntervalDays => self.backup_interval_days = days_in(text, BACKUP_INTERVAL_DAYS)?,
+            Name::BackupRetentionDays => self.backup_retention_days = days_in(text, BACKUP_RETENTION_DAYS)?,
         }
         Ok(())
     }
@@ -224,12 +256,29 @@ impl Values {
             Name::DefinitionsUrl => self.definitions_url.clone(),
             Name::HistoryDays => self.history_days.to_string(),
             Name::LogLevel => self.log_level.word().to_string(),
+            Name::BackupFolder => self.backup_folder.clone(),
+            Name::BackupIntervalDays => self.backup_interval_days.to_string(),
+            Name::BackupRetentionDays => self.backup_retention_days.to_string(),
         }
+    }
+
+    /// The folder scheduled backups go to, for the data directory `data_dir`.
+    pub fn backup_dir(&self, data_dir: &std::path::Path) -> std::path::PathBuf {
+        if self.backup_folder.is_empty() { data_dir.join(crate::backup::scheduled::FOLDER) } else { data_dir.join(&self.backup_folder) }
     }
 
     pub fn deadline(&self) -> std::time::Duration {
         std::time::Duration::from_secs(self.deadline_s)
     }
+}
+
+/// A whole number of days within `range`.
+fn days_in(text: &str, range: std::ops::RangeInclusive<u32>) -> Result<u32, String> {
+    let d: u32 = text.parse().map_err(|_| format!("{text:?} is not a whole number of days"))?;
+    if !range.contains(&d) {
+        return Err(format!("{d} days is not between {} and {}", range.start(), range.end()));
+    }
+    Ok(d)
 }
 
 /// A URL base as served: `dredgr`, `/dredgr` and `/dredgr/` are `/dredgr`, `/` is none. It goes
@@ -343,9 +392,9 @@ mod tests {
         let file = vec![(Name::DeadlineSeconds, "30".to_string(), Source::File)];
         let stored = texts(&[("deadlineSeconds", "60"), ("urlBase", "/x"), ("certificateValidation", "disabled")]);
         let s = Settings::resolve(&file, &stored).expect("resolves");
-        assert_eq!(s.values, Values { deadline_s: 30, certificate_validation: Validation::Disabled, listen: "127.0.0.1:9696".parse().unwrap(), url_base: "/x".into(), global_proxy: None, definitions_url: crate::upstream::DEFAULT_URL.into(), history_days: 30, log_level: crate::log::Level::Info });
+        assert_eq!(s.values, Values { deadline_s: 30, certificate_validation: Validation::Disabled, listen: "127.0.0.1:9696".parse().unwrap(), url_base: "/x".into(), global_proxy: None, definitions_url: crate::upstream::DEFAULT_URL.into(), history_days: 30, log_level: crate::log::Level::Info, backup_folder: String::new(), backup_interval_days: 7, backup_retention_days: 28 });
         let sources: Vec<Source> = Name::ALL.iter().map(|&n| s.source(n)).collect();
-        assert_eq!(sources, [Source::File, Source::Api, Source::Default, Source::Api, Source::Default, Source::Default, Source::Default, Source::Default]);
+        assert_eq!(sources, [Source::File, Source::Api, Source::Default, Source::Api, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default]);
         // A stored value the file overrides is not even read.
         let s = Settings::resolve(&file, &texts(&[("deadlineSeconds", "nonsense")])).expect("the file's");
         assert_eq!(s.values.deadline_s, 30);
@@ -378,6 +427,13 @@ mod tests {
             (Name::DefinitionsUrl, "https://indexers.prowlarr.com/master/12/package.zip", "https://indexers.prowlarr.com/master/12/package.zip"),
             (Name::DefinitionsUrl, "http://127.0.0.1:8080/defs.zip?x=1", "http://127.0.0.1:8080/defs.zip?x=1"),
             (Name::DefinitionsUrl, "", ""),
+            (Name::BackupFolder, "/mnt/nas/dredgr backups", "/mnt/nas/dredgr backups"),
+            (Name::BackupFolder, "../backups", "../backups"),
+            (Name::BackupFolder, "", ""),
+            (Name::BackupIntervalDays, "0", "0"),
+            (Name::BackupIntervalDays, "365", "365"),
+            (Name::BackupRetentionDays, "1", "1"),
+            (Name::BackupRetentionDays, "3650", "3650"),
         ] {
             v.set(name, text).unwrap_or_else(|e| panic!("{text}: {e}"));
             assert_eq!(v.text(name), read, "{text}");
@@ -421,6 +477,13 @@ mod tests {
             (Name::DefinitionsUrl, "https://a/p.zip\n"),
             (Name::LogLevel, "verbose"),
             (Name::LogLevel, ""),
+            (Name::BackupFolder, "/a\nb"),
+            (Name::BackupFolder, "/a\u{0}b"),
+            (Name::BackupIntervalDays, "366"),
+            (Name::BackupIntervalDays, "-1"),
+            (Name::BackupIntervalDays, "1.5"),
+            (Name::BackupRetentionDays, "0"),
+            (Name::BackupRetentionDays, "3651"),
         ] {
             assert!(v.set(name, text).is_err(), "{name:?} {text:?} taken");
         }

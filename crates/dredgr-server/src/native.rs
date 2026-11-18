@@ -1572,22 +1572,24 @@ mod tests {
         let got = ask(s, "GET", "/dredgr/v1/settings", Some("k/y+1")).await;
         assert_eq!(got.body, json!({
             "deadlineSeconds": 95, "certificateValidation": "disabled", "listen": "127.0.0.1:9696", "urlBase": "",
-            "sources": { "deadlineSeconds": "default", "certificateValidation": "file", "listen": "default", "urlBase": "default", "globalProxy": "default", "definitionsUrl": "default", "historyDays": "default", "logLevel": "default" },
+            "sources": { "deadlineSeconds": "default", "certificateValidation": "file", "listen": "default", "urlBase": "default", "globalProxy": "default", "definitionsUrl": "default", "historyDays": "default", "logLevel": "default", "backupFolder": "default", "backupIntervalDays": "default", "backupRetentionDays": "default" },
             "listenInUse": "127.0.0.1:9696", "urlBaseInUse": "", "globalProxy": null,
             "definitionsUrl": "https://indexers.prowlarr.com/master/12/package.zip", "historyDays": 30, "logLevel": "info",
+            "backupFolder": "", "backupFolderInUse": s.system.data_dir.join("backups").to_string_lossy(), "backupIntervalDays": 7, "backupRetentionDays": 28,
         }));
         assert!(!got.body.to_string().contains("k/y+1"));
 
         // Live and next-start values together.
-        let got = send_json(s, "PATCH", "/dredgr/v1/settings", json!({ "deadlineSeconds": 30, "listen": "0.0.0.0:9697", "urlBase": "dredgr/", "historyDays": 0 })).await;
+        let got = send_json(s, "PATCH", "/dredgr/v1/settings", json!({ "deadlineSeconds": 30, "listen": "0.0.0.0:9697", "urlBase": "dredgr/", "historyDays": 0, "backupFolder": "elsewhere", "backupIntervalDays": 1 })).await;
         assert_eq!(got.status, StatusCode::OK, "{}", got.body);
         assert_eq!((got.body["deadlineSeconds"].clone(), got.body["listen"].clone(), got.body["urlBase"].clone(), got.body["historyDays"].clone()), (json!(30), json!("0.0.0.0:9697"), json!("/dredgr"), json!(0)));
         assert_eq!((got.body["listenInUse"].clone(), got.body["urlBaseInUse"].clone()), (json!("127.0.0.1:9696"), json!("")));
-        assert_eq!(got.body["sources"], json!({ "deadlineSeconds": "api", "certificateValidation": "file", "listen": "api", "urlBase": "api", "globalProxy": "default", "definitionsUrl": "default", "historyDays": "api", "logLevel": "default" }));
+        assert_eq!(got.body["sources"], json!({ "deadlineSeconds": "api", "certificateValidation": "file", "listen": "api", "urlBase": "api", "globalProxy": "default", "definitionsUrl": "default", "historyDays": "api", "logLevel": "default", "backupFolder": "api", "backupIntervalDays": "api", "backupRetentionDays": "default" }));
+        assert_eq!((got.body["backupFolderInUse"].clone(), got.body["backupIntervalDays"].clone()), (json!(s.system.data_dir.join("elsewhere").to_string_lossy()), json!(1)), "the scheduled backups' folder and interval in use from the next check");
         assert_eq!(s.deadline.get(), Duration::from_secs(30), "in use at once");
         assert_eq!(s.system.settings.lock().expect("lock").values.history_days, 0, "in use at once");
         assert_eq!(s.url_base, "", "the URL base waits for the next start");
-        let saved = vec![("deadlineSeconds".to_string(), "30".to_string()), ("historyDays".into(), "0".into()), ("listen".into(), "0.0.0.0:9697".into()), ("urlBase".into(), "/dredgr".into())];
+        let saved = vec![("backupFolder".to_string(), "elsewhere".to_string()), ("backupIntervalDays".into(), "1".into()), ("deadlineSeconds".into(), "30".into()), ("historyDays".into(), "0".into()), ("listen".into(), "0.0.0.0:9697".into()), ("urlBase".into(), "/dredgr".into())];
         assert_eq!(rows().await, saved);
 
         // Refused whole: a file's setting, a value out of range, a field it does not know.
@@ -1637,11 +1639,12 @@ mod tests {
         assert_problem(&doc, &ask(s, "DELETE", "/dredgr/v1/settings/certificateValidation", Some("k/y+1")).await, StatusCode::CONFLICT, "file's");
         assert_problem(&doc, &ask(s, "DELETE", "/dredgr/v1/settings/deadline_s", Some("k/y+1")).await, StatusCode::NOT_FOUND, "unknown");
         let saved = rows().await;
-        assert_eq!(saved, vec![("historyDays".to_string(), "0".to_string()), ("listen".into(), "0.0.0.0:9697".into()), ("urlBase".into(), "/dredgr".into())]);
+        assert_eq!(saved, vec![("backupFolder".to_string(), "elsewhere".to_string()), ("backupIntervalDays".into(), "1".into()), ("historyDays".into(), "0".into()), ("listen".into(), "0.0.0.0:9697".into()), ("urlBase".into(), "/dredgr".into())]);
 
         // The next start: the store's values, the file's over them.
         let next = Settings::resolve(&file, &saved).expect("next start");
         assert_eq!((next.values.listen.to_string(), next.values.url_base.as_str(), next.values.certificate_validation, next.values.history_days), ("0.0.0.0:9697".to_string(), "/dredgr", crate::tls::Validation::Disabled, 0));
+        assert_eq!((next.values.backup_folder.as_str(), next.values.backup_interval_days, next.values.backup_retention_days), ("elsewhere", 1, 28));
         let next = Settings::resolve(&[(Name::UrlBase, "/f".into(), crate::settings::Source::File)], &saved).expect("the file wins");
         assert_eq!((next.values.url_base.as_str(), next.source(Name::UrlBase)), ("/f", crate::settings::Source::File));
 
@@ -3323,6 +3326,81 @@ mod tests {
         assert_eq!(std::fs::read(crate::config::custom_dir(&to.dir).join("mine.yml")).expect("custom"), b"id: mine");
         let _ = std::fs::remove_dir_all(&to.dir);
         from.done().await;
+    }
+
+    /// D-283: scheduled backups. Due with none in the folder: written whole (the archive
+    /// `GET /backup` sends, under its name, owner-only), a crash's `.partial` removed; not due
+    /// again within the interval; once it has passed, the next one written and those past the
+    /// retention removed, the newest kept and nothing else in the folder touched; with backups
+    /// off nothing is written or removed. The written file restores.
+    #[tokio::test]
+    async fn scheduled_backups_are_written_and_expire() {
+        use crate::backup::scheduled::{self, made_s};
+        const DAY: i64 = 86_400;
+        let fx = Stored::new("", "scheduled").await;
+        let s = &fx.state;
+        let t0 = 1_763_469_296;
+        s.system.clock.set(t0);
+        let dir = fx.dir.join("backups");
+        let names = || -> Vec<String> {
+            let mut n: Vec<String> = std::fs::read_dir(&dir).map(|r| r.map(|e| e.expect("entry").file_name().to_string_lossy().into_owned()).collect()).unwrap_or_default();
+            n.sort();
+            n
+        };
+        let stale = format!("{}.partial", crate::backup::Archive::name_at(t0 - DAY));
+        std::fs::create_dir_all(&dir).expect("dir");
+        for other in ["notes.txt", "prowlarr_backup_v2.7.0.5723_2026.11.18_13.48.48.zip", &stale] {
+            std::fs::write(dir.join(other), "x").expect("file");
+        }
+        let old = crate::backup::Archive::name_at(t0 - 40 * DAY);
+        std::fs::write(dir.join(&old), "old").expect("old");
+
+        let done = scheduled::check(s).await.expect("check");
+        let first = done.written.clone().expect("due: none within the interval");
+        assert_eq!(first.parent(), Some(dir.as_path()));
+        let first_name = first.file_name().expect("name").to_string_lossy().into_owned();
+        assert_eq!(made_s(&first_name), Some(t0));
+        assert_eq!(done.removed, std::slice::from_ref(&old), "past 28 days, and not the newest");
+        assert_eq!(names(), {
+            let mut n = vec![first_name.clone(), "notes.txt".into(), "prowlarr_backup_v2.7.0.5723_2026.11.18_13.48.48.zip".into()];
+            n.sort();
+            n
+        });
+        use std::os::unix::fs::PermissionsExt as _;
+        assert_eq!(std::fs::metadata(&first).expect("meta").permissions().mode() & 0o777, 0o600);
+        let zip = std::fs::read(&first).expect("backup");
+        let members: Vec<String> = crate::import::zip::entries(&zip).expect("a whole zip").into_iter().map(|e| e.name).collect();
+        assert_eq!(&members[..2], ["dredgr-backup.json", "dredgr.db"]);
+
+        s.system.clock.set(t0 + 7 * DAY - 1);
+        assert_eq!(scheduled::check(s).await.expect("check"), scheduled::Done::default(), "not due within the interval");
+        s.system.clock.set(t0 + 30 * DAY);
+        let done = scheduled::check(s).await.expect("check");
+        let second = done.written.expect("due again");
+        assert_eq!(done.removed, std::slice::from_ref(&first_name), "past 28 days; the new one is the newest");
+        assert_eq!(names().len(), 3);
+
+        // Off: nothing written or removed, however old.
+        assert_eq!(send_json(s, "PATCH", "/dredgr/v1/settings", json!({ "backupIntervalDays": 0, "backupRetentionDays": 1 })).await.status, StatusCode::OK);
+        s.system.clock.set(t0 + 400 * DAY);
+        assert_eq!(scheduled::check(s).await.expect("check"), scheduled::Done::default());
+        assert!(second.exists());
+
+        // Another folder, made owner-only, from the next check.
+        assert_eq!(send_json(s, "PATCH", "/dredgr/v1/settings", json!({ "backupIntervalDays": 1, "backupFolder": "elsewhere/deeper" })).await.status, StatusCode::OK);
+        let third = scheduled::check(s).await.expect("check").written.expect("written");
+        assert_eq!(third.parent(), Some(fx.dir.join("elsewhere/deeper").as_path()));
+        assert_eq!(std::fs::metadata(third.parent().expect("dir")).expect("meta").permissions().mode() & 0o777, 0o700);
+        assert!(second.exists(), "the old folder is left alone");
+
+        // What was written restores.
+        let to = Stored::empty("scheduled-to").await;
+        let restored = send_bytes(&to.state, "POST", "/dredgr/v1/restore", Some("k/y+1"), Some(("application/zip", std::fs::read(&third).expect("read").into()))).await;
+        assert_eq!(restored.status, StatusCode::OK, "{}", restored.body);
+        assert_eq!(restored.body["apps"], 1);
+        to.store.close().await;
+        let _ = std::fs::remove_dir_all(&to.dir);
+        fx.done().await;
     }
 
     /// DF-a2c (D-232): a backup whose definition indexers lack their definitions (none downloaded

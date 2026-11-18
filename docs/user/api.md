@@ -1762,6 +1762,9 @@ One value a select or multi-select setting takes.
 
 Where each setting's value comes from. One the config file sets is changed there only.
 
+- `backupFolder` ([Source](#source), always present)
+- `backupIntervalDays` ([Source](#source), always present)
+- `backupRetentionDays` ([Source](#source), always present)
 - `certificateValidation` ([Source](#source), always present)
 - `deadlineSeconds` ([Source](#source), always present)
 - `definitionsUrl` ([Source](#source), always present)
@@ -1775,6 +1778,10 @@ Where each setting's value comes from. One the config file sets is changed there
 
 The service settings: each value as set, and where it comes from. The deadline and the certificate validation are in use as shown; the address and the URL base take effect at the next start (`listenInUse` and `urlBaseInUse` are the ones in use until then). The API key is never shown, and only the config file sets it.
 
+- `backupFolder` (string, always present): Where scheduled backups are written: empty is `backups` in the data directory; a relative path is relative to the data directory. Each is the archive `GET /backup` sends, under the name it offers (`dredgr_backup_v<version>_<UTC time>.zip`); restore one with `POST /restore` or `dredgr restore <file>`.
+- `backupFolderInUse` (string, always present): The folder scheduled backups are written to, as dredgr resolves `backupFolder`.
+- `backupIntervalDays` (integer, always present): Days between scheduled backups, 7 by default (as Prowlarr's); 0 makes none. dredgr checks once an hour whether one is due: none in the folder made within the interval.
+- `backupRetentionDays` (integer, always present): Days a scheduled backup is kept, 28 by default (as Prowlarr's); older ones are removed within the hour, the newest always kept. With backups off, none is removed.
 - `certificateValidation` ([Validation](#validation), always present)
 - `deadlineSeconds` (integer, always present): How long a feed request, a grab or a test may take, in seconds, before dredgr answers with a failure. The apps stop waiting after 100 s, so a deadline under that lets them hear of the failure. A request keeps the deadline it started with.
 - `definitionsUrl` (string, always present): Where the upstream definitions are downloaded from, every 24 h: a zip archive of `<id>.yml` files (Prowlarr's `package.zip` by default); empty: none are downloaded.
@@ -1791,6 +1798,9 @@ The service settings: each value as set, and where it comes from. The deadline a
 
 The settings to change; one left out (or `null`) stays as it is. Back to the default: `DELETE /settings/{name}`.
 
+- `backupFolder` (string or null): A folder (empty: `backups` in the data directory; relative: to the data directory), made when the first backup is written; used from the next hourly check.
+- `backupIntervalDays` (integer or null): Days, 0 (none) to 365; from the next hourly check.
+- `backupRetentionDays` (integer or null): Days, 1 to 3650; from the next hourly check.
 - `certificateValidation` ([Validation](#validation) or null): At once: a connection made without the check the new value asks for is not used again.
 - `deadlineSeconds` (integer or null): Seconds, 1 to 600; at once.
 - `definitionsUrl` (string or null): An `http` or `https` URL, or empty for no download; at once (a new source is asked right away).
