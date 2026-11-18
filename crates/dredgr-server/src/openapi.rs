@@ -212,9 +212,8 @@ macro_rules! api_object {
         }
 
         impl $crate::native::Body for $name {
-            fn json(&self) -> Vec<u8> {
-                // Cannot fail: these types hold no maps with non-text keys and no failing `Serialize`.
-                serde_json::to_vec(self).unwrap_or_default()
+            fn into_answer(self, status: u16) -> $crate::api::Answer {
+                $crate::native::json_success(status, &self)
             }
         }
     };
@@ -373,6 +372,10 @@ pub struct Operation {
     /// For a route that takes its body as bytes: its content type and the largest it takes.
     #[cfg(test)]
     pub raw: Option<(&'static str, usize)>,
+    /// For a route that also answers as server-sent events (`text/event-stream`), when the
+    /// client accepts them: what the events are.
+    #[cfg(test)]
+    pub events: Option<&'static str>,
     /// The path's parameters (`{id}`), in the path's order: name, schema, description.
     #[cfg(test)]
     pub params: &'static [Param],
@@ -394,11 +397,14 @@ pub fn document(operations: &[&Operation], server: &str, problem: fn(&mut Compon
     let mut paths = Map::new();
     for op in operations {
         let mut responses = Map::new();
-        let success = match op.status {
+        let mut success = match op.status {
             204 => json!({ "description": "Done; nothing to send." }),
             201 => json!({ "description": "Created.", "content": { "application/json": { "schema": (op.answer)(&mut c) } } }),
             _ => json!({ "description": "Success.", "content": { "application/json": { "schema": (op.answer)(&mut c) } } }),
         };
+        if let Some(events) = op.events {
+            success["content"]["text/event-stream"] = json!({ "schema": { "type": "string", "description": events } });
+        }
         responses.insert(op.status.to_string(), success);
         if !op.public {
             responses.insert("401".into(), problem_answer("The API key is missing or wrong."));

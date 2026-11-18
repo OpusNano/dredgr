@@ -1851,6 +1851,410 @@
         ],
         "type": "string"
       },
+      "SearchAnswer": {
+        "description": "An aggregate search's answer as JSON: every indexer searched, in the order their parts came.",
+        "properties": {
+          "indexers": {
+            "items": {
+              "$ref": "#/components/schemas/SearchIndexer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "indexers"
+        ],
+        "type": "object"
+      },
+      "SearchIndexer": {
+        "description": "One indexer's part of an aggregate search.",
+        "properties": {
+          "elapsedMs": {
+            "description": "From the search's start to this part, in milliseconds.",
+            "maximum": 18446744073709551615,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "id": {
+            "description": "The indexer's id.",
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "message": {
+            "description": "Why, when the status is not `ok` (secrets left out).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "protocol": {
+            "$ref": "#/components/schemas/SearchProtocol"
+          },
+          "releases": {
+            "description": "The releases, in the indexer's order.",
+            "items": {
+              "$ref": "#/components/schemas/SearchRelease"
+            },
+            "type": "array"
+          },
+          "retryAfterSeconds": {
+            "description": "When the indexer is in back-off (after this search failed, or before it) or at its query limit: whole seconds until it is asked again.",
+            "maximum": 18446744073709551615,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/SearchStatus"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "protocol",
+          "status",
+          "message",
+          "retryAfterSeconds",
+          "elapsedMs",
+          "releases"
+        ],
+        "type": "object"
+      },
+      "SearchProtocol": {
+        "description": "What an indexer's releases are.\n\n- `torrent`: Torrents.\n- `usenet`: Usenet (nzb files).",
+        "enum": [
+          "torrent",
+          "usenet"
+        ],
+        "type": "string"
+      },
+      "SearchRelease": {
+        "description": "One release an indexer found.",
+        "properties": {
+          "album": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "artist": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "author": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "bookTitle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "categories": {
+            "description": "Category ids (standard Newznab ones, and the site's own above 100000), as the feed has them.",
+            "items": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "doubanId": {
+            "maximum": 18446744073709551615,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "downloadUrl": {
+            "description": "Where to get the release through dredgr (as the apps grab it: the torrent or nzb file, or a redirect to the magnet link); null when it has neither a file nor a magnet link.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "downloadVolumeFactor": {
+            "description": "The share of the download counted against the account's ratio (0 is freeleech).",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "files": {
+            "maximum": 18446744073709551615,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "genre": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "grabs": {
+            "maximum": 18446744073709551615,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "guid": {
+            "description": "The release's identity, as the feed's `guid`: the site's own id when it gives one, else its download link, its magnet link or its details page; empty when it has none.",
+            "type": "string"
+          },
+          "imdbId": {
+            "maximum": 18446744073709551615,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "indexerFlags": {
+            "description": "The indexer flags the feed writes as `tag` attributes (`freeleech`, `internal`, `scene`, ...), in its order; none for usenet.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "infoHash": {
+            "description": "The torrent's info hash, when the site gives it.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "infoUrl": {
+            "description": "The release's page on the site.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "languages": {
+            "description": "Languages the site names.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "leechers": {
+            "maximum": 18446744073709551615,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "magnetUrl": {
+            "description": "The release's magnet link, when the site gives one.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "minimumRatio": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "minimumSeedTime": {
+            "description": "Seconds the site asks the release to be seeded.",
+            "maximum": 18446744073709551615,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "posterUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "publishDate": {
+            "description": "When the release was published.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "publisher": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "seeders": {
+            "maximum": 18446744073709551615,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "size": {
+            "description": "Size in bytes.",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "subtitles": {
+            "description": "Subtitle languages the site names.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": {
+            "description": "The release's name, as the site gives it.",
+            "type": "string"
+          },
+          "tmdbId": {
+            "maximum": 18446744073709551615,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "track": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "traktId": {
+            "maximum": 18446744073709551615,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "tvMazeId": {
+            "maximum": 18446744073709551615,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "tvRageId": {
+            "maximum": 18446744073709551615,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "tvdbId": {
+            "maximum": 18446744073709551615,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "uploadVolumeFactor": {
+            "description": "The share of the upload counted.",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "year": {
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "title",
+          "guid",
+          "downloadUrl",
+          "magnetUrl",
+          "infoHash",
+          "infoUrl",
+          "categories",
+          "size",
+          "files",
+          "grabs",
+          "seeders",
+          "leechers",
+          "publishDate",
+          "downloadVolumeFactor",
+          "uploadVolumeFactor",
+          "minimumRatio",
+          "minimumSeedTime",
+          "indexerFlags",
+          "imdbId",
+          "tmdbId",
+          "tvdbId",
+          "tvRageId",
+          "tvMazeId",
+          "traktId",
+          "doubanId",
+          "posterUrl",
+          "description",
+          "genre",
+          "year",
+          "author",
+          "bookTitle",
+          "publisher",
+          "album",
+          "artist",
+          "label",
+          "track",
+          "languages",
+          "subtitles"
+        ],
+        "type": "object"
+      },
+      "SearchStatus": {
+        "description": "What became of the search on one indexer.\n\n- `ok`: The indexer answered; its releases are listed (none when it found none).\n- `failed`: The search failed (the site's error, an answer dredgr could not read, a login refused, a definition dredgr cannot run); `message` says why. A failure of the site puts the indexer into back-off, as an app's search would.\n- `backoff`: Not asked: the indexer is in back-off after recent failures; `retryAfterSeconds` says when it is asked again.\n- `limit`: Not asked: the indexer's query limit is reached; `retryAfterSeconds` says when a query is let through again.\n- `disabled`: Not asked: the indexer is switched off (`enable` false). Only an indexer asked for by its id is listed so.\n- `timedOut`: No answer within dredgr's deadline (`deadlineSeconds`); the search goes on in the background and its outcome is kept as an app's would be.",
+        "enum": [
+          "ok",
+          "failed",
+          "backoff",
+          "limit",
+          "disabled",
+          "timedOut"
+        ],
+        "type": "string"
+      },
       "SettingInput": {
         "additionalProperties": false,
         "description": "One setting of an indexer to make or change.",
@@ -4941,6 +5345,286 @@
         "summary": "Test a proxy now.",
         "tags": [
           "proxies"
+        ]
+      }
+    },
+    "/search": {
+      "get": {
+        "description": "Searches every indexer named (every one switched on when none is) at once, each as an app's feed request would search it: an indexer in back-off or at its query limit is not asked, identical searches share one request to the site, and every query let through counts against the indexer's limit. Each indexer's part (its releases, or why it has none) is sent the moment it is there, in the order they come: with `Accept: text/event-stream` as server-sent events, otherwise as one JSON object written as the parts come. The whole search ends at dredgr's deadline (`deadlineSeconds`); an indexer that has not answered by then is listed as `timedOut`. Every indexer searched is listed, also when it failed or was skipped.",
+        "operationId": "search",
+        "parameters": [
+          {
+            "description": "The search term. Left out: the indexers' latest releases (as an app's RSS sync asks).",
+            "in": "query",
+            "name": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "`search` (the term and the categories only: what a search page does; the default), `tvsearch`, `movie`, `music` or `book` (which also take the ids and fields below, as the feeds do).",
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Indexer ids, separated by commas or one per parameter; `-1` names every usenet indexer switched on, `-2` every torrent one. Left out: every indexer switched on. An indexer switched off is searched only when named, and listed as `disabled`.",
+            "in": "query",
+            "name": "indexerIds",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Category ids, separated by commas or one per parameter, sent to each indexer as an app's `cat` is.",
+            "in": "query",
+            "name": "categories",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Releases each indexer is asked for, where the site takes it.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Releases each indexer skips, where the site pages; an indexer that does not page answers a page past the first empty, without asking its site.",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "IMDb id (`tt0133093`).",
+            "in": "query",
+            "name": "imdbId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "TMDb id.",
+            "in": "query",
+            "name": "tmdbId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "TheTVDB id.",
+            "in": "query",
+            "name": "tvdbId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "TVmaze id.",
+            "in": "query",
+            "name": "tvMazeId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Trakt id.",
+            "in": "query",
+            "name": "traktId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Douban id.",
+            "in": "query",
+            "name": "doubanId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "TVRage id.",
+            "in": "query",
+            "name": "rId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Season.",
+            "in": "query",
+            "name": "season",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Episode.",
+            "in": "query",
+            "name": "episode",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Year.",
+            "in": "query",
+            "name": "year",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Genre.",
+            "in": "query",
+            "name": "genre",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Artist.",
+            "in": "query",
+            "name": "artist",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Album.",
+            "in": "query",
+            "name": "album",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Record label.",
+            "in": "query",
+            "name": "label",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Track.",
+            "in": "query",
+            "name": "track",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Author.",
+            "in": "query",
+            "name": "author",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Book title.",
+            "in": "query",
+            "name": "title",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Publisher.",
+            "in": "query",
+            "name": "publisher",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchAnswer"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "description": "Sent when the request's `Accept` names `text/event-stream`: one `indexer` event per indexer as its part is there (its data a `SearchIndexer`, as JSON on one line), then one `end` event (its data a `SearchEnd`), then the stream closes.",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A parameter is not one the search takes, or a value is not one it takes (an unknown type, an id or category that is not a number, an id no indexer has); the detail names it."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The API key is missing or wrong."
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Any other failure, as RFC 9457 problem details."
+          }
+        },
+        "summary": "Search many indexers at once, each part sent as it is there.",
+        "tags": [
+          "search"
         ]
       }
     },

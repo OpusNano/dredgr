@@ -15,7 +15,6 @@ use std::time::Duration;
 use bytes::Bytes;
 use dredgr_engine::newznab::Protocol;
 use dredgr_engine::search::{Grabbed, Query, SearchType};
-use http_body_util::Full;
 use hyper::header::{CONTENT_TYPE, HeaderValue, LOCATION, RETRY_AFTER};
 use hyper::{Request, Response, StatusCode};
 use tokio::time::Instant;
@@ -230,10 +229,49 @@ impl State {
     }
 }
 
-type Answer = Response<Full<Bytes>>;
+pub type Answer = Response<Reply>;
+
+/// An answer's body: whole (a feed, a file, an error, the native API's JSON), or sent piece by
+/// piece as it is made (the aggregate search, `native::search`). Whole is what `Full` was: one
+/// frame, its exact length known, so hyper sends `Content-Length`; pieces go chunked.
+#[derive(Debug)]
+pub enum Reply {
+    Whole(Option<Bytes>),
+    Pieces(tokio::sync::mpsc::Receiver<Bytes>),
+}
+
+impl Reply {
+    pub fn whole(body: impl Into<Bytes>) -> Reply {
+        let body = body.into();
+        Reply::Whole((!body.is_empty()).then_some(body))
+    }
+}
+
+impl hyper::body::Body for Reply {
+    type Data = Bytes;
+    type Error = std::convert::Infallible;
+
+    fn poll_frame(self: std::pin::Pin<&mut Self>, cx: &mut std::task::Context<'_>) -> std::task::Poll<Option<Result<hyper::body::Frame<Bytes>, Self::Error>>> {
+        match self.get_mut() {
+            Reply::Whole(body) => std::task::Poll::Ready(body.take().map(|b| Ok(hyper::body::Frame::data(b)))),
+            Reply::Pieces(rx) => rx.poll_recv(cx).map(|piece| piece.map(|b| Ok(hyper::body::Frame::data(b)))),
+        }
+    }
+
+    fn is_end_stream(&self) -> bool {
+        matches!(self, Reply::Whole(None))
+    }
+
+    fn size_hint(&self) -> hyper::body::SizeHint {
+        match self {
+            Reply::Whole(body) => hyper::body::SizeHint::with_exact(body.as_ref().map_or(0, |b| b.len() as u64)),
+            Reply::Pieces(_) => hyper::body::SizeHint::default(),
+        }
+    }
+}
 
 fn answer(status: StatusCode, content_type: Option<&'static str>, body: impl Into<Bytes>) -> Answer {
-    let mut r = Response::new(Full::new(body.into()));
+    let mut r = Response::new(Reply::whole(body));
     *r.status_mut() = status;
     if let Some(ct) = content_type {
         r.headers_mut().insert(CONTENT_TYPE, HeaderValue::from_static(ct));
@@ -311,7 +349,7 @@ pub fn params(query: Option<&str>) -> HashMap<String, String> {
 /// categories only, as Prowlarr's has: an id, a season or a music search's fields given with it
 /// are dropped, not answered empty (observed, AnimeBytes `modes-d` `search-imdb`: `q` with
 /// `imdbid` searched by the term, NT-j).
-fn query_from(p: &HashMap<String, String>, kind: SearchType) -> Query {
+pub(crate) fn query_from(p: &HashMap<String, String>, kind: SearchType) -> Query {
     let basic = kind == SearchType::Search;
     let get = |k: &str| if basic && !matches!(k, "q") { None } else { p.get(k).cloned() };
     Query {
@@ -352,6 +390,24 @@ fn query_from(p: &HashMap<String, String>, kind: SearchType) -> Query {
 /// cost about 3 us per search, D-093).
 fn flight_key(q: &Query) -> Query {
     Query { limit: None, offset: None, ..q.clone() }
+}
+
+/// Whether the indexer pages itself, and the key its searches for `query` share runs under.
+/// Prowlarr answers a page past the first one empty, without asking the site (measured), for
+/// definitions; a Torznab or Newznab site pages itself, so there `offset` goes to the site
+/// (D-133 (5)), as it does to a native tracker that pages (PassThePopcorn, observed `paging`).
+/// A site that pages is asked for `limit` and `offset` too, so they are part of what is shared;
+/// another native tracker is asked for `limit` (AvistaZ, observed: `limit=20`).
+pub(crate) fn search_key(ix: &Indexer, generic: bool, query: &Query) -> (bool, Query) {
+    let pages = generic || ix.cfg.native.as_deref().and_then(dredgr_native::spec).is_some_and(|s| s.pages);
+    let key = if pages {
+        query.clone()
+    } else if ix.cfg.native.is_some() {
+        Query { offset: None, ..query.clone() }
+    } else {
+        flight_key(query)
+    };
+    (pages, key)
 }
 
 pub(crate) fn authorized<B>(state: &State, p: &HashMap<String, String>, req: &Request<B>) -> bool {
@@ -496,10 +552,7 @@ where
     let protocol = if ix.is_usenet() { Protocol::Usenet } else { Protocol::Torrent };
     let indexer = torznab::FeedIndexer { id, name: &ix.name, privacy: ready.privacy, protocol };
     let mut body = String::new();
-    // Prowlarr answers a page past the first one empty, without asking the site (measured), for
-    // definitions; a Torznab or Newznab site pages itself, so there `offset` goes to the site
-    // (D-133 (5)), as it does to a native tracker that pages (PassThePopcorn, observed `paging`).
-    let pages = generic || ix.cfg.native.as_deref().and_then(dredgr_native::spec).is_some_and(|s| s.pages);
+    let (pages, key) = search_key(&ix, generic, &query);
     if !pages && query.offset.is_some_and(|o| o > 0) {
         torznab::write_feed(&mut body, &indexer, &dredgr_engine::release::Releases::default(), &mut |_, _| {}, &state.zone);
         // Counted as a query let through (assumed: Prowlarr's paging of a Generic site counted).
@@ -507,16 +560,6 @@ where
         return answer(StatusCode::OK, Some(RSS), body);
     }
     let deadline = Instant::now() + state.deadline.get();
-    // A Torznab or Newznab site (and a native tracker that pages) is asked for `limit` and
-    // `offset` too, so they are part of what is shared; another native tracker is asked for
-    // `limit` (AvistaZ, observed: `limit=20`).
-    let key = if pages {
-        query.clone()
-    } else if ix.cfg.native.is_some() {
-        Query { offset: None, ..query.clone() }
-    } else {
-        flight_key(&query)
-    };
     let t_pre = std::time::Instant::now();
     let (searched, led) = ix.search(&state, query, key, deadline).await;
     // Every query let through counts, a failed one too, dated when it ended (D-185); not one
@@ -786,7 +829,7 @@ mod tests {
         state.indexer(1).expect("indexer").ready().await.expect("definition");
         state.deadline.set(Duration::from_millis(400));
         let started = std::time::Instant::now();
-        let req = Request::builder().uri("/api/v1/indexer/1/newznab?t=search&q=x&apikey=k").body(Full::new(Bytes::new())).expect("request");
+        let req = Request::builder().uri("/api/v1/indexer/1/newznab?t=search&q=x&apikey=k").body(http_body_util::Full::new(Bytes::new())).expect("request");
         let answer = super::handle(Arc::clone(&state), req).await;
         let took = started.elapsed();
         assert!(took >= Duration::from_millis(350) && took < Duration::from_secs(5), "answered after {took:?}");

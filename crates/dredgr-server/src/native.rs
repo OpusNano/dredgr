@@ -13,19 +13,18 @@ use std::pin::Pin;
 use std::sync::Arc;
 
 use bytes::Bytes;
-use http_body_util::Full;
 use hyper::header::{ALLOW, CONTENT_TYPE, HeaderValue, WWW_AUTHENTICATE};
 use hyper::{Method, Request, Response, StatusCode};
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::api::State;
+use crate::api::{Reply, State};
 use crate::openapi::{Components, DateTime, Operation, Schema, api_object};
 
 /// Where the API's routes start, after the URL base.
 pub const PREFIX: &str = "/dredgr/v1";
 
-type Answer = Response<Full<Bytes>>;
+type Answer = crate::api::Answer;
 type Pending = Pin<Box<dyn Future<Output = Answer> + Send>>;
 
 pub(crate) mod apps;
@@ -33,6 +32,7 @@ pub(crate) mod health;
 mod import;
 pub(crate) mod indexers;
 pub(crate) mod proxies;
+pub(crate) mod search;
 mod settings;
 mod tags;
 
@@ -41,6 +41,7 @@ use health::health_checks;
 use import::import_backup;
 use indexers::{answer_captcha, create_indexer, delete_indexer, fetch_captcha, get_captcha, get_definition, get_definition_refresh, refresh_definitions, get_indexer, list_definition_files, list_definitions, list_indexers, list_presets, test_indexer, update_indexer};
 use proxies::{create_proxy, delete_proxy, get_proxy, list_proxies, test_proxy, update_proxy};
+use search::search;
 use settings::{get_settings, reset_setting, update_settings};
 use tags::{create_tag, delete_tag, get_tag, list_tags, update_tag};
 
@@ -49,11 +50,16 @@ pub struct Call {
     pub state: Arc<State>,
     /// The path's parameters (`{id}` in a route's path), by name, percent-decoded.
     pub params: Vec<(&'static str, String)>,
-    /// The query's parameters, names in lower case (as the feeds take them, `api::params`).
+    /// The query's parameters, names in lower case (as the feeds take them, `api::params`: the
+    /// first of a name given twice).
     pub query: std::collections::HashMap<String, String>,
+    /// The query as sent (`a=1&b=2`), for a route that takes a name more than once.
+    pub query_text: String,
     /// The request's body (at most [`BODY_LIMIT`] bytes), and whether it was sent as JSON.
     pub body: Bytes,
     pub json: bool,
+    /// The request's headers.
+    pub headers: hyper::HeaderMap,
 }
 
 /// The largest request body taken. An indexer with every setting is a few kB; a site's cookie
@@ -122,11 +128,14 @@ macro_rules! route {
     (@limit) => { BODY_LIMIT };
     (@limit $limit:expr) => { $limit };
     (@raw) => { None };
+    (@events) => { None };
+    (@events $events:literal) => { Some($events) };
     (@raw $ctype:literal, $limit:expr) => { Some(($ctype, $limit)) };
     (
         $method:literal $path:literal => $handler:ident $(($body:ty))? -> $answer:ty $(, $status:literal)?,
         id: $id:literal, tag: $tag:literal, public: $public:literal,
         $(raw: ($ctype:literal, $limit:expr),)?
+        $(events: $events:literal,)?
         summary: $summary:literal, description: $description:literal,
         $(params: [$(($pname:literal, $pty:ty, $pdoc:literal)),* $(,)?],)?
         $(query: [$(($qname:literal, $qty:ty, $qdoc:literal)),* $(,)?],)?
@@ -152,6 +161,8 @@ macro_rules! route {
                 body: route!(@body $($body)?),
                 #[cfg(test)]
                 raw: route!(@raw $($ctype, $limit)?),
+                #[cfg(test)]
+                events: route!(@events $($events)?),
                 #[cfg(test)]
                 params: &[$($(($pname, <$pty as Schema>::schema, $pdoc)),*)?],
                 #[cfg(test)]
@@ -364,6 +375,40 @@ pub static ROUTES: &[Route] = &[
             (413, "The body is too large."),
             (415, "The body is not sent as JSON."),
         ],
+    },
+    route! {
+        "GET" "/search" => search -> search::Search,
+        id: "search", tag: "search", public: false,
+        events: "Sent when the request's `Accept` names `text/event-stream`: one `indexer` event per indexer as its part is there (its data a `SearchIndexer`, as JSON on one line), then one `end` event (its data a `SearchEnd`), then the stream closes.",
+        summary: "Search many indexers at once, each part sent as it is there.",
+        description: "Searches every indexer named (every one switched on when none is) at once, each as an app's feed request would search it: an indexer in back-off or at its query limit is not asked, identical searches share one request to the site, and every query let through counts against the indexer's limit. Each indexer's part (its releases, or why it has none) is sent the moment it is there, in the order they come: with `Accept: text/event-stream` as server-sent events, otherwise as one JSON object written as the parts come. The whole search ends at dredgr's deadline (`deadlineSeconds`); an indexer that has not answered by then is listed as `timedOut`. Every indexer searched is listed, also when it failed or was skipped.",
+        query: [
+            ("query", String, "The search term. Left out: the indexers' latest releases (as an app's RSS sync asks)."),
+            ("type", String, "`search` (the term and the categories only: what a search page does; the default), `tvsearch`, `movie`, `music` or `book` (which also take the ids and fields below, as the feeds do)."),
+            ("indexerIds", String, "Indexer ids, separated by commas or one per parameter; `-1` names every usenet indexer switched on, `-2` every torrent one. Left out: every indexer switched on. An indexer switched off is searched only when named, and listed as `disabled`."),
+            ("categories", String, "Category ids, separated by commas or one per parameter, sent to each indexer as an app's `cat` is."),
+            ("limit", u32, "Releases each indexer is asked for, where the site takes it."),
+            ("offset", u32, "Releases each indexer skips, where the site pages; an indexer that does not page answers a page past the first empty, without asking its site."),
+            ("imdbId", String, "IMDb id (`tt0133093`)."),
+            ("tmdbId", String, "TMDb id."),
+            ("tvdbId", String, "TheTVDB id."),
+            ("tvMazeId", String, "TVmaze id."),
+            ("traktId", String, "Trakt id."),
+            ("doubanId", String, "Douban id."),
+            ("rId", String, "TVRage id."),
+            ("season", String, "Season."),
+            ("episode", String, "Episode."),
+            ("year", String, "Year."),
+            ("genre", String, "Genre."),
+            ("artist", String, "Artist."),
+            ("album", String, "Album."),
+            ("label", String, "Record label."),
+            ("track", String, "Track."),
+            ("author", String, "Author."),
+            ("title", String, "Book title."),
+            ("publisher", String, "Publisher."),
+        ],
+        errors: [(400, "A parameter is not one the search takes, or a value is not one it takes (an unknown type, an id or category that is not a number, an id no indexer has); the detail names it.")],
     },
     route! {
         "GET" "/tags" => list_tags -> Vec<tags::Tag>,
@@ -664,30 +709,27 @@ impl Problem {
 fn json_answer(status: StatusCode, content_type: &'static str, body: &impl Serialize) -> Answer {
     // Serializing these types cannot fail (no maps with non-text keys, no failing `Serialize`).
     let bytes = serde_json::to_vec(body).unwrap_or_default();
-    let mut r = Response::new(Full::new(Bytes::from(bytes)));
+    let mut r = Response::new(Reply::whole(bytes));
     *r.status_mut() = status;
     r.headers_mut().insert(CONTENT_TYPE, HeaderValue::from_static(content_type));
     r
 }
 
-/// What a handler answers with on success: JSON text.
+/// What a handler answers with on success: by default JSON text, whole.
 pub trait Body {
-    fn json(&self) -> Vec<u8>;
+    /// The answer with this body and a success's `status`.
+    fn into_answer(self, status: u16) -> Answer;
+}
+
+/// A success's answer: `body` as JSON, whole.
+pub fn json_success(status: u16, body: &impl Serialize) -> Answer {
+    json_answer(StatusCode::from_u16(status).unwrap_or(StatusCode::OK), "application/json", body)
 }
 
 fn reply<T: Body>(status: u16, result: Result<T, Problem>) -> Answer {
     match result {
-        Ok(_) if status == 204 => {
-            let mut r = Response::new(Full::new(Bytes::new()));
-            *r.status_mut() = StatusCode::NO_CONTENT;
-            r
-        }
-        Ok(body) => {
-            let mut r = Response::new(Full::new(Bytes::from(body.json())));
-            *r.status_mut() = StatusCode::from_u16(status).unwrap_or(StatusCode::OK);
-            r.headers_mut().insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
-            r
-        }
+        Ok(_) if status == 204 => NoContent.into_answer(status),
+        Ok(body) => body.into_answer(status),
         Err(p) => p.answer(),
     }
 }
@@ -696,8 +738,10 @@ fn reply<T: Body>(status: u16, result: Result<T, Problem>) -> Answer {
 pub struct NoContent;
 
 impl Body for NoContent {
-    fn json(&self) -> Vec<u8> {
-        Vec::new()
+    fn into_answer(self, _: u16) -> Answer {
+        let mut r = Response::new(Reply::whole(Bytes::new()));
+        *r.status_mut() = StatusCode::NO_CONTENT;
+        r
     }
 }
 
@@ -708,9 +752,8 @@ impl Schema for NoContent {
 }
 
 impl<T: Serialize> Body for Vec<T> {
-    fn json(&self) -> Vec<u8> {
-        // Cannot fail, as for the objects (`api_object!`).
-        serde_json::to_vec(self).unwrap_or_default()
+    fn into_answer(self, status: u16) -> Answer {
+        json_success(status, &self)
     }
 }
 
@@ -775,6 +818,7 @@ where
         return r;
     };
     let query = crate::api::params(req.uri().query());
+    let query_text = req.uri().query().unwrap_or("").to_string();
     if !route.op.public && !crate::api::authorized(&state, &query, &req) {
         let mut r = Problem::new(StatusCode::UNAUTHORIZED, "The API key is missing or wrong: send it in the X-Api-Key header or the apikey query parameter.").answer();
         // RFC 9110 15.5.2: a 401 names how to authenticate. No registered scheme fits an API
@@ -784,14 +828,15 @@ where
     }
     // The body is read only once the key is good, and only up to its limit.
     let json = req.headers().get(CONTENT_TYPE).and_then(|v| v.to_str().ok()).is_some_and(is_json);
-    let body = match http_body_util::BodyExt::collect(http_body_util::Limited::new(req.into_body(), route.limit)).await {
+    let (head, body) = req.into_parts();
+    let body = match http_body_util::BodyExt::collect(http_body_util::Limited::new(body, route.limit)).await {
         Ok(b) => b.to_bytes(),
         Err(e) if e.downcast_ref::<http_body_util::LengthLimitError>().is_some() => {
             return Problem::new(StatusCode::PAYLOAD_TOO_LARGE, format!("The body is larger than {} bytes.", route.limit)).answer();
         }
         Err(_) => return Problem::new(StatusCode::BAD_REQUEST, "The body could not be read to its end.").answer(),
     };
-    (route.run)(Call { state, params, query, body, json }).await
+    (route.run)(Call { state, params, query, query_text, body, json, headers: head.headers }).await
 }
 
 /// Whether a Content-Type names JSON: `application/json` or a `+json` type, parameters allowed.
@@ -874,8 +919,11 @@ const OPENAPI_SERVER: &str = "\"servers\": [\n    {\n      \"url\": \"/dredgr/v1
 pub struct OpenApiDocument(String);
 
 impl Body for OpenApiDocument {
-    fn json(&self) -> Vec<u8> {
-        self.0.as_bytes().to_vec()
+    fn into_answer(self, status: u16) -> Answer {
+        let mut r = Response::new(Reply::whole(self.0));
+        *r.status_mut() = StatusCode::from_u16(status).unwrap_or(StatusCode::OK);
+        r.headers_mut().insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
+        r
     }
 }
 
@@ -900,7 +948,7 @@ mod tests {
     use std::collections::BTreeSet;
     use std::time::Duration;
 
-    use http_body_util::BodyExt as _;
+    use http_body_util::{BodyExt as _, Full};
 
     use super::*;
     use crate::api::{Snapshot, System, handle as serve};
@@ -1179,7 +1227,7 @@ mod tests {
         jsonschema::draft202012::new(&root).expect("schema compiles")
     }
 
-    fn assert_valid(doc: &Value, schema: &Value, value: &Value, what: &str) {
+    pub(crate) fn assert_valid(doc: &Value, schema: &Value, value: &Value, what: &str) {
         let v = validator(doc, schema);
         let errors: Vec<String> = v.iter_errors(value).map(|e| format!("{} at {}", e, e.instance_path())).collect();
         assert!(errors.is_empty(), "{what}: {value} does not match its schema {schema}: {errors:?}");
@@ -1294,8 +1342,8 @@ mod tests {
         assert_eq!(got.body, doc);
         // Any text the configuration may hold, escaped (one a request path could not reach too).
         for base in ["", "/a \"b\\"] {
-            let text = openapi(Call { state: state(base, System::default()), params: Vec::new(), query: Default::default(), body: Bytes::new(), json: false }).await.expect("document").json();
-            assert_eq!(serde_json::from_slice::<Value>(&text).expect("JSON"), document(base), "{base}");
+            let text = openapi(Call { state: state(base, System::default()), params: Vec::new(), query: Default::default(), query_text: String::new(), body: Bytes::new(), json: false, headers: Default::default() }).await.expect("document").0;
+            assert_eq!(serde_json::from_str::<Value>(&text).expect("JSON"), document(base), "{base}");
         }
         fx.done().await;
     }

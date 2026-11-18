@@ -147,6 +147,8 @@ pub struct FeedLinks<'a> {
     /// The indexer's `prefer_magnet_url` option: a release's magnet before its download link.
     prefer_magnet: bool,
     sealer: Sealer,
+    /// Between the token and the title: `&amp;` in XML text, `&` in plain text ([`Self::plain`]).
+    amp: &'static str,
 }
 
 impl<'a> FeedLinks<'a> {
@@ -157,10 +159,15 @@ impl<'a> FeedLinks<'a> {
         let mut escaped = String::with_capacity(base.len() + 6);
         crate::torznab::push_attr(&mut escaped, base);
         escaped.push_str("?link=");
-        FeedLinks { base: escaped, indexer, site_base, prefer_magnet, sealer: key.sealer() }
+        FeedLinks { base: escaped, indexer, site_base, prefer_magnet, sealer: key.sealer(), amp: "&amp;" }
     }
 
-    /// Append a release's link to `out`, escaped as XML text; nothing for a release with neither
+    /// The same links as plain text, unescaped (the aggregate search's JSON, `native::search`).
+    pub fn plain(key: &LinkKey, base: &str, indexer: u32, site_base: &'a str, prefer_magnet: bool) -> FeedLinks<'a> {
+        FeedLinks { base: format!("{base}?link="), indexer, site_base, prefer_magnet, sealer: key.sealer(), amp: "&" }
+    }
+
+    /// Append a release's link to `out`, escaped as XML text (unless [`Self::plain`]); nothing for a release with neither
     /// a download nor a magnet link. The download link first, or the magnet when the indexer
     /// prefers magnets; the other when the release has only that.
     pub fn write(&mut self, r: &ReleaseRef<'_>, out: &mut String) {
@@ -168,7 +175,8 @@ impl<'a> FeedLinks<'a> {
         if let Some(site_link) = site_link {
             out.push_str(&self.base);
             self.sealer.seal_into(self.indexer, self.site_base, site_link, out);
-            out.push_str("&amp;file=");
+            out.push_str(self.amp);
+            out.push_str("file=");
             dredgr_engine::filter::push_url_encoded(r.title(), out);
         }
     }

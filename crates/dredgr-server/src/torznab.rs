@@ -317,8 +317,7 @@ pub fn write_feed(out: &mut String, indexer: &FeedIndexer<'_>, releases: &Releas
 
 // An item's tags as single constants, so each is one copy: `open!("size")` is `      <size>`,
 // `close!("size")` is `</size>` and a line break, `attr!("files")` opens that `torznab:attr`'s
-// value (`newznab:attr`'s in `write_item::<true>`, chosen when compiled), `whole_attr!("tag",
-// "freeleech")` is the whole attribute.
+// value (`newznab:attr`'s in `write_item::<true>`, chosen when compiled).
 macro_rules! open {
     ($name:literal) => {
         concat!("      <", $name, ">")
@@ -332,15 +331,6 @@ macro_rules! close {
 macro_rules! attr {
     ($name:literal) => {
         if USENET { concat!("      <newznab:attr name=\"", $name, "\" value=\"") } else { concat!("      <torznab:attr name=\"", $name, "\" value=\"") }
-    };
-}
-macro_rules! whole_attr {
-    ($name:literal, $value:literal) => {
-        if USENET {
-            concat!("      <newznab:attr name=\"", $name, "\" value=\"", $value, "\" />\n")
-        } else {
-            concat!("      <torznab:attr name=\"", $name, "\" value=\"", $value, "\" />\n")
-        }
     };
 }
 const ATTR_END: &str = "\" />\n";
@@ -382,6 +372,56 @@ macro_rules! double_attr {
             $out.push_str(ATTR_END);
         }
     };
+}
+
+/// A torrent's indexer flags, in Prowlarr's order, as the feed writes them as `tag` attributes
+/// (and the aggregate search lists them, `native::search`). A site that states its flags
+/// (Generic Torznab) has them in the order of `tags::NAMES` (observed 2026-11-16, `tzitems`:
+/// doubleupload, halfleech, internal; freeleech, scene). Otherwise (observed, D-106): `internal`
+/// for a description that starts with `Internal` (case counts: `Internals` too, `internal` and
+/// `x | Internal` not), then from the download factor 0 freeleech and 0.5 halfleech (0.25 and
+/// 0.75 none), from the upload factor 0 neutralleech and 2 doubleupload (1.5 and 3 none). A
+/// native tracker's own flags (set without `STATED`): `golden`, `approved` first, `scene` last.
+#[inline]
+pub fn each_tag(r: &ReleaseRef<'_>, mut f: impl FnMut(&'static str)) {
+    if r.tags & tags::STATED != 0 {
+        for (bit, name) in tags::NAMES {
+            if r.tags & bit != 0 {
+                f(name);
+            }
+        }
+        return;
+    }
+    // A native tracker's own flags first (PassThePopcorn's, observed `native/ptp.json`).
+    if r.tags & tags::GOLDEN != 0 {
+        f("golden");
+    }
+    if r.tags & tags::APPROVED != 0 {
+        f("approved");
+    }
+    // A native tracker's internal flag (BroadcasTheNet's origin, observed `native/btn.json`
+    // `rows`: `internal,freeleech`), or a description that says so.
+    if r.tags & tags::INTERNAL != 0 || r.description().is_some_and(|d| d.starts_with("Internal")) {
+        f("internal");
+    }
+    // HDBits' exclusive flag, after `internal` (observed `native/hdbits.json` `rows`).
+    if r.tags & tags::EXCLUSIVE != 0 {
+        f("exclusive");
+    }
+    match r.download_volume_factor {
+        Some(0.0) => f("freeleech"),
+        Some(0.5) => f("halfleech"),
+        _ => {}
+    }
+    match r.upload_volume_factor {
+        Some(0.0) => f("neutralleech"),
+        Some(2.0) => f("doubleupload"),
+        _ => {}
+    }
+    // A native tracker's scene flag, after the derived tags (observed, PassThePopcorn).
+    if r.tags & tags::SCENE != 0 {
+        f("scene");
+    }
 }
 
 /// One item; `source` is the indexer's element and `link` the download link, already escaped.
@@ -450,56 +490,14 @@ fn write_item<const USENET: bool>(out: &mut String, source: &str, r: &ReleaseRef
         push_u64(out, u64::from(c));
         out.push_str(ATTR_END);
     }
-    // Tags, in Prowlarr's order. A site that states its flags (Generic Torznab) has them written
-    // in the order of `tags::NAMES` (observed 2026-11-16, `tzitems`: doubleupload, halfleech,
-    // internal; freeleech, scene). Otherwise (observed, D-106): `internal` for a description that
-    // starts with `Internal` (case counts: `Internals` too, `internal` and `x | Internal` not),
-    // then from the download factor 0 freeleech and 0.5 halfleech (0.25 and 0.75 none), from the
-    // upload factor 0 neutralleech and 2 doubleupload (1.5 and 3 none). A native tracker's own
-    // flags (set without `STATED`): `golden`, `approved` first, `scene` last.
-    if USENET {
-        // An nzb has no tags (Prowlarr's Newznab items carry none).
-    } else if r.tags & tags::STATED != 0 {
-        for (bit, name) in tags::NAMES {
-            if r.tags & bit != 0 {
-                out.push_str(attr!("tag"));
-                out.push_str(name);
-                out.push_str(ATTR_END);
-            }
-        }
-    } else {
-        // A native tracker's own flags first (PassThePopcorn's, observed `native/ptp.json`).
-        if r.tags & tags::GOLDEN != 0 {
-            out.push_str(whole_attr!("tag", "golden"));
-        }
-        if r.tags & tags::APPROVED != 0 {
-            out.push_str(whole_attr!("tag", "approved"));
-        }
-        // A native tracker's internal flag (BroadcasTheNet's origin, observed `native/btn.json`
-        // `rows`: `internal,freeleech`), or a description that says so.
-        if r.tags & tags::INTERNAL != 0 || r.description().is_some_and(|d| d.starts_with("Internal")) {
-            out.push_str(whole_attr!("tag", "internal"));
-        }
-        // HDBits' exclusive flag, after `internal` (observed `native/hdbits.json` `rows`).
-        if r.tags & tags::EXCLUSIVE != 0 {
-            out.push_str(whole_attr!("tag", "exclusive"));
-        }
-    }
-    if !USENET && r.tags & tags::STATED == 0 {
-        match r.download_volume_factor {
-            Some(0.0) => out.push_str(whole_attr!("tag", "freeleech")),
-            Some(0.5) => out.push_str(whole_attr!("tag", "halfleech")),
-            _ => {}
-        }
-        match r.upload_volume_factor {
-            Some(0.0) => out.push_str(whole_attr!("tag", "neutralleech")),
-            Some(2.0) => out.push_str(whole_attr!("tag", "doubleupload")),
-            _ => {}
-        }
-        // A native tracker's scene flag, after the derived tags (observed, PassThePopcorn).
-        if r.tags & tags::SCENE != 0 {
-            out.push_str(whole_attr!("tag", "scene"));
-        }
+    // Tags, in Prowlarr's order ([`each_tag`]); an nzb has none (Prowlarr's Newznab items carry
+    // none).
+    if !USENET {
+        each_tag(r, |name| {
+            out.push_str(attr!("tag"));
+            out.push_str(name);
+            out.push_str(ATTR_END);
+        });
     }
     // Languages the site names, one attribute each (Generic Torznab; observed after the tags).
     for language in r.languages().into_iter().flat_map(|l| l.split('\n')) {
