@@ -25,6 +25,12 @@ debug = "line-tables-only"
 lto = "fat"
 codegen-units = 1
 
+# SQLite's C code (the store, off the request path) built for size: the release profile's -O3
+# made it ~1.3 MB of the binary (D-159 (3)). Cargo hands this level to libsqlite3-sys's build
+# script as OPT_LEVEL, which `cc` turns into -Os; ring's C code keeps -O3 (D-277).
+[profile.release.package.libsqlite3-sys]
+opt-level = "s"
+
 # D-170: xtask's tasks that time nothing (`cargo xt`: soak status, compare, login, corpus, defs,
 # arr) built without LTO in parallel units: ~1 min less per rebuild after a server change. The
 # timed ones refuse this build (xtask's `timed`).
